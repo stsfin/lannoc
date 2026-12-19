@@ -5433,3 +5433,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
     "v90HelpRmmEp6": "Auðkenna vél (Linux, undir Hugbúnaður) blikkar Raspberry Pi / kassa-ljósdíóðum og netkorts-LED í 30 sekúndur til að finna vélbúnað. FIM-athugun reiknar hakkgildi mikilvægra stillingaskráa og varar við breytingum. Í Windows skráir Öryggishamur LANNOCAgent fyrir net eða endurræsir í/úr öryggisham."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78FimModalTitle": "Skráaheilindaeftirlit (FIM)",
+    "v78FimGrpHint": "Tæki í þessum eignahópi erfa þessar vaktaðar skráarslóðir nema þau hafi eigin sérsniðna skrá.",
+    "v78FimPathsLbl": "Vaktaðar skrár (ein slóð í línu, hámark 20)",
+    "v78FimBaseLbl": "Skráð grunnlína",
+    "v78FimBaseEmpty": "Engin grunnlína skráð enn. Keyrðu FIM-skönnun til að vista upphafshakk.",
+    "v78FimResetBtn": "Endurstilla / Erfa",
+    "v78FimSaveBtn": "Vista vaktlista",
+    "v78FimSaveRunBtn": "Vista og keyra FIM-skönnun",
+    "v78FimSavedToast": "FIM vaktlisti vistaður.",
+    "v78FimSrcGroup": "Erft frá eignahópi",
+    "v78FimSrcCustom": "Sérsniðið á þessu tæki",
+    "v78FimSrcDefault": "Sjálfgefið stýrikerfis"
+});

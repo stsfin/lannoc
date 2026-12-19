@@ -5454,3 +5454,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
     "v90HelpRmmEp6": "Η Αναγνώριση κεντρικού υπολογιστή (Linux, στο Λογισμικό) αναβοσβήνει τα LED του Raspberry Pi / πλαισίου και της κύριας θύρας NIC για 30 δευτερόλεπτα. Ο έλεγχος FIM υπολογίζει hashes κρίσιμων αρχείων ρυθμίσεων και ειδοποιεί για αλλαγές. Στα Windows, η Ασφαλής λειτουργία εγγράφει το LANNOCAgent για δίκτυο ή επανεκκινεί σε/από Ασφαλή λειτουργία."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78FimModalTitle": "Έλεγχος ακεραιότητας αρχείων (FIM)",
+    "v78FimGrpHint": "Οι υπολογιστές αυτής της ομάδας πόρων κληρονομούν αυτές τις διαδρομές εκτός αν έχουν δική τους ρύθμιση.",
+    "v78FimPathsLbl": "Αρχεία υπό παρακολούθηση (μία διαδρομή ανά γραμμή, έως 20)",
+    "v78FimBaseLbl": "Καταγεγραμμένη βάση",
+    "v78FimBaseEmpty": "Δεν υπάρχει ακόμη καταγεγραμμένη βάση. Εκτελέστε σάρωση FIM για αρχικά hashes.",
+    "v78FimResetBtn": "Επαναφορά / Κληρονομιά",
+    "v78FimSaveBtn": "Αποθήκευση λίστας",
+    "v78FimSaveRunBtn": "Αποθήκευση και σάρωση FIM",
+    "v78FimSavedToast": "Η λίστα παρακολούθησης FIM αποθηκεύτηκε.",
+    "v78FimSrcGroup": "Κληρονομήθηκε από ομάδα πόρων",
+    "v78FimSrcCustom": "Προσαρμοσμένο σε αυτόν τον υπολογιστή",
+    "v78FimSrcDefault": "Προεπιλογές συστήματος"
+});

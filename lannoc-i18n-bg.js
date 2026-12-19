@@ -5454,3 +5454,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
     "v90HelpRmmEp6": "Идентифициране на хост (Linux, в Софтуер) мига светодиодите на Raspberry Pi / корпуса и основния мрежов порт за 30 секунди за намиране на хардуера. FIM проверката хешира критични конфигурационни файлове и известява при промени. В Windows Безопасен режим регистрира LANNOCAgent за мрежа или рестартира в/от Безопасен режим."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v78FimModalTitle": "Монитор за целостта на файловете (FIM)",
+    "v78FimGrpHint": "Устройствата в тази група активи наследяват тези наблюдавани пътища, освен ако нямат собствена настройка.",
+    "v78FimPathsLbl": "Наблюдавани файлове (един абсолютен път на ред, макс. 20)",
+    "v78FimBaseLbl": "Записана базова линия",
+    "v78FimBaseEmpty": "Все още няма записана базова линия. Стартирайте FIM сканиране за началните хешове.",
+    "v78FimResetBtn": "Нулиране / Наследяване",
+    "v78FimSaveBtn": "Запази списъка",
+    "v78FimSaveRunBtn": "Запази и стартирай FIM сканиране",
+    "v78FimSavedToast": "FIM списъкът е запазен.",
+    "v78FimSrcGroup": "Наследено от група активи",
+    "v78FimSrcCustom": "Персонализирано за това устройство",
+    "v78FimSrcDefault": "По подразбиране за ОС"
+});

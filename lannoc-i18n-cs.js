@@ -5767,3 +5767,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
     "v90HelpRmmEp6": "Identifikovat hostitele (Linux, v Software) bliká LED diodami Raspberry Pi / skříně a hlavního síťového portu po dobu 30 sekund pro fyzické nalezení hardwaru. Kontrola FIM hashuje kritické konfigurační soubory a upozorňuje na změny. Ve Windows Nouzový režim registruje LANNOCAgent pro síť nebo restartuje do/z nouzového režimu."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v78FimModalTitle": "Monitor integrity souborů (FIM)",
+    "v78FimGrpHint": "Zařízení v této skupině aktiv dědí tyto sledované cesty, pokud nemají vlastní přepsání.",
+    "v78FimPathsLbl": "Sledované soubory (jedna absolutní cesta na řádek, max. 20)",
+    "v78FimBaseLbl": "Uložená výchozí úroveň",
+    "v78FimBaseEmpty": "Zatím nebyla uložena výchozí úroveň. Spusťte FIM sken pro zachycení počátečních hashů.",
+    "v78FimResetBtn": "Obnovit / Dědit",
+    "v78FimSaveBtn": "Uložit seznam",
+    "v78FimSaveRunBtn": "Uložit a spustit FIM sken",
+    "v78FimSavedToast": "Seznam sledování FIM uložen.",
+    "v78FimSrcGroup": "Zděděno ze skupiny aktiv",
+    "v78FimSrcCustom": "Vlastní pro toto zařízení",
+    "v78FimSrcDefault": "Výchozí hodnoty OS"
+});

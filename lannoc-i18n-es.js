@@ -5437,3 +5437,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
     "v90HelpRmmEp6": "Identificar host (Linux, en Software) hace parpadear los LED de Raspberry Pi / chasis y del puerto de red principal durante 30 segundos para localizar hardware físico. La comprobación FIM calcula hashes de archivos de configuración críticos y alerta con diferencias ante cambios. En Windows, Modo seguro registra LANNOCAgent para red o reinicia hacia/desde Modo seguro."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+    "v78FimModalTitle": "Monitor de integridad de archivos (FIM)",
+    "v78FimGrpHint": "Los equipos de este grupo de activos heredan estas rutas supervisadas salvo personalización propia.",
+    "v78FimPathsLbl": "Archivos supervisados (una ruta absoluta por línea, máx. 20)",
+    "v78FimBaseLbl": "Línea base registrada",
+    "v78FimBaseEmpty": "Aún no hay línea base. Ejecute un análisis FIM para capturar los hashes iniciales.",
+    "v78FimResetBtn": "Restablecer / Heredar",
+    "v78FimSaveBtn": "Guardar lista",
+    "v78FimSaveRunBtn": "Guardar y ejecutar análisis FIM",
+    "v78FimSavedToast": "Lista de vigilancia FIM guardada.",
+    "v78FimSrcGroup": "Heredado del grupo de activos",
+    "v78FimSrcCustom": "Personalizado en este equipo",
+    "v78FimSrcDefault": "Valores predeterminados del SO"
+});

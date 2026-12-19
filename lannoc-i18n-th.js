@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
     "v90HelpRmmEp6": "ระบุโฮสต์ (Linux ในแท็บซอฟต์แวร์) จะกะพริบไฟ LED ของ Raspberry Pi / ตัวเครื่อง และพอร์ต NIC หลักเป็นเวลา 30 วินาทีเพื่อค้นหาเครื่องจริง การตรวจสอบ FIM จะแฮชไฟล์ตั้งค่าสำคัญและแจ้งเตือนเมื่อมีการเปลี่ยนแปลง บน Windows เซฟโหมดจะลงทะเบียน LANNOCAgent สำหรับเครือข่ายหรือรีสตาร์ทเข้า/ออกจากเซฟโหมด"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v78FimModalTitle": "ตรวจสอบความสมบูรณ์ของไฟล์ (FIM)",
+    "v78FimGrpHint": "อุปกรณ์ในกลุ่มสินทรัพย์นี้จะสืบทอดรายการไฟล์ที่เฝ้าระวังนี้ เว้นแต่จะตั้งค่าเฉพาะเครื่องไว้",
+    "v78FimPathsLbl": "ไฟล์ที่เฝ้าระวัง (หนึ่งพาธเต็มต่อบรรทัด สูงสุด 20)",
+    "v78FimBaseLbl": "ค่าพื้นฐานที่บันทึกไว้",
+    "v78FimBaseEmpty": "ยังไม่มีค่าพื้นฐาน รันการสแกน FIM เพื่อเก็บแฮชเริ่มต้น",
+    "v78FimResetBtn": "รีเซ็ต / สืบทอด",
+    "v78FimSaveBtn": "บันทึกรายการเฝ้าระวัง",
+    "v78FimSaveRunBtn": "บันทึกและสแกน FIM",
+    "v78FimSavedToast": "บันทึกรายการเฝ้าระวัง FIM แล้ว",
+    "v78FimSrcGroup": "สืบทอดจากกลุ่มสินทรัพย์",
+    "v78FimSrcCustom": "กำหนดเองบนอุปกรณ์นี้",
+    "v78FimSrcDefault": "ค่าเริ่มต้นของระบบปฏิบัติการ"
+});

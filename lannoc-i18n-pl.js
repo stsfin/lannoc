@@ -5767,3 +5767,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
     "v90HelpRmmEp6": "Identyfikuj hosta (Linux, w Oprogramowaniu) miga diodami Raspberry Pi / obudowy i głównego portu NIC przez 30 sekund, aby zlokalizować sprzęt. Kontrola FIM oblicza skróty krytycznych plików konfiguracyjnych i alarmuje o zmianach. W Windows Tryb awaryjny rejestruje LANNOCAgent dla sieci lub restartuje do/z trybu awaryjnego."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v78FimModalTitle": "Monitor integralności plików (FIM)",
+    "v78FimGrpHint": "Urządzenia w tej grupie zasobów dziedziczą te monitorowane ścieżki, chyba że mają własne ustawienia.",
+    "v78FimPathsLbl": "Monitorowane pliki (jedna ścieżka bezwzględna na wiersz, maks. 20)",
+    "v78FimBaseLbl": "Zapisana linia bazowa",
+    "v78FimBaseEmpty": "Brak zapisanej linii bazowej. Uruchom skanowanie FIM, aby zapisać początkowe skróty.",
+    "v78FimResetBtn": "Resetuj / Dziedzicz",
+    "v78FimSaveBtn": "Zapisz listę",
+    "v78FimSaveRunBtn": "Zapisz i uruchom skan FIM",
+    "v78FimSavedToast": "Lista monitorowania FIM zapisana.",
+    "v78FimSrcGroup": "Dziedziczone z grupy zasobów",
+    "v78FimSrcCustom": "Niestandardowe na tym hoście",
+    "v78FimSrcDefault": "Domyślne systemu"
+});

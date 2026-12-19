@@ -4697,9 +4697,11 @@
               <strong>${esc(g.name)}</strong> <span class="v24-pill ok" style="font-size:10.5px;margin-left:4px">${Number(g.member_count || 0)} ${esc(t("v56RmmAssetsWord", "asset(s)"))}</span>
               ${g.os_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">OS: ${esc(g.os_filter)}</span>` : ""}
               ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">Site: ${esc(g.site_filter)}</span>` : ""}
+              ${Array.isArray(g.fim_paths) && g.fim_paths.length ? `<span class="badge" style="font-size:10px;margin-left:4px">FIM: ${g.fim_paths.length}</span>` : ""}
               ${g.description ? `<div class="hint" style="margin:2px 0 0">${esc(g.description)}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px">
+              <button type="button" class="btn xs" data-grp-fim="${esc(g.id)}" title="${esc(t("v78FimTip", "Hash critical config files (/etc/ssh/sshd_config, authorized_keys, hosts) and alert on changes"))}">${ico("shield", 11)} FIM</button>
               <button type="button" class="btn xs" data-grp-del="${esc(g.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
             </div>
           </div>`).join("")
@@ -5345,6 +5347,46 @@
           showToast(t("v56RmmGrpSavedToast", "Asset group saved."));
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll("[data-grp-fim]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const gid = b.getAttribute("data-grp-fim") || "";
+          const grp = _rmmGroupsCache.find((x) => x.id === gid);
+          if (!grp) return;
+          const curPaths = Array.isArray(grp.fim_paths) ? grp.fim_paths : [];
+          const bg = document.createElement("div");
+          bg.className = "modal-backdrop";
+          bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+          bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:540px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <strong>${ico("shield", 14)} ${esc(t("v78FimModalTitle", "File Integrity Monitor (FIM)"))} — ${esc(grp.name)}</strong>
+              <button type="button" class="btn xs" id="v78-gfim-x">✕</button>
+            </div>
+            <p class="hint" style="margin:0;font-size:11.5px">${esc(t("v78FimGrpHint", "Endpoints in this Asset Group inherit these watched file paths unless they have their own per-device override."))}</p>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span><strong>${esc(t("v78FimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
+              <textarea id="v78-gfim-paths" rows="6" placeholder="/etc/ssh/sshd_config&#10;/etc/hosts" style="font-family:monospace;font-size:11.5px;width:100%;box-sizing:border-box">${esc(curPaths.join("\n"))}</textarea>
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:8px">
+              <button type="button" class="btn xs" id="v78-gfim-c">${esc(t("v24Cancel", "Cancel"))}</button>
+              <button type="button" class="btn xs primary" id="v78-gfim-save">${ico("save", 12)} ${esc(t("v78FimSaveBtn", "Save Watchlist"))}</button>
+            </div>
+          </div>`;
+          const closeM = () => bg.remove();
+          bg.addEventListener("click", (e) => { if (e.target === bg) closeM(); });
+          bg.querySelector("#v78-gfim-x")?.addEventListener("click", closeM);
+          bg.querySelector("#v78-gfim-c")?.addEventListener("click", closeM);
+          bg.querySelector("#v78-gfim-save")?.addEventListener("click", async () => {
+            try {
+              const paths = String(bg.querySelector("#v78-gfim-paths")?.value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 20);
+              await fetchJson("/api/v56/rmm-agent/ops/fim-paths", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ group_id: gid, paths }) });
+              closeM();
+              showToast(t("v78FimSavedToast", "FIM watchlist saved."), "ok");
+              renderRmmTabView(false);
+            } catch (e) { showToast(e.message, "err"); }
+          });
+          document.body.appendChild(bg);
+        });
       });
       view.querySelectorAll("[data-grp-del]").forEach((b) => {
         b.addEventListener("click", async () => {
@@ -6252,11 +6294,79 @@
           showToast(t("v78IdentifyHostToast", "Blinking chassis / NIC LEDs for 30 seconds"), "ok");
         } catch (e) { showToast(e.message, "err"); }
       });
-      view.querySelector("#v78-ops-fim")?.addEventListener("click", async () => {
-        try {
-          await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
-          showToast(t("v78FimQueuedToast", "FIM integrity check queued — refresh after next check-in."), "ok");
-        } catch (e) { showToast(e.message, "err"); }
+      view.querySelector("#v78-ops-fim")?.addEventListener("click", () => {
+        const host = sel.hostname || sel.agent_id;
+        const defaults = Array.isArray(sel.fim_default_paths) && sel.fim_default_paths.length
+          ? sel.fim_default_paths
+          : (/win/i.test(sel.os || "") ? ["C:\\Windows\\System32\\drivers\\etc\\hosts"] : ["/etc/ssh/sshd_config", "/root/.ssh/authorized_keys", "/etc/hosts", "/etc/sudoers"]);
+        const curPaths = Array.isArray(sel.fim_effective_paths) && sel.fim_effective_paths.length ? sel.fim_effective_paths : defaults;
+        const srcBadge = sel.fim_paths_source === "group"
+          ? `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcGroup", "Inherited from Asset Group"))}</span>`
+          : sel.fim_paths_source === "endpoint"
+            ? `<span class="v24-pill ok" style="font-size:10px">${esc(t("v78FimSrcCustom", "Custom on this endpoint"))}</span>`
+            : `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcDefault", "OS defaults"))}</span>`;
+        const baseObj = (sel.fim_baseline && typeof sel.fim_baseline === "object") ? sel.fim_baseline : {};
+        const baseRows = Object.entries(baseObj);
+        const bg = document.createElement("div");
+        bg.className = "modal-backdrop";
+        bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+        bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:560px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong>${ico("shield", 14)} ${esc(t("v78FimModalTitle", "File Integrity Monitor (FIM)"))} — ${esc(host)}</strong> ${srcBadge}</div>
+            <button type="button" class="btn xs" id="v78-fim-x">✕</button>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span><strong>${esc(t("v78FimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
+            <textarea id="v78-fim-paths" rows="6" style="font-family:monospace;font-size:11.5px;width:100%;box-sizing:border-box">${esc(curPaths.join("\n"))}</textarea>
+          </label>
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
+            <strong>${esc(t("v78FimBaseLbl", "Recorded baseline"))} (${baseRows.length})</strong>
+            ${baseRows.length ? `<div style="max-height:140px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:var(--panel2);font-family:monospace;font-size:11px;display:flex;flex-direction:column;gap:3px">
+              ${baseRows.map(([fp, m]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fp)}</span><span class="hint" style="margin:0;white-space:nowrap">${esc(String(m?.sha256 || "").slice(0, 12))}…</span></div>`).join("")}
+            </div>` : `<div class="hint" style="margin:0">${esc(t("v78FimBaseEmpty", "No baseline recorded yet. Run a FIM scan to capture the initial file hashes."))}</div>`}
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn xs" id="v78-fim-reset">${esc(t("v78FimResetBtn", "Reset / Inherit"))}</button>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn xs" id="v78-fim-save">${ico("save", 12)} ${esc(t("v78FimSaveBtn", "Save Watchlist"))}</button>
+              <button type="button" class="btn xs primary" id="v78-fim-run">${ico("shield", 12)} ${esc(t("v78FimSaveRunBtn", "Save & Run FIM Scan"))}</button>
+            </div>
+          </div>
+        </div>`;
+        const closeM = () => bg.remove();
+        bg.addEventListener("click", (e) => { if (e.target === bg) closeM(); });
+        bg.querySelector("#v78-fim-x")?.addEventListener("click", closeM);
+        bg.querySelector("#v78-fim-reset")?.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v56/rmm-agent/ops/fim-paths", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, paths: [] }) });
+            closeM();
+            showToast(t("v78FimSavedToast", "FIM watchlist saved."), "ok");
+            renderRmmTabView(false);
+          } catch (e) { showToast(e.message, "err"); }
+        });
+        const readLines = () => String(bg.querySelector("#v78-fim-paths")?.value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 20);
+        const doSave = async () => {
+          const paths = readLines();
+          await fetchJson("/api/v56/rmm-agent/ops/fim-paths", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, paths }) });
+          return paths;
+        };
+        bg.querySelector("#v78-fim-save")?.addEventListener("click", async () => {
+          try {
+            await doSave();
+            closeM();
+            showToast(t("v78FimSavedToast", "FIM watchlist saved."), "ok");
+            renderRmmTabView(false);
+          } catch (e) { showToast(e.message, "err"); }
+        });
+        bg.querySelector("#v78-fim-run")?.addEventListener("click", async () => {
+          try {
+            const paths = await doSave();
+            await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, paths }) });
+            closeM();
+            showToast(t("v78FimQueuedToast", "FIM integrity check queued — refresh after next check-in."), "ok");
+          } catch (e) { showToast(e.message, "err"); }
+        });
+        document.body.appendChild(bg);
       });
       view.querySelector("#v78-fim-accept-all")?.addEventListener("click", async () => {
         try {

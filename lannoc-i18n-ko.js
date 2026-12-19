@@ -5432,3 +5432,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
     "v90HelpRmmEp6": "호스트 식별(Linux, 소프트웨어 탭)은 물리적 장비를 찾기 위해 Raspberry Pi/섀시 LED와 기본 NIC 포트 LED를 30초간 깜빡입니다. FIM 검사는 중요 설정 파일의 해시를 추적해 변경 시 diff와 함께 알림을 보냅니다. Windows의 안전 모드는 LANNOCAgent를 네트워크 안전 모드에 등록하거나 안전 모드로 재부팅/복귀합니다."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v78FimModalTitle": "파일 무결성 모니터 (FIM)",
+    "v78FimGrpHint": "이 자산 그룹의 엔드포인트는 개별 재정의가 없는 한 이 감시 경로를 상속합니다.",
+    "v78FimPathsLbl": "감시 대상 파일 (줄당 절대 경로 1개, 최대 20개)",
+    "v78FimBaseLbl": "기록된 기준선",
+    "v78FimBaseEmpty": "기록된 기준선이 없습니다. FIM 검사를 실행하여 초기 해시를 수집하세요.",
+    "v78FimResetBtn": "초기화 / 상속",
+    "v78FimSaveBtn": "감시 목록 저장",
+    "v78FimSaveRunBtn": "저장 후 FIM 검사 실행",
+    "v78FimSavedToast": "FIM 감시 목록이 저장되었습니다.",
+    "v78FimSrcGroup": "자산 그룹에서 상속됨",
+    "v78FimSrcCustom": "이 엔드포인트에 사용자 지정됨",
+    "v78FimSrcDefault": "OS 기본값"
+});

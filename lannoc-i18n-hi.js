@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
     "v90HelpRmmEp6": "होस्ट पहचानें (Linux, सॉफ़्टवेयर टैब में) भौतिक हार्डवेयर खोजने के लिए 30 सेकंड तक Raspberry Pi / चेसिस LED और मुख्य NIC पोर्ट LED को ब्लिंक करता है। FIM जाँच महत्वपूर्ण कॉन्फ़िग फ़ाइलों का हैश जाँचती है और बदलाव पर अलर्ट देती है। Windows पर सेफ़ मोड नेटवर्किंग के लिए LANNOCAgent पंजीकृत करता है या सेफ़ मोड में/से रीबूट करता है।"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v78FimModalTitle": "फ़ाइल अखंडता मॉनिटर (FIM)",
+    "v78FimGrpHint": "इस एसेट ग्रुप के एंडपॉइंट इन निगरानी पथों को स्वतः प्राप्त करते हैं जब तक उनका अपना कस्टम सेट न हो।",
+    "v78FimPathsLbl": "निगरानी की गई फ़ाइलें (प्रति पंक्ति एक पूर्ण पथ, अधिकतम 20)",
+    "v78FimBaseLbl": "दर्ज बेसलाइन",
+    "v78FimBaseEmpty": "अभी कोई बेसलाइन दर्ज नहीं है। प्रारंभिक हैश कैप्चर करने के लिए FIM स्कैन चलाएँ।",
+    "v78FimResetBtn": "रीसेट / इनहेरिट",
+    "v78FimSaveBtn": "वॉचलिस्ट सहेजें",
+    "v78FimSaveRunBtn": "सहेजें और FIM स्कैन चलाएँ",
+    "v78FimSavedToast": "FIM वॉचलिस्ट सहेजी गई।",
+    "v78FimSrcGroup": "एसेट ग्रुप से प्राप्त",
+    "v78FimSrcCustom": "इस एंडपॉइंट पर कस्टम",
+    "v78FimSrcDefault": "OS डिफ़ॉल्ट"
+});

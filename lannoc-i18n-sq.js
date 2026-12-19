@@ -5426,3 +5426,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
     "v90HelpRmmEp6": "Identifiko hostin (Linux, në Softuer) ndez e fik LED-et e Raspberry Pi / kasës dhe portës kryesore NIC për 30 sekonda për të gjetur harduerin. Kontrolli FIM bën hash të skedarëve kritikë të konfigurimit dhe njofton për ndryshime. Në Windows, Modaliteti i sigurt regjistron LANNOCAgent për rrjet ose rindiz në/nga modaliteti i sigurt."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v78FimModalTitle": "Monitori i integritetit të skedarëve (FIM)",
+    "v78FimGrpHint": "Pajisjet në këtë grup asetesh trashëgojnë këto shtigje të monitoruara nëse nuk kanë listën e tyre.",
+    "v78FimPathsLbl": "Skedarët e monitoruar (një shteg absolut për rresht, maks. 20)",
+    "v78FimBaseLbl": "Baza e regjistruar",
+    "v78FimBaseEmpty": "Ende nuk ka bazë të regjistruar. Kryeni një skanim FIM për të kapur hash-et fillestare.",
+    "v78FimResetBtn": "Rivendos / Trashëgo",
+    "v78FimSaveBtn": "Ruaj listën",
+    "v78FimSaveRunBtn": "Ruaj dhe nis skanimin FIM",
+    "v78FimSavedToast": "Lista e monitorimit FIM u ruajt.",
+    "v78FimSrcGroup": "Trashëguar nga grupi i aseteve",
+    "v78FimSrcCustom": "E personalizuar për këtë pajisje",
+    "v78FimSrcDefault": "Parazgjedhjet e OS"
+});

@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
     "v90HelpRmmEp6": "Gazdagép azonosítása (Linux, Szoftverek alatt) 30 másodpercig villogtatja a Raspberry Pi / ház LED-jeit és az elsődleges hálózati port LED-jét a hardver megtalálásához. A FIM ellenőrzés kritikus konfigurációs fájlokat hash-el és eltérésnél riaszt. Windowson a Csökkentett mód regisztrálja a LANNOCAgent-et hálózattal vagy újraindít csökkentett módba/módból."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v78FimModalTitle": "Fájlintegritás-figyelő (FIM)",
+    "v78FimGrpHint": "Az eszközcsoport végpontjai öröklik ezeket a figyelt útvonalakat, kivéve ha egyéni felülbírálásuk van.",
+    "v78FimPathsLbl": "Figyelt fájlok (soronként egy abszolút útvonal, max. 20)",
+    "v78FimBaseLbl": "Rögzített alapállapot",
+    "v78FimBaseEmpty": "Még nincs rögzített alapállapot. Futtasson FIM vizsgálatot a kezdeti hash-ekhez.",
+    "v78FimResetBtn": "Visszaállítás / Öröklés",
+    "v78FimSaveBtn": "Figyelőlista mentése",
+    "v78FimSaveRunBtn": "Mentés és FIM vizsgálat",
+    "v78FimSavedToast": "FIM figyelőlista mentve.",
+    "v78FimSrcGroup": "Eszközcsoportból örökölve",
+    "v78FimSrcCustom": "Egyéni ezen a végponton",
+    "v78FimSrcDefault": "OS alapértelmezett"
+});

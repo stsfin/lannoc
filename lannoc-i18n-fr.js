@@ -5762,3 +5762,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
     "v90HelpRmmEp6": "Identifier l'hôte (Linux, sous Logiciels) fait clignoter les LED du Raspberry Pi / boîtier et du port réseau principal pendant 30 secondes pour localiser le matériel. Le contrôle FIM calcule le hachage des fichiers de configuration critiques et alerte en cas de modification. Sous Windows, Mode sans échec enregistre LANNOCAgent pour le réseau ou redémarre en/hors mode sans échec."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v78FimModalTitle": "Surveillance d'intégrité des fichiers (FIM)",
+    "v78FimGrpHint": "Les hôtes de ce groupe d'actifs héritent de ces chemins sauf surcharge propre à l'appareil.",
+    "v78FimPathsLbl": "Fichiers surveillés (un chemin absolu par ligne, max 20)",
+    "v78FimBaseLbl": "Référence enregistrée",
+    "v78FimBaseEmpty": "Aucune référence enregistrée. Lancez une analyse FIM pour capturer les empreintes initiales.",
+    "v78FimResetBtn": "Réinitialiser / Hériter",
+    "v78FimSaveBtn": "Enregistrer la liste",
+    "v78FimSaveRunBtn": "Enregistrer et analyser FIM",
+    "v78FimSavedToast": "Liste de surveillance FIM enregistrée.",
+    "v78FimSrcGroup": "Hérité du groupe d'actifs",
+    "v78FimSrcCustom": "Personnalisé sur cet hôte",
+    "v78FimSrcDefault": "Valeurs par défaut du système"
+});

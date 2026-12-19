@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
     "v90HelpRmmEp6": "ホストを識別（Linux・ソフトウェアタブ内）は Raspberry Pi や筐体 LED、メイン NIC ポート LED を 30 秒間点滅させ、物理ハードウェアを特定します。FIM チェックは重要設定ファイルのハッシュを監視し変更時に差分を通知します。Windows のセーフモードでは LANNOCAgent を SafeBoot\\Network に登録、またはセーフモードへの再起動/解除を行えます。"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v78FimModalTitle": "ファイル整合性監視 (FIM)",
+    "v78FimGrpHint": "このアセットグループのエンドポイントは、個別設定がない限りこれらの監視パスを継承します。",
+    "v78FimPathsLbl": "監視対象ファイル（1行に1つの絶対パス、最大20件）",
+    "v78FimBaseLbl": "記録済みベースライン",
+    "v78FimBaseEmpty": "まだベースラインがありません。FIM スキャンを実行して初期ハッシュを取得してください。",
+    "v78FimResetBtn": "リセット / 継承",
+    "v78FimSaveBtn": "監視リストを保存",
+    "v78FimSaveRunBtn": "保存して FIM スキャン実行",
+    "v78FimSavedToast": "FIM 監視リストを保存しました。",
+    "v78FimSrcGroup": "アセットグループから継承",
+    "v78FimSrcCustom": "このエンドポイント固有",
+    "v78FimSrcDefault": "OS デフォルト"
+});

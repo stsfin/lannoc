@@ -5758,3 +5758,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
     "v90HelpRmmEp6": "Identificēt resursdatoru (Linux, sadaļā Programmatūra) 30 sekundes mirgo Raspberry Pi / korpusa un galvenā tīkla porta LED, lai atrastu aparatūru. FIM pārbaude jauc kritiskos konfigurācijas failus un brīdina par izmaiņām. Windows vidē Drošais režīms reģistrē LANNOCAgent tīklam vai pārstartē drošajā/parastajā režīmā."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v78FimModalTitle": "Failu integritātes uzraugs (FIM)",
+    "v78FimGrpHint": "Šīs aktīvu grupas ierīces manto šos uzraudzītos failu ceļus, ja tām nav savas pielāgošanas.",
+    "v78FimPathsLbl": "Uzraudzītie faili (viens absolūtais ceļš rindā, maks. 20)",
+    "v78FimBaseLbl": "Saglabātā bāzlīnija",
+    "v78FimBaseEmpty": "Bāzlīnija vēl nav saglabāta. Palaidiet FIM skenēšanu sākotnējo jaucējkodu iegūšanai.",
+    "v78FimResetBtn": "Atiestatīt / Mantot",
+    "v78FimSaveBtn": "Saglabāt sarakstu",
+    "v78FimSaveRunBtn": "Saglabāt un palaist FIM skenēšanu",
+    "v78FimSavedToast": "FIM uzraudzības saraksts saglabāts.",
+    "v78FimSrcGroup": "Mantots no aktīvu grupas",
+    "v78FimSrcCustom": "Pielāgots šai ierīcei",
+    "v78FimSrcDefault": "OS noklusējums"
+});

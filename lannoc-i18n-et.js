@@ -5758,3 +5758,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
     "v90HelpRmmEp6": "Tuvasta host (Linux, Tarkvara all) vilgutab 30 sekundit Raspberry Pi / korpuse LED-e ja peamise võrgupordi LED-i riistvara leidmiseks. FIM-kontroll räsib kriitilisi konfiguratsioonifaile ja hoiatab muudatuste korral. Windowsis registreerib Turvarežiim LANNOCAgenti võrgutoega turvarežiimi jaoks või taaskäivitab sellesse/sellest välja."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v78FimModalTitle": "Faili terviklikkuse jälgija (FIM)",
+    "v78FimGrpHint": "Selle varagrupi seadmed pärivad need jälgitavad failiteed, kui neil pole oma kohandatud nimekirja.",
+    "v78FimPathsLbl": "Jälgitavad failid (üks täistee rea kohta, max 20)",
+    "v78FimBaseLbl": "Salvestatud baastase",
+    "v78FimBaseEmpty": "Baastaset pole veel salvestatud. Käivita FIM-skann algsete räside salvestamiseks.",
+    "v78FimResetBtn": "Lähtesta / Päri",
+    "v78FimSaveBtn": "Salvesta nimekiri",
+    "v78FimSaveRunBtn": "Salvesta ja käivita FIM-skann",
+    "v78FimSavedToast": "FIM jälgimisnimekiri salvestatud.",
+    "v78FimSrcGroup": "Päritud varagrupist",
+    "v78FimSrcCustom": "Kohandatud sellele seadmele",
+    "v78FimSrcDefault": "OS vaikeväärtused"
+});

@@ -2190,6 +2190,16 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             safe["has_escrow_key"] = bool(ag.get("escrow_recovery_key"))
             safe["online"] = online
             safe["os_eol"] = evaluate_os_eol(str(ag.get("os") or ""), str((ag.get("inventory") or {}).get("os_build") or ""))
+            if isinstance(safe.get("fim_baseline"), dict):
+                safe["fim_baseline"] = {
+                    fp: {"sha256": str(meta.get("sha256") or ""), "updated_at": str(meta.get("accepted_at") or meta.get("ts") or "")}
+                    for fp, meta in safe["fim_baseline"].items()
+                    if isinstance(meta, dict)
+                }
+            safe["fim_default_paths"] = list(_DEFAULT_FIM_PATHS_WIN if os_kind(str(ag.get("os") or "")) == "windows" else _DEFAULT_FIM_PATHS_POSIX)
+            eff_fim, eff_src = _resolve_fim_paths_for_agent(st, str(ag.get("agent_id") or ""), ag)
+            safe["fim_effective_paths"] = eff_fim
+            safe["fim_paths_source"] = eff_src
             out.append(safe)
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = list(st.get("commands", {}).values())[-40:]
@@ -2603,6 +2613,7 @@ def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         st = _load_state(data_dir)
         groups = st.setdefault("asset_groups", [])
         gid = str(body.get("id") or ("grp_" + secrets.token_hex(6))).strip()
+        existing_grp = next((g for g in groups if g.get("id") == gid), None)
         rec = {
             "id": gid,
             "name": name,
@@ -2612,6 +2623,7 @@ def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "customer_id": str(body.get("customer_id") or "").strip()[:64],
             "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
             "agent_ids": [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()],
+            "fim_paths": [str(p).strip()[:260] for p in (body.get("fim_paths") if "fim_paths" in body else (existing_grp.get("fim_paths") if existing_grp else [])) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20],
             "updated_at": _now_iso(),
         }
         groups[:] = [g for g in groups if g.get("id") != gid]
@@ -6986,6 +6998,66 @@ _DEFAULT_FIM_PATHS_POSIX = ["/etc/ssh/sshd_config", "/root/.ssh/authorized_keys"
 _DEFAULT_FIM_PATHS_WIN = [r"C:\Windows\System32\drivers\etc\hosts"]
 
 
+def _resolve_fim_paths_for_agent(st: dict[str, Any], agent_id: str, ag: dict[str, Any]) -> tuple[list[str], str]:
+    """Resolve FIM watched file paths: endpoint override -> matching Asset Group(s) -> OS defaults."""
+    own = [str(p).strip()[:260] for p in (ag.get("fim_paths") or []) if str(p).strip()][:20]
+    if own:
+        return own, "endpoint"
+    grp_paths: list[str] = []
+    seen: set[str] = set()
+    for g in (st.get("asset_groups") or []):
+        gp = g.get("fim_paths") or []
+        if not gp:
+            continue
+        if agent_id in resolve_group_agent_ids(st, g):
+            for p in gp:
+                ps = str(p).strip()[:260]
+                if ps and ps not in seen:
+                    seen.add(ps)
+                    grp_paths.append(ps)
+                    if len(grp_paths) >= 20:
+                        break
+    if grp_paths:
+        return grp_paths, "group"
+    kind = os_kind(str(ag.get("os") or ""))
+    return list(_DEFAULT_FIM_PATHS_WIN if kind == "windows" else _DEFAULT_FIM_PATHS_POSIX), "default"
+
+
+def save_fim_paths(
+    data_dir: Path,
+    agent_id: str = "",
+    paths: list[str] | None = None,
+    actor: str = "admin",
+    group_id: str = "",
+) -> dict[str, Any]:
+    """Persist custom FIM-Lite watched file paths on an endpoint or Asset Group (empty resets to inherited/defaults)."""
+    clean_paths = [str(p).strip()[:260] for p in (paths or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20]
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        if group_id:
+            grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == group_id), None)
+            if not grp:
+                return {"ok": False, "error": "Unknown asset group"}
+            if clean_paths:
+                grp["fim_paths"] = clean_paths
+            else:
+                grp.pop("fim_paths", None)
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "rmm_fim_group_paths_saved", "group_id": group_id, "count": len(clean_paths), "actor": actor})
+            return {"ok": True, "group_id": group_id, "paths": clean_paths}
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if clean_paths:
+            ag["fim_paths"] = clean_paths
+        else:
+            ag.pop("fim_paths", None)
+        eff, src = _resolve_fim_paths_for_agent(st, agent_id, ag)
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_fim_paths_saved", "agent_id": agent_id, "count": len(clean_paths), "actor": actor})
+    return {"ok": True, "paths": eff, "source": src}
+
+
 def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None, actor: str = "admin") -> dict[str, Any]:
     """Dispatch a signed FIM-Lite check hashing watched config files and reporting via report_fim."""
     with _STATE_LOCK:
@@ -6996,9 +7068,10 @@ def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None,
         if not (ag.get("capabilities") or {}).get("remote_exec"):
             return {"ok": False, "error": "Remote execution must be enabled on this endpoint"}
         kind = os_kind(str(ag.get("os") or ""))
+        resolved_paths, _ = _resolve_fim_paths_for_agent(st, agent_id, ag)
     clean_paths = [str(p).strip()[:260] for p in (paths or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20]
     if not clean_paths:
-        clean_paths = list(_DEFAULT_FIM_PATHS_WIN if kind == "windows" else _DEFAULT_FIM_PATHS_POSIX)
+        clean_paths = resolved_paths
     if kind == "windows":
         pl = ",".join("'" + p.replace("'", "''") + "'" for p in clean_paths)
         script = (

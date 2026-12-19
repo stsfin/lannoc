@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
     "v90HelpRmmEp6": "Bíonn Aithin Óstach (Linux, faoi Bhogearraí) ag caochadh soilse LED Raspberry Pi / cáis agus príomhphort NIC ar feadh 30 soicind chun crua-earraí a aimsiú. Déanann Seiceáil FIM hais ar chomhaid chumraíochta ríthábhachtacha agus tugann foláireamh ar athruithe. Ar Windows, cláraíonn Mód Sábháilte LANNOCAgent do líonrú nó atosaíonn isteach/amach as Mód Sábháilte."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v78FimModalTitle": "Monatóir Ionracais Comhaid (FIM)",
+    "v78FimGrpHint": "Oidhreachtóidh críochphointí sa ghrúpa sócmhainní seo na cosáin seo mura bhfuil a liosta féin acu.",
+    "v78FimPathsLbl": "Comhaid faoi mhonatóireacht (cosán amháin in aghaidh an líne, uasmhéid 20)",
+    "v78FimBaseLbl": "Bonnlíne taifeadta",
+    "v78FimBaseEmpty": "Níl aon bhonnlíne taifeadta fós. Rith scanadh FIM chun na haiseanna tosaigh a ghabháil.",
+    "v78FimResetBtn": "Athshocraigh / Oidhreacht",
+    "v78FimSaveBtn": "Sábháil liosta faire",
+    "v78FimSaveRunBtn": "Sábháil agus rith scanadh FIM",
+    "v78FimSavedToast": "Liosta faire FIM sábháilte.",
+    "v78FimSrcGroup": "Oidhreachtaithe ón ngrúpa sócmhainní",
+    "v78FimSrcCustom": "Saincheaptha ar an gcríochphointe seo",
+    "v78FimSrcDefault": "Réamhshocruithe OS"
+});

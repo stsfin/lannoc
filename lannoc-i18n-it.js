@@ -5758,3 +5758,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
     "v90HelpRmmEp6": "Identifica host (Linux, in Software) fa lampeggiare i LED di Raspberry Pi / chassis e della porta NIC principale per 30 secondi per individuare l'hardware. Il controllo FIM calcola l'hash dei file di configurazione critici e avvisa con diff in caso di modifiche. Su Windows, Modalità provvisoria registra LANNOCAgent per rete o riavvia in/da Modalità provvisoria."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v78FimModalTitle": "Monitoraggio integrità file (FIM)",
+    "v78FimGrpHint": "Gli endpoint in questo gruppo di asset ereditano questi percorsi monitorati salvo personalizzazione locale.",
+    "v78FimPathsLbl": "File monitorati (un percorso assoluto per riga, max 20)",
+    "v78FimBaseLbl": "Baseline registrata",
+    "v78FimBaseEmpty": "Nessuna baseline registrata. Esegui una scansione FIM per acquisire gli hash iniziali.",
+    "v78FimResetBtn": "Ripristina / Eredita",
+    "v78FimSaveBtn": "Salva lista",
+    "v78FimSaveRunBtn": "Salva ed esegui scansione FIM",
+    "v78FimSavedToast": "Lista di monitoraggio FIM salvata.",
+    "v78FimSrcGroup": "Ereditato dal gruppo di asset",
+    "v78FimSrcCustom": "Personalizzato su questo endpoint",
+    "v78FimSrcDefault": "Predefiniti del sistema"
+});

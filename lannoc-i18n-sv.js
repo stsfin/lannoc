@@ -5762,3 +5762,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
     "v90HelpRmmEp6": "Identifiera värd (Linux, under Programvara) blinkar Raspberry Pi- / chassi-lysdioder och primär nätverksports-LED i 30 sekunder för att hitta fysisk hårdvara. FIM-kontroll hashar kritiska konfigurationsfiler och larmar vid ändringar. På Windows registrerar Felsäkert läge LANNOCAgent för felsäkert läge med nätverk eller startar om till/från felsäkert läge för serverunderhåll."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v78FimModalTitle": "Filintegritetsövervakning (FIM)",
+    "v78FimGrpHint": "Enheter i denna tillgångsgrupp ärver dessa bevakade filsökvägar om de inte har egna inställningar.",
+    "v78FimPathsLbl": "Övervakade filer (en absolut sökväg per rad, max 20)",
+    "v78FimBaseLbl": "Registrerad baslinje",
+    "v78FimBaseEmpty": "Ingen baslinje ännu. Kör en FIM-skanning för att spara initiala filhashar.",
+    "v78FimResetBtn": "Återställ / Ärv",
+    "v78FimSaveBtn": "Spara bevakningslista",
+    "v78FimSaveRunBtn": "Spara & kör FIM-skanning",
+    "v78FimSavedToast": "FIM-bevakningslista sparad.",
+    "v78FimSrcGroup": "Ärvd från tillgångsgrupp",
+    "v78FimSrcCustom": "Anpassad för denna enhet",
+    "v78FimSrcDefault": "OS-standardvärden"
+});

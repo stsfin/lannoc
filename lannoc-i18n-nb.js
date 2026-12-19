@@ -5434,3 +5434,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
     "v90HelpRmmEp6": "Identifiser vert (Linux, under Programvare) blinker Raspberry Pi- / kabinett-LED-er og primær NIC-port-LED i 30 sekunder for å finne fysisk maskinvare. FIM-sjekk hasher kritiske konfigurasjonsfiler og varsler ved endringer. På Windows registrerer Sikkermodus LANNOCAgent for nettverk eller starter på nytt til/fra sikkermodus."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v78FimModalTitle": "Filintegritetsovervåking (FIM)",
+    "v78FimGrpHint": "Endepunkter i denne ressursgruppen arver disse overvåkede filbanene med mindre de har egen overstyring.",
+    "v78FimPathsLbl": "Overvåkede filer (én absolutt bane per linje, maks 20)",
+    "v78FimBaseLbl": "Registrert grunnlinje",
+    "v78FimBaseEmpty": "Ingen grunnlinje registrert ennå. Kjør en FIM-skanning for å lagre første hasher.",
+    "v78FimResetBtn": "Tilbakestill / Arv",
+    "v78FimSaveBtn": "Lagre overvåkingsliste",
+    "v78FimSaveRunBtn": "Lagre og kjør FIM-skanning",
+    "v78FimSavedToast": "FIM-overvåkingsliste lagret.",
+    "v78FimSrcGroup": "Arvet fra ressursgruppe",
+    "v78FimSrcCustom": "Tilpasset på dette endepunktet",
+    "v78FimSrcDefault": "OS-standarder"
+});

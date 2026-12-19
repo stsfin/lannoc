@@ -1454,6 +1454,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/identify",
     "/api/v56/rmm-agent/ops/fim-scan",
     "/api/v56/rmm-agent/ops/fim-accept",
+    "/api/v56/rmm-agent/ops/fim-paths",
     "/api/v56/rmm-agent/ops/safe-mode",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
@@ -12238,6 +12239,27 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import run_fim_check
                 res = run_fim_check(DATA_DIR, str(body.get("agent_id") or "").strip(), body.get("paths"), actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/fim-paths":
+            try:
+                gid = self._rmm_group()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import save_fim_paths
+                res = save_fim_paths(
+                    DATA_DIR,
+                    agent_id=str(body.get("agent_id") or "").strip(),
+                    paths=body.get("paths"),
+                    actor=self._rmm_actor(),
+                    group_id=str(body.get("group_id") or "").strip(),
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

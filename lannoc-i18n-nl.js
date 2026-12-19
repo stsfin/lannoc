@@ -5434,3 +5434,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
     "v90HelpRmmEp6": "Host identificeren (Linux, onder Software) laat Raspberry Pi- / behuizings-LED's en de primaire NIC-poort-LED 30 seconden knipperen om hardware fysiek te vinden. FIM-controle hasht kritieke configuratiebestanden en meldt wijzigingen met een diff. Op Windows registreert Veilige modus LANNOCAgent voor netwerk of herstart naar/uit Veilige modus."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v78FimModalTitle": "Bestandsintegriteitsmonitor (FIM)",
+    "v78FimGrpHint": "Endpoints in deze activagroep erven deze bewaakte bestandspaden tenzij ze een eigen lijst hebben.",
+    "v78FimPathsLbl": "Bewaakte bestanden (één absoluut pad per regel, max. 20)",
+    "v78FimBaseLbl": "Opgeslagen basislijn",
+    "v78FimBaseEmpty": "Nog geen basislijn vastgelegd. Voer een FIM-scan uit om de eerste hashes vast te leggen.",
+    "v78FimResetBtn": "Resetten / Erven",
+    "v78FimSaveBtn": "Bewaaklijst opslaan",
+    "v78FimSaveRunBtn": "Opslaan en FIM-scan uitvoeren",
+    "v78FimSavedToast": "FIM-bewaaklijst opgeslagen.",
+    "v78FimSrcGroup": "Geërfd van activagroep",
+    "v78FimSrcCustom": "Aangepast voor dit endpoint",
+    "v78FimSrcDefault": "OS-standaardwaarden"
+});

@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
     "v90HelpRmmEp6": "Identifika Host (Linux, taħt Software) jteptep l-LEDs ta' Raspberry Pi / chassis u l-port prinċipali NIC għal 30 sekonda biex jinstab il-hardware. Il-verifika FIM tagħmel hash ta' fajls kritiċi u tavża b'differenzi. Fuq Windows, Modalità Sikura tirreġistra LANNOCAgent għan-netwerk jew terġa' tibda fi/minn Modalità Sikura."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78FimModalTitle": "Monitoraġġ tal-Integrità tal-Fajls (FIM)",
+    "v78FimGrpHint": "L-endpoints f'dan il-grupp ta' assi jirtu dawn il-mogħdijiet sakemm ma jkollhomx lista tagħhom.",
+    "v78FimPathsLbl": "Fajls immonitorjati (mogħdija assoluta waħda għal kull linja, mass. 20)",
+    "v78FimBaseLbl": "Baseline rreġistrata",
+    "v78FimBaseEmpty": "Għad m'hemmx baseline rreġistrata. Mexxi skan FIM biex taqbad il-hashes inizjali.",
+    "v78FimResetBtn": "Irrisettja / Iret",
+    "v78FimSaveBtn": "Salva l-lista",
+    "v78FimSaveRunBtn": "Salva u mexxi skan FIM",
+    "v78FimSavedToast": "Lista ta' monitoraġġ FIM salvata.",
+    "v78FimSrcGroup": "Mirtuta mill-grupp ta' assi",
+    "v78FimSrcCustom": "Personalizzata fuq dan l-endpoint",
+    "v78FimSrcDefault": "Defaults tas-sistema"
+});

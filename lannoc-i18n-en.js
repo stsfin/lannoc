@@ -4645,3 +4645,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
     "v90HelpRmmEp6": "Identify Host (Linux, under Software) blinks Raspberry Pi / chassis LEDs and flashes the primary NIC port LED for 30 seconds to locate physical hardware. FIM Check hashes critical config files and alerts with a diff on changes. On Windows, Safe Mode registers LANNOCAgent for Safe Mode with Networking or reboots into / out of Safe Mode for server maintenance."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v78FimModalTitle": "File Integrity Monitor (FIM)",
+    "v78FimGrpHint": "Endpoints in this Asset Group inherit these watched file paths unless they have their own per-device override.",
+    "v78FimPathsLbl": "Monitored files (one absolute path per line, max 20)",
+    "v78FimBaseLbl": "Recorded baseline",
+    "v78FimBaseEmpty": "No baseline recorded yet. Run a FIM scan to capture the initial file hashes.",
+    "v78FimResetBtn": "Reset / Inherit",
+    "v78FimSaveBtn": "Save Watchlist",
+    "v78FimSaveRunBtn": "Save & Run FIM Scan",
+    "v78FimSavedToast": "FIM watchlist saved.",
+    "v78FimSrcGroup": "Inherited from Asset Group",
+    "v78FimSrcCustom": "Custom on this endpoint",
+    "v78FimSrcDefault": "OS defaults"
+});

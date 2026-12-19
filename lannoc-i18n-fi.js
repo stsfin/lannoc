@@ -5431,3 +5431,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
     "v90HelpRmmEp6": "Tunnista isäntä (Linux, Ohjelmistot-välilehdellä) vilkuttaa Raspberry Pi- / kotelo-LED-valoja ja pääverkkokortin porttivaloa 30 sekunnin ajan fyysisen laitteen paikantamiseksi. FIM-tarkistus laskee kriittisten asetustiedostojen tiivisteet ja hälyttää muutoksista. Windowsissa Vikasietotila rekisteröi LANNOCAgentin vikasietotilaan verkkoyhteyksillä tai käynnistää palvelimen vikasietotilaan / normaalitilaan huoltoa varten."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v78FimModalTitle": "Tiedostojen eheyden valvonta (FIM)",
+    "v78FimGrpHint": "Tämän laiteryhmän päätelaitteet perivät nämä valvottavat polut, ellei laitteella ole omaa mukautettua listaa.",
+    "v78FimPathsLbl": "Valvottavat tiedostot (yksi polku per rivi, enint. 20)",
+    "v78FimBaseLbl": "Tallennettu perustaso",
+    "v78FimBaseEmpty": "Perustasoa ei ole vielä tallennettu. Suorita FIM-tarkistus alkutiivisteiden keräämiseksi.",
+    "v78FimResetBtn": "Palauta / Peri",
+    "v78FimSaveBtn": "Tallenna valvontalista",
+    "v78FimSaveRunBtn": "Tallenna ja suorita FIM-tarkistus",
+    "v78FimSavedToast": "FIM-valvontalista tallennettu.",
+    "v78FimSrcGroup": "Peritty laiteryhmältä",
+    "v78FimSrcCustom": "Mukautettu tälle laitteelle",
+    "v78FimSrcDefault": "Käyttöjärjestelmän oletukset"
+});

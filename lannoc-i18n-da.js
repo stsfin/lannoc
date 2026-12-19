@@ -5461,3 +5461,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
     "v90HelpRmmEp6": "Identificer vært (Linux, under Software) blinker Raspberry Pi- / kabinet-LED'er og primær NIC-port-LED i 30 sekunder for at finde fysisk hardware. FIM-tjek hasher kritiske konfigurationsfiler og advarer ved ændringer. På Windows registrerer Fejlsikret tilstand LANNOCAgent til netværk eller genstarter til/fra fejlsikret tilstand."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v78FimModalTitle": "Filintegritetsovervågning (FIM)",
+    "v78FimGrpHint": "Slutpunkter i denne aktivgruppe arver disse overvågede filstier, medmindre de har deres egen opsætning.",
+    "v78FimPathsLbl": "Overvågede filer (én absolut sti pr. linje, maks. 20)",
+    "v78FimBaseLbl": "Registreret basislinje",
+    "v78FimBaseEmpty": "Ingen basislinje registreret endnu. Kør en FIM-scanning for at gemme de første hashes.",
+    "v78FimResetBtn": "Nulstil / Arv",
+    "v78FimSaveBtn": "Gem overvågningsliste",
+    "v78FimSaveRunBtn": "Gem og kør FIM-scanning",
+    "v78FimSavedToast": "FIM-overvågningsliste gemt.",
+    "v78FimSrcGroup": "Arvet fra aktivgruppe",
+    "v78FimSrcCustom": "Tilpasset på dette slutpunkt",
+    "v78FimSrcDefault": "OS-standarder"
+});

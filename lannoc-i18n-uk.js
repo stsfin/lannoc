@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
     "v90HelpRmmEp6": "Ідентифікувати хост (Linux, у розділі ПЗ) блимає світлодіодами Raspberry Pi / корпусу та основного мережевого порту протягом 30 секунд для пошуку обладнання. Перевірка FIM хешує критичні конфігураційні файли та сповіщає про зміни. У Windows Безпечний режим реєструє LANNOCAgent для мережі або перезавантажує у/з Безпечного режиму."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v78FimModalTitle": "Монітор цілісності файлів (FIM)",
+    "v78FimGrpHint": "Пристрої цієї групи активів успадковують ці шляхи, якщо для них не задано власний список.",
+    "v78FimPathsLbl": "Файли під наглядом (один абсолютний шлях у рядку, макс. 20)",
+    "v78FimBaseLbl": "Записана базова лінія",
+    "v78FimBaseEmpty": "Базову лінію ще не записано. Запустіть FIM-сканування для початкових хешів.",
+    "v78FimResetBtn": "Скинути / Успадкувати",
+    "v78FimSaveBtn": "Зберегти список",
+    "v78FimSaveRunBtn": "Зберегти та запустити FIM-скан",
+    "v78FimSavedToast": "Список нагляду FIM збережено.",
+    "v78FimSrcGroup": "Успадковано з групи активів",
+    "v78FimSrcCustom": "Налаштовано для цього вузла",
+    "v78FimSrcDefault": "Типові для ОС"
+});

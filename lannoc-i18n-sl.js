@@ -5427,3 +5427,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
     "v90HelpRmmEp6": "Prepoznaj gostitelja (Linux, pod Programska oprema) 30 sekund utripa LED-lučke Raspberry Pi / ohišja in glavnih mrežnih vrat za iskanje strojne opreme. Preverjanje FIM izračuna zgoščene vrednosti kritičnih datotek in opozori ob spremembah. V Windows Varni način registrira LANNOCAgent za omrežje ali znova zažene v/iz varnega načina."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v78FimModalTitle": "Nadzor celovitosti datotek (FIM)",
+    "v78FimGrpHint": "Naprave v tej skupini sredstev podedujejo te nadzorovane poti, razen če imajo lastno nastavitev.",
+    "v78FimPathsLbl": "Nadzorovane datoteke (ena absolutna pot na vrstico, največ 20)",
+    "v78FimBaseLbl": "Zabeležena osnovna vrednost",
+    "v78FimBaseEmpty": "Osnovna vrednost še ni zabeležena. Zaženite FIM pregled za zajem začetnih zgoščenih vrednosti.",
+    "v78FimResetBtn": "Ponastavi / Podeduj",
+    "v78FimSaveBtn": "Shrani seznam",
+    "v78FimSaveRunBtn": "Shrani in zaženi FIM pregled",
+    "v78FimSavedToast": "Seznam nadzora FIM shranjen.",
+    "v78FimSrcGroup": "Podedovano iz skupine sredstev",
+    "v78FimSrcCustom": "Prilagojeno za to napravo",
+    "v78FimSrcDefault": "Privzeto za OS"
+});

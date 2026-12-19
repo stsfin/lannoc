@@ -5758,3 +5758,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
     "v90HelpRmmEp6": "Identifikuoti mazgą (Linux, skiltyje Programinė įranga) 30 sekundžių mirksi Raspberry Pi / korpuso ir pagrindinio tinklo prievado LED lemputes aparatūrai rasti. FIM patikra skaičiuoja kritinių konfigūracijos failų maišą ir įspėja apie pakeitimus. „Windows“ sistemoje Saugusis režimas registruoja LANNOCAgent tinklui arba paleidžia iš naujo."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v78FimModalTitle": "Failų vientisumo stebėjimas (FIM)",
+    "v78FimGrpHint": "Šios išteklių grupės įrenginiai paveldi šiuos stebimus kelius, jei neturi savo nustatymų.",
+    "v78FimPathsLbl": "Stebimi failai (vienas absoliutus kelias eilutėje, maks. 20)",
+    "v78FimBaseLbl": "Įrašyta bazinė būsena",
+    "v78FimBaseEmpty": "Bazinė būsena dar neįrašyta. Paleiskite FIM nuskaitymą pradinėms maišoms užfiksuoti.",
+    "v78FimResetBtn": "Atkurti / Paveldėti",
+    "v78FimSaveBtn": "Išsaugoti sąrašą",
+    "v78FimSaveRunBtn": "Išsaugoti ir paleisti FIM patikrą",
+    "v78FimSavedToast": "FIM stebėjimo sąrašas išsaugotas.",
+    "v78FimSrcGroup": "Paveldėta iš išteklių grupės",
+    "v78FimSrcCustom": "Priskirta šiam įrenginiui",
+    "v78FimSrcDefault": "OS numatytieji"
+});

@@ -5762,3 +5762,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
     "v90HelpRmmEp6": "Host identifizieren (Linux, unter Software) lässt Raspberry-Pi-/Gehäuse-LEDs sowie die primäre NIC-Port-LED 30 Sekunden lang blinken, um Hardware physisch zu finden. FIM-Prüfung hasht kritische Konfigurationsdateien und meldet Änderungen per Diff. Unter Windows registriert der Abgesicherte Modus LANNOCAgent für SafeBoot\\Network oder startet den Server in/aus dem abgesicherten Modus neu."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v78FimModalTitle": "Dateiintegritätsüberwachung (FIM)",
+    "v78FimGrpHint": "Endpunkte in dieser Asset-Gruppe erben diese überwachten Dateipfade, sofern keine eigene Ausnahme gesetzt ist.",
+    "v78FimPathsLbl": "Überwachte Dateien (ein absoluter Pfad pro Zeile, max. 20)",
+    "v78FimBaseLbl": "Aufgezeichnete Basislinie",
+    "v78FimBaseEmpty": "Noch keine Basislinie vorhanden. Starten Sie einen FIM-Scan für die initialen Hashes.",
+    "v78FimResetBtn": "Zurücksetzen / Erben",
+    "v78FimSaveBtn": "Überwachungsliste speichern",
+    "v78FimSaveRunBtn": "Speichern & FIM-Scan starten",
+    "v78FimSavedToast": "FIM-Überwachungsliste gespeichert.",
+    "v78FimSrcGroup": "Von Asset-Gruppe geerbt",
+    "v78FimSrcCustom": "Benutzerdefiniert für diesen Endpunkt",
+    "v78FimSrcDefault": "OS-Standards"
+});

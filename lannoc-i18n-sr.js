@@ -5426,3 +5426,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
     "v90HelpRmmEp6": "Identifikuj domaćina (Linux, u Softveru) trepće LED diode Raspberry Pi-ja / kućišta i glavnog mrežnog porta 30 sekundi radi pronalaženja hardvera. FIM provera hešira kritične konfiguracione datoteke i upozorava na izmene. Na Windows-u Bezbedni režim registruje LANNOCAgent za mrežu ili restartuje u/iz bezbednog režima."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v78FimModalTitle": "Nadzor integriteta datoteka (FIM)",
+    "v78FimGrpHint": "Uređaji u ovoj grupi resursa nasleđuju ove nadgledane putanje osim ako nemaju sopstvenu listu.",
+    "v78FimPathsLbl": "Nadgledane datoteke (jedna apsolutna putanja po redu, maks. 20)",
+    "v78FimBaseLbl": "Zabeležena osnova",
+    "v78FimBaseEmpty": "Osnova još nije zabeležena. Pokrenite FIM skeniranje za početne heševe.",
+    "v78FimResetBtn": "Resetuj / Nasledi",
+    "v78FimSaveBtn": "Sačuvaj listu",
+    "v78FimSaveRunBtn": "Sačuvaj i pokreni FIM skeniranje",
+    "v78FimSavedToast": "FIM lista nadzora je sačuvana.",
+    "v78FimSrcGroup": "Nasleđeno iz grupe resursa",
+    "v78FimSrcCustom": "Prilagođeno na ovom uređaju",
+    "v78FimSrcDefault": "Podrazumevano za OS"
+});
