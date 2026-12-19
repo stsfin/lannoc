@@ -616,9 +616,12 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else (("is On" in _fv) if _fv else prev_tel.get("bitlocker_active")),
             "reboot_pending": (body.get("reboot_pending") if body.get("reboot_pending") in (True, False) else None) if "reboot_pending" in body else prev_tel.get("reboot_pending"),
             "reboot_reasons": [str(x)[:80] for x in (body.get("reboot_reasons") or [])[:6]] if "reboot_pending" in body else (prev_tel.get("reboot_reasons") or []),
+            "safe_mode": (str(body.get("safe_mode") or "").strip().lower()[:16] if "safe_mode" in body else ("network" if ag.get("safe_mode_requested") else str(prev_tel.get("safe_mode") or ""))),
             "serial_number": serial_num,
             "reported_at": _now_iso(),
         }
+        if "safe_mode" in body:
+            ag["safe_mode_requested"] = bool(ag["telemetry"]["safe_mode"])
         try:
             record_disk_trend_and_forecast(ag, ag["telemetry"].get("disks") or [], now)
         except Exception:
@@ -2032,6 +2035,14 @@ def queue_agent_safe_mode(
     if res.get("ok"):
         res["action"] = act
         res["delay_sec"] = delay
+        if act in ("enter", "exit"):
+            with _STATE_LOCK:
+                st2 = _load_state(data_dir)
+                ag2 = (st2.get("agents") or {}).get(agent_id)
+                if ag2:
+                    ag2["safe_mode_requested"] = (act == "enter")
+                    ag2.setdefault("telemetry", {})["safe_mode"] = "network" if act == "enter" else ""
+                    _save_state(data_dir, st2)
         _append_audit(data_dir, {"action": f"rmm_safe_mode_{act}", "agent_id": agent_id, "actor": actor, "delay_sec": delay})
     return res
 
