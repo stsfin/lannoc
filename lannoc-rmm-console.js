@@ -1957,7 +1957,7 @@
   }
 
   // ── Remote file manager (lannoc_file_relay.py): this computer on the left, the endpoint on the right ──
-  async function openRemoteFileManager(ag) {
+  async function openRemoteFileManager(ag, initialFiles = []) {
     const label = `${t("v69FmTitle", "Files")} (${ag.hostname || ag.agent_id})`;
     const start = async () => fetchJson("/api/v56/rmm-agent/fs/start", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
     if (!(await ensureRmmStepUp(label))) return;
@@ -2117,12 +2117,25 @@
       try { const h = await window.showDirectoryPicker({ mode: "readwrite" }); lDirStack = [h]; await loadLocal(); } catch (_) {}
     });
     el.querySelector("#v69fm-lup")?.addEventListener("click", async () => { if (lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); } });
-    el.querySelector("#v69fm-lfiles").addEventListener("change", (ev) => {
-      pickedFiles = [...ev.target.files];
+    const applyPickedFiles = (fileList) => {
+      pickedFiles = [...fileList];
       lDirStack = [];
       lEntries = sortEntries(pickedFiles.map((f) => ({ name: f.name, dir: false, size: f.size, mtime: Math.floor(f.lastModified / 1000), file: f })));
       renderLocal();
       lList.querySelectorAll(".v69fm-row").forEach((r) => r.classList.add("sel"));
+    };
+    el.querySelector("#v69fm-lfiles").addEventListener("change", (ev) => applyPickedFiles(ev.target.files || []));
+    lList.addEventListener("dragover", (ev) => { ev.preventDefault(); lList.style.outline = "2px dashed #38bdf8"; });
+    lList.addEventListener("dragleave", () => { lList.style.outline = "none"; });
+    lList.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      lList.style.outline = "none";
+      const dropped = Array.from(ev.dataTransfer?.files || []);
+      if (dropped.length) applyPickedFiles(dropped);
+    });
+    if (Array.isArray(initialFiles) && initialFiles.length) {
+      applyPickedFiles(initialFiles);
+    }
     });
     const selected = (list, entries) => [...list.querySelectorAll(".v69fm-row")].map((r, i) => (r.classList.contains("sel") ? entries[i] : null)).filter(Boolean);
 
@@ -2973,9 +2986,9 @@
           return;
         }
         const f = files[0];
-        if (f.size > 25 * 1024 * 1024) { showToast("Max drag-and-drop file size is 25 MB", "err"); return; }
-        showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", f.name), "ok");
-        openRemoteFileManager(ag);
+        if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast("Max drag-and-drop file size is 25 MB", "err"); return; }
+        showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.length > 1 ? `${files.length} files` : f.name), "ok");
+        openRemoteFileManager(ag, files);
       });
     }
     const ovl = bodyEl.querySelector("#v56-rd-ovl");
