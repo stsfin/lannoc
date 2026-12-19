@@ -862,7 +862,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
-APP_VERSION = "5.16.4"
+APP_VERSION = "5.17.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:

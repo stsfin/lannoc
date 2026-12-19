@@ -56,7 +56,24 @@ try {
   $enc.status = [string]$bl.ProtectionStatus
 } catch {}
 $disks = @()
-try { Get-PhysicalDisk -EA Stop | ForEach-Object { $disks += @{ model=[string]$_.FriendlyName; health=[string]$_.HealthStatus; media=[string]$_.MediaType } } } catch {}
+try {
+  Get-PhysicalDisk -EA Stop | ForEach-Object {
+    $rc = $null
+    try { $rc = $_ | Get-StorageReliabilityCounter -EA SilentlyContinue } catch {}
+    $wear = if ($rc -and $null -ne $rc.Wear) { [int]$rc.Wear } else { $null }
+    $temp = if ($rc -and $null -ne $rc.Temperature -and [int]$rc.Temperature -gt 0) { [int]$rc.Temperature } else { $null }
+    $poh = if ($rc -and $null -ne $rc.PowerOnHours) { [int]$rc.PowerOnHours } else { $null }
+    $rErr = if ($rc -and $null -ne $rc.ReadErrorsTotal) { [int]$rc.ReadErrorsTotal } else { $null }
+    $wErr = if ($rc -and $null -ne $rc.WriteErrorsTotal) { [int]$rc.WriteErrorsTotal } else { $null }
+    $szGb = if ($_.Size) { [math]::Round([double]$_.Size / 1GB, 1) } else { $null }
+    $disks += @{
+      model=[string]$_.FriendlyName; serial=([string]$_.SerialNumber).Trim();
+      health=[string]$_.HealthStatus; media=[string]$_.MediaType; bus=[string]$_.BusType;
+      size_gb=$szGb; wear_pct=$wear; temp_c=$temp; power_on_hours=$poh;
+      read_errors=$rErr; write_errors=$wErr
+    }
+  }
+} catch {}
 $batPct = $null; $batH = ''
 try { $b = Get-CimInstance Win32_Battery -EA Stop | Select-Object -First 1; if ($b) { $batPct = [int]$b.EstimatedChargeRemaining; $batH = [string]$b.Status } } catch {}
 $osb = ''

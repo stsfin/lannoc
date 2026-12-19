@@ -2136,7 +2136,6 @@
     if (Array.isArray(initialFiles) && initialFiles.length) {
       applyPickedFiles(initialFiles);
     }
-    });
     const selected = (list, entries) => [...list.querySelectorAll(".v69fm-row")].map((r, i) => (r.classList.contains("sel") ? entries[i] : null)).filter(Boolean);
 
     let busy = false;

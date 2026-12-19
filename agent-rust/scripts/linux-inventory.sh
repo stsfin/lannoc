@@ -105,6 +105,42 @@ try:
         if ln.startswith("PRETTY_NAME="): osb = ln.split("=", 1)[1].strip().strip(chr(34))
 except Exception: pass
 osb = (osb + " · kernel " + os.uname().release).strip(" ·")
-print(json.dumps({"action": "report_inventory", "software": sw[:1500], "encryption": enc, "os_build": osb, "hardware_health": {"disks": [], "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}))
+disks = []
+if shutil.which("smartctl"):
+    try:
+        sc = json.loads(run(["smartctl", "--scan-open", "-j"]) or "{}")
+        for dev in (sc.get("devices") or [])[:12]:
+            dname = dev.get("name") or ""
+            if not dname: continue
+            raw = run(["smartctl", "-j", "-H", "-A", "-i", dname])
+            if not raw: continue
+            info = json.loads(raw)
+            passed = (info.get("smart_status") or {}).get("passed")
+            health = "Healthy" if passed is True else ("Failed" if passed is False else "Unknown")
+            nvme = info.get("nvme_smart_health_information_log") or {}
+            wear = nvme.get("percentage_used")
+            temp = (info.get("temperature") or {}).get("current") or nvme.get("temperature")
+            poh = (info.get("power_on_time") or {}).get("hours") or nvme.get("power_on_hours")
+            errs = nvme.get("media_errors")
+            if wear is None:
+                for a in ((info.get("ata_smart_attributes") or {}).get("table") or []):
+                    aid = a.get("id")
+                    if aid in (177, 231, 233) and isinstance(a.get("value"), int):
+                        wear = max(0, min(100, 100 - int(a["value"])))
+                    elif aid == 5 and isinstance((a.get("raw") or {}).get("value"), int):
+                        errs = int(a["raw"]["value"])
+            sz = (info.get("user_capacity") or {}).get("bytes")
+            rot = info.get("rotation_rate")
+            media = "HDD" if (isinstance(rot, int) and rot > 0) else ("SSD" if (rot == 0 or "nvme" in dname) else "")
+            disks.append({
+                "model": str(info.get("model_name") or dname)[:80],
+                "serial": str(info.get("serial_number") or "")[:48],
+                "health": health, "media": media,
+                "bus": "NVMe" if "nvme" in dname else str((info.get("device") or {}).get("protocol") or "")[:16],
+                "size_gb": round(float(sz) / (1024**3), 1) if sz else None,
+                "wear_pct": wear, "temp_c": temp, "power_on_hours": poh, "read_errors": errs,
+            })
+    except Exception: pass
+print(json.dumps({"action": "report_inventory", "software": sw[:1500], "encryption": enc, "os_build": osb, "hardware_health": {"disks": disks, "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}))
 sys.stderr.write("Collected %d packages, encryption=%s.\n" % (len(sw), enc["status"]))
 PYINV

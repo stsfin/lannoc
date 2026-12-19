@@ -2,6 +2,31 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.17.0] — 2026-12-19
+
+### Added
+- **OS-Native Hardware H.264 & VP9 Remote Desktop Streaming**: Native Rust agent video encoder (`agent-rust/src/video_enc.rs`) using Windows Media Foundation H.264, macOS VideoToolbox H.264, and Linux VAAPI/VP9 with automatic WebCodecs browser negotiation, 64×64 dirty-tile JPEG fallback, live codec badge, Fit/1:1 zoom, Linux desktop capture, clipboard toggle, drag-and-drop file transfer (pre-populating File Manager), and reboot/stale overlay with in-place auto-reconnect.
+- **Windows Safe Mode with Networking**: Automatic `SafeBoot\Network\LANNOCAgent` registration in `install.ps1` and on every Windows agent startup/update (`win_native.rs`), Safe Mode detection via `GetSystemMetrics(SM_CLEANBOOT)`, `POST /api/v56/rmm-agent/ops/safe-mode`, live **Safe Mode** indicator pill, and 1-click **Return to Normal Mode** action.
+- **Native Win32 Agent Telemetry (`win_native.rs`)**: Replaced slow PowerShell polling on Windows with native Win32 SMBIOS hardware collection, `NetUserEnum` + WTS user/session listing, and SCM stopped auto-service checks, plus `HKU` per-user software inventory.
+- **Windows ARM64 Rust Agent (`windows-aarch64`)**: Added `aarch64-pc-windows-msvc` release build target to `rust-agent-release.yml` alongside Linux, macOS, and Windows x86_64.
+- **Dedicated Endpoint S.M.A.R.T. & Security (FIM) Tabs**:
+  - **S.M.A.R.T. Tab**: Selectable columns (Drive, Type, Size, Status, Life Left bar, Temp, Power-On hours, Errors) for SSDs and HDDs across Windows and Linux (`smartctl` / `nvme` / PowerShell `Get-PhysicalDisk` + `Get-StorageReliabilityCounter`).
+  - **Security Tab (FIM-Lite)**: File Integrity Monitoring status table with SHA-256 hashes, per-endpoint & per-Asset-Group watchlist editor, and 1-click **FIM Check**.
+- **Predictive Disk-Full Alerts & Storage Bar Polish**: Linear-regression disk-full forecasting with aligned storage bars and hover tooltips showing growth rate and projected days remaining (only flagged when ≤30d or ≥50% full & ≤90d).
+- **Zero-Touch App Store & Cross-Distro Patching**: Cross-distro package deployment (`winget`, `choco`, `apt`, `dnf`, `pacman`, `zypper`, `apk`, `flatpak`, `snap`, `brew`) with live install progress feedback, **Install 3rd-Party Apps** shortcut on the Patching tab, and Wake → Patch → Sleep orchestration.
+- **RMM ↔ LAN Map Auto-Link, Identify Host & OS EOL Radar**: Automatic MAC/IP linking between RMM endpoints and LAN Map devices, **Identify Host** NIC/chassis LED blink, OS Lifecycle & EOL Radar, and live command output streaming.
+- **Windows Tray Reboot Snooze & Self-Service Menu**: Interactive Windows tray menu with reboot postponement and self-service actions.
+- **Encrypted Offsite Topology Backups**: AES-256-GCM encrypted offsite backup sync (`lannoc_backup_offsite.py`) with Settings UI under *Settings → Topology Backups*.
+- **Monitor → Auto-Remediate Chaining, GPO/Intune Mass-Enrollment & Weekly Warranty Digest**: Automated remediation triggers from monitor alerts, GPO/Intune script export for mass-enrollment tokens, and scheduled weekly warranty expiry digests.
+- **SQLite WAL Sidecar, Modular RMM Architecture & SSE Live Event Bus**: Added `lannoc_rmm_db.py` SQLite WAL persistence sidecar, real-time SSE event bus (`/api/v56/rmm-agent/events`), modularized `lannoc_rmm_intel.py`, `lannoc_rmm_scripts.py`, and `lannoc-rmm-extensions.js`, and added `rust-check.yml` + `tests/test_i18n_parity.py` CI gates.
+
+### Fixed
+- **Windows Terminal Popups Eliminated**: Launched Windows `rd-helper`, `fs-helper`, and `tray` via `conhost.exe --headless` with `-Hidden` so Windows 11 / Server 2025 no longer flashes empty `wt.exe` console windows during remote sessions.
+- **macOS & Windows Remote Desktop Polling**: Fixed `rd_operator_poll()` comparing ISO timestamp strings instead of numeric `updated_ts`/`created_ts`, and fixed auto-reconnect poll cancellation (`pollSid !== sid`).
+- **Blocked Updates Excluded from RMM Counts**: Blocked updates are no longer counted in RMM frontpage pending-update badges.
+- **RMM Ops Audit Actor, Zigbee Portal Animation & Layout Polish**: Fixed `_audit_actor` → `_rmm_actor` across 5 RMM ops routes, restored `.link-line` animation on Zigbee/Matter portal links, and aligned the RMM top bar with the full-width endpoint table.
+- **31-Language i18n Parity**: Added native translations across all 31 language packs (including updated context-aware help for Identify Host) at 100% parity with 0 missing keys.
+
 ## [5.16.4] — 2026-12-18
 
 ### Added
