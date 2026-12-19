@@ -213,6 +213,7 @@ jobs:
           cp agent-rust/target/x86_64-apple-darwin/release/lannoc-agent lannoc-agent-macos-x86_64
           codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-aarch64
           codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-x86_64
+          codesign --verify --strict lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
           codesign -dv lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 2>&1
           file lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
       - uses: actions/upload-artifact@v4
