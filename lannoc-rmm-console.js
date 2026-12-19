@@ -1890,6 +1890,15 @@
 
   // Mac endpoints: the native agent reports "macos", the Python agent "darwin".
   const isMacAgent = (a) => /mac|darwin/i.test(String(a?.os || ""));
+  const openUpdateCount = (a) => {
+    const t0 = a?.telemetry || {};
+    const av = Array.isArray(t0.available_updates) ? t0.available_updates : [];
+    if (av.length) {
+      const blk = new Set(a?.blocked_updates || []);
+      return av.filter((u) => !blk.has(u.id)).length;
+    }
+    return Number(t0.pending_updates || 0);
+  };
   // Remote Desktop on a Mac needs an agent with the Mac helper (reports the "mac-rd" feature).
   const macRdReady = (a) => (a?.features || []).includes("mac-rd");
 
@@ -3564,7 +3573,7 @@
       const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
       if (_rmmFilter === "online" && !a.online) return false;
       if (_rmmFilter === "offline" && a.online) return false;
-      if (_rmmFilter === "updates" && Number(tel.pending_updates || 0) <= 0) return false;
+      if (_rmmFilter === "updates" && openUpdateCount(a) <= 0) return false;
       if (_rmmFilter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
       if (!q) return true;
       const loc = agentLocation(a);
@@ -3705,7 +3714,7 @@
         case "cust": return String(a.customer_name || "").toLowerCase();
         case "cpu": return Number(tel.cpu_pct ?? -1);
         case "mem": return Number(tel.mem_pct ?? -1);
-        case "updates": return Number(tel.pending_updates || 0);
+        case "updates": return openUpdateCount(a);
         case "alerts": return agentAlerts(a);
         case "seen": return Date.parse(a.last_seen || "") || 0;
         case "ver": return String(a.agent_version || "").replace(/^v/i, "").split(".").map((p) => String(p).padStart(4, "0")).join(".");
@@ -3777,7 +3786,7 @@
         case "mem": return `<td>${pct(tel.mem_pct)}</td>`;
         case "av": return `<td>${secPill(sec.av, t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
         case "enc": return `<td title="${esc(sec.encMethod)}">${secPill(sec.enc, sec.encMethod || t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
-        case "updates": { const upd = Number(tel.pending_updates || 0); return `<td>${upd > 0 ? `<span class="v24-pill warn" style="font-size:10px">${upd}</span>` : "—"}</td>`; }
+        case "updates": { const upd = openUpdateCount(a); return `<td>${upd > 0 ? `<span class="v24-pill warn" style="font-size:10px">${upd}</span>` : "—"}</td>`; }
         case "alerts": { const al = agentAlerts(a); return `<td>${al > 0 ? `<span class="v24-pill err" style="font-size:10px">${al}</span>` : "—"}</td>`; }
         case "seen": return `<td style="white-space:nowrap">${a.last_seen ? esc(window.LanMapI18n?.formatTs?.(a.last_seen) || String(a.last_seen)) : "—"}</td>`;
         case "ver": return `<td>${renderAgentVerBadge(a, false)}</td>`;
@@ -6660,7 +6669,7 @@
         <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"}</strong>${esc(loadTxt)}</div>
         <div><span class="hint" style="margin:0">${esc(t("v56RamLbl", "RAM"))}:</span> <strong>${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
         <div><span class="hint" style="margin:0">${esc(t("v56UptimeLbl", "Uptime"))}:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
-        <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${Number(tel.pending_updates || 0)}</strong>${Number(tel.security_updates || 0) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} ${esc(t("v56SecShort", "sec"))}</span>` : ""}</div>
+        <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${openUpdateCount(ag)}</strong>${Number(tel.security_updates || 0) > 0 && openUpdateCount(ag) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} ${esc(t("v56SecShort", "sec"))}</span>` : ""}</div>
       </div>
       ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${dk.used_pct != null ? `${dk.used_pct}%` : ""}</span>`).join("")}</div>` : ""}
       <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v56RmmOpenInTab", "Open in RMM Tab →"))}</button>
