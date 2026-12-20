@@ -6041,3 +6041,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Gjendja e diskut raportohet si \"{health}\".",
   "v85AlertSmartTitle": "Paralajmërim S.M.A.R.T. për diskun: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksimumi 5 thirrje të ndërthurura nën-rrjedhash për ekzekutim; ciklet (p.sh. A → B → A) bllokohen automatikisht."
+});

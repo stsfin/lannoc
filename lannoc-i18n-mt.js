@@ -6041,3 +6041,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Is-saħħa tad-disk hija rrappurtata bħala \"{health}\".",
   "v85AlertSmartTitle": "Twissija tad-disk S.M.A.R.T.: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85SubflowDepthHint": "Massimu ta' 5 sejħiet imdaħħla ta' sottofluss għal kull tħaddim; iċ-ċikli (eż. A → B → A) jiġu mblukkati awtomatikament."
+});

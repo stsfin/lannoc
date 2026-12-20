@@ -6041,3 +6041,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "डिस्क की स्थिति \"{health}\" बताई गई है।",
   "v85AlertSmartTitle": "S.M.A.R.T. डिस्क चेतावनी: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v85SubflowDepthHint": "प्रति रन अधिकतम 5 नेस्टेड सब-फ़्लो कॉल की अनुमति है; लूप (जैसे A → B → A) स्वचालित रूप से ब्लॉक हो जाते हैं।"
+});

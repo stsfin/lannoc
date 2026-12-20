@@ -6373,3 +6373,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Disko būklė nurodyta kaip „{health}“.",
   "v85AlertSmartTitle": "S.M.A.R.T. disko įspėjimas: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v85SubflowDepthHint": "Daugiausia 5 įdėtieji papildomų srautų iškvietimai per vieną vykdymą; ciklai (pvz., A → B → A) blokuojami automatiškai."
+});

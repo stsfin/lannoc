@@ -6373,3 +6373,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Datenträgerzustand wird als \"{health}\" gemeldet.",
   "v85AlertSmartTitle": "S.M.A.R.T.-Datenträgerwarnung: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximal 5 verschachtelte Sub-Flow-Aufrufe pro Durchlauf; Schleifen (z. B. A → B → A) werden automatisch blockiert."
+});

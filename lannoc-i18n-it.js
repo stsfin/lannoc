@@ -6374,3 +6374,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Lo stato del disco è segnalato come \"{health}\".",
   "v85AlertSmartTitle": "Avviso disco S.M.A.R.T.: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85SubflowDepthHint": "Massimo 5 chiamate nidificate di sottoflusso per esecuzione; i cicli (es. A → B → A) vengono bloccati automaticamente."
+});

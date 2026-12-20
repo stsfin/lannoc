@@ -6069,3 +6069,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Η κατάσταση του δίσκου αναφέρεται ως «{health}».",
   "v85AlertSmartTitle": "Προειδοποίηση δίσκου S.M.A.R.T.: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v85SubflowDepthHint": "Μέγιστο 5 ένθετες κλήσεις υπο-ροής ανά εκτέλεση· οι κύκλοι (π.χ. A → B → A) αποκλείονται αυτόματα."
+});

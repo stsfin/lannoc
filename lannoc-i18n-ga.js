@@ -6041,3 +6041,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Tuairiscítear sláinte an diosca mar \"{health}\".",
   "v85AlertSmartTitle": "Rabhadh diosca S.M.A.R.T.: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v85SubflowDepthHint": "Uasmhéid 5 ghlao fo-shreafa neadaithe in aghaidh an rith; cuirtear bac uathoibríoch ar lúba (m.sh. A → B → A)."
+});

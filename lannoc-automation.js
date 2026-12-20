@@ -1177,6 +1177,7 @@
           ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode").map((k) =>
             `<label class="hint" style="font-size:10.5px">${esc(cfgLabel(k))}<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(trStarter(cfg[k]))}" style="width:100%;margin-top:2px" /></label>`
           ).join("")}
+          ${selNode.type === "act_subflow" ? `<div class="hint" style="font-size:10.5px">${esc(t("v85SubflowDepthHint", "Maximum 5 nested sub-flow calls per run; cycles (e.g. A → B → A) are blocked automatically."))}</div>` : ""}
           ${selNode.type === "act_powershell" ? `
             <label class="hint" style="font-size:10.5px">${esc(t("v41ModeLbl", "Mode"))}
               <select id="v41-ni-psmode" style="width:100%;margin-top:2px">

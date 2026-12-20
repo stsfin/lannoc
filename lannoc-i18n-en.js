@@ -5252,3 +5252,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Disk health is reported as \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T. disk warning: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximum 5 nested sub-flow calls per run; cycles (e.g. A → B → A) are blocked automatically."
+});

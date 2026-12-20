@@ -6039,3 +6039,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "A lemez állapota: „{health}”.",
   "v85AlertSmartTitle": "S.M.A.R.T. lemezfigyelmeztetés: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v85SubflowDepthHint": "Futtatásonként legfeljebb 5 egymásba ágyazott alfolyamat-hívás; a ciklusok (pl. A → B → A) automatikusan blokkolva lesznek."
+});

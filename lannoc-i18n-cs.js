@@ -6379,3 +6379,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Stav disku je hlášen jako „{health}“.",
   "v85AlertSmartTitle": "Upozornění S.M.A.R.T. na disk: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximálně 5 vnořených volání podtoku na jedno spuštění; cykly (např. A → B → A) jsou automaticky blokovány."
+});

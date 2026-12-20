@@ -6050,3 +6050,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Diskens helse er rapportert som «{health}».",
   "v85AlertSmartTitle": "S.M.A.R.T.-diskvarsel: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksimalt 5 nøstede delflyt-kall per kjøring; løkker (f.eks. A → B → A) blokkeres automatisk."
+});

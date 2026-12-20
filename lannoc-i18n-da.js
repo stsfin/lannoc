@@ -6077,3 +6077,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Diskens tilstand er rapporteret som \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T.-diskadvarsel: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksimalt 5 indlejrede underflow-kald pr. kørsel; sløjfer (f.eks. A → B → A) blokeres automatisk."
+});

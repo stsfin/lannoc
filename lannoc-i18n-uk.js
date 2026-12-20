@@ -6042,3 +6042,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Стан диска повідомлено як «{health}».",
   "v85AlertSmartTitle": "Попередження S.M.A.R.T. для диска: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v85SubflowDepthHint": "Максимум 5 вкладених викликів підпотоків за запуск; цикли (напр., A → B → A) блокуються автоматично."
+});

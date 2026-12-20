@@ -6039,3 +6039,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Stanje diska je sporočeno kot »{health}«.",
   "v85AlertSmartTitle": "Opozorilo S.M.A.R.T. za disk: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v85SubflowDepthHint": "Največ 5 gnezdenih klicev podtokov na zagon; zanke (npr. A → B → A) so samodejno blokirane."
+});

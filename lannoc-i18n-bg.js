@@ -6069,3 +6069,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Състоянието на диска е отчетено като „{health}“.",
   "v85AlertSmartTitle": "S.M.A.R.T. предупреждение за диск: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v85SubflowDepthHint": "Максимум 5 вложени извиквания на подпотоци за едно изпълнение; циклите (напр. A → B → A) се блокират автоматично."
+});

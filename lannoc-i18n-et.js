@@ -6370,3 +6370,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Ketta seisundiks on teatatud \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T. ketta hoiatus: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85SubflowDepthHint": "Kuni 5 pesastatud alamvoo väljakutset käituse kohta; tsüklid (nt A → B → A) blokeeritakse automaatselt."
+});

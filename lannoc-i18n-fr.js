@@ -6373,3 +6373,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "L'état du disque est signalé comme « {health} ».",
   "v85AlertSmartTitle": "Avertissement disque S.M.A.R.T. : {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximum 5 appels de sous-flux imbriqués par exécution ; les boucles (ex. A → B → A) sont bloquées automatiquement."
+});

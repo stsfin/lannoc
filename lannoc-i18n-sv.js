@@ -6373,3 +6373,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Diskens hälsa rapporteras som \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T.-diskvarning: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v85SubflowDepthHint": "Högst 5 nästlade delflödesanrop per körning; cykler (t.ex. A → B → A) blockeras automatiskt."
+});

@@ -6046,3 +6046,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "디스크 상태가 \"{health}\"(으)로 보고되었습니다.",
   "v85AlertSmartTitle": "S.M.A.R.T. 디스크 경고: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85SubflowDepthHint": "실행당 중첩된 하위 흐름 호출은 최대 5회까지 가능하며 순환(예: A → B → A)은 자동으로 차단됩니다."
+});

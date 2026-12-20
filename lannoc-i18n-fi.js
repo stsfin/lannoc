@@ -6042,3 +6042,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Levyn kunnoksi ilmoitetaan \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T.-levyvaroitus: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v85SubflowDepthHint": "Enintään 5 sisäkkäistä alityönkulkukutsua ajoa kohden; silmukat (esim. A → B → A) estetään automaattisesti."
+});

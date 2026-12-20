@@ -6041,3 +6041,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "สถานะดิสก์ถูกรายงานว่า \"{health}\"",
   "v85AlertSmartTitle": "คำเตือนดิสก์ S.M.A.R.T.: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v85SubflowDepthHint": "เรียกซับโฟลว์ซ้อนกันได้สูงสุด 5 ชั้นต่อการรัน และบล็อกลูปวนซ้ำ (เช่น A → B → A) โดยอัตโนมัติ"
+});

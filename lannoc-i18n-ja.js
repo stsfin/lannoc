@@ -6041,3 +6041,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "ディスクの状態は「{health}」と報告されています。",
   "v85AlertSmartTitle": "S.M.A.R.T. ディスク警告: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85SubflowDepthHint": "1回の実行につきネストされたサブフロー呼び出しは最大5回までです。循環（例：A → B → A）は自動的にブロックされます。"
+});

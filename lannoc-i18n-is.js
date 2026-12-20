@@ -6049,3 +6049,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Ástand disks er tilkynnt sem „{health}“.",
   "v85AlertSmartTitle": "S.M.A.R.T. diskviðvörun: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v85SubflowDepthHint": "Að hámarki 5 innfelld undirflæðisköll í hverri keyrslu; hringir (t.d. A → B → A) eru stöðvaðir sjálfkrafa."
+});

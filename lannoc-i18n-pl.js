@@ -6383,3 +6383,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Stan dysku zgłoszono jako „{health}”.",
   "v85AlertSmartTitle": "Ostrzeżenie S.M.A.R.T. dysku: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksymalnie 5 zagnieżdżonych wywołań podprzepływów na uruchomienie; pętle (np. A → B → A) są blokowane automatycznie."
+});

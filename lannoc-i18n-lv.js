@@ -6370,3 +6370,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "Diska stāvoklis tiek ziņots kā \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T. diska brīdinājums: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v85SubflowDepthHint": "Ne vairāk kā 5 ligzdoti apakšplūsmu izsaukumi vienā izpildē; cikli (piem., A → B → A) tiek bloķēti automātiski."
+});

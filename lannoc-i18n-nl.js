@@ -6050,3 +6050,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85AlertSmartMsg": "De schijfstatus wordt gemeld als \"{health}\".",
   "v85AlertSmartTitle": "S.M.A.R.T.-schijfwaarschuwing: {model}"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximaal 5 geneste subflow-aanroepen per uitvoering; lussen (bijv. A → B → A) worden automatisch geblokkeerd."
+});
