@@ -5655,3 +5655,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Ladataan…",
     "v25OpsHubSubTab": "Toiminnot ja tutkat"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v2516ChatBtn": "Keskustelu",
+  "v2516ChatBtnTip": "Avaa reaaliaikainen tukikeskustelu tämän laitteen käyttäjän kanssa",
+  "v2516ChatTitle": "Reaaliaikainen tukikeskustelu",
+  "v2516ChatEmpty": "Lähetä viesti avataksesi tukikeskusteluikkunan käyttäjän näytölle.",
+  "v2516ChatPh": "Viesti käyttäjälle…",
+  "v2516ChatSend": "Lähetä"
+});

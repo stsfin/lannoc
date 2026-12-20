@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Nalaganje…",
     "v25OpsHubSubTab": "Operacije in radarji"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v2516ChatBtn": "Klepet",
+  "v2516ChatBtnTip": "Odpri klepet podpore v živo z uporabnikom na tej napravi",
+  "v2516ChatTitle": "Klepet podpore v živo",
+  "v2516ChatEmpty": "Pošljite sporočilo, da odprete okno klepeta podpore na zaslonu uporabnika.",
+  "v2516ChatPh": "Sporočilo uporabniku…",
+  "v2516ChatSend": "Pošlji"
+});

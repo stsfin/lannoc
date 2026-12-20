@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "กำลังโหลด…",
     "v25OpsHubSubTab": "การปฏิบัติการและเรดาร์"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v2516ChatBtn": "แชท",
+  "v2516ChatBtnTip": "เปิดแชทสนับสนุนแบบสดกับผู้ใช้บนเครื่องนี้",
+  "v2516ChatTitle": "แชทสนับสนุนแบบสด",
+  "v2516ChatEmpty": "ส่งข้อความเพื่อเปิดหน้าต่างแชทสนับสนุนบนหน้าจอของผู้ใช้",
+  "v2516ChatPh": "ข้อความถึงผู้ใช้…",
+  "v2516ChatSend": "ส่ง"
+});

@@ -5658,3 +5658,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25Loading": "Laster inn…",
   "v25OpsHubSubTab": "Drift og radarer"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v2516ChatBtn": "Meldinger",
+  "v2516ChatBtnTip": "Åpne direkte brukerstøttechat med brukeren på denne enheten",
+  "v2516ChatTitle": "Direkte brukerstøttechat",
+  "v2516ChatEmpty": "Send en melding for å åpne et støttechatvindu på brukerens skjerm.",
+  "v2516ChatPh": "Melding til bruker…",
+  "v2516ChatSend": "Send inn"
+});

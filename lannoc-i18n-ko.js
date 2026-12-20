@@ -5656,3 +5656,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "불러오는 중…",
     "v25OpsHubSubTab": "운영 및 레이더"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v2516ChatBtn": "채팅",
+  "v2516ChatBtnTip": "이 엔드포인트의 사용자와 실시간 지원 채팅 열기",
+  "v2516ChatTitle": "실시간 지원 채팅",
+  "v2516ChatEmpty": "메시지를 보내면 사용자 화면에 기본 지원 채팅 팝업이 열립니다.",
+  "v2516ChatPh": "사용자에게 메시지…",
+  "v2516ChatSend": "보내기"
+});

@@ -5982,3 +5982,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Laadimine…",
     "v25OpsHubSubTab": "Haldus ja radarid"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v2516ChatBtn": "Vestlus",
+  "v2516ChatBtnTip": "Ava reaalajas tugivestlus selle seadme kasutajaga",
+  "v2516ChatTitle": "Reaalajas tugivestlus",
+  "v2516ChatEmpty": "Saatke sõnum, et avada kasutaja ekraanil tugivestluse aken.",
+  "v2516ChatPh": "Sõnum kasutajale…",
+  "v2516ChatSend": "Saada"
+});

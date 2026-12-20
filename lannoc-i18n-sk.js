@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Načítava sa…",
     "v25OpsHubSubTab": "Prevádzka a radary"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v2516ChatBtn": "Správy",
+  "v2516ChatBtnTip": "Otvoriť živý čet podpory s používateľom na tomto zariadení",
+  "v2516ChatTitle": "Živý čet podpory",
+  "v2516ChatEmpty": "Odošlite správu na otvorenie okna četu podpory na obrazovke používateľa.",
+  "v2516ChatPh": "Správa používateľovi…",
+  "v2516ChatSend": "Odoslať"
+});

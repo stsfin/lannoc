@@ -4630,10 +4630,89 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "privacy_curtain": bool(s.get("privacy_curtain")),
             "wts_sessions": s.get("wts_sessions") or [],
             "active_wts_session": s.get("active_wts_session"),
+            "chat_seq": int(s.get("chat_seq") or 0),
+            "chat_messages": list(s.get("chat_messages") or [])[-100:],
         }
         if since_clip >= 0 and out["clip_seq"] > since_clip:
             out["clipboard"] = s.get("clipboard") or ""
         return out
+
+
+def rd_send_chat(
+    data_dir: Path,
+    session_id: str,
+    sender: str,
+    author: str,
+    text: str,
+    agent_id: str = "",
+) -> dict[str, Any]:
+    """Phase 25.16: Append a Technician <-> End-User live support chat message to an active RD session."""
+    sid = str(session_id or "").strip()
+    snd = "user" if str(sender or "").strip().lower() == "user" else "tech"
+    msg_txt = str(text or "").strip()[:1000]
+    if not sid:
+        return {"ok": False, "error": "session_id is required"}
+    if not msg_txt:
+        return {"ok": False, "error": "Message text is required"}
+    auth_lbl = str(author or ("User" if snd == "user" else "Technician")).strip()[:64]
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
+            return {"ok": False, "error": "Session is not active"}
+        if snd == "user" and agent_id and s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Session does not belong to this agent"}
+        seq = int(s.get("chat_seq") or 0) + 1
+        s["chat_seq"] = seq
+        rec = {
+            "seq": seq,
+            "sender": snd,
+            "author": auth_lbl,
+            "text": msg_txt,
+            "ts": _now_iso(),
+        }
+        msgs = s.setdefault("chat_messages", [])
+        msgs.append(rec)
+        if len(msgs) > 200:
+            del msgs[:-200]
+        if snd == "tech":
+            s.setdefault("inputs", []).append({
+                "type": "chat",
+                "seq": seq,
+                "author": auth_lbl,
+                "text": msg_txt,
+                "ts": rec["ts"],
+            })
+        s["updated_ts"] = time.time()
+        _RD_COND.notify_all()
+        aid = str(s.get("agent_id") or "")
+    _append_audit(data_dir, {"action": "rd_chat", "session_id": sid, "agent_id": aid, "sender": snd, "author": auth_lbl})
+    return {"ok": True, "message": rec, "chat_seq": seq}
+
+
+def rd_get_chat(session_id: str, since_seq: int = 0, agent_id: str = "") -> dict[str, Any]:
+    """Phase 25.16: Fetch live support chat messages for an RD session (since `since_seq`)."""
+    sid = str(session_id or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id is required"}
+    try:
+        since = max(0, int(since_seq or 0))
+    except (TypeError, ValueError):
+        since = 0
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s:
+            return {"ok": False, "error": "Session not found", "stop": True}
+        if agent_id and s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Session does not belong to this agent", "stop": True}
+        msgs = [m for m in (s.get("chat_messages") or []) if int(m.get("seq") or 0) > since]
+        stop_flag = bool(s.get("stop")) or s.get("status") in ("denied", "ended")
+        return {
+            "ok": True,
+            "session_id": sid,
+            "chat_seq": int(s.get("chat_seq") or 0),
+            "messages": msgs,
+            "stop": stop_flag,
+        }
 
 
 _RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor", "codec", "privacy", "session")

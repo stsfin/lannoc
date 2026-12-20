@@ -5982,3 +5982,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25Loading": "Caricamento…",
   "v25OpsHubSubTab": "Operazioni e radar"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v2516ChatBtn": "Messaggi",
+  "v2516ChatBtnTip": "Apri la chat di supporto dal vivo con l'utente su questo dispositivo",
+  "v2516ChatTitle": "Supporto dal vivo",
+  "v2516ChatEmpty": "Invia un messaggio per aprire una finestra di chat di supporto sullo schermo dell'utente.",
+  "v2516ChatPh": "Messaggio all'utente…",
+  "v2516ChatSend": "Invia"
+});

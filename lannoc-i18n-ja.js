@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "読み込み中…",
     "v25OpsHubSubTab": "運用 & レーダー"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v2516ChatBtn": "チャット",
+  "v2516ChatBtnTip": "この端末のユーザーとライブサポートチャットを開く",
+  "v2516ChatTitle": "ライブサポートチャット",
+  "v2516ChatEmpty": "メッセージを送信すると、ユーザーの画面にサポートチャットウィンドウが開きます。",
+  "v2516ChatPh": "ユーザーへメッセージ…",
+  "v2516ChatSend": "送信"
+});

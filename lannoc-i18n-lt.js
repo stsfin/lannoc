@@ -5982,3 +5982,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Įkeliama…",
     "v25OpsHubSubTab": "Operacijos ir radarai"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v2516ChatBtn": "Pokalbis",
+  "v2516ChatBtnTip": "Atidaryti tiesioginį pagalbos pokalbį su šio įrenginio naudotoju",
+  "v2516ChatTitle": "Tiesioginis pagalbos pokalbis",
+  "v2516ChatEmpty": "Išsiųskite žinutę, kad naudotojo ekrane atsidarytų pagalbos pokalbio langas.",
+  "v2516ChatPh": "Žinutė naudotojui…",
+  "v2516ChatSend": "Siųsti"
+});

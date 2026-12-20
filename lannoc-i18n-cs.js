@@ -5991,3 +5991,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Načítání…",
     "v25OpsHubSubTab": "Provoz a radary"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v2516ChatBtn": "Zprávy",
+  "v2516ChatBtnTip": "Otevřít živý chat podpory s uživatelem na tomto zařízení",
+  "v2516ChatTitle": "Živý chat podpory",
+  "v2516ChatEmpty": "Odešlete zprávu pro otevření okna chatu podpory na obrazovce uživatele.",
+  "v2516ChatPh": "Zpráva uživateli…",
+  "v2516ChatSend": "Odeslat"
+});

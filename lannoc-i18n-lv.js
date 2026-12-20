@@ -5982,3 +5982,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Ielādē…",
     "v25OpsHubSubTab": "Darbība un radari"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v2516ChatBtn": "Tērzēšana",
+  "v2516ChatBtnTip": "Atvērt tiešsaistes atbalsta tērzēšanu ar šīs ierīces lietotāju",
+  "v2516ChatTitle": "Tiešsaistes atbalsta tērzēšana",
+  "v2516ChatEmpty": "Nosūtiet ziņojumu, lai lietotāja ekrānā atvērtu atbalsta tērzēšanas logu.",
+  "v2516ChatPh": "Ziņojums lietotājam…",
+  "v2516ChatSend": "Nosūtīt"
+});

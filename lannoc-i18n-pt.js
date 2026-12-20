@@ -5650,3 +5650,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "A carregar…",
     "v25OpsHubSubTab": "Operações e radares"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v2516ChatBtn": "Conversa",
+  "v2516ChatBtnTip": "Abrir conversa de suporte ao vivo com o utilizador neste equipamento",
+  "v2516ChatTitle": "Suporte ao vivo",
+  "v2516ChatEmpty": "Envie uma mensagem para abrir uma janela de conversa de suporte no ecrã do utilizador.",
+  "v2516ChatPh": "Mensagem ao utilizador…",
+  "v2516ChatSend": "Enviar"
+});

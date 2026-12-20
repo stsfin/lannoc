@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Завантаження…",
     "v25OpsHubSubTab": "Операції та радари"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v2516ChatBtn": "Чат",
+  "v2516ChatBtnTip": "Відкрити чат підтримки наживо з користувачем на цьому пристрої",
+  "v2516ChatTitle": "Чат підтримки наживо",
+  "v2516ChatEmpty": "Надішліть повідомлення, щоб відкрити вікно чату підтримки на екрані користувача.",
+  "v2516ChatPh": "Повідомлення користувачу…",
+  "v2516ChatSend": "Надіслати"
+});

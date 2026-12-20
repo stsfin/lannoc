@@ -3143,12 +3143,14 @@
           <button type="button" class="btn xs primary" id="v78-rd-clipsync" title="${esc(t("v78RdClipSyncTip", "Toggle automatic bidirectional clipboard sync"))}">${esc(t("v78RdClipSyncOn", "Clipboard: ON"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
           <button type="button" class="btn xs" id="v69-rd-files" ${(ag.features || []).includes("fs-helper") ? "" : "disabled"} title="${esc((ag.features || []).includes("fs-helper") ? t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
+          <button type="button" class="btn xs" id="v2516-rd-chat-btn" title="${esc(t("v2516ChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("v2516ChatBtn", "Chat"))} <span id="v2516-rd-chat-badge" class="v24-pill ok" style="display:none;font-size:9.5px;padding:0 5px;margin-left:3px">0</span></button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
-      <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
+      <div style="display:flex;gap:8px;align-items:stretch;min-height:360px">
+      <div id="v56-rd-stage" tabindex="0" style="flex:1;min-width:0;position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
         <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">
           <style>.v69-rd-qlbl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;padding:0;line-height:1;white-space:nowrap}.v78-rd-mon-wrap[hidden]{display:none!important}.v69-rd-qlbl span{margin:0}.v69-rd-qlbl select,#v56-rd-ovl .btn{margin:0!important;height:26px;box-sizing:border-box;font-size:12px;vertical-align:middle}.v69-rd-qlbl select{padding:0 6px;width:auto}</style>
           <label class="v69-rd-qlbl v78-rd-mon-wrap" hidden><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
@@ -3169,6 +3171,20 @@
           </div>
         </div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
+      </div>
+      <div id="v2516-rd-chat-drawer" style="display:none;width:290px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden">
+        <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600">
+          <span>${esc(t("v2516ChatTitle", "Live Support Chat"))}</span>
+          <button type="button" class="btn xs" id="v2516-rd-chat-close" style="padding:1px 6px">✕</button>
+        </div>
+        <div id="v2516-rd-chat-list" style="flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:56vh;font-size:12px">
+          <div class="hint" style="margin:0;font-size:11.5px">${esc(t("v2516ChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
+        </div>
+        <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px">
+          <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("v2516ChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
+          <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("v2516ChatSend", "Send"))}</button>
+        </div>
+      </div>
       </div>
       <div id="v56-rd-capnote" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
       <div id="v76-rd-macguide" style="display:none;padding:10px 12px;border:1px solid var(--warn,#f59e0b);border-radius:10px;background:var(--panel-2);font-size:12.5px;line-height:1.45"></div>
@@ -3424,6 +3440,73 @@
       showToast(t("v258RdSessionSwitchToast", "Switching to Windows session #{id}…").replace("{id}", String(wtsId)), "ok");
       stageEl()?.focus?.({ preventScroll: true });
     }));
+    // Phase 25.16: Technician <-> End-User Live Support Chat Drawer
+    const chatBtn = bodyEl.querySelector("#v2516-rd-chat-btn");
+    const chatBadge = bodyEl.querySelector("#v2516-rd-chat-badge");
+    const chatDrawer = bodyEl.querySelector("#v2516-rd-chat-drawer");
+    const chatList = bodyEl.querySelector("#v2516-rd-chat-list");
+    const chatInp = bodyEl.querySelector("#v2516-rd-chat-inp");
+    const chatSendBtn = bodyEl.querySelector("#v2516-rd-chat-send");
+    let rdChatOpen = false;
+    let rdChatSeenSeq = 0;
+    let rdChatLastSeq = 0;
+    const renderRdChat = (msgs) => {
+      if (!chatList || !Array.isArray(msgs)) return;
+      if (!msgs.length) return;
+      const latestSeq = Number(msgs[msgs.length - 1]?.seq || 0);
+      if (latestSeq === rdChatLastSeq) return;
+      rdChatLastSeq = latestSeq;
+      chatList.innerHTML = msgs.map((m) => {
+        const isTech = m.sender === "tech";
+        const ts = String(m.ts || "").replace("T", " ").slice(11, 16);
+        return `<div style="align-self:${isTech ? "flex-end" : "flex-start"};max-width:88%;padding:6px 9px;border-radius:8px;background:${isTech ? "rgba(56,189,248,0.18)" : "var(--panel)"};border:1px solid ${isTech ? "rgba(56,189,248,0.45)" : "var(--border)"}">
+          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (isTech ? "IT" : "User"))}</strong> · ${esc(ts)}</div>
+          <div style="word-break:break-word;white-space:pre-wrap">${esc(m.text)}</div>
+        </div>`;
+      }).join("");
+      chatList.scrollTop = chatList.scrollHeight;
+      if (rdChatOpen) {
+        rdChatSeenSeq = latestSeq;
+        if (chatBadge) chatBadge.style.display = "none";
+      } else {
+        const unread = msgs.filter((m) => Number(m.seq || 0) > rdChatSeenSeq && m.sender === "user").length;
+        if (chatBadge) {
+          chatBadge.textContent = String(unread);
+          chatBadge.style.display = unread > 0 ? "" : "none";
+        }
+      }
+    };
+    const toggleRdChat = (open) => {
+      rdChatOpen = open !== undefined ? Boolean(open) : !rdChatOpen;
+      if (chatDrawer) chatDrawer.style.display = rdChatOpen ? "flex" : "none";
+      chatBtn?.classList.toggle("primary", rdChatOpen);
+      if (rdChatOpen) {
+        rdChatSeenSeq = rdChatLastSeq;
+        if (chatBadge) chatBadge.style.display = "none";
+        chatInp?.focus();
+      }
+    };
+    chatBtn?.addEventListener("click", () => toggleRdChat());
+    bodyEl.querySelector("#v2516-rd-chat-close")?.addEventListener("click", () => toggleRdChat(false));
+    const sendRdChat = async () => {
+      const txt = (chatInp?.value || "").trim();
+      if (!txt) return;
+      chatInp.value = "";
+      try {
+        await fetchJson("/api/v56/rmm-agent/rd/chat", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ session_id: sid, text: txt }),
+        });
+        const r = await fetchJson(`/api/v56/rmm-agent/rd/chat?session_id=${encodeURIComponent(sid)}&since=0`);
+        if (Array.isArray(r.messages)) renderRdChat(r.messages);
+      } catch (e) { showToast(e.message, "err"); }
+    };
+    chatSendBtn?.addEventListener("click", sendRdChat);
+    chatInp?.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") { ev.preventDefault(); sendRdChat(); }
+    });
 
     // Picture quality: remembered in this browser and sent to the endpoint when the session starts.
     let rdQuality = "balanced";
@@ -3899,6 +3982,7 @@
       if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
       if (typeof p.privacy_curtain === "boolean") syncPrivacyBtn(p.privacy_curtain);
       if (Array.isArray(p.wts_sessions) && p.wts_sessions.length) syncRdWtsSessions(p.wts_sessions, p.active_wts_session);
+      if (Array.isArray(p.chat_messages) && p.chat_messages.length) renderRdChat(p.chat_messages);
       const isStale = (p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12)
         || (p.status === "connecting" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 35);
       if (isStale) {

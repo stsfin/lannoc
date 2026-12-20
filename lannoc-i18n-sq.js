@@ -5650,3 +5650,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Duke u ngarkuar…",
     "v25OpsHubSubTab": "Operacionet dhe radarët"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v2516ChatBtn": "Bisedë",
+  "v2516ChatBtnTip": "Hap bisedën e mbështetjes drejtpërdrejt me përdoruesin në këtë pajisje",
+  "v2516ChatTitle": "Bisedë mbështetjeje drejtpërdrejt",
+  "v2516ChatEmpty": "Dërgoni një mesazh për të hapur dritaren e bisedës së mbështetjes në ekranin e përdoruesit.",
+  "v2516ChatPh": "Mesazh përdoruesit…",
+  "v2516ChatSend": "Dërgo"
+});

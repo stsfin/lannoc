@@ -5991,3 +5991,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25Loading": "Ładowanie…",
   "v25OpsHubSubTab": "Operacje i radary"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v2516ChatBtn": "Czat",
+  "v2516ChatBtnTip": "Otwórz czat pomocy na żywo z użytkownikiem na tym urządzeniu",
+  "v2516ChatTitle": "Czat pomocy na żywo",
+  "v2516ChatEmpty": "Wyślij wiadomość, aby otworzyć okno czatu pomocy na ekranie użytkownika.",
+  "v2516ChatPh": "Wiadomość do użytkownika…",
+  "v2516ChatSend": "Wyślij"
+});

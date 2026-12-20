@@ -5657,3 +5657,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25Loading": "Hleður…",
   "v25OpsHubSubTab": "Rekstur og ratsjár"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v2516ChatBtn": "Spjall",
+  "v2516ChatBtnTip": "Opna lifandi stuðningsspjall við notanda á þessari tölvu",
+  "v2516ChatTitle": "Lifandi stuðningsspjall",
+  "v2516ChatEmpty": "Sendu skilaboð til að opna stuðningsspjallglugga á skjá notandans.",
+  "v2516ChatPh": "Skilaboð til notanda…",
+  "v2516ChatSend": "Senda"
+});

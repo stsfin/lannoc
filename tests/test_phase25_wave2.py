@@ -193,6 +193,41 @@ class TestPhase25Wave2(unittest.TestCase):
         self.assertEqual(interp, "bash")
         self.assertIn("pull 'nginx:1.27'", cmd)
 
+    # 25.16 — Technician <-> End-User Live Support Chat
+    def test_2516_live_support_chat(self):
+        sid = "rd_chat_2516"
+        with rmm._RD_LOCK:
+            rmm._RD_SESSIONS[sid] = {
+                "session_id": sid, "agent_id": "ag1", "status": "active",
+                "require_consent": False, "width": 1280, "height": 720,
+                "frame_seq": 0, "frame_b64": "", "inputs": [], "stop": False,
+                "created_ts": 1000.0, "updated_ts": 1000.0,
+            }
+        try:
+            r1 = rmm.rd_send_chat(self.data_dir, sid, "tech", "Jonne", "Hello! Restarting print spooler now.")
+            self.assertTrue(r1["ok"])
+            self.assertEqual(r1["chat_seq"], 1)
+            # Endpoint sync receives the chat trigger input to pop up native window
+            sync = rmm.rd_agent_sync(self.data_dir, "ag1", {"session_id": sid})
+            self.assertEqual([i["type"] for i in sync["inputs"]], ["chat"])
+            # User replies from endpoint popup
+            r2 = rmm.rd_send_chat(self.data_dir, sid, "user", "Alice", "Thanks, go ahead!", agent_id="ag1")
+            self.assertTrue(r2["ok"])
+            self.assertEqual(r2["chat_seq"], 2)
+            # Wrong agent cannot post to another agent's session
+            bad = rmm.rd_send_chat(self.data_dir, sid, "user", "Eve", "Spoof", agent_id="ag_other")
+            self.assertFalse(bad["ok"])
+            # Incremental poll works & operator poll includes messages
+            inc = rmm.rd_get_chat(sid, since_seq=1, agent_id="ag1")
+            self.assertEqual(len(inc["messages"]), 1)
+            self.assertEqual(inc["messages"][0]["text"], "Thanks, go ahead!")
+            poll = rmm.rd_operator_poll(sid)
+            self.assertEqual(poll["chat_seq"], 2)
+            self.assertEqual(len(poll["chat_messages"]), 2)
+        finally:
+            with rmm._RD_LOCK:
+                rmm._RD_SESSIONS.pop(sid, None)
+
 
 if __name__ == "__main__":
     unittest.main()

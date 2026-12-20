@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Qed jillowdja…",
     "v25OpsHubSubTab": "Operazzjonijiet u Radars"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v2516ChatBtn": "Messaġġi",
+  "v2516ChatBtnTip": "Iftaħ chat ta' appoġġ dirett mal-utent fuq dan l-apparat",
+  "v2516ChatTitle": "Chat ta' appoġġ dirett",
+  "v2516ChatEmpty": "Ibgħat messaġġ biex tiftaħ tieqa ta' chat ta' appoġġ fuq l-iskrin tal-utent.",
+  "v2516ChatPh": "Messaġġ lill-utent…",
+  "v2516ChatSend": "Ibgħat"
+});

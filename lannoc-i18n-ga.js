@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Ag lódáil…",
     "v25OpsHubSubTab": "Oibríochtaí & Radáir"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v2516ChatBtn": "Comhrá",
+  "v2516ChatBtnTip": "Oscail comhrá tacaíochta beo leis an úsáideoir ar an ngléas seo",
+  "v2516ChatTitle": "Comhrá tacaíochta beo",
+  "v2516ChatEmpty": "Seol teachtaireacht chun fuinneog comhrá tacaíochta a oscailt ar scáileán an úsáideora.",
+  "v2516ChatPh": "Teachtaireacht don úsáideoir…",
+  "v2516ChatSend": "Seol"
+});

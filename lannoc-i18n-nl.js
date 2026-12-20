@@ -5658,3 +5658,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v25Loading": "Laden…",
   "v25OpsHubSubTab": "Beheer en radars"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v2516ChatBtn": "Berichten",
+  "v2516ChatBtnTip": "Open live ondersteuningschat met de gebruiker op dit apparaat",
+  "v2516ChatTitle": "Live ondersteuningschat",
+  "v2516ChatEmpty": "Stuur een bericht om een chatvenster voor ondersteuning op het scherm van de gebruiker te openen.",
+  "v2516ChatPh": "Bericht aan gebruiker…",
+  "v2516ChatSend": "Verzenden"
+});

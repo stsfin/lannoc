@@ -652,8 +652,35 @@ mod imp {
                                 stop.store(true, Ordering::SeqCst);
                                 break;
                             }
+                            let chat_url = url.replace("/rd/agent-sync", "/rd/agent-chat");
                             for ev in &p.inputs {
-                                apply_input(ev, &last_clip);
+                                if ev.kind == "chat" {
+                                    let cu = chat_url.clone();
+                                    let au = auth.clone();
+                                    let si = sid.clone();
+                                    let msg = ev.text.clone();
+                                    thread::spawn(move || {
+                                        let esc = msg.replace('\\', "\\\\").replace('"', "\\\"");
+                                        let script = format!(
+                                            "text returned of (display dialog \"IT Support: {esc}\" default answer \"\" with title \"LAN NOC Live Support Chat\" buttons {{\"Close\", \"Send Reply\"}} default button \"Send Reply\")"
+                                        );
+                                        if let Ok(out) = std::process::Command::new("osascript").args(["-e", &script]).output() {
+                                            if out.status.success() {
+                                                let reply = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                                                if !reply.is_empty() {
+                                                    let _ = reqwest::blocking::Client::new()
+                                                        .post(&cu)
+                                                        .header("Authorization", &au)
+                                                        .timeout(Duration::from_secs(10))
+                                                        .json(&serde_json::json!({ "session_id": si, "author": "Mac User", "text": reply }))
+                                                        .send();
+                                                }
+                                            }
+                                        }
+                                    });
+                                } else {
+                                    apply_input(ev, &last_clip);
+                                }
                             }
                             if !p.inputs.is_empty() {
                                 last_input_ms.store(now_ms(), Ordering::SeqCst);

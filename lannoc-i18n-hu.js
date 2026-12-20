@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Betöltés…",
     "v25OpsHubSubTab": "Üzemeltetés és radarok"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v2516ChatBtn": "Csevegés",
+  "v2516ChatBtnTip": "Élő támogatási csevegés megnyitása az eszköz felhasználójával",
+  "v2516ChatTitle": "Élő támogatási csevegés",
+  "v2516ChatEmpty": "Küldjön üzenetet a támogatási csevegőablak megnyitásához a felhasználó képernyőjén.",
+  "v2516ChatPh": "Üzenet a felhasználónak…",
+  "v2516ChatSend": "Küldés"
+});

@@ -5650,3 +5650,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Učitavanje…",
     "v25OpsHubSubTab": "Operacije i radari"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v2516ChatBtn": "Ћаскање",
+  "v2516ChatBtnTip": "Отворите ћаскање подршке уживо са корисником на овом уређају",
+  "v2516ChatTitle": "Ћаскање подршке уживо",
+  "v2516ChatEmpty": "Пошаљите поруку да отворите прозор за ћаскање подршке на екрану корисника.",
+  "v2516ChatPh": "Порука кориснику…",
+  "v2516ChatSend": "Пошаљи"
+});

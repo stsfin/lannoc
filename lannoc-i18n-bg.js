@@ -5678,3 +5678,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "Зареждане…",
     "v25OpsHubSubTab": "Операции и радари"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v2516ChatBtn": "Чат",
+  "v2516ChatBtnTip": "Отворете чат за поддръжка на живо с потребителя на това устройство",
+  "v2516ChatTitle": "Чат за поддръжка на живо",
+  "v2516ChatEmpty": "Изпратете съобщение, за да отворите прозорец за чат на екрана на потребителя.",
+  "v2516ChatPh": "Съобщение до потребителя…",
+  "v2516ChatSend": "Изпрати"
+});

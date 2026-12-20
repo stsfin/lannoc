@@ -5651,3 +5651,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v25Loading": "लोड हो रहा है…",
     "v25OpsHubSubTab": "ऑप्स और रडार"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v2516ChatBtn": "चैट",
+  "v2516ChatBtnTip": "इस डिवाइस के उपयोगकर्ता के साथ लाइव सहायता चैट खोलें",
+  "v2516ChatTitle": "लाइव सहायता चैट",
+  "v2516ChatEmpty": "उपयोगकर्ता की स्क्रीन पर सहायता चैट विंडो खोलने के लिए संदेश भेजें।",
+  "v2516ChatPh": "उपयोगकर्ता को संदेश…",
+  "v2516ChatSend": "भेजें"
+});
