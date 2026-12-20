@@ -7,6 +7,12 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const t = (k, fb) => (window.LanMapI18n && typeof window.LanMapI18n.t === "function" ? window.LanMapI18n.t(k, fb) : (fb || k));
+  // {name} placeholders filled from params (server data, counts).
+  const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
+  const scopeLabel = (s) => ({ all: t("v259ScopeAll", "All Endpoints"), customer: t("v259ScopeCust", "Customer"), site: t("v259ScopeSite", "Site"), group: t("v259ScopeGroup", "Asset Group"), agent: t("v259ScopeAgent", "Endpoint ID") }[s] || s);
+  const recLabel = (s) => ({ weekly: t("v259RecWeekly", "Weekly"), daily: t("v259RecDaily", "Daily"), monthly: t("v259RecMonthly", "Monthly"), once: t("v259RecOnce", "One-off (UTC ISO)") }[s] || s);
+  const rolloutLabel = (s) => ({ soaking: t("v83RollSoaking", "Soaking"), pilot_running: t("v83RollPilot", "Pilot running"), promoted: t("v83RollPromoted", "Promoted"), halted: t("v83RollHalted", "Halted") }[s] || s);
+  const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), urgent: t("v83SevUrgent", "urgent"), critical: t("v83SevCritical", "critical"), expired: t("v83SevExpired", "expired"), error: t("v83SevError", "error"), pending: t("v83SevPending", "pending") }[s] || s);
   const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
@@ -52,7 +58,7 @@
           <option value="once">${esc(t("v259RecOnce", "One-off (UTC ISO)"))}</option>
         </select>
         <input id="v259-time" type="text" value="02:00" placeholder="HH:MM (UTC)" />
-        <input id="v259-dur" type="number" value="120" min="5" max="10080" placeholder="Duration (min)" />
+        <input id="v259-dur" type="number" value="120" min="5" max="10080" placeholder="${esc(t("v83DurationMinPh", "Duration (min)"))}" />
         <input id="v259-banner" type="text" placeholder="${esc(t("v259BannerPh", "Status page banner message"))}" />
         <button type="button" class="btn xs primary" id="v259-add">${esc(t("v259AddBtn", "+ Add Maintenance Window"))}</button>
       </div>
@@ -62,8 +68,8 @@
           <tbody>
             ${rows.length ? rows.map((w) => `<tr>
               <td><strong>${esc(w.name)}</strong>${w.banner_message ? `<div class="hint" style="margin:0;font-size:11px">${esc(w.banner_message)}</div>` : ""}</td>
-              <td>${esc(w.scope_type)}${w.scope_id ? `: <code>${esc(w.scope_id)}</code>` : ""}</td>
-              <td>${w.recurrence === "once" ? `${esc(w.start_iso)} → ${esc(w.end_iso)}` : `${esc(w.recurrence)} @ ${esc(w.start_time)} UTC (${Number(w.duration_min)}m)`}</td>
+              <td>${esc(scopeLabel(w.scope_type))}${w.scope_id ? `: <code>${esc(w.scope_id)}</code>` : ""}</td>
+              <td>${w.recurrence === "once" ? `${esc(w.start_iso)} → ${esc(w.end_iso)}` : `${esc(recLabel(w.recurrence))} @ ${esc(w.start_time)} UTC (${esc(tf("v83MinutesShort", "{n} min", { n: Number(w.duration_min) }))})`}</td>
               <td><span class="v24-pill ${w.active_now ? "warn" : "ok"}" style="font-size:10.5px">${w.active_now ? esc(t("v259ActiveBadge", "Silencing Alerts")) : esc(t("v259ScheduledBadge", "Scheduled"))}</span></td>
               <td><button type="button" class="btn xs v259-del" data-id="${esc(w.id)}">✕</button></td>
             </tr>`).join("") : `<tr><td colspan="5" class="hint">${esc(t("v259Empty", "No maintenance windows configured yet."))}</td></tr>`}
@@ -120,7 +126,7 @@
           <option value="os">${esc(t("v2510TypeOs", "OS Updates Only"))}</option>
           <option value="third_party">${esc(t("v2510Type3p", "3rd-Party Apps Only"))}</option>
         </select>
-        <input id="v2510-soak" type="number" value="24" min="1" max="168" title="Soak hours" />
+        <input id="v2510-soak" type="number" value="24" min="1" max="168" title="${esc(t("v83SoakHoursTip", "Soak hours"))}" />
         <button type="button" class="btn xs primary" id="v2510-add">${esc(t("v2510StartBtn", "+ Start Canary Rollout"))}</button>
       </div>
       <div style="overflow:auto">
@@ -128,10 +134,10 @@
           <thead><tr><th>${esc(t("v259ColName", "Name"))}</th><th>${esc(t("v2510ColRings", "Pilot → Prod"))}</th><th>${esc(t("v2510ColSoak", "Soak Until"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
           <tbody>
             ${rows.length ? rows.map((r) => `<tr>
-              <td><strong>${esc(r.name)}</strong><div class="hint" style="margin:0;font-size:11px">${esc(r.patch_type)}</div></td>
+              <td><strong>${esc(r.name)}</strong><div class="hint" style="margin:0;font-size:11px">${esc(r.patch_type === "os" ? t("v2510TypeOs", "OS Updates Only") : (r.patch_type === "all" ? t("v2510TypeAll", "OS + 3rd-Party") : r.patch_type))}</div></td>
               <td><code>${esc(r.pilot_group_id)}</code> → <code>${esc(r.prod_group_id)}</code></td>
               <td>${esc(r.soak_until || "")}</td>
-              <td><span class="v24-pill ${r.status === "promoted" ? "ok" : (r.status === "halted" ? "err" : "warn")}" style="font-size:10.5px">${esc(r.status)}</span>${r.halted_reason ? `<div class="hint" style="margin:0;font-size:11px;color:var(--danger,#ef4444)">${esc(r.halted_reason)}</div>` : ""}</td>
+              <td><span class="v24-pill ${r.status === "promoted" ? "ok" : (r.status === "halted" ? "err" : "warn")}" style="font-size:10.5px">${esc(rolloutLabel(r.status))}</span>${r.halted_reason ? `<div class="hint" style="margin:0;font-size:11px;color:var(--danger,#ef4444)">${esc(r.halted_reason_key ? tf(r.halted_reason_key, r.halted_reason, r.halted_reason_params) : r.halted_reason)}</div>` : ""}</td>
               <td style="white-space:nowrap">
                 <button type="button" class="btn xs v2510-eval" data-id="${esc(r.id)}">${esc(t("v2510EvalBtn", "Check Health"))}</button>
                 <button type="button" class="btn xs primary v2510-prom" data-id="${esc(r.id)}">${esc(t("v2510PromoteBtn", "Promote"))}</button>
@@ -184,7 +190,7 @@
         <button type="button" class="btn xs primary" id="v2513-scan">${esc(t("v2513ScanNow", "Scan All Certificates Now"))}</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-        <input id="v2513-host" type="text" placeholder="example.com or 192.168.50.10" style="flex:1;min-width:180px" />
+        <input id="v2513-host" type="text" placeholder="${esc(t("v83TlsHostPh", "example.com or 192.168.50.10"))}" style="flex:1;min-width:180px" />
         <input id="v2513-port" type="number" value="443" style="width:90px" />
         <input id="v2513-lbl" type="text" placeholder="${esc(t("v2513LabelPh", "Label (e.g. Proxmox Web)"))}" style="flex:1;min-width:150px" />
         <button type="button" class="btn xs" id="v2513-add">+ ${esc(t("v2513AddTarget", "Add Target"))}</button>
@@ -195,12 +201,12 @@
           <tbody>
             ${rows.length ? rows.map((row) => {
               const r = row.result || {};
-              const dl = typeof r.days_left === "number" ? `${r.days_left}d` : "—";
+              const dl = typeof r.days_left === "number" ? tf("v83DaysShort", "{n} d", { n: r.days_left }) : "—";
               return `<tr>
                 <td><strong>${esc(row.label)}</strong><div class="hint" style="margin:0;font-size:11px"><code>${esc(row.host)}:${Number(row.port)}</code> (${esc(row.source)})</div></td>
-                <td>${r.subject_cn ? `${esc(r.subject_cn)}<div class="hint" style="margin:0;font-size:11px">${esc(r.issuer_cn || "")}${r.self_signed ? " · Self-signed" : ""}</div>` : `<span class="hint">${esc(r.error || t("v2513NotScanned", "Not scanned yet"))}</span>`}</td>
+                <td>${r.subject_cn ? `${esc(r.subject_cn)}<div class="hint" style="margin:0;font-size:11px">${esc(r.issuer_cn || "")}${r.self_signed ? ` · ${esc(t("v83SelfSigned", "Self-signed"))}` : ""}</div>` : `<span class="hint">${esc(r.error || t("v2513NotScanned", "Not scanned yet"))}</span>`}</td>
                 <td>${esc((r.not_after || "").slice(0, 10) || "—")} (${esc(dl)})</td>
-                <td><span class="v24-pill ${pill(r.severity || "")}" style="font-size:10.5px">${esc(r.severity || "pending")}</span></td>
+                <td><span class="v24-pill ${pill(r.severity || "")}" style="font-size:10.5px">${esc(sevLabel(r.severity || "pending"))}</span></td>
                 <td style="white-space:nowrap">
                   ${r.sha256 ? `<button type="button" class="btn xs v2513-insp" data-sha="${esc(r.sha256)}" data-info="${esc(JSON.stringify(r))}">${esc(t("v2513Inspect", "Inspect"))}</button>` : ""}
                   ${row.source === "custom" ? `<button type="button" class="btn xs v2513-del" data-id="${esc(row.id)}">✕</button>` : ""}
@@ -237,10 +243,10 @@
       const d = box.querySelector("#v2513-detail");
       if (!d) return;
       d.innerHTML = `<div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:11.5px;font-family:monospace">
-        <div><strong>Subject:</strong> ${esc(r.subject_cn)} | <strong>Issuer:</strong> ${esc(r.issuer_cn)}</div>
-        <div><strong>Valid:</strong> ${esc(r.not_before)} → ${esc(r.not_after)} (${esc(r.days_left)}d)</div>
-        <div><strong>Protocol:</strong> ${esc(r.protocol)} / ${esc(r.cipher)} | <strong>Verified:</strong> ${r.verified ? "Yes" : "No"}</div>
-        <div><strong>SANs:</strong> ${esc((r.sans || []).join(", ") || "—")}</div>
+        <div><strong>${esc(t("v83TlsSubject", "Subject"))}:</strong> ${esc(r.subject_cn)} | <strong>${esc(t("v83TlsIssuer", "Issuer"))}:</strong> ${esc(r.issuer_cn)}</div>
+        <div><strong>${esc(t("v83TlsValid", "Valid"))}:</strong> ${esc(r.not_before)} → ${esc(r.not_after)} (${esc(tf("v83DaysShort", "{n} d", { n: r.days_left }))})</div>
+        <div><strong>${esc(t("v83TlsProtocol", "Protocol"))}:</strong> ${esc(r.protocol)} / ${esc(r.cipher)} | <strong>${esc(t("v83TlsVerified", "Verified"))}:</strong> ${esc(r.verified ? t("v75Yes", "Yes") : t("v83No", "No"))}</div>
+        <div><strong>${esc(t("v83TlsSans", "Alternative names (SAN)"))}:</strong> ${esc((r.sans || []).join(", ") || "—")}</div>
         <div><strong>SHA-256:</strong> ${esc(r.sha256)}</div>
       </div>`;
     }));
@@ -263,7 +269,7 @@
       </div>
       <div style="overflow:auto">
         <table class="v56-tbl" style="width:100%;font-size:12px">
-          <thead><tr><th>${esc(t("v2514ColHost", "Host"))}</th><th>${esc(t("v2514ColName", "Container"))}</th><th>${esc(t("v2514ColImage", "Image"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th>CPU / RAM</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
+          <thead><tr><th>${esc(t("v2514ColHost", "Host"))}</th><th>${esc(t("v2514ColName", "Container"))}</th><th>${esc(t("v2514ColImage", "Image"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th>${esc(t("v83CpuRam", "CPU / RAM"))}</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
           <tbody id="v2514-tbody">
             ${rows.length ? rows.map((c) => `<tr data-s="${esc((c.hostname + " " + c.name + " " + c.image).toLowerCase())}">
               <td><strong>${esc(c.hostname)}</strong> <span class="badge" style="font-size:10px">${esc(c.runtime)}</span></td>
@@ -435,8 +441,8 @@
         <div class="ep-sec-h" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <span>${esc(t("v2511LogTitle", "Live Event Viewer & journalctl Log Tailer"))}</span>
           ${isWin
-            ? `<select id="v2511-chan" style="font-size:11.5px"><option value="System">System</option><option value="Application">Application</option><option value="Security">Security</option></select>`
-            : `<input id="v2511-unit" type="text" placeholder="systemd unit (optional)" style="font-size:11.5px;width:155px" />`}
+            ? `<select id="v2511-chan" style="font-size:11.5px"><option value="System">${esc(t("v83LogChSystem", "System"))}</option><option value="Application">${esc(t("v83LogChApp", "Application"))}</option><option value="Security">${esc(t("v83LogChSecurity", "Security"))}</option></select>`
+            : `<input id="v2511-unit" type="text" placeholder="${esc(t("v83SystemdUnitPh", "systemd unit (optional)"))}" style="font-size:11.5px;width:155px" />`}
           <select id="v2511-lvl" style="font-size:11.5px">
             <option value="all">${esc(t("v2511LvlAll", "All Levels"))}</option>
             <option value="warning">${esc(t("v2511LvlWarn", "Warning+"))}</option>
@@ -458,7 +464,7 @@
           return;
         }
         rowsEl.innerHTML = `<table class="v56-tbl" style="width:100%;font-size:11.5px">
-          <thead><tr><th>Time</th><th>Level</th><th>Source</th><th>Message</th><th></th></tr></thead>
+          <thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v83ColLevel", "Level"))}</th><th>${esc(t("v74AppsColSrc", "Source"))}</th><th>${esc(t("v41CfgMessage", "Message"))}</th><th></th></tr></thead>
           <tbody>${entries.map((e, i) => `<tr>
             <td style="white-space:nowrap;font-family:monospace">${esc((e.ts || "").replace("T", " ").slice(0, 19))}</td>
             <td><span class="v24-pill ${/err|crit|alert|emerg/i.test(e.level) ? "err" : (/warn/i.test(e.level) ? "warn" : "ok")}" style="font-size:10px">${esc(e.level)}</span></td>
@@ -476,7 +482,7 @@
               method: "POST", headers: hdrs(),
               body: JSON.stringify({ entry, os: agent.os }),
             });
-            outEl.textContent = `[${ex.source === "ollama" ? `Ollama · ${ex.model}` : "Built-in Analysis"}]\n${ex.explanation}`;
+            outEl.textContent = `[${ex.source === "ollama" ? `Ollama · ${ex.model}` : t("v83BuiltinAnalysis", "Built-in Analysis")}]\n${ex.explanation}`;
           } catch (err) { outEl.textContent = err.message; }
         }));
       } catch (err) { rowsEl.innerHTML = `<div class="hint">${esc(err.message)}</div>`; }

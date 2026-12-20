@@ -11,6 +11,9 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const t = (k, fb) => (window.LanMapI18n && typeof window.LanMapI18n.t === "function" ? window.LanMapI18n.t(k, fb) : (fb || k));
+  // {name} placeholders filled from params (server data, counts).
+  const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
+  const probeLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), critical: t("v83SevCritical", "critical"), pending_breach: t("v83ProbePending", "pending breach") }[s] || s);
   const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
@@ -68,16 +71,16 @@
       const mods = data.modules || {};
       applyModuleVisibility(mods);
       const labels = {
-        devices: "Devices Table", rack_ipam: "Rack & IPAM", iot: "IoT / Zigbee",
-        services_view: "Services View", stats: "Stats & Timeline", audit: "Security & Audit",
-        flows: "Automation Flows", rmm: "RMM Agents", remote_desktop: "Remote Desktop",
-        patching: "Patching", ops_radars: "Ops Radars (TLS/Docker/WAN)",
-        psa_billing: "PSA & Invoicing", portal: "Customer Portal", integrations: "M365 & EDR",
+        devices: t("v83ModDevices", "Devices Table"), rack_ipam: t("v83ModRackIpam", "Rack & IPAM"), iot: t("v83ModIot", "IoT / Zigbee"),
+        services_view: t("v83ModServices", "Services View"), stats: t("v83ModStats", "Stats & Timeline"), audit: t("v83ModAudit", "Security & Audit"),
+        flows: t("v61OmniGrpFlows", "Automation Flows"), rmm: t("v83ModRmm", "RMM Agents"), remote_desktop: t("v56RdBtn", "Remote Desktop"),
+        patching: t("v75TabPatching", "Patching"), ops_radars: t("v83ModRadars", "Ops Radars (TLS/Docker/WAN)"),
+        psa_billing: t("v272TabPsa", "PSA & Invoicing"), portal: t("v273TabPortal", "Customer Portal"), integrations: t("v277TabInt", "M365 & EDR"),
       };
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>🧩 ${esc(t("v281ModTitle", "Deployment Profile & Modular Features"))}</h2>
-          <span class="v24-pill ok" style="font-size:10.5px">${esc(data.profile || "enterprise_msp")}</span>
+          <span class="v24-pill ok" style="font-size:10.5px">${esc(({ home_lite: t("v281ProfHome", "Home Lite (Minimal)"), smb_it: t("v281ProfSmb", "SMB IT"), enterprise_msp: t("v281ProfEnt", "Enterprise MSP (Full)") })[data.profile || "enterprise_msp"] || data.profile)}</span>
         </div>
         <p class="hint" style="margin:0 0 8px;font-size:12px">${esc(t("v281ModDesc", "Scale Z9 Control Center from an ultra-lean Home/Raspberry Pi NOC to a full Enterprise MSP platform by enabling only the modules you need."))}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
@@ -130,11 +133,11 @@
           <button type="button" class="btn xs ${iso.isolated ? "primary" : ""}" id="v282-iso-btn" style="${iso.isolated ? "" : "color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)"}">${iso.isolated ? esc(t("v282UnisolateBtn", "Restore Network")) : esc(t("v282IsolateBtn", "Isolate Host Now"))}</button>
           <button type="button" class="btn xs" id="v282-canary-btn">${esc(t("v282DeployCanary", "Deploy Canary Files"))}</button>
         </div>
-        ${iso.isolated && iso.reason ? `<div class="hint" style="margin:6px 0 0;color:var(--danger,#ef4444);font-size:11.5px">${esc(iso.reason)}</div>` : ""}
+        ${iso.isolated && iso.reason ? `<div class="hint" style="margin:6px 0 0;color:var(--danger,#ef4444);font-size:11.5px">${esc(iso.reason_key ? t(iso.reason_key, iso.reason) : iso.reason)}</div>` : ""}
       </div>
       <div class="ep-sec" style="margin-top:10px">
         <div class="ep-sec-h"><span>${esc(t("v286DiffTitle", "Device Audit Timeline (What Changed?)"))}</span> <span class="badge" style="font-size:10px">${diffs.length}</span></div>
-        ${diffs.length ? `<table class="v56-tbl" style="width:100%;font-size:11.5px"><thead><tr><th>Time</th><th>Field</th><th>Before → After</th></tr></thead>
+        ${diffs.length ? `<table class="v56-tbl" style="width:100%;font-size:11.5px"><thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v83ColField", "Field"))}</th><th>${esc(t("v83ColBeforeAfter", "Before → After"))}</th></tr></thead>
           <tbody>${diffs.slice(0, 20).map((d) => `<tr><td style="font-family:monospace;white-space:nowrap">${esc((d.ts || "").replace("T", " ").slice(0, 19))}</td><td><strong>${esc(d.field)}</strong></td><td><code>${esc(d.old)}</code> → <code>${esc(d.new)}</code></td></tr>`).join("")}</tbody></table>`
           : `<div class="hint" style="margin:4px 0 0">${esc(t("v286DiffEmpty", "No hardware, OS, IP, or security changes recorded yet."))}</div>`}
       </div>`;
@@ -172,46 +175,47 @@
             <button type="button" class="btn xs" id="v283-eval">${esc(t("v283EvalBtn", "Run Rules Now"))}</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
-            <input id="v283-name" placeholder="Rule name (e.g. Win Servers)" />
-            <select id="v283-fld"><option value="os">OS</option><option value="hostname">Hostname</option><option value="software">Software</option><option value="service">Service</option><option value="ip_prefix">IP Prefix</option></select>
-            <input id="v283-val" placeholder="Contains value (e.g. Server)" />
-            <input id="v283-pol" placeholder="Policy Folder ID" />
+            <input id="v283-name" placeholder="${esc(t("v83RuleNamePh", "Rule name (e.g. Win Servers)"))}" />
+            <select id="v283-fld"><option value="os">${esc(t("v74RmmColOs", "OS"))}</option><option value="hostname">${esc(t("v83Hostname", "Hostname"))}</option><option value="software">${esc(t("v75TabSoftware", "Software"))}</option><option value="service">${esc(t("v79SvcColName", "Service"))}</option><option value="ip_prefix">${esc(t("v83IpPrefix", "IP prefix"))}</option></select>
+            <input id="v283-val" placeholder="${esc(t("v83RuleValuePh", "Contains (e.g. Server)"))}" />
+            <input id="v283-pol" placeholder="${esc(t("v83PolicyFolderIdPh", "Policy folder ID"))}" />
           </div>
           <button type="button" class="btn xs primary" id="v283-add">${esc(t("v283AddBtn", "+ Save Auto-Rule"))}</button>
           <div style="margin-top:8px">${rules.map((r) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(r.name)}</strong> (${esc((r.conditions || []).map((c) => `${c.field}~${c.value}`).join(", "))})</span><button class="btn xs v283-del" data-id="${esc(r.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v283Empty", "No auto-assignment rules yet."))}</div>`}</div>
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
           <div style="font-weight:700;margin-bottom:6px">${esc(t("v284ProbesTitle", "Custom SNMP OID & Sustained Probes"))}</div>
+            <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
-            <input id="v284-name" placeholder="Probe name (e.g. UPS Battery)" />
-            <input id="v284-host" placeholder="Host / IP" />
-            <input id="v284-oid" placeholder="SNMP OID (e.g. 1.3.6.1...)" />
-            <input id="v284-sus" type="number" value="5" placeholder="Sustained min" />
+            <input id="v284-name" placeholder="${esc(t("v83ProbeNamePh", "Probe name (e.g. UPS Battery)"))}" />
+            <input id="v284-host" placeholder="${esc(t("v41CfgHost", "Host / IP"))}" />
+            <input id="v284-oid" placeholder="${esc(t("v83SnmpOidPh", "SNMP OID (e.g. 1.3.6.1…)"))}" />
+            <input id="v284-sus" type="number" value="5" placeholder="${esc(t("v83SustainedMinPh", "Sustained (min)"))}" />
           </div>
           <button type="button" class="btn xs primary" id="v284-add">${esc(t("v284AddBtn", "+ Add Probe"))}</button>
-          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${Number(p.sustained_min)}m <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(p.state)}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
+          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${esc(tf("v83MinutesShort", "{n} min", { n: Number(p.sustained_min) }))} <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(probeLabel(p.state))}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
         </div>
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
         <div style="font-weight:700;margin-bottom:6px">${esc(t("v285JobsTitle", "Ad-Hoc Quick Jobs (Offline Queue + Live Matrix)"))}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr 110px;gap:6px;margin-bottom:6px">
-          <input id="v285-name" placeholder="Job name (e.g. Flush DNS)" />
-          <input id="v285-tgts" placeholder="Agent IDs (comma-sep)" />
+          <input id="v285-name" placeholder="${esc(t("v83JobNamePh", "Job name (e.g. Flush DNS)"))}" />
+          <input id="v285-tgts" placeholder="${esc(t("v83AgentIdsPh", "Agent IDs (comma-separated)"))}" />
           <select id="v285-sh"><option value="powershell">PowerShell</option><option value="bash">Bash</option></select>
         </div>
         <textarea id="v285-scr" rows="2" placeholder="ipconfig /flushdns" style="width:100%;font-family:monospace;font-size:11.5px;margin-bottom:6px"></textarea>
         <button type="button" class="btn xs primary" id="v285-run">${esc(t("v285RunBtn", "Launch Quick Job (Queue Offline)"))}</button>
-        <div style="margin-top:8px">${jobs.map((j) => `<div style="padding:5px 0;border-top:1px solid var(--border)"><strong>${esc(j.name)}</strong> · <span class="v24-pill ok" style="font-size:10px">OK ${j.counts.succeeded}</span> <span class="v24-pill warn" style="font-size:10px">Run ${j.counts.running}</span> <span class="badge" style="font-size:10px">Queued Offline ${j.counts.queued_offline}</span> <span class="v24-pill err" style="font-size:10px">Fail ${j.counts.failed}</span></div>`).join("") || `<div class="hint">${esc(t("v285Empty", "No quick jobs launched yet."))}</div>`}</div>
+        <div style="margin-top:8px">${jobs.map((j) => `<div style="padding:5px 0;border-top:1px solid var(--border)"><strong>${esc(j.name)}</strong> · <span class="v24-pill ok" style="font-size:10px">${esc(tf("v83JobOk", "OK {n}", { n: j.counts.succeeded }))}</span> <span class="v24-pill warn" style="font-size:10px">${esc(tf("v83JobRun", "Running {n}", { n: j.counts.running }))}</span> <span class="badge" style="font-size:10px">${esc(tf("v83JobQueued", "Queued offline {n}", { n: j.counts.queued_offline }))}</span> <span class="v24-pill err" style="font-size:10px">${esc(tf("v83JobFail", "Failed {n}", { n: j.counts.failed }))}</span></div>`).join("") || `<div class="hint">${esc(t("v285Empty", "No quick jobs launched yet."))}</div>`}</div>
       </div>`;
     box.querySelector("#v283-add")?.addEventListener("click", async () => {
       try {
         await api("/api/v56/noc/rules/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v283-name").value, conditions: [{ field: box.querySelector("#v283-fld").value, op: "contains", value: box.querySelector("#v283-val").value }], target_policy_folder_id: box.querySelector("#v283-pol").value }) });
-        toast("Auto-assignment rule saved.");
+        toast(t("v83RuleSaved", "Auto-assignment rule saved."));
         renderNocProTab(box);
       } catch (e) { toast(e.message, "err"); }
     });
     box.querySelector("#v283-eval")?.addEventListener("click", async () => {
-      try { const r = await api("/api/v56/noc/rules/evaluate", { method: "POST", headers: hdrs(), body: "{}" }); toast(`Evaluated ${r.evaluated} endpoints (${r.matched} matched).`); } catch (e) { toast(e.message, "err"); }
+      try { const r = await api("/api/v56/noc/rules/evaluate", { method: "POST", headers: hdrs(), body: "{}" }); toast(tf("v83RulesEvaluated", "Checked {n} endpoints ({m} matched).", { n: r.evaluated, m: r.matched })); } catch (e) { toast(e.message, "err"); }
     });
     box.querySelectorAll(".v283-del").forEach((b) => b.addEventListener("click", async () => {
       try { await api("/api/v56/noc/rules/delete", { method: "POST", headers: hdrs(), body: JSON.stringify({ id: b.dataset.id }) }); renderNocProTab(box); } catch (e) { toast(e.message, "err"); }
@@ -219,7 +223,7 @@
     box.querySelector("#v284-add")?.addEventListener("click", async () => {
       try {
         await api("/api/v56/noc/probes/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v284-name").value, host: box.querySelector("#v284-host").value, oid: box.querySelector("#v284-oid").value, sustained_min: Number(box.querySelector("#v284-sus").value || 5) }) });
-        toast("Custom probe saved.");
+        toast(t("v83ProbeSaved", "Custom probe saved."));
         renderNocProTab(box);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -230,7 +234,7 @@
       const tgts = (box.querySelector("#v285-tgts").value || "").split(",").map((x) => x.trim()).filter(Boolean);
       try {
         await api("/api/v56/noc/quick-jobs/create", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v285-name").value, target_agent_ids: tgts, shell: box.querySelector("#v285-sh").value, script: box.querySelector("#v285-scr").value, queue_offline: true }) });
-        toast("Quick Job launched!");
+        toast(t("v83QuickJobLaunched", "Quick Job launched."));
         renderNocProTab(box);
       } catch (e) { toast(e.message, "err"); }
     });

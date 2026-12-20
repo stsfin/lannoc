@@ -678,30 +678,62 @@ def compute_executive_scorecard(
     }
 
 
-def render_scorecard_html(sc: dict[str, Any]) -> str:
+def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
+    """Printable scorecard. Text is English in the HTML and carries data-i18n keys (ui.<key>, {name} params in
+    data-i18n-p); the nonce'd script swaps in the viewer's language from the same packs the console uses."""
+    def tx(key: str, english: str, params: dict[str, Any] | None = None) -> str:
+        text = english
+        for k, v in (params or {}).items():
+            text = text.replace("{" + k + "}", str(v))
+        attrs = f" data-i18n='{html.escape(key, quote=True)}' data-i18n-fb='{html.escape(english, quote=True)}'"
+        if params:
+            attrs += f" data-i18n-p='{html.escape(json.dumps(params, ensure_ascii=False), quote=True)}'"
+        return f"<span{attrs}>{html.escape(text)}</span>"
+
     rows = "".join(
         f"<tr><td>{html.escape(str(b['customer']))}</td><td>{b['endpoints']}</td>"
         f"<td>{b['online_pct']}%</td><td>{b['patch_pct']}%</td>"
-        f"<td>{b['encryption_pct']}%</td><td><b>{b['grade']}</b> ({b['score']})</td></tr>"
+        f"<td>{b['encryption_pct']}%</td><td><b>{html.escape(str(b['grade']))}</b> ({b['score']})</td></tr>"
         for b in sc.get("customer_breakdown", [])
     )
+    grade = str(sc.get("grade", ""))
+    nonce_attr = f" nonce='{html.escape(nonce, quote=True)}'" if nonce else ""
+    script = (
+        f"<script src='/lannoc-i18n.js'{nonce_attr}></script><script src='/lannoc-i18n-en.js'{nonce_attr}></script>"
+        f"<script{nonce_attr}>(function(){{"
+        "function apply(){var I=window.LanMapI18n;if(!I||!I.t)return;"
+        "document.querySelectorAll('[data-i18n]').forEach(function(el){"
+        "var s=String(I.t('ui.'+el.dataset.i18n,el.dataset.i18nFb)||el.dataset.i18nFb),p={};"
+        "try{p=JSON.parse(el.dataset.i18nP||'{}')}catch(e){}"
+        "s=s.replace(/\\{(\\w+)\\}/g,function(m,k){return Object.prototype.hasOwnProperty.call(p,k)?String(p[k]):m});"
+        "el.textContent=s;});"
+        "var tl=document.querySelector('h1');if(tl)document.title=tl.textContent;}"
+        "var l='en';try{l=(localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
+        "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
+        f"var s=document.createElement('script');s.src='/lannoc-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
+        "s.onload=function(){try{window.LanMapI18n.setLang&&window.LanMapI18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
+        "document.head.appendChild(s);})();</script>"
+    )
     return (
-        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<title>Z9 Control Center — Executive Health Scorecard</title>"
         "<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e5e7eb;padding:24px}"
         ".kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0}"
         ".kpi{background:#111a2e;border:1px solid #22304d;border-radius:10px;padding:12px;text-align:center}"
         "table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:8px 10px;border-bottom:1px solid #22304d;text-align:left}</style>"
         "</head><body>"
-        f"<h1>Z9 Control Center — Executive Health Scorecard (Grade {html.escape(str(sc['grade']))})</h1>"
+        f"<h1>Z9 Control Center — {tx('v83ScTitle', 'Executive Health Scorecard (Grade {grade})', {'grade': grade})}</h1>"
         f"<div class='kpis'>"
-        f"<div class='kpi'><div>Composite</div><h2>{sc['composite_score']}/100</h2></div>"
-        f"<div class='kpi'><div>Patch Compliance</div><h2>{sc['patch_compliance_pct']}%</h2></div>"
-        f"<div class='kpi'><div>SLA Uptime</div><h2>{sc['sla_uptime_pct']}%</h2></div>"
-        f"<div class='kpi'><div>Encryption</div><h2>{sc['encryption_pct']}%</h2></div>"
-        f"<div class='kpi'><div>Hardware Health</div><h2>{sc['hardware_health_pct']}%</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScComposite', 'Composite')}</div><h2>{sc['composite_score']}/100</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScPatch', 'Patch Compliance')}</div><h2>{sc['patch_compliance_pct']}%</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScSla', 'SLA Uptime')}</div><h2>{sc['sla_uptime_pct']}%</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScEncryption', 'Encryption')}</div><h2>{sc['encryption_pct']}%</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScHardware', 'Hardware Health')}</div><h2>{sc['hardware_health_pct']}%</h2></div>"
         f"</div>"
-        f"<table><thead><tr><th>Customer</th><th>Endpoints</th><th>Online</th><th>Patched</th><th>Encrypted</th><th>Grade</th></tr></thead>"
-        f"<tbody>{rows or '<tr><td colspan=6>No endpoints in scope</td></tr>'}</tbody></table>"
+        f"<table><thead><tr><th>{tx('v75Customer', 'Customer')}</th><th>{tx('v83ScEndpoints', 'Endpoints')}</th>"
+        f"<th>{tx('v47MobOnline', 'Online')}</th><th>{tx('v83ScPatched', 'Patched')}</th>"
+        f"<th>{tx('v69MobEnc', 'Encrypted')}</th><th>{tx('v83ScGrade', 'Grade')}</th></tr></thead>"
+        f"<tbody>{rows or ('<tr><td colspan=6>' + tx('v83ScNoEndpoints', 'No endpoints in scope') + '</td></tr>')}</tbody></table>"
+        f"{script}"
         "</body></html>"
     )

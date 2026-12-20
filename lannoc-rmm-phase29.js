@@ -13,6 +13,8 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const t = (k, fb) => (window.LanMapI18n && typeof window.LanMapI18n.t === "function" ? window.LanMapI18n.t("ui." + k, fb) : (fb || k));
+  // {name} placeholders filled from params (server data, counts).
+  const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
@@ -116,34 +118,35 @@
       } else if (activeTab === "tenancy") {
         const scopesHtml = (ten.scopes || []).map((s) =>
           `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-            <span><b>${esc(s.principal)}</b> (${esc(s.principal_type)}) · Customers: ${esc((s.customer_ids || []).join(", ") || "All")} · ${s.read_only ? "RO" : "RW"}</span>
+            <span><b>${esc(s.principal)}</b> (${esc(s.principal_type)}) · ${esc(t("v83CustomersLbl", "Customers"))}: ${esc((s.customer_ids || []).join(", ") || t("v56RmmFltAll", "All"))} · ${esc(s.read_only ? t("v83ReadOnly", "Read-only") : t("v83ReadWrite", "Read/write"))}</span>
             <button type="button" class="btn xs" data-del-scope="${esc(s.id)}">✕</button>
           </div>`
         ).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v82NoScopes", "No co-managed tenant scopes configured yet."))}</div>`;
         body = `
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-            <input id="p29-so-name" type="text" value="${esc(ten.service_org?.name || "Z9 Service Organization")}" placeholder="Service Org Name" style="flex:1;min-width:160px" />
+            <input id="p29-so-name" type="text" value="${esc(ten.service_org?.name || t("v83SoDefaultName", "Z9 Service Organization"))}" placeholder="${esc(t("v83SoNamePh", "Service organization name"))}" style="flex:1;min-width:160px" />
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input type="checkbox" id="p29-so-iso" ${ten.service_org?.enforce_isolation ? "checked" : ""}/> ${esc(t("v82EnforceIso", "Strict Tenant Isolation"))}</label>
             <button type="button" class="btn xs primary" id="p29-so-save">${esc(t("v82SaveBtn", "Save"))}</button>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-            <input id="p29-sc-prin" type="text" placeholder="Co-Managed User/Group" style="flex:1;min-width:130px" />
-            <input id="p29-sc-cust" type="text" placeholder="Customer IDs (comma-sep)" style="flex:1;min-width:140px" />
+            <input id="p29-sc-prin" type="text" placeholder="${esc(t("v83CoMgdPh", "Co-managed user / group"))}" style="flex:1;min-width:130px" />
+            <input id="p29-sc-cust" type="text" placeholder="${esc(t("v83CustIdsPh", "Customer IDs (comma-separated)"))}" style="flex:1;min-width:140px" />
             <button type="button" class="btn xs" id="p29-sc-add">+ ${esc(t("v82AddScopeBtn", "Add Scope"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px">${scopesHtml}</div>`;
       } else if (activeTab === "patch") {
         const polRows = (pe.policies || []).map((p) =>
           `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-            <span><b>${esc(p.name)}</b> · ${esc((p.categories || []).join(","))} → <code>${esc(p.action)}</code> (delay ${esc(p.delay_days)}d)</span>
+            <span><b>${esc(p.name)}</b> · ${esc((p.categories || []).join(","))} → <code>${esc(({ approve: t("v83PpApprove", "Auto-approve"), manual: t("v83PpManual", "Manual review"), decline: t("v83PpDecline", "Decline") })[p.action] || p.action)}</code> (${esc(tf("v83DelayDays", "delay {n} d", { n: p.delay_days }))})</span>
             <button type="button" class="btn xs" data-del-ppol="${esc(p.id)}">✕</button>
           </div>`
         ).join("");
         body = `
+          <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-            <input id="p29-pp-name" type="text" placeholder="Policy name" style="flex:1;min-width:140px" />
-            <select id="p29-pp-act"><option value="approve">Auto-Approve</option><option value="manual">Manual Review</option><option value="decline">Decline</option></select>
-            <input id="p29-pp-delay" type="number" min="0" max="90" value="3" style="width:66px" title="Delay days" />
+            <input id="p29-pp-name" type="text" placeholder="${esc(t("v83PolicyNamePh", "Policy name"))}" style="flex:1;min-width:140px" />
+            <select id="p29-pp-act"><option value="approve">${esc(t("v83PpApprove", "Auto-approve"))}</option><option value="manual">${esc(t("v83PpManual", "Manual review"))}</option><option value="decline">${esc(t("v83PpDecline", "Decline"))}</option></select>
+            <input id="p29-pp-delay" type="number" min="0" max="90" value="3" style="width:66px" title="${esc(t("v83DelayDaysTip", "Delay (days)"))}" />
             <button type="button" class="btn xs primary" id="p29-pp-add">+ ${esc(t("v82AddPolicyBtn", "Add Policy"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">${polRows}</div>
@@ -155,7 +158,7 @@
             <button type="button" class="btn xs" data-cs-deploy="${esc(c.id)}">${esc(t("v82QueueDeploy", "Queue"))}</button>
           </div>`
         ).join("");
-        body = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px">${items}</div>`;
+        body = `<div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83ComstoreNotActive", "Saved only: nothing installs queued items yet."))}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px">${items}</div>`;
       } else if (activeTab === "audit") {
         const rows = (aud.records || []).slice(0, 6).map((r) =>
           `<div style="font-size:11.5px;padding:4px 6px;border-bottom:1px solid var(--border)"><code>#${esc(r.seq)}</code> <b>${esc(r.actor)}</b> · ${esc(r.action)} · ${esc(r.target)} <span class="hint">${esc(String(r.hash || "").slice(0, 10))}…</span></div>`
@@ -163,7 +166,7 @@
         body = `
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
             <span class="v24-pill ${aud.chain_valid ? "ok" : "err"}" style="font-size:11px">${aud.chain_valid ? esc(t("v82ChainValid", "SHA-256 Audit Chain Verified")) : esc(t("v82ChainBroken", "Audit Chain Integrity Warning"))} (${esc(aud.total_records || 0)})</span>
-            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input type="checkbox" id="p29-rd-rec" ${rd.enabled ? "checked" : ""}/> ${esc(t("v82RdRecToggle", "RD Session Recording"))}</label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input type="checkbox" id="p29-rd-rec" ${rd.enabled ? "checked" : ""}/> ${esc(t("v82RdRecToggle", "RD Session Recording"))} <span class="hint" style="font-size:11px">(${esc(t("v83NotActiveShort", "not active yet"))})</span></label>
             <button type="button" class="btn xs primary" id="p29-rd-save">${esc(t("v82SaveBtn", "Save"))}</button>
           </div>
           <div>${rows}</div>`;
@@ -171,12 +174,12 @@
         const bp = scl.bundle_plan || {};
         body = `
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px">
-            <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-lazy-en" ${scl.lazy_bundles_enabled !== false ? "checked" : ""}/> ${esc(t("v82LazyBundles", "Lazy-Load Optional Bundles"))}</label>
+            <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-lazy-en" ${scl.lazy_bundles_enabled !== false ? "checked" : ""}/> ${esc(t("v82LazyBundles", "Lazy-Load Optional Bundles"))} <span class="hint" style="font-size:11px">(${esc(t("v83NotActiveShort", "not active yet"))})</span></label>
             <select id="p29-db-be">
-              <option value="sqlite" ${scl.db_backend === "sqlite" ? "selected" : ""}>SQLite (Default)</option>
-              <option value="postgresql" ${scl.db_backend === "postgresql" ? "selected" : ""}>PostgreSQL (1,000+ Fleet)</option>
+              <option value="sqlite" ${scl.db_backend === "sqlite" ? "selected" : ""}>${esc(t("v83DbSqliteDefault", "SQLite (default)"))}</option>
+              <option value="postgresql" ${scl.db_backend === "postgresql" ? "selected" : ""}>PostgreSQL</option>
             </select>
-            <input id="p29-pg-pool" type="number" min="4" max="200" value="${esc(scl.pg_pool_size || 20)}" style="width:68px" title="PG Pool Size" />
+            <input id="p29-pg-pool" type="number" min="4" max="200" value="${esc(scl.pg_pool_size || 20)}" style="width:68px" title="${esc(t("v83PgPoolTip", "PostgreSQL pool size"))}" />
             <button type="button" class="btn xs primary" id="p29-scale-save">${esc(t("v82SaveBtn", "Save"))}</button>
           </div>
           <div class="hint" style="font-size:11.5px">${esc(t("v82BundlePlan", "Bundles loaded"))}: ${esc(bp.loaded_count ?? 0)} / ${esc(bp.total_bundles ?? 0)} · ${esc(t("v82DeferredSaved", "Deferred savings"))}: ~${esc(bp.estimated_saved_kb ?? 0)} KB · ${esc(t("v82ProbeRelays", "Distributed Probe Relays"))}: ${(scl.probe_relays || []).length}</div>`;
