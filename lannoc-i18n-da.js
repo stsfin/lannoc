@@ -6047,4 +6047,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Advarsler udløses 30, 14 og 7 dage før udløb, så certifikater kan fornyes, før tjenester afbrydes.",
   "v85HelpWan1": "Kør WAN-gennemstrømnings- og belastede latenstests efter behov eller efter tidsplan for at spore download-/upload-Mbps, jitter og Bufferophobning-karakter (A+ til F).",
   "v85HelpWan2": "Sammenlign målte hastigheder med din aftalte udbyder-SLA for at opdage faldende hastighed over tid."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].textMap) || {}, {
+  "HTTPS client": "HTTPS-klient",
+  "HTTPS, bundled with Python": "HTTPS, følger med Python",
+  "Mozilla root certificates": "Mozillas rodcertifikater",
+  "cryptography used by rustls": "kryptografi brugt af rustls",
+  "packaging": "pakning",
+  "runtime and standard library, bundled": "kørselsmiljø og standardbibliotek, medfølger"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v85EnterCustomerId": "Angiv først et kunde-ID.",
+  "v85ErrNothingToInvoice": "Intet at fakturere: ingen aktiv aftale og ingen ufaktureret tid for denne kunde",
+  "v85FieldSaveBtn": "Gem værdi",
+  "v85FieldSaved": "Feltværdien er gemt.",
+  "v85FieldTargetPh": "Slutpunkts-ID eller kunde-ID",
+  "v85FieldUseHint": "Scripts kan bruge {{asset.key}} og {{customer.key}}: de udfyldes for hvert slutpunkt, når scriptet sendes.",
+  "v85FieldValuePh": "Værdi",
+  "v85FieldValueTitle": "Angiv en feltværdi",
+  "v85FtSecretHidden": "Hemmelighed (skjult i konsollen)",
+  "v85PolAppliedHint": "Overvågede og ignorerede tjenester gælder for slutpunkterne i en mappe. Alarmgrænser, opdateringsplan og navn i meddelelsesområdet gemmes kun indtil videre."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Logregel: {name}",
+  "v85AlertSmartMsg": "Diskens tilstand er rapporteret som \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T.-diskadvarsel: {model}"
 });

@@ -6011,4 +6011,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "การแจ้งเตือนจะทำงานที่ 30, 14 และ 7 วันก่อนหมดอายุ เพื่อให้ต่ออายุใบรับรองได้ก่อนที่บริการจะหยุดชะงัก",
   "v85HelpWan1": "รันการทดสอบปริมาณงาน WAN และความหน่วงขณะมีโหลดตามต้องการหรือตามกำหนดเวลา เพื่อติดตาม Mbps ดาวน์โหลด/อัปโหลด จิตเตอร์ และเกรดภาวะบัฟเฟอร์บวม (A+ ถึง F)",
   "v85HelpWan2": "เปรียบเทียบความเร็วที่วัดได้กับ ISP SLA ตามสัญญาของคุณเพื่อตรวจจับความเร็วที่ช้าลงเมื่อเวลาผ่านไป"
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].textMap) || {}, {
+  "HTTPS client": "ไคลเอนต์ HTTPS",
+  "HTTPS, bundled with Python": "HTTPS ที่มาพร้อมกับ Python",
+  "Mozilla root certificates": "ใบรับรองรากของ Mozilla",
+  "cryptography used by rustls": "การเข้ารหัสที่ rustls ใช้",
+  "packaging": "การแพ็กเกจ",
+  "runtime and standard library, bundled": "รันไทม์และไลบรารีมาตรฐาน มาพร้อมในตัว"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v85EnterCustomerId": "กรอกรหัสลูกค้าก่อน",
+  "v85ErrNothingToInvoice": "ไม่มีรายการให้ออกใบแจ้งหนี้: ลูกค้ารายนี้ไม่มีสัญญาที่ใช้งานอยู่และไม่มีเวลาที่ยังไม่ได้เรียกเก็บ",
+  "v85FieldSaveBtn": "บันทึกค่า",
+  "v85FieldSaved": "บันทึกค่าฟิลด์แล้ว",
+  "v85FieldTargetPh": "ID เอนด์พอยต์หรือรหัสลูกค้า",
+  "v85FieldUseHint": "สคริปต์ใช้ {{asset.key}} และ {{customer.key}} ได้: ระบบจะเติมค่าให้แต่ละเอนด์พอยต์เมื่อส่งสคริปต์",
+  "v85FieldValuePh": "ค่า",
+  "v85FieldValueTitle": "ตั้งค่าฟิลด์",
+  "v85FtSecretHidden": "ความลับ (ซ่อนในคอนโซล)",
+  "v85PolAppliedHint": "บริการที่เฝ้าดูและที่ละเว้นจะมีผลกับเอนด์พอยต์ในโฟลเดอร์ ส่วนเกณฑ์การแจ้งเตือน กำหนดการแพตช์ และชื่อในถาดระบบตอนนี้จะถูกบันทึกไว้เท่านั้น"
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v85AlertLogRuleTitle": "กฎบันทึก: {name}",
+  "v85AlertSmartMsg": "สถานะดิสก์ถูกรายงานว่า \"{health}\"",
+  "v85AlertSmartTitle": "คำเตือนดิสก์ S.M.A.R.T.: {model}"
 });

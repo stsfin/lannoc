@@ -6039,4 +6039,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Οι ειδοποιήσεις ενεργοποιούνται 30, 14 και 7 ημέρες πριν από τη λήξη, ώστε τα πιστοποιητικά να ανανεώνονται πριν διακοπούν οι υπηρεσίες.",
   "v85HelpWan1": "Εκτελέστε κατ' απαίτηση ή προγραμματισμένες δοκιμές απόδοσης WAN και καθυστέρησης υπό φόρτο για να παρακολουθείτε τα Mbps λήψης/αποστολής, τη διακύμανση (jitter) και τη βαθμολογία συμφόρησης ενδιάμεσης μνήμης (Bufferbloat, από A+ έως F).",
   "v85HelpWan2": "Συγκρίνετε τις μετρούμενες ταχύτητες με το συμβατικό SLA του ISP σας για να εντοπίζετε επιβραδύνσεις με την πάροδο του χρόνου."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].textMap) || {}, {
+  "HTTPS client": "πρόγραμμα-πελάτης HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, μαζί με την Python",
+  "Mozilla root certificates": "πιστοποιητικά ρίζας της Mozilla",
+  "cryptography used by rustls": "κρυπτογραφία που χρησιμοποιεί το rustls",
+  "packaging": "πακετοποίηση",
+  "runtime and standard library, bundled": "περιβάλλον εκτέλεσης και τυπική βιβλιοθήκη, ενσωματωμένα"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v85EnterCustomerId": "Εισαγάγετε πρώτα ένα αναγνωριστικό πελάτη.",
+  "v85ErrNothingToInvoice": "Τίποτα προς τιμολόγηση: δεν υπάρχει ενεργό συμβόλαιο ούτε μη τιμολογημένος χρόνος για αυτόν τον πελάτη",
+  "v85FieldSaveBtn": "Αποθήκευση τιμής",
+  "v85FieldSaved": "Η τιμή του πεδίου αποθηκεύτηκε.",
+  "v85FieldTargetPh": "Αναγνωριστικό τερματικού ή πελάτη",
+  "v85FieldUseHint": "Τα σενάρια μπορούν να χρησιμοποιούν {{asset.key}} και {{customer.key}}: συμπληρώνονται για κάθε τερματικό όταν αποστέλλεται το σενάριο.",
+  "v85FieldValuePh": "Τιμή",
+  "v85FieldValueTitle": "Ορισμός τιμής πεδίου",
+  "v85FtSecretHidden": "Μυστικό (κρυφό στην κονσόλα)",
+  "v85PolAppliedHint": "Οι παρακολουθούμενες και οι αγνοημένες υπηρεσίες ισχύουν για τα τερματικά ενός φακέλου. Τα όρια ειδοποιήσεων, το πρόγραμμα ενημερώσεων και το όνομα στην περιοχή ειδοποιήσεων προς το παρόν μόνο αποθηκεύονται."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Κανόνας αρχείου καταγραφής: {name}",
+  "v85AlertSmartMsg": "Η κατάσταση του δίσκου αναφέρεται ως «{health}».",
+  "v85AlertSmartTitle": "Προειδοποίηση δίσκου S.M.A.R.T.: {model}"
 });

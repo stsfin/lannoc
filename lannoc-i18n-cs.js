@@ -6349,4 +6349,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Upozornění se spouštějí 30, 14 a 7 dní před vypršením platnosti, aby bylo možné certifikáty obnovit dříve, než služby přestanou fungovat.",
   "v85HelpWan1": "Spouštějte testy propustnosti WAN a latence při zatížení na vyžádání nebo podle plánu pro sledování rychlosti stahování/odesílání v Mbps, jitteru a hodnocení zahlcení vyrovnávací paměti (A+ až F).",
   "v85HelpWan2": "Porovnávejte naměřené rychlosti se smluvní SLA vašeho poskytovatele internetu (ISP), abyste včas odhalili zpomalení."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].textMap) || {}, {
+  "HTTPS client": "klient HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, součást Pythonu",
+  "Mozilla root certificates": "kořenové certifikáty Mozilly",
+  "cryptography used by rustls": "kryptografie používaná rustls",
+  "packaging": "balení",
+  "runtime and standard library, bundled": "běhové prostředí a standardní knihovna, přibaleno"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v85EnterCustomerId": "Nejprve zadejte ID zákazníka.",
+  "v85ErrNothingToInvoice": "Není co fakturovat: zákazník nemá aktivní smlouvu ani nevyfakturovaný čas",
+  "v85FieldSaveBtn": "Uložit hodnotu",
+  "v85FieldSaved": "Hodnota pole uložena.",
+  "v85FieldTargetPh": "ID koncového bodu nebo ID zákazníka",
+  "v85FieldUseHint": "Skripty mohou používat {{asset.key}} a {{customer.key}}: při odeslání skriptu se doplní pro každý koncový bod.",
+  "v85FieldValuePh": "Hodnota",
+  "v85FieldValueTitle": "Nastavit hodnotu pole",
+  "v85FtSecretHidden": "Tajemství (skryté v konzoli)",
+  "v85PolAppliedHint": "Sledované a ignorované služby platí pro koncové body ve složce. Prahy upozornění, plán aktualizací a název v oznamovací oblasti se zatím jen ukládají."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Pravidlo protokolu: {name}",
+  "v85AlertSmartMsg": "Stav disku je hlášen jako „{health}“.",
+  "v85AlertSmartTitle": "Upozornění S.M.A.R.T. na disk: {model}"
 });

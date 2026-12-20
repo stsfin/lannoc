@@ -6011,4 +6011,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Upozorenja se aktiviraju 30, 14 i 7 dana pre isteka kako bi se sertifikati mogli obnoviti pre prekida rada servisa.",
   "v85HelpWan1": "Pokrenite testove WAN propusnosti i latencije pod opterećenjem na zahtev ili po rasporedu kako biste pratili Mbps preuzimanja/otpremanja, podrhtavanje (jitter) i ocenu preopterećenosti bafera (Bufferbloat, od A+ do F).",
   "v85HelpWan2": "Uporedite izmerene brzine sa ugovorenim SLA vašeg internet provajdera da biste uočili usporavanja tokom vremena."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].textMap) || {}, {
+  "HTTPS client": "HTTPS klijent",
+  "HTTPS, bundled with Python": "HTTPS, uključen uz Python",
+  "Mozilla root certificates": "Mozilla korenski sertifikati",
+  "cryptography used by rustls": "kriptografija koju koristi rustls",
+  "packaging": "pakovanje",
+  "runtime and standard library, bundled": "izvršno okruženje i standardna biblioteka, uključeni"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v85EnterCustomerId": "Prvo unesite ID klijenta.",
+  "v85ErrNothingToInvoice": "Nema šta da se fakturiše: ovaj klijent nema aktivan ugovor ni nefakturisano vreme",
+  "v85FieldSaveBtn": "Sačuvaj vrednost",
+  "v85FieldSaved": "Vrednost polja je sačuvana.",
+  "v85FieldTargetPh": "ID krajnje tačke ili ID klijenta",
+  "v85FieldUseHint": "Skripte mogu da koriste {{asset.key}} i {{customer.key}}: popunjavaju se za svaku krajnju tačku kada se skripta pošalje.",
+  "v85FieldValuePh": "Vrednost",
+  "v85FieldValueTitle": "Postavi vrednost polja",
+  "v85FtSecretHidden": "Tajna (skrivena u konzoli)",
+  "v85PolAppliedHint": "Nadgledane i zanemarene usluge važe za krajnje tačke u fascikli. Pragovi upozorenja, raspored zakrpa i naziv u sistemskoj traci za sada se samo čuvaju."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Pravilo dnevnika: {name}",
+  "v85AlertSmartMsg": "Stanje diska je prijavljeno kao „{health}“.",
+  "v85AlertSmartTitle": "S.M.A.R.T. upozorenje za disk: {model}"
 });

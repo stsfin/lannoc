@@ -6343,4 +6343,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Larm utlöses 30, 14 och 7 dagar före utgång så att certifikat kan förnyas innan tjänster slutar fungera.",
   "v85HelpWan1": "Kör manuella eller schemalagda WAN-tester för genomströmning och belastad latens för att spåra nedladdnings-/uppladdningshastighet (Mbps), jitter och betyg för buffertfördröjning (A+ till F).",
   "v85HelpWan2": "Jämför uppmätta hastigheter med ert avtalade operatörs-SLA för att upptäcka långsammare prestanda över tid."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].textMap) || {}, {
+  "HTTPS client": "HTTPS-klient",
+  "HTTPS, bundled with Python": "HTTPS, medföljer Python",
+  "Mozilla root certificates": "Mozillas rotcertifikat",
+  "cryptography used by rustls": "kryptografi som används av rustls",
+  "packaging": "paketering",
+  "runtime and standard library, bundled": "körmiljö och standardbibliotek, medföljer"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v85EnterCustomerId": "Ange först ett kund-ID.",
+  "v85ErrNothingToInvoice": "Inget att fakturera: inget aktivt avtal och ingen ofakturerad tid för den här kunden",
+  "v85FieldSaveBtn": "Spara värde",
+  "v85FieldSaved": "Fältvärdet sparades.",
+  "v85FieldTargetPh": "Slutpunkts-ID eller kund-ID",
+  "v85FieldUseHint": "Skript kan använda {{asset.key}} och {{customer.key}}: de fylls i för varje slutpunkt när skriptet skickas.",
+  "v85FieldValuePh": "Värde",
+  "v85FieldValueTitle": "Ange ett fältvärde",
+  "v85FtSecretHidden": "Hemlighet (dold i konsolen)",
+  "v85PolAppliedHint": "Bevakade och ignorerade tjänster gäller slutpunkterna i en mapp. Larmgränser, uppdateringsschema och namn i meddelandefältet sparas bara tills vidare."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Loggregel: {name}",
+  "v85AlertSmartMsg": "Diskens hälsa rapporteras som \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T.-diskvarning: {model}"
 });

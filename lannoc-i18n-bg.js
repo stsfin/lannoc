@@ -6039,4 +6039,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Предупрежденията се задействат 30, 14 и 7 дни преди изтичане, за да могат сертификатите да бъдат подновени преди спиране на услугите.",
   "v85HelpWan1": "Изпълнявайте тестове по заявка или по график за WAN пропускателна способност и латентност под натоварване, за да проследявате Mbps за изтегляне/качване, трептене (jitter) и оценка за Препълване на буфера (Bufferbloat, от A+ до F).",
   "v85HelpWan2": "Сравнявайте измерените скорости с договорения SLA на вашия интернет доставчик, за да забелязвате забавяния с течение на времето."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].textMap) || {}, {
+  "HTTPS client": "HTTPS клиент",
+  "HTTPS, bundled with Python": "HTTPS, включен с Python",
+  "Mozilla root certificates": "основни сертификати на Mozilla",
+  "cryptography used by rustls": "криптография, използвана от rustls",
+  "packaging": "пакетиране",
+  "runtime and standard library, bundled": "среда за изпълнение и стандартна библиотека, включени"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v85EnterCustomerId": "Първо въведете ИД на клиент.",
+  "v85ErrNothingToInvoice": "Няма какво да се фактурира: няма активен договор и нефактурирано време за този клиент",
+  "v85FieldSaveBtn": "Запис на стойността",
+  "v85FieldSaved": "Стойността на полето е записана.",
+  "v85FieldTargetPh": "ИД на крайна точка или на клиент",
+  "v85FieldUseHint": "Скриптовете могат да използват {{asset.key}} и {{customer.key}}: те се попълват за всяка крайна точка при изпращане на скрипта.",
+  "v85FieldValuePh": "Стойност",
+  "v85FieldValueTitle": "Задаване на стойност на поле",
+  "v85FtSecretHidden": "Тайна (скрита в конзолата)",
+  "v85PolAppliedHint": "Наблюдаваните и пренебрегнатите услуги важат за крайните точки в папката. Праговете за предупреждения, графикът за корекции и името в системната област засега само се записват."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Правило за дневник: {name}",
+  "v85AlertSmartMsg": "Състоянието на диска е отчетено като „{health}“.",
+  "v85AlertSmartTitle": "S.M.A.R.T. предупреждение за диск: {model}"
 });

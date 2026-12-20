@@ -5232,4 +5232,23 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Alerts trigger at 30, 14, and 7 days before expiry so certificates can be renewed before services break.",
   "v85HelpWan1": "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F).",
   "v85HelpWan2": "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85EnterCustomerId": "Enter a Customer ID first.",
+  "v85ErrNothingToInvoice": "Nothing to invoice: no active contract and no unbilled time for this customer",
+  "v85FieldSaveBtn": "Save value",
+  "v85FieldSaved": "Field value saved.",
+  "v85FieldTargetPh": "Endpoint ID or customer ID",
+  "v85FieldUseHint": "Scripts can use {{asset.key}} and {{customer.key}}: they are filled in for each endpoint when the script is sent.",
+  "v85FieldValuePh": "Value",
+  "v85FieldValueTitle": "Set a field value",
+  "v85FtSecretHidden": "Secret (hidden in the console)",
+  "v85PolAppliedHint": "Watched and ignored services apply to the endpoints in a folder. Alert thresholds, patch schedule and tray name are saved only for now."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Log rule: {name}",
+  "v85AlertSmartMsg": "Disk health is reported as \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T. disk warning: {model}"
 });

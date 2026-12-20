@@ -6011,4 +6011,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Spreagtar foláirimh 30, 14, agus 7 lá roimh éag ionas gur féidir teastais a athnuachan sula mbriseann seirbhísí.",
   "v85HelpWan1": "Rith tástálacha tréchur WAN agus folaíochta faoi lód ar éileamh nó sceidealaithe chun íoslódáil/uaslódáil Mbps, giotar, agus grád At Maoláin (A+ go F) a rianú.",
   "v85HelpWan2": "Déan comparáid idir luasanna tomhaiste agus SLA conraithe d'ISP chun moilliú le himeacht ama a aimsiú."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].textMap) || {}, {
+  "HTTPS client": "cliant HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, in éineacht le Python",
+  "Mozilla root certificates": "fréamhtheastais Mozilla",
+  "cryptography used by rustls": "cripteagrafaíocht a úsáideann rustls",
+  "packaging": "pacáistiú",
+  "runtime and standard library, bundled": "timpeallacht rite agus leabharlann chaighdeánach, san áireamh"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v85EnterCustomerId": "Cuir isteach aitheantas custaiméara ar dtús.",
+  "v85ErrNothingToInvoice": "Níl aon rud le sonrasc: níl conradh gníomhach ná am gan sonrasc ag an gcustaiméir seo",
+  "v85FieldSaveBtn": "Sábháil an luach",
+  "v85FieldSaved": "Sábháladh luach an réimse.",
+  "v85FieldTargetPh": "Aitheantas críochphointe nó custaiméara",
+  "v85FieldUseHint": "Is féidir le scripteanna {{asset.key}} agus {{customer.key}} a úsáid: líontar iad do gach críochphointe nuair a sheoltar an script.",
+  "v85FieldValuePh": "Luach",
+  "v85FieldValueTitle": "Socraigh luach réimse",
+  "v85FtSecretHidden": "Rún (i bhfolach sa chonsól)",
+  "v85PolAppliedHint": "Baineann seirbhísí faoi fhaire agus seirbhísí a dhéantar neamhaird orthu le críochphointí an fhillteáin. Faoi láthair ní shábháiltear ach tairseacha foláirimh, sceideal paistí agus ainm an tráidire."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Riail logála: {name}",
+  "v85AlertSmartMsg": "Tuairiscítear sláinte an diosca mar \"{health}\".",
+  "v85AlertSmartTitle": "Rabhadh diosca S.M.A.R.T.: {model}"
 });

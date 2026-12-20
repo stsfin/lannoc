@@ -6011,4 +6011,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "समाप्ति से 30, 14 और 7 दिन पहले अलर्ट ट्रिगर होते हैं ताकि सेवाओं के बाधित होने से पहले प्रमाणपत्र नवीनीकृत किए जा सकें।",
   "v85HelpWan1": "डाउनलोड/अपलोड Mbps, जिटर और बफ़रब्लोट ग्रेड (A+ से F) ट्रैक करने के लिए मांग पर या अनुसूचित WAN थ्रूपुट और लोडेड-लेटेंसी परीक्षण चलाएँ।",
   "v85HelpWan2": "समय के साथ धीमेपन का पता लगाने के लिए मापी गई गति की तुलना अपने अनुबंधित ISP SLA से करें।"
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].textMap) || {}, {
+  "HTTPS client": "HTTPS क्लाइंट",
+  "HTTPS, bundled with Python": "HTTPS, Python के साथ शामिल",
+  "Mozilla root certificates": "Mozilla रूट प्रमाणपत्र",
+  "cryptography used by rustls": "rustls द्वारा उपयोग की जाने वाली क्रिप्टोग्राफ़ी",
+  "packaging": "पैकेजिंग",
+  "runtime and standard library, bundled": "रनटाइम और मानक लाइब्रेरी, शामिल"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v85EnterCustomerId": "पहले ग्राहक ID दर्ज करें।",
+  "v85ErrNothingToInvoice": "बिल करने के लिए कुछ नहीं: इस ग्राहक का कोई सक्रिय अनुबंध या बिना बिल वाला समय नहीं है",
+  "v85FieldSaveBtn": "मान सहेजें",
+  "v85FieldSaved": "फ़ील्ड मान सहेजा गया।",
+  "v85FieldTargetPh": "एंडपॉइंट ID या ग्राहक ID",
+  "v85FieldUseHint": "स्क्रिप्ट {{asset.key}} और {{customer.key}} का उपयोग कर सकती हैं: स्क्रिप्ट भेजते समय ये हर एंडपॉइंट के लिए भरे जाते हैं।",
+  "v85FieldValuePh": "मान",
+  "v85FieldValueTitle": "फ़ील्ड मान सेट करें",
+  "v85FtSecretHidden": "गुप्त (कंसोल में छिपा)",
+  "v85PolAppliedHint": "निगरानी वाली और अनदेखी सेवाएँ फ़ोल्डर के एंडपॉइंट पर लागू होती हैं। अलर्ट सीमाएँ, पैच शेड्यूल और ट्रे नाम अभी केवल सहेजे जाते हैं।"
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v85AlertLogRuleTitle": "लॉग नियम: {name}",
+  "v85AlertSmartMsg": "डिस्क की स्थिति \"{health}\" बताई गई है।",
+  "v85AlertSmartTitle": "S.M.A.R.T. डिस्क चेतावनी: {model}"
 });

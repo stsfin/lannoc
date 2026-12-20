@@ -6340,4 +6340,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Hoiatused käivituvad 30, 14 ja 7 päeva enne aegumist, et sertifikaate saaks uuendada enne teenuste katkemist.",
   "v85HelpWan1": "Käivitage nõudmisel või ajastatud WAN-läbilaskevõime ja koormatud latentsuse teste, et jälgida allalaadimis-/üleslaadimiskiirust (Mbps), värinat ja puhvri ülekoormuse hinnet (A+ kuni F).",
   "v85HelpWan2": "Võrrelge mõõdetud kiirusi oma internetiteenuse pakkuja (ISP) lepingulise SLA-ga, et märgata aeglustumisi aja jooksul."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].textMap) || {}, {
+  "HTTPS client": "HTTPS-klient",
+  "HTTPS, bundled with Python": "HTTPS, Pythoniga kaasas",
+  "Mozilla root certificates": "Mozilla juursertifikaadid",
+  "cryptography used by rustls": "rustlsi kasutatav krüptograafia",
+  "packaging": "pakendamine",
+  "runtime and standard library, bundled": "käituskeskkond ja standardteek, kaasas"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85EnterCustomerId": "Sisestage esmalt kliendi ID.",
+  "v85ErrNothingToInvoice": "Pole midagi arveldada: sellel kliendil pole aktiivset lepingut ega arveldamata aega",
+  "v85FieldSaveBtn": "Salvesta väärtus",
+  "v85FieldSaved": "Välja väärtus salvestatud.",
+  "v85FieldTargetPh": "Lõpp-punkti ID või kliendi ID",
+  "v85FieldUseHint": "Skriptid saavad kasutada {{asset.key}} ja {{customer.key}}: need täidetakse iga lõpp-punkti jaoks skripti saatmisel.",
+  "v85FieldValuePh": "Väärtus",
+  "v85FieldValueTitle": "Määra välja väärtus",
+  "v85FtSecretHidden": "Saladus (konsoolis peidetud)",
+  "v85PolAppliedHint": "Jälgitavad ja eiratavad teenused kehtivad kausta lõpp-punktidele. Hoiatuslävesid, paikamisgraafikut ja salve nime praegu ainult salvestatakse."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Logireegel: {name}",
+  "v85AlertSmartMsg": "Ketta seisundiks on teatatud \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T. ketta hoiatus: {model}"
 });

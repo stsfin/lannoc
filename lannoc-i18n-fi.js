@@ -6012,4 +6012,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Hälytykset laukeavat 30, 14 ja 7 päivää ennen vanhentumista, jotta varmenteet voidaan uusia ennen palveluiden katkeamista.",
   "v85HelpWan1": "Suorita tarpeen mukaan tai ajastetusti WAN-tiedonsiirto- ja kuormitusviivetestejä seurataksesi lataus-/lähetysnopeutta (Mbps), värinää ja puskuriviiveluokitusta (A+ – F).",
   "v85HelpWan2": "Vertaa mitattuja nopeuksia operaattorin kanssa sovittuun SLA-tasoon havaitaksesi hidastumiset ajan myötä."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].textMap) || {}, {
+  "HTTPS client": "HTTPS-asiakas",
+  "HTTPS, bundled with Python": "HTTPS, Pythonin mukana",
+  "Mozilla root certificates": "Mozillan juurivarmenteet",
+  "cryptography used by rustls": "rustlsin käyttämä kryptografia",
+  "packaging": "paketointi",
+  "runtime and standard library, bundled": "ajoympäristö ja vakiokirjasto, mukana"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v85EnterCustomerId": "Anna ensin asiakastunnus.",
+  "v85ErrNothingToInvoice": "Ei laskutettavaa: asiakkaalla ei ole voimassa olevaa sopimusta eikä laskuttamatonta työaikaa",
+  "v85FieldSaveBtn": "Tallenna arvo",
+  "v85FieldSaved": "Kentän arvo tallennettu.",
+  "v85FieldTargetPh": "Päätelaitteen tunnus tai asiakastunnus",
+  "v85FieldUseHint": "Skripteissä voi käyttää {{asset.key}} ja {{customer.key}}: ne täytetään kunkin päätelaitteen tiedoilla, kun skripti lähetetään.",
+  "v85FieldValuePh": "Arvo",
+  "v85FieldValueTitle": "Aseta kentän arvo",
+  "v85FtSecretHidden": "Salaisuus (piilotettu konsolissa)",
+  "v85PolAppliedHint": "Valvotut ja ohitetut palvelut koskevat kansion päätelaitteita. Hälytysrajat, päivitysaikataulu ja ilmoitusalueen nimi vain tallennetaan toistaiseksi."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Lokisääntö: {name}",
+  "v85AlertSmartMsg": "Levyn kunnoksi ilmoitetaan \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T.-levyvaroitus: {model}"
 });

@@ -6344,4 +6344,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Gli avvisi scattano a 30, 14 e 7 giorni dalla scadenza così puoi rinnovare i certificati prima che i servizi si interrompano.",
   "v85HelpWan1": "Esegui test WAN di throughput e latenza sotto carico su richiesta o pianificati per monitorare Mbps in download/upload, jitter e grado di Saturazione buffer (da A+ a F).",
   "v85HelpWan2": "Confronta le velocità misurate con il tuo SLA ISP contrattualizzato per individuare eventuali rallentamenti nel tempo."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].textMap) || {}, {
+  "HTTPS client": "client HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, incluso con Python",
+  "Mozilla root certificates": "certificati radice di Mozilla",
+  "cryptography used by rustls": "crittografia usata da rustls",
+  "packaging": "pacchettizzazione",
+  "runtime and standard library, bundled": "runtime e libreria standard, inclusi"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85EnterCustomerId": "Inserisci prima un ID cliente.",
+  "v85ErrNothingToInvoice": "Niente da fatturare: nessun contratto attivo e nessun tempo non fatturato per questo cliente",
+  "v85FieldSaveBtn": "Salva valore",
+  "v85FieldSaved": "Valore del campo salvato.",
+  "v85FieldTargetPh": "ID endpoint o ID cliente",
+  "v85FieldUseHint": "Gli script possono usare {{asset.key}} e {{customer.key}}: vengono compilati per ogni endpoint quando lo script viene inviato.",
+  "v85FieldValuePh": "Valore",
+  "v85FieldValueTitle": "Imposta il valore di un campo",
+  "v85FtSecretHidden": "Segreto (nascosto nella console)",
+  "v85PolAppliedHint": "I servizi monitorati e ignorati si applicano agli endpoint di una cartella. Soglie di avviso, pianificazione delle patch e nome nell'area di notifica per ora vengono solo salvati."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Regola log: {name}",
+  "v85AlertSmartMsg": "Lo stato del disco è segnalato come \"{health}\".",
+  "v85AlertSmartTitle": "Avviso disco S.M.A.R.T.: {model}"
 });

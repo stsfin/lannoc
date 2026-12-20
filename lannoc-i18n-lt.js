@@ -6343,4 +6343,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Įspėjimai suaktyvinami likus 30, 14 ir 7 dienoms iki galiojimo pabaigos, kad sertifikatus būtų galima atnaujinti dar prieš sutrinkant tarnyboms.",
   "v85HelpWan1": "Vykdykite pagal pareikalavimą arba suplanuotus WAN pralaidumo ir apkrautos delsos testus, kad sektumėte atsisiuntimo / išsiuntimo Mbps, virpėjimą (jitter) ir buferio perkrovos (Bufferbloat) įvertį (nuo A+ iki F).",
   "v85HelpWan2": "Palyginkite išmatuotas spartas su sutartyje numatytu ISP SLA, kad laikui bėgant pastebėtumėte sulėtėjimus."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].textMap) || {}, {
+  "HTTPS client": "HTTPS klientas",
+  "HTTPS, bundled with Python": "HTTPS, pridedamas su Python",
+  "Mozilla root certificates": "Mozilla šakniniai sertifikatai",
+  "cryptography used by rustls": "rustls naudojama kriptografija",
+  "packaging": "pakavimas",
+  "runtime and standard library, bundled": "vykdymo aplinka ir standartinė biblioteka, pridedamos"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v85EnterCustomerId": "Pirmiausia įveskite kliento ID.",
+  "v85ErrNothingToInvoice": "Nėra ką pateikti sąskaitoje: šis klientas neturi aktyvios sutarties ir neapmokėto laiko",
+  "v85FieldSaveBtn": "Išsaugoti reikšmę",
+  "v85FieldSaved": "Lauko reikšmė išsaugota.",
+  "v85FieldTargetPh": "Galinio įrenginio ID arba kliento ID",
+  "v85FieldUseHint": "Scenarijuose galima naudoti {{asset.key}} ir {{customer.key}}: siunčiant scenarijų jie užpildomi kiekvienam įrenginiui.",
+  "v85FieldValuePh": "Reikšmė",
+  "v85FieldValueTitle": "Nustatyti lauko reikšmę",
+  "v85FtSecretHidden": "Paslaptis (paslėpta konsolėje)",
+  "v85PolAppliedHint": "Stebimos ir ignoruojamos paslaugos taikomos aplanko įrenginiams. Įspėjimų ribos, pataisų grafikas ir pavadinimas pranešimų srityje kol kas tik išsaugomi."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Žurnalo taisyklė: {name}",
+  "v85AlertSmartMsg": "Disko būklė nurodyta kaip „{health}“.",
+  "v85AlertSmartTitle": "S.M.A.R.T. disko įspėjimas: {model}"
 });

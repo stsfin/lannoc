@@ -6011,4 +6011,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Alarmet aktivizohen 30, 14 dhe 7 ditë para skadimit në mënyrë që certifikatat të rinovohen para se shërbimet të ndërpriten.",
   "v85HelpWan1": "Ekzekutoni teste sipas kërkesës ose të planifikuara të kapacitetit WAN dhe vonesës nën ngarkesë për të ndjekur Mbps e shkarkimit/ngarkimit, luhatjen (jitter) dhe vlerësimin e mbingarkesës së buferit (Bufferbloat, nga A+ në F).",
   "v85HelpWan2": "Krahasoni shpejtësitë e matura me SLA-në e kontraktuar të ISP-së suaj për të dalluar ngadalësimet me kalimin e kohës."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].textMap) || {}, {
+  "HTTPS client": "klient HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, i përfshirë me Python",
+  "Mozilla root certificates": "certifikatat rrënjë të Mozilla",
+  "cryptography used by rustls": "kriptografia e përdorur nga rustls",
+  "packaging": "paketimi",
+  "runtime and standard library, bundled": "mjedisi i ekzekutimit dhe biblioteka standarde, të përfshira"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v85EnterCustomerId": "Futni fillimisht ID-në e klientit.",
+  "v85ErrNothingToInvoice": "Nuk ka asgjë për faturim: ky klient nuk ka kontratë aktive as kohë të pafaturuar",
+  "v85FieldSaveBtn": "Ruaj vlerën",
+  "v85FieldSaved": "Vlera e fushës u ruajt.",
+  "v85FieldTargetPh": "ID e pikës fundore ose e klientit",
+  "v85FieldUseHint": "Skriptet mund të përdorin {{asset.key}} dhe {{customer.key}}: ato plotësohen për çdo pikë fundore kur dërgohet skripti.",
+  "v85FieldValuePh": "Vlera",
+  "v85FieldValueTitle": "Cakto vlerën e një fushe",
+  "v85FtSecretHidden": "Sekret (i fshehur në konsolë)",
+  "v85PolAppliedHint": "Shërbimet e mbikëqyrura dhe të shpërfillura zbatohen për pikat fundore në dosje. Pragjet e alarmeve, orari i përditësimeve dhe emri në shiritin e sistemit tani për tani vetëm ruhen."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Rregull regjistri: {name}",
+  "v85AlertSmartMsg": "Gjendja e diskut raportohet si \"{health}\".",
+  "v85AlertSmartTitle": "Paralajmërim S.M.A.R.T. për diskun: {model}"
 });

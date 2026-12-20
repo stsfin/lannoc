@@ -6343,4 +6343,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Alarme werden 30, 14 und 7 Tage vor Ablauf ausgelöst, damit Zertifikate erneuert werden können, bevor Dienste ausfallen.",
   "v85HelpWan1": "Führen Sie manuelle oder geplante WAN-Durchsatz- und Last-Latenztests aus, um Download-/Upload-Mbps, Jitter und die Pufferstau-Bewertung (A+ bis F) zu verfolgen.",
   "v85HelpWan2": "Vergleichen Sie die gemessenen Geschwindigkeiten mit Ihrem vertraglich vereinbarten Anbieter-SLA, um Verlangsamungen im Zeitverlauf zu erkennen."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].textMap) || {}, {
+  "HTTPS client": "HTTPS-Client",
+  "HTTPS, bundled with Python": "HTTPS, mit Python gebündelt",
+  "Mozilla root certificates": "Mozilla-Stammzertifikate",
+  "cryptography used by rustls": "von rustls genutzte Kryptografie",
+  "packaging": "Paketierung",
+  "runtime and standard library, bundled": "Laufzeit und Standardbibliothek, gebündelt"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85EnterCustomerId": "Bitte zuerst eine Kunden-ID eingeben.",
+  "v85ErrNothingToInvoice": "Nichts abzurechnen: kein aktiver Vertrag und keine offene Arbeitszeit für diesen Kunden",
+  "v85FieldSaveBtn": "Wert speichern",
+  "v85FieldSaved": "Feldwert gespeichert.",
+  "v85FieldTargetPh": "Endpunkt-ID oder Kunden-ID",
+  "v85FieldUseHint": "Skripte können {{asset.key}} und {{customer.key}} verwenden: Sie werden beim Senden des Skripts für jeden Endpunkt ausgefüllt.",
+  "v85FieldValuePh": "Wert",
+  "v85FieldValueTitle": "Feldwert festlegen",
+  "v85FtSecretHidden": "Geheimnis (in der Konsole verborgen)",
+  "v85PolAppliedHint": "Überwachte und ignorierte Dienste gelten für die Endpunkte eines Ordners. Alarmschwellen, Patch-Zeitplan und Tray-Name werden vorerst nur gespeichert."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Protokollregel: {name}",
+  "v85AlertSmartMsg": "Datenträgerzustand wird als \"{health}\" gemeldet.",
+  "v85AlertSmartTitle": "S.M.A.R.T.-Datenträgerwarnung: {model}"
 });

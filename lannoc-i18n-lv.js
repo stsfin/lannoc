@@ -6340,4 +6340,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Brīdinājumi tiek aktivizēti 30, 14 un 7 dienas pirms termiņa beigām, lai sertifikātus varētu atjaunot pirms pakalpojumu darbības traucējumiem.",
   "v85HelpWan1": "Palaidiet pieprasījuma vai ieplānotus WAN caurlaidspējas un noslogotās aiztures testus, lai sekotu līdzi lejupielādes/augšupielādes Mbps, trīcei un bufera pārslodzes vērtējumam (no A+ līdz F).",
   "v85HelpWan2": "Salīdziniet izmērītos ātrumus ar jūsu līgumā noteikto interneta pakalpojumu sniedzēja (ISP) SLA, lai laikus pamanītu ātruma samazināšanos."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].textMap) || {}, {
+  "HTTPS client": "HTTPS klients",
+  "HTTPS, bundled with Python": "HTTPS, iekļauts Python",
+  "Mozilla root certificates": "Mozilla saknes sertifikāti",
+  "cryptography used by rustls": "rustls izmantotā kriptogrāfija",
+  "packaging": "pakotņu veidošana",
+  "runtime and standard library, bundled": "izpildlaiks un standarta bibliotēka, iekļauti"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v85EnterCustomerId": "Vispirms ievadiet klienta ID.",
+  "v85ErrNothingToInvoice": "Nav ko izrakstīt rēķinā: šim klientam nav aktīva līguma un neizrakstīta laika",
+  "v85FieldSaveBtn": "Saglabāt vērtību",
+  "v85FieldSaved": "Lauka vērtība saglabāta.",
+  "v85FieldTargetPh": "Galapunkta ID vai klienta ID",
+  "v85FieldUseHint": "Skriptos var izmantot {{asset.key}} un {{customer.key}}: tie tiek aizpildīti katram galapunktam, kad skripts tiek nosūtīts.",
+  "v85FieldValuePh": "Vērtība",
+  "v85FieldValueTitle": "Iestatīt lauka vērtību",
+  "v85FtSecretHidden": "Noslēpums (paslēpts konsolē)",
+  "v85PolAppliedHint": "Uzraudzītie un ignorētie pakalpojumi attiecas uz mapes galapunktiem. Brīdinājumu sliekšņi, ielāpu grafiks un nosaukums paziņojumu apgabalā pagaidām tiek tikai saglabāti."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Žurnāla kārtula: {name}",
+  "v85AlertSmartMsg": "Diska stāvoklis tiek ziņots kā \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T. diska brīdinājums: {model}"
 });

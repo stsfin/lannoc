@@ -6011,4 +6011,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "It-twissijiet jiskattaw 30, 14, u 7 ijiem qabel l-iskadenza sabiex iċ-ċertifikati jkunu jistgħu jiġġeddu qabel ma jieqfu s-servizzi.",
   "v85HelpWan1": "Ħaddem testijiet ta' throughput WAN u latenza taħt tagħbija fuq talba jew skedati biex ittraċċa l-Mbps ta' download/upload, il-jitter, u l-grad ta' Tnefħa tal-Buffer (A+ sa F).",
   "v85HelpWan2": "Qabbel il-veloċitajiet imkejla mal-ISP SLA kuntrattwali tiegħek biex tinduna bit-tnaqqis fil-veloċità maż-żmien."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].textMap) || {}, {
+  "HTTPS client": "klijent HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, inkluż ma' Python",
+  "Mozilla root certificates": "ċertifikati għerq ta' Mozilla",
+  "cryptography used by rustls": "kriptografija użata minn rustls",
+  "packaging": "ippakkjar",
+  "runtime and standard library, bundled": "runtime u librerija standard, inklużi"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85EnterCustomerId": "Daħħal ID tal-klijent l-ewwel.",
+  "v85ErrNothingToInvoice": "M'hemm xejn x'tiffattura: dan il-klijent m'għandux kuntratt attiv jew ħin mhux iffatturat",
+  "v85FieldSaveBtn": "Issejvja l-valur",
+  "v85FieldSaved": "Il-valur tal-qasam ġie ssejvjat.",
+  "v85FieldTargetPh": "ID tal-endpoint jew tal-klijent",
+  "v85FieldUseHint": "L-iskripts jistgħu jużaw {{asset.key}} u {{customer.key}}: jimtlew għal kull endpoint meta l-iskript jintbagħat.",
+  "v85FieldValuePh": "Valur",
+  "v85FieldValueTitle": "Issettja valur tal-qasam",
+  "v85FtSecretHidden": "Sigriet (moħbi fil-console)",
+  "v85PolAppliedHint": "Is-servizzi mmonitorjati u injorati japplikaw għall-endpoints f'folder. Il-limiti tat-twissijiet, l-iskeda tal-patches u l-isem fit-tray għalissa jiġu ssejvjati biss."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Regola tal-log: {name}",
+  "v85AlertSmartMsg": "Is-saħħa tad-disk hija rrappurtata bħala \"{health}\".",
+  "v85AlertSmartTitle": "Twissija tad-disk S.M.A.R.T.: {model}"
 });

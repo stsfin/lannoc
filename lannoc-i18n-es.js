@@ -6018,4 +6018,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Las alertas se activan 30, 14 y 7 días antes de la caducidad para renovar los certificados antes de que fallen los servicios.",
   "v85HelpWan1": "Ejecute pruebas WAN bajo demanda o programadas de rendimiento y latencia bajo carga para medir Mbps de descarga/subida, fluctuación y calificación de saturación de búfer (A+ a F).",
   "v85HelpWan2": "Compare las velocidades medidas con el SLA contratado con su ISP para detectar ralentizaciones a lo largo del tiempo."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].textMap) || {}, {
+  "HTTPS client": "cliente HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, incluido con Python",
+  "Mozilla root certificates": "certificados raíz de Mozilla",
+  "cryptography used by rustls": "criptografía usada por rustls",
+  "packaging": "empaquetado",
+  "runtime and standard library, bundled": "entorno de ejecución y biblioteca estándar, incluidos"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+  "v85EnterCustomerId": "Introduzca primero un ID de cliente.",
+  "v85ErrNothingToInvoice": "Nada que facturar: este cliente no tiene contrato activo ni tiempo sin facturar",
+  "v85FieldSaveBtn": "Guardar valor",
+  "v85FieldSaved": "Valor del campo guardado.",
+  "v85FieldTargetPh": "ID de equipo o ID de cliente",
+  "v85FieldUseHint": "Los scripts pueden usar {{asset.key}} y {{customer.key}}: se rellenan para cada equipo al enviar el script.",
+  "v85FieldValuePh": "Valor",
+  "v85FieldValueTitle": "Establecer el valor de un campo",
+  "v85FtSecretHidden": "Secreto (oculto en la consola)",
+  "v85PolAppliedHint": "Los servicios vigilados e ignorados se aplican a los equipos de una carpeta. Los umbrales de alerta, la programación de parches y el nombre en la bandeja por ahora solo se guardan."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Regla de registro: {name}",
+  "v85AlertSmartMsg": "El estado del disco se indica como \"{health}\".",
+  "v85AlertSmartTitle": "Aviso de disco S.M.A.R.T.: {model}"
 });

@@ -6016,4 +6016,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "서비스가 중단되기 전에 인증서를 갱신할 수 있도록 만료 30일, 14일, 7일 전에 알림이 트리거됩니다.",
   "v85HelpWan1": "온디맨드 또는 예약된 WAN 처리량 및 부하 지연 테스트를 실행하여 다운로드/업로드 Mbps, 지터 및 버퍼블로트 등급(A+~F)을 추적하세요.",
   "v85HelpWan2": "측정된 속도를 계약된 ISP SLA와 비교하여 시간 경과에 따른 속도 저하를 파악하세요."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].textMap) || {}, {
+  "HTTPS client": "HTTPS 클라이언트",
+  "HTTPS, bundled with Python": "HTTPS, Python에 포함",
+  "Mozilla root certificates": "Mozilla 루트 인증서",
+  "cryptography used by rustls": "rustls가 사용하는 암호화",
+  "packaging": "패키징",
+  "runtime and standard library, bundled": "런타임 및 표준 라이브러리, 포함"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85EnterCustomerId": "먼저 고객 ID를 입력하세요.",
+  "v85ErrNothingToInvoice": "청구할 항목 없음: 이 고객에게 활성 계약이나 미청구 작업 시간이 없습니다",
+  "v85FieldSaveBtn": "값 저장",
+  "v85FieldSaved": "필드 값을 저장했습니다.",
+  "v85FieldTargetPh": "엔드포인트 ID 또는 고객 ID",
+  "v85FieldUseHint": "스크립트에서 {{asset.key}} 및 {{customer.key}}를 사용할 수 있습니다. 스크립트를 보낼 때 엔드포인트마다 값이 채워집니다.",
+  "v85FieldValuePh": "값",
+  "v85FieldValueTitle": "필드 값 설정",
+  "v85FtSecretHidden": "비밀(콘솔에서 숨김)",
+  "v85PolAppliedHint": "감시 및 무시 서비스는 폴더의 엔드포인트에 적용됩니다. 알림 임계값, 패치 일정, 트레이 이름은 현재 저장만 됩니다."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85AlertLogRuleTitle": "로그 규칙: {name}",
+  "v85AlertSmartMsg": "디스크 상태가 \"{health}\"(으)로 보고되었습니다.",
+  "v85AlertSmartTitle": "S.M.A.R.T. 디스크 경고: {model}"
 });

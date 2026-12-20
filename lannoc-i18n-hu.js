@@ -6009,4 +6009,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "A riasztások a lejárat előtt 30, 14 és 7 nappal aktiválódnak, így a tanúsítványok még a szolgáltatások leállása előtt megújíthatók.",
   "v85HelpWan1": "Futtasson igény szerinti vagy ütemezett WAN-átviteli és terhelt késleltetési teszteket a le-/feltöltési Mbps, a jitter és a puffertorlódási (Bufferbloat) osztályzat (A+ és F között) követéséhez.",
   "v85HelpWan2": "Hasonlítsa össze a mért sebességeket a szerződéses internetszolgáltatói (ISP) SLA-val, hogy idővel észrevegye a lassulásokat."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].textMap) || {}, {
+  "HTTPS client": "HTTPS-kliens",
+  "HTTPS, bundled with Python": "HTTPS, a Pythonnal együtt",
+  "Mozilla root certificates": "Mozilla főtanúsítványok",
+  "cryptography used by rustls": "a rustls által használt kriptográfia",
+  "packaging": "csomagolás",
+  "runtime and standard library, bundled": "futtatókörnyezet és szabványos könyvtár, mellékelve"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v85EnterCustomerId": "Először adja meg az ügyfél-azonosítót.",
+  "v85ErrNothingToInvoice": "Nincs mit számlázni: az ügyfélnek nincs aktív szerződése és számlázatlan munkaideje",
+  "v85FieldSaveBtn": "Érték mentése",
+  "v85FieldSaved": "A mező értéke mentve.",
+  "v85FieldTargetPh": "Végpont- vagy ügyfél-azonosító",
+  "v85FieldUseHint": "A szkriptek használhatják a {{asset.key}} és a {{customer.key}} helyőrzőt: a szkript küldésekor minden végpontra kitöltődnek.",
+  "v85FieldValuePh": "Érték",
+  "v85FieldValueTitle": "Mezőérték beállítása",
+  "v85FtSecretHidden": "Titok (a konzolon rejtve)",
+  "v85PolAppliedHint": "A figyelt és mellőzött szolgáltatások a mappa végpontjaira vonatkoznak. A riasztási küszöböket, a frissítési ütemezést és a tálcán megjelenő nevet egyelőre csak menti."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Naplószabály: {name}",
+  "v85AlertSmartMsg": "A lemez állapota: „{health}”.",
+  "v85AlertSmartTitle": "S.M.A.R.T. lemezfigyelmeztetés: {model}"
 });

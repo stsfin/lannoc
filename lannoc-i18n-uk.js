@@ -6012,4 +6012,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Сповіщення спрацьовують за 30, 14 і 7 днів до закінчення строку дії, щоб сертифікати можна було оновити до збою служб.",
   "v85HelpWan1": "Запускайте тести пропускної здатності WAN і затримки під навантаженням за запитом або за розкладом, щоб відстежувати Мбіт/с завантаження/віддачі, джитер (jitter) та оцінку переповнення буфера (Bufferbloat, від A+ до F).",
   "v85HelpWan2": "Порівнюйте виміряні швидкості з договірним SLA вашого інтернет-провайдера, щоб вчасно виявляти сповільнення."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].textMap) || {}, {
+  "HTTPS client": "HTTPS-клієнт",
+  "HTTPS, bundled with Python": "HTTPS, у складі Python",
+  "Mozilla root certificates": "кореневі сертифікати Mozilla",
+  "cryptography used by rustls": "криптографія, яку використовує rustls",
+  "packaging": "пакування",
+  "runtime and standard library, bundled": "середовище виконання та стандартна бібліотека, у комплекті"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v85EnterCustomerId": "Спершу введіть ID клієнта.",
+  "v85ErrNothingToInvoice": "Нічого виставляти: у цього клієнта немає активного договору та невиставленого часу",
+  "v85FieldSaveBtn": "Зберегти значення",
+  "v85FieldSaved": "Значення поля збережено.",
+  "v85FieldTargetPh": "ID кінцевої точки або клієнта",
+  "v85FieldUseHint": "Скрипти можуть використовувати {{asset.key}} і {{customer.key}}: їх заповнюють для кожної кінцевої точки під час надсилання скрипту.",
+  "v85FieldValuePh": "Значення",
+  "v85FieldValueTitle": "Задати значення поля",
+  "v85FtSecretHidden": "Секрет (прихований у консолі)",
+  "v85PolAppliedHint": "Відстежувані та ігноровані служби застосовуються до кінцевих точок у папці. Пороги сповіщень, розклад оновлень і назва в системному треї поки що лише зберігаються."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Правило журналу: {name}",
+  "v85AlertSmartMsg": "Стан диска повідомлено як «{health}».",
+  "v85AlertSmartTitle": "Попередження S.M.A.R.T. для диска: {model}"
 });

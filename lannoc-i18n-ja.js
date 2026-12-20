@@ -6011,4 +6011,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "サービスが停止する前に証明書を更新できるよう、有効期限の 30 日前、14 日前、7 日前にアラートがトリガーされます。",
   "v85HelpWan1": "オンデマンドまたは定期的な WAN スループットと負荷時遅延テストを実行し、ダウンロード/アップロード速度 (Mbps)、ジッター、バッファ膨張グレード（A+〜F）を追跡します。",
   "v85HelpWan2": "計測された速度を契約中の ISP SLA と比較し、経時的な速度低下を把握します。"
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].textMap) || {}, {
+  "HTTPS client": "HTTPS クライアント",
+  "HTTPS, bundled with Python": "HTTPS（Python に同梱）",
+  "Mozilla root certificates": "Mozilla ルート証明書",
+  "cryptography used by rustls": "rustls が使用する暗号ライブラリ",
+  "packaging": "パッケージング",
+  "runtime and standard library, bundled": "ランタイムと標準ライブラリ（同梱）"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85EnterCustomerId": "先に顧客 ID を入力してください。",
+  "v85ErrNothingToInvoice": "請求対象がありません: この顧客には有効な契約も未請求の作業時間もありません",
+  "v85FieldSaveBtn": "値を保存",
+  "v85FieldSaved": "フィールドの値を保存しました。",
+  "v85FieldTargetPh": "エンドポイント ID または顧客 ID",
+  "v85FieldUseHint": "スクリプトでは {{asset.key}} と {{customer.key}} を使えます。スクリプト送信時にエンドポイントごとに値が入ります。",
+  "v85FieldValuePh": "値",
+  "v85FieldValueTitle": "フィールドの値を設定",
+  "v85FtSecretHidden": "シークレット（コンソールでは非表示）",
+  "v85PolAppliedHint": "監視対象と除外対象のサービスはフォルダー内のエンドポイントに適用されます。アラートしきい値、パッチ スケジュール、トレイ名は現時点では保存のみです。"
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85AlertLogRuleTitle": "ログ ルール: {name}",
+  "v85AlertSmartMsg": "ディスクの状態は「{health}」と報告されています。",
+  "v85AlertSmartTitle": "S.M.A.R.T. ディスク警告: {model}"
 });

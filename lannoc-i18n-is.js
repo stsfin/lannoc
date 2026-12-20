@@ -6019,4 +6019,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Viðvaranir fara í gang 30, 14 og 7 dögum fyrir fyrningu svo þú getir endurnýjað skilríki áður en þjónustur rofna.",
   "v85HelpWan1": "Keyrðu WAN-afkastagetu- og álags-svartímapróf eftir þörfum eða samkvæmt áætlun til að fylgjast með niðurhals-/upphals-Mbps, flökti og einkunn fyrir Biðminnisstíflu (A+ niður í F).",
   "v85HelpWan2": "Berðu mældan hraða saman við samningsbundið SLA-markmið þitt hjá netveitu til að greina hægagang yfir tíma."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].textMap) || {}, {
+  "HTTPS client": "HTTPS-biðlari",
+  "HTTPS, bundled with Python": "HTTPS, fylgir Python",
+  "Mozilla root certificates": "rótarvottorð Mozilla",
+  "cryptography used by rustls": "dulkóðun sem rustls notar",
+  "packaging": "pökkun",
+  "runtime and standard library, bundled": "keyrsluumhverfi og staðalsafn, fylgir með"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v85EnterCustomerId": "Sláðu fyrst inn auðkenni viðskiptavinar.",
+  "v85ErrNothingToInvoice": "Ekkert að rukka: enginn virkur samningur og enginn óreikningsfærður tími hjá þessum viðskiptavini",
+  "v85FieldSaveBtn": "Vista gildi",
+  "v85FieldSaved": "Gildi reits vistað.",
+  "v85FieldTargetPh": "Auðkenni endapunkts eða viðskiptavinar",
+  "v85FieldUseHint": "Skriftur geta notað {{asset.key}} og {{customer.key}}: þau eru fyllt út fyrir hvern endapunkt þegar skriftan er send.",
+  "v85FieldValuePh": "Gildi",
+  "v85FieldValueTitle": "Stilla gildi reits",
+  "v85FtSecretHidden": "Leyndarmál (falið í stjórnborðinu)",
+  "v85PolAppliedHint": "Vaktaðar og hunsaðar þjónustur gilda um endapunkta í möppu. Viðvörunarmörk, uppfærsluáætlun og nafn í kerfisbakka eru aðeins vistuð í bili."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Annálsregla: {name}",
+  "v85AlertSmartMsg": "Ástand disks er tilkynnt sem „{health}“.",
+  "v85AlertSmartTitle": "S.M.A.R.T. diskviðvörun: {model}"
 });

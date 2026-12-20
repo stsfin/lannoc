@@ -6353,4 +6353,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Alerty uruchamiają się na 30, 14 i 7 dni przed wygaśnięciem, dzięki czemu odnowisz certyfikaty zanim usługi przestaną działać.",
   "v85HelpWan1": "Uruchamiaj testy przepustowości WAN i opóźnień pod obciążeniem na żądanie lub według harmonogramu, aby śledzić prędkość pobierania/wysyłania w Mbps, jitter oraz ocenę Przepełnienia bufora (od A+ do F).",
   "v85HelpWan2": "Porównuj zmierzone prędkości ze swoim zakontraktowanym SLA dostawcy internetu, aby wychwycić spowolnienia w czasie."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].textMap) || {}, {
+  "HTTPS client": "klient HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, dołączony do Pythona",
+  "Mozilla root certificates": "certyfikaty główne Mozilli",
+  "cryptography used by rustls": "kryptografia używana przez rustls",
+  "packaging": "pakowanie",
+  "runtime and standard library, bundled": "środowisko uruchomieniowe i biblioteka standardowa, dołączone"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v85EnterCustomerId": "Najpierw wpisz ID klienta.",
+  "v85ErrNothingToInvoice": "Nie ma czego fakturować: brak aktywnej umowy i niezafakturowanego czasu dla tego klienta",
+  "v85FieldSaveBtn": "Zapisz wartość",
+  "v85FieldSaved": "Zapisano wartość pola.",
+  "v85FieldTargetPh": "ID punktu końcowego lub ID klienta",
+  "v85FieldUseHint": "Skrypty mogą używać {{asset.key}} i {{customer.key}}: są wypełniane dla każdego punktu końcowego przy wysyłaniu skryptu.",
+  "v85FieldValuePh": "Wartość",
+  "v85FieldValueTitle": "Ustaw wartość pola",
+  "v85FtSecretHidden": "Sekret (ukryty w konsoli)",
+  "v85PolAppliedHint": "Monitorowane i ignorowane usługi dotyczą punktów końcowych w folderze. Progi alertów, harmonogram poprawek i nazwa w zasobniku są na razie tylko zapisywane."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Reguła dziennika: {name}",
+  "v85AlertSmartMsg": "Stan dysku zgłoszono jako „{health}”.",
+  "v85AlertSmartTitle": "Ostrzeżenie S.M.A.R.T. dysku: {model}"
 });

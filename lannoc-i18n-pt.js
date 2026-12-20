@@ -6007,4 +6007,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Os alertas são acionados 30, 14 e 7 dias antes da expiração para que os certificados possam ser renovados antes de os serviços falharem.",
   "v85HelpWan1": "Execute testes WAN a pedido ou agendados de débito e latência sob carga para acompanhar os Mbps de transferência/envio, jitter e classificação de saturação de buffer (A+ a F).",
   "v85HelpWan2": "Compare as velocidades medidas com o SLA contratado com a sua operadora para detetar abrandamentos ao longo do tempo."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].textMap) || {}, {
+  "HTTPS client": "cliente HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, incluído com o Python",
+  "Mozilla root certificates": "certificados raiz da Mozilla",
+  "cryptography used by rustls": "criptografia usada pelo rustls",
+  "packaging": "empacotamento",
+  "runtime and standard library, bundled": "ambiente de execução e biblioteca padrão, incluídos"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v85EnterCustomerId": "Introduza primeiro um ID de cliente.",
+  "v85ErrNothingToInvoice": "Nada a faturar: este cliente não tem contrato ativo nem tempo por faturar",
+  "v85FieldSaveBtn": "Guardar valor",
+  "v85FieldSaved": "Valor do campo guardado.",
+  "v85FieldTargetPh": "ID do equipamento ou ID do cliente",
+  "v85FieldUseHint": "Os scripts podem usar {{asset.key}} e {{customer.key}}: são preenchidos para cada equipamento quando o script é enviado.",
+  "v85FieldValuePh": "Valor",
+  "v85FieldValueTitle": "Definir o valor de um campo",
+  "v85FtSecretHidden": "Segredo (oculto na consola)",
+  "v85PolAppliedHint": "Os serviços vigiados e ignorados aplicam-se aos equipamentos de uma pasta. Os limites de alerta, o calendário de correções e o nome na área de notificação, por agora, só são guardados."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Regra de registo: {name}",
+  "v85AlertSmartMsg": "O estado do disco é indicado como \"{health}\".",
+  "v85AlertSmartTitle": "Aviso de disco S.M.A.R.T.: {model}"
 });

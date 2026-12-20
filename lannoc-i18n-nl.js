@@ -6020,4 +6020,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Waarschuwingen worden 30, 14 en 7 dagen vóór het verlopen geactiveerd, zodat u certificaten kunt vernieuwen voordat services uitvallen.",
   "v85HelpWan1": "Voer handmatige of geplande WAN-doorvoer- en belaste latentietests uit om download-/upload-Mbps, jitter en Bufferverstopping-score (A+ t/m F) te volgen.",
   "v85HelpWan2": "Vergelijk gemeten snelheden met uw gecontracteerde ISP-SLA om vertragingen in de loop van de tijd op te sporen."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].textMap) || {}, {
+  "HTTPS client": "HTTPS-client",
+  "HTTPS, bundled with Python": "HTTPS, meegeleverd met Python",
+  "Mozilla root certificates": "rootcertificaten van Mozilla",
+  "cryptography used by rustls": "cryptografie gebruikt door rustls",
+  "packaging": "verpakking",
+  "runtime and standard library, bundled": "runtime en standaardbibliotheek, meegeleverd"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v85EnterCustomerId": "Voer eerst een klant-ID in.",
+  "v85ErrNothingToInvoice": "Niets te factureren: geen actief contract en geen ongefactureerde tijd voor deze klant",
+  "v85FieldSaveBtn": "Waarde opslaan",
+  "v85FieldSaved": "Veldwaarde opgeslagen.",
+  "v85FieldTargetPh": "Endpoint-ID of klant-ID",
+  "v85FieldUseHint": "Scripts kunnen {{asset.key}} en {{customer.key}} gebruiken: die worden per endpoint ingevuld wanneer het script wordt verzonden.",
+  "v85FieldValuePh": "Waarde",
+  "v85FieldValueTitle": "Veldwaarde instellen",
+  "v85FtSecretHidden": "Geheim (verborgen in de console)",
+  "v85PolAppliedHint": "Bewaakte en genegeerde services gelden voor de endpoints in een map. Waarschuwingsdrempels, patchschema en naam in het systeemvak worden voorlopig alleen opgeslagen."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Logregel: {name}",
+  "v85AlertSmartMsg": "De schijfstatus wordt gemeld als \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T.-schijfwaarschuwing: {model}"
 });

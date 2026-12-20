@@ -6343,4 +6343,33 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Des alertes se déclenchent à 30, 14 et 7 jours avant l'expiration afin de renouveler les certificats avant l'interruption des services.",
   "v85HelpWan1": "Exécutez des tests WAN à la demande ou planifiés de débit et de latence sous charge pour suivre les Mbps en téléchargement/envoi, la gigue et la note de saturation tampon (A+ à F).",
   "v85HelpWan2": "Comparez les débits mesurés au SLA contractuel de votre FAI pour repérer les ralentissements dans le temps."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].textMap) || {}, {
+  "HTTPS client": "client HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, fourni avec Python",
+  "Mozilla root certificates": "certificats racine de Mozilla",
+  "cryptography used by rustls": "cryptographie utilisée par rustls",
+  "packaging": "empaquetage",
+  "runtime and standard library, bundled": "environnement d'exécution et bibliothèque standard, inclus"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v85EnterCustomerId": "Saisissez d'abord un ID client.",
+  "v85ErrNothingToInvoice": "Rien à facturer : aucun contrat actif ni temps non facturé pour ce client",
+  "v85FieldSaveBtn": "Enregistrer la valeur",
+  "v85FieldSaved": "Valeur du champ enregistrée.",
+  "v85FieldTargetPh": "ID du poste ou ID client",
+  "v85FieldUseHint": "Les scripts peuvent utiliser {{asset.key}} et {{customer.key}} : ils sont remplis pour chaque poste à l'envoi du script.",
+  "v85FieldValuePh": "Valeur",
+  "v85FieldValueTitle": "Définir la valeur d'un champ",
+  "v85FtSecretHidden": "Secret (masqué dans la console)",
+  "v85PolAppliedHint": "Les services surveillés et ignorés s'appliquent aux postes d'un dossier. Les seuils d'alerte, le calendrier des correctifs et le nom de la zone de notification sont seulement enregistrés pour l'instant."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Règle de journal : {name}",
+  "v85AlertSmartMsg": "L'état du disque est signalé comme « {health} ».",
+  "v85AlertSmartTitle": "Avertissement disque S.M.A.R.T. : {model}"
 });
