@@ -63,8 +63,9 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **RMM: managing computers**
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
-- Remote Desktop for Windows and macOS, a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh Admin PIN or SSO sign-in, and is logged.
+- Remote Desktop for Windows and macOS, a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in or a passkey / YubiKey), and is logged.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
+- Local admin password rotation (LAPS) with the passwords held on the server, and OS patch policies whose automatic installs are off until you turn them on.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for.
 
 **Automation**
@@ -177,7 +178,9 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 - **Admin PIN and sign-in.** Every route that changes something, scans the network or touches an endpoint needs the Admin PIN, a signed-in user or an API key. With *Require login* on, reading needs it too. The PIN is stored as a salted PBKDF2-SHA256 hash.
 - **No secrets in the browser.** Passwords, tokens and keys stay in `settings.json` on the server (readable only by its owner). The page only learns whether something is set.
-- **Agents only connect out.** Commands to agents are signed (HMAC-SHA256, valid for 60 seconds), agents pin the server's certificate, and remote access can need the user's consent and a fresh PIN or SSO sign-in. Roles can be limited to some customers.
+- **Agents only connect out.** Commands to agents are signed (HMAC-SHA256, valid for 60 seconds) and agents pin the server's certificate. The native agent also pins the server's Ed25519 key at its first check-in and from then on refuses commands, updates and uninstall orders without a valid Ed25519 signature. Remote access can need the user's consent and a fresh step-up check. Roles can be limited to some customers.
+- **Step-up with a passkey or YubiKey.** A passkey or YubiKey registered under *Settings → Security & API* (Step-Up card) can confirm step-up instead of the Admin PIN. The server stores the key's public key and checks every signature against it, with a one-time challenge, the page's origin and a sign count. Passkeys need HTTPS (or localhost) and a host name rather than a bare IP address, and work on the address they were registered on.
+- **LAPS passwords.** A rotated password replaces the escrowed one only once the endpoint confirms the change, and it is shown as `********` in command lists and logs. Rotate and Reveal need step-up.
 - **Remote Desktop on macOS.** macOS only lets the agent see the screen and use the mouse after someone at the Mac turns on *Screen Recording* and *Accessibility* for `lannoc-agent` (System Settings → Privacy & Security). The Remote Desktop window shows the technician these steps. The agent is not signed by Apple, so macOS may ask again after an agent update; organisations can pre-approve it with their own MDM privacy profile (PPPC) or sign their own fork.
 - **Limited file access.** Only the app's own files are served (no `settings.json`, `.env` or backups), uploads are checked by content, and SVG images are cleaned.
 

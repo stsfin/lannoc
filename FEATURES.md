@@ -4,7 +4,25 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: RMM, Remote Access, Sites & Security (v5.10 – v5.14.2)
+## Latest: Passkey Step-Up, LAPS & Patch Safety (v5.22.0)
+
+### Step-up verification
+- **Passkey / YubiKey step-up**: register a passkey or YubiKey under *Settings → Security & API* (Step-Up card), then confirm step-up by touching the key: leave the PIN empty when asked. With no Admin PIN or SSO set up, the key alone confirms step-up, and registering a key turns step-up on.
+- **Verified signatures**: registration stores the key's public key from the attestation, and every step-up signature is checked against it, together with a one-time challenge, the page's origin, the RP ID of the address in use and a sign count that has to move forward. ES256 (YubiKeys and most passkeys), EdDSA and RS256 (Windows Hello) keys are supported, checked in pure Python (`lannoc_webauthn.py`).
+- **Where it works**: over HTTPS (or on localhost), on a host name rather than a bare IP address, and on the address the key was registered on. Keys registered before 5.22.0 are marked *remove and register again*.
+
+### RMM
+- **LAPS escrow waits for the endpoint**: a rotated password replaces the escrowed one only after the endpoint ran the change without error; a failed rotation keeps the old password, and *Reveal* shows both while a rotation is in flight. The new password appears as `********` in command lists, logs and the API answer. Rotate and Reveal need step-up.
+- **Patch auto-approval installs only what it approved**: it reads the agent's own update scan, skips blocked updates and counts delay windows from when Z9 first saw an update. Automatic installs run only after an admin ticks *Install approved updates automatically* in Patch Policies (checked every 15 minutes).
+- **ComStore asks first** before *Queue* installs an app on every online endpoint.
+- **Remote Desktop file drop**: files up to 12 KB go straight to the remote user's Desktop; larger files (up to 25 MB) open the file manager with the files and the Desktop folder already chosen. Scripts over the server's 24,000-character limit are refused instead of cut off.
+
+### Agent security
+- **Ed25519 can't be stripped**: once the native agent has pinned the server's Ed25519 key (at its first check-in), it refuses commands, updates and uninstall orders that carry no Ed25519 signature. The server never replaces an unreadable `rmm_ed25519_key.json` with a new key, which would lock out pinned agents, so back that file up.
+
+---
+
+## RMM, Remote Access, Sites & Security (v5.10 – v5.14.2)
 
 ### RMM endpoints
 - **Endpoint table as the RMM start page**: sortable, with a *Columns* chooser (antivirus, disk encryption, full OS build, customer, site, location and more) and a search box. Network probes are rows in the same list. *Reboot pending* is shown next to the endpoint's name.
@@ -26,7 +44,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Process panel** in Remote Desktop and the Web Terminal, closed by default: Task Manager on Windows, a `top`-style view on Linux and macOS, sortable and filterable, with *End task* and an auto-refresh checkbox.
 - **File manager** (*Files* on the endpoint page, in Remote Desktop and in the Web Terminal): copy files both ways between this computer and the endpoint's drives and folders.
 - **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent; screens are not recorded).
-- **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN.
+- **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN (since v5.22.0 also with a passkey or YubiKey).
 
 ### Agents & deployment
 - **Native agents** for Windows (a real Windows service, `LANNOCAgent`), Linux x86_64, aarch64 and 32-bit Raspberry Pi OS (`armv6`, including the Pi Zero), and macOS (Apple Silicon and Intel).
