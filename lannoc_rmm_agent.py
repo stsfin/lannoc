@@ -181,6 +181,16 @@ def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
+def _alert_i18n(title_key: str, title_params: dict[str, Any], message_key: str = "", message_params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Translation keys for an alert. `title` / `message` stay English for e-mail, webhooks and the API;
+    the console shows ui.<key> from the viewer's language pack with {name} placeholders filled from the params."""
+    out: dict[str, Any] = {"title_key": title_key, "title_params": dict(title_params or {})}
+    if message_key:
+        out["message_key"] = message_key
+        out["message_params"] = dict(message_params or {})
+    return out
+
+
 def sign_command_payload(signing_key: str, cmd_body: dict[str, Any]) -> str:
     """Compute canonical HMAC-SHA256 hex signature for a command payload."""
     # Must be byte-identical to the agent's serde_json::to_string(), which writes non-ASCII as raw
@@ -1445,6 +1455,8 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "id": "alrt_" + secrets.token_hex(4),
                     "title": f"FIM Drift: {', '.join(drifted[:3])}"[:140],
                     "message": f"Unexpected file change detected on {len(drifted)} watched file(s): {', '.join(drifted[:5])}"[:400],
+                    **_alert_i18n("v83AlertFimTitle", {"files": ", ".join(drifted[:3])[:120]},
+                                  "v83AlertFimMsg", {"count": len(drifted), "files": ", ".join(drifted[:5])[:360]}),
                     "severity": "warn",
                     "ts": now_iso,
                 })
@@ -1458,6 +1470,9 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "id": "alrt_" + secrets.token_hex(5),
                     "title": "Ransomware canary tripped",
                     "message": f"The canary file was {res_c['event']['file_path']}. Check this endpoint now and isolate it if needed."[:500],
+                    **_alert_i18n("v83AlertCanaryTitle", {},
+                                  "v83AlertCanaryMissing" if res_c.get("kind") == "missing" else "v83AlertCanaryModified",
+                                  {"path": str(res_c.get("path") or "")}),
                     "severity": "critical",
                     "created_at": _now_iso(),
                 })
@@ -7521,6 +7536,8 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             "id": req_id,
             "title": f"Support Request from {user or hostname or matched_id}"[:140],
             "message": message,
+            # The message is the end user's own text, so only the title is translated.
+            **_alert_i18n("v83AlertSupportTitle", {"who": str(user or hostname or matched_id)[:120]}),
             "severity": "warn",
             "ts": now_iso,
         })

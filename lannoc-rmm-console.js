@@ -17,6 +17,10 @@
 
   const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Server text sent as a key plus params ({name} placeholders); `fb` is the server's English text.
+  const tp = (key, fb, params) => String(t(key, fb)).replace(/\{(\w+)\}/g, (m, k) => (params && Object.prototype.hasOwnProperty.call(params, k) ? String(params[k]) : m));
+  const alertText = (al, field) => (al[`${field}_key`] ? tp(al[`${field}_key`], al[field], al[`${field}_params`]) : al[field]);
+  const sevLabel = (s) => ({ critical: t("v83SevCritical", "critical"), warn: t("v83SevWarn", "warning"), warning: t("v83SevWarn", "warning"), info: t("v83SevInfo", "info") }[String(s || "").toLowerCase()] || s);
   // A translated whole sentence with {0}, {1}… where HTML pieces (code, emphasis) go, so each language can
   // put them where its word order needs them. The sentence is escaped; the pieces are trusted HTML.
   const tFill = (key, fb, ...html) => esc(t(key, fb)).replace(/\{(\d)\}/g, (m, i) => (html[i] != null ? html[i] : m));
@@ -4668,7 +4672,7 @@
                     ${alerts.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:12px">
                       <div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmAlertsHead", "Script Alerts"))} (${alerts.length})</div>
                       ${alerts.slice(0, 6).map((al) => `<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:4px">
-                        <span><span class="v24-pill ${al.severity === "critical" ? "err" : "warn"}" style="font-size:10px;margin-right:4px">${esc(al.severity)}</span><strong>${esc(al.title)}</strong>${al.message ? ` — ${esc(al.message)}` : ""}</span>
+                        <span><span class="v24-pill ${al.severity === "critical" ? "err" : "warn"}" style="font-size:10px;margin-right:4px">${esc(sevLabel(al.severity))}</span><strong>${esc(alertText(al, "title"))}</strong>${al.message ? ` — ${esc(alertText(al, "message"))}` : ""}</span>
                         <button type="button" class="btn xs v56-rmm-clr-al" data-alid="${esc(al.id)}">✕</button>
                       </div>`).join("")}
                     </div>` : ""}
@@ -5340,7 +5344,7 @@
         <div class="settings-card" style="margin:0;gap:12px">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
             <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v58RmmDeployTitle", "Deploy / Enroll Native Rust RMM Agent"))}</h3>
-            <span class="badge" style="font-size:11px">v${esc(_latestAgentVer)} · Zero-Trust Ed25519</span>
+            <span class="badge" style="font-size:11px">v${esc(_latestAgentVer)} · ${esc(t("v83AgentSignedBadge", "Signed commands (HMAC-SHA256)"))}</span>
           </div>
           <p class="hint" style="margin:0;font-size:12px">${esc(t("v58RmmDeployDesc", "Generate a single-use enrollment token and 1-line installer for Windows (Workstation / Server), Linux (systemd), or macOS (launchd). Server builds include optional LAN Probe telemetry and unattended remote access override."))}</p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
@@ -6001,7 +6005,7 @@
               <div><strong>${esc(t("v74ManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${tFill("v74ManLinuxBodyT", "Run the generated {0} command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel).", "<code>curl | sudo bash</code>")}</div>
               <div><strong>${esc(t("v74ManOverTitle", "3. Overinstall & Intune / GPO Repair:"))}</strong> ${esc(t("v74ManOverBody", "Re-running a fresh 1-line installer safely stops and replaces an existing agent service (useful for self-healing pushes via Intune, GPO, or PDQ)."))}</div>
               <div><strong>${esc(t("v74ManTamperTitle", "4. Tamper Protection & Uninstall PIN:"))}</strong> ${tFill("v74ManTamperBodyT", "Configure a Windows Uninstall PIN in {0} to prevent standard users from removing the agent locally; remote {1} from Z9 Control Center always remains authorized.", `<em>${esc(t("v74ManTamperAgentSettings", "Agent Settings"))}</em>`, `<em>${esc(t("v74ManTamperDelUninst", "Delete & Uninstall"))}</em>`)}</div>
-              <div><strong>${esc(t("v74ManZtTitle", "5. Zero-Trust Security:"))}</strong> ${esc(t("v74ManZtBody", "Outbound-only HTTPS heartbeats (zero open inbound ports), Ed25519/HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions."))}</div>
+              <div><strong>${esc(t("v74ManZtTitle", "5. Zero-Trust Security:"))}</strong> ${esc(t("v74ManZtBody", "Outbound-only HTTPS heartbeats (zero open inbound ports), HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions."))}</div>
             </div>
           </div>
         `;

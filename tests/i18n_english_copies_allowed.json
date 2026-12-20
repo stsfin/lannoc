@@ -55,6 +55,9 @@
   "v56RmmGuideS3",
   "v60MdmTitle",
   "v76MacPermScreenName",
+  "v83JobOk",
+  "v83ModIot",
+  "v83SevOk",
   "zigbeeMacLabel"
  ],
  "cs": [
@@ -96,7 +99,13 @@
   "v56RmmGuideS3",
   "v56RmmNOnline",
   "v60MdmTitle",
-  "v61MspTitle"
+  "v61MspTitle",
+  "v83DaysShort",
+  "v83FtText",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83SevOk"
  ],
  "da": [
   "dirigeraHubTitle",
@@ -146,7 +155,14 @@
   "v59StartNetflow",
   "v59StopNetflow",
   "v60MdmTitle",
-  "v69MobTestAlert"
+  "v69MobTestAlert",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83LogChSystem",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83ModRackIpam",
+  "v83SevOk"
  ],
  "de": [
   "autoTourBtn",
@@ -193,7 +209,13 @@
   "v74DcAppStoreBtn",
   "v74DcTabApps",
   "v74ManLinuxTitle",
-  "v74ManWinTitle"
+  "v74ManWinTitle",
+  "v83JobOk",
+  "v83LogChSystem",
+  "v83ModIot",
+  "v83ModRackIpam",
+  "v83PolEffCpu",
+  "v83SevOk"
  ],
  "el": [
   "dirigeraHubTitle",
@@ -226,7 +248,10 @@
   "v54WbTitle",
   "v56RmmGuideS2",
   "v56RmmGuideS3",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v83JobOk",
+  "v83ModIot",
+  "v83SevOk"
  ],
  "es": [
   "hpIloTitle",
@@ -244,7 +269,13 @@
   "v55CatRouter",
   "v56RmmGuideS2",
   "v56RmmGuideS3",
-  "v56TlsGuideStep3"
+  "v56TlsGuideStep3",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83No",
+  "v83SevError"
  ],
  "et": [
   "hpIloTitle",
@@ -280,6 +311,10 @@
   "v53SdkHookMetaRet",
   "v56RmmGuideS2",
   "v76MacPermScreenName",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83SevOk",
   "zigbeeMacLabel"
  ],
  "fi": [
@@ -302,6 +337,10 @@
   "v56RmmGuideS2",
   "v56RmmGuideS3",
   "v60MdmTitle",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83SevOk",
   "zigbeeMacLabel"
  ],
  "fr": [
@@ -316,7 +355,15 @@
   "v42DepGdrive",
   "v44BmOptMssql",
   "v56RmmGuideS2",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v83JobOk",
+  "v83LogChApp",
+  "v83MinutesPh",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83SevInfo",
+  "v83SevOk",
+  "v83SevUrgent"
  ],
  "ga": [
   "hueBridgeTitle",
@@ -349,7 +396,10 @@
   "v59StopNetflow",
   "v59StopTraps",
   "v60MdmTitle",
-  "v76MacPermScreenName"
+  "v76MacPermScreenName",
+  "v83JobOk",
+  "v83ModIot",
+  "v83SevOk"
  ],
  "hi": [
   "hpIloTitle",
@@ -383,6 +433,9 @@
   "v53SdkHookMetaRet",
   "v56RmmGuideS2",
   "v76MacPermScreenName",
+  "v83JobOk",
+  "v83ModIot",
+  "v83PolEffCpu",
   "zigbeeMacLabel"
  ],
  "hu": [
@@ -406,6 +459,9 @@
   "v56RmmNOnline",
   "v60SuAdminPin",
   "v69StPinPh",
+  "v83JobOk",
+  "v83ModIot",
+  "v83SevOk",
   "zigbeeMacLabel"
  ],
  "is": [
@@ -448,6 +504,8 @@
   "v56RmmGuideS2",
   "v60MdmTitle",
   "v76MacPermScreenName",
+  "v83DaysShort",
+  "v83ModIot",
   "zigbeeMacLabel"
  ],
  "it": [
@@ -475,7 +533,15 @@
   "v56RmmGuideS3",
   "v56RmmNOnline",
   "v56TlsGuideStep3",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v83CtrPrice",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83No",
+  "v83PerEpPh",
+  "v83PolEffCpu",
+  "v83SevOk"
  ],
  "ja": [
   "hpIloTitle",
@@ -494,6 +560,8 @@
   "v53PlugTitle",
   "v53SdkHookMetaRet",
   "v60MdmTitle",
+  "v83ModIot",
+  "v83PolEffCpu",
   "zigbeeMacLabel"
  ],
  "ko": [
@@ -525,6 +593,8 @@
   "v53SdkHookMetaRet",
   "v56RmmGuideS2",
   "v60MdmTitle",
+  "v83ModIot",
+  "v83PolEffCpu",
   "zigbeeMacLabel"
  ],
  "lt": [
@@ -568,6 +638,7 @@
   "v56RmmGuideS2",
   "v56RmmGuideS3",
   "v76MacPermScreenName",
+  "v83ModIot",
   "zigbeeMacLabel"
  ],
  "lv": [
@@ -597,6 +668,8 @@
   "v56RmmGuideS2",
   "v56RmmGuideS3",
   "v76MacPermScreenName",
+  "v83MinutesShort",
+  "v83ModIot",
   "zigbeeMacLabel"
  ],
  "mt": [
@@ -720,6 +793,14 @@
   "v74DcTabUsb",
   "v74RdTabCmd",
   "v76MacPermScreenName",
+  "v83DbSqliteDefault",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83PolEffCpu",
+  "v83RegDefault",
+  "v83ScEndpoints",
+  "v83SevOk",
   "wanIspUplink",
   "wbViewIpam",
   "zigbeeMacLabel"
@@ -768,6 +849,13 @@
   "v59StartNetflow",
   "v60MdmTitle",
   "v69MobTestAlert",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83LogChSystem",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83ModRackIpam",
+  "v83SevOk",
   "zigbeeMacLabel"
  ],
  "nl": [
@@ -822,7 +910,16 @@
   "v69MobOpenTkts",
   "v74DcAppStoreBtn",
   "v74DcTabApps",
-  "v74ManLinuxTitle"
+  "v74ManLinuxTitle",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83ModRackIpam",
+  "v83PolEffCpu",
+  "v83ScopeAsset",
+  "v83SevOk",
+  "v83TlsProtocol"
  ],
  "pl": [
   "hpIloTitle",
@@ -839,7 +936,13 @@
   "v53SdkHookMetaRet",
   "v56RmmGuideS2",
   "v56RmmNOnline",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83LogChSystem",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83SevOk"
  ],
  "pt": [
   "downloadMbps",
@@ -867,7 +970,14 @@
   "v56RmmGuideS2",
   "v56RmmGuideS3",
   "v56RmmNOnline",
-  "v56TlsGuideStep3"
+  "v56TlsGuideStep3",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83PolEffCpu",
+  "v83ScEndpoints",
+  "v83SevOk"
  ],
  "sk": [
   "hueBridgeTitle",
@@ -914,7 +1024,13 @@
   "v54WbTitle",
   "v56RmmGuideS2",
   "v56RmmGuideS3",
-  "v56RmmNOnline"
+  "v56RmmNOnline",
+  "v83DaysShort",
+  "v83FtText",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83SevOk"
  ],
  "sl": [
   "lldpSummary",
@@ -937,7 +1053,10 @@
   "v53SdkHookMetaRet",
   "v54WbTitle",
   "v56RmmGuideS2",
-  "v76MacPermScreenName"
+  "v76MacPermScreenName",
+  "v83DaysShort",
+  "v83MinutesShort",
+  "v83ModIot"
  ],
  "sq": [
   "hpIloTitle",
@@ -969,7 +1088,12 @@
   "v56RmmGuideS2",
   "v56RmmGuideS3",
   "v60MdmTitle",
-  "v76MacPermScreenName"
+  "v76MacPermScreenName",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83SevOk"
  ],
  "sr": [
   "hpIloTitle",
@@ -1015,6 +1139,10 @@
   "v60SuAdminPin",
   "v69StPinPh",
   "v76MacPermScreenName",
+  "v83DaysShort",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83PolEffDisk",
   "zigbeeMacLabel"
  ],
  "sv": [
@@ -1042,7 +1170,14 @@
   "v56RmmGuideS2",
   "v56RmmGuideS3",
   "v56RmmNOnline",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v83DaysShort",
+  "v83JobOk",
+  "v83LogChSystem",
+  "v83MinutesShort",
+  "v83ModIot",
+  "v83ModRackIpam",
+  "v83SevOk"
  ],
  "th": [
   "dhcpPoolLabel",
@@ -1104,7 +1239,9 @@
   "v56LogAlrtLogPh",
   "v56RmmGuideS2",
   "v60MdmTitle",
-  "v74DcTabUsb"
+  "v74DcTabUsb",
+  "v83ModIot",
+  "v83PolEffCpu"
  ],
  "uk": [
   "hpIloTitle",
@@ -1145,6 +1282,9 @@
   "v54WbTitle",
   "v56RmmGuideS2",
   "v56RmmGuideS3",
+  "v83JobOk",
+  "v83ModIot",
+  "v83SevOk",
   "zigbeeMacLabel"
  ]
 }

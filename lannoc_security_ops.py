@@ -215,9 +215,11 @@ def evaluate_canary_report(data_dir: Path, agent_id: str, hostname: str, body: d
             return {"ok": True, "tripped": tripped, "new_trip": False}
         c["tripped_at"] = c["last_report_at"]
         _save(data_dir, st)
-    what = "deleted or renamed" if not present else "modified"
-    res = record_canary_trip(data_dir, agent_id, hostname, f"{str(body.get('path') or c.get('path') or '')[:200]} ({what})", auto_isolated=False)
-    return {"ok": True, "tripped": True, "new_trip": True, "event": res["event"]}
+    kind = "missing" if not present else "modified"
+    path = str(body.get("path") or c.get("path") or "")[:200]
+    what = "deleted or renamed" if kind == "missing" else "modified"
+    res = record_canary_trip(data_dir, agent_id, hostname, f"{path} ({what})", auto_isolated=False)
+    return {"ok": True, "tripped": True, "new_trip": True, "event": res["event"], "kind": kind, "path": path}
 
 
 def set_isolation_state(data_dir: Path, agent_id: str, isolated: bool, reason: str = "", actor: str = "admin") -> dict[str, Any]:
@@ -228,6 +230,8 @@ def set_isolation_state(data_dir: Path, agent_id: str, isolated: bool, reason: s
                 "isolated": True,
                 "isolated_at": _now_iso(),
                 "reason": str(reason or "Manual operator isolation")[:200],
+                # The console translates the default reason; a reason the operator typed is shown as written.
+                "reason_key": "" if reason else "v83IsoManualReason",
                 "actor": str(actor or "admin")[:64],
             }
         else:

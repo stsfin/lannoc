@@ -206,6 +206,9 @@ def evaluate_rollout_health(
                 rec["status"] = "halted"
                 rec["halted_at"] = _now_iso(ref)
                 rec["halted_reason"] = "Pilot health check failed: " + ", ".join(reasons)
+                # The console shows ui.<key> with these counts in the viewer's language; halted_reason stays English for the API.
+                rec["halted_reason_key"] = "v83HaltHealth"
+                rec["halted_reason_params"] = {"services": len(stopped_svcs), "installs": len(failed_installs), "crashes": len(crash_events)}
             else:
                 soak_end = _parse_iso(rec.get("soak_until") or "")
                 if soak_end and ref >= soak_end and rec.get("auto_promote", True):
@@ -226,6 +229,7 @@ def promote_rollout(data_dir: Path, rollout_id: str, now: datetime | None = None
         rec["status"] = "promoted"
         rec["promoted_at"] = _now_iso(ref)
         rec["halted_reason"] = ""
+        rec["halted_reason_key"] = ""
         _save(data_dir, items)
     return {"ok": True, "rollout": rec}
 
@@ -241,5 +245,7 @@ def halt_rollout(data_dir: Path, rollout_id: str, reason: str = "", now: datetim
         rec["status"] = "halted"
         rec["halted_at"] = _now_iso(ref)
         rec["halted_reason"] = str(reason or "Manually halted by operator").strip()[:200]
+        rec["halted_reason_key"] = "" if str(reason or "").strip() else "v83HaltManual"
+        rec["halted_reason_params"] = {}
         _save(data_dir, items)
     return {"ok": True, "rollout": rec}

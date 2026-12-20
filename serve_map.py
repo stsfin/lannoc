@@ -8185,7 +8185,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             fmt = str((qs.get("format") or ["json"])[0]).lower()
             sc = _eops.compute_executive_scorecard(ags, customer_id=cid, site=site)
             if fmt == "html":
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _eops.render_scorecard_html(sc).encode("utf-8"))
+                nonce = secrets.token_urlsafe(16)
+                self._send_bytes(
+                    HTTPStatus.OK, "text/html; charset=utf-8", _eops.render_scorecard_html(sc, nonce=nonce).encode("utf-8"),
+                    {"Content-Security-Policy": f"default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'nonce-{nonce}'; connect-src 'self'"},
+                )
             else:
                 self._send_json(HTTPStatus.OK, {"ok": True, "scorecard": sc})
             return

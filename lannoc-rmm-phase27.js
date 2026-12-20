@@ -8,6 +8,9 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const t = (k, fb) => (window.LanMapI18n && typeof window.LanMapI18n.t === "function" ? window.LanMapI18n.t(k, fb) : (fb || k));
+  // {name} placeholders filled from params (server data, counts).
+  const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
+  const ftLabel = (s) => ({ text: t("v83FtText", "Text"), secret: t("v83FtSecret", "Encrypted secret"), number: t("v83FtNumber", "Number"), checkbox: t("v83FtCheckbox", "Checkbox") }[s] || s);
   const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
@@ -38,7 +41,7 @@
           ${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}
         </select>
         <input id="v271-svcs" type="text" placeholder="${esc(t("v271SvcsPh", "Watched services (comma-sep)"))}" />
-        <input id="v271-disk" type="number" placeholder="Disk % (e.g. 90)" min="50" max="99" />
+        <input id="v271-disk" type="number" placeholder="${esc(t("v83DiskPctPh", "Disk % (e.g. 90)"))}" min="50" max="99" />
         <input id="v271-brand" type="text" placeholder="${esc(t("v271BrandPh", "Tray brand override"))}" />
         <button type="button" class="btn xs primary" id="v271-add">${esc(t("v271AddBtn", "+ Save Policy Folder"))}</button>
       </div>
@@ -54,9 +57,9 @@
               <button type="button" class="btn xs v271-del" data-id="${esc(f.id)}">✕</button>
             </div>
             <div class="hint" style="margin:4px 0 0;font-size:11px">
-              Disk ≥ ${Number(f.effective?.alert_thresholds?.disk_pct || 90)}% · CPU ≥ ${Number(f.effective?.alert_thresholds?.cpu_pct || 95)}% ·
-              Watched: ${esc((f.effective?.watched_services || []).join(", ") || "—")}
-              ${f.effective?.tray_brand_name ? ` · Tray: <strong>${esc(f.effective.tray_brand_name)}</strong>` : ""}
+              ${esc(tf("v83PolEffDisk", "Disk ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.disk_pct || 90) }))} · ${esc(tf("v83PolEffCpu", "CPU ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.cpu_pct || 95) }))} ·
+              ${esc(t("v83PolWatched", "Watched services"))}: ${esc((f.effective?.watched_services || []).join(", ") || "—")}
+              ${f.effective?.tray_brand_name ? ` · ${esc(t("v83PolTray", "Tray name"))}: <strong>${esc(f.effective.tray_brand_name)}</strong>` : ""}
             </div>
           </div>`).join("") : `<div class="hint">${esc(t("v271Empty", "No policy folders yet. Create a Base Policy and inherit child policies per Customer or role."))}</div>`}
       </div>`;
@@ -97,22 +100,22 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
             <input id="v272-cname" placeholder="${esc(t("v272ContractPh", "Contract name"))}" />
             <input id="v272-cid" placeholder="${esc(t("v272CustIdPh", "Customer ID"))}" />
-            <input id="v272-base" type="number" placeholder="Base fee (€)" />
-            <input id="v272-ep" type="number" placeholder="Per endpoint (€)" />
+            <input id="v272-base" type="number" placeholder="${esc(t("v83BaseFeePh", "Base fee (€)"))}" />
+            <input id="v272-ep" type="number" placeholder="${esc(t("v83PerEpPh", "Per endpoint (€)"))}" />
           </div>
           <div style="display:flex;gap:6px;margin-bottom:8px">
             <button type="button" class="btn xs primary" id="v272-save-ctr">${esc(t("v272SaveCtr", "+ Save Contract"))}</button>
             <button type="button" class="btn xs" id="v272-gen-inv">${esc(t("v272GenInv", "Generate Invoice"))}</button>
           </div>
-          ${contracts.map((c) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><strong>${esc(c.name)}</strong> (<code>${esc(c.customer_id)}</code>) — ${Number(c.base_monthly_fee)} + ${Number(c.rate_per_endpoint)}/ep ${esc(c.currency)}</div>`).join("") || `<div class="hint">${esc(t("v272NoCtr", "No contracts yet."))}</div>`}
+          ${contracts.map((c) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><strong>${esc(c.name)}</strong> (<code>${esc(c.customer_id)}</code>) — ${esc(tf("v83CtrPrice", "{base} + {rate} per endpoint {cur}", { base: Number(c.base_monthly_fee), rate: Number(c.rate_per_endpoint), cur: c.currency || "" }))}</div>`).join("") || `<div class="hint">${esc(t("v272NoCtr", "No contracts yet."))}</div>`}
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
           <div style="font-weight:700;margin-bottom:6px">${esc(t("v272TimeTitle", "Log Billable Ticket Time"))}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
-            <input id="v272-tid" placeholder="Ticket ID" />
-            <input id="v272-tcust" placeholder="Customer ID" />
-            <input id="v272-mins" type="number" value="30" placeholder="Minutes" />
-            <input id="v272-rate" type="number" value="95" placeholder="Hourly rate (€)" />
+            <input id="v272-tid" placeholder="${esc(t("v83TicketIdPh", "Ticket ID"))}" />
+            <input id="v272-tcust" placeholder="${esc(t("v272CustIdPh", "Customer ID"))}" />
+            <input id="v272-mins" type="number" value="30" placeholder="${esc(t("v83MinutesPh", "Minutes"))}" />
+            <input id="v272-rate" type="number" value="95" placeholder="${esc(t("v83HourlyRatePh", "Hourly rate (€)"))}" />
           </div>
           <input id="v272-note" placeholder="${esc(t("v272NotePh", "Work performed…"))}" style="width:100%;margin-bottom:6px" />
           <button type="button" class="btn xs primary" id="v272-log-time">${esc(t("v272LogBtn", "+ Log Time"))}</button>
@@ -121,8 +124,8 @@
         </div>
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
-        <div style="font-weight:700;margin-bottom:4px">${esc(t("v276DedupTitle", "Deduplicated Alert Tickets & SLA Status"))} <span class="v24-pill ${data.sla_breached_count ? "err" : "ok"}" style="font-size:10px">${Number(data.sla_breached_count || 0)} SLA Breach</span></div>
-        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(d.title)}</strong> · ×${Number(d.occurrences)} · Due: ${esc((d.sla_resolve_due || "").slice(0, 16))}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
+        <div style="font-weight:700;margin-bottom:4px">${esc(t("v276DedupTitle", "Deduplicated Alert Tickets & SLA Status"))} <span class="v24-pill ${data.sla_breached_count ? "err" : "ok"}" style="font-size:10px">${esc(tf("v83SlaBreaches", "SLA breaches: {n}", { n: Number(data.sla_breached_count || 0) }))}</span></div>
+        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(d.title)}</strong> · ×${Number(d.occurrences)} · ${esc(tf("v83Due", "Due {when}", { when: (d.sla_resolve_due || "").slice(0, 16) }))}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
       </div>`;
     box.querySelector("#v272-save-ctr")?.addEventListener("click", async () => {
       try {
@@ -139,7 +142,7 @@
       if (!cid) { toast("Enter a Customer ID first", "err"); return; }
       try {
         const res = await api("/api/v56/psa/invoices/generate", { method: "POST", headers: hdrs(), body: JSON.stringify({ customer_id: cid }) });
-        toast(`Invoice ${res.invoice.id} (${res.invoice.subtotal} ${res.invoice.currency}) created.`);
+        toast(tf("v83InvoiceCreated", "Invoice {id} ({total} {cur}) created.", { id: res.invoice.id, total: res.invoice.subtotal, cur: res.invoice.currency }));
         renderPsa(box);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -162,8 +165,8 @@
         <strong>${esc(t("v273PortalTitle", "Branded Customer Self-Service Portal"))}</strong>
         <p class="hint" style="margin:0">${esc(t("v273PortalDesc", "Generate customer-scoped portal tokens so clients can view their own managed assets, open/reply to tickets, and inspect invoices via /api/v56/portal/view."))}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input id="v273-cid" placeholder="Customer ID (e.g. acme)" />
-          <input id="v273-lbl" placeholder="Contact Name (e.g. Jane Doe)" />
+          <input id="v273-cid" placeholder="${esc(t("v83CustIdEgPh", "Customer ID (e.g. acme)"))}" />
+          <input id="v273-lbl" placeholder="${esc(t("v83ContactNamePh", "Contact name (e.g. Jane Doe)"))}" />
           <button type="button" class="btn xs primary" id="v273-gen">${esc(t("v273GenBtn", "Create Portal Token"))}</button>
         </div>
         <div id="v273-out"></div>
@@ -171,7 +174,7 @@
     box.querySelector("#v273-gen")?.addEventListener("click", async () => {
       try {
         const res = await api("/api/v56/portal/tokens/create", { method: "POST", headers: hdrs(), body: JSON.stringify({ customer_id: box.querySelector("#v273-cid").value, label: box.querySelector("#v273-lbl").value }) });
-        box.querySelector("#v273-out").innerHTML = `<div style="padding:10px;border:1px solid var(--accent,#22d3ee);border-radius:8px;background:var(--panel2);font-family:monospace">Token (copy once): <strong>${esc(res.token)}</strong></div>`;
+        box.querySelector("#v273-out").innerHTML = `<div style="padding:10px;border:1px solid var(--accent,#22d3ee);border-radius:8px;background:var(--panel2);font-family:monospace">${esc(t("v83TokenCopyOnce", "Token (shown once, copy it now)"))}: <strong>${esc(res.token)}</strong></div>`;
       } catch (e) { toast(e.message, "err"); }
     });
   }
@@ -185,13 +188,13 @@
       <div style="font-size:12px">
         <strong>${esc(t("v275FieldsTitle", "Custom Asset & Customer Fields + Script Variables"))}</strong>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-          <input id="v275-key" placeholder="key (e.g. bitlocker_key)" />
-          <input id="v275-lbl" placeholder="Display Label" />
-          <select id="v275-scope"><option value="asset">Asset</option><option value="customer">Customer</option></select>
-          <select id="v275-type"><option value="text">Text</option><option value="secret">Encrypted Secret</option><option value="number">Number</option><option value="checkbox">Checkbox</option></select>
+          <input id="v275-key" placeholder="${esc(t("v83FieldKeyPh", "key (e.g. bitlocker_key)"))}" />
+          <input id="v275-lbl" placeholder="${esc(t("v83DisplayLabelPh", "Display label"))}" />
+          <select id="v275-scope"><option value="asset">${esc(t("v83ScopeAsset", "Asset"))}</option><option value="customer">${esc(t("v75Customer", "Customer"))}</option></select>
+          <select id="v275-type"><option value="text">${esc(t("v83FtText", "Text"))}</option><option value="secret">${esc(t("v83FtSecret", "Encrypted secret"))}</option><option value="number">${esc(t("v83FtNumber", "Number"))}</option><option value="checkbox">${esc(t("v83FtCheckbox", "Checkbox"))}</option></select>
           <button type="button" class="btn xs primary" id="v275-add">${esc(t("v275AddBtn", "+ Add Field"))}</button>
         </div>
-        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border)"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(d.field_type)}</span></div>`).join("") : `<div class="hint">${esc(t("v275Empty", "No custom fields defined yet."))}</div>`}
+        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border)"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(ftLabel(d.field_type))}</span></div>`).join("") : `<div class="hint">${esc(t("v275Empty", "No custom fields defined yet."))}</div>`}
       </div>`;
     box.querySelector("#v275-add")?.addEventListener("click", async () => {
       try {
@@ -212,38 +215,38 @@
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;font-size:12px">
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-          <div style="font-weight:700;margin-bottom:6px">Microsoft 365 / Entra ID Tenant Sync</div>
+          <div style="font-weight:700;margin-bottom:6px">${esc(t("v83M365Title", "Microsoft 365 / Entra ID tenant sync"))}</div><div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            <input id="v277-mcust" placeholder="Customer ID" />
-            <input id="v277-mtid" placeholder="Entra Tenant ID (GUID)" />
-            <input id="v277-mcid" placeholder="App Client ID" />
-            <input id="v277-msec" type="password" placeholder="Client Secret" />
+            <input id="v277-mcust" placeholder="${esc(t("v272CustIdPh", "Customer ID"))}" />
+            <input id="v277-mtid" placeholder="${esc(t("v83EntraTenantPh", "Entra tenant ID (GUID)"))}" />
+            <input id="v277-mcid" placeholder="${esc(t("v83AppClientIdPh", "App (client) ID"))}" />
+            <input id="v277-msec" type="password" placeholder="${esc(t("v83ClientSecretPh", "Client secret"))}" />
             <button type="button" class="btn xs primary" id="v277-msave">${esc(t("v277SaveM365", "Save M365 Tenant"))}</button>
           </div>
           ${(data.m365_tenants || []).map((x) => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><strong>${esc(x.customer_id)}</strong> · <code>${esc(x.tenant_id)}</code></div>`).join("")}
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-          <div style="font-weight:700;margin-bottom:6px">EDR / AV Connectors (Defender / Bitdefender / SentinelOne / Huntress)</div>
+          <div style="font-weight:700;margin-bottom:6px">${esc(t("v83EdrTitle", "EDR / AV connectors (Defender / Bitdefender / SentinelOne / Huntress)"))}</div><div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div style="display:flex;flex-direction:column;gap:6px">
             <select id="v277-evend"><option value="defender">Microsoft Defender for Business</option><option value="bitdefender">Bitdefender GravityZone</option><option value="sentinelone">SentinelOne</option><option value="huntress">Huntress</option></select>
-            <input id="v277-eurl" placeholder="API Base URL" />
-            <input id="v277-ekey" type="password" placeholder="API Key" />
+            <input id="v277-eurl" placeholder="${esc(t("v83ApiBaseUrlPh", "API base URL"))}" />
+            <input id="v277-ekey" type="password" placeholder="${esc(t("v83ApiKeyPh", "API key"))}" />
             <button type="button" class="btn xs primary" id="v277-esave">${esc(t("v277SaveEdr", "Save EDR Connector"))}</button>
           </div>
-          ${(data.edr_connectors || []).map((c) => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><strong>${esc(c.vendor)}</strong> · ${c.enabled ? "Enabled" : "Disabled"}</div>`).join("")}
+          ${(data.edr_connectors || []).map((c) => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><strong>${esc(c.vendor)}</strong> · ${esc(c.enabled ? t("v37TotpOn", "Enabled") : t("v37TotpOff", "Disabled"))}</div>`).join("")}
         </div>
       </div>`;
     box.querySelector("#v277-msave")?.addEventListener("click", async () => {
       try {
         await api("/api/v56/integrations/m365/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ customer_id: box.querySelector("#v277-mcust").value, tenant_id: box.querySelector("#v277-mtid").value, client_id: box.querySelector("#v277-mcid").value, client_secret: box.querySelector("#v277-msec").value || "__KEEP__" }) });
-        toast("M365 tenant saved.");
+        toast(t("v83M365Saved", "Microsoft 365 tenant saved."));
         renderIntegrations(box);
       } catch (e) { toast(e.message, "err"); }
     });
     box.querySelector("#v277-esave")?.addEventListener("click", async () => {
       try {
         await api("/api/v56/integrations/edr/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ vendor: box.querySelector("#v277-evend").value, api_url: box.querySelector("#v277-eurl").value, api_key: box.querySelector("#v277-ekey").value || "__KEEP__" }) });
-        toast("EDR connector saved.");
+        toast(t("v83EdrSaved", "EDR connector saved."));
         renderIntegrations(box);
       } catch (e) { toast(e.message, "err"); }
     });
@@ -256,7 +259,7 @@
       <div class="ep-sec" style="margin-top:10px">
         <div class="ep-sec-h" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <span>${esc(t("v274RegTitle", "Silent Background Tools: Live Windows Registry Editor"))}</span>
-          <select id="v274-hive" style="font-size:11.5px"><option>HKLM</option><option>HKCU</option><option>HKU</option></select>
+          <select id="v274-hive" style="font-size:11.5px"><option>HKLM</option><option>HKCU</option><option>HKU</option><option>HKCR</option><option>HKCC</option></select>
           <input id="v274-sub" type="text" value="SOFTWARE\\LAN-NOC\\Agent" style="flex:1;min-width:180px;font-family:monospace;font-size:11.5px" />
           <button type="button" class="btn xs primary" id="v274-browse">${esc(t("v274BrowseBtn", "Browse Key"))}</button>
           <button type="button" class="btn xs" id="v274-reload">${esc(t("v2511RefreshBtn", "Reload"))}</button>
@@ -273,15 +276,15 @@
           return;
         }
         out.innerHTML = `<div style="margin-bottom:4px;font-family:monospace"><strong>${esc(s.hive)}\\${esc(s.subkey)}</strong></div>
-          ${(s.subkeys || []).length ? `<div style="margin-bottom:6px">Subkeys: ${(s.subkeys || []).slice(0, 20).map((k) => `<code style="margin-right:4px">${esc(k)}</code>`).join("")}</div>` : ""}
-          <table class="v56-tbl" style="width:100%;font-size:11px"><thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead>
-          <tbody>${(s.values || []).map((v) => `<tr><td><code>${esc(v.name || "(Default)")}</code></td><td>${esc(v.kind)}</td><td style="word-break:break-all">${esc(v.value)}</td></tr>`).join("")}</tbody></table>`;
+          ${(s.subkeys || []).length ? `<div style="margin-bottom:6px">${esc(t("v83Subkeys", "Subkeys"))}: ${(s.subkeys || []).slice(0, 20).map((k) => `<code style="margin-right:4px">${esc(k)}</code>`).join("")}</div>` : ""}
+          <table class="v56-tbl" style="width:100%;font-size:11px"><thead><tr><th>${esc(t("v74AppsColName", "Name"))}</th><th>${esc(t("v74UpcColType", "Type"))}</th><th>${esc(t("v83ColValue", "Value"))}</th></tr></thead>
+          <tbody>${(s.values || []).map((v) => `<tr><td><code>${esc(v.name || t("v83RegDefault", "(Default)"))}</code></td><td>${esc(v.kind)}</td><td style="word-break:break-all">${esc(v.value)}</td></tr>`).join("")}</tbody></table>`;
       } catch (e) { out.innerHTML = `<div class="hint">${esc(e.message)}</div>`; }
     };
     container.querySelector("#v274-browse")?.addEventListener("click", async () => {
       try {
         await api("/api/v56/rmm-agent/ops/registry", { method: "POST", headers: hdrs(), body: JSON.stringify({ agent_id: agent.agent_id, action: "list", hive: container.querySelector("#v274-hive").value, subkey: container.querySelector("#v274-sub").value }) });
-        toast("Registry browse queued — reloading in 4s…");
+        toast(t("v83RegBrowseQueued", "Registry read queued. Reloading in 4 seconds…"));
         setTimeout(loadSnap, 4000);
       } catch (e) { toast(e.message, "err"); }
     });
