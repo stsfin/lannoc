@@ -92,10 +92,32 @@ extern "system" {
         data: *mut u8,
         cb_data: *mut u32,
     ) -> i32;
+    fn RegEnumKeyExW(
+        hkey: isize,
+        index: u32,
+        name: *mut u16,
+        name_len: *mut u32,
+        reserved: *mut u32,
+        class: *mut u16,
+        class_len: *mut u32,
+        last_write: *mut c_void,
+    ) -> i32;
     fn RegCloseKey(hkey: isize) -> i32;
+    fn OpenEventLogW(unc_server: *const u16, source_name: *const u16) -> isize;
+    fn ReadEventLogW(
+        h_event_log: isize,
+        read_flags: u32,
+        record_offset: u32,
+        buffer: *mut u8,
+        bytes_to_read: u32,
+        bytes_read: *mut u32,
+        min_bytes_needed: *mut u32,
+    ) -> i32;
+    fn CloseEventLog(h_event_log: isize) -> i32;
 }
 
 const HKEY_LOCAL_MACHINE: isize = -2147483646i32 as isize;
+const HKEY_USERS: isize = -2147483645i32 as isize;
 const KEY_READ: u32 = 0x20019;
 const KEY_SET_VALUE: u32 = 0x0002;
 
@@ -530,4 +552,216 @@ pub fn collect_stopped_auto_services_native() -> Option<Vec<String>> {
         CloseServiceHandle(scm);
         Some(stopped_auto)
     }
+}
+
+// ── 4. Phase 25.15: Zero-PowerShell Installed Software Collector (HKLM + WOW6432Node + HKU) ──
+
+unsafe fn reg_read_sz(hkey: isize, value_name: &str) -> String {
+    let wname = to_wide(value_name);
+    let mut typ: u32 = 0;
+    let mut size: u32 = 0;
+    if RegQueryValueExW(hkey, wname.as_ptr(), std::ptr::null_mut(), &mut typ, std::ptr::null_mut(), &mut size) != 0
+        || size == 0
+        || size > 65536
+        || (typ != 1 && typ != 2)
+    {
+        return String::new();
+    }
+    let mut buf = vec![0u8; size as usize];
+    if RegQueryValueExW(hkey, wname.as_ptr(), std::ptr::null_mut(), &mut typ, buf.as_mut_ptr(), &mut size) != 0 {
+        return String::new();
+    }
+    let wide: Vec<u16> = buf
+        .chunks_exact(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .take_while(|&w| w != 0)
+        .collect();
+    OsString::from_wide(&wide).to_string_lossy().trim().to_string()
+}
+
+unsafe fn scan_uninstall_hive(
+    root: isize,
+    subkey_path: &str,
+    scope: &str,
+    seen: &mut std::collections::HashSet<(String, String)>,
+    out: &mut Vec<serde_json::Value>,
+) {
+    let wpath = to_wide(subkey_path);
+    let mut hroot: isize = 0;
+    if RegOpenKeyExW(root, wpath.as_ptr(), 0, KEY_READ, &mut hroot) != 0 {
+        return;
+    }
+    let mut idx: u32 = 0;
+    let mut name_buf = vec![0u16; 260];
+    while idx < 4000 && out.len() < 1200 {
+        let mut nlen = name_buf.len() as u32;
+        let rc = RegEnumKeyExW(
+            hroot,
+            idx,
+            name_buf.as_mut_ptr(),
+            &mut nlen,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        );
+        idx += 1;
+        if rc != 0 {
+            break;
+        }
+        let sub_name = OsString::from_wide(&name_buf[..nlen as usize]).to_string_lossy().into_owned();
+        let wsub = to_wide(&sub_name);
+        let mut hsub: isize = 0;
+        if RegOpenKeyExW(hroot, wsub.as_ptr(), 0, KEY_READ, &mut hsub) != 0 {
+            continue;
+        }
+        let disp = reg_read_sz(hsub, "DisplayName");
+        if !disp.is_empty() {
+            let ver = reg_read_sz(hsub, "DisplayVersion");
+            let pubr = reg_read_sz(hsub, "Publisher");
+            let idate = reg_read_sz(hsub, "InstallDate");
+            let key = (disp.to_lowercase(), ver.to_lowercase());
+            if seen.insert(key) {
+                out.push(serde_json::json!({
+                    "name": disp,
+                    "version": ver,
+                    "publisher": pubr,
+                    "install_date": idate,
+                    "scope": scope,
+                }));
+            }
+        }
+        RegCloseKey(hsub);
+    }
+    RegCloseKey(hroot);
+}
+
+/// Enumerates installed software directly from Windows Registry (`HKLM`, `WOW6432Node`, and loaded `HKU` user hives)
+/// without spawning `powershell.exe`.
+pub fn collect_installed_software_native() -> Vec<serde_json::Value> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    unsafe {
+        scan_uninstall_hive(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", "machine", &mut seen, &mut out);
+        scan_uninstall_hive(HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", "machine32", &mut seen, &mut out);
+        // Enumerate loaded HKU SIDs for per-user apps (VS Code User, Teams, Discord, etc.)
+        let mut idx: u32 = 0;
+        let mut sid_buf = vec![0u16; 260];
+        while idx < 128 && out.len() < 1200 {
+            let mut nlen = sid_buf.len() as u32;
+            let rc = RegEnumKeyExW(
+                HKEY_USERS,
+                idx,
+                sid_buf.as_mut_ptr(),
+                &mut nlen,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            );
+            idx += 1;
+            if rc != 0 {
+                break;
+            }
+            let sid = OsString::from_wide(&sid_buf[..nlen as usize]).to_string_lossy().into_owned();
+            if sid.starts_with("S-1-5-21-") && !sid.ends_with("_Classes") {
+                let path = format!(r"{}\Software\Microsoft\Windows\CurrentVersion\Uninstall", sid);
+                scan_uninstall_hive(HKEY_USERS, &path, "user", &mut seen, &mut out);
+            }
+        }
+    }
+    out.sort_by(|a, b| {
+        let sa = a.get("name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+        let sb = b.get("name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+        sa.cmp(&sb)
+    });
+    out
+}
+
+// ── 5. Phase 25.15: Zero-PowerShell Windows Event Log Reader (OpenEventLogW / ReadEventLogW) ──
+
+#[repr(C)]
+struct EventLogRecord {
+    length: u32,
+    reserved: u32,
+    record_number: u32,
+    time_generated: u32,
+    time_written: u32,
+    event_id: u32,
+    event_type: u16,
+    num_strings: u16,
+    event_category: u16,
+    reserved_flags: u16,
+    closing_record_number: u32,
+    string_offset: u32,
+    user_sid_length: u32,
+    user_sid_offset: u32,
+    data_length: u32,
+    data_offset: u32,
+}
+
+/// Reads the most recent `max_events` records from a classic Windows Event Log channel
+/// (`System`, `Application`, `Security`) using pure Win32 FFI — zero PowerShell spawned.
+pub fn collect_event_logs_native(channel: &str, max_events: usize) -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
+    let cap = max_events.clamp(1, 200);
+    let wchan = to_wide(if channel.is_empty() { "System" } else { channel });
+    unsafe {
+        let hlog = OpenEventLogW(std::ptr::null(), wchan.as_ptr());
+        if hlog == 0 {
+            return out;
+        }
+        // EVENTLOG_BACKWARDS_READ (0x0008) | EVENTLOG_SEQUENTIAL_READ (0x0001)
+        const FLAGS: u32 = 0x0009;
+        let mut buf = vec![0u8; 65536];
+        let mut bytes_read: u32 = 0;
+        let mut min_needed: u32 = 0;
+        while out.len() < cap
+            && ReadEventLogW(hlog, FLAGS, 0, buf.as_mut_ptr(), buf.len() as u32, &mut bytes_read, &mut min_needed) != 0
+            && bytes_read > 0
+        {
+            let mut off = 0usize;
+            while off + std::mem::size_of::<EventLogRecord>() <= bytes_read as usize && out.len() < cap {
+                let rec = &*(buf.as_ptr().add(off) as *const EventLogRecord);
+                if rec.length == 0 || off + (rec.length as usize) > bytes_read as usize {
+                    break;
+                }
+                let src_ptr = buf.as_ptr().add(off + std::mem::size_of::<EventLogRecord>()) as *const u16;
+                let source = from_wide_ptr(src_ptr);
+                let mut msg_parts: Vec<String> = Vec::new();
+                if rec.num_strings > 0 && (rec.string_offset as usize) < (rec.length as usize) {
+                    let mut p = buf.as_ptr().add(off + rec.string_offset as usize) as *const u16;
+                    let end = buf.as_ptr().add(off + rec.length as usize) as *const u16;
+                    for _ in 0..rec.num_strings.min(8) {
+                        if p >= end {
+                            break;
+                        }
+                        let s = from_wide_ptr(p);
+                        let step = s.encode_utf16().count() + 1;
+                        if !s.trim().is_empty() {
+                            msg_parts.push(s.trim().to_string());
+                        }
+                        p = p.add(step);
+                    }
+                }
+                let level = match rec.event_type {
+                    0x0001 => "Error",
+                    0x0002 => "Warning",
+                    0x0010 => "AuditFailure",
+                    0x0008 => "AuditSuccess",
+                    _ => "Information",
+                };
+                out.push(serde_json::json!({
+                    "ts_epoch": rec.time_generated,
+                    "level": level,
+                    "source": source,
+                    "id": rec.event_id & 0xFFFF,
+                    "message": msg_parts.join(" | ").chars().take(600).collect::<String>(),
+                }));
+                off += rec.length as usize;
+            }
+        }
+        CloseEventLog(hlog);
+    }
+    out
 }

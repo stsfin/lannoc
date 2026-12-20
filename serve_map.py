@@ -1458,6 +1458,20 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/safe-mode",
     "/api/v56/rmm-agent/ops/services",
     "/api/v56/rmm-agent/services/watchlist",
+    "/api/v56/maintenance-windows/save",
+    "/api/v56/maintenance-windows/delete",
+    "/api/v56/rmm-agent/patch-rings/save",
+    "/api/v56/rmm-agent/patch-rings/delete",
+    "/api/v56/rmm-agent/patch-rings/evaluate",
+    "/api/v56/rmm-agent/patch-rings/promote",
+    "/api/v56/rmm-agent/patch-rings/halt",
+    "/api/v56/rmm-agent/ops/logs",
+    "/api/v56/rmm-agent/ops/logs/explain",
+    "/api/v56/rmm-agent/ops/account-action",
+    "/api/v56/tls-radar/targets/add",
+    "/api/v56/tls-radar/targets/delete",
+    "/api/v56/tls-radar/scan",
+    "/api/v56/rmm-agent/ops/containers",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -1832,7 +1846,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v34/business/login", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
-    "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
+    "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync",
     "/api/v57/tickets/webhook-inbound",
 })
@@ -7992,6 +8006,47 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
+        if path == "/api/v56/maintenance-windows":
+            import lannoc_maintenance as _mw
+            self._send_json(HTTPStatus.OK, _mw.list_windows(DATA_DIR))
+            return
+
+        if path == "/api/v56/maintenance-windows/active":
+            import lannoc_maintenance as _mw
+            self._send_json(HTTPStatus.OK, {"ok": True, "windows": _mw.get_active_windows(DATA_DIR)})
+            return
+
+        if path == "/api/v56/rmm-agent/patch-rings":
+            import lannoc_patch_rings as _pr
+            self._send_json(HTTPStatus.OK, _pr.list_rollouts(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/ops/logs":
+            import lannoc_rmm_fleet as _flt
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, _flt.get_log_snapshot(DATA_DIR, aid))
+            return
+
+        if path == "/api/v56/rmm-agent/ops/admin-drift":
+            import lannoc_rmm_fleet as _flt
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            ag_obj = None
+            if aid:
+                ag_obj = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+            self._send_json(HTTPStatus.OK, _flt.get_admin_drift_status(DATA_DIR, ag_obj))
+            return
+
+        if path == "/api/v56/tls-radar":
+            import lannoc_tls_radar as _tls
+            self._send_json(HTTPStatus.OK, _tls.list_targets_and_results(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/fleet/containers":
+            import lannoc_rmm_fleet as _flt
+            ags = {a.get("agent_id"): a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id")}
+            self._send_json(HTTPStatus.OK, _flt.get_fleet_containers(DATA_DIR, ags))
+            return
+
         if path == "/api/v57/status-pages":
             self._send_json(HTTPStatus.OK, list_status_pages(DATA_DIR))
             return
@@ -8001,6 +8056,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
             ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
             mw_list = (list_maintenance_windows(DATA_DIR).get("windows") or [])
+            try:
+                import lannoc_maintenance as _mw_mod
+                mw_list = list(mw_list) + _mw_mod.get_active_windows(DATA_DIR, banner_only=True)
+            except Exception:
+                pass
             res = build_status_page_payload(DATA_DIR, slug, password=pw, rmm_agents=ag_list, maint_windows=mw_list, topology=load_topology())
             code = int(res.pop("_status", 200 if res.get("ok") else 404))
             self._send_json(code, res)
@@ -8011,6 +8071,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
             ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
             mw_list = (list_maintenance_windows(DATA_DIR).get("windows") or [])
+            try:
+                import lannoc_maintenance as _mw_mod
+                mw_list = list(mw_list) + _mw_mod.get_active_windows(DATA_DIR, banner_only=True)
+            except Exception:
+                pass
             res = build_status_page_payload(DATA_DIR, slug, password=pw, rmm_agents=ag_list, maint_windows=mw_list, topology=load_topology())
             code = int(res.pop("_status", 200 if res.get("ok") else 404))
             if code == 404:
@@ -11328,6 +11393,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/logs/callback":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_rmm_fleet as _flt
+                res = _flt.store_log_snapshot(DATA_DIR, str(ag.get("agent_id") or ""), str(body.get("channel") or "System"), body.get("entries") or [])
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/containers/callback":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_rmm_fleet as _flt
+                res = _flt.store_container_snapshot(DATA_DIR, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [])
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/telemetry":
             try:
                 auth_hdr = str(self.headers.get("Authorization") or "")
@@ -11338,6 +11433,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 src_ip = str((self.client_address or ("", 0))[0])
                 res = ingest_agent_telemetry(DATA_DIR, ag["agent_id"], body, source_ip=src_ip)
+                try:
+                    if isinstance(body.get("local_users") or body.get("users"), list):
+                        import lannoc_rmm_fleet as _flt
+                        _flt.check_admin_drift(DATA_DIR, {"agent_id": ag["agent_id"], "hostname": ag.get("hostname") or body.get("hostname") or ag["agent_id"], "last_telemetry": body})
+                except Exception:
+                    pass
                 self._send_json(HTTPStatus.OK, res)
                 retry_pending_onboarding(DATA_DIR, ag["agent_id"])
             except Exception as exc:
@@ -12398,6 +12499,206 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     body.get("ignored") if "ignored" in body else body.get("ignored_services"),
                     actor=self._rmm_actor(),
                 )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/maintenance-windows/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_maintenance as _mw
+                res = _mw.save_window(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/maintenance-windows/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_maintenance as _mw
+                res = _mw.delete_window(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/patch-rings/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_patch_rings as _pr
+                res = _pr.create_rollout(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/patch-rings/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_patch_rings as _pr
+                res = _pr.delete_rollout(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/patch-rings/evaluate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_patch_rings as _pr
+                ags = list_rmm_agents(DATA_DIR).get("agents") or []
+                res = _pr.evaluate_rollout_health(DATA_DIR, str(body.get("id") or ""), ags)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/patch-rings/promote":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_patch_rings as _pr
+                res = _pr.promote_rollout(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/patch-rings/halt":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_patch_rings as _pr
+                res = _pr.halt_rollout(DATA_DIR, str(body.get("id") or ""), str(body.get("reason") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/logs":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                aid = str(body.get("agent_id") or "").strip()
+                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+                if not ag:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    return
+                import lannoc_rmm_fleet as _flt
+                interp, script = _flt.build_log_tail_script(
+                    str(ag.get("os") or "linux"),
+                    channel=str(body.get("channel") or "System"),
+                    level=str(body.get("level") or "all"),
+                    lines=int(body.get("lines") or 50),
+                    unit=str(body.get("unit") or ""),
+                )
+                res = queue_rmm_command(DATA_DIR, aid, script, interpreter=interp, timeout_sec=45, actor=self._rmm_actor(), label="Live Log Tail", bypass_remote_exec=True)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/logs/explain":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_rmm_fleet as _flt
+                ai_cfg = {}
+                try:
+                    p_ai = DATA_DIR / "ai_config.json"
+                    if p_ai.exists():
+                        ai_cfg = json.loads(p_ai.read_text(encoding="utf-8"))
+                except Exception:
+                    pass
+                res = _flt.explain_log_entry_ai(
+                    body.get("entry") if isinstance(body.get("entry"), dict) else body,
+                    ollama_url=str(ai_cfg.get("ollama_url") or ""),
+                    ollama_model=str(ai_cfg.get("ollama_model") or "llama3.2"),
+                    os_kind=str(body.get("os") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/account-action":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                aid = str(body.get("agent_id") or "").strip()
+                action = str(body.get("action") or "").strip().lower()
+                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+                if not ag:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    return
+                import lannoc_rmm_fleet as _flt
+                if action == "accept_baseline":
+                    res = _flt.accept_admin_baseline(DATA_DIR, ag)
+                    self._send_json(HTTPStatus.OK, res)
+                    return
+                if not self._require_step_up_pin(body):
+                    return
+                interp, script_or_err = _flt.build_account_action_script(
+                    str(ag.get("os") or "linux"),
+                    action,
+                    str(body.get("username") or ""),
+                    str(body.get("new_password") or ""),
+                )
+                if not interp:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
+                    return
+                res = queue_rmm_command(DATA_DIR, aid, script_or_err, interpreter=interp, timeout_sec=30, actor=self._rmm_actor(), label=f"Account {action}: {body.get('username','')}")
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/tls-radar/targets/add":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_tls_radar as _tls
+                res = _tls.add_target(DATA_DIR, str(body.get("host") or ""), int(body.get("port") or 443), str(body.get("label") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/tls-radar/targets/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_tls_radar as _tls
+                res = _tls.delete_target(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/tls-radar/scan":
+            try:
+                import lannoc_tls_radar as _tls
+                res = _tls.scan_all_targets(DATA_DIR)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/containers":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                aid = str(body.get("agent_id") or "").strip()
+                act = str(body.get("action") or "list").strip().lower()
+                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+                if not ag:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    return
+                import lannoc_rmm_fleet as _flt
+                interp, script_or_err = _flt.build_container_op_script(
+                    str(ag.get("os") or "linux"),
+                    action=act,
+                    container_id=str(body.get("container_id") or ""),
+                    image=str(body.get("image") or ""),
+                )
+                if not interp:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
+                    return
+                res = queue_rmm_command(DATA_DIR, aid, script_or_err, interpreter=interp, timeout_sec=60, actor=self._rmm_actor(), label=f"Container {act}", bypass_remote_exec=(act in ("list", "logs")))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

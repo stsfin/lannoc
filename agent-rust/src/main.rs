@@ -150,6 +150,8 @@ struct EnrollResponse {
 struct WindowsTrayConfig {
     show_tray_icon: bool,
     icon_path: String,
+    #[serde(default)]
+    theme: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -284,6 +286,18 @@ fn sync_windows_tray_registry(tray: &WindowsTrayConfig) {
         let _ = Command::new("reg")
             .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "IconPath", "/t", "REG_SZ", "/d", &tray.icon_path, "/f"])
             .output();
+    }
+    if let Some(ref theme) = tray.theme {
+        if let Ok(raw) = serde_json::to_string(theme) {
+            let _ = Command::new("reg")
+                .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "TrayThemeJson", "/t", "REG_SZ", "/d", &raw, "/f"])
+                .output();
+        }
+        if let Some(brand) = theme.get("brand_name").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+            let _ = Command::new("reg")
+                .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "BrandName", "/t", "REG_SZ", "/d", brand, "/f"])
+                .output();
+        }
     }
 }
 
@@ -479,6 +493,50 @@ $netItem.Add_Click({
 $exitItem = $menu.Items.Add('Hide Tray Icon')
 $exitItem.Add_Click({ $timer.Stop(); $ni.Visible = $false; [System.Windows.Forms.Application]::Exit() })
 $ni.ContextMenuStrip = $menu
+# Phase 25.7: White-Label Themeable Branded Popup on Left-Click
+function Parse-HexColor($hex, $fallback) {
+    try { return [System.Drawing.ColorTranslator]::FromHtml($hex) } catch { return [System.Drawing.ColorTranslator]::FromHtml($fallback) }
+}
+$ni.Add_MouseClick({
+    param($s, $e)
+    if ($e.Button -ne [System.Windows.Forms.MouseButtons]::Left) { return }
+    $r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
+    $th = $null
+    try { if ($r.TrayThemeJson) { $th = $r.TrayThemeJson | ConvertFrom-Json } } catch {}
+    $brand = if ($th -and $th.brand_name) { $th.brand_name } elseif ($r.BrandName) { $r.BrandName } else { 'LAN NOC IT Support' }
+    $sub   = if ($th -and $th.subtitle)   { $th.subtitle } else { 'Managed Endpoint & Helpdesk' }
+    $bgC   = Parse-HexColor ($th.bg_color)     '#0f172a'
+    $cardC = Parse-HexColor ($th.card_color)   '#1e293b'
+    $accC  = Parse-HexColor ($th.accent_color) '#38bdf8'
+    $txtC  = Parse-HexColor ($th.text_color)   '#f8fafc'
+    $links = @(); if ($th -and $th.custom_links) { $links = @($th.custom_links) }
+    $h = 240 + ($links.Count * 34)
+    $pop = New-Object System.Windows.Forms.Form
+    $pop.Text = $brand; $pop.FormBorderStyle = 'FixedToolWindow'; $pop.StartPosition = 'Manual'
+    $pop.TopMost = $true; $pop.BackColor = $bgC; $pop.ForeColor = $txtC; $pop.Size = New-Object System.Drawing.Size(320, $h)
+    $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $pop.Location = New-Object System.Drawing.Point(($wa.Right - 332), ($wa.Bottom - $h - 12))
+    $hdr = New-Object System.Windows.Forms.Label; $hdr.Text = $brand; $hdr.Font = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold); $hdr.ForeColor = $accC; $hdr.Location = New-Object System.Drawing.Point(14, 12); $hdr.Size = New-Object System.Drawing.Size(288, 22)
+    $subL = New-Object System.Windows.Forms.Label; $subL.Text = $sub; $subL.Font = New-Object System.Drawing.Font('Segoe UI', 8.5); $subL.ForeColor = $txtC; $subL.Location = New-Object System.Drawing.Point(14, 34); $subL.Size = New-Object System.Drawing.Size(288, 18)
+    $pop.Controls.AddRange(@($hdr, $subL))
+    $y = 62
+    function Add-PopBtn($label, $act) {
+        $b = New-Object System.Windows.Forms.Button; $b.Text = $label; $b.FlatStyle = 'Flat'; $b.BackColor = $cardC; $b.ForeColor = $txtC
+        $b.FlatAppearance.BorderColor = $accC; $b.Location = New-Object System.Drawing.Point(14, $y); $b.Size = New-Object System.Drawing.Size(280, 28)
+        $b.Add_Click($act); $pop.Controls.Add($b); $script:y += 34
+    }
+    if (-not $th -or $th.show_copy_ip -ne $false) { Add-PopBtn 'Copy Hostname & IP' { $copyItem.PerformClick(); $pop.Close() } }
+    if (-not $th -or $th.show_support -ne $false) { Add-PopBtn 'Request Remote Support...' { $pop.Close(); $helpItem.PerformClick() } }
+    if (-not $th -or $th.show_netcheck -ne $false) { Add-PopBtn 'Quick Network Check' { $pop.Close(); $netItem.PerformClick() } }
+    foreach ($lk in $links) {
+        if ($lk.label -and $lk.url -match '^(https?://|mailto:)') {
+            $u = $lk.url
+            Add-PopBtn $lk.label ({ param($s,$e) Start-Process $u; $pop.Close() }.GetNewClosure())
+        }
+    }
+    $pop.Add_Deactivate({ $pop.Close() })
+    [void]$pop.Show()
+})
 [System.Windows.Forms.Application]::Run()
 "#;
     #[cfg(windows)]
@@ -596,6 +654,35 @@ fn run_builtin_scans(names: &[String]) {
             continue;
         }
         std::thread::spawn(move || {
+            #[cfg(windows)]
+            if *what == "inventory" {
+                let apps = win_native::collect_installed_software_native();
+                if !apps.is_empty() {
+                    if let Ok(raw) = fs::read_to_string(r"C:\ProgramData\LAN-NOC-Agent\config.json") {
+                        if let Ok(cfg) = serde_json::from_str::<AgentConfig>(raw.trim_start_matches('\u{feff}')) {
+                            let base = cfg.server_url.trim_end_matches('/');
+                            let client = build_http_client();
+                            let payload = serde_json::json!({
+                                "kind": "inventory",
+                                "apps": apps,
+                                "native": true,
+                            });
+                            if client
+                                .post(format!("{base}/api/v56/rmm-agent/script-callback"))
+                                .bearer_auth(&cfg.agent_token)
+                                .timeout(Duration::from_secs(20))
+                                .json(&payload)
+                                .send()
+                                .map(|r| r.status().is_success())
+                                .unwrap_or(false)
+                            {
+                                SCAN_RUNNING[i].store(false, Ordering::SeqCst);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
             let (code, stdout, stderr, _ms) = execute_signed_script(shell, script, *timeout, None);
             if code != 0 {
                 let msg = if stderr.trim().is_empty() { stdout } else { stderr };

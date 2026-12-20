@@ -118,6 +118,8 @@ pub fn run_rd_helper(
         fn GetClipboardData(format: u32) -> isize;
         fn IsClipboardFormatAvailable(format: u32) -> i32;
         fn GetClipboardSequenceNumber() -> u32;
+        fn BlockInput(f_block_it: i32) -> i32;
+        fn PostMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> i32;
     }
 
     #[link(name = "advapi32")]
@@ -227,6 +229,16 @@ pub fn run_rd_helper(
     /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
     static RD_QUALITY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
     static RD_CODEC: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9
+    static RD_PRIVACY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+    fn set_privacy_curtain(enable: bool) {
+        RD_PRIVACY.store(enable, Ordering::Relaxed);
+        unsafe {
+            let _ = BlockInput(if enable { 1 } else { 0 });
+            // HWND_BROADCAST = 0xFFFF, WM_SYSCOMMAND = 0x0112, SC_MONITORPOWER = 0xF170 (2=off, -1=on)
+            let _ = PostMessageW(0xFFFF, 0x0112, 0xF170, if enable { 2 } else { -1 });
+        }
+    }
 
     /// (largest width sent, JPEG quality) for the current quality level. 0 = native resolution.
     fn quality_profile() -> (i32, u8) {
@@ -626,6 +638,10 @@ pub fn run_rd_helper(
         index: usize,
         #[serde(default)]
         codec: String,
+        #[serde(default)]
+        enabled: bool,
+        #[serde(default)]
+        wts_session_id: u32,
     }
 
     #[derive(Debug, Deserialize)]
@@ -747,6 +763,15 @@ pub fn run_rd_helper(
                 "codec" => {
                     let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, _ => 0 };
                     RD_CODEC.store(c, Ordering::Relaxed);
+                }
+                "privacy" => {
+                    set_privacy_curtain(ev.enabled);
+                }
+                "session" => {
+                    let sid_str = ev.wts_session_id.to_string();
+                    let _ = std::process::Command::new("tscon")
+                        .args([&sid_str, "/dest:console"])
+                        .output();
                 }
                 "cad" => {
                     // Secure Attention Sequence via sas.dll!SendSAS(FALSE). Windows ignores it unless the
@@ -1130,6 +1155,7 @@ pub fn run_rd_helper(
             body["capture_error"] = serde_json::json!(capture_err());
             body["desktop"] = serde_json::json!(input_desktop_name());
             body["as_system"] = serde_json::json!(as_system);
+            body["privacy_curtain"] = serde_json::json!(RD_PRIVACY.load(Ordering::Relaxed));
             let resp = client.post(&sync_url).header("Authorization", &auth_hdr).json(&body).send();
             last_post = Instant::now();
             match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
@@ -1146,6 +1172,9 @@ pub fn run_rd_helper(
         }
     }
     stop.store(true, Ordering::SeqCst);
+    if RD_PRIVACY.load(Ordering::Relaxed) {
+        set_privacy_curtain(false);
+    }
     if handed_over {
         // The new helper owns the session now; don't wait for this one's input poll (it would swallow input).
         return;
