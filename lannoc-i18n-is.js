@@ -5954,3 +5954,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Staðfest",
   "v83TokenCopyOnce": "Tóki (birtist aðeins einu sinni, afritaðu hann núna)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v84DockCreated": "Búið til",
+  "v84DockDead": "Dautt",
+  "v84DockExited": "Hætt",
+  "v84DockPaused": "Í bið",
+  "v84DockRestarting": "Endurræsir",
+  "v84DockRunning": "Keyrir",
+  "v84ErrAdminPinReq": "Stjórnanda-PIN eða viðbótarstaðfestingar er krafist.",
+  "v84ErrAgentNotFound": "Umboðsforrit fannst ekki eða hefur verið afturkallað.",
+  "v84ErrContractFieldsReq": "Heiti samnings og auðkenni viðskiptavinar eru nauðsynleg.",
+  "v84ErrCustomerIdReq": "Auðkenni viðskiptavinar er nauðsynlegt.",
+  "v84ErrFieldKeyReq": "Lykill reits er nauðsynlegur.",
+  "v84ErrInvalidPin": "Ógilt stjórnanda-PIN fyrir viðbótarstaðfestingu.",
+  "v84ErrInvalidPortalTok": "Ógildur gáttartóki.",
+  "v84ErrMinutesRange": "Mínútur verða að vera heil tala á bilinu 1 til 1440.",
+  "v84ErrPolicyCycle": "Hringlaga erfðir stefnu eru ekki leyfðar.",
+  "v84ErrPolicyNameReq": "Heiti stefnumöppu er nauðsynlegt.",
+  "v84ErrPolicyNotFound": "Stefnumappa fannst ekki.",
+  "v84ErrRemoteExecDisabled": "Fjarkeyrsla er óvirk á þessum endapunkti. Virkjaðu samþykki fyrir Remote Exec fyrst.",
+  "v84ErrScriptReq": "Innihald skriftu er nauðsynlegt.",
+  "v84ErrTicketIdReq": "Auðkenni beiðnar er nauðsynlegt.",
+  "v84ErrUnsupportedShell": "Óstudd skel '{shell}'.",
+  "v84IsoCanaryReason": "Sjálfvirkt einangrað: gíslatökuhugbúnaðar-canary breytt ({path})",
+  "v84LogExplainAuth": "• Hvað gerðist: [{level}] {source}{event_id}\n• Líkleg orsök: Auðkenningarvilla eða ófullnægjandi heimildir.\n• Ráðlögð aðgerð: Athugaðu læsingu reiknings og auðkenni, réttindi þjónustureiknings og leitaðu að brute-force árásum.",
+  "v84LogExplainDisk": "• Hvað gerðist: [{level}] {source}{event_id}\n• Líkleg orsök: I/O-villa á geymslu eða skemmdir á skráakerfi greindust.\n• Ráðlögð aðgerð: Athugaðu S.M.A.R.T.-heilsu strax, staðfestu afrit og keyrðu chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Hvað gerðist: [{level}] {source}{event_id}\n• Líkleg orsök: Þjónusta eða kerfishluti tilkynnti um óeðlilegt ástand.\n• Ráðlögð aðgerð: Skoðaðu aðliggjandi atburði á sömu rás og staðfestu heilsu þjónustu ásamt lausu disk- og minnisrými.",
+  "v84LogExplainNetwork": "• Hvað gerðist: [{level}] {source}{event_id}\n• Líkleg orsök: Netkerfi eða háð þjónusta svaraði ekki innan tímamarka.\n• Ráðlögð aðgerð: Staðfestu að markþjónustan sé í gangi, athugaðu eldvegg/DNS og prófaðu svartíma.",
+  "v84LogExplainOom": "• Hvað gerðist: [{level}] {source}{event_id}\n• Líkleg orsök: Kerfið kláraði tiltækt vinnsluminni/swap og stöðvaði ferli.\n• Ráðlögð aðgerð: Greindu ferla með minnisleka í flipanum Ferlar og auktu vinnsluminni eða minnismörk gáms.",
+  "v84LogExplainTls": "• Hvað gerðist: [{level}] {source}{event_id}\n• Líkleg orsök: Villa við staðfestingu eða fyrningu TLS/SSL-skilríkis.\n• Ráðlögð aðgerð: Athugaðu Ratsjá fyrir fyrningu TLS-skilríkja og endurnýjaðu eða treystu skilríkjakeðjunni.",
+  "v84LvlCritical": "Alvarlegt",
+  "v84LvlDebug": "Villuleit",
+  "v84LvlError": "Villa",
+  "v84LvlInfo": "Upplýsingar",
+  "v84LvlWarning": "Viðvörun"
+});

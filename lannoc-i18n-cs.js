@@ -6285,3 +6285,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Ověřeno",
   "v83TokenCopyOnce": "Token (zobrazí se jen jednou, zkopírujte si ho hned)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v84DockCreated": "Vytvořeno",
+  "v84DockDead": "Mrtvý",
+  "v84DockExited": "Ukončeno",
+  "v84DockPaused": "Pozastaveno",
+  "v84DockRestarting": "Restartuje se",
+  "v84DockRunning": "Běží",
+  "v84ErrAdminPinReq": "Je vyžadován PIN administrátora nebo dodatečné ověření.",
+  "v84ErrAgentNotFound": "Agent nebyl nalezen nebo byl odvolán.",
+  "v84ErrContractFieldsReq": "Název smlouvy a ID zákazníka jsou povinné.",
+  "v84ErrCustomerIdReq": "ID zákazníka je povinné.",
+  "v84ErrFieldKeyReq": "Klíč pole je povinný.",
+  "v84ErrInvalidPin": "Neplatný PIN administrátora pro dodatečné ověření.",
+  "v84ErrInvalidPortalTok": "Neplatný token portálu.",
+  "v84ErrMinutesRange": "Minuty musí být celé číslo od 1 do 1440.",
+  "v84ErrPolicyCycle": "Cyklická dědičnost zásad není povolena.",
+  "v84ErrPolicyNameReq": "Název složky zásad je povinný.",
+  "v84ErrPolicyNotFound": "Složka zásad nebyla nalezena.",
+  "v84ErrRemoteExecDisabled": "Vzdálené spouštění je na tomto koncovém bodu zakázáno. Nejprve povolte volbu Remote Exec.",
+  "v84ErrScriptReq": "Obsah skriptu je povinný.",
+  "v84ErrTicketIdReq": "ID tiketu je povinné.",
+  "v84ErrUnsupportedShell": "Nepodporovaný shell '{shell}'.",
+  "v84IsoCanaryReason": "Automaticky izolováno: návnadový soubor proti ransomwaru byl upraven ({path})",
+  "v84LogExplainAuth": "• Co se stalo: [{level}] {source}{event_id}\n• Pravděpodobná příčina: Selhání ověření nebo nedostatečná oprávnění.\n• Doporučený postup: Zkontrolujte uzamčení účtu/přihlašovací údaje, práva účtu služby a proveďte audit pokusů o hrubou sílu.",
+  "v84LogExplainDisk": "• Co se stalo: [{level}] {source}{event_id}\n• Pravděpodobná příčina: Byla zjištěna I/O chyba úložiště nebo poškození souborového systému.\n• Doporučený postup: Okamžitě zkontrolujte stav S.M.A.R.T., ověřte zálohy a spusťte chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Co se stalo: [{level}] {source}{event_id}\n• Pravděpodobná příčina: Služba nebo systémová komponenta nahlásila neobvyklý stav.\n• Doporučený postup: Zkontrolujte okolní události ve stejném kanálu a ověřte stav služby i rezervu disku a paměti.",
+  "v84LogExplainNetwork": "• Co se stalo: [{level}] {source}{event_id}\n• Pravděpodobná příčina: Síť nebo závislá služba neodpověděla včas.\n• Doporučený postup: Ověřte, že cílová služba běží, zkontrolujte firewall/DNS a otestujte latenci.",
+  "v84LogExplainOom": "• Co se stalo: [{level}] {source}{event_id}\n• Pravděpodobná příčina: Systém vyčerpal dostupnou paměť RAM/swap a ukončil proces.\n• Doporučený postup: Identifikujte procesy s únikem paměti na kartě Procesy a navyšte paměť RAM nebo limity paměti kontejneru.",
+  "v84LogExplainTls": "• Co se stalo: [{level}] {source}{event_id}\n• Pravděpodobná příčina: Chyba ověření nebo vypršení platnosti certifikátu TLS/SSL.\n• Doporučený postup: Zkontrolujte Radar expirace certifikátů TLS a obnovte certifikát nebo přidejte důvěryhodnost řetězce certifikátů.",
+  "v84LvlCritical": "Kritická",
+  "v84LvlDebug": "Ladění",
+  "v84LvlError": "Chyba",
+  "v84LvlInfo": "Informace",
+  "v84LvlWarning": "Upozornění"
+});

@@ -63,7 +63,15 @@
       const txt = await r.text();
       let j = null;
       try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-      if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+      if (!r.ok) {
+        let msg = (j && (j.error || j.message)) || `HTTP ${r.status}`;
+        if (j && j.error_key && window.LanMapI18n && typeof window.LanMapI18n.t === "function") {
+          const tpl = window.LanMapI18n.t(j.error_key, msg);
+          const p = j.error_params || {};
+          msg = String(tpl).replace(/\{(\w+)\}/g, (m, x) => (Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
+        }
+        throw new Error(msg);
+      }
       return j || {};
     } finally {
       if (timer) clearTimeout(timer);

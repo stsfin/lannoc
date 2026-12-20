@@ -5945,3 +5945,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Overené",
   "v83TokenCopyOnce": "Token (zobrazí sa iba raz, skopírujte si ho hneď)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v84DockCreated": "Vytvorené",
+  "v84DockDead": "Mŕtvy",
+  "v84DockExited": "Ukončené",
+  "v84DockPaused": "Pozastavené",
+  "v84DockRestarting": "Reštartuje sa",
+  "v84DockRunning": "Beží",
+  "v84ErrAdminPinReq": "Vyžaduje sa PIN administrátora alebo dodatočné overenie.",
+  "v84ErrAgentNotFound": "Agent sa nenašiel alebo bol odvolaný.",
+  "v84ErrContractFieldsReq": "Názov zmluvy a ID zákazníka sú povinné.",
+  "v84ErrCustomerIdReq": "ID zákazníka je povinné.",
+  "v84ErrFieldKeyReq": "Kľúč poľa je povinný.",
+  "v84ErrInvalidPin": "Neplatný PIN administrátora pre dodatočné overenie.",
+  "v84ErrInvalidPortalTok": "Neplatný token portálu.",
+  "v84ErrMinutesRange": "Minúty musia byť celé číslo od 1 do 1440.",
+  "v84ErrPolicyCycle": "Cyklická dedičnosť politík nie je povolená.",
+  "v84ErrPolicyNameReq": "Názov priečinka politík je povinný.",
+  "v84ErrPolicyNotFound": "Priečinok politík sa nenašiel.",
+  "v84ErrRemoteExecDisabled": "Vzdialené spúšťanie je na tomto koncovom bode zakázané. Najprv povoľte voľbu Remote Exec.",
+  "v84ErrScriptReq": "Obsah skriptu je povinný.",
+  "v84ErrTicketIdReq": "ID tiketu je povinné.",
+  "v84ErrUnsupportedShell": "Nepodporovaný shell '{shell}'.",
+  "v84IsoCanaryReason": "Automaticky izolované: návnadový súbor proti ransomvéru bol upravený ({path})",
+  "v84LogExplainAuth": "• Čo sa stalo: [{level}] {source}{event_id}\n• Pravdepodobná príčina: Zlyhanie overenia alebo nedostatočné oprávnenia.\n• Odporúčaný postup: Skontrolujte uzamknutie účtu/prihlasovacie údaje, práva účtu služby a vykonajte audit pokusov o útok hrubou silou.",
+  "v84LogExplainDisk": "• Čo sa stalo: [{level}] {source}{event_id}\n• Pravdepodobná príčina: Zistila sa I/O chyba úložiska alebo poškodenie súborového systému.\n• Odporúčaný postup: Okamžite skontrolujte stav S.M.A.R.T., overte zálohy a spustite chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Čo sa stalo: [{level}] {source}{event_id}\n• Pravdepodobná príčina: Služba alebo systémová súčasť nahlásila nezvyčajný stav.\n• Odporúčaný postup: Skontrolujte okolité udalosti v rovnakom kanáli a overte stav služby aj rezervu disku a pamäte.",
+  "v84LogExplainNetwork": "• Čo sa stalo: [{level}] {source}{event_id}\n• Pravdepodobná príčina: Sieť alebo závislá služba neodpovedala včas.\n• Odporúčaný postup: Overte, či cieľová služba beží, skontrolujte firewall/DNS a otestujte latenciu.",
+  "v84LogExplainOom": "• Čo sa stalo: [{level}] {source}{event_id}\n• Pravdepodobná príčina: Systém vyčerpal dostupnú pamäť RAM/swap a ukončil proces.\n• Odporúčaný postup: Identifikujte procesy s únikom pamäte na karte Procesy a zvýšte pamäť RAM alebo limity pamäte kontajnera.",
+  "v84LogExplainTls": "• Čo sa stalo: [{level}] {source}{event_id}\n• Pravdepodobná príčina: Chyba overenia alebo vypršania platnosti certifikátu TLS/SSL.\n• Odporúčaný postup: Skontrolujte Radar expirácie certifikátov TLS a obnovte certifikát alebo pridajte dôveryhodnosť reťazca certifikátov.",
+  "v84LvlCritical": "Kritická",
+  "v84LvlDebug": "Ladenie",
+  "v84LvlError": "Chyba",
+  "v84LvlInfo": "Informácia",
+  "v84LvlWarning": "Upozornenie"
+});

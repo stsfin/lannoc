@@ -5953,3 +5953,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Verificado",
   "v83TokenCopyOnce": "Token (se muestra una sola vez, cópielo ahora)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+  "v84DockCreated": "Creado",
+  "v84DockDead": "Muerto",
+  "v84DockExited": "Finalizado",
+  "v84DockPaused": "Pausado",
+  "v84DockRestarting": "Reiniciando",
+  "v84DockRunning": "En ejecución",
+  "v84ErrAdminPinReq": "Se requiere el PIN de administrador o la verificación reforzada.",
+  "v84ErrAgentNotFound": "Agente no encontrado o revocado.",
+  "v84ErrContractFieldsReq": "Se requieren el nombre del contrato y el ID de cliente.",
+  "v84ErrCustomerIdReq": "Se requiere el ID de cliente.",
+  "v84ErrFieldKeyReq": "Se requiere la clave del campo.",
+  "v84ErrInvalidPin": "PIN de administrador no válido para la verificación reforzada.",
+  "v84ErrInvalidPortalTok": "Token del portal no válido.",
+  "v84ErrMinutesRange": "Los minutos deben ser un número entero entre 1 y 1440.",
+  "v84ErrPolicyCycle": "No se permite la herencia circular de políticas.",
+  "v84ErrPolicyNameReq": "Se requiere el nombre de la carpeta de políticas.",
+  "v84ErrPolicyNotFound": "Carpeta de políticas no encontrada.",
+  "v84ErrRemoteExecDisabled": "La ejecución remota está deshabilitada en este endpoint. Active primero la opción de Remote Exec.",
+  "v84ErrScriptReq": "Se requiere el contenido del script.",
+  "v84ErrTicketIdReq": "Se requiere el ID del ticket.",
+  "v84ErrUnsupportedShell": "Shell '{shell}' no compatible.",
+  "v84IsoCanaryReason": "Aislado automáticamente: archivo canario de ransomware modificado ({path})",
+  "v84LogExplainAuth": "• Qué ocurrió: [{level}] {source}{event_id}\n• Causa probable: Error de autenticación o permisos insuficientes.\n• Acción recomendada: Compruebe el bloqueo de la cuenta y las credenciales, los permisos de la cuenta de servicio y audite posibles intentos de fuerza bruta.",
+  "v84LogExplainDisk": "• Qué ocurrió: [{level}] {source}{event_id}\n• Causa probable: Error de E/S de almacenamiento o corrupción del sistema de archivos detectada.\n• Acción recomendada: Revise el estado S.M.A.R.T. de inmediato, verifique las copias de seguridad y ejecute chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Qué ocurrió: [{level}] {source}{event_id}\n• Causa probable: Un servicio o componente del sistema informó de una condición anómala.\n• Acción recomendada: Inspeccione los eventos cercanos en el mismo canal y verifique el estado del servicio y el margen de disco/memoria.",
+  "v84LogExplainNetwork": "• Qué ocurrió: [{level}] {source}{event_id}\n• Causa probable: La red o un servicio dependiente no respondió a tiempo.\n• Acción recomendada: Verifique que el servicio de destino esté en ejecución, compruebe el firewall/DNS y pruebe la latencia.",
+  "v84LogExplainOom": "• Qué ocurrió: [{level}] {source}{event_id}\n• Causa probable: El sistema agotó la RAM/swap disponible y finalizó un proceso.\n• Acción recomendada: Identifique procesos con fugas de memoria en la pestaña Procesos y aumente la RAM o los límites de memoria del contenedor.",
+  "v84LogExplainTls": "• Qué ocurrió: [{level}] {source}{event_id}\n• Causa probable: Error de validación o caducidad del certificado TLS/SSL.\n• Acción recomendada: Consulte el Radar de caducidad de certificados TLS y renueve o confíe en la cadena de certificados.",
+  "v84LvlCritical": "Crítico",
+  "v84LvlDebug": "Depuración",
+  "v84LvlError": "Fallo",
+  "v84LvlInfo": "Información",
+  "v84LvlWarning": "Advertencia"
+});

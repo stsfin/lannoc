@@ -22,8 +22,30 @@
   const api = async (url, opts) => {
     const r = await fetch(url, opts || {});
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
-    if (!r.ok || j.ok === false) throw new Error(j.error || `HTTP ${r.status}`);
+    if (!r.ok || j.ok === false) {
+      const msg = j.error_key ? tf(j.error_key, j.error || `HTTP ${r.status}`, j.error_params || {}) : (j.error || `HTTP ${r.status}`);
+      throw new Error(msg);
+    }
     return j;
+  };
+  const fmtLogLevel = (raw) => {
+    const k = String(raw || "").trim().toLowerCase();
+    if (k === "error" || k === "err") return t("v84LvlError", "Error");
+    if (k === "critical" || k === "crit" || k === "fatal" || k === "alert" || k === "emerg") return t("v84LvlCritical", "Critical");
+    if (k === "warning" || k === "warn") return t("v84LvlWarning", "Warning");
+    if (k === "information" || k === "info" || k === "notice") return t("v84LvlInfo", "Information");
+    if (k === "verbose" || k === "debug") return t("v84LvlDebug", "Debug");
+    return String(raw || "");
+  };
+  const fmtDockerState = (raw) => {
+    const k = String(raw || "").trim().toLowerCase();
+    if (k === "running") return t("v84DockRunning", "Running");
+    if (k === "exited" || k === "stopped") return t("v84DockExited", "Exited");
+    if (k === "restarting") return t("v84DockRestarting", "Restarting");
+    if (k === "paused") return t("v84DockPaused", "Paused");
+    if (k === "created") return t("v84DockCreated", "Created");
+    if (k === "dead") return t("v84DockDead", "Dead");
+    return String(raw || "");
   };
 
   let _opsTab = "maint"; // maint | rings | tls | containers
@@ -275,7 +297,7 @@
               <td><strong>${esc(c.hostname)}</strong> <span class="badge" style="font-size:10px">${esc(c.runtime)}</span></td>
               <td><code>${esc(c.name || c.id)}</code></td>
               <td style="font-family:monospace;font-size:11px">${esc(c.image)}</td>
-              <td><span class="v24-pill ${c.restart_loop ? "err" : (c.state === "running" ? "ok" : "warn")}" style="font-size:10.5px">${esc(c.status || c.state)}</span></td>
+              <td><span class="v24-pill ${c.restart_loop ? "err" : (c.state === "running" ? "ok" : "warn")}" style="font-size:10.5px">${esc(fmtDockerState(c.state || c.status))}</span>${c.status && String(c.status).toLowerCase() !== String(c.state || "").toLowerCase() ? `<span class="hint" style="margin-left:5px;font-size:11px">${esc(c.status)}</span>` : ""}</td>
               <td style="font-family:monospace;font-size:11px">${esc(c.cpu || "—")} / ${esc(c.mem || "—")}</td>
               <td style="white-space:nowrap">
                 <button type="button" class="btn xs v2514-op" data-act="logs" data-aid="${esc(c.agent_id)}" data-cid="${esc(c.id)}">${esc(t("v2514Logs", "Logs"))}</button>
@@ -467,7 +489,7 @@
           <thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v83ColLevel", "Level"))}</th><th>${esc(t("v74AppsColSrc", "Source"))}</th><th>${esc(t("v41CfgMessage", "Message"))}</th><th></th></tr></thead>
           <tbody>${entries.map((e, i) => `<tr>
             <td style="white-space:nowrap;font-family:monospace">${esc((e.ts || "").replace("T", " ").slice(0, 19))}</td>
-            <td><span class="v24-pill ${/err|crit|alert|emerg/i.test(e.level) ? "err" : (/warn/i.test(e.level) ? "warn" : "ok")}" style="font-size:10px">${esc(e.level)}</span></td>
+            <td><span class="v24-pill ${/err|crit|alert|emerg/i.test(e.level) ? "err" : (/warn/i.test(e.level) ? "warn" : "ok")}" style="font-size:10px">${esc(fmtLogLevel(e.level))}</span></td>
             <td>${esc(e.source)}${e.id ? ` #${Number(e.id)}` : ""}</td>
             <td style="word-break:break-word">${esc(e.message)}</td>
             <td><button type="button" class="btn xs v2511-ai" data-i="${i}">${esc(t("v2511ExplainBtn", "Explain with AI"))}</button></td>
@@ -482,7 +504,8 @@
               method: "POST", headers: hdrs(),
               body: JSON.stringify({ entry, os: agent.os }),
             });
-            outEl.textContent = `[${ex.source === "ollama" ? `Ollama · ${ex.model}` : t("v83BuiltinAnalysis", "Built-in Analysis")}]\n${ex.explanation}`;
+            const bodyTxt = ex.explanation_key ? tf(ex.explanation_key, ex.explanation, ex.explanation_params || {}) : ex.explanation;
+            outEl.textContent = `[${ex.source === "ollama" ? `Ollama · ${ex.model}` : t("v83BuiltinAnalysis", "Built-in Analysis")}]\n${bodyTxt}`;
           } catch (err) { outEl.textContent = err.message; }
         }));
       } catch (err) { rowsEl.innerHTML = `<div class="hint">${esc(err.message)}</div>`; }

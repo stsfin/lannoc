@@ -5982,3 +5982,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Verificeret",
   "v83TokenCopyOnce": "Token (vises kun én gang, kopiér det nu)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v84DockCreated": "Oprettet",
+  "v84DockDead": "Død",
+  "v84DockExited": "Afsluttet",
+  "v84DockPaused": "Sat på pause",
+  "v84DockRestarting": "Genstarter",
+  "v84DockRunning": "Kører",
+  "v84ErrAdminPinReq": "Admin-PIN eller ekstra bekræftelse er påkrævet.",
+  "v84ErrAgentNotFound": "Agent ikke fundet eller tilbagekaldt.",
+  "v84ErrContractFieldsReq": "Kontraktnavn og kunde-id er påkrævet.",
+  "v84ErrCustomerIdReq": "Kunde-id er påkrævet.",
+  "v84ErrFieldKeyReq": "Feltnøgle er påkrævet.",
+  "v84ErrInvalidPin": "Ugyldig Admin-PIN til ekstra bekræftelse.",
+  "v84ErrInvalidPortalTok": "Ugyldigt portaltoken.",
+  "v84ErrMinutesRange": "Minutter skal være et heltal mellem 1 og 1440.",
+  "v84ErrPolicyCycle": "Cirkulær politikarv er ikke tilladt.",
+  "v84ErrPolicyNameReq": "Navn på politikmappe er påkrævet.",
+  "v84ErrPolicyNotFound": "Politikmappe blev ikke fundet.",
+  "v84ErrRemoteExecDisabled": "Fjernkørsel er deaktiveret på dette slutpunkt. Aktivér Remote Exec-tilvalg først.",
+  "v84ErrScriptReq": "Scriptindhold er påkrævet.",
+  "v84ErrTicketIdReq": "Sags-id er påkrævet.",
+  "v84ErrUnsupportedShell": "Ikke-understøttet shell '{shell}'.",
+  "v84IsoCanaryReason": "Automatisk isoleret: ransomware-canary ændret ({path})",
+  "v84LogExplainAuth": "• Hvad der skete: [{level}] {source}{event_id}\n• Sandsynlig årsag: Godkendelsesfejl eller utilstrækkelige tilladelser.\n• Anbefalet handling: Tjek kontospærring og legitimationsoplysninger, tjenestekontoens rettigheder, og kontrollér for brute-force-aktivitet.",
+  "v84LogExplainDisk": "• Hvad der skete: [{level}] {source}{event_id}\n• Sandsynlig årsag: Lager-I/O-fejl eller beskadigelse af filsystemet registreret.\n• Anbefalet handling: Tjek S.M.A.R.T.-status med det samme, verificér sikkerhedskopier, og kør chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Hvad der skete: [{level}] {source}{event_id}\n• Sandsynlig årsag: En tjeneste eller systemkomponent rapporterede en unormal tilstand.\n• Anbefalet handling: Undersøg omkringliggende hændelser i samme kanal, og verificér tjenestens tilstand samt ledig disk-/hukommelseskapacitet.",
+  "v84LogExplainNetwork": "• Hvad der skete: [{level}] {source}{event_id}\n• Sandsynlig årsag: Netværk eller afhængig tjeneste svarede ikke i tide.\n• Anbefalet handling: Verificér, at måltjenesten kører, tjek firewall/DNS, og test latenstid.",
+  "v84LogExplainOom": "• Hvad der skete: [{level}] {source}{event_id}\n• Sandsynlig årsag: Systemet løb tør for tilgængelig RAM/swap og afsluttede en proces.\n• Anbefalet handling: Find processer med hukommelseslækager under fanen Processer, og øg RAM eller containerens hukommelsesgrænser.",
+  "v84LogExplainTls": "• Hvad der skete: [{level}] {source}{event_id}\n• Sandsynlig årsag: Validerings- eller udløbsfejl for TLS/SSL-certifikat.\n• Anbefalet handling: Tjek Radar for udløb af TLS-certifikater, og forny eller godkend certifikatkæden.",
+  "v84LvlCritical": "Kritisk",
+  "v84LvlDebug": "Fejlfinding",
+  "v84LvlError": "Fejl",
+  "v84LvlInfo": "Oplysning",
+  "v84LvlWarning": "Advarsel"
+});

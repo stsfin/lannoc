@@ -23,7 +23,10 @@
   const api = async (url, opts) => {
     const r = await fetch(url, opts || {});
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
-    if (!r.ok || j.ok === false) throw new Error(j.error || `HTTP ${r.status}`);
+    if (!r.ok || j.ok === false) {
+      const msg = j.error_key ? tf(j.error_key, j.error || `HTTP ${r.status}`, j.error_params || {}) : (j.error || `HTTP ${r.status}`);
+      throw new Error(msg);
+    }
     return j;
   };
 
@@ -133,7 +136,7 @@
           <button type="button" class="btn xs ${iso.isolated ? "primary" : ""}" id="v282-iso-btn" style="${iso.isolated ? "" : "color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)"}">${iso.isolated ? esc(t("v282UnisolateBtn", "Restore Network")) : esc(t("v282IsolateBtn", "Isolate Host Now"))}</button>
           <button type="button" class="btn xs" id="v282-canary-btn">${esc(t("v282DeployCanary", "Deploy Canary Files"))}</button>
         </div>
-        ${iso.isolated && iso.reason ? `<div class="hint" style="margin:6px 0 0;color:var(--danger,#ef4444);font-size:11.5px">${esc(iso.reason_key ? t(iso.reason_key, iso.reason) : iso.reason)}</div>` : ""}
+        ${iso.isolated && iso.reason ? `<div class="hint" style="margin:6px 0 0;color:var(--danger,#ef4444);font-size:11.5px">${esc(iso.reason_key ? tf(iso.reason_key, iso.reason, iso.reason_params || {}) : iso.reason)}</div>` : ""}
       </div>
       <div class="ep-sec" style="margin-top:10px">
         <div class="ep-sec-h"><span>${esc(t("v286DiffTitle", "Device Audit Timeline (What Changed?)"))}</span> <span class="badge" style="font-size:10px">${diffs.length}</span></div>

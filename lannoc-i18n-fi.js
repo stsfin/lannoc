@@ -5947,3 +5947,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Vahvistettu",
   "v83TokenCopyOnce": "Tunnus (näytetään vain kerran, kopioi se nyt)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v84DockCreated": "Luotu",
+  "v84DockDead": "Kuollut",
+  "v84DockExited": "Päättynyt",
+  "v84DockPaused": "Keskeytetty",
+  "v84DockRestarting": "Käynnistyy uudelleen",
+  "v84DockRunning": "Käynnissä",
+  "v84ErrAdminPinReq": "Ylläpitäjän PIN-koodi tai vahvistus vaaditaan.",
+  "v84ErrAgentNotFound": "Agenttia ei löydy tai se on kumottu.",
+  "v84ErrContractFieldsReq": "Sopimuksen nimi ja asiakastunnus vaaditaan.",
+  "v84ErrCustomerIdReq": "Asiakastunnus vaaditaan.",
+  "v84ErrFieldKeyReq": "Kentän avain vaaditaan.",
+  "v84ErrInvalidPin": "Virheellinen ylläpitäjän PIN-koodi vahvistukseen.",
+  "v84ErrInvalidPortalTok": "Virheellinen portaalitunnus.",
+  "v84ErrMinutesRange": "Minuuttien on oltava kokonaisluku väliltä 1–1440.",
+  "v84ErrPolicyCycle": "Kehäperiytyminen käytännöissä ei ole sallittua.",
+  "v84ErrPolicyNameReq": "Käytäntökansion nimi vaaditaan.",
+  "v84ErrPolicyNotFound": "Käytäntökansiota ei löydy.",
+  "v84ErrRemoteExecDisabled": "Etäsuoritus on pois käytöstä tässä päätelaitteessa. Ota ensin käyttöön etäsuorituksen valinta (Remote Exec).",
+  "v84ErrScriptReq": "Skriptin sisältö vaaditaan.",
+  "v84ErrTicketIdReq": "Tiketin tunnus vaaditaan.",
+  "v84ErrUnsupportedShell": "Komentotulkkia '{shell}' ei tueta.",
+  "v84IsoCanaryReason": "Automaattisesti eristetty: kiristysohjelman syöttitiedostoa muokattu ({path})",
+  "v84LogExplainAuth": "• Mitä tapahtui: [{level}] {source}{event_id}\n• Todennäköinen syy: Todennus epäonnistui tai käyttöoikeudet eivät riitä.\n• Suositeltu toimenpide: Tarkista tilin lukitus ja tunnistetiedot, palvelutilin oikeudet sekä mahdolliset väsytyshyökkäykset.",
+  "v84LogExplainDisk": "• Mitä tapahtui: [{level}] {source}{event_id}\n• Todennäköinen syy: Tallennuslaitteen I/O-virhe tai tiedostojärjestelmän vioittuminen havaittu.\n• Suositeltu toimenpide: Tarkista S.M.A.R.T.-kunto välittömästi, varmista varmuuskopiot ja suorita chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Mitä tapahtui: [{level}] {source}{event_id}\n• Todennäköinen syy: Palvelu tai järjestelmäkomponentti ilmoitti poikkeavasta tilasta.\n• Suositeltu toimenpide: Tarkista saman kanavan muut tapahtumat sekä palvelun tila ja levyn/muistin riittävyys.",
+  "v84LogExplainNetwork": "• Mitä tapahtui: [{level}] {source}{event_id}\n• Todennäköinen syy: Verkko tai riippuvainen palvelu ei vastannut ajoissa.\n• Suositeltu toimenpide: Varmista, että kohdepalvelu on käynnissä, tarkista palomuuri ja DNS sekä testaa viive.",
+  "v84LogExplainOom": "• Mitä tapahtui: [{level}] {source}{event_id}\n• Todennäköinen syy: Järjestelmästä loppui vapaa RAM- tai swap-muisti ja prosessi lopetettiin.\n• Suositeltu toimenpide: Tunnista muistia vuotavat prosessit Prosessit-välilehdellä ja lisää RAM-muistia tai kontin muistirajoja.",
+  "v84LogExplainTls": "• Mitä tapahtui: [{level}] {source}{event_id}\n• Todennäköinen syy: TLS/SSL-varmenteen vahvistusvirhe tai vanhentuminen.\n• Suositeltu toimenpide: Tarkista TLS-varmenteiden vanhentumistutka ja uusi varmenne tai lisää luottamusketjuun.",
+  "v84LvlCritical": "Kriittinen",
+  "v84LvlDebug": "Vianmääritys",
+  "v84LvlError": "Virhe",
+  "v84LvlInfo": "Ilmoitus",
+  "v84LvlWarning": "Varoitus"
+});

@@ -5955,3 +5955,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Bekreftet",
   "v83TokenCopyOnce": "Token (vises bare én gang, kopier det nå)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v84DockCreated": "Opprettet",
+  "v84DockDead": "Død",
+  "v84DockExited": "Avsluttet",
+  "v84DockPaused": "Satt på pause",
+  "v84DockRestarting": "Starter på nytt",
+  "v84DockRunning": "Kjører",
+  "v84ErrAdminPinReq": "Admin-PIN eller ekstra bekreftelse kreves.",
+  "v84ErrAgentNotFound": "Agent ikke funnet eller tilbakekalt.",
+  "v84ErrContractFieldsReq": "Kontraktsnavn og kunde-ID kreves.",
+  "v84ErrCustomerIdReq": "Kunde-ID kreves.",
+  "v84ErrFieldKeyReq": "Feltnøkkel kreves.",
+  "v84ErrInvalidPin": "Ugyldig Admin-PIN for ekstra bekreftelse.",
+  "v84ErrInvalidPortalTok": "Ugyldig portaltoken.",
+  "v84ErrMinutesRange": "Minutter må være et heltall mellom 1 og 1440.",
+  "v84ErrPolicyCycle": "Sirkulær policyarv er ikke tillatt.",
+  "v84ErrPolicyNameReq": "Navn på policymappe kreves.",
+  "v84ErrPolicyNotFound": "Policymappe ble ikke funnet.",
+  "v84ErrRemoteExecDisabled": "Fjernkjøring er deaktivert på dette endepunktet. Aktiver samtykke for Remote Exec først.",
+  "v84ErrScriptReq": "Skriptinnhold kreves.",
+  "v84ErrTicketIdReq": "Sak-ID kreves.",
+  "v84ErrUnsupportedShell": "Ustøttet skall '{shell}'.",
+  "v84IsoCanaryReason": "Automatisk isolert: ransomware-canary endret ({path})",
+  "v84LogExplainAuth": "• Hva som skjedde: [{level}] {source}{event_id}\n• Sannsynlig årsak: Autentiseringsfeil eller utilstrekkelige tillatelser.\n• Anbefalt handling: Kontroller kontolåsing og påloggingsinformasjon, rettigheter for tjenestekontoen, og se etter brute-force-aktivitet.",
+  "v84LogExplainDisk": "• Hva som skjedde: [{level}] {source}{event_id}\n• Sannsynlig årsak: Lagrings-I/O-feil eller filsystemfeil oppdaget.\n• Anbefalt handling: Kontroller S.M.A.R.T.-status umiddelbart, verifiser sikkerhetskopier og kjør chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Hva som skjedde: [{level}] {source}{event_id}\n• Sannsynlig årsak: En tjeneste eller systemkomponent rapporterte en unormal tilstand.\n• Anbefalt handling: Undersøk nærliggende hendelser i samme kanal og kontroller tjenestetilstand samt ledig disk- og minnekapasitet.",
+  "v84LogExplainNetwork": "• Hva som skjedde: [{level}] {source}{event_id}\n• Sannsynlig årsak: Nettverk eller avhengig tjeneste svarte ikke i tide.\n• Anbefalt handling: Kontroller at måltjenesten kjører, sjekk brannmur/DNS og test latens.",
+  "v84LogExplainOom": "• Hva som skjedde: [{level}] {source}{event_id}\n• Sannsynlig årsak: Systemet gikk tomt for tilgjengelig RAM/swap og avsluttet en prosess.\n• Anbefalt handling: Identifiser prosesser med minnelekkasje i fanen Prosesser og øk RAM eller minnegrensene for beholderen.",
+  "v84LogExplainTls": "• Hva som skjedde: [{level}] {source}{event_id}\n• Sannsynlig årsak: Validerings- eller utløpsfeil for TLS/SSL-sertifikat.\n• Anbefalt handling: Sjekk Radar for utløp av TLS-sertifikater og forny eller stol på sertifikatkjeden.",
+  "v84LvlCritical": "Kritisk",
+  "v84LvlDebug": "Feilsøking",
+  "v84LvlError": "Feil",
+  "v84LvlInfo": "Informasjon",
+  "v84LvlWarning": "Advarsel"
+});

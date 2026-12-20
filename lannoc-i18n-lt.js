@@ -6278,3 +6278,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Patikrinta",
   "v83TokenCopyOnce": "Prieigos raktas (rodomas tik kartą, nukopijuokite jį dabar)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v84DockCreated": "Sukurtas",
+  "v84DockDead": "Neveikiantis",
+  "v84DockExited": "Sustabdytas",
+  "v84DockPaused": "Pristabdytas",
+  "v84DockRestarting": "Paleidžiamas iš naujo",
+  "v84DockRunning": "Veikiantis",
+  "v84ErrAdminPinReq": "Reikalingas administratoriaus PIN arba papildomas patvirtinimas.",
+  "v84ErrAgentNotFound": "Agentas nerastas arba atšauktas.",
+  "v84ErrContractFieldsReq": "Būtina nurodyti sutarties pavadinimą ir kliento ID.",
+  "v84ErrCustomerIdReq": "Būtina nurodyti kliento ID.",
+  "v84ErrFieldKeyReq": "Būtina nurodyti lauko raktą.",
+  "v84ErrInvalidPin": "Neteisingas administratoriaus PIN papildomam patvirtinimui.",
+  "v84ErrInvalidPortalTok": "Neteisingas portalo prieigos raktas.",
+  "v84ErrMinutesRange": "Minutės turi būti sveikasis skaičius nuo 1 iki 1440.",
+  "v84ErrPolicyCycle": "Ciklinis strategijų paveldėjimas neleidžiamas.",
+  "v84ErrPolicyNameReq": "Būtina nurodyti strategijų aplanko pavadinimą.",
+  "v84ErrPolicyNotFound": "Strategijų aplankas nerastas.",
+  "v84ErrRemoteExecDisabled": "Nuotolinis vykdymas šiame galiniame taške išjungtas. Pirmiausia įjunkite nuotolinio vykdymo leidimą.",
+  "v84ErrScriptReq": "Būtina nurodyti scenarijaus turinį.",
+  "v84ErrTicketIdReq": "Būtina nurodyti užklausos ID.",
+  "v84ErrUnsupportedShell": "Nepalaikomas apvalkalas „{shell}“.",
+  "v84IsoCanaryReason": "Automatiškai izoliuotas: pakeistas išpirkos reikalaujančios programos canary failas ({path})",
+  "v84LogExplainAuth": "• Kas nutiko: [{level}] {source}{event_id}\n• Tikėtina priežastis: Autentifikavimo klaida arba nepakankami leidimai.\n• Rekomenduojamas veiksmas: Patikrinkite paskyros blokavimą ir prisijungimo duomenis, tarnybinės paskyros teises bei peržiūrėkite galimą žiaurios jėgos atakų veiklą.",
+  "v84LogExplainDisk": "• Kas nutiko: [{level}] {source}{event_id}\n• Tikėtina priežastis: Aptikta saugyklos įvesties/išvesties klaida arba failų sistemos pažeidimas.\n• Rekomenduojamas veiksmas: Nedelsdami patikrinkite S.M.A.R.T. būklę, atsargines kopijas ir paleiskite chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Kas nutiko: [{level}] {source}{event_id}\n• Tikėtina priežastis: Tarnyba arba sistemos komponentas pranešė apie neįprastą būklę.\n• Rekomenduojamas veiksmas: Patikrinkite gretimus įvykius tame pačiame kanale bei įvertinkite tarnybos veikimą ir disko / atminties atsargą.",
+  "v84LogExplainNetwork": "• Kas nutiko: [{level}] {source}{event_id}\n• Tikėtina priežastis: Tinklas arba priklausoma tarnyba laiku neatsakė.\n• Rekomenduojamas veiksmas: Patikrinkite, ar tikslinė tarnyba veikia, peržiūrėkite užkardos / DNS nustatymus ir išmatuokite delsą.",
+  "v84LogExplainOom": "• Kas nutiko: [{level}] {source}{event_id}\n• Tikėtina priežastis: Sistema išnaudojo laisvą RAM / mainų (swap) atmintį ir nutraukė procesą.\n• Rekomenduojamas veiksmas: Skirtuke „Procesai“ nustatykite atmintį nutekinančius procesus ir padidinkite RAM arba konteinerio atminties ribas.",
+  "v84LogExplainTls": "• Kas nutiko: [{level}] {source}{event_id}\n• Tikėtina priežastis: TLS/SSL sertifikato tikrinimo arba galiojimo pabaigos klaida.\n• Rekomenduojamas veiksmas: Patikrinkite TLS sertifikatų galiojimo radarą ir atnaujinkite arba įtraukite sertifikatų grandinę į patikimų sąrašą.",
+  "v84LvlCritical": "Kritinis",
+  "v84LvlDebug": "Derinimas",
+  "v84LvlError": "Klaida",
+  "v84LvlInfo": "Informacija",
+  "v84LvlWarning": "Įspėjimas"
+});

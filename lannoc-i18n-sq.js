@@ -5946,3 +5946,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "I verifikuar",
   "v83TokenCopyOnce": "Tokeni (shfaqet vetëm një herë, kopjojeni tani)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v84DockCreated": "Krijuar",
+  "v84DockDead": "Joaktiv",
+  "v84DockExited": "Ndërprerë",
+  "v84DockPaused": "Në pauzë",
+  "v84DockRestarting": "Duke u rinisur",
+  "v84DockRunning": "Në ekzekutim",
+  "v84ErrAdminPinReq": "Kërkohet PIN i administratorit ose verifikim shtesë.",
+  "v84ErrAgentNotFound": "Agjenti nuk u gjet ose është revokuar.",
+  "v84ErrContractFieldsReq": "Emri i kontratës dhe ID-ja e klientit janë të detyrueshme.",
+  "v84ErrCustomerIdReq": "ID-ja e klientit është e detyrueshme.",
+  "v84ErrFieldKeyReq": "Çelësi i fushës është i detyrueshëm.",
+  "v84ErrInvalidPin": "PIN i administratorit i pavlefshëm për verifikimin shtesë.",
+  "v84ErrInvalidPortalTok": "Token i pavlefshëm i portalit.",
+  "v84ErrMinutesRange": "Minutat duhet të jenë një numër i plotë midis 1 dhe 1440.",
+  "v84ErrPolicyCycle": "Trashëgimia rrethore e politikave nuk lejohet.",
+  "v84ErrPolicyNameReq": "Emri i dosjes së politikave është i detyrueshëm.",
+  "v84ErrPolicyNotFound": "Dosja e politikave nuk u gjet.",
+  "v84ErrRemoteExecDisabled": "Ekzekutimi në distancë është i çaktivizuar në këtë pikë fundore. Aktivizoni fillimisht pëlqimin për ekzekutimin në distancë.",
+  "v84ErrScriptReq": "Përmbajtja e skriptit është e detyrueshme.",
+  "v84ErrTicketIdReq": "ID-ja e biletës është e detyrueshme.",
+  "v84ErrUnsupportedShell": "Shell i pambështetur '{shell}'.",
+  "v84IsoCanaryReason": "Vetë-izoluar: skedari canary kundër ransomware u modifikua ({path})",
+  "v84LogExplainAuth": "• Çfarë ndodhi: [{level}] {source}{event_id}\n• Shkaku i mundshëm: Dështim i autentifikimit ose leje të pamjaftueshme.\n• Veprimi i rekomanduar: Kontrolloni bllokimin e llogarisë/kredencialet, të drejtat e llogarisë së shërbimit dhe auditoni për aktivitet me forcë brutale (brute-force).",
+  "v84LogExplainDisk": "• Çfarë ndodhi: [{level}] {source}{event_id}\n• Shkaku i mundshëm: U zbulua gabim H/D (I/O) i ruajtjes ose dëmtim i sistemit të skedarëve.\n• Veprimi i rekomanduar: Kontrolloni menjëherë gjendjen S.M.A.R.T., verifikoni kopjet rezervë dhe ekzekutoni chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Çfarë ndodhi: [{level}] {source}{event_id}\n• Shkaku i mundshëm: Një shërbim ose komponent sistemi raportoi një gjendje jonormale.\n• Veprimi i rekomanduar: Inspektoni ngjarjet fqinje në të njëjtin kanal dhe verifikoni gjendjen e shërbimit si edhe hapësirën e lirë të diskut dhe memories.",
+  "v84LogExplainNetwork": "• Çfarë ndodhi: [{level}] {source}{event_id}\n• Shkaku i mundshëm: Rrjeti ose një shërbim i varur nuk u përgjigj në kohë.\n• Veprimi i rekomanduar: Verifikoni që shërbimi i synuar po ekzekutohet, kontrolloni murin mbrojtës/DNS dhe testoni vonesën.",
+  "v84LogExplainOom": "• Çfarë ndodhi: [{level}] {source}{event_id}\n• Shkaku i mundshëm: Sistemi shteroi memorien RAM/swap të disponueshme dhe mbylli një proces.\n• Veprimi i rekomanduar: Identifikoni proceset me rrjedhje memorieje në skedën Proceset dhe rrisni RAM-in ose kufijtë e memories së kontejnerit.",
+  "v84LogExplainTls": "• Çfarë ndodhi: [{level}] {source}{event_id}\n• Shkaku i mundshëm: Gabim i vlefshmërisë ose skadimit të certifikatës TLS/SSL.\n• Veprimi i rekomanduar: Kontrolloni Radarin e Skadimit të Certifikatave TLS dhe rinovoni ose besoni zinxhirin e certifikatave.",
+  "v84LvlCritical": "Kritik",
+  "v84LvlDebug": "Korrigjim gabimesh",
+  "v84LvlError": "Gabim",
+  "v84LvlInfo": "Informacion",
+  "v84LvlWarning": "Paralajmërim"
+});

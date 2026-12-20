@@ -258,6 +258,8 @@ def record_canary_trip(data_dir: Path, agent_id: str, hostname: str, file_path: 
                 "isolated": True,
                 "isolated_at": ev["detected_at"],
                 "reason": f"Auto-isolated: ransomware canary modified ({ev['file_path']})",
+                "reason_key": "v84IsoCanaryReason",
+                "reason_params": {"path": ev["file_path"]},
                 "actor": "z9-canary",
             }
         _save(data_dir, st)

@@ -69,11 +69,11 @@ def _save(data_dir: Path, st: dict[str, Any]) -> None:
 def log_time_entry(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     tid = str(body.get("ticket_id") or "").strip()[:64]
     if not tid:
-        return {"ok": False, "error": "ticket_id is required"}
+        return {"ok": False, "error": "ticket_id is required", "error_key": "v84ErrTicketIdReq"}
     try:
         mins = max(1, min(1440, int(body.get("minutes") or 15)))
     except (TypeError, ValueError):
-        return {"ok": False, "error": "minutes must be an integer 1..1440"}
+        return {"ok": False, "error": "minutes must be an integer 1..1440", "error_key": "v84ErrMinutesRange"}
     try:
         rate = max(0.0, min(10000.0, float(body.get("hourly_rate") or 0.0)))
     except (TypeError, ValueError):
@@ -104,7 +104,7 @@ def save_contract(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:96]
     cid = str(body.get("customer_id") or "").strip()[:64]
     if not name or not cid:
-        return {"ok": False, "error": "name and customer_id are required"}
+        return {"ok": False, "error": "name and customer_id are required", "error_key": "v84ErrContractFieldsReq"}
     try:
         per_ep = max(0.0, float(body.get("rate_per_endpoint") or 0.0))
         base_fee = max(0.0, float(body.get("base_monthly_fee") or 0.0))
@@ -137,7 +137,7 @@ def save_contract(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
 def generate_invoice(data_dir: Path, customer_id: str, agents: list[dict[str, Any]]) -> dict[str, Any]:
     cid = str(customer_id or "").strip()
     if not cid:
-        return {"ok": False, "error": "customer_id is required"}
+        return {"ok": False, "error": "customer_id is required", "error_key": "v84ErrCustomerIdReq"}
     with _LOCK:
         st = _load(data_dir)
         contracts = [c for c in st.get("contracts", []) if c.get("customer_id") == cid and c.get("active", True)]
@@ -184,7 +184,7 @@ def save_custom_field_def(data_dir: Path, body: dict[str, Any]) -> dict[str, Any
     scope = str(body.get("scope") or "asset").strip().lower()
     ftype = str(body.get("field_type") or "text").strip().lower()
     if not key:
-        return {"ok": False, "error": "Field key is required"}
+        return {"ok": False, "error": "Field key is required", "error_key": "v84ErrFieldKeyReq"}
     if scope not in ("asset", "customer"):
         return {"ok": False, "error": "scope must be asset or customer"}
     if ftype not in ("text", "number", "checkbox", "select", "secret"):

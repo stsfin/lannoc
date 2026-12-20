@@ -24,7 +24,10 @@
   const api = async (url, opts) => {
     const r = await fetch(url, opts || {});
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
-    if (!r.ok || j.ok === false) throw new Error(j.error || `HTTP ${r.status}`);
+    if (!r.ok || j.ok === false) {
+      const msg = j.error_key ? tf(j.error_key, j.error || `HTTP ${r.status}`, j.error_params || {}) : (j.error || `HTTP ${r.status}`);
+      throw new Error(msg);
+    }
     return j;
   };
 
@@ -177,11 +180,13 @@
             <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-lazy-en" ${scl.lazy_bundles_enabled !== false ? "checked" : ""}/> ${esc(t("v82LazyBundles", "Lazy-Load Optional Bundles"))} <span class="hint" style="font-size:11px">(${esc(t("v83NotActiveShort", "not active yet"))})</span></label>
             <select id="p29-db-be">
               <option value="sqlite" ${scl.db_backend === "sqlite" ? "selected" : ""}>${esc(t("v83DbSqliteDefault", "SQLite (default)"))}</option>
-              <option value="postgresql" ${scl.db_backend === "postgresql" ? "selected" : ""}>PostgreSQL</option>
+              <option value="postgresql" ${scl.db_backend === "postgresql" ? "selected" : ""}>PostgreSQL (${esc(t("v83NotActiveShort", "not active yet"))})</option>
             </select>
             <input id="p29-pg-pool" type="number" min="4" max="200" value="${esc(scl.pg_pool_size || 20)}" style="width:68px" title="${esc(t("v83PgPoolTip", "PostgreSQL pool size"))}" />
+            <span class="hint" style="font-size:11px">(${esc(t("v83NotActiveShort", "not active yet"))})</span>
             <button type="button" class="btn xs primary" id="p29-scale-save">${esc(t("v82SaveBtn", "Save"))}</button>
           </div>
+          <div class="hint" style="margin:-4px 0 6px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div class="hint" style="font-size:11.5px">${esc(t("v82BundlePlan", "Bundles loaded"))}: ${esc(bp.loaded_count ?? 0)} / ${esc(bp.total_bundles ?? 0)} · ${esc(t("v82DeferredSaved", "Deferred savings"))}: ~${esc(bp.estimated_saved_kb ?? 0)} KB · ${esc(t("v82ProbeRelays", "Distributed Probe Relays"))}: ${(scl.probe_relays || []).length}</div>`;
       }
 

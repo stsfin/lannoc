@@ -6278,3 +6278,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Vérifié",
   "v83TokenCopyOnce": "Jeton (affiché une seule fois, copiez-le maintenant)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v84DockCreated": "Créé",
+  "v84DockDead": "Mort",
+  "v84DockExited": "Terminé",
+  "v84DockPaused": "En pause",
+  "v84DockRestarting": "Redémarrage",
+  "v84DockRunning": "En cours",
+  "v84ErrAdminPinReq": "Le PIN admin ou la validation renforcée est requis.",
+  "v84ErrAgentNotFound": "Agent introuvable ou révoqué.",
+  "v84ErrContractFieldsReq": "Le nom du contrat et l'ID client sont requis.",
+  "v84ErrCustomerIdReq": "L'ID client est requis.",
+  "v84ErrFieldKeyReq": "La clé du champ est requise.",
+  "v84ErrInvalidPin": "PIN admin invalide pour la validation renforcée.",
+  "v84ErrInvalidPortalTok": "Jeton de portail invalide.",
+  "v84ErrMinutesRange": "Les minutes doivent être un nombre entier compris entre 1 et 1440.",
+  "v84ErrPolicyCycle": "L'héritage circulaire de stratégies n'est pas autorisé.",
+  "v84ErrPolicyNameReq": "Le nom du dossier de stratégie est requis.",
+  "v84ErrPolicyNotFound": "Dossier de stratégie introuvable.",
+  "v84ErrRemoteExecDisabled": "L'exécution distante est désactivée sur ce point de terminaison. Activez d'abord l'option Remote Exec.",
+  "v84ErrScriptReq": "Le contenu du script est requis.",
+  "v84ErrTicketIdReq": "L'ID du ticket est requis.",
+  "v84ErrUnsupportedShell": "Shell « {shell} » non pris en charge.",
+  "v84IsoCanaryReason": "Isolé automatiquement : fichier canari anti-rançongiciel modifié ({path})",
+  "v84LogExplainAuth": "• Ce qui s'est passé : [{level}] {source}{event_id}\n• Cause probable : Échec d'authentification ou autorisations insuffisantes.\n• Action recommandée : Vérifiez le verrouillage du compte et les identifiants, les droits du compte de service et recherchez d'éventuelles attaques par force brute.",
+  "v84LogExplainDisk": "• Ce qui s'est passé : [{level}] {source}{event_id}\n• Cause probable : Erreur d'E/S de stockage ou corruption du système de fichiers détectée.\n• Action recommandée : Vérifiez immédiatement l'état S.M.A.R.T., contrôlez les sauvegardes et exécutez chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Ce qui s'est passé : [{level}] {source}{event_id}\n• Cause probable : Un service ou composant système a signalé un état anormal.\n• Action recommandée : Examinez les événements voisins dans le même canal et vérifiez l'état du service ainsi que la marge disque/mémoire.",
+  "v84LogExplainNetwork": "• Ce qui s'est passé : [{level}] {source}{event_id}\n• Cause probable : Le réseau ou un service dépendant n'a pas répondu à temps.\n• Action recommandée : Vérifiez que le service cible est en cours d'exécution, contrôlez le pare-feu/DNS et testez la latence.",
+  "v84LogExplainOom": "• Ce qui s'est passé : [{level}] {source}{event_id}\n• Cause probable : Le système a épuisé la RAM/le swap disponible et a arrêté un processus.\n• Action recommandée : Identifiez les processus présentant une fuite mémoire dans l'onglet Processus et augmentez la RAM ou les limites mémoire du conteneur.",
+  "v84LogExplainTls": "• Ce qui s'est passé : [{level}] {source}{event_id}\n• Cause probable : Erreur de validation ou d'expiration du certificat TLS/SSL.\n• Action recommandée : Consultez le Radar d'expiration des certificats TLS et renouvelez ou approuvez la chaîne de certificats.",
+  "v84LvlCritical": "Critique",
+  "v84LvlDebug": "Débogage",
+  "v84LvlError": "Erreur",
+  "v84LvlInfo": "Infos",
+  "v84LvlWarning": "Avertissement"
+});

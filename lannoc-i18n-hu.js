@@ -5945,3 +5945,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Ellenőrizve",
   "v83TokenCopyOnce": "Token (csak egyszer jelenik meg, másolja ki most)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v84DockCreated": "Létrehozva",
+  "v84DockDead": "Megszűnt",
+  "v84DockExited": "Kilépett",
+  "v84DockPaused": "Szüneteltetve",
+  "v84DockRestarting": "Újraindul",
+  "v84DockRunning": "Fut",
+  "v84ErrAdminPinReq": "Admin PIN vagy megerősítő hitelesítés szükséges.",
+  "v84ErrAgentNotFound": "Az ügynök nem található vagy visszavonták.",
+  "v84ErrContractFieldsReq": "A szerződés neve és az ügyfél-azonosító megadása kötelező.",
+  "v84ErrCustomerIdReq": "Az ügyfél-azonosító megadása kötelező.",
+  "v84ErrFieldKeyReq": "A mezőkulcs megadása kötelező.",
+  "v84ErrInvalidPin": "Érvénytelen Admin PIN a megerősítő hitelesítéshez.",
+  "v84ErrInvalidPortalTok": "Érvénytelen portál token.",
+  "v84ErrMinutesRange": "A percek értékének 1 és 1440 közötti egész számnak kell lennie.",
+  "v84ErrPolicyCycle": "A körkörös házirend-öröklődés nem engedélyezett.",
+  "v84ErrPolicyNameReq": "A házirendmappa nevének megadása kötelező.",
+  "v84ErrPolicyNotFound": "A házirendmappa nem található.",
+  "v84ErrRemoteExecDisabled": "A távoli végrehajtás le van tiltva ezen a végponton. Előbb engedélyezze a Remote Exec használatát.",
+  "v84ErrScriptReq": "A szkript tartalmának megadása kötelező.",
+  "v84ErrTicketIdReq": "A jegyazonosító megadása kötelező.",
+  "v84ErrUnsupportedShell": "Nem támogatott parancsértelmező: '{shell}'.",
+  "v84IsoCanaryReason": "Automatikusan elkülönítve: a zsarolóvírus-csalifájl módosult ({path})",
+  "v84LogExplainAuth": "• Mi történt: [{level}] {source}{event_id}\n• Valószínű ok: Hitelesítési hiba vagy elégtelen jogosultságok.\n• Ajánlott művelet: Ellenőrizze a fiók zárolását és a hitelesítő adatokat, a szolgáltatásfiók jogosultságait, valamint vizsgálja meg az esetleges nyers erővel történő próbálkozásokat.",
+  "v84LogExplainDisk": "• Mi történt: [{level}] {source}{event_id}\n• Valószínű ok: Tárolói I/O-hiba vagy fájlrendszer-sérülés észlelve.\n• Ajánlott művelet: Azonnal ellenőrizze a S.M.A.R.T. állapotot, ellenőrizze a biztonsági mentéseket, és futtassa a chkdsk / fsck parancsot.",
+  "v84LogExplainGeneric": "• Mi történt: [{level}] {source}{event_id}\n• Valószínű ok: Egy szolgáltatás vagy rendszerkomponens rendellenes állapotot jelentett.\n• Ajánlott művelet: Vizsgálja meg a környező eseményeket ugyanabban a csatornában, és ellenőrizze a szolgáltatás állapotát, valamint a lemez- és memóriatartalékot.",
+  "v84LogExplainNetwork": "• Mi történt: [{level}] {source}{event_id}\n• Valószínű ok: A hálózat vagy egy függő szolgáltatás nem válaszolt időben.\n• Ajánlott művelet: Ellenőrizze, hogy a célszolgáltatás fut-e, ellenőrizze a tűzfalat és a DNS-t, majd tesztelje a késleltetést.",
+  "v84LogExplainOom": "• Mi történt: [{level}] {source}{event_id}\n• Valószínű ok: A rendszer kimerítette az elérhető RAM/swap memóriát, és leállított egy folyamatot.\n• Ajánlott művelet: Azonosítsa a memóriaszivárgást okozó folyamatokat a Folyamatok lapon, és növelje a RAM-ot vagy a konténer memóriakorlátait.",
+  "v84LogExplainTls": "• Mi történt: [{level}] {source}{event_id}\n• Valószínű ok: TLS/SSL-tanúsítvány érvényesítési vagy lejárati hiba.\n• Ajánlott művelet: Ellenőrizze a TLS-tanúsítvány lejárati radart, és újítsa meg a tanúsítványt vagy állítsa be a tanúsítványlánc megbízhatóságát.",
+  "v84LvlCritical": "Kritikus",
+  "v84LvlDebug": "Hibakeresés",
+  "v84LvlError": "Hiba",
+  "v84LvlInfo": "Információ",
+  "v84LvlWarning": "Figyelmeztetés"
+});

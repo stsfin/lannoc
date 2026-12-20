@@ -5945,3 +5945,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Preverjeno",
   "v83TokenCopyOnce": "Žeton (prikazan samo enkrat, kopirajte ga zdaj)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v84DockCreated": "Ustvarjen",
+  "v84DockDead": "Mrtev",
+  "v84DockExited": "Končan",
+  "v84DockPaused": "Začasno ustavljen",
+  "v84DockRestarting": "Vnovični zagon",
+  "v84DockRunning": "V teku",
+  "v84ErrAdminPinReq": "Zahtevan je skrbniški PIN ali dodatno preverjanje.",
+  "v84ErrAgentNotFound": "Agent ni bil najden ali je bil preklican.",
+  "v84ErrContractFieldsReq": "Ime pogodbe in ID stranke sta obvezna.",
+  "v84ErrCustomerIdReq": "ID stranke je obvezen.",
+  "v84ErrFieldKeyReq": "Ključ polja je obvezen.",
+  "v84ErrInvalidPin": "Neveljaven skrbniški PIN za dodatno preverjanje.",
+  "v84ErrInvalidPortalTok": "Neveljaven žeton portala.",
+  "v84ErrMinutesRange": "Minute morajo biti celo število med 1 in 1440.",
+  "v84ErrPolicyCycle": "Krožno dedovanje pravilnikov ni dovoljeno.",
+  "v84ErrPolicyNameReq": "Ime mape pravilnikov je obvezno.",
+  "v84ErrPolicyNotFound": "Mapa pravilnikov ni bila najdena.",
+  "v84ErrRemoteExecDisabled": "Oddaljeno izvajanje je na tej končni točki onemogočeno. Najprej omogočite soglasje za Remote Exec.",
+  "v84ErrScriptReq": "Vsebina skripta je obvezna.",
+  "v84ErrTicketIdReq": "ID zahtevka je obvezen.",
+  "v84ErrUnsupportedShell": "Nepodprta lupina '{shell}'.",
+  "v84IsoCanaryReason": "Samodejno izolirano: vaba za izsiljevalsko programsko opremo je bila spremenjena ({path})",
+  "v84LogExplainAuth": "• Kaj se je zgodilo: [{level}] {source}{event_id}\n• Verjeten vzrok: Napaka pri preverjanju pristnosti ali nezadostna dovoljenja.\n• Priporočeni ukrep: Preverite zaklepanje računa/poverilnice, pravice storitvenega računa in preglejte morebitne poskuse vdorov s surovo silo.",
+  "v84LogExplainDisk": "• Kaj se je zgodilo: [{level}] {source}{event_id}\n• Verjeten vzrok: Zaznana je bila V/I napaka shrambe ali okvara datotečnega sistema.\n• Priporočeni ukrep: Takoj preverite stanje S.M.A.R.T., preverite varnostne kopije in zaženite chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Kaj se je zgodilo: [{level}] {source}{event_id}\n• Verjeten vzrok: Storitev ali sistemska komponenta je sporočila nenormalno stanje.\n• Priporočeni ukrep: Preglejte okoliške dogodke v istem kanalu ter preverite delovanje storitve in razpoložljivost diska ter pomnilnika.",
+  "v84LogExplainNetwork": "• Kaj se je zgodilo: [{level}] {source}{event_id}\n• Verjeten vzrok: Omrežje ali odvisna storitev se ni odzvala pravočasno.\n• Priporočeni ukrep: Preverite, ali ciljna storitev deluje, preverite požarni zid/DNS in preizkusite zakasnitev.",
+  "v84LogExplainOom": "• Kaj se je zgodilo: [{level}] {source}{event_id}\n• Verjeten vzrok: Sistem je porabil razpoložljivi pomnilnik RAM/izmenjevalni prostor in prekinil proces.\n• Priporočeni ukrep: Na zavihku Procesi poiščite procese z uhajanjem pomnilnika ter povečajte RAM ali omejitve pomnilnika vsebnika.",
+  "v84LogExplainTls": "• Kaj se je zgodilo: [{level}] {source}{event_id}\n• Verjeten vzrok: Napaka pri preverjanju ali potek veljavnosti potrdila TLS/SSL.\n• Priporočeni ukrep: Preverite Radar poteka potrdil TLS ter obnovite potrdilo ali vzpostavite zaupanje v verigo potrdil.",
+  "v84LvlCritical": "Kritično",
+  "v84LvlDebug": "Razhroščevanje",
+  "v84LvlError": "Napaka",
+  "v84LvlInfo": "Informacija",
+  "v84LvlWarning": "Opozorilo"
+});

@@ -20,7 +20,10 @@
   const api = async (url, opts) => {
     const r = await fetch(url, opts || {});
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
-    if (!r.ok || j.ok === false) throw new Error(j.error || `HTTP ${r.status}`);
+    if (!r.ok || j.ok === false) {
+      const msg = j.error_key ? tf(j.error_key, j.error || `HTTP ${r.status}`, j.error_params || {}) : (j.error || `HTTP ${r.status}`);
+      throw new Error(msg);
+    }
     return j;
   };
 

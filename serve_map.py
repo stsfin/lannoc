@@ -862,7 +862,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
-APP_VERSION = "5.20.3"
+APP_VERSION = "5.20.4"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -5729,6 +5729,23 @@ class LanMapHandler(BaseHTTPRequestHandler):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self._send_bytes(status, "application/json; charset=utf-8", body)
 
+    def _send_error(
+        self,
+        status: int,
+        error: str,
+        error_key: str = "",
+        error_params: dict[str, Any] | None = None,
+        **extra: Any,
+    ) -> None:
+        payload: dict[str, Any] = {"ok": False, "error": error}
+        if error_key:
+            payload["error_key"] = error_key
+        if error_params:
+            payload["error_params"] = error_params
+        if extra:
+            payload.update(extra)
+        self._send_json(status, payload)
+
     def _read_json_body(self, allow_empty: bool = True) -> Any:
         length = int(self.headers.get("Content-Length", "0") or "0")
         if length < 0 or length > 16 * 1024 * 1024:
@@ -8213,7 +8230,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0])
             pt = _rp.authenticate_portal_token(DATA_DIR, tok)
             if not pt:
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid portal token"})
+                self._send_error(HTTPStatus.UNAUTHORIZED, "Invalid portal token", "v84ErrInvalidPortalTok")
                 return
             ags = list_rmm_agents(DATA_DIR).get("agents") or []
             invs = _psa.get_psa_summary(DATA_DIR).get("invoices") or []
@@ -11993,7 +12010,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead."})
                     return
                 if pin_hash and not _auth.verify_pin(sup_pin, pin_hash):
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Invalid Admin PIN for step-up verification."})
+                    self._send_error(HTTPStatus.FORBIDDEN, "Invalid Admin PIN for step-up verification.", "v84ErrInvalidPin")
                     return
                 gid = self._rmm_group(str(body.get("group_id") or "") or None)
                 res = issue_step_up_token(DATA_DIR, operator=self._rmm_actor(), group_id=gid)
@@ -13085,7 +13102,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
                     pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
                     if not stp and not pin_ok:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Step-Up Admin PIN required to edit Windows Registry."})
+                        self._send_error(HTTPStatus.FORBIDDEN, "Step-Up Admin PIN required to edit Windows Registry.", "v84ErrAdminPinReq", step_up_required=True)
                         return
                 import lannoc_reg_portal as _rp
                 interp, script_or_err = _rp.build_registry_op_script(act, str(body.get("hive") or "HKLM"), str(body.get("subkey") or ""), str(body.get("name") or ""), str(body.get("value") or ""), str(body.get("reg_type") or "String"))
@@ -13134,12 +13151,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
                     pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
                     if not stp and not pin_ok:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Step-Up Admin PIN required to isolate/un-isolate a host."})
+                        self._send_error(HTTPStatus.FORBIDDEN, "Step-Up Admin PIN required to isolate/un-isolate a host.", "v84ErrAdminPinReq", step_up_required=True)
                         return
                 aid = str(body.get("agent_id") or "").strip()
                 ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
                 if not ag:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    self._send_error(HTTPStatus.NOT_FOUND, "Agent not found", "v84ErrAgentNotFound")
                     return
                 isolate = bool(body.get("isolate", True))
                 host_hdr = str(self.headers.get("Host") or "127.0.0.1:8080")
