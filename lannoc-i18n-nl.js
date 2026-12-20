@@ -5992,3 +5992,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informatie",
   "v84LvlWarning": "Waarschuwing"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v85HelpCont1": "Bekijk Docker- en Podman-containers die vanaf alle RMM-hosts worden gerapporteerd in één doorzoekbare tabel, inclusief CPU/RAM en waarschuwingen voor herstartlussen.",
+  "v85HelpCont2": "Gebruik Logboeken, Herstarten of Ophalen en bijwerken om een ondertekende opdracht rechtstreeks naar de host te sturen waarop die container draait.",
+  "v85HelpFields1": "Definieer aangepaste Apparaat- of Klantvelden (Tekst, Versleuteld geheim, Getal, Selectievakje) om extra metadata op te slaan, zoals rack-ID's, garantiedatums of tenantcodes.",
+  "v85HelpFields2": "Aangepaste velden kunnen als getypeerde runtimevariabelen worden gebruikt in RMM-scripts.",
+  "v85HelpInt1": "Sla Microsoft 365 / Entra ID-tenantgegevens en instellingen voor EDR-connectors (Defender, Bitdefender, SentinelOne, Huntress) op.",
+  "v85HelpInt2": "Opmerking: deze connectors worden momenteel alleen opgeslagen (nog niet actief) en geheimen worden bij het uitlezen gemaskeerd.",
+  "v85HelpMaint1": "Plan terugkerende of eenmalige onderhoudsvensters voor Alle eindpunten, een Klant, een Locatie, een Assetgroep of een afzonderlijk eindpunt.",
+  "v85HelpMaint2": "Tijdens een actief venster worden uitval- en herstartmeldingen gedempt en verschijnt er een onderhoudsbanner op openbare Statuspagina's.",
+  "v85HelpNocPro1": "Automatische toewijzingsregels: koppel eindpunten op basis van OS, Hostnaam, Rol, Klant of Locatie (met een deelstring in Bevat) en wijs ze toe aan een Beleidsmap-ID uit Beleid en PSA → Beleidsstructuur. Klik op Regels nu uitvoeren om alle geregistreerde eindpunten direct te evalueren.",
+  "v85HelpNocPro2": "Aangepaste SNMP OID- en continue probes: sla aangepaste OID/host-probedefinities op (opmerking: periodieke SNMP OID-polling wordt alleen opgeslagen en is nog niet actief).",
+  "v85HelpNocPro3": "Ad-hoc snelle taken: voer kommagescheiden agent-ID's in, kies PowerShell of Bash en start een script tegelijk op meerdere hosts. Online eindpunten voeren direct uit en melden Geslaagd/Mislukt; offline eindpunten worden in de wachtrij geplaatst.",
+  "v85HelpPol1": "Maak boven- en onderliggende Beleidsmappen (bijvoorbeeld Basis → Klant → Servers) zodat onderliggende mappen patchbeleid, bewaakte services, systeemvakbranding en schijfdrempels overerven van de bovenliggende map.",
+  "v85HelpPol2": "Gebruik de ID van een map in Automatische toewijzingsregels om overeenkomende eindpunten automatisch toe te wijzen.",
+  "v85HelpPortal1": "Genereer een klantgericht portaaltoken zodat een klant uitsluitend zijn eigen beheerde eindpunten en facturen kan bekijken via /api/v56/portal/view.",
+  "v85HelpPortal2": "Kopieer het token eenmalig bij het aanmaken en trek het op elk moment weer in wanneer toegang niet meer nodig is.",
+  "v85HelpPsa1": "Registreer factureerbare en niet-factureerbare tijdsregels op tickets, beheer Terugkerende contracten per klant en genereer maandelijkse facturen.",
+  "v85HelpPsa2": "Herhaalde RMM-waarschuwingen worden ontdubbeld in één open ticket met SLA-statusbewaking.",
+  "v85HelpRings1": "Rol OS- en software-updates eerst uit naar een Pilootgroep en beoordeel vervolgens de pilootstatus (gestopte bewaakte services, mislukte installaties, crashgebeurtenissen) gedurende het observatievenster.",
+  "v85HelpRings2": "Promoveer naar Productie zodra de pilootring gezond is, of kies direct Stopzetten als er regressies optreden.",
+  "v85HelpSetCustom1": "Schakel tussen de implementatieprofielen Thuis Lite, MKB-IT en Enterprise MSP of schakel afzonderlijke modules in of uit om ongebruikte tabbladen te verbergen en de interface overzichtelijk te houden.",
+  "v85HelpSetCustom2": "Bevat ook Zichtbaarheid boven- en zijbalk, Standaard startweergave, Inklapbare zijbalk, Aangepaste dashboardbouwer, White-label branding en Vertalings- / tekstoverschrijvingen.",
+  "v85HelpTls1": "Test HTTPS-, LDAPS-, Proxmox-, iDRAC-, switch- of aangepaste host:poort-eindpunten om vervaldatums van certificaten en zelfondertekende ketens te volgen.",
+  "v85HelpTls2": "Waarschuwingen worden 30, 14 en 7 dagen vóór het verlopen geactiveerd, zodat u certificaten kunt vernieuwen voordat services uitvallen.",
+  "v85HelpWan1": "Voer handmatige of geplande WAN-doorvoer- en belaste latentietests uit om download-/upload-Mbps, jitter en Bufferverstopping-score (A+ t/m F) te volgen.",
+  "v85HelpWan2": "Vergelijk gemeten snelheden met uw gecontracteerde ISP-SLA om vertragingen in de loop van de tijd op te sporen."
+});

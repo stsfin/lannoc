@@ -6315,3 +6315,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Infos",
   "v84LvlWarning": "Avertissement"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v85HelpCont1": "Consultez les conteneurs Docker et Podman signalés sur l'ensemble des hôtes RMM dans un tableau unique interrogeable, incluant l'utilisation CPU/RAM et les alertes de boucle de redémarrage.",
+  "v85HelpCont2": "Utilisez Journaux, Redémarrer ou Télécharger et mettre à jour pour envoyer une commande signée directement à l'hôte exécutant ce conteneur.",
+  "v85HelpFields1": "Définissez des champs personnalisés d'actif ou de client (Texte, Secret chiffré, Nombre, Case à cocher) pour stocker des métadonnées supplémentaires telles que des identifiants de baie, des dates de garantie ou des codes de locataire.",
+  "v85HelpFields2": "Les champs personnalisés peuvent être référencés comme variables typées à l'exécution dans les scripts RMM.",
+  "v85HelpInt1": "Enregistrez les identifiants de locataire Microsoft 365 / Entra ID ainsi que les paramètres des connecteurs EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Remarque : ces connecteurs sont actuellement enregistrés uniquement (pas encore actifs) et les secrets sont masqués lors de la lecture.",
+  "v85HelpMaint1": "Planifiez des fenêtres de maintenance récurrentes ou ponctuelles ciblant Tous, un Client, un Site, un Groupe d'actifs ou un seul terminal.",
+  "v85HelpMaint2": "Pendant une fenêtre active, les alertes de panne et de redémarrage sont mises en sourdine et une bannière de maintenance s'affiche sur les pages d'état publiques.",
+  "v85HelpNocPro1": "Règles d'attribution automatique : faites correspondre les terminaux selon le système d'exploitation, le nom d'hôte, le rôle, le client ou le site (via une sous-chaîne dans Contient) et associez-les à un ID de dossier de stratégie depuis Stratégies et PSA → Arborescence des stratégies. Cliquez sur Exécuter les règles maintenant pour évaluer immédiatement tous les terminaux inscrits.",
+  "v85HelpNocPro2": "Sondes SNMP OID personnalisées et continues : enregistrez des définitions personnalisées de sondes OID/hôte (remarque : l'interrogation périodique SNMP OID est enregistrée uniquement et n'est pas encore active).",
+  "v85HelpNocPro3": "Tâches rapides ad hoc : saisissez des identifiants d'agent séparés par des virgules, choisissez PowerShell ou Bash et exécutez un script sur plusieurs hôtes simultanément. Les terminaux en ligne s'exécutent immédiatement et signalent Réussi/Échoué ; les terminaux hors ligne sont mis en file d'attente.",
+  "v85HelpPol1": "Créez des dossiers de stratégies parents et enfants (par exemple Base → Client → Serveurs) afin que les dossiers enfants héritent des correctifs, des services surveillés, de l'image de marque de la zone de notification et des seuils disque de leur parent.",
+  "v85HelpPol2": "Utilisez l'ID d'un dossier dans les Règles d'attribution automatique pour affecter automatiquement les terminaux correspondants.",
+  "v85HelpPortal1": "Générez un jeton de portail limité au client afin qu'un client puisse consulter uniquement ses propres terminaux gérés et factures via /api/v56/portal/view.",
+  "v85HelpPortal2": "Copiez le jeton une seule fois lors de sa création et révoquez-le à tout moment lorsque l'accès n'est plus nécessaire.",
+  "v85HelpPsa1": "Suivez les saisies de temps facturables et non facturables sur les tickets, gérez les contrats récurrents par client et générez les factures mensuelles.",
+  "v85HelpPsa2": "Les alertes RMM répétées sont dédupliquées dans un ticket ouvert unique avec suivi de l'état SLA.",
+  "v85HelpRings1": "Déployez d'abord les mises à jour système et logicielles sur un groupe Pilote, puis évaluez la santé du groupe Pilote (services surveillés arrêtés, installations échouées, événements de plantage) durant la période d'observation.",
+  "v85HelpRings2": "Utilisez Promouvoir vers Production une fois l'anneau Pilote sain, ou Interrompre immédiatement en cas de régression.",
+  "v85HelpSetCustom1": "Basculez entre les profils de déploiement Domicile Léger, Informatique PME et MSP Entreprise, ou activez/désactivez des modules individuels pour masquer les onglets inutilisés et garder l'interface épurée.",
+  "v85HelpSetCustom2": "Regroupe également Visibilité de la barre supérieure et latérale, Vue d'accueil par défaut, Barre latérale rétractable, Constructeur de tableau de bord personnalisé, Image de marque blanche et Remplacements de traductions / libellés.",
+  "v85HelpTls1": "Testez les points de terminaison HTTPS, LDAPS, Proxmox, iDRAC, commutateurs ou hôte:port personnalisés pour suivre les dates d'expiration des certificats et les chaînes auto-signées.",
+  "v85HelpTls2": "Des alertes se déclenchent à 30, 14 et 7 jours avant l'expiration afin de renouveler les certificats avant l'interruption des services.",
+  "v85HelpWan1": "Exécutez des tests WAN à la demande ou planifiés de débit et de latence sous charge pour suivre les Mbps en téléchargement/envoi, la gigue et la note de saturation tampon (A+ à F).",
+  "v85HelpWan2": "Comparez les débits mesurés au SLA contractuel de votre FAI pour repérer les ralentissements dans le temps."
+});

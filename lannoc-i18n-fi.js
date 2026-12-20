@@ -5984,3 +5984,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Ilmoitus",
   "v84LvlWarning": "Varoitus"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v85HelpCont1": "Tarkastele kaikkien RMM-isäntien raportoimia Docker- ja Podman-kontteja yhdessä haettavassa taulukossa, mukaan lukien CPU-/RAM-käyttö ja uudelleenkäynnistyssilmukkavaroitukset.",
+  "v85HelpCont2": "Käytä toimintoja Lokit, Käynnistä uudelleen tai Nouda ja päivitä lähettääksesi allekirjoitetun komennon suoraan konttia ajavalle isännälle.",
+  "v85HelpFields1": "Määritä mukautettuja laite- tai asiakaskenttiä (Teksti, Salattu salaisuus, Numero, Valintaruutu) lisämetatietojen, kuten räkkikoodien, takuupäivien tai vuokralaistunnusten tallentamiseen.",
+  "v85HelpFields2": "Mukautettuihin kenttiin voidaan viitata tyypitettyinä ajonaikaisina muuttujina RMM-skripteissä.",
+  "v85HelpInt1": "Tallenna Microsoft 365- / Entra ID -vuokralaistunnistetiedot ja EDR-liittimen asetukset (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Huomio: nämä liittimet ovat tällä hetkellä vain tallennettavissa (eivät vielä aktiivisia) ja salaisuudet piilotetaan lukuhetkellä.",
+  "v85HelpMaint1": "Ajasta toistuvia tai kertaluonteisia huoltoikkunoita koskemaan kaikkia tai tiettyä asiakasta, toimipistettä, laiteryhmää tai yksittäistä päätelaitetta.",
+  "v85HelpMaint2": "Aktiivisen ikkunan aikana katkos- ja uudelleenkäynnistyshälytykset mykistetään ja julkisilla tilasivuilla näytetään huoltobanneri.",
+  "v85HelpNocPro1": "Automaattiset kohdistussäännöt: täsmää päätelaitteet käyttöjärjestelmän, isäntänimen, roolin, asiakkaan tai toimipisteen perusteella (osamerkkijonolla kentässä Sisältää) ja liitä ne Käytännöt ja PSA → Käytäntöpuu -näkymän käytäntökansion tunnukseen. Napsauta Suorita säännöt nyt arvioidaksesi kaikki rekisteröidyt päätelaitteet välittömästi.",
+  "v85HelpNocPro2": "Mukautetut SNMP OID -kyselyt ja jatkuvat anturit: tallenna mukautettuja OID-/isäntäanturimäärityksiä (huomio: säännöllinen SNMP OID -kysely on vain tallennettavissa eikä vielä aktiivinen).",
+  "v85HelpNocPro3": "Ad-hoc-pikatehtävät: syötä pilkuilla erotetut agenttitunnukset, valitse PowerShell tai Bash ja käynnistä skripti usealla isännällä samanaikaisesti. Verkossa olevat päätelaitteet suorittavat tehtävän heti ja raportoivat Onnistui/Epäonnistui; offline-laitteet asetetaan jonoon.",
+  "v85HelpPol1": "Luo ylä- ja alakäytäntökansioita (esimerkiksi Pohja → Asiakas → Palvelimet), jolloin alikansiot perivät päivitykset, valvottavat palvelut, ilmaisinalueen brändäyksen ja levyraja-arvot yläkansioltaan.",
+  "v85HelpPol2": "Käytä kansion tunnusta automaattisissa kohdistussäännöissä täsmäävien päätelaitteiden automaattiseen kohdistamiseen.",
+  "v85HelpPortal1": "Luo asiakaskohtainen portaalitunnus, jotta asiakas voi tarkastella vain omia hallinnoituja päätelaitteitaan ja laskujaan osoitteen /api/v56/portal/view kautta.",
+  "v85HelpPortal2": "Kopioi tunnus kerran luonnin yhteydessä ja peruuta se milloin tahansa, kun pääsyä ei enää tarvita.",
+  "v85HelpPsa1": "Seuraa laskutettavia ja ei-laskutettavia aikakirjauksia tiketeillä, hallinnoi asiakaskohtaisia toistuvia sopimuksia ja luo kuukausilaskuja.",
+  "v85HelpPsa2": "Toistuvat RMM-hälytykset yhdistetään yhdeksi avoimeksi tiketiksi SLA-tilaseurannalla.",
+  "v85HelpRings1": "Julkaise käyttöjärjestelmä- ja ohjelmistopäivitykset ensin Pilotti-ryhmään ja arvioi sitten Pilotin kunto (pysähtyneet valvottavat palvelut, epäonnistuneet asennukset, kaatumistapahtumat) seurantajakson aikana.",
+  "v85HelpRings2": "Ylennä Tuotantoon, kun Pilotti-rengas on kunnossa, tai Keskeytä välittömästi, jos regressioita ilmenee.",
+  "v85HelpSetCustom1": "Vaihda käyttöönottoprofiilien Koti Kevyt, Pk-yrityksen IT ja Enterprise MSP välillä tai kytke yksittäisiä moduuleja piilottaaksesi käyttämättömät välilehdet ja pitääksesi käyttöliittymän selkeänä.",
+  "v85HelpSetCustom2": "Sisältää myös asetukset Yläpalkin & sivupalkin ominaisuuksien näkyvyys, Oletusaloitusnäkymä, Kokoontaitettava sivupalkki, Mukautettu koontinäkymän rakentaja, White-Label-brändäys ja Käännösten / merkkijonojen ohitukset.",
+  "v85HelpTls1": "Testaa HTTPS-, LDAPS-, Proxmox-, iDRAC-, kytkin- tai mukautettuja isäntä:portti-päätepisteitä seurataksesi varmenteiden vanhentumispäiviä ja itse allekirjoitettuja varmenneketjuja.",
+  "v85HelpTls2": "Hälytykset laukeavat 30, 14 ja 7 päivää ennen vanhentumista, jotta varmenteet voidaan uusia ennen palveluiden katkeamista.",
+  "v85HelpWan1": "Suorita tarpeen mukaan tai ajastetusti WAN-tiedonsiirto- ja kuormitusviivetestejä seurataksesi lataus-/lähetysnopeutta (Mbps), värinää ja puskuriviiveluokitusta (A+ – F).",
+  "v85HelpWan2": "Vertaa mitattuja nopeuksia operaattorin kanssa sovittuun SLA-tasoon havaitaksesi hidastumiset ajan myötä."
+});

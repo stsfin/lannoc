@@ -5983,3 +5983,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informacije",
   "v84LvlWarning": "Upozorenje"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v85HelpCont1": "Pregledajte Docker i Podman kontejnere prijavljene na svim RMM hostovima u jednoj pretraživoj tabeli, uključujući CPU/RAM zauzeće i upozorenja o petlji ponovnog pokretanja.",
+  "v85HelpCont2": "Koristite Evidencije, Restartuj ili Preuzmi i ažuriraj da biste poslali potpisanu komandu direktno na host koji pokreće taj kontejner.",
+  "v85HelpFields1": "Definišite prilagođena polja Sredstva ili Klijenta (Tekst, Šifrovana tajna, Broj, Polje za potvrdu) kako biste sačuvali dodatne metapodatke kao što su ID rek-ormana, datumi garancije ili kodovi zakupca.",
+  "v85HelpFields2": "Prilagođena polja se mogu referencirati kao tipizirane promenljive u vreme izvršavanja u RMM skriptama.",
+  "v85HelpInt1": "Sačuvajte akreditive Microsoft 365 / Entra ID zakupca i podešavanja EDR konektora (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Napomena: ovi konektori se trenutno samo čuvaju (još nisu aktivni), a tajne se skrivaju prilikom čitanja.",
+  "v85HelpMaint1": "Zakažite ponavljajuće ili jednokratne prozore održavanja sa opsegom za Sve, Klijenta, Lokaciju, Grupu sredstava ili pojedinačnu krajnju tačku.",
+  "v85HelpMaint2": "Tokom aktivnog prozora, upozorenja o prekidu rada i ponovnom pokretanju su utišana, a na javnim statusnim stranicama se prikazuje baner održavanja.",
+  "v85HelpNocPro1": "Pravila automatske dodele: uparite krajnje tačke prema OS-u, nazivu hosta, ulozi, klijentu ili lokaciji (pomoću podniza u polju Sadrži) i dodelite ih ID-u fascikle smernica iz Politike i PSA → Stablo politika. Kliknite na Pokreni pravila odmah da biste odmah procenili sve registrovane krajnje tačke.",
+  "v85HelpNocPro2": "Prilagođeni SNMP OID i dugotrajne provere: sačuvajte prilagođene definicije OID/host provera (napomena: periodično SNMP OID anketiranje se samo čuva i još nije aktivno).",
+  "v85HelpNocPro3": "Ad-hoc brzi zadaci: unesite ID-ove agenata razdvojene zarezom, izaberite PowerShell ili Bash i pokrenite skriptu na više hostova odjednom. Povezane krajnje tačke se izvršavaju odmah i prijavljuju Uspešno/Neuspešno; krajnje tačke van mreže se stavljaju u red čekanja.",
+  "v85HelpPol1": "Kreirajte nadređene i podređene fascikle smernica (na primer Osnova → Klijent → Serveri) tako da podređene fascikle nasleđuju zakrpe, nadgledane servise, brendiranje sistemske trake i pragove diska od svoje nadređene fascikle.",
+  "v85HelpPol2": "Koristite ID fascikle u Pravilima automatske dodele za automatsko dodeljivanje odgovarajućih krajnjih tačaka.",
+  "v85HelpPortal1": "Generišite token portala ograničen na klijenta tako da klijent može da pregleda samo svoje upravljane krajnje tačke i fakture putem /api/v56/portal/view.",
+  "v85HelpPortal2": "Kopirajte token jednom prilikom kreiranja i opozovite ga u bilo kom trenutku ako pristup više nije potreban.",
+  "v85HelpPsa1": "Pratite naplative i nenaplative unose vremena na tiketima, upravljajte ponavljajućim ugovorima po klijentu i generišite mesečne fakture.",
+  "v85HelpPsa2": "Ponovljena RMM upozorenja se deduplikuju u jedan otvoren tiket sa praćenjem SLA statusa.",
+  "v85HelpRings1": "Prvo primenite ažuriranja OS-a i softvera na Pilot grupu, a zatim procenite ispravnost Pilot grupe (zaustavljeni nadgledani servisi, neuspele instalacije, događaji pada) tokom perioda posmatranja.",
+  "v85HelpRings2": "Unapredite u Produkciju kada je Pilot prsten ispravan ili odmah zaustavite ako se pojave regresije.",
+  "v85HelpSetCustom1": "Prebacujte se između profila primene Home Lite, SMB IT i Enterprise MSP ili uključite/isključite pojedinačne module kako biste sakrili nekorišćene kartice i zadržali pregledan interfejs.",
+  "v85HelpSetCustom2": "Takođe sadrži Vidljivost funkcija u gornjoj i bočnoj traci, Podrazumevani početni prikaz, Sklopivu bočnu traku, Prilagođeni alat za pravljenje kontrolne table, White-Label brendiranje i Prepravljanje prevoda / tekstualnih nizova.",
+  "v85HelpTls1": "Proveravajte HTTPS, LDAPS, Proxmox, iDRAC, svič ili prilagođene host:port krajnje tačke kako biste pratili datume isteka sertifikata i samopotpisane lance.",
+  "v85HelpTls2": "Upozorenja se aktiviraju 30, 14 i 7 dana pre isteka kako bi se sertifikati mogli obnoviti pre prekida rada servisa.",
+  "v85HelpWan1": "Pokrenite testove WAN propusnosti i latencije pod opterećenjem na zahtev ili po rasporedu kako biste pratili Mbps preuzimanja/otpremanja, podrhtavanje (jitter) i ocenu preopterećenosti bafera (Bufferbloat, od A+ do F).",
+  "v85HelpWan2": "Uporedite izmerene brzine sa ugovorenim SLA vašeg internet provajdera da biste uočili usporavanja tokom vremena."
+});

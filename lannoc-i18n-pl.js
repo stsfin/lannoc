@@ -6325,3 +6325,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informacja",
   "v84LvlWarning": "Ostrzeżenie"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v85HelpCont1": "Przeglądaj kontenery Docker i Podman raportowane ze wszystkich hostów RMM w jednej przeszukiwalnej tabeli, w tym zużycie CPU/RAM oraz ostrzeżenia o pętli restartów.",
+  "v85HelpCont2": "Użyj opcji Dzienniki, Uruchom ponownie lub Pobierz i zaktualizuj, aby wysłać podpisane polecenie bezpośrednio do hosta uruchamiającego dany kontener.",
+  "v85HelpFields1": "Zdefiniuj pola niestandardowe zasobu lub klienta (Tekst, Zaszyfrowany sekret, Liczba, Pole wyboru), aby przechowywać dodatkowe metadane, takie jak ID szafy rack, daty gwarancji lub kody dzierżawcy.",
+  "v85HelpFields2": "Do pól niestandardowych można odwoływać się jak do typowanych zmiennych uruchomieniowych w skryptach RMM.",
+  "v85HelpInt1": "Przechowuj dane uwierzytelniające dzierżawcy Microsoft 365 / Entra ID oraz ustawienia konektorów EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Uwaga: te konektory są obecnie jedynie zapisywane (jeszcze nieaktywne), a sekrety są ukrywane podczas odczytu.",
+  "v85HelpMaint1": "Zaplanuj cykliczne lub jednorazowe okna serwisowe obejmujące Wszystkie punkty końcowe, Klienta, Lokalizację, Grupę zasobów lub pojedynczy punkt końcowy.",
+  "v85HelpMaint2": "Podczas aktywnego okna alerty o awariach i restartach są wyciszane, a na publicznych Stronach statusu pojawia się baner konserwacji.",
+  "v85HelpNocPro1": "Reguły automatycznego przypisywania: dopasowuj punkty końcowe według systemu OS, nazwy hosta, roli, klienta lub lokalizacji (za pomocą podciągu w polu Zawiera) i przypisuj je do ID folderu zasad z sekcji Zasady i PSA → Drzewo zasad. Kliknij Uruchom reguły teraz, aby natychmiast ocenić wszystkie zarejestrowane punkty końcowe.",
+  "v85HelpNocPro2": "Niestandardowe OID SNMP i sondy ciągłe: zapisuj własne definicje sond OID/hostów (uwaga: okresowe odpytywanie OID SNMP jest jedynie zapisywane i jeszcze nieaktywne).",
+  "v85HelpNocPro3": "Szybkie zadania ad-hoc: podaj rozdzielone przecinkami identyfikatory agentów, wybierz PowerShell lub Bash i uruchom skrypt jednocześnie na wielu hostach. Punkty końcowe online wykonują zadanie od razu i raportują Zakończone powodzeniem/Nieudane; punkty offline trafiają do kolejki.",
+  "v85HelpPol1": "Twórz nadrzędne i podrzędne foldery zasad (na przykład Baza → Klient → Serwery), aby foldery podrzędne dziedziczyły aktualizacje, monitorowane usługi, branding zasobnika oraz progi dyskowe z folderu nadrzędnego.",
+  "v85HelpPol2": "Użyj identyfikatora folderu w Regułach automatycznego przypisywania, aby automatycznie przypisywać pasujące punkty końcowe.",
+  "v85HelpPortal1": "Wygeneruj token portalu ograniczony do klienta, aby klient mógł przeglądać wyłącznie własne zarządzane punkty końcowe i faktury pod adresem /api/v56/portal/view.",
+  "v85HelpPortal2": "Skopiuj token jednorazowo po utworzeniu i unieważnij go w dowolnym momencie, gdy dostęp nie będzie już potrzebny.",
+  "v85HelpPsa1": "Rejestruj rozliczalne i nierozliczalne wpisy czasu w zgłoszeniach, zarządzaj Umowami cyklicznymi dla poszczególnych klientów i generuj miesięczne faktury.",
+  "v85HelpPsa2": "Powtarzające się alerty RMM są deduplikowane do jednego otwartego zgłoszenia ze śledzeniem statusu SLA.",
+  "v85HelpRings1": "Wdrażaj aktualizacje systemu i oprogramowania najpierw w grupie pilotażowej, a następnie oceń jej kondycję (zatrzymane monitorowane usługi, nieudane instalacje, zdarzenia awarii) w oknie obserwacji.",
+  "v85HelpRings2": "Awansuj na Produkcję, gdy pierścień pilotażowy działa stabilnie, lub kliknij Zatrzymaj natychmiast po wykryciu regresji.",
+  "v85HelpSetCustom1": "Przełączaj się między profilami wdrożenia Domowy Lite, IT dla MŚP i Enterprise MSP albo włączaj i wyłączaj poszczególne moduły, aby ukryć nieużywane karty i utrzymać przejrzysty interfejs.",
+  "v85HelpSetCustom2": "Zawiera również Widoczność paska górnego i bocznego, Domyślny widok startowy, Zwijany pasek boczny, Kreator niestandardowego pulpitu, Branding white-label oraz Nadpisywanie tłumaczeń / tekstów.",
+  "v85HelpTls1": "Testuj punkty końcowe HTTPS, LDAPS, Proxmox, iDRAC, przełączniki lub własne host:port, aby śledzić daty wygaśnięcia certyfikatów i łańcuchy samopodpisane.",
+  "v85HelpTls2": "Alerty uruchamiają się na 30, 14 i 7 dni przed wygaśnięciem, dzięki czemu odnowisz certyfikaty zanim usługi przestaną działać.",
+  "v85HelpWan1": "Uruchamiaj testy przepustowości WAN i opóźnień pod obciążeniem na żądanie lub według harmonogramu, aby śledzić prędkość pobierania/wysyłania w Mbps, jitter oraz ocenę Przepełnienia bufora (od A+ do F).",
+  "v85HelpWan2": "Porównuj zmierzone prędkości ze swoim zakontraktowanym SLA dostawcy internetu, aby wychwycić spowolnienia w czasie."
+});

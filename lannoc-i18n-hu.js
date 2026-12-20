@@ -5982,3 +5982,31 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Információ",
   "v84LvlWarning": "Figyelmeztetés"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v85HelpCont1": "Tekintse meg az összes RMM-gazdagépről jelentett Docker és Podman konténert egyetlen kereshető táblázatban, beleértve a CPU/RAM-használatot és az újraindítási ciklusra figyelmeztető jelzéseket.",
+  "v85HelpCont2": "Használja a Naplók, Újraindítás vagy Lekérés és frissítés lehetőséget aláírt parancs közvetlen küldéséhez arra a gazdagépre, amelyen az adott konténer fut.",
+  "v85HelpFields1": "Hozzon létre egyéni eszköz- vagy ügyfélmezőket (Szöveg, Titkosított titok, Szám, Jelölőnégyzet) további metaadatok, például rack-azonosítók, garanciaidők vagy bérlőkódok tárolásához.",
+  "v85HelpFields2": "Az egyéni mezőkre típusos futásidejű változókként hivatkozhat az RMM-szkriptekben.",
+  "v85HelpInt1": "Tárolja a Microsoft 365 / Entra ID bérlői hitelesítő adatokat és az EDR-csatlakozók beállításait (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Megjegyzés: ezek a csatlakozók jelenleg csak mentésre szolgálnak (még nem aktívak), és a titkos adatok olvasáskor kitakarásra kerülnek.",
+  "v85HelpMaint1": "Ütemezzen ismétlődő vagy egyszeri karbantartási ablakokat Minden végpontra, egy Ügyfélre, Telephelyre, Eszközcsoportra vagy egyetlen végpontra kiterjesztve.",
+  "v85HelpMaint2": "Aktív karbantartási ablak alatt a kimaradási és újraindítási riasztások elnémulnak, a nyilvános Állapotoldalakon pedig karbantartási szalaghirdetés jelenik meg.",
+  "v85HelpNocPro1": "Automatikus hozzárendelési szabályok: párosítsa a végpontokat operációs rendszer, gazdanév, szerepkör, ügyfél vagy telephely alapján (a Tartalmazza mezőben megadott részszöveggel), és rendelje őket a Szabályzatok és PSA → Szabályzatfa egy szabályzatmappa-azonosítójához. Kattintson a Szabályok futtatása most gombra az összes regisztrált végpont azonnali kiértékeléséhez.",
+  "v85HelpNocPro2": "Egyéni SNMP OID és tartós szondák: mentsen egyéni OID/gazdagép szondadefiníciókat (megjegyzés: az időszakos SNMP OID lekérdezés csak mentve van, és még nem aktív).",
+  "v85HelpNocPro3": "Eseti gyorsfeladatok: adja meg a vesszővel elválasztott ügynökazonosítókat, válassza a PowerShell vagy a Bash opciót, és indítson szkriptet egyszerre több gazdagépen. Az online végpontok azonnal futtatják és Sikeres/Sikertelen állapotot jelentenek; az offline végpontok várólistára kerülnek.",
+  "v85HelpPol1": "Hozzon létre szülő és gyermek szabályzatmappákat (például Alap → Ügyfél → Szerverek), hogy a gyermekmappák örököljék a javításkezelést, a figyelt szolgáltatásokat, a tálcaarculatot és a lemezküszöböket a szülőmappától.",
+  "v85HelpPol2": "Használja a mappa azonosítóját az Automatikus hozzárendelési szabályokban a megfelelő végpontok automatikus besorolásához.",
+  "v85HelpPortal1": "Hozzon létre ügyfélhez kötött portál-tokent, hogy az ügyfél a /api/v56/portal/view címen keresztül kizárólag a saját felügyelt végpontjait és számláit tekinthesse meg.",
+  "v85HelpPortal2": "Létrehozáskor másolja ki egyszer a tokent, és bármikor vonja vissza, ha a hozzáférésre már nincs szükség.",
+  "v85HelpPsa1": "Kövesse nyomon a jegyekhez kapcsolódó számlázható és nem számlázható időbejegyzéseket, kezelje az ügyfelenkénti ismétlődő szerződéseket, és állítson ki havi számlákat.",
+  "v85HelpPsa2": "Az ismétlődő RMM-riasztások egyetlen nyitott jegybe kerülnek összevonásra, SLA-állapotkövetéssel.",
+  "v85HelpRings1": "Először vezesse be az operációsrendszer- és szoftverfrissítéseket egy kísérleti csoportba, majd a megfigyelési időszak alatt értékelje a kísérleti csoport állapotát (leállt figyelt szolgáltatások, sikertelen telepítések, összeomlási események).",
+  "v85HelpRings2": "Ha a kísérleti gyűrű állapota megfelelő, válassza az Előléptetés éles környezetbe lehetőséget, vagy azonnal állítsa le (Leállítás), ha visszalépések jelentkeznek.",
+  "v85HelpSetCustom1": "Váltson az Otthoni Lite, a KKV IT és a Nagyvállalati MSP telepítési profilok között, vagy kapcsolja ki/be az egyes modulokat a nem használt lapok elrejtéséhez és a felület áttekinthetővé tételéhez.",
+  "v85HelpSetCustom2": "Itt találhatók továbbá a Felső sáv és oldalsáv funkcióinak láthatósága, az Alapértelmezett kezdőnézet, az Összecsukható oldalsáv, az Egyéni irányítópult-készítő, az Arculat testreszabása (White-Label) és a Fordítási / szövegfelülbírálási beállítások is.",
+  "v85HelpTls1": "Vizsgáljon HTTPS, LDAPS, Proxmox, iDRAC, switch vagy egyéni gazdagép:port végpontokat a tanúsítványok lejárati dátumainak és az önaláírt láncok nyomon követéséhez.",
+  "v85HelpTls2": "A riasztások a lejárat előtt 30, 14 és 7 nappal aktiválódnak, így a tanúsítványok még a szolgáltatások leállása előtt megújíthatók.",
+  "v85HelpWan1": "Futtasson igény szerinti vagy ütemezett WAN-átviteli és terhelt késleltetési teszteket a le-/feltöltési Mbps, a jitter és a puffertorlódási (Bufferbloat) osztályzat (A+ és F között) követéséhez.",
+  "v85HelpWan2": "Hasonlítsa össze a mért sebességeket a szerződéses internetszolgáltatói (ISP) SLA-val, hogy idővel észrevegye a lassulásokat."
+});

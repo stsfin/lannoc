@@ -5983,3 +5983,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informacion",
   "v84LvlWarning": "Paralajmërim"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v85HelpCont1": "Shikoni kontejnerët Docker dhe Podman të raportuar në të gjithë hostët RMM në një tabelë të kërkueshme, përfshirë CPU/RAM dhe paralajmërimet për cikle rinisjeje.",
+  "v85HelpCont2": "Përdorni Regjistrat, Rinis ose Tërhiq dhe përditëso për të dërguar një komandë të nënshkruar drejtpërdrejt te hosti ku ekzekutohet ai kontejner.",
+  "v85HelpFields1": "Përcaktoni fusha të personalizuara të Asetit ose Klientit (Tekst, Sekret i enkriptuar, Numër, Kuti zgjedhjeje) për të ruajtur meta të dhëna shtesë si ID-të e raftit (rack), datat e garancisë ose kodet e qiramarrësit.",
+  "v85HelpFields2": "Fushat e personalizuara mund të referencohen si variabla të tipizuara të kohës së ekzekutimit në skriptet RMM.",
+  "v85HelpInt1": "Ruani kredencialet e qiramarrësit Microsoft 365 / Entra ID dhe cilësimet e lidhësve EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Shënim: këta lidhës aktualisht vetëm ruhen (nuk janë ende aktivë) dhe sekretet redaktohen gjatë leximit.",
+  "v85HelpMaint1": "Planifikoni dritare mirëmbajtjeje të përsëritura ose njëhershe me shtrirje te Të gjitha, një Klient, një Lokacion, një Grup asetesh ose një pikë fundore e vetme.",
+  "v85HelpMaint2": "Gjatë një dritareje aktive, alarmet e ndërprerjes dhe rinisjes heshten dhe një banderolë mirëmbajtjeje shfaqet në Faqet publike të Statusit.",
+  "v85HelpNocPro1": "Rregullat e caktimit automatik: përputhni pikat fundore sipas OS-it, Emrit të hostit, Rolit, Klientit ose Lokacionit (duke përdorur një nënvarg te Përmban) dhe caktojini te një ID dosjeje politikash nga Politikat dhe PSA → Pema e politikave. Klikoni Ekzekuto rregullat tani për të vlerësuar menjëherë të gjitha pikat fundore të regjistruara.",
+  "v85HelpNocPro2": "SNMP OID të personalizuara dhe sonda të vazhdueshme: ruani përcaktime të personalizuara të sondave OID/host (shënim: pyetësimi periodik SNMP OID aktualisht vetëm ruhet dhe nuk është ende aktiv).",
+  "v85HelpNocPro3": "Punë të shpejta Ad-Hoc: vendosni ID-të e agjentëve të ndara me presje, zgjidhni PowerShell ose Bash dhe ekzekutoni një skript në disa hostë njëkohësisht. Pikat fundore në linjë ekzekutohen menjëherë dhe raportojnë Me sukses/Dështoi; pikat fundore jashtë linje futen në radhë.",
+  "v85HelpPol1": "Krijoni Dosje Politikash prind dhe fëmijë (për shembull Bazë → Klient → Serverë) në mënyrë që dosjet fëmijë të trashëgojnë përditësimet e arnimit, shërbimet e vëzhguara, markimin e shiritit dhe pragjet e diskut nga dosja prind.",
+  "v85HelpPol2": "Përdorni ID-në e një dosjeje te Rregullat e caktimit automatik për të caktuar automatikisht pikat fundore që përputhen.",
+  "v85HelpPortal1": "Gjeneroni një token portali të kufizuar për klientin në mënyrë që klienti të mund të shohë vetëm pikat e tij fundore të menaxhuara dhe faturat përmes /api/v56/portal/view.",
+  "v85HelpPortal2": "Kopjojeni tokenin një herë kur krijohet dhe revokojeni në çdo kohë nëse qasja nuk nevojitet më.",
+  "v85HelpPsa1": "Ndiqni regjistrimet e kohës së faturueshme/të pafaturueshme në bileta, menaxhoni Kontratat e Përsëritura për çdo klient dhe gjeneroni fatura mujore.",
+  "v85HelpPsa2": "Alarmet e përsëritura RMM deduplikohen në një biletë të vetme të hapur me ndjekje të statusit SLA.",
+  "v85HelpRings1": "Aplikoni përditësimet e OS-it dhe softuerit fillimisht te një grup Pilot, pastaj vlerësoni gjendjen e grupit Pilot (shërbime të vëzhguara të ndaluara, instalime të dështuara, ngjarje bllokimi) gjatë dritares së vëzhgimit.",
+  "v85HelpRings2": "Kaloni në Prodhim sapo unaza Pilot të jetë e shëndetshme, ose ndaloni menjëherë nëse shfaqen regresione.",
+  "v85HelpSetCustom1": "Kaloni midis profileve të vendosjes Home Lite, SMB IT dhe Enterprise MSP ose aktivizoni/çaktivizoni module individuale për të fshehur skedat e papërdorura dhe për ta mbajtur ndërfaqen të pastër.",
+  "v85HelpSetCustom2": "Gjithashtu përfshin Dukshmërinë e funksioneve në shiritin e sipërm dhe anësor, Pamjen fillestare të parazgjedhur, Shiritin anësor të palosshëm, Ndërtuesin e panelit të personalizuar, Markimin White-Label dhe Mbishkrimet e përkthimeve / vargjeve.",
+  "v85HelpTls1": "Testoni pikat fundore HTTPS, LDAPS, Proxmox, iDRAC, switch ose host:port të personalizuar për të ndjekur datat e skadimit të certifikatave dhe zinxhirët e vetënënshkruar.",
+  "v85HelpTls2": "Alarmet aktivizohen 30, 14 dhe 7 ditë para skadimit në mënyrë që certifikatat të rinovohen para se shërbimet të ndërpriten.",
+  "v85HelpWan1": "Ekzekutoni teste sipas kërkesës ose të planifikuara të kapacitetit WAN dhe vonesës nën ngarkesë për të ndjekur Mbps e shkarkimit/ngarkimit, luhatjen (jitter) dhe vlerësimin e mbingarkesës së buferit (Bufferbloat, nga A+ në F).",
+  "v85HelpWan2": "Krahasoni shpejtësitë e matura me SLA-në e kontraktuar të ISP-së suaj për të dalluar ngadalësimet me kalimin e kohës."
+});

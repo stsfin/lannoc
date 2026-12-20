@@ -5983,3 +5983,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Faisnéis",
   "v84LvlWarning": "Rabhadh"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v85HelpCont1": "Amharc ar choimeádáin Docker agus Podman a thuairiscítear ar gach óstach RMM in aon tábla inchuardaithe amháin, lena n-áirítear rabhaidh CPU/RAM agus lúb atosaithe.",
+  "v85HelpCont2": "Úsáid Logaí, Atosaigh, nó Tarraing & Nuashonraigh chun ordú sínithe a sheoladh go díreach chuig an óstach atá ag rith an choimeádáin sin.",
+  "v85HelpFields1": "Sainigh réimsí saincheaptha Sócmhainne nó Custaiméara (Téacs, Rún criptithe, Uimhir, Ticbhosca) chun meiteashonraí breise a stóráil ar nós aitheantas raca, dátaí baránta, nó cóid tionónta.",
+  "v85HelpFields2": "Is féidir tagairt a dhéanamh do réimsí saincheaptha mar athróga am rite clóscríofa i scripteanna RMM.",
+  "v85HelpInt1": "Stóráil dintiúir tionónta Microsoft 365 / Entra ID agus socruithe nascóra EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Nóta: ní dhéantar na nascóirí seo ach a shábháil faoi láthair (níl siad gníomhach fós) agus cuirtear rúin i bhfolach ar léamh.",
+  "v85HelpMaint1": "Sceidealaigh fuinneoga cothabhála athfhillteacha nó aonuaire scóipeáilte go Gach Ceann, Custaiméir, Suíomh, Grúpa Sócmhainní, nó críochphointe aonair.",
+  "v85HelpMaint2": "Le linn fuinneoige gníomhaí, cuirtear foláirimh briste agus atosaithe ina dtost agus taispeántar meirge cothabhála ar Leathanaigh Stádais phoiblí.",
+  "v85HelpNocPro1": "Rialacha Uathshannacháin: meaitseáil críochphointí de réir OS, Óstainm, Ról, Custaiméir, nó Suíomh (ag úsáid fotheaghráin in Ina bhfuil) agus sann iad chuig ID Fillteáin Polasaí ó Polasaithe & PSA → Crann Polasaí. Cliceáil Rith Rialacha Anois chun gach críochphointe cláraithe a mheas láithreach.",
+  "v85HelpNocPro2": "SNMP OID Saincheaptha & Taiscéalaithe Leanúnacha: sábháil sainmhínithe taiscéalaithe OID/óstaigh saincheaptha (nóta: ní dhéantar vótáil thréimhsiúil SNMP OID ach a shábháil faoi láthair agus níl sí gníomhach fós).",
+  "v85HelpNocPro3": "Gnáthphoist Thapa Ad-Hoc: cuir isteach aitheantais gníomhaire scartha le camóga, roghnaigh PowerShell nó Bash, agus seol script ar il-óstaigh ag an am céanna. Ritheann críochphointí ar líne láithreach agus tuairiscíonn siad D'éirigh/Theip; cuirtear críochphointí as líne sa scuaine.",
+  "v85HelpPol1": "Cruthaigh Fillteáin Polasaí thuismitheora agus linbh (mar shampla Bunús → Custaiméir → Freastalaithe) ionas go bhfaigheann fillteáin linbh paisteáil, seirbhísí faire, brandáil thráidire, agus tairseacha diosca mar oidhreacht óna dtuismitheoir.",
+  "v85HelpPol2": "Úsáid ID fillteáin i Rialacha Uathshannacháin chun críochphointí meaitseáilte a shannadh go huathoibríoch.",
+  "v85HelpPortal1": "Gin comhartha tairsí scóipeáilte don chustaiméir ionas nach féidir le cliant ach a chuid críochphointí bainistithe agus sonraisc féin a fheiceáil trí /api/v56/portal/view.",
+  "v85HelpPortal2": "Cóipeáil an comhartha uair amháin nuair a chruthaítear é agus cúlghair é am ar bith mura bhfuil rochtain ag teastáil a thuilleadh.",
+  "v85HelpPsa1": "Rianaigh iontrálacha ama inbhillithe/neamh-inbhillithe ar thicéid, bainistigh Conarthaí Athfhillteacha in aghaidh an chustaiméara, agus gin sonraisc mhíosúla.",
+  "v85HelpPsa2": "Dídhúblaítear foláirimh RMM athfhillteacha in aon ticéad oscailte amháin le rianú stádais SLA.",
+  "v85HelpRings1": "Roll amach nuashonruithe OS agus bogearraí chuig grúpa Píolóta ar dtús, ansin déan meastóireacht ar shláinte an Phíolóta (seirbhísí faire stoptha, suiteálacha theipthe, teagmhais tuairte) thar an bhfuinneog sáithithe.",
+  "v85HelpRings2": "Cuir chun cinn go Táirgeadh nuair a bhíonn an fáinne Píolóta sláintiúil, nó Stad láithreach má thagann cúlchéimnithe chun cinn.",
+  "v85HelpSetCustom1": "Athraigh idir próifílí imscartha Home Lite (Baile Éadrom), SMB IT, agus Enterprise MSP nó scoránaigh modúil aonair chun cluaisíní neamhúsáidte a cheilt agus an comhéadan a choinneáil éadrom.",
+  "v85HelpSetCustom2": "Coinníonn sé freisin Infheictheacht Gnéithe Barra Uachtair agus Barra Taoibh, Amharc Baile Réamhshocraithe, Barra Taoibh Infhillte, Tógálaí Deais Saincheaptha, Brandáil Lipéad Bán, agus Sáruithe Aistriúcháin / Teaghráin.",
+  "v85HelpTls1": "Taiscéal críochphointí HTTPS, LDAPS, Proxmox, iDRAC, lasc, nó host:port saincheaptha chun dátaí éaga teastas agus slabhraí féinshínithe a rianú.",
+  "v85HelpTls2": "Spreagtar foláirimh 30, 14, agus 7 lá roimh éag ionas gur féidir teastais a athnuachan sula mbriseann seirbhísí.",
+  "v85HelpWan1": "Rith tástálacha tréchur WAN agus folaíochta faoi lód ar éileamh nó sceidealaithe chun íoslódáil/uaslódáil Mbps, giotar, agus grád At Maoláin (A+ go F) a rianú.",
+  "v85HelpWan2": "Déan comparáid idir luasanna tomhaiste agus SLA conraithe d'ISP chun moilliú le himeacht ama a aimsiú."
+});

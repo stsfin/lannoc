@@ -6313,3 +6313,31 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informācija",
   "v84LvlWarning": "Brīdinājums"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v85HelpCont1": "Skatiet visos RMM resursdatoros ziņotos Docker un Podman konteinerus vienā meklējamā tabulā, tostarp CPU/RAM izmantošanu un brīdinājumus par pārstartēšanas cikliem.",
+  "v85HelpCont2": "Izmantojiet pogas Žurnāli, Restartēt vai Lejupielādēt un atjaunināt, lai nosūtītu parakstītu komandu tieši resursdatoram, kurā darbojas attiecīgais konteiners.",
+  "v85HelpFields1": "Definējiet pielāgotus resursu vai klientu laukus (Teksts, Šifrēts noslēpums, Skaitlis, Izvēles rūtiņa), lai saglabātu papildu metadatus, piemēram, statņu ID, garantijas datumus vai nomnieku kodus.",
+  "v85HelpFields2": "Uz pielāgotajiem laukiem RMM skriptos var atsaukties kā uz tipizētiem izpildlaika mainīgajiem.",
+  "v85HelpInt1": "Saglabājiet Microsoft 365 / Entra ID nomnieka akreditācijas datus un EDR savienotāju iestatījumus (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Piezīme: šie savienotāji pašlaik ir tikai saglabājami (vēl nav aktīvi), un noslēpumi lasīšanas laikā tiek aizklāti.",
+  "v85HelpMaint1": "Ieplānojiet periodiskus vai vienreizējus apkopes logus ar tvērumu Visi galapunkti, Klients, Atrašanās vieta, Resursu grupa vai viens galapunkts.",
+  "v85HelpMaint2": "Aktīvā apkopes loga laikā brīdinājumi par pārtraukumiem un pārstartēšanu tiek apklusināti, un publiskajās statusa lapās parādās apkopes reklāmkarogs.",
+  "v85HelpNocPro1": "Automātiskās piešķiršanas kārtulas: saskaņojiet galapunktus pēc OS, resursdatora nosaukuma, lomas, klienta vai atrašanās vietas (izmantojot apakšvirkni laukā Satur) un piešķiriet tos politikas mapes ID no sadaļas Politikas un PSA → Politiku koks. Noklikšķiniet uz Palaist kārtulas tūlīt, lai nekavējoties novērtētu visus reģistrētos galapunktus.",
+  "v85HelpNocPro2": "Pielāgotas SNMP OID un ilgstošās zondes: saglabājiet pielāgotas OID/resursdatora zondes definīcijas (piezīme: periodiska SNMP OID aptauja ir tikai saglabājama un vēl nav aktīva).",
+  "v85HelpNocPro3": "Vienreizēji ātri uzdevumi: ievadiet ar komatu atdalītus aģentu ID, izvēlieties PowerShell vai Bash un palaidiet skriptu vienlaikus vairākos resursdatoros. Tiešsaistes galapunkti to izpilda nekavējoties un ziņo Izdevās/Neizdevās; bezsaistes galapunkti tiek ievietoti rindā.",
+  "v85HelpPol1": "Izveidojiet vecāku un bērnu politikas mapes (piemēram, Bāzes → Klients → Serveri), lai bērnu mapes no savas vecāku mapes pārmantotu ielāpu instalēšanu, uzraudzītos pakalpojumus, teknes zīmolu un diska sliekšņus.",
+  "v85HelpPol2": "Izmantojiet mapes ID Automātiskās piešķiršanas kārtulās, lai automātiski piešķirtu atbilstošos galapunktus.",
+  "v85HelpPortal1": "Izveidojiet klientam piesaistītu portāla marķieri, lai klients caur /api/v56/portal/view varētu skatīt tikai savus pārvaldītos galapunktus un rēķinus.",
+  "v85HelpPortal2": "Nokopējiet marķieri vienreiz pēc izveides un jebkurā laikā atsauciet to, ja piekļuve vairs nav nepieciešama.",
+  "v85HelpPsa1": "Sekojiet līdzi apmaksājamiem un neapmaksājamiem laika ierakstiem pieteikumos, pārvaldiet klientu periodiskos līgumus un sagatavojiet ikmēneša rēķinus.",
+  "v85HelpPsa2": "Atkārtoti RMM brīdinājumi tiek apvienoti vienā atvērtā pieteikumā ar SLA statusa izsekošanu.",
+  "v85HelpRings1": "Vispirms izvietojiet OS un programmatūras atjauninājumus pilotgrupā, pēc tam novērošanas loga laikā novērtējiet pilota stāvokli (apturēti uzraudzītie pakalpojumi, neizdevušās instalācijas, avāriju notikumi).",
+  "v85HelpRings2": "Kad pilotgredzens ir darbspējīgs, izvēlieties Paaugstināt uz produkciju vai nekavējoties nospiediet Apturēt, ja parādās regresijas.",
+  "v85HelpSetCustom1": "Pārslēdzieties starp izvietošanas profiliem Mājas Lite, MVU IT un Uzņēmuma MSP vai pārslēdziet atsevišķus moduļus, lai paslēptu neizmantotās cilnes un saglabātu lietotāja saskarni pārskatāmu.",
+  "v85HelpSetCustom2": "Satur arī iestatījumus Augšējās joslas un sānjoslas funkciju redzamība, Noklusējuma sākumskats, Sakļaujama sānjosla, Pielāgots informācijas paneļa veidotājs, Baltā marķējuma zīmols un Tulkojumu / virkņu aizstāšana.",
+  "v85HelpTls1": "Pārbaudiet HTTPS, LDAPS, Proxmox, iDRAC, komutatora vai pielāgotus resursdators:ports galapunktus, lai sekotu līdzi sertifikātu derīguma termiņiem un pašparakstītām ķēdēm.",
+  "v85HelpTls2": "Brīdinājumi tiek aktivizēti 30, 14 un 7 dienas pirms termiņa beigām, lai sertifikātus varētu atjaunot pirms pakalpojumu darbības traucējumiem.",
+  "v85HelpWan1": "Palaidiet pieprasījuma vai ieplānotus WAN caurlaidspējas un noslogotās aiztures testus, lai sekotu līdzi lejupielādes/augšupielādes Mbps, trīcei un bufera pārslodzes vērtējumam (no A+ līdz F).",
+  "v85HelpWan2": "Salīdziniet izmērītos ātrumus ar jūsu līgumā noteikto interneta pakalpojumu sniedzēja (ISP) SLA, lai laikus pamanītu ātruma samazināšanos."
+});

@@ -5991,3 +5991,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Upplýsingar",
   "v84LvlWarning": "Viðvörun"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v85HelpCont1": "Skoðaðu Docker- og Podman-gáma sem tilkynntir eru frá öllum RMM-hýslum í einni leitanlegri töflu, þar á meðal örgjörva/minni og viðvaranir um endurræsingarlykkjur.",
+  "v85HelpCont2": "Notaðu Annálar, Endurræsa eða Sækja og uppfæra til að senda undirritaða skipun beint á hýsilinn sem keyrir þann gám.",
+  "v85HelpFields1": "Skilgreindu sérsniðna Eigna- eða Viðskiptavinareiti (Texti, Dulkóðað leyndarmál, Tala, Gátreitur) til að geyma aukalýsigögn á borð við rekkaauðkenni, ábyrgðardagsetningar eða leigjandakóða.",
+  "v85HelpFields2": "Hægt er að vísa í sérsniðna reiti sem gerðargreindar keyrslubreytur í RMM-skriftum.",
+  "v85HelpInt1": "Geymdu auðkenni fyrir Microsoft 365 / Entra ID-leigjanda og stillingar fyrir EDR-tengi (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Athugið: þessi tengi eru sem stendur eingöngu vistuð (ekki virk enn) og leyndarmál eru hulin við lestur.",
+  "v85HelpMaint1": "Áætlaðu endurtekna eða einstaka viðhaldsglugga með umfangi fyrir Allar útstöðvar, Viðskiptavin, Staðsetningu, Eignahóp eða staka útstöð.",
+  "v85HelpMaint2": "Á meðan virkur gluggi er í gangi eru viðvaranir um rof og endurræsingu þaggaðar og viðhaldsborði birtist á opinberum Stöðusíðum.",
+  "v85HelpNocPro1": "Sjálfvirkar úthlutunarreglur: paraðu útstöðvar eftir stýrikerfi, hýsilheiti, hlutverki, viðskiptavini eða staðsetningu (með hlutastreng í Inniheldur) og úthlutaðu þeim á Auðkenni stefnumöppu úr Reglur og PSA → Reglutré. Smelltu á Keyra reglur núna til að meta allar skráðar útstöðvar strax.",
+  "v85HelpNocPro2": "Sérsniðnir SNMP OID- og samfelldir mælar: vistaðu sérsniðnar OID/hýsils-mælaskilgreiningar (athugið: reglubundin SNMP OID-fyrirspurn er eingöngu vistuð og ekki virk enn).",
+  "v85HelpNocPro3": "Sérstök flýtiverk: sláðu inn kommugreind biðlaraauðkenni, veldu PowerShell eða Bash og ræstu skriftu á mörgum hýslum í einu. Nettengdar útstöðvar keyra strax og skila Tókst/Mistókst; ótengdar útstöðvar fara í biðröð.",
+  "v85HelpPol1": "Búðu til yfir- og undirstefnumöppur (til dæmis Grunnur → Viðskiptavinur → Þjónar) svo undirmöppur erfi uppfærslur, vaktaðar þjónustur, sérmerkingu kerfisbakka og diskamörk frá yfirmöppu sinni.",
+  "v85HelpPol2": "Notaðu auðkenni möppu í Sjálfvirkum úthlutunarreglum til að úthluta samsvarandi útstöðvum sjálfkrafa.",
+  "v85HelpPortal1": "Búðu til gáttarlykil bundinn við viðskiptavin svo viðskiptavinur geti aðeins skoðað sínar eigin stýrðu útstöðvar og reikninga í gegnum /api/v56/portal/view.",
+  "v85HelpPortal2": "Afritaðu lykilinn einu sinni við stofnun og afturkallaðu hann hvenær sem er ef aðgangur er ekki lengur nauðsynlegur.",
+  "v85HelpPsa1": "Skráðu reikningsfærðan og óreikningsfærðan tíma á beiðnir, stjórnaðu Endurteknum samningum fyrir hvern viðskiptavin og búðu til mánaðarlega reikninga.",
+  "v85HelpPsa2": "Endurteknar RMM-viðvaranir eru sameinaðar í eina opna beiðni með SLA-stöðuvöktun.",
+  "v85HelpRings1": "Dreifðu stýrikerfis- og hugbúnaðaruppfærslum fyrst til Tilraunahóps og metu síðan ástand tilraunar (stöðvaðar vaktaðar þjónustur, misheppnaðar uppsetningar, hrunatburðir) á reynslutímabilinu.",
+  "v85HelpRings2": "Færðu í Framleiðslu þegar tilraunahringurinn er heilbrigður, eða veldu Stöðva strax ef afturför kemur í ljós.",
+  "v85HelpSetCustom1": "Skiptu á milli uppsetningarsniðanna Heima Lite, UT fyrir lítil og meðalstór fyrirtæki og Fyrirtækja-MSP, eða kveiktu og slökktu á einstökum einingum til að fela ónotaða flipa og halda viðmótinu hreinu.",
+  "v85HelpSetCustom2": "Hefur einnig að geyma Sýnileika eiginleika í efstu stiku og hliðarstiku, Sjálfgefna heimasýn, Samfellanlega hliðarstiku, Sérsniðið mælaborð, Sérmerkingu (White-Label) og Hnekkingar á þýðingum / strengjum.",
+  "v85HelpTls1": "Prófaðu HTTPS-, LDAPS-, Proxmox-, iDRAC-, skipta- eða sérsniðna hýsill:gátt-endapunkta til að fylgjast með fyrningardögum skilríkja og sjálfundirrituðum keðjum.",
+  "v85HelpTls2": "Viðvaranir fara í gang 30, 14 og 7 dögum fyrir fyrningu svo þú getir endurnýjað skilríki áður en þjónustur rofna.",
+  "v85HelpWan1": "Keyrðu WAN-afkastagetu- og álags-svartímapróf eftir þörfum eða samkvæmt áætlun til að fylgjast með niðurhals-/upphals-Mbps, flökti og einkunn fyrir Biðminnisstíflu (A+ niður í F).",
+  "v85HelpWan2": "Berðu mældan hraða saman við samningsbundið SLA-markmið þitt hjá netveitu til að greina hægagang yfir tíma."
+});

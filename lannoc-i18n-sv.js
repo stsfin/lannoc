@@ -6315,3 +6315,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Info",
   "v84LvlWarning": "Varning"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v85HelpCont1": "Visa Docker- och Podman-containrar som rapporterats från alla RMM-värdar i en sökbar tabell, inklusive CPU/RAM och varningar om omstartsloopar.",
+  "v85HelpCont2": "Använd Loggar, Starta om eller Hämta och uppdatera för att skicka ett signerat kommando direkt till värden som kör containern.",
+  "v85HelpFields1": "Definiera anpassade fält för tillgångar eller kunder (Text, Krypterad hemlighet, Tal, Kryssruta) för att lagra extra metadata som rack-ID, garantidatum eller klientorganisationens koder.",
+  "v85HelpFields2": "Anpassade fält kan refereras som typade körtidsvariabler i RMM-skript.",
+  "v85HelpInt1": "Lagra autentiseringsuppgifter för Microsoft 365 / Entra ID-klientorganisationer samt inställningar för EDR-anslutningar (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Obs: dessa anslutningar sparas för närvarande endast (ännu ej aktiva) och hemligheter maskeras vid läsning.",
+  "v85HelpMaint1": "Schemalägg återkommande eller engångsbaserade underhållsfönster begränsade till Alla, en kund, en plats, en tillgångsgrupp eller en enskild slutpunkt.",
+  "v85HelpMaint2": "Under ett aktivt fönster tystas avbrotts- och omstartslarm och en underhållsbanner visas på offentliga statussidor.",
+  "v85HelpNocPro1": "Regler för automatisk tilldelning: matcha slutpunkter efter OS, värdnamn, roll, kund eller plats (med en delsträng i Innehåller) och tilldela dem till ett policymapp-ID från Policyer och PSA → Policyträd. Klicka på Kör regler nu för att utvärdera alla registrerade slutpunkter direkt.",
+  "v85HelpNocPro2": "Anpassade SNMP OID- och ihållande sonder: spara anpassade definitioner för OID-/värdsonder (obs: periodisk SNMP OID-polling sparas endast och är ännu ej aktiv).",
+  "v85HelpNocPro3": "Ad-hoc-snabbjobb: ange kommaseparerade agent-ID:n, välj PowerShell eller Bash och kör ett skript över flera värdar samtidigt. Slutpunkter som är online körs omedelbart och rapporterar Lyckades/Misslyckades; slutpunkter som är offline köas.",
+  "v85HelpPol1": "Skapa överordnade och underordnade policymappar (till exempel Bas → Kund → Servrar) så att underordnade mappar ärver patchning, bevakade tjänster, varumärkesanpassning för systemfältet och disktrösklar från sin överordnade mapp.",
+  "v85HelpPol2": "Använd en mapps ID i Regler för automatisk tilldelning för att tilldela matchande slutpunkter automatiskt.",
+  "v85HelpPortal1": "Skapa en kundbegränsad portaltoken så att en kund endast kan se sina egna hanterade slutpunkter och fakturor via /api/v56/portal/view.",
+  "v85HelpPortal2": "Kopiera token en gång när den skapas och återkalla den när som helst om åtkomst inte längre behövs.",
+  "v85HelpPsa1": "Spåra fakturerbara och ej fakturerbara tidsposter på ärenden, hantera återkommande avtal per kund och generera månadsfakturor.",
+  "v85HelpPsa2": "Upprepade RMM-larm dedupliceras till ett enda öppet ärende med spårning av SLA-status.",
+  "v85HelpRings1": "Rulla ut OS- och programuppdateringar till en Pilot-grupp först och utvärdera sedan Pilot-hälsan (stoppade bevakade tjänster, misslyckade installationer, kraschhändelser) under inkörningsperioden.",
+  "v85HelpRings2": "Befordra till Produktion när Pilot-ringen är frisk, eller Stoppa omedelbart om regressioner uppstår.",
+  "v85HelpSetCustom1": "Växla mellan distributionsprofilerna Hem Lätt, Småföretags-IT (SMB) och Enterprise MSP eller växla enskilda moduler för att dölja oanvända flikar och hålla gränssnittet avskalat.",
+  "v85HelpSetCustom2": "Innehåller även Synlighet i topp- & sidomeny, Standardvy vid start, Hopskjutbar sidomeny, Anpassad instrumentpanelbyggare, White-label-varumärkesanpassning och Översättnings- / strängåsidosättningar.",
+  "v85HelpTls1": "Testa HTTPS-, LDAPS-, Proxmox-, iDRAC-, switch- eller anpassade värd:port-slutpunkter för att spåra certifikats utgångsdatum och självsignerade kedjor.",
+  "v85HelpTls2": "Larm utlöses 30, 14 och 7 dagar före utgång så att certifikat kan förnyas innan tjänster slutar fungera.",
+  "v85HelpWan1": "Kör manuella eller schemalagda WAN-tester för genomströmning och belastad latens för att spåra nedladdnings-/uppladdningshastighet (Mbps), jitter och betyg för buffertfördröjning (A+ till F).",
+  "v85HelpWan2": "Jämför uppmätta hastigheter med ert avtalade operatörs-SLA för att upptäcka långsammare prestanda över tid."
+});

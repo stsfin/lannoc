@@ -5990,3 +5990,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Información",
   "v84LvlWarning": "Advertencia"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+  "v85HelpCont1": "Visualice los contenedores Docker y Podman reportados en todos los hosts RMM en una sola tabla con búsqueda, incluyendo uso de CPU/RAM y advertencias de bucle de reinicio.",
+  "v85HelpCont2": "Utilice Registros, Reiniciar o Descargar y actualizar para enviar un comando firmado directamente al host que ejecuta ese contenedor.",
+  "v85HelpFields1": "Defina campos personalizados de activo o de cliente (Texto, Secreto cifrado, Número, Casilla) para almacenar metadatos adicionales como identificadores de rack, fechas de garantía o códigos de inquilino.",
+  "v85HelpFields2": "Los campos personalizados pueden referenciarse como variables tipadas en tiempo de ejecución dentro de los scripts RMM.",
+  "v85HelpInt1": "Almacene credenciales de inquilino de Microsoft 365 / Entra ID y ajustes de conectores EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Nota: estos conectores actualmente solo se guardan (aún no están activos) y los secretos se ocultan en la lectura.",
+  "v85HelpMaint1": "Programe ventanas de mantenimiento recurrentes o puntuales aplicables a Todos, un Cliente, una Sede, un Grupo de activos o un único equipo.",
+  "v85HelpMaint2": "Durante una ventana activa, se silencian las alertas de caída y reinicio y aparece un banner de mantenimiento en las páginas de estado públicas.",
+  "v85HelpNocPro1": "Reglas de asignación automática: haga coincidir equipos por sistema operativo, nombre de host, rol, cliente o sede (mediante una subcadena en Contiene) y asígnelos a un ID de carpeta de políticas desde Políticas y PSA → Árbol de políticas. Haga clic en Ejecutar reglas ahora para evaluar de inmediato todos los equipos inscritos.",
+  "v85HelpNocPro2": "Sondas SNMP OID personalizadas y continuas: guarde definiciones personalizadas de sondas OID/host (nota: el sondeo periódico de SNMP OID solo se guarda y aún no está activo).",
+  "v85HelpNocPro3": "Tareas rápidas ad hoc: introduzca los ID de agente separados por comas, elija PowerShell o Bash y ejecute un script en varios hosts a la vez. Los equipos en línea se ejecutan de inmediato e informan Correcto/Fallido; los equipos sin conexión quedan en cola.",
+  "v85HelpPol1": "Cree carpetas de políticas principales y secundarias (por ejemplo Base → Cliente → Servidores) para que las carpetas secundarias hereden parches, servicios supervisados, marca de bandeja y umbrales de disco de su carpeta principal.",
+  "v85HelpPol2": "Utilice el ID de una carpeta en las Reglas de asignación automática para asignar automáticamente los equipos coincidentes.",
+  "v85HelpPortal1": "Genere un token de portal limitado al cliente para que pueda ver únicamente sus propios equipos gestionados y facturas a través de /api/v56/portal/view.",
+  "v85HelpPortal2": "Copie el token una sola vez al crearlo y revóquelo en cualquier momento cuando el acceso ya no sea necesario.",
+  "v85HelpPsa1": "Registre entradas de tiempo facturable y no facturable en los tickets, gestione contratos recurrentes por cliente y genere facturas mensuales.",
+  "v85HelpPsa2": "Las alertas RMM repetidas se deduplican en un único ticket abierto con seguimiento del estado SLA.",
+  "v85HelpRings1": "Despliegue primero las actualizaciones de sistema operativo y software en un grupo Piloto y evalúe después el estado del grupo Piloto (servicios supervisados detenidos, instalaciones fallidas, eventos de fallo crítico) durante la ventana de estabilización.",
+  "v85HelpRings2": "Elija Promover a Producción una vez que el anillo Piloto esté estable, o Detener de inmediato si aparecen regresiones.",
+  "v85HelpSetCustom1": "Alterne entre los perfiles de implementación Hogar Ligero, TI para pymes y MSP Empresarial, o active/desactive módulos individuales para ocultar pestañas sin uso y mantener una interfaz ágil.",
+  "v85HelpSetCustom2": "También incluye Visibilidad de barra superior y lateral, Vista de inicio predeterminada, Barra lateral contraíble, Constructor de paneles personalizados, Marca blanca y Anulaciones de traducción / cadenas.",
+  "v85HelpTls1": "Sondee puntos finales HTTPS, LDAPS, Proxmox, iDRAC, switches o host:puerto personalizados para supervisar fechas de caducidad de certificados y cadenas autofirmadas.",
+  "v85HelpTls2": "Las alertas se activan 30, 14 y 7 días antes de la caducidad para renovar los certificados antes de que fallen los servicios.",
+  "v85HelpWan1": "Ejecute pruebas WAN bajo demanda o programadas de rendimiento y latencia bajo carga para medir Mbps de descarga/subida, fluctuación y calificación de saturación de búfer (A+ a F).",
+  "v85HelpWan2": "Compare las velocidades medidas con el SLA contratado con su ISP para detectar ralentizaciones a lo largo del tiempo."
+});

@@ -6019,3 +6019,32 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Oplysning",
   "v84LvlWarning": "Advarsel"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v85HelpCont1": "Se Docker- og Podman-containere rapporteret på tværs af alle RMM-værter i én søgbar tabel, inklusive CPU/RAM og advarsler om genstartsløkker.",
+  "v85HelpCont2": "Brug Logfiler, Genstart eller Hent og opdater til at sende en signeret kommando direkte til den vært, der kører containeren.",
+  "v85HelpFields1": "Definer brugerdefinerede Aktiv- eller Kundefelter (Tekst, Krypteret hemmelighed, Tal, Afkrydsningsfelt) til at gemme ekstra metadata såsom rack-id'er, garantidatoer eller tenant-koder.",
+  "v85HelpFields2": "Brugerdefinerede felter kan refereres som typede kørselsvariabler i RMM-scripts.",
+  "v85HelpInt1": "Gem Microsoft 365 / Entra ID-tenantlegitimationsoplysninger og indstillinger for EDR-forbindelser (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Bemærk: disse forbindelser er i øjeblikket kun gemt (ikke aktive endnu), og hemmeligheder maskeres ved læsning.",
+  "v85HelpMaint1": "Planlæg tilbagevendende eller engangs-vedligeholdelsesvinduer afgrænset til Alle, en Kunde, en Lokation, en Aktivgruppe eller et enkelt slutpunkt.",
+  "v85HelpMaint2": "Under et aktivt vindue dæmpes nedbruds- og genstartsadvarsler, og et vedligeholdelsesbanner vises på offentlige Statussider.",
+  "v85HelpNocPro1": "Automatiske tildelingsregler: match slutpunkter efter OS, Værtsnavn, Rolle, Kunde eller Lokation (ved hjælp af en delstreng i Indeholder) og tildel dem til et Politikmappe-id fra Politikker og PSA → Politiktræ. Klik på Kør regler nu for straks at evaluere alle tilmeldte slutpunkter.",
+  "v85HelpNocPro2": "Brugerdefinerede SNMP OID- og vedvarende prober: gem brugerdefinerede OID/vært-probedefinitioner (bemærk: periodisk SNMP OID-polling er kun gemt og endnu ikke aktiv).",
+  "v85HelpNocPro3": "Ad hoc-hurtigjob: indtast kommaseparerede agent-id'er, vælg PowerShell eller Bash, og start et script på flere værter på én gang. Online slutpunkter kører straks og rapporterer Lykkedes/Mislykket; offline slutpunkter sættes i kø.",
+  "v85HelpPol1": "Opret overordnede og underordnede Politikmapper (for eksempel Basis → Kunde → Servere), så undermapper arver patching, overvågede tjenester, bakke-branding og disktærskler fra deres overordnede mappe.",
+  "v85HelpPol2": "Brug en mappes id i Automatiske tildelingsregler for automatisk at tildele matchende slutpunkter.",
+  "v85HelpPortal1": "Generer et kundeafgrænset portaltoken, så en klient kun kan se sine egne administrerede slutpunkter og fakturaer via /api/v56/portal/view.",
+  "v85HelpPortal2": "Kopier tokenet én gang ved oprettelsen, og tilbagekald det når som helst, hvis adgang ikke længere er nødvendig.",
+  "v85HelpPsa1": "Registrer fakturerbare og ikke-fakturerbare tidsregistreringer på sager, administrer Tilbagevendende kontrakter pr. kunde, og generer månedlige fakturaer.",
+  "v85HelpPsa2": "Gentagne RMM-advarsler deduplikeres til én enkelt åben sag med SLA-statussporing.",
+  "v85HelpRings1": "Udrul OS- og softwareopdateringer til en Pilotgruppe først, og evaluer derefter pilottilstanden (stoppede overvågede tjenester, mislykkede installationer, nedbrudshændelser) i løbet af observationsvinduet.",
+  "v85HelpRings2": "Forfrem til Produktion, når pilotringen er sund, eller vælg Stands med det samme, hvis der opstår regressioner.",
+  "v85HelpSetCustom1": "Skift mellem udrulningsprofilerne Hjem Lite, SMV IT og Enterprise MSP, eller slå individuelle moduler til/fra for at skjule ubrugte faner og holde brugergrænsefladen slank.",
+  "v85HelpSetCustom2": "Indeholder også Synlighed af funktioner i topbjælke og sidebjælke, Standard startvisning, Sammenklappelig sidebjælke, Tilpasset dashboardbygger, White-label branding og Oversættelses- / teksttilsidesættelser.",
+  "v85HelpTls1": "Test HTTPS-, LDAPS-, Proxmox-, iDRAC-, switch- eller brugerdefinerede vært:port-slutpunkter for at spore certifikaters udløbsdatoer og selvsignerede kæder.",
+  "v85HelpTls2": "Advarsler udløses 30, 14 og 7 dage før udløb, så certifikater kan fornyes, før tjenester afbrydes.",
+  "v85HelpWan1": "Kør WAN-gennemstrømnings- og belastede latenstests efter behov eller efter tidsplan for at spore download-/upload-Mbps, jitter og Bufferophobning-karakter (A+ til F).",
+  "v85HelpWan2": "Sammenlign målte hastigheder med din aftalte udbyder-SLA for at opdage faldende hastighed over tid."
+});
