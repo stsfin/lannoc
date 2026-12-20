@@ -23,31 +23,28 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 
 **The network map:** devices grouped by room and floor, with live links, status and telemetry.
 
-![LAN NOC Topology Map](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-map.jpg)
+![Z9 Control Center Topology Map](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-map.jpg)
 
 **RMM endpoint page:** one computer at a glance: CPU, memory, disk, pending updates, security status, storage and quick actions (Web Terminal, Files, Restart, Remote Desktop on Windows and macOS).
 
-![LAN NOC RMM endpoint page](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-endpoint.jpg)
+![Z9 Control Center RMM endpoint page](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-endpoint.jpg)
 
 <details>
 <summary>More screenshots: RMM endpoint list, installed apps, device table, settings</summary>
 
 **RMM endpoint list:** every managed computer with its customer, site, updates, alerts and agent version.
 
-![LAN NOC RMM endpoint list](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm.jpg)
+![Z9 Control Center RMM endpoint list](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm.jpg)
 
 **Installed apps:** the software inventory of one endpoint, searchable, with uninstall.
 
-![LAN NOC RMM installed apps](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-software.jpg)
+![Z9 Control Center RMM installed apps](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-software.jpg)
 
 **Device table:** the whole inventory with customer, site, building, room, floor, IP, MAC and uplink.
 
-![LAN NOC Inventory Table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-table.jpg)
+![Z9 Control Center Inventory Table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-table.jpg)
 
 **Settings:** all integrations and options, grouped by category.
-
-![LAN NOC Settings](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-settings.jpg)
-
 </details>
 
 ---
@@ -64,7 +61,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Alerts to Discord, Telegram, Home Assistant or any webhook, a status page you can share, scheduled reports and a wallboard / TV mode.
 
 **RMM: managing computers**
-- Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your LAN NOC server.
+- Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
 - Remote Desktop for Windows and macOS, a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh Admin PIN or SSO sign-in, and is logged.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
@@ -83,7 +80,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 
 ## System requirements
 
-LAN NOC itself is light: with a demo network it uses about 80–90 MB of RAM when idle, and the Docker image is about 110 MB.
+Z9 Control Center itself is light: with a demo network it uses about 80–90 MB of RAM when idle, and the Docker image is about 110 MB.
 
 | | Minimum | Recommended (office / MSP) |
 | :--- | :--- | :--- |
@@ -94,7 +91,7 @@ LAN NOC itself is light: with a demo network it uses about 80–90 MB of RAM whe
 | Size | A home lab, up to about 100 devices and a few agents | Several sites, hundreds of devices and agents |
 
 **Server operating system**
-- **Docker:** any 64-bit Linux host with Docker (images for `amd64` and `arm64`). Docker Desktop on Windows or macOS runs LAN NOC too, but there the container usually cannot see your LAN's devices directly, so scans find less.
+- **Docker:** any 64-bit Linux host with Docker (images for `amd64` and `arm64`). Docker Desktop on Windows or macOS runs Z9 Control Center too, but there the container usually cannot see your LAN's devices directly, so scans find less.
 - **Linux packages:** Debian, Ubuntu, Raspberry Pi OS (also 32-bit), RHEL, Rocky or Fedora with Python 3.9 or newer (3.12 recommended), `iproute2` and `ping`.
 - **Windows:** 64-bit Windows 10 or 11, or Windows Server 2016 or newer. Python is included in the installer.
 
@@ -135,11 +132,11 @@ services:
       - ./data:/data
 ```
 
-Or build from this repository with `docker compose up -d --build`. Open **http://&lt;docker-host&gt;:8765/**. Everything LAN NOC saves is in `/data`.
+Or build from this repository with `docker compose up -d --build`. Open **http://&lt;docker-host&gt;:8765/**. Everything Z9 Control Center saves is in `/data`.
 
 ### Debian / Ubuntu / Raspberry Pi OS, RHEL / Fedora
 
-Install the `.deb` or `.rpm` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). It installs LAN NOC in `/opt/lannoc` as the `lannoc` systemd service:
+Install the `.deb` or `.rpm` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). It installs Z9 Control Center in `/opt/lannoc` as the `lannoc` systemd service:
 
 ```bash
 sudo apt install ./lannoc_X.Y.Z_all.deb      # or: sudo dnf install ./lannoc-X.Y.Z-1.noarch.rpm
@@ -152,7 +149,7 @@ sudo systemctl status lannoc
 winget install stsfin.LANNOC
 ```
 
-Or run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. LAN NOC opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\LAN NOC`.
+Or run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center`.
 
 ### Kubernetes
 
@@ -162,7 +159,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 ## First start
 
-1. On first start LAN NOC writes a one-time setup token to the server log and to `setup-token.txt` in its data folder. Open the page, enter the token and choose an **Admin PIN** (at least 6 characters).
+1. On first start Z9 Control Center writes a one-time setup token to the server log and to `setup-token.txt` in its data folder. Open the page, enter the token and choose an **Admin PIN** (at least 6 characters).
 2. The setup wizard scans your subnet, or starts an empty map or one of the two demo maps (home lab or enterprise).
 3. Connect your router and other gear under **Settings**. Each integration has its own card with a *Test* button.
 4. To manage computers, open **RMM → Deploy / Enroll Agent**, pick the customer, site and operating system and run the install command it gives you on the computer (an administrator PowerShell on Windows).
