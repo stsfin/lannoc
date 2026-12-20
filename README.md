@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/stsfin/lannoc/dev/lannoc-icon.png" width="96" alt="Z9 Control Center" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/stsfin/lannoc/main/lannoc-icon.png" width="96" alt="Z9 Control Center" /></p>
 
 # Z9 Control Center *(formerly LAN NOC)*
 
