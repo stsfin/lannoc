@@ -116,6 +116,17 @@ def build_isolate_host_script(os_kind: str, isolate: bool, server_host: str, ser
     return "bash", "#!/usr/bin/env bash\niptables -D OUTPUT -j Z9_ISOLATE 2>/dev/null || true\niptables -F Z9_ISOLATE 2>/dev/null || true\niptables -X Z9_ISOLATE 2>/dev/null || true\necho OK:unisolated\n"
 
 
+CANARY_MARKER = "Z9-CANARY-TRIPWIRE-DO-NOT-MODIFY"
+CANARY_WIN_PATH = "C:\\Users\\Public\\Documents\\.z9_canary\\00_z9_canary_finance.docx"
+CANARY_POSIX_PATH = "/var/tmp/.z9_canary/00_z9_canary_finance.docx"
+CANARY_CHECK_INTERVAL_SEC = 300
+_CANARY_SAFE_RE = re.compile(r"[^A-Za-z0-9 _.-]")
+
+
+def canary_path(os_kind: str) -> str:
+    return CANARY_WIN_PATH if "win" in str(os_kind or "").lower() else CANARY_POSIX_PATH
+
+
 def build_canary_deploy_script(os_kind: str) -> tuple[str, str]:
     os_l = str(os_kind or "linux").strip().lower()
     if "win" in os_l:
@@ -123,16 +134,90 @@ def build_canary_deploy_script(os_kind: str) -> tuple[str, str]:
             "$dir = 'C:\\Users\\Public\\Documents\\.z9_canary'\n"
             "New-Item -ItemType Directory -Force -Path $dir | Out-Null\n"
             "(Get-Item $dir).Attributes = 'Hidden'\n"
-            "Set-Content -Path \"$dir\\00_z9_canary_finance.docx\" -Value 'Z9-CANARY-TRIPWIRE-DO-NOT-MODIFY' -Force\n"
+            f"Set-Content -Path \"$dir\\00_z9_canary_finance.docx\" -Value '{CANARY_MARKER}' -Force\n"
             "Write-Output 'OK:canary_deployed'\n"
         )
         return "powershell", ps
     return "bash", (
         "#!/usr/bin/env bash\nset -e\n"
         "mkdir -p /var/tmp/.z9_canary\n"
-        "printf 'Z9-CANARY-TRIPWIRE-DO-NOT-MODIFY\\n' > /var/tmp/.z9_canary/00_z9_canary_finance.docx\n"
+        f"printf '{CANARY_MARKER}\\n' > {CANARY_POSIX_PATH}\n"
         "echo OK:canary_deployed\n"
     )
+
+
+def build_canary_check_script(os_kind: str) -> tuple[str, str]:
+    """Report whether the canary file is still there and unchanged (`report_canary` via the RMM Scripting SDK
+    that dispatch injects). Plain shell on Linux/macOS: a stock Mac has no working python3."""
+    if "win" in str(os_kind or "").lower():
+        return "powershell", (
+            f"$f = '{CANARY_WIN_PATH}'\n"
+            "$p = [bool](Test-Path -LiteralPath $f -PathType Leaf)\n"
+            "$c = ''\n"
+            "if ($p) { try { $t = [IO.File]::ReadAllText($f); $c = $t.Substring(0, [Math]::Min(64, $t.Length)) } catch { $c = '<unreadable>' } }\n"
+            "$ErrorActionPreference='Stop'\n"
+            "if (-not $script:_lmCfg) { throw 'Agent config not found' }\n"
+            "Invoke-RmmCallback @{ action='report_canary'; path=$f; present=$p; content=$c }\n"
+            "Write-Output ('OK:canary present=' + $p)\n"
+        )
+    return "bash", (
+        f"F='{CANARY_POSIX_PATH}'\n"
+        "if [ -f \"$F\" ]; then P=true; C=$(head -c 64 \"$F\" 2>/dev/null | tr -cd 'A-Za-z0-9 _.-'); else P=false; C=''; fi\n"
+        "_lannoc_cb \"{\\\"action\\\":\\\"report_canary\\\",\\\"path\\\":\\\"$F\\\",\\\"present\\\":$P,\\\"content\\\":\\\"$C\\\"}\" "
+        "|| { echo 'callback to the server failed' >&2; exit 1; }\n"
+        "echo \"OK:canary present=$P\"\n"
+    )
+
+
+def mark_canary_deployed(data_dir: Path, agent_id: str, os_kind: str) -> dict[str, Any]:
+    """Remember that a canary was deployed so the background loop keeps checking it."""
+    rec = {"path": canary_path(os_kind), "os": str(os_kind or "")[:32], "deployed_at": _now_iso(), "last_check_ts": 0.0, "tripped_at": ""}
+    with _LOCK:
+        st = _load(data_dir)
+        st.setdefault("canaries", {})[agent_id] = rec
+        _save(data_dir, st)
+    return rec
+
+
+def due_canary_checks(data_dir: Path, online_agent_ids: set[str], now: float | None = None, interval_sec: int = CANARY_CHECK_INTERVAL_SEC) -> list[tuple[str, str]]:
+    """(agent_id, os) of online agents whose deployed, un-tripped canary is due a check; marks them as checked."""
+    import time as _time
+
+    now_ts = float(now if now is not None else _time.time())
+    due: list[tuple[str, str]] = []
+    with _LOCK:
+        st = _load(data_dir)
+        for aid, c in (st.get("canaries") or {}).items():
+            if aid not in online_agent_ids or c.get("tripped_at"):
+                continue
+            if now_ts - float(c.get("last_check_ts") or 0) >= interval_sec:
+                c["last_check_ts"] = now_ts
+                due.append((aid, str(c.get("os") or "")))
+        if due:
+            _save(data_dir, st)
+    return due
+
+
+def evaluate_canary_report(data_dir: Path, agent_id: str, hostname: str, body: dict[str, Any]) -> dict[str, Any]:
+    """A canary that is missing (renamed / deleted) or no longer holds the marker counts as tripped.
+    Records one canary event per trip; deploying the canary again re-arms it."""
+    present = body.get("present") in (True, "true", "True", 1, "1")
+    content = _CANARY_SAFE_RE.sub("", str(body.get("content") or "")).strip()
+    tripped = (not present) or content != CANARY_MARKER
+    with _LOCK:
+        st = _load(data_dir)
+        c = (st.get("canaries") or {}).get(agent_id)
+        if c is None:
+            return {"ok": True, "tripped": False, "ignored": "no canary deployed"}
+        c["last_report_at"] = _now_iso()
+        if not tripped or c.get("tripped_at"):
+            _save(data_dir, st)
+            return {"ok": True, "tripped": tripped, "new_trip": False}
+        c["tripped_at"] = c["last_report_at"]
+        _save(data_dir, st)
+    what = "deleted or renamed" if not present else "modified"
+    res = record_canary_trip(data_dir, agent_id, hostname, f"{str(body.get('path') or c.get('path') or '')[:200]} ({what})", auto_isolated=False)
+    return {"ok": True, "tripped": True, "new_trip": True, "event": res["event"]}
 
 
 def set_isolation_state(data_dir: Path, agent_id: str, isolated: bool, reason: str = "", actor: str = "admin") -> dict[str, Any]:
@@ -182,7 +267,8 @@ def get_security_ops_status(data_dir: Path, agent_id: str = "") -> dict[str, Any
         iso = st.get("isolated_agents", {}).get(agent_id) or {"isolated": False}
         evs = [e for e in st.get("canary_events", []) if e.get("agent_id") == agent_id][:20]
         diffs = list(st.get("device_diffs", {}).get(agent_id) or [])[:50]
-        return {"ok": True, "isolation": iso, "canary_events": evs, "diffs": diffs}
+        canary = (st.get("canaries") or {}).get(agent_id)
+        return {"ok": True, "isolation": iso, "canary": canary, "canary_events": evs, "diffs": diffs}
     return {
         "ok": True,
         "isolated_agents": st.get("isolated_agents", {}),

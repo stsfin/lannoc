@@ -1161,7 +1161,7 @@ _SH_CALLBACK_PY = (
     "        return hashlib.sha256(d[s:tl(s)[1]]).hexdigest() == q\n"
     "    except Exception:\n"
     "        return False\n"
-    "u = urllib.parse.urlparse(c[\"server\"].rstrip(\"/\") + \"/api/v56/rmm-agent/script-callback\")\n"
+    "u = urllib.parse.urlparse(c[\"server\"].rstrip(\"/\") + (os.environ.get(\"LANNOC_CB_PATH\") or \"/api/v56/rmm-agent/script-callback\"))\n"
     "pin = re.sub(\"[^0-9a-f]\", \"\", str(c.get(\"pin_sha256\") or \"\").lower())\n"
     "if u.scheme == \"https\":\n"
     "    ctx = ssl.create_default_context()\n"
@@ -1172,7 +1172,8 @@ _SH_CALLBACK_PY = (
     "k.connect()\n"
     "if u.scheme == \"https\" and len(pin) == 64 and not pin_ok(k.sock.getpeercert(True), pin): sys.exit(\"TLS pin mismatch\")\n"
     "k.request(\"POST\", u.path, data.encode(), {\"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + (c.get(\"agent_token\") or c.get(\"token\") or \"\")})\n"
-    "k.getresponse().read()\n"
+    "r = k.getresponse(); r.read()\n"
+    "if r.status >= 300: sys.exit(\"callback HTTP %d\" % r.status)\n"
 )
 
 # The shell SDK helpers on macOS: a stock Mac has no working python3 (its /usr/bin/python3 only offers to
@@ -1186,7 +1187,7 @@ _LM_TOK="$(plutil -extract agent_token raw -o - "$_LM_CFG" 2>/dev/null || plutil
 _LM_PIN="$(plutil -extract pin_sha256 raw -o - "$_LM_CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
 _LM_CURLPIN=""; [ "${#_LM_PIN}" = 64 ] && _LM_CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$_LM_PIN" | xxd -r -p | base64)"
 _lm_js() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" | awk 'NR>1{printf "\\n"}{printf "%s",$0}' | tr -d '\000-\010\013-\037'; }
-_lannoc_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}/api/v56/rmm-agent/script-callback" >/dev/null; }
+_lannoc_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}${LANNOC_CB_PATH:-/api/v56/rmm-agent/script-callback}" >/dev/null; }
 rmm_alert() { _lannoc_cb "{\"action\":\"alert\",\"title\":\"$(_lm_js "$1")\",\"message\":\"$(_lm_js "${2:-}")\",\"severity\":\"$(_lm_js "${3:-warn}")\"}"; }
 rmm_log() { _lannoc_cb "{\"action\":\"log\",\"message\":\"$(_lm_js "$1")\"}"; }
 rmm_set_field() { _lannoc_cb "{\"action\":\"set_field\",\"name\":\"$(_lm_js "$1")\",\"value\":\"$(_lm_js "$2")\"}"; }
@@ -1223,12 +1224,14 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
         vars_block = "\n".join(var_lines)
         return (
             "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
-            "$script:_lmCfg = if (Test-Path 'C:\\ProgramData\\LAN-NOC-Agent\\config.json') { Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json } else { $null }\n"
+            "$script:_lmCfg = $null\n"
+            "foreach ($_lmP in @('C:\\ProgramData\\LAN-NOC-Agent\\config.json','C:\\ProgramData\\LAN-NOC\\agent.json')) { if (Test-Path $_lmP) { $script:_lmCfg = Get-Content $_lmP -Raw | ConvertFrom-Json; break } }\n"
             "$script:_lmPin = if ($script:_lmCfg) { ('' + $script:_lmCfg.pin_sha256) -replace '[^0-9a-fA-F]', '' } else { '' }\n"
             "if ($script:_lmPin.Length -eq 64) { try { if (-not ('LanNocPin' -as [type])) { Add-Type -TypeDefinition @'\n" + _WIN_PIN_CS + "\n'@ }; [LanNocPin]::Install($script:_lmPin) } catch {} }\n"
-            "function Invoke-RmmCallback([hashtable]$Payload) {\n"
+            # $Path lets built-in tools (log tail, containers, registry) post to their own callback with the same config and pin.
+            "function Invoke-RmmCallback([hashtable]$Payload, [string]$Path = '/api/v56/rmm-agent/script-callback') {\n"
             "  if (-not $script:_lmCfg) { return }\n"
-            "  Invoke-RestMethod -Uri \"$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback\" -Method Post -Headers @{ Authorization = \"Bearer $($script:_lmCfg.agent_token)\" } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 4 -Compress))) -TimeoutSec 25 | Out-Null\n"
+            "  Invoke-RestMethod -Uri (('' + $script:_lmCfg.server).TrimEnd('/') + $Path) -Method Post -Headers @{ Authorization = \"Bearer $($script:_lmCfg.agent_token)\" } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 6 -Compress))) -TimeoutSec 25 | Out-Null\n"
             "}\n"
             "function Rmm-Alert([string]$Title, [string]$Message='', [string]$Severity='warn', [switch]$Clear) { Invoke-RmmCallback @{ action = $(if($Clear){'clear_alert'}else{'alert'}); title=$Title; message=$Message; severity=$Severity } }\n"
             "function Rmm-Log([string]$Message) { Invoke-RmmCallback @{ action='log'; message=$Message } }\n"
@@ -1266,7 +1269,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
     action = str(body.get("action") or "").strip().lower()
-    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim"):
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -1446,6 +1449,19 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "ts": now_iso,
                 })
                 ag["alerts"] = alerts[-40:]
+        elif action == "report_canary":
+            import lannoc_security_ops as _sec
+            res_c = _sec.evaluate_canary_report(data_dir, agent_id, str(ag.get("hostname") or agent_id), body)
+            if res_c.get("new_trip"):
+                alerts = ag.setdefault("alerts", [])
+                alerts.insert(0, {
+                    "id": "alrt_" + secrets.token_hex(5),
+                    "title": "Ransomware canary tripped",
+                    "message": f"The canary file was {res_c['event']['file_path']}. Check this endpoint now and isolate it if needed."[:500],
+                    "severity": "critical",
+                    "created_at": _now_iso(),
+                })
+                del alerts[30:]
 
         _save_state(data_dir, st)
         _append_audit(data_dir, {
@@ -2154,6 +2170,20 @@ def queue_agent_reboot(
     if res.get("ok"):
         _append_audit(data_dir, {"action": "rmm_reboot_queued", "agent_id": agent_id, "actor": actor, "delay_sec": delay_sec, "allow_defer": bool(allow_defer)})
     return res
+
+
+def get_command_statuses(data_dir: Path, cmd_ids: list[str]) -> dict[str, dict[str, Any]]:
+    """Status and exit code of the given commands (only those still in the command history)."""
+    wanted = {str(c) for c in (cmd_ids or []) if c}
+    if not wanted:
+        return {}
+    with _STATE_LOCK:
+        cmds = _load_state(data_dir).get("commands", {}) or {}
+        return {
+            cid: {"status": str(c.get("status") or ""), "exit_code": c.get("exit_code"), "completed_at": c.get("completed_at") or ""}
+            for cid, c in cmds.items()
+            if cid in wanted and isinstance(c, dict)
+        }
 
 
 def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:

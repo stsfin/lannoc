@@ -252,6 +252,58 @@ def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float, now_ep
 
 
 # ── 28.5 Ad-Hoc Quick Jobs with Offline Queueing & Live Status Matrix ────────
+# A command id whose command has left the RMM command history can no longer be followed.
+_UNTRACKABLE_AFTER_SEC = 24 * 3600
+
+
+def _dispatched_cmd_id(res: dict[str, Any]) -> str:
+    """dispatch_signed_command returns {"ok": True, "command": {"cmd_id": ...}}."""
+    cmd = res.get("command") if isinstance(res.get("command"), dict) else {}
+    return str(cmd.get("cmd_id") or res.get("cmd_id") or res.get("command_id") or "")
+
+
+def _iso_age_sec(ts: str) -> float:
+    try:
+        return time.time() - datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def sync_quick_job_results(
+    data_dir: Path,
+    command_lookup: Callable[[list[str]], dict[str, dict[str, Any]]],
+) -> int:
+    """Move `running` Quick Job targets to succeeded/failed from their RMM command's result."""
+    changed = 0
+    with _LOCK:
+        st = _load(data_dir)
+        running = [
+            t for job in st.get("quick_jobs", []) for t in (job.get("targets") or {}).values()
+            if t.get("status") == "running" and t.get("command_id")
+        ]
+        if not running:
+            return 0
+        found = command_lookup([t["command_id"] for t in running]) or {}
+        for t in running:
+            c = found.get(t["command_id"])
+            if c is None:
+                if _iso_age_sec(t.get("updated_at") or "") > _UNTRACKABLE_AFTER_SEC:
+                    t.update(status="failed", error="Command result is no longer in the command history", updated_at=_now_iso())
+                    changed += 1
+                continue
+            cst = str(c.get("status") or "")
+            if cst == "completed":
+                t.update(status="succeeded", exit_code=c.get("exit_code"), updated_at=_now_iso())
+            elif cst in ("failed", "timed_out", "cancelled"):
+                t.update(status="failed", exit_code=c.get("exit_code"), error=cst, updated_at=_now_iso())
+            else:
+                continue
+            changed += 1
+        if changed:
+            _save(data_dir, st)
+    return changed
+
+
 def create_quick_job(
     data_dir: Path,
     name: str,
@@ -281,7 +333,7 @@ def create_quick_job(
                 if not res.get("ok"):
                     st_val = "failed"
                 else:
-                    cmd_id = str(res.get("command_id") or "")
+                    cmd_id = _dispatched_cmd_id(res)
             targets[aid] = {"agent_id": aid, "hostname": hn, "status": st_val, "command_id": cmd_id, "updated_at": _now_iso()}
         elif queue_offline:
             targets[aid] = {"agent_id": aid, "hostname": hn, "status": "queued_offline", "command_id": "", "updated_at": _now_iso()}
@@ -323,7 +375,7 @@ def flush_offline_quick_jobs(
                     if not res.get("ok"):
                         st_val = "failed"
                     else:
-                        cmd_id = str(res.get("command_id") or "")
+                        cmd_id = _dispatched_cmd_id(res)
                 tgt["status"] = st_val
                 tgt["command_id"] = cmd_id
                 tgt["updated_at"] = _now_iso()
@@ -345,7 +397,12 @@ def _summarize_job(job: dict[str, Any]) -> dict[str, Any]:
     return {**job, "counts": counts}
 
 
-def get_noc_pro_summary(data_dir: Path) -> dict[str, Any]:
+def get_noc_pro_summary(
+    data_dir: Path,
+    command_lookup: Callable[[list[str]], dict[str, dict[str, Any]]] | None = None,
+) -> dict[str, Any]:
+    if command_lookup:
+        sync_quick_job_results(data_dir, command_lookup)
     with _LOCK:
         st = _load(data_dir)
     return {

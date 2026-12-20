@@ -8153,7 +8153,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/noc/pro-summary":
             import lannoc_noc_pro as _np
-            self._send_json(HTTPStatus.OK, _np.get_noc_pro_summary(DATA_DIR))
+            from lannoc_rmm_agent import get_command_statuses
+            self._send_json(HTTPStatus.OK, _np.get_noc_pro_summary(DATA_DIR, command_lookup=lambda ids: get_command_statuses(DATA_DIR, ids)))
             return
 
         if path == "/api/v82/overview":
@@ -11629,7 +11630,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 import lannoc_rmm_fleet as _flt
-                res = _flt.store_container_snapshot(DATA_DIR, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [])
+                res = _flt.store_container_snapshot(DATA_DIR, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [], body.get("stats") or [])
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -13166,6 +13167,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 interp, scr = _sec.build_canary_deploy_script(str(ag.get("os") or "linux"))
                 from lannoc_rmm_agent import dispatch_signed_command
                 res = dispatch_signed_command(DATA_DIR, aid, scr, shell=interp, script_name="[Security] Deploy Ransomware Canary", timeout_sec=30, actor=self._rmm_actor())
+                if res.get("ok"):
+                    _sec.mark_canary_deployed(DATA_DIR, aid, str(ag.get("os") or "linux"))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -17044,6 +17047,23 @@ def _session_log_ended(data_dir: Path, entry: dict[str, Any]) -> None:
 lannoc_session_log.set_end_hook(_session_log_ended)
 
 
+def run_due_canary_checks() -> int:
+    """Send the ransomware canary check to online agents that have a deployed canary (every 5 min each);
+    the result comes back as the `report_canary` script callback."""
+    import lannoc_security_ops as _sec
+    from lannoc_rmm_agent import dispatch_signed_command
+    online = {
+        str(a.get("agent_id")) for a in (list_rmm_agents(DATA_DIR).get("agents") or [])
+        if a.get("agent_id") and a.get("online") and not a.get("revoked") and (a.get("capabilities") or {}).get("remote_exec")
+    }
+    sent = 0
+    for aid_c, os_c in _sec.due_canary_checks(DATA_DIR, online):
+        interp_c, scr_c = _sec.build_canary_check_script(os_c)
+        if dispatch_signed_command(DATA_DIR, aid_c, scr_c, shell=interp_c, script_name="[Security] Ransomware Canary Check", timeout_sec=30, actor="z9-canary").get("ok"):
+            sent += 1
+    return sent
+
+
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
@@ -17090,6 +17110,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
+                try:
+                    run_due_canary_checks()
+                except Exception as can_exc:
+                    log(f"Ransomware canary check error: {can_exc}")
                 # Rack environment sensors: polled only from the button before.
                 global _rack_env_last_poll
                 if time.time() - _rack_env_last_poll >= 300:
