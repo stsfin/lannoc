@@ -6016,6 +6016,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "서비스가 중단되기 전에 인증서를 갱신할 수 있도록 만료 30일, 14일, 7일 전에 알림이 트리거됩니다.",
   "v85HelpWan1": "온디맨드 또는 예약된 WAN 처리량 및 부하 지연 테스트를 실행하여 다운로드/업로드 Mbps, 지터 및 버퍼블로트 등급(A+~F)을 추적하세요.",
   "v85HelpWan2": "측정된 속도를 계약된 ISP SLA와 비교하여 시간 경과에 따른 속도 저하를 파악하세요."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].textMap) || {}, {
   "HTTPS client": "HTTPS 클라이언트",

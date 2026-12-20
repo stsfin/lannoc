@@ -6012,6 +6012,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Сповіщення спрацьовують за 30, 14 і 7 днів до закінчення строку дії, щоб сертифікати можна було оновити до збою служб.",
   "v85HelpWan1": "Запускайте тести пропускної здатності WAN і затримки під навантаженням за запитом або за розкладом, щоб відстежувати Мбіт/с завантаження/віддачі, джитер (jitter) та оцінку переповнення буфера (Bufferbloat, від A+ до F).",
   "v85HelpWan2": "Порівнюйте виміряні швидкості з договірним SLA вашого інтернет-провайдера, щоб вчасно виявляти сповільнення."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].textMap) || {}, {
   "HTTPS client": "HTTPS-клієнт",

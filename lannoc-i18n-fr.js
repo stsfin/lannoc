@@ -6343,6 +6343,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Des alertes se déclenchent à 30, 14 et 7 jours avant l'expiration afin de renouveler les certificats avant l'interruption des services.",
   "v85HelpWan1": "Exécutez des tests WAN à la demande ou planifiés de débit et de latence sous charge pour suivre les Mbps en téléchargement/envoi, la gigue et la note de saturation tampon (A+ à F).",
   "v85HelpWan2": "Comparez les débits mesurés au SLA contractuel de votre FAI pour repérer les ralentissements dans le temps."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].textMap) || {}, {
   "HTTPS client": "client HTTPS",

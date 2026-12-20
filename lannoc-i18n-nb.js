@@ -6020,6 +6020,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Varsler utløses 30, 14 og 7 dager før utløp slik at sertifikater kan fornyes før tjenester stopper opp.",
   "v85HelpWan1": "Kjør behovsstyrte eller planlagte WAN-gjennomstrømnings- og belastede latenstester for å spore ned-/opplastings-Mbps, jitter og Bufferopphopning-karakter (A+ til F).",
   "v85HelpWan2": "Sammenlign målte hastigheter mot din avtalte leverandør-SLA for å oppdage tregere ytelse over tid."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].textMap) || {}, {
   "HTTPS client": "HTTPS-klient",

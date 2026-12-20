@@ -6344,6 +6344,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Gli avvisi scattano a 30, 14 e 7 giorni dalla scadenza così puoi rinnovare i certificati prima che i servizi si interrompano.",
   "v85HelpWan1": "Esegui test WAN di throughput e latenza sotto carico su richiesta o pianificati per monitorare Mbps in download/upload, jitter e grado di Saturazione buffer (da A+ a F).",
   "v85HelpWan2": "Confronta le velocità misurate con il tuo SLA ISP contrattualizzato per individuare eventuali rallentamenti nel tempo."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].textMap) || {}, {
   "HTTPS client": "client HTTPS",

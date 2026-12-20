@@ -6011,6 +6011,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Spreagtar foláirimh 30, 14, agus 7 lá roimh éag ionas gur féidir teastais a athnuachan sula mbriseann seirbhísí.",
   "v85HelpWan1": "Rith tástálacha tréchur WAN agus folaíochta faoi lód ar éileamh nó sceidealaithe chun íoslódáil/uaslódáil Mbps, giotar, agus grád At Maoláin (A+ go F) a rianú.",
   "v85HelpWan2": "Déan comparáid idir luasanna tomhaiste agus SLA conraithe d'ISP chun moilliú le himeacht ama a aimsiú."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].textMap) || {}, {
   "HTTPS client": "cliant HTTPS",

@@ -6353,6 +6353,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Alerty uruchamiają się na 30, 14 i 7 dni przed wygaśnięciem, dzięki czemu odnowisz certyfikaty zanim usługi przestaną działać.",
   "v85HelpWan1": "Uruchamiaj testy przepustowości WAN i opóźnień pod obciążeniem na żądanie lub według harmonogramu, aby śledzić prędkość pobierania/wysyłania w Mbps, jitter oraz ocenę Przepełnienia bufora (od A+ do F).",
   "v85HelpWan2": "Porównuj zmierzone prędkości ze swoim zakontraktowanym SLA dostawcy internetu, aby wychwycić spowolnienia w czasie."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].textMap) || {}, {
   "HTTPS client": "klient HTTPS",

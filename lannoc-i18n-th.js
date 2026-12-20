@@ -6011,6 +6011,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "การแจ้งเตือนจะทำงานที่ 30, 14 และ 7 วันก่อนหมดอายุ เพื่อให้ต่ออายุใบรับรองได้ก่อนที่บริการจะหยุดชะงัก",
   "v85HelpWan1": "รันการทดสอบปริมาณงาน WAN และความหน่วงขณะมีโหลดตามต้องการหรือตามกำหนดเวลา เพื่อติดตาม Mbps ดาวน์โหลด/อัปโหลด จิตเตอร์ และเกรดภาวะบัฟเฟอร์บวม (A+ ถึง F)",
   "v85HelpWan2": "เปรียบเทียบความเร็วที่วัดได้กับ ISP SLA ตามสัญญาของคุณเพื่อตรวจจับความเร็วที่ช้าลงเมื่อเวลาผ่านไป"
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].textMap) || {}, {
   "HTTPS client": "ไคลเอนต์ HTTPS",

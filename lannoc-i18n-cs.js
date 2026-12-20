@@ -6349,6 +6349,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Upozornění se spouštějí 30, 14 a 7 dní před vypršením platnosti, aby bylo možné certifikáty obnovit dříve, než služby přestanou fungovat.",
   "v85HelpWan1": "Spouštějte testy propustnosti WAN a latence při zatížení na vyžádání nebo podle plánu pro sledování rychlosti stahování/odesílání v Mbps, jitteru a hodnocení zahlcení vyrovnávací paměti (A+ až F).",
   "v85HelpWan2": "Porovnávejte naměřené rychlosti se smluvní SLA vašeho poskytovatele internetu (ISP), abyste včas odhalili zpomalení."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].textMap) || {}, {
   "HTTPS client": "klient HTTPS",

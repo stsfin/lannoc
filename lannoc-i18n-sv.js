@@ -6343,6 +6343,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Larm utlöses 30, 14 och 7 dagar före utgång så att certifikat kan förnyas innan tjänster slutar fungera.",
   "v85HelpWan1": "Kör manuella eller schemalagda WAN-tester för genomströmning och belastad latens för att spåra nedladdnings-/uppladdningshastighet (Mbps), jitter och betyg för buffertfördröjning (A+ till F).",
   "v85HelpWan2": "Jämför uppmätta hastigheter med ert avtalade operatörs-SLA för att upptäcka långsammare prestanda över tid."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].textMap) || {}, {
   "HTTPS client": "HTTPS-klient",

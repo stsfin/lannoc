@@ -6009,6 +6009,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "A riasztások a lejárat előtt 30, 14 és 7 nappal aktiválódnak, így a tanúsítványok még a szolgáltatások leállása előtt megújíthatók.",
   "v85HelpWan1": "Futtasson igény szerinti vagy ütemezett WAN-átviteli és terhelt késleltetési teszteket a le-/feltöltési Mbps, a jitter és a puffertorlódási (Bufferbloat) osztályzat (A+ és F között) követéséhez.",
   "v85HelpWan2": "Hasonlítsa össze a mért sebességeket a szerződéses internetszolgáltatói (ISP) SLA-val, hogy idővel észrevegye a lassulásokat."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].textMap) || {}, {
   "HTTPS client": "HTTPS-kliens",

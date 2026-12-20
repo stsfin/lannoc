@@ -6012,6 +6012,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Hälytykset laukeavat 30, 14 ja 7 päivää ennen vanhentumista, jotta varmenteet voidaan uusia ennen palveluiden katkeamista.",
   "v85HelpWan1": "Suorita tarpeen mukaan tai ajastetusti WAN-tiedonsiirto- ja kuormitusviivetestejä seurataksesi lataus-/lähetysnopeutta (Mbps), värinää ja puskuriviiveluokitusta (A+ – F).",
   "v85HelpWan2": "Vertaa mitattuja nopeuksia operaattorin kanssa sovittuun SLA-tasoon havaitaksesi hidastumiset ajan myötä."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].textMap) || {}, {
   "HTTPS client": "HTTPS-asiakas",

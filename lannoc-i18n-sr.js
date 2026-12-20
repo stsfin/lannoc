@@ -6011,6 +6011,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Upozorenja se aktiviraju 30, 14 i 7 dana pre isteka kako bi se sertifikati mogli obnoviti pre prekida rada servisa.",
   "v85HelpWan1": "Pokrenite testove WAN propusnosti i latencije pod opterećenjem na zahtev ili po rasporedu kako biste pratili Mbps preuzimanja/otpremanja, podrhtavanje (jitter) i ocenu preopterećenosti bafera (Bufferbloat, od A+ do F).",
   "v85HelpWan2": "Uporedite izmerene brzine sa ugovorenim SLA vašeg internet provajdera da biste uočili usporavanja tokom vremena."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].textMap) || {}, {
   "HTTPS client": "HTTPS klijent",

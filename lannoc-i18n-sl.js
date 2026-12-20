@@ -6009,6 +6009,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Opozorila se sprožijo 30, 14 in 7 dni pred potekom veljavnosti, da lahko potrdila obnovite, preden storitve prenehajo delovati.",
   "v85HelpWan1": "Zaženite preizkuse prepustnosti WAN in zakasnitve pod obremenitvijo na zahtevo ali po urniku za sledenje hitrosti prenosa/nalaganja v Mbps, trepetanju in oceni preobremenitve medpomnilnika (A+ do F).",
   "v85HelpWan2": "Primerjajte izmerjene hitrosti z vašo pogodbeno SLA ponudnika internetnih storitev (ISP), da pravočasno opazite upočasnitve."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].textMap) || {}, {
   "HTTPS client": "odjemalec HTTPS",

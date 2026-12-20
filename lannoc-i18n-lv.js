@@ -6340,6 +6340,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Brīdinājumi tiek aktivizēti 30, 14 un 7 dienas pirms termiņa beigām, lai sertifikātus varētu atjaunot pirms pakalpojumu darbības traucējumiem.",
   "v85HelpWan1": "Palaidiet pieprasījuma vai ieplānotus WAN caurlaidspējas un noslogotās aiztures testus, lai sekotu līdzi lejupielādes/augšupielādes Mbps, trīcei un bufera pārslodzes vērtējumam (no A+ līdz F).",
   "v85HelpWan2": "Salīdziniet izmērītos ātrumus ar jūsu līgumā noteikto interneta pakalpojumu sniedzēja (ISP) SLA, lai laikus pamanītu ātruma samazināšanos."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].textMap) || {}, {
   "HTTPS client": "HTTPS klients",
