@@ -2,6 +2,23 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.20.5] — 2026-12-20
+
+### Added & Changed
+- **Context-Aware Help for Phase 25–29**: the **?** button now covers every Phase 25–29 RMM sub-tab and Customization Settings, in all 31 languages (`lannoc-infra.js`).
+
+### Fixed
+- **Policy Folders Reach Endpoints (`27.1`)**: inheritance resolved correctly, but nothing read the result. Watched and ignored services from an endpoint's folder chain now join its effective service watch list (`lannoc_rmm_services.py`), so a stopped service from the folder raises the usual watched-service alert. The Policy Tree tab now says that alert thresholds, the patch schedule and the tray name are only saved for now.
+- **Auto-Assign Rules Matched Nothing (`28.3`)**: rule conditions read `last_telemetry`, `role` and `installed_software`, keys that agent records do not have, so an *OS contains "Server"* rule never matched a Windows Server. They now read the OS version, `device_role` and the software inventory. The rule's **watched services** were computed and dropped; they are now added to the endpoint's watch list (`lannoc_noc_pro.py`).
+- **Custom Fields as Script Variables (`27.5`)**: `{{asset.<key>}}` and `{{customer.<key>}}` were never filled in. Scripts sent to an endpoint now get its own and its customer's field values. When a **secret** field is used, command lists show the script as typed, not the value. The Custom Fields tab gained a **Set a field value** form (there was no way to enter one in the console), and the secret type is labelled *Secret (hidden in the console)*: values are hidden in the console but stored unencrypted.
+- **Alert-to-Ticket Dedup Was Never Fed (`27.6`)**: only the API endpoint created deduplicated tickets. Script alerts, `rmm_create_ticket`, S.M.A.R.T. disk warnings, FIM drift, ransomware canary trips, log-rule matches and tray support requests now open or group into one PSA ticket per endpoint and alert, with SLA due dates from the alert's severity. Clearing a script alert closes its ticket.
+- **Empty Invoices (`27.2`)**: generating an invoice for a customer with no active contract and no unbilled time (or a typo in the Customer ID) created a 0.00 draft. It is now refused with a translated error.
+- **About Card Credits Never Translated**: `translateElementsByTextMap` rebuilt each About row on every pass, so the translation landed on a discarded element. Six credit descriptions that had no entry are now translated in all 30 packs.
+- **Hard-Coded Strings**: the *Enter a Customer ID first* toast, the S.M.A.R.T. and log-rule alert titles and the PSA ticket titles now use translation keys in all 31 languages.
+
+### Security
+- **Sample `topology.json` Replaced**: the tracked sample map held a real home network. It is now the same fictional map as `demo-topology.json`, moved to `192.168.50.0/24` for the CI check. Earlier versions remain in the Git history.
+
 ## [5.20.4] — 2026-12-20
 
 ### Fixed
