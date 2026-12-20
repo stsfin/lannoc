@@ -8143,6 +8143,52 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _np.get_noc_pro_summary(DATA_DIR))
             return
 
+        if path == "/api/v82/overview":
+            import lannoc_enterprise_ops as _eops
+            import lannoc_comstore_scale as _csc
+            import lannoc_modules as _mods
+            ags = list_rmm_agents(DATA_DIR).get("agents") or []
+            active_mods = (_mods.get_modules_config(DATA_DIR).get("modules") or {})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "tenancy": _eops.get_tenancy_config(DATA_DIR),
+                "patch_enterprise": _eops.get_patch_enterprise_state(DATA_DIR),
+                "config_compliance": _eops.get_config_compliance_state(DATA_DIR),
+                "scorecard": _eops.compute_executive_scorecard(ags),
+                "comstore": _csc.get_comstore_state(DATA_DIR),
+                "compliance_audit": _csc.query_compliance_audit(DATA_DIR, limit=25),
+                "rd_recording": _csc.get_rd_recording_config(DATA_DIR),
+                "scale": _csc.get_scale_config(DATA_DIR, active_mods),
+                "flow_blocks": _csc.get_endpoint_flow_blocks(),
+            })
+            return
+
+        if path == "/api/v82/scorecard":
+            import lannoc_enterprise_ops as _eops
+            ags = list_rmm_agents(DATA_DIR).get("agents") or []
+            cid = str((qs.get("customer_id") or [""])[0]).strip()
+            site = str((qs.get("site") or [""])[0]).strip()
+            fmt = str((qs.get("format") or ["json"])[0]).lower()
+            sc = _eops.compute_executive_scorecard(ags, customer_id=cid, site=site)
+            if fmt == "html":
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _eops.render_scorecard_html(sc).encode("utf-8"))
+            else:
+                self._send_json(HTTPStatus.OK, {"ok": True, "scorecard": sc})
+            return
+
+        if path == "/api/v82/compliance-audit":
+            import lannoc_comstore_scale as _csc
+            q = str((qs.get("q") or [""])[0])
+            lim = int((qs.get("limit") or ["100"])[0] or 100)
+            res = _csc.query_compliance_audit(DATA_DIR, query=q, limit=lim)
+            self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            return
+
+        if path == "/api/v82/flow-blocks":
+            import lannoc_comstore_scale as _csc
+            self._send_json(HTTPStatus.OK, {"ok": True, "blocks": _csc.get_endpoint_flow_blocks()})
+            return
+
         if path == "/api/v56/portal/view":
             import lannoc_reg_portal as _rp
             import lannoc_psa_ext as _psa
@@ -13177,6 +13223,188 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(DATA_DIR, a_id, scr, shell=sh, script_name=f"[QuickJob] {body.get('name','')}", timeout_sec=60, actor=self._rmm_actor()),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/tenancy/so":
+            try:
+                import lannoc_enterprise_ops as _eops
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _eops.update_service_org(DATA_DIR, body)
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "tenancy.update_so", res["service_org"]["name"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "tenancy": res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/tenancy/scope/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                entry = _eops.upsert_comanaged_scope(DATA_DIR, body)
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "tenancy.upsert_scope", entry["principal"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "scope": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/tenancy/scope/delete":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                ok = _eops.delete_comanaged_scope(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-policies/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                import lannoc_comstore_scale as _csc
+                entry = _eops.upsert_patch_policy(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "patch.upsert_policy", entry["name"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "policy": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-policies/delete":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                ok = _eops.delete_patch_policy(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-policies/evaluate":
+            try:
+                import lannoc_enterprise_ops as _eops
+                res = _eops.evaluate_patch_item(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-cache/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                entry = _eops.upsert_patch_cache_node(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, "cache_node": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/config-compliance/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                entry = _eops.upsert_compliance_rule(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, "rule": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/config-compliance/delete":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                ok = _eops.delete_compliance_rule(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/config-compliance/check":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _eops.evaluate_config_compliance(
+                    DATA_DIR,
+                    str(body.get("device_id") or "dev-1"),
+                    str(body.get("device_name") or ""),
+                    str(body.get("device_type") or "switch"),
+                    str(body.get("config_text") or ""),
+                    set_as_golden=bool(body.get("set_as_golden", False)),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/comstore/install":
+            try:
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                rec = _csc.record_comstore_deployment(
+                    DATA_DIR,
+                    str(body.get("item_id") or ""),
+                    body.get("target_agent_ids") or [],
+                    actor=self._rmm_actor(),
+                )
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "comstore.deploy", rec["item_name"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "deployment": rec})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/comstore/policies/save":
+            try:
+                import lannoc_comstore_scale as _csc
+                entry = _csc.upsert_comstore_policy(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, "policy": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/compliance-audit/append":
+            try:
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                rec = _csc.append_compliance_audit(
+                    DATA_DIR,
+                    self._rmm_actor(),
+                    str(body.get("action") or "manual.note"),
+                    str(body.get("target") or ""),
+                    framework=str(body.get("framework") or "NIS2/ISO27001"),
+                    details=body.get("details") if isinstance(body.get("details"), dict) else {},
+                )
+                self._send_json(HTTPStatus.OK, {"ok": True, "record": rec})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/rd-recording/save":
+            try:
+                import lannoc_comstore_scale as _csc
+                cfg = _csc.update_rd_recording_config(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "rd_recording.update", f"enabled={cfg['enabled']}")
+                self._send_json(HTTPStatus.OK, {"ok": True, "rd_recording": cfg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/scale/save":
+            try:
+                import lannoc_comstore_scale as _csc
+                import lannoc_modules as _mods
+                active_mods = (_mods.get_modules_config(DATA_DIR).get("modules") or {})
+                cfg = _csc.update_scale_config(DATA_DIR, self._read_json_body(allow_empty=False) or {}, active_mods)
+                self._send_json(HTTPStatus.OK, {"ok": True, "scale": cfg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/flow-blocks/test":
+            try:
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _csc.simulate_endpoint_chain(body.get("blocks") or [], body.get("context") or {})
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

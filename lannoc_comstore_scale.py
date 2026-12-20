@@ -1,0 +1,462 @@
+"""Z9 Control Center — Phase 29 Automation Blocks, ComStore, Compliance Audit & Scaling (29.1, 29.6, 29.7, 29.8).
+
+Zero-dependency Python 3.12 stdlib module providing:
+- 29.1 Visual Drag-and-Drop Endpoint Automation Blocks (No-Code Flow Builder Upgrade)
+- 29.6 Built-In ComStore & Policy-Driven Third-Party Software Catalog
+- 29.7 Immutable Hash-Chained Compliance Audit Log (NIS2/ISO 27001), Optional RD Recording & On-Call PWA
+- 29.8 Lazy-Loaded Frontend Bundles Plan & Optional PostgreSQL Horizontal Scalability + Probe Relays
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+_LOCK = threading.RLock()
+
+
+def _load_json(path: Path, default: Any) -> Any:
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return json.loads(json.dumps(default))
+
+
+def _save_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.1 No-Code Endpoint Automation Blocks for Visual Flow Builder
+# ─────────────────────────────────────────────────────────────────────────────
+
+ENDPOINT_FLOW_BLOCKS: list[dict[str, Any]] = [
+    {
+        "type": "rmm_check_disk",
+        "category": "endpoint_automation",
+        "icon": "hard-drive",
+        "label": "Check Disk Free %",
+        "description": "Checks endpoint free disk space and routes to OK or FAIL if below threshold.",
+        "default_cfg": {"drive": "C:", "min_free_pct": 15, "os": "auto"},
+        "ps_template": "$d=Get-PSDrive -Name '{drive_letter}' -EA SilentlyContinue; $pct=[math]::Round(($d.Free/($d.Used+$d.Free))*100,1); Write-Output \"FREE_PCT=$pct\"; if($pct -lt {min_free_pct}){{exit 1}}",
+        "sh_template": "PCT=$(df -P / | awk 'NR==2{{gsub(/%/,\"\",$5); print 100-$5}}'); echo \"FREE_PCT=$PCT\"; [ \"$PCT\" -ge {min_free_pct} ]",
+    },
+    {
+        "type": "rmm_clear_temp",
+        "category": "endpoint_automation",
+        "icon": "trash",
+        "label": "Clear Temp & Cache",
+        "description": "Safely cleans OS temp folders and old update caches without touching user documents.",
+        "default_cfg": {"older_than_days": 7, "include_windows_update": False},
+        "ps_template": "$lim=(Get-Date).AddDays(-{older_than_days}); Get-ChildItem $env:TEMP,'C:\\Windows\\Temp' -Recurse -Force -EA SilentlyContinue | Where-Object {{!$_.PSIsContainer -and $_.LastWriteTime -lt $lim}} | Remove-Item -Force -EA SilentlyContinue; Write-Output 'TEMP_CLEARED'",
+        "sh_template": "find /tmp -type f -mtime +{older_than_days} -delete 2>/dev/null; echo 'TEMP_CLEARED'",
+    },
+    {
+        "type": "rmm_restart_service",
+        "category": "endpoint_automation",
+        "icon": "refresh-cw",
+        "label": "Restart OS Service",
+        "description": "Restarts a Windows Service or Linux systemd unit and verifies it is active.",
+        "default_cfg": {"service_name": "Spooler", "wait_seconds": 5},
+        "ps_template": "Restart-Service -Name '{service_name}' -Force -EA Stop; Start-Sleep -Seconds {wait_seconds}; $s=(Get-Service -Name '{service_name}').Status; Write-Output \"SERVICE_STATUS=$s\"; if($s -ne 'Running'){{exit 1}}",
+        "sh_template": "systemctl restart '{service_name}' && sleep {wait_seconds} && systemctl is-active --quiet '{service_name}' && echo 'SERVICE_STATUS=Running'",
+    },
+    {
+        "type": "rmm_branch",
+        "category": "endpoint_automation",
+        "icon": "git-branch",
+        "label": "Endpoint Branch (IF/ELSE)",
+        "description": "Branches remediation flow based on previous step exit code, free disk %, or stdout match.",
+        "default_cfg": {"field": "exit_code", "op": "==", "value": "0"},
+    },
+    {
+        "type": "rmm_open_ticket",
+        "category": "endpoint_automation",
+        "icon": "ticket",
+        "label": "Open Remediation Ticket",
+        "description": "Opens a PSA ticket automatically if automated remediation fails or needs technician follow-up.",
+        "default_cfg": {"subject": "Auto-Remediation Escalation", "priority": "high", "assign_group": "Tech"},
+    },
+]
+
+
+def get_endpoint_flow_blocks() -> list[dict[str, Any]]:
+    return json.loads(json.dumps(ENDPOINT_FLOW_BLOCKS))
+
+
+def compile_endpoint_block_script(block_type: str, cfg: dict[str, Any], target_os: str = "windows") -> dict[str, Any]:
+    blk = next((b for b in ENDPOINT_FLOW_BLOCKS if b["type"] == block_type), None)
+    if not blk:
+        raise ValueError(f"Unknown endpoint block: {block_type}")
+    merged = dict(blk.get("default_cfg") or {})
+    merged.update(cfg or {})
+    merged["drive_letter"] = str(merged.get("drive") or "C:").rstrip(":\\/")[:1] or "C"
+    merged["min_free_pct"] = max(1, min(95, int(merged.get("min_free_pct") or 15)))
+    merged["older_than_days"] = max(0, min(365, int(merged.get("older_than_days") or 7)))
+    merged["wait_seconds"] = max(1, min(60, int(merged.get("wait_seconds") or 5)))
+    svc = str(merged.get("service_name") or "Spooler").replace("'", "").replace(";", "").replace("&", "")[:80]
+    merged["service_name"] = svc
+
+    is_win = str(target_os or "windows").lower().startswith("win")
+    tpl = blk.get("ps_template") if is_win else blk.get("sh_template")
+    script = tpl.format(**merged) if tpl else ""
+    return {
+        "type": block_type,
+        "os": "windows" if is_win else "linux",
+        "shell": "powershell" if is_win else "bash",
+        "script": script,
+        "cfg": merged,
+    }
+
+
+def simulate_endpoint_chain(blocks: list[dict[str, Any]], context: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Dry-run a chain of no-code endpoint automation blocks against synthetic telemetry."""
+    ctx = dict(context or {"disk_free_pct": 10.0, "service_running": True, "exit_code": 0})
+    trace: list[dict[str, Any]] = []
+    ticket_opened = False
+    for step in (blocks or []):
+        btype = str(step.get("type") or "")
+        cfg = step.get("cfg") or {}
+        if btype == "rmm_check_disk":
+            thr = float(cfg.get("min_free_pct") or 15)
+            free = float(ctx.get("disk_free_pct") or 0)
+            ok = free >= thr
+            ctx["exit_code"] = 0 if ok else 1
+            trace.append({"type": btype, "ok": ok, "detail": f"free={free}% threshold={thr}%"})
+        elif btype == "rmm_clear_temp":
+            ctx["disk_free_pct"] = min(100.0, float(ctx.get("disk_free_pct") or 0) + 12.0)
+            ctx["exit_code"] = 0
+            trace.append({"type": btype, "ok": True, "detail": f"freed_space -> free={ctx['disk_free_pct']:.1f}%"})
+        elif btype == "rmm_restart_service":
+            ctx["service_running"] = True
+            ctx["exit_code"] = 0
+            trace.append({"type": btype, "ok": True, "detail": f"restarted {cfg.get('service_name', 'Spooler')}"})
+        elif btype == "rmm_branch":
+            field = str(cfg.get("field") or "exit_code")
+            op = str(cfg.get("op") or "==")
+            want = str(cfg.get("value") or "0")
+            actual = str(ctx.get(field, ""))
+            ok = (actual == want) if op == "==" else (actual != want)
+            trace.append({"type": btype, "ok": ok, "detail": f"{field}({actual}) {op} {want}"})
+        elif btype == "rmm_open_ticket":
+            ticket_opened = True
+            trace.append({"type": btype, "ok": True, "detail": f"ticket: {cfg.get('subject', 'Escalation')}"})
+        else:
+            trace.append({"type": btype, "ok": False, "detail": "unknown_block"})
+    return {"ok": True, "steps": len(trace), "trace": trace, "ticket_opened": ticket_opened, "final_context": ctx}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.6 Built-In ComStore & Policy-Driven Third-Party Software Catalog
+# ─────────────────────────────────────────────────────────────────────────────
+
+COMSTORE_CATALOG: list[dict[str, Any]] = [
+    {"id": "app-7zip", "kind": "app", "name": "7-Zip", "version": "24.09", "os": ["windows", "linux"], "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip", "category": "Utilities", "verified": True},
+    {"id": "app-chrome", "kind": "app", "name": "Google Chrome Enterprise", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome", "category": "Browsers", "verified": True},
+    {"id": "app-firefox-esr", "kind": "app", "name": "Mozilla Firefox ESR", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Mozilla.Firefox.ESR", "apt": "firefox-esr", "brew": "firefox", "category": "Browsers", "verified": True},
+    {"id": "app-notepadpp", "kind": "app", "name": "Notepad++", "version": "latest", "os": ["windows"], "winget": "Notepad++.Notepad++", "category": "Utilities", "verified": True},
+    {"id": "app-vlc", "kind": "app", "name": "VLC Media Player", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "VideoLAN.VLC", "apt": "vlc", "brew": "vlc", "category": "Media", "verified": True},
+    {"id": "app-adobe-reader", "kind": "app", "name": "Adobe Acrobat Reader DC", "version": "latest", "os": ["windows", "macos"], "winget": "Adobe.Acrobat.Reader.64-bit", "brew": "adobe-acrobat-reader", "category": "Productivity", "verified": True},
+    {"id": "app-tailscale", "kind": "app", "name": "Tailscale VPN", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "tailscale.tailscale", "apt": "tailscale", "brew": "tailscale", "category": "Networking", "verified": True},
+    {"id": "app-git", "kind": "app", "name": "Git", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Git.Git", "apt": "git", "brew": "git", "category": "Developer", "verified": True},
+    {"id": "cmp-disk-clean", "kind": "component", "name": "Disk Cleanup & WinSxS Trim", "version": "2.1", "os": ["windows"], "category": "Maintenance", "verified": True, "script": "Dism.exe /online /Cleanup-Image /StartComponentCleanup; Write-Output 'CLEAN_OK'"},
+    {"id": "cmp-dns-reset", "kind": "component", "name": "Flush DNS & Reset Winsock", "version": "1.4", "os": ["windows", "macos", "linux"], "category": "Networking", "verified": True, "script": "ipconfig /flushdns"},
+    {"id": "cmp-spooler-heal", "kind": "component", "name": "Print Spooler Auto-Heal", "version": "1.2", "os": ["windows"], "category": "Remediation", "verified": True, "script": "Stop-Service Spooler -Force; Remove-Item C:\\Windows\\System32\\spool\\PRINTERS\\* -Force -EA SilentlyContinue; Start-Service Spooler"},
+    {"id": "mon-pending-reboot", "kind": "monitor", "name": "Pending Reboot Detector", "version": "1.5", "os": ["windows", "linux"], "category": "Monitoring", "verified": True, "script": "Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'"},
+]
+
+
+def get_comstore_state(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        st = _load_json(Path(data_dir) / "comstore_v29.json", {"policies": [], "deployments": []})
+        return {
+            "catalog": COMSTORE_CATALOG,
+            "policies": st.get("policies", []),
+            "deployments": st.get("deployments", [])[:100],
+        }
+
+
+def upsert_comstore_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        p = Path(data_dir) / "comstore_v29.json"
+        st = _load_json(p, {"policies": [], "deployments": []})
+        pid = str(pol.get("id") or "").strip() or f"csp-{uuid.uuid4().hex[:8]}"
+        folder_id = str(pol.get("policy_folder_id") or "root").strip()
+        app_ids = sorted({str(x).strip() for x in (pol.get("app_ids") or []) if str(x).strip()})
+        valid_ids = {c["id"] for c in COMSTORE_CATALOG}
+        app_ids = [a for a in app_ids if a in valid_ids]
+        entry = {
+            "id": pid,
+            "name": str(pol.get("name") or f"Software Policy ({folder_id})")[:120],
+            "policy_folder_id": folder_id,
+            "app_ids": app_ids,
+            "auto_install": bool(pol.get("auto_install", True)),
+            "auto_update": bool(pol.get("auto_update", True)),
+            "updated_at": int(time.time()),
+        }
+        st["policies"] = [x for x in st.get("policies", []) if x.get("id") != pid] + [entry]
+        _save_json(p, st)
+        return entry
+
+
+def record_comstore_deployment(data_dir: Path, item_id: str, target_agents: list[str], actor: str = "admin") -> dict[str, Any]:
+    with _LOCK:
+        item = next((c for c in COMSTORE_CATALOG if c["id"] == item_id), None)
+        if not item:
+            raise ValueError(f"Unknown ComStore item: {item_id}")
+        p = Path(data_dir) / "comstore_v29.json"
+        st = _load_json(p, {"policies": [], "deployments": []})
+        rec = {
+            "id": f"dep-{uuid.uuid4().hex[:8]}",
+            "item_id": item_id,
+            "item_name": item["name"],
+            "kind": item["kind"],
+            "targets": list(target_agents or []),
+            "actor": actor,
+            "status": "queued",
+            "ts": int(time.time()),
+        }
+        st["deployments"] = ([rec] + st.get("deployments", []))[:200]
+        _save_json(p, st)
+        return rec
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.7 Immutable Hash-Chained Compliance Audit Log, RD Recording & On-Call PWA
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _audit_chain_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "compliance_audit_chain.jsonl"
+
+
+def append_compliance_audit(
+    data_dir: Path,
+    actor: str,
+    action: str,
+    target: str = "",
+    framework: str = "NIS2/ISO27001",
+    outcome: str = "ok",
+    details: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Append a tamper-evident SHA-256 hash-chained audit record."""
+    with _LOCK:
+        p = _audit_chain_path(data_dir)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        prev_hash = "0" * 64
+        seq = 1
+        if p.exists():
+            lines = [ln for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            if lines:
+                try:
+                    last = json.loads(lines[-1])
+                    prev_hash = str(last.get("hash") or ("0" * 64))
+                    seq = int(last.get("seq") or len(lines)) + 1
+                except Exception:
+                    seq = len(lines) + 1
+        rec = {
+            "seq": seq,
+            "ts": int(time.time()),
+            "actor": str(actor or "system")[:100],
+            "action": str(action or "event")[:120],
+            "target": str(target or "")[:160],
+            "framework": str(framework or "NIS2/ISO27001")[:64],
+            "outcome": str(outcome or "ok")[:32],
+            "details": details or {},
+            "prev_hash": prev_hash,
+        }
+        canonical = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        rec["hash"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        with p.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        return rec
+
+
+def query_compliance_audit(data_dir: Path, query: str = "", limit: int = 100) -> dict[str, Any]:
+    """Search immutable compliance audit records and verify the entire SHA-256 chain."""
+    with _LOCK:
+        p = _audit_chain_path(data_dir)
+        records: list[dict[str, Any]] = []
+        valid = True
+        broken_at: int | None = None
+        expected_prev = "0" * 64
+        if p.exists():
+            for idx, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                if not ln.strip():
+                    continue
+                try:
+                    rec = json.loads(ln)
+                except Exception:
+                    valid = False
+                    broken_at = broken_at or idx
+                    continue
+                claimed_hash = rec.get("hash", "")
+                check_obj = {k: v for k, v in rec.items() if k != "hash"}
+                canonical = json.dumps(check_obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+                recalc = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+                if rec.get("prev_hash") != expected_prev or recalc != claimed_hash:
+                    valid = False
+                    broken_at = broken_at or idx
+                expected_prev = claimed_hash
+                records.append(rec)
+
+        q = str(query or "").strip().lower()
+        if q:
+            filtered = [
+                r for r in records
+                if q in str(r.get("actor", "")).lower()
+                or q in str(r.get("action", "")).lower()
+                or q in str(r.get("target", "")).lower()
+                or q in str(r.get("framework", "")).lower()
+            ]
+        else:
+            filtered = records
+        lim = max(1, min(500, int(limit or 100)))
+        return {
+            "chain_valid": valid,
+            "broken_at_line": broken_at,
+            "total_records": len(records),
+            "records": list(reversed(filtered[-lim:])),
+        }
+
+
+def get_rd_recording_config(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        return _load_json(
+            Path(data_dir) / "rd_recording_v29.json",
+            {
+                "enabled": False,
+                "retention_days": 30,
+                "fps": 2,
+                "notify_user": True,
+                "oncall_pwa_enabled": True,
+                "oncall_primary": "",
+                "sessions": [],
+            },
+        )
+
+
+def update_rd_recording_config(data_dir: Path, patch: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        p = Path(data_dir) / "rd_recording_v29.json"
+        cfg = get_rd_recording_config(data_dir)
+        for k in ("enabled", "notify_user", "oncall_pwa_enabled"):
+            if k in patch:
+                cfg[k] = bool(patch[k])
+        if "retention_days" in patch:
+            cfg["retention_days"] = max(1, min(365, int(patch["retention_days"] or 30)))
+        if "fps" in patch:
+            cfg["fps"] = max(1, min(15, int(patch["fps"] or 2)))
+        if "oncall_primary" in patch:
+            cfg["oncall_primary"] = str(patch["oncall_primary"] or "").strip()[:120]
+        _save_json(p, cfg)
+        return cfg
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.8 Lazy-Loaded Frontend Bundles & Optional PostgreSQL Horizontal Scaling
+# ─────────────────────────────────────────────────────────────────────────────
+
+FRONTEND_BUNDLE_MANIFEST: list[dict[str, Any]] = [
+    {"bundle": "lannoc-rack.js", "module": "rack_ipam", "size_kb": 68, "lazy_eligible": True},
+    {"bundle": "lannoc-ha.js", "module": "iot", "size_kb": 42, "lazy_eligible": True},
+    {"bundle": "lannoc-hue.js", "module": "iot", "size_kb": 28, "lazy_eligible": True},
+    {"bundle": "lannoc-dirigera.js", "module": "iot", "size_kb": 24, "lazy_eligible": True},
+    {"bundle": "lannoc-automation.js", "module": "flows", "size_kb": 185, "lazy_eligible": True},
+    {"bundle": "lannoc-rmm-console.js", "module": "rmm", "size_kb": 340, "lazy_eligible": True},
+    {"bundle": "lannoc-rmm-ops25.js", "module": "ops_radars", "size_kb": 74, "lazy_eligible": True},
+    {"bundle": "lannoc-rmm-phase27.js", "module": "psa_billing", "size_kb": 56, "lazy_eligible": True},
+    {"bundle": "lannoc-rmm-phase28.js", "module": "rmm", "size_kb": 48, "lazy_eligible": True},
+    {"bundle": "lannoc-rmm-phase29.js", "module": "rmm", "size_kb": 52, "lazy_eligible": True},
+    {"bundle": "lannoc-azure.js", "module": "integrations", "size_kb": 36, "lazy_eligible": True},
+    {"bundle": "lannoc-gcp.js", "module": "integrations", "size_kb": 32, "lazy_eligible": True},
+    {"bundle": "lannoc-ansible.js", "module": "integrations", "size_kb": 44, "lazy_eligible": True},
+]
+
+
+def get_lazy_bundle_plan(active_modules: dict[str, bool] | None = None) -> dict[str, Any]:
+    mods = active_modules or {}
+    loaded = []
+    deferred = []
+    saved_kb = 0
+    for b in FRONTEND_BUNDLE_MANIFEST:
+        enabled = mods.get(b["module"], True)
+        if enabled:
+            loaded.append(b)
+        else:
+            deferred.append(b)
+            saved_kb += int(b["size_kb"])
+    return {
+        "total_bundles": len(FRONTEND_BUNDLE_MANIFEST),
+        "loaded_count": len(loaded),
+        "deferred_count": len(deferred),
+        "estimated_saved_kb": saved_kb,
+        "loaded": loaded,
+        "deferred": deferred,
+    }
+
+
+def get_scale_config(data_dir: Path, active_modules: dict[str, bool] | None = None) -> dict[str, Any]:
+    with _LOCK:
+        cfg = _load_json(
+            Path(data_dir) / "scale_v29.json",
+            {
+                "lazy_bundles_enabled": True,
+                "db_backend": "sqlite",
+                "pg_pool_size": 20,
+                "pg_read_replica_enabled": False,
+                "pg_read_replica_host": "",
+                "target_fleet_tier": "standard",
+                "probe_relays": [],
+                "updated_at": 0,
+            },
+        )
+        cfg["bundle_plan"] = get_lazy_bundle_plan(active_modules)
+        return cfg
+
+
+def update_scale_config(data_dir: Path, patch: dict[str, Any], active_modules: dict[str, bool] | None = None) -> dict[str, Any]:
+    with _LOCK:
+        p = Path(data_dir) / "scale_v29.json"
+        cfg = _load_json(p, get_scale_config(data_dir, active_modules))
+        cfg.pop("bundle_plan", None)
+        if "lazy_bundles_enabled" in patch:
+            cfg["lazy_bundles_enabled"] = bool(patch["lazy_bundles_enabled"])
+        if "db_backend" in patch and str(patch["db_backend"]).lower() in ("sqlite", "postgresql", "mysql", "mssql"):
+            cfg["db_backend"] = str(patch["db_backend"]).lower()
+        if "pg_pool_size" in patch:
+            cfg["pg_pool_size"] = max(4, min(200, int(patch["pg_pool_size"] or 20)))
+        if "pg_read_replica_enabled" in patch:
+            cfg["pg_read_replica_enabled"] = bool(patch["pg_read_replica_enabled"])
+        if "pg_read_replica_host" in patch:
+            cfg["pg_read_replica_host"] = str(patch["pg_read_replica_host"] or "").strip()[:160]
+        if "target_fleet_tier" in patch and str(patch["target_fleet_tier"]).lower() in ("lite", "standard", "enterprise_1k"):
+            cfg["target_fleet_tier"] = str(patch["target_fleet_tier"]).lower()
+        if isinstance(patch.get("add_relay"), dict):
+            r = patch["add_relay"]
+            rid = str(r.get("id") or "").strip() or f"relay-{uuid.uuid4().hex[:8]}"
+            relay = {
+                "id": rid,
+                "name": str(r.get("name") or rid)[:100],
+                "site": str(r.get("site") or "Default")[:80],
+                "endpoint_url": str(r.get("endpoint_url") or "")[:200],
+                "max_agents": max(10, min(5000, int(r.get("max_agents") or 250))),
+                "status": "online",
+                "last_seen": int(time.time()),
+            }
+            cfg["probe_relays"] = [x for x in cfg.get("probe_relays", []) if x.get("id") != rid] + [relay]
+        cfg["updated_at"] = int(time.time())
+        _save_json(p, cfg)
+        out = dict(cfg)
+        out["bundle_plan"] = get_lazy_bundle_plan(active_modules)
+        return out
