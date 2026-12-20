@@ -741,8 +741,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p17-ui-visibility-card";
-      card.dataset.settingsCat = "appearance";
-      card.dataset.v26Cat = "appearance";
+      card.dataset.settingsCat = "customization";
+      card.dataset.v26Cat = "customization";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${ico("layers", 15)} ${esc(t("ui.p17UiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}</h2>

@@ -237,8 +237,8 @@
       card = document.createElement("div");
       card.id = "settings-v59-card-vis";
       card.className = "settings-card";
-      card.dataset.v26Cat = "appearance";
-      card.dataset.settingsCat = "appearance";
+      card.dataset.v26Cat = "customization";
+      card.dataset.settingsCat = "customization";
       grid.appendChild(card);
     }
     const sCount = discoverGridCards("stats-grid").length;

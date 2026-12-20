@@ -1222,8 +1222,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       card = document.createElement("div");
       card.id = "settings-v61-homeview-card";
       card.className = "settings-card hidden";
-      card.dataset.v26Cat = "appearance";
-      card.dataset.settingsCat = "appearance";
+      card.dataset.v26Cat = "customization";
+      card.dataset.settingsCat = "customization";
       grid.appendChild(card);
       window._refreshSettingsHub?.();
     }

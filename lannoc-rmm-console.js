@@ -1014,7 +1014,7 @@
       card = document.createElement("div");
       card.id = "v56-campus-mode-card";
       card.className = "settings-card";
-      card.dataset.v26Cat = "appearance";
+      card.dataset.v26Cat = "customization";
       grid.appendChild(card);
     }
     card.innerHTML = `
@@ -1693,8 +1693,8 @@
       card = document.createElement("div");
       card.id = "settings-v56-lang-editor-card";
       card.className = "settings-card";
-      card.dataset.v26Cat = "appearance";
-      card.dataset.settingsCat = "appearance";
+      card.dataset.v26Cat = "customization";
+      card.dataset.settingsCat = "customization";
       grid.appendChild(card);
     }
 
