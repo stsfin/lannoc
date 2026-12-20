@@ -737,3 +737,170 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
         f"{script}"
         "</body></html>"
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 30.1 Scheduled Network Config Compliance & Auto Patch Approval Evaluation
+# ─────────────────────────────────────────────────────────────────────────────
+
+_SCHEDULE_INTERVALS = {"hourly": 3600, "daily": 86400, "weekly": 604800}
+
+
+def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = None) -> dict[str, Any]:
+    """Phase 30.1: Periodically evaluate due compliance rules against saved golden/device configs."""
+    now = float(now_epoch if now_epoch is not None else time.time())
+    st = get_config_compliance_state(data_dir)
+    rules = st.get("rules") or []
+    due_rules = []
+    for r in rules:
+        if not r.get("enabled", True):
+            continue
+        interval = _SCHEDULE_INTERVALS.get(str(r.get("schedule") or "daily").lower(), 86400)
+        if now - float(r.get("last_checked") or 0) >= interval:
+            due_rules.append(r)
+    if not due_rules:
+        return {"ok": True, "checked": 0, "drift_count": 0, "results": []}
+
+    # Collect config snapshots from golden_baselines + optional config_backups/*.cfg|*.txt
+    targets: dict[str, tuple[str, str, str]] = {}
+    for r in due_rules:
+        for dev_id, cfg_txt in (r.get("golden_baselines") or {}).items():
+            if cfg_txt:
+                targets[str(dev_id)] = (str(dev_id), (r.get("device_types") or ["switch"])[0], str(cfg_txt))
+    backup_dir = Path(data_dir) / "config_backups"
+    if backup_dir.is_dir():
+        for fp in sorted(backup_dir.iterdir()):
+            if fp.is_file() and fp.suffix.lower() in (".cfg", ".txt", ".conf") and fp.stat().st_size <= 512_000:
+                try:
+                    targets[fp.stem] = (fp.stem, "switch", fp.read_text(encoding="utf-8", errors="replace"))
+                except Exception:
+                    pass
+
+    results: list[dict[str, Any]] = []
+    drift_count = 0
+    for dev_id, (dev_name, dev_type, cfg_txt) in targets.items():
+        res = evaluate_config_compliance(data_dir, dev_id, dev_name, dev_type, cfg_txt, set_as_golden=False)
+        results.append(res)
+        if res.get("drift_detected") or not res.get("compliant", True):
+            drift_count += 1
+
+    with _LOCK:
+        st2 = get_config_compliance_state(data_dir)
+        due_ids = {r.get("id") for r in due_rules}
+        for r in st2.get("rules", []):
+            if r.get("id") in due_ids:
+                r["last_checked"] = int(now)
+        _save_json(_store_path(data_dir, "config_compliance_v29.json"), st2)
+
+    if drift_count > 0:
+        try:
+            import lannoc_comstore_scale as _csc
+            _csc.append_compliance_audit(
+                data_dir,
+                "z9-compliance-scheduler",
+                "config_compliance.drift",
+                f"{drift_count}/{len(results)} device(s) non-compliant",
+                outcome="warn",
+            )
+        except Exception:
+            pass
+    return {"ok": True, "checked": len(results), "drift_count": drift_count, "results": results}
+
+
+def run_auto_patch_approval(
+    data_dir: Path,
+    agents: list[dict[str, Any]] | None = None,
+    dispatch_fn: Any = None,
+    actor: str = "z9-patch-policy",
+) -> dict[str, Any]:
+    """Phase 30.1: Evaluate pending endpoint updates against Enterprise Patch Policies and dispatch approved ones."""
+    if agents is None:
+        try:
+            from lannoc_rmm_agent import list_rmm_agents
+            agents = list_rmm_agents(data_dir).get("agents") or []
+        except Exception:
+            agents = []
+    if dispatch_fn is None:
+        try:
+            from lannoc_rmm_agent import dispatch_signed_command
+            dispatch_fn = dispatch_signed_command
+        except Exception:
+            dispatch_fn = None
+
+    p_log = _store_path(data_dir, "patch_auto_dispatch_v30.json")
+    with _LOCK:
+        dispatched_map: dict[str, int] = _load_json(p_log, {})
+
+    now_ts = int(time.time())
+    approved_dispatches: list[dict[str, Any]] = []
+    evaluated_count = 0
+
+    for ag in (agents or []):
+        if not isinstance(ag, dict) or not ag.get("online") or ag.get("revoked"):
+            continue
+        aid = str(ag.get("agent_id") or "").strip()
+        if not aid:
+            continue
+        os_name = str(ag.get("os") or "windows").lower()
+        pending = (ag.get("updates") or {}).get("pending") or ag.get("pending_updates") or []
+        if not isinstance(pending, list) or not pending:
+            continue
+
+        to_install: list[str] = []
+        for upd in pending:
+            if not isinstance(upd, dict):
+                continue
+            evaluated_count += 1
+            dec = evaluate_patch_item(data_dir, {**upd, "os": os_name})
+            if dec.get("decision") != "approve":
+                continue
+            kb = str(upd.get("kb") or upd.get("id") or upd.get("title") or "").strip()
+            if not kb:
+                continue
+            dedup_key = f"{aid}:{kb}"
+            if now_ts - int(dispatched_map.get(dedup_key) or 0) < 86400:
+                continue
+            to_install.append(kb)
+
+        if to_install and dispatch_fn is not None:
+            is_win = os_name.startswith("win")
+            if is_win:
+                scr = "Install-Module PSWindowsUpdate -Force -ErrorAction SilentlyContinue; Get-WindowsUpdate -AcceptAll -Install -IgnoreReboot | Out-String"
+                shell = "powershell"
+            else:
+                scr = "DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get upgrade -y"
+                shell = "bash"
+            res = dispatch_fn(
+                data_dir,
+                aid,
+                scr,
+                shell=shell,
+                script_name=f"[Patch Policy] Auto-Install ({len(to_install)} approved)",
+                timeout_sec=600,
+                actor=actor,
+            )
+            if res.get("ok"):
+                for kb in to_install:
+                    dispatched_map[f"{aid}:{kb}"] = now_ts
+                approved_dispatches.append({"agent_id": aid, "patches": to_install, "command": res.get("command")})
+
+    if approved_dispatches:
+        with _LOCK:
+            _save_json(p_log, dispatched_map)
+        try:
+            import lannoc_comstore_scale as _csc
+            _csc.append_compliance_audit(
+                data_dir,
+                actor,
+                "patch_policy.auto_dispatch",
+                f"{len(approved_dispatches)} endpoint(s)",
+            )
+        except Exception:
+            pass
+
+    return {
+        "ok": True,
+        "evaluated": evaluated_count,
+        "dispatched_endpoints": len(approved_dispatches),
+        "dispatches": approved_dispatches,
+    }

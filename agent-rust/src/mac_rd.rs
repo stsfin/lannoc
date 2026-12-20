@@ -662,7 +662,7 @@ mod imp {
                                     thread::spawn(move || {
                                         let esc = msg.replace('\\', "\\\\").replace('"', "\\\"");
                                         let script = format!(
-                                            "text returned of (display dialog \"IT Support: {esc}\" default answer \"\" with title \"LAN NOC Live Support Chat\" buttons {{\"Close\", \"Send Reply\"}} default button \"Send Reply\")"
+                                            "text returned of (display dialog \"IT Support: {esc}\" default answer \"\" with title \"Z9 Control Center Live Support Chat\" buttons {{\"Close\", \"Send Reply\"}} default button \"Send Reply\")"
                                         );
                                         if let Ok(out) = std::process::Command::new("osascript").args(["-e", &script]).output() {
                                             if out.status.success() {

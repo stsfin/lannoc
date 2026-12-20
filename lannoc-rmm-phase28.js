@@ -187,8 +187,10 @@
           <div style="margin-top:8px">${rules.map((r) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(r.name)}</strong> (${esc((r.conditions || []).map((c) => `${c.field}~${c.value}`).join(", "))})</span><button class="btn xs v283-del" data-id="${esc(r.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v283Empty", "No auto-assignment rules yet."))}</div>`}</div>
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-          <div style="font-weight:700;margin-bottom:6px">${esc(t("v284ProbesTitle", "Custom SNMP OID & Sustained Probes"))}</div>
-            <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
+          <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
+            <span>${esc(t("v284ProbesTitle", "Custom SNMP OID & Sustained Probes"))}</span>
+            <button type="button" class="btn xs" id="v284-poll-now">${esc(t("v86PollNowBtn", "Poll Now"))}</button>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
             <input id="v284-name" placeholder="${esc(t("v83ProbeNamePh", "Probe name (e.g. UPS Battery)"))}" />
             <input id="v284-host" placeholder="${esc(t("v41CfgHost", "Host / IP"))}" />
@@ -227,6 +229,13 @@
       try {
         await api("/api/v56/noc/probes/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v284-name").value, host: box.querySelector("#v284-host").value, oid: box.querySelector("#v284-oid").value, sustained_min: Number(box.querySelector("#v284-sus").value || 5) }) });
         toast(t("v83ProbeSaved", "Custom probe saved."));
+        renderNocProTab(box);
+      } catch (e) { toast(e.message, "err"); }
+    });
+    box.querySelector("#v284-poll-now")?.addEventListener("click", async () => {
+      try {
+        const r = await api("/api/v81/noc-pro/probes/poll-now", { method: "POST", headers: hdrs(), body: "{}" });
+        toast(tf("v86ProbesPolled", "Polled {n} probes ({u} updated).", { n: r.polled || 0, u: r.updated || 0 }));
         renderNocProTab(box);
       } catch (e) { toast(e.message, "err"); }
     });

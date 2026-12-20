@@ -3174,6 +3174,11 @@
             <button type="button" class="btn xs primary" id="v78-rd-reconnect">${ico("refresh", 12)} ${esc(t("v78RdReconnectBtn", "Reconnect Now"))}</button>
           </div>
         </div>
+        <div id="v86-rd-drop-ovl" style="display:none;position:absolute;inset:8px;z-index:4;border:2px dashed var(--accent,#38bdf8);border-radius:10px;background:rgba(15,23,42,0.84);align-items:center;justify-content:center;flex-direction:column;gap:6px;pointer-events:none;color:#e0f2fe">
+          <div style="font-size:15px;font-weight:700">${esc(t("v86RdDropTitle", "Drop file to upload to remote endpoint"))}</div>
+          <div style="font-size:11.5px;opacity:.8">${esc(t("v86RdDropSub", "Uploaded to the remote Desktop / Temp folder via signed RMM transfer (max 16 MB)"))}</div>
+        </div>
+        <div id="v86-rd-mon-strip" style="display:none;position:absolute;left:10px;right:10px;bottom:8px;z-index:3;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:auto"></div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div id="v2516-rd-chat-drawer" style="display:none;width:290px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden">
@@ -3378,11 +3383,52 @@
       }
     });
     let rdMonitorsSig = "";
+    let rdMonitorsList = [];
+    let rdActiveMonIdx = 0;
+    const rdMonThumbs = new Map();
+    const monStripEl = bodyEl.querySelector("#v86-rd-mon-strip");
+    const captureCurrentMonThumb = () => {
+      try {
+        if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
+        const c = document.createElement("canvas");
+        c.width = 96; c.height = 54;
+        const g = c.getContext("2d");
+        if (g) { g.drawImage(imgEl, 0, 0, 96, 54); rdMonThumbs.set(rdActiveMonIdx, c.toDataURL("image/jpeg", 0.55)); }
+      } catch (_) {}
+    };
+    const switchRdMonitor = (idx) => {
+      captureCurrentMonThumb();
+      rdActiveMonIdx = Number(idx || 0);
+      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(rdActiveMonIdx); });
+      sendInput({ type: "monitor", index: rdActiveMonIdx });
+      renderMonStrip();
+      stageEl()?.focus?.({ preventScroll: true });
+    };
+    const renderMonStrip = () => {
+      if (!monStripEl) return;
+      if (!Array.isArray(rdMonitorsList) || rdMonitorsList.length < 2) {
+        monStripEl.style.display = "none";
+        return;
+      }
+      monStripEl.style.display = "flex";
+      const monLbl = t("v78RdMonitor", "Monitor");
+      monStripEl.innerHTML = rdMonitorsList.map((m) => {
+        const idx = Number(m.index || 0);
+        const active = idx === rdActiveMonIdx;
+        const thumb = rdMonThumbs.get(idx);
+        return `<button type="button" class="v86-mon-card" data-mon="${idx}" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:7px;cursor:pointer;background:${active ? "rgba(56,189,248,0.22)" : "rgba(15,23,42,0.84)"};border:1px solid ${active ? "var(--accent,#38bdf8)" : "rgba(148,163,184,0.35)"};color:#f8fafc;font-size:11px">
+          ${thumb ? `<img src="${thumb}" alt="" style="width:44px;height:25px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,0.2)" />` : `<span style="width:44px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;background:rgba(30,41,59,0.9);font-weight:700">#${idx + 1}</span>`}
+          <span style="text-align:left;line-height:1.2"><strong>${esc(monLbl)} ${idx + 1}</strong><br/><span style="font-size:9.5px;opacity:.75">${Number(m.width)}×${Number(m.height)} · Ctrl+Alt+${idx + 1}</span></span>
+        </button>`;
+      }).join("");
+      monStripEl.querySelectorAll(".v86-mon-card").forEach((btn) => btn.addEventListener("click", () => switchRdMonitor(Number(btn.dataset.mon || 0))));
+    };
     const syncRdMonitors = (mons, activeIdx) => {
       const list = Array.isArray(mons) ? mons : [];
+      rdMonitorsList = list;
       const show = list.length > 1;
       bodyEl.querySelectorAll(".v78-rd-mon-wrap").forEach((el) => { el.hidden = !show; });
-      if (!show) return;
+      if (!show) { if (monStripEl) monStripEl.style.display = "none"; return; }
       const sig = list.map((m) => `${m.index}:${m.width}x${m.height}`).join("|");
       const monLbl = t("v78RdMonitor", "Monitor");
       if (sig !== rdMonitorsSig) {
@@ -3390,14 +3436,79 @@
         const opts = list.map((m) => `<option value="${Number(m.index)}">${esc(monLbl)} ${Number(m.index) + 1} (${Number(m.width)}×${Number(m.height)})</option>`).join("");
         bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.innerHTML = opts; });
       }
-      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(Number(activeIdx || 0)); });
+      rdActiveMonIdx = Number(activeIdx || 0);
+      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(rdActiveMonIdx); });
+      captureCurrentMonThumb();
+      renderMonStrip();
     };
-    bodyEl.querySelectorAll(".v56-rd-mon").forEach((sel) => sel.addEventListener("change", () => {
-      const idx = Number(sel.value || 0);
-      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(idx); });
-      sendInput({ type: "monitor", index: idx });
-      stageEl()?.focus?.({ preventScroll: true });
-    }));
+    bodyEl.querySelectorAll(".v56-rd-mon").forEach((sel) => sel.addEventListener("change", () => switchRdMonitor(Number(sel.value || 0))));
+    // Phase 30.4: Ctrl+Alt+1..9 multi-monitor switcher hotkeys
+    stageEl()?.addEventListener("keydown", (ev) => {
+      if (ev.ctrlKey && ev.altKey && !ev.shiftKey && !ev.metaKey && /^[1-9]$/.test(ev.key)) {
+        const idx = Number(ev.key) - 1;
+        if (rdMonitorsList.some((m) => Number(m.index) === idx)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          switchRdMonitor(idx);
+          showToast(t("v86RdMonSwitched", "Switched to Monitor #{n}").replace("{n}", String(idx + 1)), "ok");
+        }
+      }
+    }, true);
+    // Phase 30.4: Drag-and-drop file upload directly onto Remote Desktop canvas
+    const dropOvl = bodyEl.querySelector("#v86-rd-drop-ovl");
+    let dropDepth = 0;
+    const rdStageNode = stageEl();
+    if (rdStageNode) {
+      rdStageNode.addEventListener("dragenter", (ev) => {
+        if (!ev.dataTransfer?.types?.includes("Files")) return;
+        ev.preventDefault();
+        dropDepth++;
+        if (dropOvl) dropOvl.style.display = "flex";
+      });
+      rdStageNode.addEventListener("dragover", (ev) => {
+        if (!ev.dataTransfer?.types?.includes("Files")) return;
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = "copy";
+      });
+      rdStageNode.addEventListener("dragleave", () => {
+        dropDepth = Math.max(0, dropDepth - 1);
+        if (dropDepth === 0 && dropOvl) dropOvl.style.display = "none";
+      });
+      rdStageNode.addEventListener("drop", async (ev) => {
+        ev.preventDefault();
+        dropDepth = 0;
+        if (dropOvl) dropOvl.style.display = "none";
+        const files = Array.from(ev.dataTransfer?.files || []);
+        if (!files.length) return;
+        const isWinHost = /win/i.test(String(ag.os || ag.os_name || ""));
+        for (const f of files.slice(0, 5)) {
+          if (f.size > 16 * 1024 * 1024) {
+            showToast(t("v86RdDropTooBig", "File {name} exceeds 16 MB limit.").replace("{name}", f.name), "err");
+            continue;
+          }
+          try {
+            const buf = await f.arrayBuffer();
+            const bytes = new Uint8Array(buf);
+            let bin = "";
+            for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+            const b64 = btoa(bin);
+            const safeName = f.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 120) || "upload.bin";
+            const shell = isWinHost ? "powershell" : "bash";
+            const script = isWinHost
+              ? `$dst = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) '${safeName}'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String('${b64}')); Write-Output "UPLOADED=$dst"`
+              : `DST="\${HOME:-/tmp}/Desktop/${safeName}"; mkdir -p "$(dirname "$DST")" 2>/dev/null || DST="/tmp/${safeName}"; printf '%s' '${b64}' | base64 -d > "$DST" && echo "UPLOADED=$DST"`;
+            await fetchJson("/api/v56/rmm-agent/command", {
+              method: "POST",
+              headers: rmmHeaders(),
+              body: JSON.stringify({ agent_id: ag.agent_id, shell, script, script_name: `[RD Drop] ${safeName}`, timeout_sec: 60 }),
+            });
+            showToast(t("v86RdDropOk", "Uploaded {name} to remote endpoint.").replace("{name}", safeName), "ok");
+          } catch (e) {
+            showToast(e.message || "Upload failed", "err");
+          }
+        }
+      });
+    }
     // Phase 25.8: Privacy Curtain & Input Lock + WTS Multi-Session Picker
     let rdPrivacyOn = false;
     const privBtn = bodyEl.querySelector("#v258-rd-privacy");

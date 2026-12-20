@@ -1219,7 +1219,7 @@
         <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login)."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
-          <label style="display:inline-flex;align-items:center;gap:5px;opacity:0.75"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} disabled /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))} <span class="hint" style="font-size:11px">(${esc(t("v83NotActiveShort", "not active yet"))})</span></label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> ${esc(t("v60SuSsoReLogin", "SSO Re-Login (OIDC / SAML 2.0)"))}</label>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;font-size:11.5px">

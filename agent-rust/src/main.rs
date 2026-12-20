@@ -132,6 +132,8 @@ struct AgentConfig {
     agent_token: String,
     signing_key: String,
     #[serde(default)]
+    server_ed25519_pubkey: String,
+    #[serde(default)]
     pin_sha256: String,
     #[serde(default)]
     allow_remote_exec: bool,
@@ -147,6 +149,7 @@ struct EnrollResponse {
     agent_id: Option<String>,
     agent_token: Option<String>,
     signing_key: Option<String>,
+    ed25519_pubkey: Option<String>,
     poll_interval_sec: Option<u64>,
     error: Option<String>,
 }
@@ -168,6 +171,8 @@ struct WindowsPolicyConfig {
 #[derive(Debug, Deserialize)]
 struct TelemetryResponse {
     ok: bool,
+    #[serde(default)]
+    ed25519_pubkey: String,
     #[serde(default)]
     commands: Vec<SignedCommandEnvelope>,
     #[serde(default)]
@@ -389,9 +394,16 @@ $refresh = {
     $r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
     if (-not $r -or $r.ShowTrayIcon -ne 1) { $ni.Visible = $false; [System.Windows.Forms.Application]::Exit(); return }
     $st = if ($r.AgentStatus) { $r.AgentStatus } else { 'online' }
-    $brand = if ($r.BrandName) { $r.BrandName } else { 'LAN NOC RMM Agent' }
+    $brand = if ($r.BrandName) { $r.BrandName } else { 'Z9 Control Center' }
     $icoPath = if ($r.IconPath) { $r.IconPath } else { 'C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico' }
-    $key = "$icoPath|$st"
+    $icoSig = '0'
+    try {
+        if ($icoPath -and (Test-Path -LiteralPath $icoPath)) {
+            $fi = Get-Item -LiteralPath $icoPath -ErrorAction SilentlyContinue
+            if ($fi) { $icoSig = "$($fi.LastWriteTimeUtc.Ticks):$($fi.Length)" }
+        }
+    } catch {}
+    $key = "$icoPath|$st|$icoSig"
     if ($key -ne $script:lastKey) {
         $prevIcon = $ni.Icon
         $prevH = $script:lastHicon
@@ -442,7 +454,7 @@ $refresh = {
             $script:rebootDialogOpen = $false
             if ($script:rbChoice -eq 1 -or $rem -le 0) {
                 try { Set-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -Name PendingReboot -Value 0 -ErrorAction SilentlyContinue } catch {}
-                Start-Process shutdown.exe -ArgumentList '/r /t 30 /c "LAN NOC scheduled restart"' -WindowStyle Hidden
+                Start-Process shutdown.exe -ArgumentList '/r /t 30 /c "Z9 Control Center scheduled restart"' -WindowStyle Hidden
             } else {
                 $addSec = switch ($script:rbChoice) { 2 { 3600 } 3 { 14400 } 4 { 28800 } default { 3600 } }
                 $nextE = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + $addSec
@@ -907,7 +919,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     // bridge reads and writes any path, so any local user could have used it to act as SYSTEM / root.
     // Technicians run it as themselves with `lannoc-agent companion` (see companion.rs).
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
-    let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
+    let mut cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
     let mut guard = ReplayGuard::new();
     let mut server_pool: Vec<String> = vec![cfg.server.trim_end_matches('/').to_string()];
     for u in &cfg.failover_urls {
@@ -963,6 +975,13 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     ticks_on_standby = ticks_on_standby.saturating_add(1);
                 }
                 if parsed.ok {
+                    // TOFU-pin server Ed25519 public key on first check-in if not already pinned.
+                    if cfg.server_ed25519_pubkey.is_empty() && parsed.ed25519_pubkey.len() == 64 {
+                        cfg.server_ed25519_pubkey = parsed.ed25519_pubkey.clone();
+                        if let Ok(txt) = serde_json::to_string_pretty(&cfg) {
+                            let _ = fs::write(config, txt);
+                        }
+                    }
                     if let Some(ref dc) = parsed.disk_config {
                         collectors::set_disk_config(dc.clone());
                     }
@@ -977,7 +996,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                         }
                     }
                     if let Some(uninst) = parsed.uninstall {
-                        if let Ok(()) = guard.verify_uninstall(&cfg.signing_key, &cfg.agent_id, &uninst) {
+                        if let Ok(()) = guard.verify_uninstall(&cfg.signing_key, &cfg.server_ed25519_pubkey, &cfg.agent_id, &uninst) {
                             eprintln!("[lannoc-agent] Verified signed uninstall directive; removing agent.");
                             spawn_signed_self_uninstall();
                             // A clean return: as a service this reports "stopped", so Windows does not
@@ -988,7 +1007,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     if parsed.update.is_some() && RUNNING_COMMANDS.load(Ordering::SeqCst) > 0 {
                         eprintln!("[lannoc-agent] Update postponed: a command is still running.");
                     } else if let Some(upd) = parsed.update {
-                        match guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
+                        match guard.verify_update(&cfg.signing_key, &cfg.server_ed25519_pubkey, &cfg.agent_id, &upd) {
                             Ok(()) => {
                                 match apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
                                     Ok(true) => {
@@ -1009,7 +1028,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                 }
                 if parsed.ok && cfg.allow_remote_exec {
                     for env in parsed.commands {
-                        match guard.verify_and_record(&cfg.signing_key, &cfg.agent_id, &env) {
+                        match guard.verify_and_record(&cfg.signing_key, &cfg.server_ed25519_pubkey, &cfg.agent_id, &env) {
                             Ok(()) => run_command_in_background(
                                 &client,
                                 &res_url,
@@ -1140,6 +1159,7 @@ fn main() {
                 agent_id: resp.agent_id.expect("missing agent_id"),
                 agent_token: resp.agent_token.expect("missing agent_token"),
                 signing_key: resp.signing_key.expect("missing signing_key"),
+                server_ed25519_pubkey: resp.ed25519_pubkey.unwrap_or_default(),
                 pin_sha256,
                 allow_remote_exec,
                 poll_interval_sec: resp.poll_interval_sec.unwrap_or(30),

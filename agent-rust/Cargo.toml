@@ -1,6 +1,6 @@
 [package]
 name = "lannoc-agent"
-version = "5.20.5"
+version = "5.21.0"
 edition = "2021"
 description = "LAN NOC Zero-Trust Cross-Platform RMM & Remote Probe Agent (Linux & Windows)"
 license = "MIT"
@@ -8,6 +8,7 @@ license = "MIT"
 [dependencies]
 base64 = "0.22"
 clap = { version = "4.5", features = ["derive"] }
+ed25519-dalek = "2"
 hex = "0.4"
 hmac = "0.12"
 jpeg-encoder = "0.6"

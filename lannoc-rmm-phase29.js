@@ -145,12 +145,12 @@
           </div>`
         ).join("");
         body = `
-          <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
             <input id="p29-pp-name" type="text" placeholder="${esc(t("v83PolicyNamePh", "Policy name"))}" style="flex:1;min-width:140px" />
             <select id="p29-pp-act"><option value="approve">${esc(t("v83PpApprove", "Auto-approve"))}</option><option value="manual">${esc(t("v83PpManual", "Manual review"))}</option><option value="decline">${esc(t("v83PpDecline", "Decline"))}</option></select>
             <input id="p29-pp-delay" type="number" min="0" max="90" value="3" style="width:66px" title="${esc(t("v83DelayDaysTip", "Delay (days)"))}" />
             <button type="button" class="btn xs primary" id="p29-pp-add">+ ${esc(t("v82AddPolicyBtn", "Add Policy"))}</button>
+            <button type="button" class="btn xs" id="p29-pp-eval">${esc(t("v86EvalPatchesBtn", "Evaluate Now"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">${polRows}</div>
           <div class="hint" style="font-size:11.5px">${esc(t("v82PatchCacheLbl", "LAN Probe Patch Cache Nodes"))}: ${(pe.cache_nodes || []).length}</div>`;
@@ -161,7 +161,7 @@
             <button type="button" class="btn xs" data-cs-deploy="${esc(c.id)}">${esc(t("v82QueueDeploy", "Queue"))}</button>
           </div>`
         ).join("");
-        body = `<div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v83ComstoreNotActive", "Saved only: nothing installs queued items yet."))}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px">${items}</div>`;
+        body = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px">${items}</div>`;
       } else if (activeTab === "audit") {
         const rows = (aud.records || []).slice(0, 6).map((r) =>
           `<div style="font-size:11.5px;padding:4px 6px;border-bottom:1px solid var(--border)"><code>#${esc(r.seq)}</code> <b>${esc(r.actor)}</b> · ${esc(r.action)} · ${esc(r.target)} <span class="hint">${esc(String(r.hash || "").slice(0, 10))}…</span></div>`
@@ -233,13 +233,22 @@
           toast(t("v82Saved", "Saved")); render();
         } catch (e) { toast(e.message, "err"); }
       });
+      card.querySelector("#p29-pp-eval")?.addEventListener("click", async () => {
+        try {
+          const r = await api("/api/v82/patch-enterprise/evaluate-now", { method: "POST", headers: hdrs(), body: "{}" });
+          toast(tf("v86PatchesEvaluated", "Evaluated {n} pending patches ({d} endpoints dispatched).", { n: r.evaluated || 0, d: r.dispatched_endpoints || 0 }));
+        } catch (e) { toast(e.message, "err"); }
+      });
       card.querySelectorAll("[data-del-ppol]").forEach((b) => b.addEventListener("click", async () => {
         try { await api("/api/v82/patch-policies/delete", { method: "POST", headers: hdrs(), body: JSON.stringify({ id: b.dataset.delPpol }) }); render(); } catch (e) { toast(e.message, "err"); }
       }));
       card.querySelectorAll("[data-cs-deploy]").forEach((b) => b.addEventListener("click", async () => {
         try {
-          await api("/api/v82/comstore/install", { method: "POST", headers: hdrs(), body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: [] }) });
-          toast(t("v82Queued", "Deployment queued"));
+          const agRes = await api("/api/v56/rmm-agent/list", { headers: hdrs() }).catch(() => ({ agents: [] }));
+          const onlineIds = (agRes.agents || []).filter((a) => a.online && !a.revoked).map((a) => a.agent_id);
+          const r = await api("/api/v82/comstore/install", { method: "POST", headers: hdrs(), body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: onlineIds }) });
+          const n = r.deployment?.dispatched_count || 0;
+          toast(n > 0 ? tf("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n }) : t("v82Queued", "Deployment queued"));
         } catch (e) { toast(e.message, "err"); }
       }));
       card.querySelector("#p29-rd-save")?.addEventListener("click", async () => {
