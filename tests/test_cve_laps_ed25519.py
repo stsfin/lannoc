@@ -14,7 +14,7 @@ import lannoc_comstore_scale as csc
 import lannoc_ed25519 as ed
 import lannoc_enterprise_ops as eops
 import lannoc_noc_pro as npro
-import lannoc_phase30 as p30
+import lannoc_cve_laps as p30
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_features as rfeat
 
