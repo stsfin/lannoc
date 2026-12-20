@@ -555,6 +555,7 @@ pub fn collect_stopped_auto_services_native() -> Option<Vec<String>> {
 }
 
 // ── 4. Phase 25.15: Zero-PowerShell Installed Software Collector (HKLM + WOW6432Node + HKU) ──
+// Pure Win32 Registry FFI — zero powershell.exe processes spawned.
 
 unsafe fn reg_read_sz(hkey: isize, value_name: &str) -> String {
     let wname = to_wide(value_name);

@@ -12591,7 +12591,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     lines=int(body.get("lines") or 50),
                     unit=str(body.get("unit") or ""),
                 )
-                res = queue_rmm_command(DATA_DIR, aid, script, interpreter=interp, timeout_sec=45, actor=self._rmm_actor(), label="Live Log Tail", bypass_remote_exec=True)
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, aid, script, shell=interp, script_name="[Logs] Live Log Tail", timeout_sec=45, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -12633,8 +12634,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = _flt.accept_admin_baseline(DATA_DIR, ag)
                     self._send_json(HTTPStatus.OK, res)
                     return
-                if not self._require_step_up_pin(body):
-                    return
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
+                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
+                    if not stp and not pin_ok:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required for account actions."})
+                        return
                 interp, script_or_err = _flt.build_account_action_script(
                     str(ag.get("os") or "linux"),
                     action,
@@ -12644,7 +12650,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not interp:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
                     return
-                res = queue_rmm_command(DATA_DIR, aid, script_or_err, interpreter=interp, timeout_sec=30, actor=self._rmm_actor(), label=f"Account {action}: {body.get('username','')}")
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Account] {action}: {body.get('username','')}", timeout_sec=30, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -12698,7 +12705,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not interp:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
                     return
-                res = queue_rmm_command(DATA_DIR, aid, script_or_err, interpreter=interp, timeout_sec=60, actor=self._rmm_actor(), label=f"Container {act}", bypass_remote_exec=(act in ("list", "logs")))
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Containers] {act}", timeout_sec=60, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
