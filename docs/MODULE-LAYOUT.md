@@ -11,7 +11,7 @@ Only **entrypoints, HTML/PWA/brand assets, sample data, and top-level project co
 - **Server entrypoint:** `serve_map.py` (the **only** `.py` file at root — enforced by `tests/test_lannoc_core.py`)
 - **Web entrypoints & PWA:** `network-map.html`, `mobile.html`, `setup.html`, `sw.js`, `manifest.json`, `lannoc-extras.css`
 - **Icons & brand assets:** `favicon.ico`, `lannoc-agent.ico`, `lannoc-icon.png`, `z9-logo.svg`, `z9-favicon.svg`, `z9-wordmark.svg`
-- **Synthetic demo data:** `demo-topology.json`, `topology.json`, `public-ip-history.json` (RFC 5737 / `192.168.50.0/24` only)
+- **Synthetic demo data:** `demo-topology.json`, `topology.json` (RFC 5737 / `192.168.50.0/24` only)
 - **Project & deployment files:** `Dockerfile`, `docker-compose.yml`, `README.md`, `LICENSE`, `CHANGELOG.md`, `SECURITY.md`, etc.
 
 Do **not** drop new `.py` or `lannoc-*.js` files into the root directory.
