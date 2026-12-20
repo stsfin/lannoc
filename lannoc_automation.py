@@ -2770,7 +2770,7 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 <button type="button" id="st-gear" title="Status page settings (Admin PIN)" aria-label="Status page settings">⚙</button>
 <div id="st-ov" role="dialog" aria-modal="true"><div class="st-ov-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="st-ov-title">Status page settings</b><button type="button" id="st-ov-close" aria-label="Close">✕</button></div><div class="st-ov-body"></div></div></div>
 <script src="/lannoc-i18n.js"></script>
-<script src="/lannoc-i18n-en.js"></script>
+<script src="/lang/lannoc-i18n-en.js"></script>
 <script>
 (function(){{
   // "Updated" in the viewer's own time zone and date style (Settings > My preferences), not server UTC.
@@ -2784,7 +2784,7 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
     var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
     if (l && l !== "en" && /^[a-z]{{2}}$/.test(l)) {{
       var s = document.createElement("script");
-      s.src = "/lannoc-i18n-" + l + ".js";
+      s.src = "/lang/lannoc-i18n-" + l + ".js";
       s.onload = function() {{
         try {{
           window.LanMapI18n && window.LanMapI18n.setLang && window.LanMapI18n.setLang(l, {{ silent: true }});

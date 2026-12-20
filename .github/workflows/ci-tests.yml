@@ -1,4 +1,4 @@
-name: LAN NOC Automated Tests
+name: Z9 Control Center Automated Tests
 
 on:
   push:

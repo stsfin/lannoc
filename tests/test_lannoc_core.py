@@ -845,10 +845,10 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
             py_compile.compile(str(p), doraise=True)
 
     def test_31_language_i18n_parity(self) -> None:
-        packs = sorted(ROOT.glob("lannoc-i18n-*.js"))
+        packs = sorted((ROOT / "lang").glob("lannoc-i18n-*.js"))
         self.assertEqual(len(packs), 31, f"Expected 31 i18n packs, found {len(packs)}")
         key_re = re.compile(r'^\s*["\']?([A-Za-z0-9_]+)["\']?\s*:', re.M)
-        en_keys = set(key_re.findall((ROOT / "lannoc-i18n-en.js").read_text(encoding="utf-8")))
+        en_keys = set(key_re.findall((ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")))
         self.assertGreater(len(en_keys), 3000)
         for p in packs:
             ks = set(key_re.findall(p.read_text(encoding="utf-8")))

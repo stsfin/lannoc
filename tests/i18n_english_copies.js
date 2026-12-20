@@ -7,7 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const root = path.join(__dirname, "..");
+const root = path.join(__dirname, "..", "lang");
 const allowFile = path.join(__dirname, "i18n_english_copies_allowed.json");
 global.window = { LanMapI18n: { registerLang: (code, data) => { packs[code] = data; } } };
 const packs = {};

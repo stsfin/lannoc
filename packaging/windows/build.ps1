@@ -41,7 +41,8 @@ try {
     )
     foreach ($m in $modules) { $pyiArgs += @("--hidden-import", $m) }
     foreach ($a in $assets) { $pyiArgs += @("--add-data", "$($a.FullName);.") }
-    if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Join-Path $root 'playbooks');playbooks") }
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'lang');lang")   # the 31 language packs
+if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Join-Path $root 'playbooks');playbooks") }
 
     Write-Host "PyInstaller: $($modules.Count) modules, $($assets.Count) asset files"
     & python -m PyInstaller @pyiArgs (Join-Path $PSScriptRoot "lannoc_win.py")

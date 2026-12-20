@@ -3262,7 +3262,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
 <script src="topology-data.js"></script>
 <script src="lannoc-i18n.js"></script>
-<script src="lannoc-i18n-en.js"></script>
+<script src="lang/lannoc-i18n-en.js"></script>
 <script>
 /* Phase 15: On-Demand i18n Pack Boot Loader — loads only the user's active language pack synchronously (~93% lighter cold start) */
 (function () {
@@ -3270,7 +3270,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
     var valid = ["fi","sv","de","fr","cs","it","pl","et","lv","lt","nb","da","nl","el","bg","hu","sk","sl","ga","mt","uk","sq","is","sr","es","pt","hi","th","ko","ja"];
     if (l && l !== "en" && valid.indexOf(l) !== -1) {
-      document.write('<script src="lannoc-i18n-' + l + '.js"><\/script>');
+      document.write('<script src="lang/lannoc-i18n-' + l + '.js"><\/script>');
     }
   } catch (e) {}
 })();

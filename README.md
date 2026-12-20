@@ -63,9 +63,9 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **RMM: managing computers**
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
-- Remote Desktop for Windows and macOS, a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in or a passkey / YubiKey), and is logged.
+- Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in or a passkey / YubiKey), and is logged.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
-- Local admin password rotation (LAPS) with the passwords held on the server, and OS patch policies whose automatic installs are off until you turn them on.
+- Local admin password rotation (LAPS) with the passwords held on the server, and OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for.
 
 **Automation**
@@ -201,7 +201,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 | `*_client.py` | Clients for routers, switches and other systems (ASUS, MikroTik, Nokia, SNMP, iLO, Azure, …). |
 | [`network-map.html`](network-map.html) | The web page. |
 | `lannoc-*.js`, [`lannoc-extras.css`](lannoc-extras.css) | Frontend modules by area (map, RMM console, automation, business mode, …). |
-| `lannoc-i18n-*.js` | The 31 language packs. |
+| `lang/lannoc-i18n-*.js` | The 31 language packs. |
 | [`agent-rust/`](agent-rust) | The native RMM agent for Windows, Linux and macOS. |
 | [`lannoc-rmm-agent.py`](lannoc-rmm-agent.py), [`lannoc-agent.py`](lannoc-agent.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
 | [`packaging/windows/`](packaging/windows), [`deploy/`](deploy) | Windows installer, Linux packages, systemd unit and Helm chart. |

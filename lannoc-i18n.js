@@ -679,7 +679,7 @@
     if (_loadingPacks[c]) return _loadingPacks[c];
     _loadingPacks[c] = new Promise((resolve) => {
       const s = document.createElement("script");
-      s.src = `lannoc-i18n-${c}.js`;
+      s.src = `lang/lannoc-i18n-${c}.js`;
       s.async = true;
       s.onload = () => resolve(Boolean(TRANSLATIONS[c]));
       s.onerror = () => resolve(false);

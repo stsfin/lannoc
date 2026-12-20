@@ -740,7 +740,7 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
     grade = str(sc.get("grade", ""))
     nonce_attr = f" nonce='{html.escape(nonce, quote=True)}'" if nonce else ""
     script = (
-        f"<script src='/lannoc-i18n.js'{nonce_attr}></script><script src='/lannoc-i18n-en.js'{nonce_attr}></script>"
+        f"<script src='/lannoc-i18n.js'{nonce_attr}></script><script src='/lang/lannoc-i18n-en.js'{nonce_attr}></script>"
         f"<script{nonce_attr}>(function(){{"
         "function apply(){var I=window.LanMapI18n;if(!I||!I.t)return;"
         "document.querySelectorAll('[data-i18n]').forEach(function(el){"
@@ -751,7 +751,7 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
         "var tl=document.querySelector('h1');if(tl)document.title=tl.textContent;}"
         "var l='en';try{l=(localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
         "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
-        f"var s=document.createElement('script');s.src='/lannoc-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
+        f"var s=document.createElement('script');s.src='/lang/lannoc-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
         "s.onload=function(){try{window.LanMapI18n.setLang&&window.LanMapI18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
         "document.head.appendChild(s);})();</script>"
     )
