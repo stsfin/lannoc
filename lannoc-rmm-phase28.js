@@ -44,15 +44,23 @@
     window.Z9_ENABLED_MODULES = mods;
   }
 
+  let _renderModules = null;
   async function mountModulesCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid || document.getElementById("z9-modules-card")) return;
-    const card = document.createElement("div");
-    card.className = "settings-card";
+    if (!grid) return;
+    let card = document.getElementById("z9-modules-card");
+    if (card) {
+      if (_renderModules) _renderModules();
+      return;
+    }
+    card = document.createElement("div");
+    card.className = "settings-card hidden";
     card.id = "z9-modules-card";
     card.dataset.v26Cat = "customization";
+    card.dataset.settingsCat = "customization";
     card.style.order = "2";
     grid.appendChild(card);
+    window._refreshSettingsHub?.();
 
     const render = async () => {
       let data;
@@ -100,6 +108,7 @@
         } catch (e) { toast(e.message, "err"); }
       });
     };
+    _renderModules = render;
     render();
   }
 
@@ -228,5 +237,10 @@
   }
 
   window.LanNocPhase28 = { mountModulesCard, mountEndpointSecurityOps, renderNocProTab };
-  window.addEventListener("DOMContentLoaded", () => { setTimeout(mountModulesCard, 400); });
+  const _boot28 = () => {
+    setTimeout(mountModulesCard, 350);
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountModulesCard, 120));
+  };
+  if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", _boot28);
+  else _boot28();
 })();

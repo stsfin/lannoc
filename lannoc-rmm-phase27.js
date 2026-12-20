@@ -299,6 +299,7 @@
           <button type="button" class="btn xs ${_p27Tab === "portal" ? "primary" : ""}" data-p27="portal">${esc(t("v273TabPortal", "Customer Portal"))}</button>
           <button type="button" class="btn xs ${_p27Tab === "fields" ? "primary" : ""}" data-p27="fields">${esc(t("v275TabFields", "Custom Fields"))}</button>
           <button type="button" class="btn xs ${_p27Tab === "integrations" ? "primary" : ""}" data-p27="integrations">${esc(t("v277TabInt", "M365 & EDR"))}</button>
+          <button type="button" class="btn xs ${_p27Tab === "nocpro" ? "primary" : ""}" data-p27="nocpro">${esc(t("v28TabNocPro", "Rules, Probes & Quick Jobs"))}</button>
         </div>
         <div id="v27-hub-body"></div>
       </div>`;
@@ -308,6 +309,7 @@
     else if (_p27Tab === "psa") renderPsa(body);
     else if (_p27Tab === "portal") renderPortal(body);
     else if (_p27Tab === "fields") renderFields(body);
+    else if (_p27Tab === "nocpro") window.LanNocPhase28?.renderNocProTab?.(body);
     else renderIntegrations(body);
   }
 

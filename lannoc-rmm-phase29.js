@@ -49,15 +49,23 @@
   };
 
   // ── Settings Card: Enterprise NOC, ComStore, Compliance & Scale (29.2-29.8) ─
+  let _renderPhase29 = null;
   async function mountPhase29Card() {
     const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid || document.getElementById("z9-phase29-card")) return;
+    if (!grid) return;
+    let card = document.getElementById("z9-phase29-card");
+    if (card) {
+      if (_renderPhase29) _renderPhase29();
+      return;
+    }
 
-    const card = document.createElement("div");
-    card.className = "settings-card";
+    card = document.createElement("div");
+    card.className = "settings-card hidden";
     card.id = "z9-phase29-card";
     card.dataset.v26Cat = "rmm";
+    card.dataset.settingsCat = "rmm";
     grid.appendChild(card);
+    window._refreshSettingsHub?.();
 
     let activeTab = "scorecard";
 
@@ -240,12 +248,17 @@
       });
     };
 
+    _renderPhase29 = render;
     render();
   }
 
+  const _boot29 = () => {
+    setTimeout(mountPhase29Card, 350);
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountPhase29Card, 120));
+  };
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(mountPhase29Card, 400));
+    document.addEventListener("DOMContentLoaded", _boot29);
   } else {
-    setTimeout(mountPhase29Card, 400);
+    _boot29();
   }
 })();
