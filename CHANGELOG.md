@@ -2,6 +2,14 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.20.2] — 2026-12-20
+
+### Fixed
+- **Phase 28/29 GUI Visibility & Settings Hub Refresh**: Fixed `z9-modules-card` (Deployment Profiles) and `z9-phase29-card` (Enterprise NOC, ComStore & Scalability) so they register cleanly with `window._refreshSettingsHub()` and re-render after PIN sign-in, and wired the Phase 28 **Rules, Probes & Quick Jobs** tab into **RMM → Policies & PSA**.
+- **Sign-In Modal Z9 Logo**: Replaced the legacy triangle SVG on the Sign-In Required modal (`lannoc-business.js`) with the dead-level **Z9** radar ring logo.
+- **i18n Polish**: Updated German compound nouns to concise **`Z9CC-*`** prefixes (`lannoc-i18n-de.js`) and normalized `lan-noc-grafana-dashboard.json` in `lannoc-i18n-nl.js`.
+- **`z9.fi` Website & Screenshots**: Regenerated all 5 showcase screenshots with the new **Z9 CC** branding, moved `docker pull` to Quick Start, added the GitHub warning disclaimer & *"A feature is missing?"* FAQ, and clarified BYO Ollama / LLM.
+
 ## [5.20.1] — 2026-12-20
 
 ### Added & Changed
