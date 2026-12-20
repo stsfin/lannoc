@@ -2,6 +2,7 @@
 """Synthetic verification tests for Phase 25 Wave 2 (25.7–25.14)."""
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import json
 import tempfile
 import unittest

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import json
 import socket
 import struct

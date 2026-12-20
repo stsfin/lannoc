@@ -17,9 +17,11 @@ monitor, visual automation flow builder, and local AI NOC Copilot.
 
 %install
 mkdir -p %{buildroot}/opt/lannoc %{buildroot}%{_unitdir} %{buildroot}/var/lib/lannoc
-cp -a %{src_dir}/*.py %{src_dir}/*.js %{src_dir}/*.html %{src_dir}/*.css %{src_dir}/lang %{buildroot}/opt/lannoc/
+cp -a %{src_dir}/serve_map.py %{src_dir}/sw.js %{src_dir}/*.html %{src_dir}/*.css %{src_dir}/core %{src_dir}/map %{src_dir}/iot %{src_dir}/integrations %{src_dir}/automation %{src_dir}/security %{src_dir}/rmm %{src_dir}/lang %{buildroot}/opt/lannoc/
+for extra in demo-topology.json manifest.json favicon.ico lannoc-agent.ico z9-logo.svg z9-favicon.svg z9-wordmark.svg; do
+  [ -f %{src_dir}/$extra ] && cp -a %{src_dir}/$extra %{buildroot}/opt/lannoc/ || true
+done
 rm -f %{buildroot}/opt/lannoc/topology-data.js
-[ -f %{src_dir}/manifest.json ] && cp -a %{src_dir}/manifest.json %{buildroot}/opt/lannoc/ || true
 [ -d %{src_dir}/icons ] && cp -a %{src_dir}/icons %{buildroot}/opt/lannoc/ || true
 install -m 0644 %{src_dir}/deploy/linux/lannoc.service %{buildroot}%{_unitdir}/lannoc.service
 

@@ -16,19 +16,23 @@ try {
     # Never ship anyone's real network: use an explicit JSON allowlist (never glob *.json).
     $excluded = @("topology.json", "topology-data.js", "public-ip-history.json", "settings.json", "history.json", "mac-cache.json", "scan-results*.json")
     $allowedJson = @("demo-topology.json", "manifest.json")
-    $assetExt = @(".html", ".js", ".css", ".ico", ".png")
+    $assetExt = @(".html", ".js", ".css", ".ico", ".png", ".svg")
+    $moduleDirs = @("core", "map", "iot", "integrations", "automation", "security", "rmm")
     $assets = Get-ChildItem -LiteralPath $root -File | Where-Object {
         ($_.Extension -in $assetExt -and $_.Name -notin $excluded) -or ($_.Name -in $allowedJson)
     }
-    $assets += Get-Item -LiteralPath (Join-Path $root "lannoc-agent.py")   # served by /api/v52/probe/script
-    $assets += Get-Item -LiteralPath (Join-Path $root "lannoc-rmm-agent.py")   # served by /api/v56/rmm-agent/python-agent.py
 
-    # Feature modules are imported by serve_map, some lazily; list them all so none is missed
-    # (a missing hidden import is what crashed LAN-NOC-Setup-4.0.0 at startup).
+    # Feature modules live in module subfolders and are imported by serve_map (some lazily);
+    # list them all so none is missed (a missing hidden import crashed LAN-NOC-Setup-4.0.0 at startup).
     $skipModules = @("build_bundles")  # lannoc-agent / lannoc-rmm-agent have dashes, so the name filter below skips them
-    $modules = Get-ChildItem -LiteralPath $root -File -Filter *.py |
-        Where-Object { $_.BaseName -match '^[A-Za-z_][A-Za-z0-9_]*$' -and $_.BaseName -notin $skipModules -and $_.BaseName -notlike "test_*" } |
-        ForEach-Object BaseName
+    $pyDirs = @($root) + ($moduleDirs | ForEach-Object { Join-Path $root $_ })
+    $modules = foreach ($dir in $pyDirs) {
+        if (Test-Path $dir) {
+            Get-ChildItem -LiteralPath $dir -File -Filter *.py |
+                Where-Object { $_.BaseName -match '^[A-Za-z_][A-Za-z0-9_]*$' -and $_.BaseName -notin $skipModules -and $_.BaseName -notlike "test_*" } |
+                ForEach-Object BaseName
+        }
+    }
 
     $pyiArgs = @(
         "--noconfirm", "--clean", "--onedir", "--windowed",
@@ -39,8 +43,19 @@ try {
         "--workpath", (Join-Path $root "build\pyinstaller"),
         "--specpath", (Join-Path $root "build\pyinstaller")
     )
+    foreach ($d in $moduleDirs) { $pyiArgs += @("--paths", (Join-Path $root $d)) }
     foreach ($m in $modules) { $pyiArgs += @("--hidden-import", $m) }
     foreach ($a in $assets) { $pyiArgs += @("--add-data", "$($a.FullName);.") }
+    foreach ($d in $moduleDirs) {
+        $dirPath = Join-Path $root $d
+        if (Test-Path $dirPath) {
+            Get-ChildItem -LiteralPath $dirPath -File -Filter *.js | ForEach-Object {
+                $pyiArgs += @("--add-data", "$($_.FullName);$d")
+            }
+        }
+    }
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'rmm\lannoc-agent.py');rmm")       # served by /api/v52/probe/script
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'rmm\lannoc-rmm-agent.py');rmm")   # served by /api/v56/rmm-agent/python-agent.py
     $pyiArgs += @("--add-data", "$(Join-Path $root 'lang');lang")   # the 31 language packs
 if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Join-Path $root 'playbooks');playbooks") }
 

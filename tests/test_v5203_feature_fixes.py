@@ -8,6 +8,7 @@ Boots serve_map.py on an ephemeral localhost port with a temporary DATA_DIR and 
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import json
 import os
 import sys

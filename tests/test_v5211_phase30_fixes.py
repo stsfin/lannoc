@@ -6,6 +6,7 @@ only after an admin switched that on."""
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import pathlib
 import sys
 import tempfile

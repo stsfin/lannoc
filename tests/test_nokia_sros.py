@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import socket
 import sys
 import tempfile

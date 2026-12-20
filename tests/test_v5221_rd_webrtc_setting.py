@@ -1,4 +1,5 @@
 """5.22.1: WebRTC for Remote Desktop is off unless an admin turns it on."""
+import _paths  # noqa: F401
 import tempfile
 import unittest
 from pathlib import Path

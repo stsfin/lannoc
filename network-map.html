@@ -9,8 +9,8 @@
 <link rel="alternate icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" href="/z9-logo.svg" />
 <link rel="manifest" href="manifest.json" />
-<script src="lannoc-icons.js"></script>
-<script src="lannoc-ui.js"></script>
+<script src="core/lannoc-icons.js"></script>
+<script src="core/lannoc-ui.js"></script>
 <title>Z9 Control Center — Network Operations, RMM &amp; Topology</title>
 <style>
   :root,
@@ -3261,7 +3261,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <input type="file" id="floorplan-upload-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none" />
 
 <script src="topology-data.js"></script>
-<script src="lannoc-i18n.js"></script>
+<script src="core/lannoc-i18n.js"></script>
 <script src="lang/lannoc-i18n-en.js"></script>
 <script>
 /* Phase 15: On-Demand i18n Pack Boot Loader — loads only the user's active language pack synchronously (~93% lighter cold start) */
@@ -3275,40 +3275,40 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   } catch (e) {}
 })();
 </script>
-<script src="lannoc-core.js"></script>
-<script src="lannoc-viz.js"></script>
-<script src="lannoc-live.js"></script>
-<script src="lannoc-pro.js"></script>
-<script src="lannoc-noc-plus.js"></script>
-<script src="lannoc-ansible.js"></script>
-<script src="lannoc-rmm.js"></script>
-<script src="lannoc-azure.js"></script>
-<script src="lannoc-fiber.js"></script>
-<script src="lannoc-business.js"></script>
-<script src="lannoc-gcp.js"></script>
-<script src="lannoc-infra.js"></script>
-<script src="lannoc-insights.js"></script>
-<script src="lannoc-security.js"></script>
-<script src="lannoc-automation.js"></script>
-<script src="lannoc-shell.js"></script>
-<script src="lannoc-msp.js"></script>
-<script src="lannoc-term.js"></script>
-<script src="lannoc-rmm-console.js"></script>
-<script src="lannoc-rmm-extensions.js"></script>
-<script src="lannoc-rmm-ops25.js"></script>
-<script src="lannoc-rmm-phase27.js"></script>
-<script src="lannoc-rmm-phase28.js"></script>
-<script src="lannoc-rmm-phase29.js"></script>
-<script src="lannoc-cve-laps.js"></script>
-<script src="lannoc-media.js"></script>
-<script src="lannoc-dirigera.js"></script>
-<script src="lannoc-hue.js"></script>
-<script src="lannoc-ha.js"></script>
-<script src="lannoc-rack.js"></script>
-<script src="lannoc-merge.js"></script>
-<script src="lannoc-flyby.js"></script>
-<script src="lannoc-replay.js"></script>
-<script src="lannoc-onboarding.js"></script>
+<script src="core/lannoc-core.js"></script>
+<script src="map/lannoc-viz.js"></script>
+<script src="map/lannoc-live.js"></script>
+<script src="map/lannoc-pro.js"></script>
+<script src="automation/lannoc-noc-plus.js"></script>
+<script src="automation/lannoc-ansible.js"></script>
+<script src="rmm/lannoc-rmm.js"></script>
+<script src="integrations/lannoc-azure.js"></script>
+<script src="integrations/lannoc-fiber.js"></script>
+<script src="core/lannoc-business.js"></script>
+<script src="integrations/lannoc-gcp.js"></script>
+<script src="map/lannoc-infra.js"></script>
+<script src="automation/lannoc-insights.js"></script>
+<script src="security/lannoc-security.js"></script>
+<script src="automation/lannoc-automation.js"></script>
+<script src="core/lannoc-shell.js"></script>
+<script src="rmm/lannoc-msp.js"></script>
+<script src="rmm/lannoc-term.js"></script>
+<script src="rmm/lannoc-rmm-console.js"></script>
+<script src="rmm/lannoc-rmm-extensions.js"></script>
+<script src="rmm/lannoc-rmm-ops25.js"></script>
+<script src="rmm/lannoc-rmm-phase27.js"></script>
+<script src="rmm/lannoc-rmm-phase28.js"></script>
+<script src="rmm/lannoc-rmm-phase29.js"></script>
+<script src="security/lannoc-cve-laps.js"></script>
+<script src="iot/lannoc-media.js"></script>
+<script src="iot/lannoc-dirigera.js"></script>
+<script src="iot/lannoc-hue.js"></script>
+<script src="iot/lannoc-ha.js"></script>
+<script src="map/lannoc-rack.js"></script>
+<script src="map/lannoc-merge.js"></script>
+<script src="map/lannoc-flyby.js"></script>
+<script src="map/lannoc-replay.js"></script>
+<script src="core/lannoc-onboarding.js"></script>
 <script>
 (() => {
   const STORAGE_KEY = "lanmap_topology_v1";

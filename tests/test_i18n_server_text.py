@@ -5,6 +5,7 @@ key the Phase 25-29 screens use exists in the English pack with the same fallbac
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import json
 import re
 import sys
@@ -117,8 +118,8 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertEqual(psa.log_time_entry(p, {"ticket_id": "t1", "minutes": "bad"})["error_key"], "v84ErrMinutesRange")
 
         # Section 2: Passkey/YubiKey is now active (Phase 30.1); PostgreSQL pool still carries v83NotActiveShort + v83NotActiveYet
-        msp_src = (ROOT / "lannoc-msp.js").read_text(encoding="utf-8")
-        p29_src = (ROOT / "lannoc-rmm-phase29.js").read_text(encoding="utf-8")
+        msp_src = (ROOT / "rmm" / "lannoc-msp.js").read_text(encoding="utf-8")
+        p29_src = (ROOT / "rmm" / "lannoc-rmm-phase29.js").read_text(encoding="utf-8")
         self.assertIn('id="v60-su-pk"', msp_src)
         self.assertIn("v83NotActiveShort", p29_src)
         self.assertIn("v83NotActiveYet", p29_src)
@@ -126,7 +127,7 @@ class ServerTextI18nTests(unittest.TestCase):
     def test_ui_keys_exist_with_matching_fallbacks(self) -> None:
         rx = re.compile(r'\bt[fp]?\(\s*"((?:v83|v84)\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
         seen = 0
-        for f in ("lannoc-rmm-ops25.js", "lannoc-rmm-phase27.js", "lannoc-rmm-phase28.js", "lannoc-rmm-phase29.js", "lannoc-rmm-console.js", "lannoc-msp.js"):
+        for f in ("rmm/lannoc-rmm-ops25.js", "rmm/lannoc-rmm-phase27.js", "rmm/lannoc-rmm-phase28.js", "rmm/lannoc-rmm-phase29.js", "rmm/lannoc-rmm-console.js", "rmm/lannoc-msp.js"):
             for key, fb in rx.findall((ROOT / f).read_text(encoding="utf-8")):
                 seen += 1
                 self.assertIn(key, self.en, f"{f}: {key}")
@@ -135,10 +136,10 @@ class ServerTextI18nTests(unittest.TestCase):
 
     def test_no_hardcoded_english_left_in_tested_screens(self) -> None:
         for f, needles in {
-            "lannoc-rmm-ops25.js": ['placeholder="Duration (min)"', "<th>Time</th><th>Level</th>", ": \"Built-in Analysis\"]", " · Self-signed"],
-            "lannoc-rmm-phase27.js": ['placeholder="Ticket ID"', "Token (copy once)", 'toast("M365 tenant saved.")', "<th>Name</th><th>Type</th>"],
-            "lannoc-rmm-phase28.js": ['devices: "Devices Table"', 'toast("Quick Job launched!")', ">Queued Offline "],
-            "lannoc-rmm-phase29.js": ["(1,000+ Fleet)", ">Auto-Approve<", '"RO" : "RW"'],
+            "rmm/lannoc-rmm-ops25.js": ['placeholder="Duration (min)"', "<th>Time</th><th>Level</th>", ": \"Built-in Analysis\"]", " · Self-signed"],
+            "rmm/lannoc-rmm-phase27.js": ['placeholder="Ticket ID"', "Token (copy once)", 'toast("M365 tenant saved.")', "<th>Name</th><th>Type</th>"],
+            "rmm/lannoc-rmm-phase28.js": ['devices: "Devices Table"', 'toast("Quick Job launched!")', ">Queued Offline "],
+            "rmm/lannoc-rmm-phase29.js": ["(1,000+ Fleet)", ">Auto-Approve<", '"RO" : "RW"'],
         }.items():
             src = (ROOT / f).read_text(encoding="utf-8")
             for n in needles:
