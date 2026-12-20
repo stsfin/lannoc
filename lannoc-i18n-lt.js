@@ -6415,7 +6415,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asimetrinis Ed25519 RMM komandų ir naujinimų pasirašymas",
   "v86Ed25519Desc": "Visos RMM komandos, savarankiški naujinimai ir pašalinimo paketai pasirašomi šio serverio privačiuoju Ed25519 raktu ir prisegami Rust agentuose registracijos metu (su atsarginiu HMAC-SHA256 režimu senesniems agentams).",
   "v86Ed25519Fp": "Kontrolinis atspaudas",
-  "v86Ed25519Pub": "Viešasis raktas (šešioliktainis)"
+  "v86Ed25519Pub": "Viešasis raktas (šešioliktainis)",
+      "v88RdFpsTip": "Tikslinis kadrų dažnis aparatūriškai spartintam H.264/VP8 nuotoliniam darbalaukiui (numatytas 30 FPS)",
+      "v88RdFpsLbl": "Kadrai/s",
+      "v88RdFps10": "10 FPS · Taupus",
+      "v88RdFps30": "30 FPS · Numatytas",
+      "v88RdFps60": "60 FPS · Sklandus",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6446,4 +6451,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Palieskite prieigos raktą / YubiKey, kad leistumėte: {a}.",
   "v87RdDropSub": "Failai iki 12 KB keliauja tiesiai į nuotolinį darbalaukį; didesni atidaro failų tvarkyklę.",
   "v87RdDropMax": "Didžiausias tempiamo failo dydis yra 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP prievadas (atsakas ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (atsakas ms)",
+  "v88ProbeAbove": "Įspėti, kai daugiau",
+  "v88ProbeBelow": "Įspėti, kai mažiau",
+  "v88ProbeCommunityPh": "SNMP bendruomenė",
+  "v88ProbeWarnPh": "Įspėjimas nuo",
+  "v88ProbeCritPh": "Kritinis nuo",
+  "v88ProbeHint": "TCP: mazgas:prievadas. HTTP: visas URL. Zondas, kuris nurodytas minutes viršija ribą arba negauna atsako, atidaro užklausą, kuri uždaroma, kai jis vėl tvarkingas.",
+  "v88ProbeNoAnswer": "nėra atsako",
+  "v88ProbeAlertWarn": "Zondas {name} viršijo įspėjimo ribą ({value})",
+  "v88ProbeAlertCrit": "Zondas {name} viršijo kritinę ribą ({value})",
+  "v88ProbeAlertDown": "Zondas {name} negavo atsako iš {host}",
+  "v88RdFpsN": "{n} kadr./s",
+  "v88RdRtcTitle": "Nuotolinis darbalaukis: WebRTC",
+  "v88RdRtcEnable": "Pirmiausia bandyti WebRTC",
+  "v88RdRtcDesc": "Pagal numatytuosius nustatymus išjungta. Įjungus kiekviena nuotolinio darbalaukio sesija pirmiausia bando tiesioginį WebRTC ryšį tarp jūsų naršyklės ir įrenginio, prieš naudodama įprastą ryšį per šį serverį.",
+  "v88RdRtcPrivacy": "Kad rastų tiesioginį kelią, naršyklė susisiekia su STUN serveriais (Cloudflare ir Google, nebent nurodysite savo), kurie mato jūsų viešąjį IP adresą. Tiesioginis ryšys taip pat gali atskleisti jūsų IP adresą įrenginio tinklui.",
+  "v88RdRtcAgentNote": "Nė vienas agentas dar negali atsakyti į WebRTC, todėl kiekviena sesija maždaug po 4 sekundžių grįžta prie įprasto ryšio. Palikite išjungtą, kol agento atnaujinimas tai pridės.",
+  "v88RdRtcSaved": "Nuotolinio darbalaukio WebRTC nustatymas išsaugotas."
 });

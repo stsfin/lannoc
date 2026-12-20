@@ -1062,6 +1062,40 @@
     }));
   }
 
+  // 5.22.1 Remote Desktop WebRTC (Settings -> MSP & RMM), off by default
+  async function renderRdWebrtcCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v88-rdwebrtc-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "settings-v88-rdwebrtc-card";
+      card.className = "settings-card hidden";
+      card.dataset.v26Cat = "rmm";
+      card.dataset.settingsCat = "rmm";
+      grid.appendChild(card);
+      window._refreshSettingsHub?.();
+    }
+    let cfg = { enabled: false };
+    try { cfg = await fetchJson("/api/v56/rmm-agent/rd/webrtc-config", { headers: authHeaders() }); } catch (_) {}
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>${ico("monitor", 16)} ${esc(t("v88RdRtcTitle", "Remote Desktop: WebRTC"))}</h3>
+        <label class="check-row" style="font-size:12px"><input type="checkbox" id="v88-rtc-en" ${cfg.enabled ? "checked" : ""} /> ${esc(t("v88RdRtcEnable", "Try WebRTC first"))}</label>
+      </div>
+      <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("v88RdRtcDesc", "Off by default. When on, each Remote Desktop session first tries a direct WebRTC connection between your browser and the endpoint before using the normal connection through this server."))}</div>
+      <div class="hint" style="font-size:11.5px;margin-bottom:6px">${esc(t("v88RdRtcPrivacy", "To find a direct path, your browser contacts STUN servers (Cloudflare and Google unless you set your own), which see your public IP address. A direct connection can also reveal your IP address to the endpoint's network."))}</div>
+      <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v88RdRtcAgentNote", "No agent can answer WebRTC yet, so every session still falls back to the normal connection after about 4 seconds. Leave this off until an agent update adds it."))}</div>
+      <button type="button" class="btn xs primary" id="v88-rtc-save">${esc(t("v82SaveBtn", "Save"))}</button>
+    `;
+    card.querySelector("#v88-rtc-save")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v56/rmm-agent/rd/webrtc-config", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled: Boolean(card.querySelector("#v88-rtc-en")?.checked) }) });
+        toast(t("v88RdRtcSaved", "Remote Desktop WebRTC setting saved."));
+      } catch (e) { toast(e.message); }
+    });
+  }
+
   // 20.12 Third-Party App Auto-Patching (Settings -> MSP & RMM)
   async function renderAppPatchingCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -1255,7 +1289,8 @@
   function init() {
     renderPrivateCaCard();
     renderAppPatchingCard();
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderPrivateCaCard(); renderAppPatchingCard(); }, 160));
+    renderRdWebrtcCard();
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderPrivateCaCard(); renderAppPatchingCard(); renderRdWebrtcCard(); }, 160));
     document.getElementById("tab-ipam")?.addEventListener("click", () => setTimeout(renderIpamToolsPanel, 150));
   }
 

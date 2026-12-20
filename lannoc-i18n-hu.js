@@ -6081,7 +6081,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Aszimmetrikus Ed25519 RMM parancs- és frissítés-aláírás",
   "v86Ed25519Desc": "Minden RMM-parancs, önfrissítés és eltávolítási boríték e kiszolgáló Ed25519 privát kulcsával van aláírva, amelyet a Rust-ügynökök regisztrációkor rögzítenek (régebbi ügynököknél HMAC-SHA256 tartalékkal).",
   "v86Ed25519Fp": "Ujjlenyomat",
-  "v86Ed25519Pub": "Nyilvános kulcs (Hex)"
+  "v86Ed25519Pub": "Nyilvános kulcs (Hex)",
+      "v88RdFpsTip": "Cél képkockasebesség hardveresen gyorsított H.264/VP8 távoli asztalhoz (alapértelmezett 30 FPS)",
+      "v88RdFpsLbl": "Kép/mp",
+      "v88RdFps10": "10 FPS · Takarékos",
+      "v88RdFps30": "30 FPS · Alapért.",
+      "v88RdFps60": "60 FPS · Sima",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6112,4 +6117,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Érintse meg a hozzáférési kulcsot / YubiKeyt a következő engedélyezéséhez: {a}.",
   "v87RdDropSub": "A legfeljebb 12 KB-os fájlok egyenesen a távoli asztalra kerülnek; a nagyobbak megnyitják a fájlkezelőt.",
   "v87RdDropMax": "A húzással feltölthető fájl legnagyobb mérete 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-port (válaszidő ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (válaszidő ms)",
+  "v88ProbeAbove": "Riasztás felette",
+  "v88ProbeBelow": "Riasztás alatta",
+  "v88ProbeCommunityPh": "SNMP community",
+  "v88ProbeWarnPh": "Figyelmeztetés ennél",
+  "v88ProbeCritPh": "Kritikus ennél",
+  "v88ProbeHint": "TCP: gazdagép:port. HTTP: a teljes URL. Az a szonda, amely a megadott percekig küszöb felett marad, vagy nem kap választ, jegyet nyit, amely lezárul, ha ismét rendben van.",
+  "v88ProbeNoAnswer": "nincs válasz",
+  "v88ProbeAlertWarn": "A(z) {name} szonda átlépte a figyelmeztetési küszöböt ({value})",
+  "v88ProbeAlertCrit": "A(z) {name} szonda átlépte a kritikus küszöböt ({value})",
+  "v88ProbeAlertDown": "A(z) {name} szonda nem kapott választ innen: {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Távoli asztal: WebRTC",
+  "v88RdRtcEnable": "Először WebRTC kipróbálása",
+  "v88RdRtcDesc": "Alapértelmezés szerint ki van kapcsolva. Bekapcsolva minden távoliasztal-munkamenet először közvetlen WebRTC-kapcsolatot próbál a böngészője és a végpont között, mielőtt a szokásos, ezen a szerveren át vezető kapcsolatot használná.",
+  "v88RdRtcPrivacy": "A közvetlen útvonal megtalálásához a böngésző STUN-szerverekhez fordul (Cloudflare és Google, hacsak nem ad meg sajátot), amelyek látják a nyilvános IP-címét. A közvetlen kapcsolat a végpont hálózata előtt is felfedheti az IP-címét.",
+  "v88RdRtcAgentNote": "Még egyetlen ügynök sem tud WebRTC-re válaszolni, így minden munkamenet kb. 4 másodperc után visszaáll a szokásos kapcsolatra. Hagyja kikapcsolva, amíg egy ügynökfrissítés nem hozza el.",
+  "v88RdRtcSaved": "A távoli asztal WebRTC-beállítása mentve."
 });

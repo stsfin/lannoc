@@ -5295,6 +5295,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
       "v86Ed25519Desc": "All RMM commands, self-updates, and uninstall envelopes are signed with this server's Ed25519 private key and pinned by Rust agents at enrollment (with HMAC-SHA256 fallback for legacy agents).",
       "v86Ed25519Fp": "Fingerprint",
       "v86Ed25519Pub": "Public Key (Hex)",
+      "v88RdFpsTip": "Target frame rate for hardware-accelerated H.264/VP8 Remote Desktop streaming (30 FPS default)",
+      "v88RdFpsLbl": "FPS",
+      "v88RdFps10": "10 FPS · Low-BW",
+      "v88RdFps30": "30 FPS · Default",
+      "v88RdFps60": "60 FPS · Smooth",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -5325,4 +5330,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Touch your passkey / YubiKey to authorize {a}.",
   "v87RdDropSub": "Files up to 12 KB go straight to the remote Desktop; larger files open the file manager.",
   "v87RdDropMax": "Max drag-and-drop file size is 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP port (response ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (response ms)",
+  "v88ProbeAbove": "Alert when above",
+  "v88ProbeBelow": "Alert when below",
+  "v88ProbeCommunityPh": "SNMP community",
+  "v88ProbeWarnPh": "Warning at",
+  "v88ProbeCritPh": "Critical at",
+  "v88ProbeHint": "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again.",
+  "v88ProbeNoAnswer": "no answer",
+  "v88ProbeAlertWarn": "Probe {name} passed its warning threshold ({value})",
+  "v88ProbeAlertCrit": "Probe {name} passed its critical threshold ({value})",
+  "v88ProbeAlertDown": "Probe {name} got no answer from {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Remote Desktop: WebRTC",
+  "v88RdRtcEnable": "Try WebRTC first",
+  "v88RdRtcDesc": "Off by default. When on, each Remote Desktop session first tries a direct WebRTC connection between your browser and the endpoint before using the normal connection through this server.",
+  "v88RdRtcPrivacy": "To find a direct path, your browser contacts STUN servers (Cloudflare and Google unless you set your own), which see your public IP address. A direct connection can also reveal your IP address to the endpoint's network.",
+  "v88RdRtcAgentNote": "No agent can answer WebRTC yet, so every session still falls back to the normal connection after about 4 seconds. Leave this off until an agent update adds it.",
+  "v88RdRtcSaved": "Remote Desktop WebRTC setting saved."
 });

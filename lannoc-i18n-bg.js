@@ -6111,7 +6111,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Асиметрично Ed25519 подписване на RMM команди и актуализации",
   "v86Ed25519Desc": "Всички RMM команди, самоактуализации и пакети за деинсталиране се подписват с частния ключ Ed25519 на този сървър и се фиксират от Rust агентите при регистрация (с резервен HMAC-SHA256 за по-стари агенти).",
   "v86Ed25519Fp": "Отпечатък",
-  "v86Ed25519Pub": "Публичен ключ (шестнадесетичен)"
+  "v86Ed25519Pub": "Публичен ключ (шестнадесетичен)",
+      "v88RdFpsTip": "Целева кадрова честота за хардуерно ускорен H.264/VP8 отдалечен работен плот (по подразбиране 30 FPS)",
+      "v88RdFpsLbl": "Кадри/с",
+      "v88RdFps10": "10 FPS · Нисък трафик",
+      "v88RdFps30": "30 FPS · По подразб.",
+      "v88RdFps60": "60 FPS · Плавно",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6142,4 +6147,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Докоснете ключа за достъп / YubiKey, за да разрешите: {a}.",
   "v87RdDropSub": "Файлове до 12 KB отиват директно на отдалечения работен плот; по-големите отварят файловия мениджър.",
   "v87RdDropMax": "Максималният размер на файл при плъзгане и пускане е 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP порт (отговор ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (отговор ms)",
+  "v88ProbeAbove": "Сигнал над",
+  "v88ProbeBelow": "Сигнал под",
+  "v88ProbeCommunityPh": "SNMP общност",
+  "v88ProbeWarnPh": "Предупреждение при",
+  "v88ProbeCritPh": "Критично при",
+  "v88ProbeHint": "TCP: хост:порт. HTTP: пълният URL. Сонда, която остава над праг за зададените минути или не получава отговор, отваря тикет, който се затваря, когато отново е наред.",
+  "v88ProbeNoAnswer": "няма отговор",
+  "v88ProbeAlertWarn": "Сонда {name} премина прага за предупреждение ({value})",
+  "v88ProbeAlertCrit": "Сонда {name} премина критичния праг ({value})",
+  "v88ProbeAlertDown": "Сонда {name} не получи отговор от {host}",
+  "v88RdFpsN": "{n} кадъра/с",
+  "v88RdRtcTitle": "Отдалечен работен плот: WebRTC",
+  "v88RdRtcEnable": "Първо опитай WebRTC",
+  "v88RdRtcDesc": "Изключено по подразбиране. Когато е включено, всяка сесия на отдалечен работен плот първо опитва директна WebRTC връзка между браузъра и устройството, преди да използва нормалната връзка през този сървър.",
+  "v88RdRtcPrivacy": "За да намери директен път, браузърът се свързва със STUN сървъри (Cloudflare и Google, освен ако не зададете свои), които виждат публичния ви IP адрес. Директната връзка може също да разкрие IP адреса ви пред мрежата на устройството.",
+  "v88RdRtcAgentNote": "Все още нито един агент не може да отговори на WebRTC, така че всяка сесия се връща към нормалната връзка след около 4 секунди. Оставете го изключено, докато обновяване на агента не го добави.",
+  "v88RdRtcSaved": "Настройката за WebRTC на отдалечения работен плот е запазена."
 });

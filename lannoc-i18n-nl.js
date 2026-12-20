@@ -6092,7 +6092,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrische Ed25519-ondertekening voor RMM-commando's en updates",
   "v86Ed25519Desc": "Alle RMM-commando's, zelfupdates en verwijderingspakketten worden ondertekend met de privésleutel Ed25519 van deze server en bij registratie vastgezet door Rust-agents (met HMAC-SHA256-fallback voor verouderde agents).",
   "v86Ed25519Fp": "Vingerafdruk",
-  "v86Ed25519Pub": "Publieke sleutel (Hex)"
+  "v86Ed25519Pub": "Publieke sleutel (Hex)",
+      "v88RdFpsTip": "Doelframerate voor hardwareversnelde H.264/VP8 Remote Desktop-streaming (standaard 30 FPS)",
+      "v88RdFpsLbl": "Beelden/s",
+      "v88RdFps10": "10 FPS · Lage band",
+      "v88RdFps30": "30 FPS · Standaard",
+      "v88RdFps60": "60 FPS · Vloeiend",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6123,4 +6128,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Raak je passkey / YubiKey aan om {a} te autoriseren.",
   "v87RdDropSub": "Bestanden tot 12 KB gaan direct naar het externe bureaublad; grotere bestanden openen het bestandsbeheer.",
   "v87RdDropMax": "Maximale bestandsgrootte voor slepen en neerzetten is 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP-OID",
+  "v88ProbeKindTcp": "TCP-poort (reactietijd ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (reactietijd ms)",
+  "v88ProbeAbove": "Waarschuwen boven",
+  "v88ProbeBelow": "Waarschuwen onder",
+  "v88ProbeCommunityPh": "SNMP-community",
+  "v88ProbeWarnPh": "Waarschuwing bij",
+  "v88ProbeCritPh": "Kritiek bij",
+  "v88ProbeHint": "TCP: host:poort. HTTP: de volledige URL. Een probe die de ingestelde minuten over een drempel blijft, of geen antwoord krijgt, opent een ticket dat sluit zodra hij weer OK is.",
+  "v88ProbeNoAnswer": "geen antwoord",
+  "v88ProbeAlertWarn": "Probe {name} is over de waarschuwingsdrempel ({value})",
+  "v88ProbeAlertCrit": "Probe {name} is over de kritieke drempel ({value})",
+  "v88ProbeAlertDown": "Probe {name} kreeg geen antwoord van {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Extern bureaublad: WebRTC",
+  "v88RdRtcEnable": "Eerst WebRTC proberen",
+  "v88RdRtcDesc": "Standaard uit. Indien aan probeert elke externe-bureaubladsessie eerst een directe WebRTC-verbinding tussen je browser en het eindpunt, voordat de normale verbinding via deze server wordt gebruikt.",
+  "v88RdRtcPrivacy": "Om een directe route te vinden, neemt je browser contact op met STUN-servers (Cloudflare en Google tenzij je eigen servers instelt), die je openbare IP-adres zien. Een directe verbinding kan je IP-adres ook tonen aan het netwerk van het eindpunt.",
+  "v88RdRtcAgentNote": "Nog geen enkele agent kan WebRTC beantwoorden, dus elke sessie valt na ongeveer 4 seconden terug op de normale verbinding. Laat dit uit tot een agentupdate het toevoegt.",
+  "v88RdRtcSaved": "WebRTC-instelling voor extern bureaublad opgeslagen."
 });

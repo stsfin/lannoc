@@ -6091,7 +6091,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Ósamhverf Ed25519-undirritun RMM-skipana og uppfærslna",
   "v86Ed25519Desc": "Allar RMM-skipanir, sjálfuppfærslur og fjarlægingarpakkar eru undirritaðir með einkalykli Ed25519 þessa netþjóns og festir af Rust-umbjóðendum við skráningu (með HMAC-SHA256 varaleið fyrir eldri umbjóðendur).",
   "v86Ed25519Fp": "Fingrafar",
-  "v86Ed25519Pub": "Dreifilykill (Hex)"
+  "v86Ed25519Pub": "Dreifilykill (Hex)",
+      "v88RdFpsTip": "Markrammahraði fyrir vélbúnaðarhraðað H.264/VP8 fjarskjáborð (sjálfgefið 30 FPS)",
+      "v88RdFpsLbl": "Rammar/s",
+      "v88RdFps10": "10 FPS · Lág bandvídd",
+      "v88RdFps30": "30 FPS · Sjálfgefið",
+      "v88RdFps60": "60 FPS · Mjúkt",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6122,4 +6127,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Snertu aðgangslykilinn / YubiKey til að heimila {a}.",
   "v87RdDropSub": "Skrár allt að 12 KB fara beint á fjarskjáborðið; stærri skrár opna skráastjórann.",
   "v87RdDropMax": "Hámarksstærð skráar við draga og sleppa er 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-gátt (svartími ms)",
+  "v88ProbeKindHttp": "HTTP(S)-slóð (svartími ms)",
+  "v88ProbeAbove": "Vara við yfir",
+  "v88ProbeBelow": "Vara við undir",
+  "v88ProbeCommunityPh": "SNMP-samfélag",
+  "v88ProbeWarnPh": "Viðvörun við",
+  "v88ProbeCritPh": "Alvarlegt við",
+  "v88ProbeHint": "TCP: hýsill:gátt. HTTP: öll slóðin. Mælir sem er yfir mörkum í tilgreindar mínútur, eða fær ekkert svar, opnar beiðni sem lokast þegar hann er aftur í lagi.",
+  "v88ProbeNoAnswer": "ekkert svar",
+  "v88ProbeAlertWarn": "Mælirinn {name} fór yfir viðvörunarmörk ({value})",
+  "v88ProbeAlertCrit": "Mælirinn {name} fór yfir alvarleg mörk ({value})",
+  "v88ProbeAlertDown": "Mælirinn {name} fékk ekkert svar frá {host}",
+  "v88RdFpsN": "{n} rammar/s",
+  "v88RdRtcTitle": "Fjarskjáborð: WebRTC",
+  "v88RdRtcEnable": "Prófa WebRTC fyrst",
+  "v88RdRtcDesc": "Slökkt sjálfgefið. Þegar kveikt er reynir hver fjarskjáborðslota fyrst beina WebRTC-tengingu milli vafrans þíns og tækisins áður en venjuleg tenging um þennan þjón er notuð.",
+  "v88RdRtcPrivacy": "Til að finna beina leið hefur vafrinn samband við STUN-þjóna (Cloudflare og Google nema þú setjir þína eigin), sem sjá opinbert IP-vistfang þitt. Bein tenging getur líka sýnt IP-vistfang þitt neti tækisins.",
+  "v88RdRtcAgentNote": "Enginn umboðsmaður getur svarað WebRTC enn, svo hver lota fellur aftur á venjulega tengingu eftir um 4 sekúndur. Hafðu slökkt á þessu þar til uppfærsla umboðsmanns bætir því við.",
+  "v88RdRtcSaved": "WebRTC-stilling fjarskjáborðs vistuð."
 });

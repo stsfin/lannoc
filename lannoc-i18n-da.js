@@ -6119,7 +6119,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrisk Ed25519-signering af RMM-kommandoer og opdateringer",
   "v86Ed25519Desc": "Alle RMM-kommandoer, selvopdateringer og afinstallationspakker signeres med denne servers private Ed25519-nøgle og fastgøres af Rust-agenter ved tilmelding (med HMAC-SHA256-reserve til ældre agenter).",
   "v86Ed25519Fp": "Fingeraftryk",
-  "v86Ed25519Pub": "Offentlig nøgle (Hex)"
+  "v86Ed25519Pub": "Offentlig nøgle (Hex)",
+      "v88RdFpsTip": "Målbilledhastighed til hardwareaccelereret H.264/VP8-fjernskrivebord (standard 30 FPS)",
+      "v88RdFpsLbl": "Billeder/s",
+      "v88RdFps10": "10 FPS · Lav båndbredde",
+      "v88RdFps30": "30 FPS · Standard",
+      "v88RdFps60": "60 FPS · Glidende",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6150,4 +6155,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Rør ved din adgangsnøgle / YubiKey for at godkende {a}.",
   "v87RdDropSub": "Filer op til 12 KB lander direkte på fjernskrivebordet; større filer åbner filhåndteringen.",
   "v87RdDropMax": "Maksimal filstørrelse ved træk og slip er 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP-OID",
+  "v88ProbeKindTcp": "TCP-port (svartid ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (svartid ms)",
+  "v88ProbeAbove": "Alarmér over",
+  "v88ProbeBelow": "Alarmér under",
+  "v88ProbeCommunityPh": "SNMP-community",
+  "v88ProbeWarnPh": "Advarsel ved",
+  "v88ProbeCritPh": "Kritisk ved",
+  "v88ProbeHint": "TCP: vært:port. HTTP: hele URL'en. En probe, der ligger over en grænse i de angivne minutter eller ikke får svar, åbner en sag, der lukkes, når den er OK igen.",
+  "v88ProbeNoAnswer": "intet svar",
+  "v88ProbeAlertWarn": "Proben {name} passerede advarselsgrænsen ({value})",
+  "v88ProbeAlertCrit": "Proben {name} passerede den kritiske grænse ({value})",
+  "v88ProbeAlertDown": "Proben {name} fik intet svar fra {host}",
+  "v88RdFpsN": "{n} billeder/s",
+  "v88RdRtcTitle": "Fjernskrivebord: WebRTC",
+  "v88RdRtcEnable": "Prøv WebRTC først",
+  "v88RdRtcDesc": "Slået fra som standard. Når den er slået til, prøver hver fjernskrivebordssession først en direkte WebRTC-forbindelse mellem din browser og enheden, før den normale forbindelse via denne server bruges.",
+  "v88RdRtcPrivacy": "For at finde en direkte vej kontakter din browser STUN-servere (Cloudflare og Google, medmindre du angiver dine egne), som ser din offentlige IP-adresse. En direkte forbindelse kan også afsløre din IP-adresse for enhedens netværk.",
+  "v88RdRtcAgentNote": "Ingen agent kan svare på WebRTC endnu, så hver session falder tilbage til den normale forbindelse efter ca. 4 sekunder. Lad den være slået fra, indtil en agentopdatering tilføjer det.",
+  "v88RdRtcSaved": "WebRTC-indstilling for fjernskrivebord gemt."
 });

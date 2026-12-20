@@ -6084,7 +6084,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Асиметричний підпис Ed25519 для команд і оновлень RMM",
   "v86Ed25519Desc": "Усі команди RMM, самооновлення та пакети видалення підписуються закритим ключем Ed25519 цього сервера та закріплюються Rust-агентами під час реєстрації (із резервним HMAC-SHA256 для застарілих агентів).",
   "v86Ed25519Fp": "Відбиток ключа",
-  "v86Ed25519Pub": "Відкритий ключ (Hex)"
+  "v86Ed25519Pub": "Відкритий ключ (Hex)",
+      "v88RdFpsTip": "Цільова частота кадрів для апаратно прискореного віддаленого робочого столу H.264/VP8 (типово 30 FPS)",
+      "v88RdFpsLbl": "Кадрів/с",
+      "v88RdFps10": "10 FPS · Економний",
+      "v88RdFps30": "30 FPS · Типово",
+      "v88RdFps60": "60 FPS · Плавно",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6115,4 +6120,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Торкніться ключа доступу / YubiKey, щоб авторизувати: {a}.",
   "v87RdDropSub": "Файли до 12 КБ потрапляють одразу на віддалений робочий стіл; більші відкривають файловий менеджер.",
   "v87RdDropMax": "Максимальний розмір файлу для перетягування — 25 МБ"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-порт (відгук мс)",
+  "v88ProbeKindHttp": "HTTP(S) URL (відгук мс)",
+  "v88ProbeAbove": "Сповіщати, якщо більше",
+  "v88ProbeBelow": "Сповіщати, якщо менше",
+  "v88ProbeCommunityPh": "SNMP-спільнота",
+  "v88ProbeWarnPh": "Попередження від",
+  "v88ProbeCritPh": "Критично від",
+  "v88ProbeHint": "TCP: хост:порт. HTTP: повна URL-адреса. Зонд, який задані хвилини перевищує поріг або не отримує відповіді, відкриває заявку, що закривається, коли він знову в нормі.",
+  "v88ProbeNoAnswer": "немає відповіді",
+  "v88ProbeAlertWarn": "Зонд {name} перевищив поріг попередження ({value})",
+  "v88ProbeAlertCrit": "Зонд {name} перевищив критичний поріг ({value})",
+  "v88ProbeAlertDown": "Зонд {name} не отримав відповіді від {host}",
+  "v88RdFpsN": "{n} кадрів/с",
+  "v88RdRtcTitle": "Віддалена стільниця: WebRTC",
+  "v88RdRtcEnable": "Спершу пробувати WebRTC",
+  "v88RdRtcDesc": "Типово вимкнено. Якщо увімкнено, кожен сеанс віддаленої стільниці спершу пробує пряме з'єднання WebRTC між вашим браузером і пристроєм, перш ніж використати звичайне з'єднання через цей сервер.",
+  "v88RdRtcPrivacy": "Щоб знайти прямий шлях, браузер звертається до STUN-серверів (Cloudflare і Google, якщо ви не вкажете власні), які бачать вашу публічну IP-адресу. Пряме з'єднання також може розкрити вашу IP-адресу мережі пристрою.",
+  "v88RdRtcAgentNote": "Жоден агент поки не вміє відповідати на WebRTC, тому кожен сеанс приблизно через 4 секунди повертається до звичайного з'єднання. Залиште вимкненим, доки оновлення агента цього не додасть.",
+  "v88RdRtcSaved": "Налаштування WebRTC віддаленої стільниці збережено."
 });

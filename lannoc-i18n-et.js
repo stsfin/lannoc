@@ -6412,7 +6412,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asümmeetriline Ed25519 RMM käskude ja uuenduste allkirjastamine",
   "v86Ed25519Desc": "Kõik RMM-käsud, eneseuuendused ja desinstallimispaketid allkirjastatakse selle serveri Ed25519 privaatvõtmega ning Rust-agendid kinnitavad selle registreerimisel (vanematele agentidele HMAC-SHA256 varuvariandiga).",
   "v86Ed25519Fp": "Sõrmejälg",
-  "v86Ed25519Pub": "Avalik võti (Hex)"
+  "v86Ed25519Pub": "Avalik võti (Hex)",
+      "v88RdFpsTip": "Riistvarakiirendusega H.264/VP8 kaugtöölaua sihtkaadrisagedus (vaikimisi 30 FPS)",
+      "v88RdFpsLbl": "Kaadrit/s",
+      "v88RdFps10": "10 FPS · Madal ribalaius",
+      "v88RdFps30": "30 FPS · Vaikimisi",
+      "v88RdFps60": "60 FPS · Sujuv",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6443,4 +6448,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Puuduta pääsuvõtit / YubiKeyd, et lubada: {a}.",
   "v87RdDropSub": "Kuni 12 KB failid lähevad otse kaugtöölauale; suuremad avavad failihalduri.",
   "v87RdDropMax": "Lohistatava faili maksimaalne suurus on 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-port (vastus ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (vastus ms)",
+  "v88ProbeAbove": "Hoiata, kui üle",
+  "v88ProbeBelow": "Hoiata, kui alla",
+  "v88ProbeCommunityPh": "SNMP kogukond",
+  "v88ProbeWarnPh": "Hoiatus alates",
+  "v88ProbeCritPh": "Kriitiline alates",
+  "v88ProbeHint": "TCP: host:port. HTTP: täielik URL. Sond, mis püsib määratud minutid üle läve või ei saa vastust, avab pileti, mis suletakse, kui see on taas korras.",
+  "v88ProbeNoAnswer": "vastus puudub",
+  "v88ProbeAlertWarn": "Sond {name} ületas hoiatusläve ({value})",
+  "v88ProbeAlertCrit": "Sond {name} ületas kriitilise läve ({value})",
+  "v88ProbeAlertDown": "Sond {name} ei saanud vastust hostilt {host}",
+  "v88RdFpsN": "{n} kaadrit/s",
+  "v88RdRtcTitle": "Kaugtöölaud: WebRTC",
+  "v88RdRtcEnable": "Proovi esmalt WebRTC-d",
+  "v88RdRtcDesc": "Vaikimisi väljas. Kui see on sees, proovib iga kaugtöölaua seanss esmalt otsest WebRTC-ühendust brauseri ja seadme vahel, enne kui kasutatakse tavalist ühendust selle serveri kaudu.",
+  "v88RdRtcPrivacy": "Otsetee leidmiseks võtab brauser ühendust STUN-serveritega (Cloudflare ja Google, kui te ei määra oma), mis näevad teie avalikku IP-aadressi. Otseühendus võib teie IP-aadressi näidata ka seadme võrgule.",
+  "v88RdRtcAgentNote": "Ükski agent ei oska veel WebRTC-le vastata, seega läheb iga seanss umbes 4 sekundi pärast tagasi tavalisele ühendusele. Jätke see välja, kuni agendi uuendus selle lisab.",
+  "v88RdRtcSaved": "Kaugtöölaua WebRTC seade salvestatud."
 });

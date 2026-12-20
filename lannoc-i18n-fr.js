@@ -6415,7 +6415,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Signature asymétrique Ed25519 des commandes et mises à jour RMM",
   "v86Ed25519Desc": "Toutes les commandes RMM, mises à jour automatiques et enveloppes de désinstallation sont signées avec la clé privée Ed25519 de ce serveur et épinglées par les agents Rust lors de l'enrôlement (avec repli HMAC-SHA256 pour les anciens agents).",
   "v86Ed25519Fp": "Empreinte",
-  "v86Ed25519Pub": "Clé publique (Hex)"
+  "v86Ed25519Pub": "Clé publique (Hex)",
+      "v88RdFpsTip": "Fréquence d'images cible pour le bureau à distance H.264/VP8 accéléré matériellement (30 FPS par défaut)",
+      "v88RdFpsLbl": "Images/s",
+      "v88RdFps10": "10 FPS · Bas débit",
+      "v88RdFps30": "30 FPS · Défaut",
+      "v88RdFps60": "60 FPS · Fluide",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6446,4 +6451,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Touchez votre clé d’accès / YubiKey pour autoriser {a}.",
   "v87RdDropSub": "Les fichiers jusqu’à 12 Ko vont directement sur le Bureau distant ; les plus gros ouvrent le gestionnaire de fichiers.",
   "v87RdDropMax": "Taille maximale par glisser-déposer : 25 Mo"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Port TCP (réponse en ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (réponse en ms)",
+  "v88ProbeAbove": "Alerter au-dessus de",
+  "v88ProbeBelow": "Alerter en dessous de",
+  "v88ProbeCommunityPh": "Communauté SNMP",
+  "v88ProbeWarnPh": "Avertissement à",
+  "v88ProbeCritPh": "Critique à",
+  "v88ProbeHint": "TCP : hôte:port. HTTP : l’URL complète. Une sonde qui reste au-delà d’un seuil pendant les minutes définies, ou qui ne reçoit pas de réponse, ouvre un ticket qui se ferme quand elle redevient OK.",
+  "v88ProbeNoAnswer": "pas de réponse",
+  "v88ProbeAlertWarn": "La sonde {name} a dépassé son seuil d’avertissement ({value})",
+  "v88ProbeAlertCrit": "La sonde {name} a dépassé son seuil critique ({value})",
+  "v88ProbeAlertDown": "La sonde {name} n’a reçu aucune réponse de {host}",
+  "v88RdFpsN": "{n} i/s",
+  "v88RdRtcTitle": "Bureau à distance : WebRTC",
+  "v88RdRtcEnable": "Essayer WebRTC d'abord",
+  "v88RdRtcDesc": "Désactivé par défaut. Une fois activé, chaque session de bureau à distance tente d'abord une connexion WebRTC directe entre votre navigateur et le poste avant d'utiliser la connexion normale via ce serveur.",
+  "v88RdRtcPrivacy": "Pour trouver un chemin direct, votre navigateur contacte des serveurs STUN (Cloudflare et Google sauf si vous définissez les vôtres), qui voient votre adresse IP publique. Une connexion directe peut aussi révéler votre adresse IP au réseau du poste.",
+  "v88RdRtcAgentNote": "Aucun agent ne sait encore répondre en WebRTC : chaque session revient donc à la connexion normale après environ 4 secondes. Laissez-le désactivé jusqu'à ce qu'une mise à jour de l'agent l'ajoute.",
+  "v88RdRtcSaved": "Paramètre WebRTC du bureau à distance enregistré."
 });

@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "การลงนามคำสั่งและอัปเดต RMM แบบอสมมาตรด้วย Ed25519",
   "v86Ed25519Desc": "คำสั่ง RMM การอัปเดตอัตโนมัติ และแพ็กเกจถอนการติดตั้งทั้งหมดจะถูกลงนามด้วยคีย์ส่วนตัว Ed25519 ของเซิร์ฟเวอร์นี้ และปักหมุดโดยเอเจนต์ Rust เมื่อลงทะเบียน (พร้อมสำรองด้วย HMAC-SHA256 สำหรับเอเจนต์รุ่นเก่า)",
   "v86Ed25519Fp": "ลายนิ้วมือคีย์",
-  "v86Ed25519Pub": "คีย์สาธารณะ (ฐานสิบหก)"
+  "v86Ed25519Pub": "คีย์สาธารณะ (ฐานสิบหก)",
+      "v88RdFpsTip": "อัตราเฟรมเป้าหมายสำหรับรีโมตเดสก์ท็อป H.264/VP8 แบบเร่งด้วยฮาร์ดแวร์ (ค่าเริ่มต้น 30 FPS)",
+      "v88RdFpsLbl": "เฟรม/วิ",
+      "v88RdFps10": "10 FPS · ประหยัดแบนด์วิดท์",
+      "v88RdFps30": "30 FPS · ค่าเริ่มต้น",
+      "v88RdFps60": "60 FPS · ลื่นไหล",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6114,4 +6119,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "แตะพาสคีย์ / YubiKey เพื่ออนุญาต {a}",
   "v87RdDropSub": "ไฟล์ขนาดไม่เกิน 12 KB จะไปที่เดสก์ท็อประยะไกลโดยตรง ไฟล์ที่ใหญ่กว่าจะเปิดตัวจัดการไฟล์",
   "v87RdDropMax": "ขนาดไฟล์สูงสุดสำหรับลากและวางคือ 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "พอร์ต TCP (เวลาตอบสนอง ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (เวลาตอบสนอง ms)",
+  "v88ProbeAbove": "แจ้งเตือนเมื่อสูงกว่า",
+  "v88ProbeBelow": "แจ้งเตือนเมื่อต่ำกว่า",
+  "v88ProbeCommunityPh": "คอมมูนิตี SNMP",
+  "v88ProbeWarnPh": "เตือนที่",
+  "v88ProbeCritPh": "วิกฤตที่",
+  "v88ProbeHint": "TCP: โฮสต์:พอร์ต HTTP: URL แบบเต็ม โพรบที่เกินเกณฑ์ตามจำนวนนาทีที่กำหนด หรือไม่ได้รับการตอบกลับ จะเปิดตั๋วซึ่งจะปิดเมื่อกลับมาปกติ",
+  "v88ProbeNoAnswer": "ไม่มีการตอบกลับ",
+  "v88ProbeAlertWarn": "โพรบ {name} เกินเกณฑ์เตือน ({value})",
+  "v88ProbeAlertCrit": "โพรบ {name} เกินเกณฑ์วิกฤต ({value})",
+  "v88ProbeAlertDown": "โพรบ {name} ไม่ได้รับการตอบกลับจาก {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "เดสก์ท็อประยะไกล: WebRTC",
+  "v88RdRtcEnable": "ลอง WebRTC ก่อน",
+  "v88RdRtcDesc": "ปิดไว้เป็นค่าเริ่มต้น เมื่อเปิด แต่ละเซสชันเดสก์ท็อประยะไกลจะลองเชื่อมต่อ WebRTC โดยตรงระหว่างเบราว์เซอร์กับอุปกรณ์ก่อน แล้วจึงใช้การเชื่อมต่อปกติผ่านเซิร์ฟเวอร์นี้",
+  "v88RdRtcPrivacy": "เพื่อหาเส้นทางตรง เบราว์เซอร์จะติดต่อเซิร์ฟเวอร์ STUN (Cloudflare และ Google เว้นแต่คุณตั้งค่าเอง) ซึ่งจะเห็นที่อยู่ IP สาธารณะของคุณ การเชื่อมต่อโดยตรงอาจเปิดเผยที่อยู่ IP ของคุณต่อเครือข่ายของอุปกรณ์ด้วย",
+  "v88RdRtcAgentNote": "ยังไม่มีเอเจนต์ใดตอบ WebRTC ได้ ทุกเซสชันจึงกลับไปใช้การเชื่อมต่อปกติหลังประมาณ 4 วินาที ปิดไว้จนกว่าการอัปเดตเอเจนต์จะเพิ่มความสามารถนี้",
+  "v88RdRtcSaved": "บันทึกการตั้งค่า WebRTC ของเดสก์ท็อประยะไกลแล้ว"
 });

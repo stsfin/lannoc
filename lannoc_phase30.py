@@ -401,7 +401,7 @@ def _laps_settle(data_dir: Path, st: dict[str, Any]) -> bool:
             rec.pop("last_error", None)
             rec.pop("pending", None)
             changed = True
-        elif status == "failed" or (status == "" and time.time() - float(pend.get("queued_epoch") or 0) > 7 * 86400):
+        elif status == "failed" or (status == "" and time.time() - float(pend.get("queued_epoch") or 0) > 24 * 3600):
             rec["last_error"] = "rotation_failed" if status == "failed" else "rotation_not_confirmed"
             rec.pop("pending", None)
             changed = True

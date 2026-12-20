@@ -14,6 +14,7 @@
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   const probeLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), critical: t("v83SevCritical", "critical"), pending_breach: t("v83ProbePending", "pending breach") }[s] || s);
+  const probeState = (p) => (p.unreachable && p.state !== "ok" ? `${probeLabel(p.state)} · ${t("v88ProbeNoAnswer", "no answer")}` : probeLabel(p.state));
   const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
@@ -194,11 +195,17 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
             <input id="v284-name" placeholder="${esc(t("v83ProbeNamePh", "Probe name (e.g. UPS Battery)"))}" />
             <input id="v284-host" placeholder="${esc(t("v41CfgHost", "Host / IP"))}" />
+            <select id="v284-kind"><option value="snmp_oid">${esc(t("v88ProbeKindSnmp", "SNMP OID"))}</option><option value="tcp">${esc(t("v88ProbeKindTcp", "TCP port (response ms)"))}</option><option value="http">${esc(t("v88ProbeKindHttp", "HTTP(S) URL (response ms)"))}</option></select>
+            <select id="v284-comp"><option value="gt">${esc(t("v88ProbeAbove", "Alert when above"))}</option><option value="lt">${esc(t("v88ProbeBelow", "Alert when below"))}</option></select>
             <input id="v284-oid" placeholder="${esc(t("v83SnmpOidPh", "SNMP OID (e.g. 1.3.6.1…)"))}" />
+            <input id="v284-comm" placeholder="${esc(t("v88ProbeCommunityPh", "SNMP community"))}" />
+            <input id="v284-warn" type="number" step="any" placeholder="${esc(t("v88ProbeWarnPh", "Warning at"))}" />
+            <input id="v284-crit" type="number" step="any" placeholder="${esc(t("v88ProbeCritPh", "Critical at"))}" />
             <input id="v284-sus" type="number" value="5" placeholder="${esc(t("v83SustainedMinPh", "Sustained (min)"))}" />
           </div>
+          <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v88ProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."))}</div>
           <button type="button" class="btn xs primary" id="v284-add">${esc(t("v284AddBtn", "+ Add Probe"))}</button>
-          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${esc(tf("v83MinutesShort", "{n} min", { n: Number(p.sustained_min) }))} <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(probeLabel(p.state))}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
+          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${esc(tf("v83MinutesShort", "{n} min", { n: Number(p.sustained_min) }))} <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(probeState(p))}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
         </div>
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
@@ -227,7 +234,13 @@
     }));
     box.querySelector("#v284-add")?.addEventListener("click", async () => {
       try {
-        await api("/api/v56/noc/probes/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v284-name").value, host: box.querySelector("#v284-host").value, oid: box.querySelector("#v284-oid").value, sustained_min: Number(box.querySelector("#v284-sus").value || 5) }) });
+        await api("/api/v56/noc/probes/save", { method: "POST", headers: hdrs(), body: JSON.stringify({
+          name: box.querySelector("#v284-name").value, host: box.querySelector("#v284-host").value, kind: box.querySelector("#v284-kind").value,
+          comparator: box.querySelector("#v284-comp").value, oid: box.querySelector("#v284-oid").value, community: box.querySelector("#v284-comm").value || "public",
+          warn_threshold: box.querySelector("#v284-warn").value === "" ? null : Number(box.querySelector("#v284-warn").value),
+          crit_threshold: box.querySelector("#v284-crit").value === "" ? null : Number(box.querySelector("#v284-crit").value),
+          sustained_min: Number(box.querySelector("#v284-sus").value || 5),
+        }) });
         toast(t("v83ProbeSaved", "Custom probe saved."));
         renderNocProTab(box);
       } catch (e) { toast(e.message, "err"); }

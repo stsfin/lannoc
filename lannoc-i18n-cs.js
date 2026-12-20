@@ -6421,7 +6421,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymetrické podepisování příkazů a aktualizací RMM pomocí Ed25519",
   "v86Ed25519Desc": "Všechny příkazy RMM, samoaktualizace a odinstalační obálky jsou podepsány soukromým klíčem Ed25519 tohoto serveru a připnuty agenty Rust při registraci (se záložním HMAC-SHA256 pro starší agenty).",
   "v86Ed25519Fp": "Otisk klíče",
-  "v86Ed25519Pub": "Veřejný klíč (Hex)"
+  "v86Ed25519Pub": "Veřejný klíč (Hex)",
+      "v88RdFpsTip": "Cílová snímková frekvence pro hardwarově akcelerovanou vzdálenou plochu H.264/VP8 (výchozí 30 FPS)",
+      "v88RdFpsLbl": "Sn./s",
+      "v88RdFps10": "10 FPS · Úsporný",
+      "v88RdFps30": "30 FPS · Výchozí",
+      "v88RdFps60": "60 FPS · Plynulý",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6452,4 +6457,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Dotkněte se přístupového klíče / YubiKey a autorizujte {a}.",
   "v87RdDropSub": "Soubory do 12 KB jdou přímo na vzdálenou plochu; větší otevřou správce souborů.",
   "v87RdDropMax": "Maximální velikost souboru pro přetažení je 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP port (odezva ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (odezva ms)",
+  "v88ProbeAbove": "Upozornit nad",
+  "v88ProbeBelow": "Upozornit pod",
+  "v88ProbeCommunityPh": "SNMP komunita",
+  "v88ProbeWarnPh": "Varování od",
+  "v88ProbeCritPh": "Kritické od",
+  "v88ProbeHint": "TCP: hostitel:port. HTTP: celá adresa URL. Sonda, která zadané minuty překračuje práh nebo nedostane odpověď, otevře tiket, který se zavře, až bude opět OK.",
+  "v88ProbeNoAnswer": "bez odpovědi",
+  "v88ProbeAlertWarn": "Sonda {name} překročila práh varování ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} překročila kritický práh ({value})",
+  "v88ProbeAlertDown": "Sonda {name} nedostala odpověď od {host}",
+  "v88RdFpsN": "{n} sn./s",
+  "v88RdRtcTitle": "Vzdálená plocha: WebRTC",
+  "v88RdRtcEnable": "Nejprve zkusit WebRTC",
+  "v88RdRtcDesc": "Ve výchozím stavu vypnuto. Po zapnutí se každá relace vzdálené plochy nejprve pokusí o přímé spojení WebRTC mezi vaším prohlížečem a zařízením, než použije běžné spojení přes tento server.",
+  "v88RdRtcPrivacy": "K nalezení přímé cesty prohlížeč kontaktuje servery STUN (Cloudflare a Google, pokud nenastavíte vlastní), které vidí vaši veřejnou IP adresu. Přímé spojení může vaši IP adresu odhalit i síti zařízení.",
+  "v88RdRtcAgentNote": "Žádný agent zatím na WebRTC odpovědět neumí, takže se každá relace asi po 4 sekundách vrátí k běžnému spojení. Nechte vypnuté, dokud to nepřidá aktualizace agenta.",
+  "v88RdRtcSaved": "Nastavení WebRTC vzdálené plochy uloženo."
 });

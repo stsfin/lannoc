@@ -6084,7 +6084,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Epäsymmetrinen Ed25519 RMM-komentojen ja päivitysten allekirjoitus",
   "v86Ed25519Desc": "Kaikki RMM-komennot, itsepäivitykset ja poistopaketit allekirjoitetaan tämän palvelimen yksityisellä Ed25519-avaimella, jonka Rust-agentit kiinnittävät rekisteröinnin yhteydessä (HMAC-SHA256-varatuki vanhemmille agenteille).",
   "v86Ed25519Fp": "Sormenjälki",
-  "v86Ed25519Pub": "Julkinen avain (Hex)"
+  "v86Ed25519Pub": "Julkinen avain (Hex)",
+      "v88RdFpsTip": "Laitteistokiihdytetyn H.264/VP8-etätyöpöydän tavoitekuvataajuus (oletus 30 FPS)",
+      "v88RdFpsLbl": "Kuvataajuus",
+      "v88RdFps10": "10 FPS · Säästö",
+      "v88RdFps30": "30 FPS · Oletus",
+      "v88RdFps60": "60 FPS · Sulava",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6115,4 +6120,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Kosketa pääsyavainta / YubiKeytä valtuuttaaksesi: {a}.",
   "v87RdDropSub": "Enintään 12 kt:n tiedostot siirtyvät suoraan etälaitteen työpöydälle; suuremmat avaavat tiedostonhallinnan.",
   "v87RdDropMax": "Vedä ja pudota -tiedoston enimmäiskoko on 25 Mt"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-portti (vasteaika ms)",
+  "v88ProbeKindHttp": "HTTP(S)-osoite (vasteaika ms)",
+  "v88ProbeAbove": "Hälytä, kun yli",
+  "v88ProbeBelow": "Hälytä, kun alle",
+  "v88ProbeCommunityPh": "SNMP-yhteisö",
+  "v88ProbeWarnPh": "Varoitus kun",
+  "v88ProbeCritPh": "Kriittinen kun",
+  "v88ProbeHint": "TCP: palvelin:portti. HTTP: koko osoite. Mittari, joka pysyy raja-arvon yli kestoajan verran tai ei saa vastausta, avaa tiketin, joka sulkeutuu, kun tila on taas OK.",
+  "v88ProbeNoAnswer": "ei vastausta",
+  "v88ProbeAlertWarn": "Mittari {name} ylitti varoitusrajan ({value})",
+  "v88ProbeAlertCrit": "Mittari {name} ylitti kriittisen rajan ({value})",
+  "v88ProbeAlertDown": "Mittari {name} ei saanut vastausta kohteesta {host}",
+  "v88RdFpsN": "{n} kuvaa/s",
+  "v88RdRtcTitle": "Etätyöpöytä: WebRTC",
+  "v88RdRtcEnable": "Kokeile ensin WebRTC:tä",
+  "v88RdRtcDesc": "Oletuksena pois päältä. Kun asetus on päällä, jokainen etätyöpöytäistunto yrittää ensin suoraa WebRTC-yhteyttä selaimesi ja päätelaitteen välillä ennen tavallista yhteyttä tämän palvelimen kautta.",
+  "v88RdRtcPrivacy": "Suoran reitin löytämiseksi selaimesi ottaa yhteyttä STUN-palvelimiin (Cloudflare ja Google, ellet määritä omiasi), jotka näkevät julkisen IP-osoitteesi. Suora yhteys voi myös paljastaa IP-osoitteesi päätelaitteen verkolle.",
+  "v88RdRtcAgentNote": "Mikään agentti ei vielä osaa vastata WebRTC:hen, joten jokainen istunto palaa tavalliseen yhteyteen noin 4 sekunnin jälkeen. Pidä asetus pois päältä, kunnes agenttipäivitys lisää tuen.",
+  "v88RdRtcSaved": "Etätyöpöydän WebRTC-asetus tallennettu."
 });

@@ -6081,7 +6081,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asimetrično podpisovanje ukazov in posodobitev RMM z Ed25519",
   "v86Ed25519Desc": "Vsi ukazi RMM, samoposodobitve in ovojnice za odstranitev so podpisani z zasebnim ključem Ed25519 tega strežnika, agenti Rust pa ga pripnejo ob vpisu (z nadomestnim HMAC-SHA256 za starejše agente).",
   "v86Ed25519Fp": "Prstni odtis",
-  "v86Ed25519Pub": "Javni ključ (Hex)"
+  "v86Ed25519Pub": "Javni ključ (Hex)",
+      "v88RdFpsTip": "Ciljna hitrost sličic za strojno pospešeno oddaljeno namizje H.264/VP8 (privzeto 30 FPS)",
+      "v88RdFpsLbl": "Sličic/s",
+      "v88RdFps10": "10 FPS · Nizka pasovna",
+      "v88RdFps30": "30 FPS · Privzeto",
+      "v88RdFps60": "60 FPS · Tekoče",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6112,4 +6117,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Dotaknite se ključa za dostop / YubiKey, da odobrite {a}.",
   "v87RdDropSub": "Datoteke do 12 KB gredo neposredno na oddaljeno namizje; večje odprejo upravitelja datotek.",
   "v87RdDropMax": "Največja velikost datoteke za vleko in spust je 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "Vrata TCP (odziv ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (odziv ms)",
+  "v88ProbeAbove": "Opozori nad",
+  "v88ProbeBelow": "Opozori pod",
+  "v88ProbeCommunityPh": "Skupnost SNMP",
+  "v88ProbeWarnPh": "Opozorilo pri",
+  "v88ProbeCritPh": "Kritično pri",
+  "v88ProbeHint": "TCP: gostitelj:vrata. HTTP: celoten URL. Sonda, ki je nastavljene minute čez prag ali ne dobi odgovora, odpre zahtevek, ki se zapre, ko je spet v redu.",
+  "v88ProbeNoAnswer": "ni odgovora",
+  "v88ProbeAlertWarn": "Sonda {name} je presegla prag opozorila ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} je presegla kritični prag ({value})",
+  "v88ProbeAlertDown": "Sonda {name} ni dobila odgovora od {host}",
+  "v88RdFpsN": "{n} sl./s",
+  "v88RdRtcTitle": "Oddaljeno namizje: WebRTC",
+  "v88RdRtcEnable": "Najprej poskusi WebRTC",
+  "v88RdRtcDesc": "Privzeto izklopljeno. Ko je vklopljeno, vsaka seja oddaljenega namizja najprej poskusi neposredno povezavo WebRTC med vašim brskalnikom in napravo, preden uporabi običajno povezavo prek tega strežnika.",
+  "v88RdRtcPrivacy": "Za iskanje neposredne poti brskalnik vzpostavi stik s strežniki STUN (Cloudflare in Google, razen če nastavite svoje), ki vidijo vaš javni naslov IP. Neposredna povezava lahko vaš naslov IP razkrije tudi omrežju naprave.",
+  "v88RdRtcAgentNote": "Noben agent še ne zna odgovoriti na WebRTC, zato se vsaka seja po približno 4 sekundah vrne na običajno povezavo. Pustite izklopljeno, dokler posodobitev agenta tega ne doda.",
+  "v88RdRtcSaved": "Nastavitev WebRTC oddaljenega namizja shranjena."
 });

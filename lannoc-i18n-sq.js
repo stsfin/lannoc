@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Nënshkrim asimetrik Ed25519 për komandat dhe përditësimet RMM",
   "v86Ed25519Desc": "Të gjitha komandat RMM, vetë-përditësimet dhe paketat e çinstalimit nënshkruhen me çelësin privat Ed25519 të këtij serveri dhe fiksohen nga agjentët Rust gjatë regjistrimit (me rezervë HMAC-SHA256 për agjentët e vjetër).",
   "v86Ed25519Fp": "Gjurma digjitale",
-  "v86Ed25519Pub": "Çelësi publik (heksadecimal)"
+  "v86Ed25519Pub": "Çelësi publik (heksadecimal)",
+      "v88RdFpsTip": "Shpejtësia e synuar e kuadrove për desktopin e largët H.264/VP8 me përshpejtim harduerik (parazgjedhur 30 FPS)",
+      "v88RdFpsLbl": "Kuadro/s",
+      "v88RdFps10": "10 FPS · Bandë e ulët",
+      "v88RdFps30": "30 FPS · Parazgjedhur",
+      "v88RdFps60": "60 FPS · E lëmuar",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6114,4 +6119,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Prekni çelësin e hyrjes / YubiKey për të autorizuar: {a}.",
   "v87RdDropSub": "Skedarët deri në 12 KB shkojnë drejt në Desktopin në distancë; më të mëdhenjtë hapin menaxherin e skedarëve.",
   "v87RdDropMax": "Madhësia maksimale e skedarit për tërheqje dhe lëshim është 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "Porta TCP (përgjigja ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (përgjigja ms)",
+  "v88ProbeAbove": "Njofto kur mbi",
+  "v88ProbeBelow": "Njofto kur nën",
+  "v88ProbeCommunityPh": "Komuniteti SNMP",
+  "v88ProbeWarnPh": "Paralajmërim në",
+  "v88ProbeCritPh": "Kritike në",
+  "v88ProbeHint": "TCP: host:porta. HTTP: URL-ja e plotë. Një sondë që qëndron përtej një pragu për minutat e caktuara, ose nuk merr përgjigje, hap një biletë që mbyllet kur është sërish në rregull.",
+  "v88ProbeNoAnswer": "pa përgjigje",
+  "v88ProbeAlertWarn": "Sonda {name} kaloi pragun e paralajmërimit ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} kaloi pragun kritik ({value})",
+  "v88ProbeAlertDown": "Sonda {name} nuk mori përgjigje nga {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Desktop në distancë: WebRTC",
+  "v88RdRtcEnable": "Provo fillimisht WebRTC",
+  "v88RdRtcDesc": "Joaktiv si parazgjedhje. Kur është aktiv, çdo seancë desktopi në distancë provon fillimisht një lidhje të drejtpërdrejtë WebRTC mes shfletuesit tuaj dhe pajisjes, para se të përdorë lidhjen e zakonshme përmes këtij serveri.",
+  "v88RdRtcPrivacy": "Për të gjetur një rrugë të drejtpërdrejtë, shfletuesi kontakton serverë STUN (Cloudflare dhe Google, përveç nëse vendosni tuajat), të cilët shohin adresën tuaj publike IP. Një lidhje e drejtpërdrejtë mund ta zbulojë adresën tuaj IP edhe për rrjetin e pajisjes.",
+  "v88RdRtcAgentNote": "Asnjë agjent nuk mund t'i përgjigjet ende WebRTC, ndaj çdo seancë kthehet te lidhja e zakonshme pas rreth 4 sekondash. Lëreni joaktiv derisa një përditësim i agjentit ta shtojë.",
+  "v88RdRtcSaved": "Cilësimi WebRTC i desktopit në distancë u ruajt."
 });

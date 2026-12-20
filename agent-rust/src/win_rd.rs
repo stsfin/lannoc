@@ -228,7 +228,8 @@ pub fn run_rd_helper(
 
     /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
     static RD_QUALITY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
-    static RD_CODEC: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9
+    static RD_CODEC: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9, 3=vp8
+    static RD_TARGET_FPS: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(30);
     static RD_PRIVACY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     static RD_CHAT_SPAWNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -745,6 +746,8 @@ $tm.Stop()
         #[serde(default)]
         codec: String,
         #[serde(default)]
+        fps: u8,
+        #[serde(default)]
         enabled: bool,
         #[serde(default)]
         wts_session_id: u32,
@@ -867,8 +870,11 @@ $tm.Stop()
                     RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
                 }
                 "codec" => {
-                    let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, _ => 0 };
+                    let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, "vp8" => 3, _ => 0 };
                     RD_CODEC.store(c, Ordering::Relaxed);
+                }
+                "fps" => {
+                    RD_TARGET_FPS.store(ev.fps.clamp(8, 60), Ordering::Relaxed);
                 }
                 "privacy" => {
                     set_privacy_curtain(ev.enabled);
@@ -1133,8 +1139,11 @@ $tm.Stop()
     let mut prev_rgb: Vec<u8> = Vec::new();
     let mut prev_dims: (usize, usize) = (0, 0);
     let mut tile_streak: u32 = 0;
-    let mut hw_enc: Option<(crate::video_enc::VideoCodec, &'static str)> = None;
+    let mut hw_enc: Option<crate::video_enc::PersistentVideoEncoder> = None;
     let mut hw_enc_mode: u8 = 0;
+    let mut fps_win_start = Instant::now();
+    let mut fps_frames: u32 = 0;
+    let mut measured_fps: f32 = 0.0;
     let mut last_post = Instant::now() - Duration::from_secs(60);
     let mut last_change = Instant::now();
     let mut last_session_check = Instant::now();
@@ -1168,12 +1177,19 @@ $tm.Stop()
                     hw_enc = match req_codec {
                         1 => crate::video_enc::detect_hw_encoder("h264"),
                         2 => crate::video_enc::detect_hw_encoder("vp9"),
+                        3 => crate::video_enc::detect_hw_encoder("vp8"),
                         _ => None,
-                    };
+                    }
+                    .map(|(vc, name)| crate::video_enc::PersistentVideoEncoder::new(vc, name));
                 }
-                let sent_video = if let Some((vc, enc_name)) = hw_enc {
-                    let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 600, 2 => 2200, 3 => 3500, _ => 1200 };
-                    if let Some(chunk) = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br) {
+                let sent_video = if let Some(ref enc) = hw_enc {
+                    let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 700, 2 => 2500, 3 => 4500, _ => 1500 };
+                    let vc = enc.codec();
+                    let enc_name = enc.encoder_name();
+                    // Every chunk is a keyframe: the server keeps only the newest frame for the console, so delta frames
+                    // sent between two console polls would be lost and garble the picture until the next keyframe.
+                    let encoded = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br).map(|c| (c, true));
+                    if let Some((chunk, is_key)) = encoded {
                         if hash != last_hash {
                             last_change = Instant::now();
                         }
@@ -1184,7 +1200,8 @@ $tm.Stop()
                         tile_streak = 0;
                         body["video_chunk_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&chunk));
                         body["video_codec"] = serde_json::json!(vc.as_str());
-                        body["video_keyframe"] = serde_json::json!(true);
+                        body["video_keyframe"] = serde_json::json!(is_key);
+                        body["hw_encoder"] = serde_json::json!(enc_name);
                         body["width"] = serde_json::json!(w);
                         body["height"] = serde_json::json!(h);
                         body["out_width"] = serde_json::json!(ow);
@@ -1267,6 +1284,14 @@ $tm.Stop()
             body["desktop"] = serde_json::json!(input_desktop_name());
             body["as_system"] = serde_json::json!(as_system);
             body["privacy_curtain"] = serde_json::json!(RD_PRIVACY.load(Ordering::Relaxed));
+            fps_frames = fps_frames.saturating_add(1);
+            let win_sec = fps_win_start.elapsed().as_secs_f32();
+            if win_sec >= 1.5 {
+                measured_fps = (fps_frames as f32 / win_sec).min(60.0);
+                fps_frames = 0;
+                fps_win_start = Instant::now();
+            }
+            body["actual_fps"] = serde_json::json!((measured_fps * 10.0).round() / 10.0);
             let resp = client.post(&sync_url).header("Authorization", &auth_hdr).json(&body).send();
             last_post = Instant::now();
             match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
@@ -1277,7 +1302,9 @@ $tm.Stop()
         }
         let busy = now_ms().saturating_sub(last_input_ms.load(Ordering::SeqCst)) < 3000
             || last_change.elapsed() < Duration::from_secs(2);
-        let interval = Duration::from_millis(if busy { 120 } else { 330 });
+        let tfps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60) as u64;
+        let busy_ms = if hw_enc.is_some() { (1000 / tfps).max(16) } else { (1000 / tfps.min(15)).max(66) };
+        let interval = Duration::from_millis(if busy { busy_ms } else { 250 });
         if let Some(rest) = interval.checked_sub(t0.elapsed()) {
             thread::sleep(rest);
         }

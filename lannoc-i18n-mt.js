@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Iffirmar Asimmetriku Ed25519 għal Kmandi u Aġġornamenti RMM",
   "v86Ed25519Desc": "Il-kmandi kollha RMM, l-aġġornamenti awtomatiċi u l-pakketti tad-diżinstallazzjoni huma ffirmati biċ-ċavetta privata Ed25519 ta' dan is-server u mwaħħla mill-aġenti Rust mar-reġistrazzjoni (b'riżerva HMAC-SHA256 għal aġenti antiki).",
   "v86Ed25519Fp": "Marka Diġitali",
-  "v86Ed25519Pub": "Ċavetta Pubblika (Hex)"
+  "v86Ed25519Pub": "Ċavetta Pubblika (Hex)",
+      "v88RdFpsTip": "Rata tal-frejms għal Remote Desktop H.264/VP8 aċċellerat bil-ħardwer (default 30 FPS)",
+      "v88RdFpsLbl": "Frejms/s",
+      "v88RdFps10": "10 FPS · Banda baxxa",
+      "v88RdFps30": "30 FPS · Predefinit",
+      "v88RdFps60": "60 FPS · Lixx",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6114,4 +6119,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Messi ċ-ċavetta tal-aċċess / YubiKey biex tawtorizza: {a}.",
   "v87RdDropSub": "Fajls sa 12 KB imorru dritt fuq id-Desktop remot; dawk akbar jiftħu l-maniġer tal-fajls.",
   "v87RdDropMax": "Id-daqs massimu tal-fajl għal drag-and-drop huwa 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "Port TCP (rispons ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (rispons ms)",
+  "v88ProbeAbove": "Avża meta jkun 'il fuq minn",
+  "v88ProbeBelow": "Avża meta jkun 'l isfel minn",
+  "v88ProbeCommunityPh": "Komunità SNMP",
+  "v88ProbeWarnPh": "Twissija fi",
+  "v88ProbeCritPh": "Kritiku fi",
+  "v88ProbeHint": "TCP: host:port. HTTP: l-URL sħiħ. Probe li jibqa' lil hinn minn limitu għall-minuti stabbiliti, jew ma jiħux tweġiba, jiftaħ biljett li jingħalaq meta jerġa' jkun OK.",
+  "v88ProbeNoAnswer": "l-ebda tweġiba",
+  "v88ProbeAlertWarn": "Il-probe {name} qabeż il-limitu tat-twissija ({value})",
+  "v88ProbeAlertCrit": "Il-probe {name} qabeż il-limitu kritiku ({value})",
+  "v88ProbeAlertDown": "Il-probe {name} ma ħa l-ebda tweġiba minn {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Desktop remot: WebRTC",
+  "v88RdRtcEnable": "Ipprova WebRTC l-ewwel",
+  "v88RdRtcDesc": "Mitfi b'mod awtomatiku. Meta jkun mixgħul, kull sessjoni ta' desktop remot l-ewwel tipprova konnessjoni WebRTC diretta bejn il-browser tiegħek u t-tagħmir qabel tuża l-konnessjoni normali permezz ta' dan is-server.",
+  "v88RdRtcPrivacy": "Biex isib triq diretta, il-browser jikkuntattja servers STUN (Cloudflare u Google sakemm ma tissettjax tiegħek), li jaraw l-indirizz IP pubbliku tiegħek. Konnessjoni diretta tista' wkoll tikxef l-indirizz IP tiegħek lin-netwerk tat-tagħmir.",
+  "v88RdRtcAgentNote": "L-ebda aġent ma jista' jwieġeb għal WebRTC s'issa, għalhekk kull sessjoni terġa' lura għall-konnessjoni normali wara madwar 4 sekondi. Ħallih mitfi sakemm aġġornament tal-aġent iżidu.",
+  "v88RdRtcSaved": "Is-setting WebRTC tad-desktop remot ġie ssejvjat."
 });

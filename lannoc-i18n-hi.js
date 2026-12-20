@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "असममित Ed25519 RMM कमांड और अपडेट हस्ताक्षर",
   "v86Ed25519Desc": "सभी RMM कमांड, स्व-अपडेट और अनइंस्टॉल पैकेज इस सर्वर की Ed25519 निजी कुंजी से हस्ताक्षरित होते हैं और नामांकन के समय Rust एजेंट द्वारा पिन किए जाते हैं (पुराने एजेंट के लिए HMAC-SHA256 फ़ॉलबैक के साथ)।",
   "v86Ed25519Fp": "फ़िंगरप्रिंट",
-  "v86Ed25519Pub": "सार्वजनिक कुंजी (हेक्स)"
+  "v86Ed25519Pub": "सार्वजनिक कुंजी (हेक्स)",
+      "v88RdFpsTip": "हार्डवेयर-त्वरित H.264/VP8 रिमोट डेस्कटॉप के लिए लक्षित फ़्रेम दर (डिफ़ॉल्ट 30 FPS)",
+      "v88RdFpsLbl": "फ़्रेम/सेकंड",
+      "v88RdFps10": "10 FPS · कम बैंडविड्थ",
+      "v88RdFps30": "30 FPS · डिफ़ॉल्ट",
+      "v88RdFps60": "60 FPS · स्मूथ",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6114,4 +6119,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "{a} को अधिकृत करने के लिए अपनी पासकी / YubiKey को छुएँ।",
   "v87RdDropSub": "12 KB तक की फ़ाइलें सीधे रिमोट डेस्कटॉप पर जाती हैं; बड़ी फ़ाइलें फ़ाइल प्रबंधक खोलती हैं।",
   "v87RdDropMax": "ड्रैग-एंड-ड्रॉप की अधिकतम फ़ाइल आकार 25 MB है"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP पोर्ट (प्रतिक्रिया ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (प्रतिक्रिया ms)",
+  "v88ProbeAbove": "इससे ऊपर होने पर अलर्ट",
+  "v88ProbeBelow": "इससे नीचे होने पर अलर्ट",
+  "v88ProbeCommunityPh": "SNMP कम्युनिटी",
+  "v88ProbeWarnPh": "चेतावनी पर",
+  "v88ProbeCritPh": "गंभीर पर",
+  "v88ProbeHint": "TCP: होस्ट:पोर्ट। HTTP: पूरा URL। जो प्रोब तय मिनटों तक सीमा से आगे रहे या जिसे कोई जवाब न मिले, वह एक टिकट खोलता है जो फिर से ठीक होने पर बंद हो जाता है।",
+  "v88ProbeNoAnswer": "कोई जवाब नहीं",
+  "v88ProbeAlertWarn": "प्रोब {name} ने अपनी चेतावनी सीमा पार की ({value})",
+  "v88ProbeAlertCrit": "प्रोब {name} ने अपनी गंभीर सीमा पार की ({value})",
+  "v88ProbeAlertDown": "प्रोब {name} को {host} से कोई जवाब नहीं मिला",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "रिमोट डेस्कटॉप: WebRTC",
+  "v88RdRtcEnable": "पहले WebRTC आज़माएँ",
+  "v88RdRtcDesc": "डिफ़ॉल्ट रूप से बंद। चालू होने पर हर रिमोट डेस्कटॉप सत्र इस सर्वर से होकर सामान्य कनेक्शन इस्तेमाल करने से पहले आपके ब्राउज़र और एंडपॉइंट के बीच सीधा WebRTC कनेक्शन आज़माता है।",
+  "v88RdRtcPrivacy": "सीधा रास्ता खोजने के लिए आपका ब्राउज़र STUN सर्वरों (जब तक आप अपने सर्वर न सेट करें, Cloudflare और Google) से संपर्क करता है, जो आपका सार्वजनिक IP पता देखते हैं। सीधा कनेक्शन एंडपॉइंट के नेटवर्क को भी आपका IP पता दिखा सकता है।",
+  "v88RdRtcAgentNote": "अभी कोई एजेंट WebRTC का जवाब नहीं दे सकता, इसलिए हर सत्र लगभग 4 सेकंड बाद सामान्य कनेक्शन पर लौट आता है। एजेंट अपडेट में इसके आने तक इसे बंद रखें।",
+  "v88RdRtcSaved": "रिमोट डेस्कटॉप WebRTC सेटिंग सहेजी गई।"
 });

@@ -6425,7 +6425,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymetryczne podpisywanie poleceń i aktualizacji RMM Ed25519",
   "v86Ed25519Desc": "Wszystkie polecenia RMM, samoaktualizacje i pakiety odinstalowania są podpisywane kluczem prywatnym Ed25519 tego serwera i przypinane przez agentów Rust podczas rejestracji (z awaryjnym HMAC-SHA256 dla starszych agentów).",
   "v86Ed25519Fp": "Odcisk palca",
-  "v86Ed25519Pub": "Klucz publiczny (Hex)"
+  "v86Ed25519Pub": "Klucz publiczny (Hex)",
+      "v88RdFpsTip": "Docelowa liczba klatek dla pulpitu zdalnego H.264/VP8 ze wspomaganiem sprzętowym (domyślnie 30 FPS)",
+      "v88RdFpsLbl": "Kl./s",
+      "v88RdFps10": "10 FPS · Niskie łącze",
+      "v88RdFps30": "30 FPS · Domyślnie",
+      "v88RdFps60": "60 FPS · Płynnie",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6456,4 +6461,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Dotknij klucza dostępu / YubiKey, aby autoryzować {a}.",
   "v87RdDropSub": "Pliki do 12 KB trafiają prosto na zdalny pulpit; większe otwierają menedżer plików.",
   "v87RdDropMax": "Maksymalny rozmiar pliku przy przeciąganiu to 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Port TCP (odpowiedź ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (odpowiedź ms)",
+  "v88ProbeAbove": "Alarmuj powyżej",
+  "v88ProbeBelow": "Alarmuj poniżej",
+  "v88ProbeCommunityPh": "Społeczność SNMP",
+  "v88ProbeWarnPh": "Ostrzeżenie od",
+  "v88ProbeCritPh": "Krytyczny od",
+  "v88ProbeHint": "TCP: host:port. HTTP: pełny adres URL. Sonda, która przez podane minuty przekracza próg lub nie dostaje odpowiedzi, otwiera zgłoszenie zamykane, gdy znów jest OK.",
+  "v88ProbeNoAnswer": "brak odpowiedzi",
+  "v88ProbeAlertWarn": "Sonda {name} przekroczyła próg ostrzeżenia ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} przekroczyła próg krytyczny ({value})",
+  "v88ProbeAlertDown": "Sonda {name} nie dostała odpowiedzi od {host}",
+  "v88RdFpsN": "{n} kl./s",
+  "v88RdRtcTitle": "Pulpit zdalny: WebRTC",
+  "v88RdRtcEnable": "Najpierw próbuj WebRTC",
+  "v88RdRtcDesc": "Domyślnie wyłączone. Po włączeniu każda sesja pulpitu zdalnego najpierw próbuje bezpośredniego połączenia WebRTC między przeglądarką a urządzeniem, zanim użyje zwykłego połączenia przez ten serwer.",
+  "v88RdRtcPrivacy": "Aby znaleźć bezpośrednią ścieżkę, przeglądarka łączy się z serwerami STUN (Cloudflare i Google, chyba że ustawisz własne), które widzą Twój publiczny adres IP. Połączenie bezpośrednie może też ujawnić Twój adres IP sieci urządzenia.",
+  "v88RdRtcAgentNote": "Żaden agent nie obsługuje jeszcze WebRTC, więc każda sesja po około 4 sekundach wraca do zwykłego połączenia. Pozostaw wyłączone, dopóki aktualizacja agenta tego nie doda.",
+  "v88RdRtcSaved": "Zapisano ustawienie WebRTC pulpitu zdalnego."
 });

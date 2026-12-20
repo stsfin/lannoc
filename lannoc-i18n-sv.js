@@ -6415,7 +6415,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrisk Ed25519-signering av RMM-kommandon och uppdateringar",
   "v86Ed25519Desc": "Alla RMM-kommandon, självuppdateringar och avinstallationspaket signeras med serverns privata Ed25519-nyckel och fästs av Rust-agenter vid registrering (med HMAC-SHA256-reserv för äldre agenter).",
   "v86Ed25519Fp": "Fingeravtryck",
-  "v86Ed25519Pub": "Publik nyckel (Hex)"
+  "v86Ed25519Pub": "Publik nyckel (Hex)",
+      "v88RdFpsTip": "Målbildfrekvens för hårdvaruaccelererad H.264/VP8-fjärrskrivbordsströmning (standard 30 FPS)",
+      "v88RdFpsLbl": "Bildfrekvens",
+      "v88RdFps10": "10 FPS · Låg bandbredd",
+      "v88RdFps30": "30 FPS · Standard",
+      "v88RdFps60": "60 FPS · Jämn",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6446,4 +6451,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Rör vid din nyckel / YubiKey för att godkänna {a}.",
   "v87RdDropSub": "Filer upp till 12 KB hamnar direkt på fjärrdatorns skrivbord; större filer öppnar filhanteraren.",
   "v87RdDropMax": "Största filstorlek för dra och släpp är 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-port (svarstid ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (svarstid ms)",
+  "v88ProbeAbove": "Larma när över",
+  "v88ProbeBelow": "Larma när under",
+  "v88ProbeCommunityPh": "SNMP-community",
+  "v88ProbeWarnPh": "Varning vid",
+  "v88ProbeCritPh": "Kritiskt vid",
+  "v88ProbeHint": "TCP: värd:port. HTTP: hela URL:en. En sond som ligger över ett tröskelvärde under de angivna minuterna, eller inte får svar, öppnar ett ärende som stängs när den är OK igen.",
+  "v88ProbeNoAnswer": "inget svar",
+  "v88ProbeAlertWarn": "Sonden {name} passerade varningsgränsen ({value})",
+  "v88ProbeAlertCrit": "Sonden {name} passerade den kritiska gränsen ({value})",
+  "v88ProbeAlertDown": "Sonden {name} fick inget svar från {host}",
+  "v88RdFpsN": "{n} bilder/s",
+  "v88RdRtcTitle": "Fjärrskrivbord: WebRTC",
+  "v88RdRtcEnable": "Prova WebRTC först",
+  "v88RdRtcDesc": "Av som standard. När den är på försöker varje fjärrskrivbordssession först en direkt WebRTC-anslutning mellan din webbläsare och enheten innan den vanliga anslutningen via den här servern används.",
+  "v88RdRtcPrivacy": "För att hitta en direkt väg kontaktar din webbläsare STUN-servrar (Cloudflare och Google om du inte anger egna), som ser din publika IP-adress. En direkt anslutning kan också avslöja din IP-adress för enhetens nätverk.",
+  "v88RdRtcAgentNote": "Ingen agent kan svara på WebRTC ännu, så varje session faller tillbaka till den vanliga anslutningen efter cirka 4 sekunder. Låt den vara av tills en agentuppdatering lägger till stödet.",
+  "v88RdRtcSaved": "WebRTC-inställningen för fjärrskrivbord sparades."
 });

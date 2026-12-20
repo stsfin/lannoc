@@ -6079,7 +6079,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Assinatura assimétrica Ed25519 de comandos e atualizações RMM",
   "v86Ed25519Desc": "Todos os comandos RMM, atualizações automáticas e envelopes de desinstalação são assinados com a chave privada Ed25519 deste servidor e fixados pelos agentes Rust no registro (com fallback HMAC-SHA256 para agentes legados).",
   "v86Ed25519Fp": "Impressão digital",
-  "v86Ed25519Pub": "Chave pública (Hex)"
+  "v86Ed25519Pub": "Chave pública (Hex)",
+      "v88RdFpsTip": "Taxa de quadros alvo para Área de Trabalho Remota H.264/VP8 acelerada por hardware (padrão 30 FPS)",
+      "v88RdFpsLbl": "Quadros/s",
+      "v88RdFps10": "10 FPS · Baixa banda",
+      "v88RdFps30": "30 FPS · Padrão",
+      "v88RdFps60": "60 FPS · Fluido",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6110,4 +6115,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Toque na sua chave de acesso / YubiKey para autorizar {a}.",
   "v87RdDropSub": "Ficheiros até 12 KB vão diretamente para a Área de Trabalho remota; os maiores abrem o gestor de ficheiros.",
   "v87RdDropMax": "O tamanho máximo para arrastar e largar é 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Porta TCP (resposta em ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (resposta em ms)",
+  "v88ProbeAbove": "Alertar acima de",
+  "v88ProbeBelow": "Alertar abaixo de",
+  "v88ProbeCommunityPh": "Comunidade SNMP",
+  "v88ProbeWarnPh": "Aviso em",
+  "v88ProbeCritPh": "Crítico em",
+  "v88ProbeHint": "TCP: anfitrião:porta. HTTP: o URL completo. Uma sonda que fica além de um limite durante os minutos definidos, ou não obtém resposta, abre um ticket que fecha quando volta a estar OK.",
+  "v88ProbeNoAnswer": "sem resposta",
+  "v88ProbeAlertWarn": "A sonda {name} ultrapassou o limite de aviso ({value})",
+  "v88ProbeAlertCrit": "A sonda {name} ultrapassou o limite crítico ({value})",
+  "v88ProbeAlertDown": "A sonda {name} não obteve resposta de {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Ambiente de trabalho remoto: WebRTC",
+  "v88RdRtcEnable": "Tentar WebRTC primeiro",
+  "v88RdRtcDesc": "Desativado por predefinição. Quando ativo, cada sessão de ambiente de trabalho remoto tenta primeiro uma ligação WebRTC direta entre o seu navegador e o equipamento antes de usar a ligação normal através deste servidor.",
+  "v88RdRtcPrivacy": "Para encontrar um caminho direto, o navegador contacta servidores STUN (Cloudflare e Google, a menos que defina os seus), que veem o seu endereço IP público. Uma ligação direta também pode revelar o seu endereço IP à rede do equipamento.",
+  "v88RdRtcAgentNote": "Ainda nenhum agente consegue responder a WebRTC, por isso cada sessão volta à ligação normal após cerca de 4 segundos. Deixe desativado até uma atualização do agente adicionar o suporte.",
+  "v88RdRtcSaved": "Definição WebRTC do ambiente de trabalho remoto guardada."
 });

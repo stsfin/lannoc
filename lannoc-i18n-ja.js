@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "非対称 Ed25519 RMM コマンドおよび更新署名",
   "v86Ed25519Desc": "すべての RMM コマンド、自己更新、アンインストールエンベロープはこのサーバーの Ed25519 秘密鍵で署名され、登録時に Rust エージェントにピン留めされます（レガシーエージェント向けには HMAC-SHA256 フォールバックを使用）。",
   "v86Ed25519Fp": "フィンガープリント",
-  "v86Ed25519Pub": "公開鍵（16進数）"
+  "v86Ed25519Pub": "公開鍵（16進数）",
+      "v88RdFpsTip": "ハードウェアアクセラレーション H.264/VP8 リモートデスクトップの目標フレームレート（既定 30 FPS）",
+      "v88RdFpsLbl": "フレーム/秒",
+      "v88RdFps10": "10 FPS · 低帯域",
+      "v88RdFps30": "30 FPS · 既定",
+      "v88RdFps60": "60 FPS · 滑らか",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6114,4 +6119,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "{a} を承認するにはパスキー / YubiKey に触れてください。",
   "v87RdDropSub": "12 KB までのファイルはリモートのデスクトップに直接送られ、それより大きいファイルはファイル マネージャーが開きます。",
   "v87RdDropMax": "ドラッグ＆ドロップできるファイルの最大サイズは 25 MB です"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP ポート（応答 ms）",
+  "v88ProbeKindHttp": "HTTP(S) URL（応答 ms）",
+  "v88ProbeAbove": "上回ったら通知",
+  "v88ProbeBelow": "下回ったら通知",
+  "v88ProbeCommunityPh": "SNMP コミュニティ",
+  "v88ProbeWarnPh": "警告値",
+  "v88ProbeCritPh": "重大値",
+  "v88ProbeHint": "TCP: ホスト:ポート。HTTP: 完全な URL。しきい値を超えた状態が指定の分数続くか応答がないプローブはチケットを作成し、OK に戻ると閉じます。",
+  "v88ProbeNoAnswer": "応答なし",
+  "v88ProbeAlertWarn": "プローブ {name} が警告しきい値を超えました（{value}）",
+  "v88ProbeAlertCrit": "プローブ {name} が重大しきい値を超えました（{value}）",
+  "v88ProbeAlertDown": "プローブ {name} は {host} から応答がありません",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "リモートデスクトップ: WebRTC",
+  "v88RdRtcEnable": "最初に WebRTC を試す",
+  "v88RdRtcDesc": "既定ではオフです。オンにすると、各リモートデスクトップセッションは、このサーバー経由の通常の接続を使う前に、ブラウザーとエンドポイント間の直接 WebRTC 接続をまず試みます。",
+  "v88RdRtcPrivacy": "直接の経路を見つけるため、ブラウザーは STUN サーバー（独自に設定しない限り Cloudflare と Google）に接続し、そのサーバーにはあなたのパブリック IP アドレスが見えます。直接接続では、エンドポイントのネットワークにも IP アドレスが伝わることがあります。",
+  "v88RdRtcAgentNote": "WebRTC に応答できるエージェントはまだないため、どのセッションも約 4 秒後に通常の接続に戻ります。エージェントの更新で対応するまではオフのままにしてください。",
+  "v88RdRtcSaved": "リモートデスクトップの WebRTC 設定を保存しました。"
 });

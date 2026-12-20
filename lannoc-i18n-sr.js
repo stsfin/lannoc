@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asimetrično Ed25519 potpisivanje RMM komandi i ažuriranja",
   "v86Ed25519Desc": "Sve RMM komande, samo-ažuriranja i paketi za deinstalaciju potpisuju se privatnim Ed25519 ključem ovog servera i fiksiraju ih Rust agenti pri registraciji (uz rezervni HMAC-SHA256 za starije agente).",
   "v86Ed25519Fp": "Otisak ključa",
-  "v86Ed25519Pub": "Javni ključ (heksadecimalno)"
+  "v86Ed25519Pub": "Javni ključ (heksadecimalno)",
+      "v88RdFpsTip": "Ciljna brzina kadrova za hardverski ubrzanu H.264/VP8 udaljenu radnu površinu (podrazumevano 30 FPS)",
+      "v88RdFpsLbl": "Kadrova/s",
+      "v88RdFps10": "10 FPS · Nizak protok",
+      "v88RdFps30": "30 FPS · Podrazumevano",
+      "v88RdFps60": "60 FPS · Glatko",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6114,4 +6119,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Dodirnite pristupni ključ / YubiKey da biste odobrili: {a}.",
   "v87RdDropSub": "Datoteke do 12 KB idu pravo na udaljenu radnu površinu; veće otvaraju menadžer datoteka.",
   "v87RdDropMax": "Najveća veličina datoteke za prevlačenje je 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP port (odziv ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (odziv ms)",
+  "v88ProbeAbove": "Upozori iznad",
+  "v88ProbeBelow": "Upozori ispod",
+  "v88ProbeCommunityPh": "SNMP zajednica",
+  "v88ProbeWarnPh": "Upozorenje na",
+  "v88ProbeCritPh": "Kritično na",
+  "v88ProbeHint": "TCP: host:port. HTTP: ceo URL. Sonda koja zadate minute ostane preko praga ili ne dobije odgovor otvara tiket koji se zatvara kada je ponovo u redu.",
+  "v88ProbeNoAnswer": "nema odgovora",
+  "v88ProbeAlertWarn": "Sonda {name} je prešla prag upozorenja ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} je prešla kritični prag ({value})",
+  "v88ProbeAlertDown": "Sonda {name} nije dobila odgovor od {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Udaljena radna površina: WebRTC",
+  "v88RdRtcEnable": "Prvo probaj WebRTC",
+  "v88RdRtcDesc": "Podrazumevano isključeno. Kada je uključeno, svaka sesija udaljene radne površine prvo pokušava direktnu WebRTC vezu između vašeg pregledača i uređaja pre nego što koristi običnu vezu preko ovog servera.",
+  "v88RdRtcPrivacy": "Da bi pronašao direktnu putanju, pregledač kontaktira STUN servere (Cloudflare i Google ako ne postavite svoje), koji vide vašu javnu IP adresu. Direktna veza može otkriti vašu IP adresu i mreži uređaja.",
+  "v88RdRtcAgentNote": "Nijedan agent još ne može da odgovori na WebRTC, pa se svaka sesija nakon oko 4 sekunde vraća na običnu vezu. Ostavite isključeno dok ažuriranje agenta to ne doda.",
+  "v88RdRtcSaved": "Podešavanje WebRTC udaljene radne površine je sačuvano."
 });

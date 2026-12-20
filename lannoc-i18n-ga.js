@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Síniú Neamhshiméadrach Ed25519 d'Orduithe & Nuashonruithe RMM",
   "v86Ed25519Desc": "Sínítear gach ordú RMM, féin-nuashonrú, agus clúdach díshuiteála le heochair phríobháideach Ed25519 an fhreastalaí seo agus pionnálaíonn gníomhairí Rust í le linn clárúcháin (le cúltaca HMAC-SHA256 do sheanghníomhairí).",
   "v86Ed25519Fp": "Méarlorg",
-  "v86Ed25519Pub": "Eochair Phoiblí (Heics)"
+  "v86Ed25519Pub": "Eochair Phoiblí (Heics)",
+      "v88RdFpsTip": "Ráta frámaí sprice do dheasc cianda H.264/VP8 luasghéaraithe crua-earraí (réamhshocrú 30 FPS)",
+      "v88RdFpsLbl": "Frámaí/s",
+      "v88RdFps10": "10 FPS · Bandaleithead íseal",
+      "v88RdFps30": "30 FPS · Réamhshocrú",
+      "v88RdFps60": "60 FPS · Réidh",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6114,4 +6119,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Tadhaill d'eochair rochtana / YubiKey chun {a} a údarú.",
   "v87RdDropSub": "Téann comhaid suas le 12 KB díreach chuig an deasc chianda; osclaíonn comhaid níos mó an bainisteoir comhad.",
   "v87RdDropMax": "Is é 25 MB an t-uasmhéid comhaid le tarraingt agus scaoileadh"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Port TCP (freagra ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (freagra ms)",
+  "v88ProbeAbove": "Foláireamh os cionn",
+  "v88ProbeBelow": "Foláireamh faoi",
+  "v88ProbeCommunityPh": "Pobal SNMP",
+  "v88ProbeWarnPh": "Rabhadh ag",
+  "v88ProbeCritPh": "Criticiúil ag",
+  "v88ProbeHint": "TCP: óstach:port. HTTP: an URL iomlán. Osclaíonn tóireadóir a fhanann thar thairseach ar feadh na nóiméad socraithe, nó nach bhfaigheann freagra, ticéad a dhúnann nuair atá sé ceart arís.",
+  "v88ProbeNoAnswer": "gan freagra",
+  "v88ProbeAlertWarn": "Chuaigh an tóireadóir {name} thar a thairseach rabhaidh ({value})",
+  "v88ProbeAlertCrit": "Chuaigh an tóireadóir {name} thar a thairseach chriticiúil ({value})",
+  "v88ProbeAlertDown": "Ní bhfuair an tóireadóir {name} freagra ó {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Deasc chianda: WebRTC",
+  "v88RdRtcEnable": "Bain triail as WebRTC ar dtús",
+  "v88RdRtcDesc": "As de réir réamhshocraithe. Nuair atá sé air, déanann gach seisiún deisce cianda iarracht ar dtús ar nasc díreach WebRTC idir do bhrabhsálaí agus an gléas sula n-úsáidtear an gnáthnasc tríd an bhfreastalaí seo.",
+  "v88RdRtcPrivacy": "Chun bealach díreach a aimsiú, déanann do bhrabhsálaí teagmháil le freastalaithe STUN (Cloudflare agus Google mura socraíonn tú do chuid féin), a fheiceann do sheoladh IP poiblí. Is féidir le nasc díreach do sheoladh IP a nochtadh do líonra an ghléis freisin.",
+  "v88RdRtcAgentNote": "Ní féidir le haon ghníomhaire WebRTC a fhreagairt fós, mar sin filleann gach seisiún ar an ngnáthnasc tar éis thart ar 4 soicind. Fág as é go dtí go gcuirfidh nuashonrú gníomhaire leis.",
+  "v88RdRtcSaved": "Socrú WebRTC na deisce cianda sábháilte."
 });

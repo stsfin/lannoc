@@ -556,7 +556,7 @@ def handle_v59_v60_post(
                 str(body.get("client_data_json") or ""),
                 str(body.get("credential_id") or ""),
                 # The RP ID is this server's host name as the browser reached it, never a value from the body.
-                rp_id=str(handler.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]"),
+                rp_id=str(urllib.parse.urlsplit("//" + str(handler.headers.get("Host") or "").strip()).hostname or ""),
             )
         elif path == "/api/v60/stepup/passkeys/delete":
             res = delete_passkey(data_dir, str(body.get("id") or ""))

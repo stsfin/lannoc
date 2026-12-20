@@ -68,7 +68,12 @@ def _cbor_decode(buf: bytes, i: int = 0, depth: int = 0) -> tuple[Any, int]:
         if i + arg > len(buf):
             raise WebAuthnError("CBOR truncated")
         raw = buf[i:i + arg]
-        return (raw if major == 2 else raw.decode("utf-8")), i + arg
+        if major == 2:
+            return raw, i + arg
+        try:
+            return raw.decode("utf-8"), i + arg
+        except UnicodeDecodeError as exc:
+            raise WebAuthnError("invalid UTF-8 in CBOR text") from exc
     if major == 4:
         out = []
         for _ in range(arg):

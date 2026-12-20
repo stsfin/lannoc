@@ -6415,7 +6415,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrische Ed25519-Signierung für RMM-Befehle & Updates",
   "v86Ed25519Desc": "Alle RMM-Befehle, Selbst-Updates und Deinstallationspakete werden mit dem privaten Ed25519-Schlüssel dieses Servers signiert und von Rust-Agenten bei der Registrierung angeheftet (mit HMAC-SHA256-Fallback für ältere Agenten).",
   "v86Ed25519Fp": "Fingerabdruck",
-  "v86Ed25519Pub": "Öffentlicher Schlüssel (Hex)"
+  "v86Ed25519Pub": "Öffentlicher Schlüssel (Hex)",
+      "v88RdFpsTip": "Ziel-Bildrate für hardwarebeschleunigtes H.264/VP8-Remote-Desktop-Streaming (Standard 30 FPS)",
+      "v88RdFpsLbl": "Bildrate",
+      "v88RdFps10": "10 FPS · Sparsam",
+      "v88RdFps30": "30 FPS · Standard",
+      "v88RdFps60": "60 FPS · Flüssig",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6446,4 +6451,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Berühren Sie Ihren Passkey / YubiKey, um {a} zu autorisieren.",
   "v87RdDropSub": "Dateien bis 12 KB landen direkt auf dem Remote-Desktop; größere Dateien öffnen den Dateimanager.",
   "v87RdDropMax": "Maximale Dateigröße für Drag & Drop ist 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP-OID",
+  "v88ProbeKindTcp": "TCP-Port (Antwortzeit ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (Antwortzeit ms)",
+  "v88ProbeAbove": "Alarm bei über",
+  "v88ProbeBelow": "Alarm bei unter",
+  "v88ProbeCommunityPh": "SNMP-Community",
+  "v88ProbeWarnPh": "Warnung ab",
+  "v88ProbeCritPh": "Kritisch ab",
+  "v88ProbeHint": "TCP: Host:Port. HTTP: die vollständige URL. Eine Sonde, die für die festgelegten Minuten über einem Schwellenwert bleibt oder keine Antwort erhält, öffnet ein Ticket, das sich schließt, sobald sie wieder OK ist.",
+  "v88ProbeNoAnswer": "keine Antwort",
+  "v88ProbeAlertWarn": "Sonde {name} hat ihren Warnschwellenwert überschritten ({value})",
+  "v88ProbeAlertCrit": "Sonde {name} hat ihren kritischen Schwellenwert überschritten ({value})",
+  "v88ProbeAlertDown": "Sonde {name} hat keine Antwort von {host} erhalten",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Remotedesktop: WebRTC",
+  "v88RdRtcEnable": "Zuerst WebRTC versuchen",
+  "v88RdRtcDesc": "Standardmäßig aus. Wenn aktiviert, versucht jede Remotedesktop-Sitzung zuerst eine direkte WebRTC-Verbindung zwischen Ihrem Browser und dem Endpunkt, bevor die normale Verbindung über diesen Server genutzt wird.",
+  "v88RdRtcPrivacy": "Um einen direkten Weg zu finden, kontaktiert Ihr Browser STUN-Server (Cloudflare und Google, sofern Sie keine eigenen festlegen), die Ihre öffentliche IP-Adresse sehen. Eine direkte Verbindung kann Ihre IP-Adresse auch dem Netzwerk des Endpunkts zeigen.",
+  "v88RdRtcAgentNote": "Noch kann kein Agent auf WebRTC antworten, daher fällt jede Sitzung nach etwa 4 Sekunden auf die normale Verbindung zurück. Lassen Sie dies aus, bis ein Agent-Update es hinzufügt.",
+  "v88RdRtcSaved": "WebRTC-Einstellung für Remotedesktop gespeichert."
 });

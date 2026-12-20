@@ -6092,7 +6092,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrisk Ed25519-signering av RMM-kommandoer og oppdateringer",
   "v86Ed25519Desc": "Alle RMM-kommandoer, selvoppdateringer og avinstalleringspakker signeres med denne serverens private Ed25519-nøkkel og festes av Rust-agenter ved innmelding (med HMAC-SHA256-reserve for eldre agenter).",
   "v86Ed25519Fp": "Fingeravtrykk",
-  "v86Ed25519Pub": "Offentlig nøkkel (Hex)"
+  "v86Ed25519Pub": "Offentlig nøkkel (Hex)",
+      "v88RdFpsTip": "Målbildehastighet for maskinvareakselerert H.264/VP8-fjernskrivebord (standard 30 FPS)",
+      "v88RdFpsLbl": "Bilder/s",
+      "v88RdFps10": "10 FPS · Lav båndbredde",
+      "v88RdFps30": "30 FPS · Standard",
+      "v88RdFps60": "60 FPS · Jevn",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
@@ -6123,4 +6128,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpPkTouch": "Berør passnøkkelen / YubiKey for å godkjenne {a}.",
   "v87RdDropSub": "Filer opptil 12 KB havner rett på det eksterne skrivebordet; større filer åpner filbehandleren.",
   "v87RdDropMax": "Maks filstørrelse for dra og slipp er 25 MB"
+});
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP-OID",
+  "v88ProbeKindTcp": "TCP-port (svartid ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (svartid ms)",
+  "v88ProbeAbove": "Varsle over",
+  "v88ProbeBelow": "Varsle under",
+  "v88ProbeCommunityPh": "SNMP-community",
+  "v88ProbeWarnPh": "Advarsel ved",
+  "v88ProbeCritPh": "Kritisk ved",
+  "v88ProbeHint": "TCP: vert:port. HTTP: hele URL-en. En probe som ligger over en grense i de angitte minuttene, eller ikke får svar, åpner en sak som lukkes når den er OK igjen.",
+  "v88ProbeNoAnswer": "intet svar",
+  "v88ProbeAlertWarn": "Proben {name} passerte varselsgrensen ({value})",
+  "v88ProbeAlertCrit": "Proben {name} passerte den kritiske grensen ({value})",
+  "v88ProbeAlertDown": "Proben {name} fikk ikke svar fra {host}",
+  "v88RdFpsN": "{n} bilder/s",
+  "v88RdRtcTitle": "Eksternt skrivebord: WebRTC",
+  "v88RdRtcEnable": "Prøv WebRTC først",
+  "v88RdRtcDesc": "Av som standard. Når den er på, prøver hver økt med eksternt skrivebord først en direkte WebRTC-tilkobling mellom nettleseren din og enheten før den vanlige tilkoblingen via denne serveren brukes.",
+  "v88RdRtcPrivacy": "For å finne en direkte vei kontakter nettleseren STUN-servere (Cloudflare og Google med mindre du angir egne), som ser den offentlige IP-adressen din. En direkte tilkobling kan også avsløre IP-adressen din for enhetens nettverk.",
+  "v88RdRtcAgentNote": "Ingen agent kan svare på WebRTC ennå, så hver økt faller tilbake til den vanlige tilkoblingen etter omtrent 4 sekunder. La den være av til en agentoppdatering legger det til.",
+  "v88RdRtcSaved": "WebRTC-innstilling for eksternt skrivebord lagret."
 });
