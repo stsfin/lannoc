@@ -155,7 +155,7 @@ jobs:
             V=$(python3 -c 'import re; m=re.search(r"APP_VERSION\s*=\s*\"([^\"]+)\"", open("serve_map.py").read()); print(m.group(1) if m else "0.0.0")')
           fi
           echo "version=${V}" >> "$GITHUB_OUTPUT"
-          echo "Packaging LAN NOC version ${V}"
+          echo "Packaging Z9 Control Center version ${V}"
 
       - name: Install rpm & helm tools
         run: |
@@ -201,7 +201,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
-          if ! gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release create "${TAG}" --title "LAN NOC ${TAG}" --generate-notes
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Title and text come from release-notes/<tag>.md in the repo (first line "Title: ..."), else a plain Z9 title.
+            if gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/release-notes/$TAG.md?ref=$TAG" > rel-notes.md 2>/dev/null && [ -s rel-notes.md ]; then
+              TITLE="$(head -n 1 rel-notes.md | sed 's/^Title: *//')"
+              tail -n +2 rel-notes.md > rel-body.md
+              gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file rel-body.md || true
+            else
+              gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Z9 Control Center $TAG" --generate-notes || true
+            fi
           fi
           gh release upload "${TAG}" dist-pkgs/* --clobber

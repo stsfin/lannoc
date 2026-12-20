@@ -862,7 +862,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
-APP_VERSION = "5.22.1"
+APP_VERSION = "5.23.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1702,37 +1702,37 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lannoc-onboarding.js",
     "lannoc-extras.css",
     "lannoc-i18n.js",
-    "lannoc-i18n-en.js",
-    "lannoc-i18n-fi.js",
-    "lannoc-i18n-sv.js",
-    "lannoc-i18n-de.js",
-    "lannoc-i18n-fr.js",
-    "lannoc-i18n-cs.js",
-    "lannoc-i18n-it.js",
-    "lannoc-i18n-pl.js",
-    "lannoc-i18n-et.js",
-    "lannoc-i18n-lv.js",
-    "lannoc-i18n-lt.js",
-    "lannoc-i18n-nb.js",
-    "lannoc-i18n-da.js",
-    "lannoc-i18n-nl.js",
-    "lannoc-i18n-el.js",
-    "lannoc-i18n-bg.js",
-    "lannoc-i18n-hu.js",
-    "lannoc-i18n-sk.js",
-    "lannoc-i18n-sl.js",
-    "lannoc-i18n-ga.js",
-    "lannoc-i18n-mt.js",
-    "lannoc-i18n-uk.js",
-    "lannoc-i18n-sq.js",
-    "lannoc-i18n-is.js",
-    "lannoc-i18n-sr.js",
-    "lannoc-i18n-es.js",
-    "lannoc-i18n-pt.js",
-    "lannoc-i18n-hi.js",
-    "lannoc-i18n-th.js",
-    "lannoc-i18n-ko.js",
-    "lannoc-i18n-ja.js",
+    "lang/lannoc-i18n-en.js",
+    "lang/lannoc-i18n-fi.js",
+    "lang/lannoc-i18n-sv.js",
+    "lang/lannoc-i18n-de.js",
+    "lang/lannoc-i18n-fr.js",
+    "lang/lannoc-i18n-cs.js",
+    "lang/lannoc-i18n-it.js",
+    "lang/lannoc-i18n-pl.js",
+    "lang/lannoc-i18n-et.js",
+    "lang/lannoc-i18n-lv.js",
+    "lang/lannoc-i18n-lt.js",
+    "lang/lannoc-i18n-nb.js",
+    "lang/lannoc-i18n-da.js",
+    "lang/lannoc-i18n-nl.js",
+    "lang/lannoc-i18n-el.js",
+    "lang/lannoc-i18n-bg.js",
+    "lang/lannoc-i18n-hu.js",
+    "lang/lannoc-i18n-sk.js",
+    "lang/lannoc-i18n-sl.js",
+    "lang/lannoc-i18n-ga.js",
+    "lang/lannoc-i18n-mt.js",
+    "lang/lannoc-i18n-uk.js",
+    "lang/lannoc-i18n-sq.js",
+    "lang/lannoc-i18n-is.js",
+    "lang/lannoc-i18n-sr.js",
+    "lang/lannoc-i18n-es.js",
+    "lang/lannoc-i18n-pt.js",
+    "lang/lannoc-i18n-hi.js",
+    "lang/lannoc-i18n-th.js",
+    "lang/lannoc-i18n-ko.js",
+    "lang/lannoc-i18n-ja.js",
     "manifest.json",
     "topology-data.js",
     "topology.json",
@@ -8735,7 +8735,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         raw_bytes = target.read_bytes()
         if rel == "network-map.html":
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
-            raw_bytes = re.sub(rb'(<script\s+src="lannoc-[^"?]+\.js)(")', rf'\1?v={bust}\2'.encode("ascii"), raw_bytes)
+            raw_bytes = re.sub(rb'(<script\s+src="(?:lang/)?lannoc-[^"?]+\.js)(")', rf'\1?v={bust}\2'.encode("ascii"), raw_bytes)
         self._send_bytes(HTTPStatus.OK, ctype, raw_bytes)
 
     def do_POST(self) -> None:

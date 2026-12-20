@@ -1,0 +1,42 @@
+name: Release Titles & Notes
+
+# Keeps GitHub release titles and texts in step with release-notes/<tag>.md (first line "Title: ...",
+# then the release text), and renames releases still titled "LAN NOC <tag>" to "Z9 Control Center <tag>".
+# Runs when release notes change on main, or by hand. Safe to run again: it only edits what differs.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "release-notes/**"
+      - ".github/workflows/release-titles.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename and update releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release list --repo "$REPO" --limit 500 --json tagName,name --jq '.[] | [.tagName, .name] | @tsv' > releases.tsv
+          while IFS=$'\t' read -r tag name; do
+            f="release-notes/${tag}.md"
+            if [ -f "$f" ]; then
+              title="$(head -n 1 "$f" | sed 's/^Title: *//')"
+              if [ "$name" != "$title" ]; then
+                tail -n +2 "$f" > body.md
+                gh release edit "$tag" --repo "$REPO" --title "$title" --notes-file body.md
+                echo "Updated $tag: $title"
+              fi
+            elif [[ "$name" == "LAN NOC "* ]]; then
+              gh release edit "$tag" --repo "$REPO" --title "Z9 Control Center ${name#LAN NOC }"
+              echo "Renamed $tag"
+            fi
+          done < releases.tsv

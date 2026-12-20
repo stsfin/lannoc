@@ -2,12 +2,14 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
-## [Unreleased]
+## [5.23.0] — 2026-12-21
 
 ### Added & Changed
 - **WebRTC Remote Desktop in the Agent**: The Rust agent now answers a WebRTC offer and streams H.264 over a direct WebRTC video track (`rd_webrtc.rs`, built with the default `rd-webrtc` feature). It reports `rd-webrtc` in its features, and the console only tries WebRTC with such agents. It still needs the *Remote Desktop: WebRTC* setting to be on, and falls back to the normal connection when no direct connection is made. Not yet tested on a real endpoint.
 - **Your Patch Rules Come First**: User patch rules are now checked before the built-in *Auto-Approve Security & Critical Updates* and *Hold Feature Updates* rules, which act as a fallback. The ▲ / ▼ buttons in Patch Policies set the order (first match wins) (`lannoc_enterprise_ops.py`, `lannoc-rmm-phase29.js`).
 - **Descriptive File Names**: Phase-numbered files were renamed after what they do (`lannoc_cve_laps.py`, `lannoc-cve-laps.js`, `tests/test_rd_webrtc.py`, `tests/test_cve_laps_ed25519.py`).
+- **Releases Named Z9 Control Center**: The release workflows created GitHub releases titled "LAN NOC <tag>" with auto-generated notes. They now take the title and text from `release-notes/<tag>.md` when it exists, and otherwise use "Z9 Control Center <tag>". The test workflow, the feature list and the agent's package description use the Z9 name too. The installer file name and the WinGet ID stay as they are, so existing installs keep updating.
+- **Language Packs Moved to `lang/`**: The 31 `lannoc-i18n-*.js` packs now live in a `lang/` folder and are served from `/lang/`. The pages, the server's file allowlist, CI, the tests and the Docker, `.deb`, `.rpm` and Windows packaging were updated with them. `lannoc-i18n.js` itself stays in the root.
 
 ### Fixed
 - **WebRTC Peer No Longer Crashes Before Connecting**: The agent's WebRTC peer used the blocking HTTP client inside its async runtime, which panics, so every session fell back to the normal connection. The signaling requests now run outside it (`rd_webrtc.rs`).

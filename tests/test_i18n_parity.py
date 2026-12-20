@@ -48,9 +48,9 @@ def _extract_section_keys(text: str, section: str) -> set[str]:
 
 class I18nParityTests(unittest.TestCase):
     def test_all_31_packs_have_zero_missing_ui_and_id_keys(self) -> None:
-        packs = sorted(ROOT.glob("lannoc-i18n-*.js"))
+        packs = sorted((ROOT / "lang").glob("lannoc-i18n-*.js"))
         self.assertEqual(len(packs), 31, f"Expected 31 language packs, found {len(packs)}")
-        en_txt = (ROOT / "lannoc-i18n-en.js").read_text(encoding="utf-8")
+        en_txt = (ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")
         en_ui = _extract_section_keys(en_txt, "ui")
         en_ids = _extract_section_keys(en_txt, "ids")
         self.assertGreater(len(en_ui), 1500)

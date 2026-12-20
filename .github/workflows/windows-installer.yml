@@ -144,5 +144,14 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
           REPO: ${{ github.repository }}
         run: |
-          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "LAN NOC $TAG" --generate-notes
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            # Title and text come from release-notes/<tag>.md in the repo (first line "Title: ..."), else a plain Z9 title.
+            if gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/release-notes/$TAG.md?ref=$TAG" > rel-notes.md 2>/dev/null && [ -s rel-notes.md ]; then
+              TITLE="$(head -n 1 rel-notes.md | sed 's/^Title: *//')"
+              tail -n +2 rel-notes.md > rel-body.md
+              gh release create "$TAG" --repo "$REPO" --title "$TITLE" --notes-file rel-body.md || true
+            else
+              gh release create "$TAG" --repo "$REPO" --title "Z9 Control Center $TAG" --generate-notes || true
+            fi
+          fi
           gh release upload "$TAG" --repo "$REPO" out/* --clobber

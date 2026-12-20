@@ -1,10 +1,10 @@
-# Features List — LAN NOC
+# Features List — Z9 Control Center
 
 All features listed below are implemented across [`network-map.html`](network-map.html), [`serve_map.py`](serve_map.py), and supporting modules.
 
 ---
 
-## Latest: Passkey Step-Up, LAPS, Patch Safety & Probe Alerts (v5.22.0 – v5.22.1)
+## Latest: Passkey Step-Up, LAPS, Patch Safety, Probe Alerts & WebRTC Remote Desktop (v5.22.0 – v5.23.0)
 
 ### Step-up verification
 - **Passkey / YubiKey step-up**: register a passkey or YubiKey under *Settings → Security & API* (Step-Up card), then confirm step-up by touching the key: leave the PIN empty when asked. With no Admin PIN or SSO set up, the key alone confirms step-up, and registering a key turns step-up on.
@@ -14,9 +14,12 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ### RMM
 - **LAPS escrow waits for the endpoint**: a rotated password replaces the escrowed one only after the endpoint ran the change without error; a failed rotation keeps the old password, and *Reveal* shows both while a rotation is in flight. The new password appears as `********` in command lists, logs and the API answer. Rotate and Reveal need step-up.
 - **Patch auto-approval installs only what it approved**: it reads the agent's own update scan, skips blocked updates and counts delay windows from when Z9 first saw an update. Automatic installs run only after an admin ticks *Install approved updates automatically* in Patch Policies (checked every 15 minutes).
+- **Your patch rules come first** (v5.23.0): user rules are checked before the built-in *Auto-Approve Security & Critical Updates* and *Hold Feature Updates* rules, which act as a fallback. ▲ / ▼ set the order; the first matching rule wins.
 - **Custom probes that alert** (v5.22.1): SNMP OID, TCP port and HTTP(S) URL probes with Warning and Critical thresholds (above or below) and a sustained time. A probe that stays past a threshold, or gets no answer, opens one PSA ticket that closes when it is OK again.
 - **ComStore asks first** before *Queue* installs an app on every online endpoint.
 - **Remote Desktop file drop**: files up to 12 KB go straight to the remote user's Desktop; larger files (up to 25 MB) open the file manager with the files and the Desktop folder already chosen. Scripts over the server's 24,000-character limit are refused instead of cut off.
+- **Remote Desktop frame rate** (v5.22.1): pick 10, 30 or 60 FPS in the toolbar; the status pill shows the measured rate. With a hardware H.264 / VP8 / VP9 encoder (ffmpeg on the endpoint) the agent sends up to the chosen rate.
+- **WebRTC Remote Desktop, off by default** (v5.23.0): the native agent can stream H.264 over a direct WebRTC connection. Turn it on in *Settings → MSP & RMM* (*Remote Desktop: WebRTC*); the browser then contacts STUN servers (Cloudflare and Google unless you set your own), which see its public IP address. Without a direct connection within about 4 seconds, the session uses the normal connection. New and not yet tested widely on real endpoints.
 
 ### Agent security
 - **Ed25519 can't be stripped**: once the native agent has pinned the server's Ed25519 key (at its first check-in), it refuses commands, updates and uninstall orders that carry no Ed25519 signature. The server never replaces an unreadable `rmm_ed25519_key.json` with a new key, which would lock out pinned agents, so back that file up.
