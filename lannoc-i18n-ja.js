@@ -6086,7 +6086,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "公開鍵（16進数）"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
   "v86ErrScriptTooLong": "スクリプトが長すぎます。上限は {max} 文字です。",
   "v86LapsPending": "エンドポイントが新しいパスワードを確認するのを待っています",
@@ -6097,7 +6097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "{name} をオンラインの {n} 台のエンドポイントにインストールしますか？"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
   "v87PkErrRegister": "パスキーの登録を検証できませんでした。",
   "v87PkErrDisabled": "パスキー / YubiKey によるステップアップは Step-Up ポリシーで無効になっています。",

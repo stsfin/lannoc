@@ -6114,7 +6114,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Δημόσιο κλειδί (δεκαεξαδικό)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
   "v86ErrScriptTooLong": "Το σενάριο είναι πολύ μεγάλο: το όριο είναι {max} χαρακτήρες.",
   "v86LapsPending": "Αναμονή επιβεβαίωσης του νέου κωδικού από το τερματικό",
@@ -6125,7 +6125,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Εγκατάσταση του {name} σε {n} συνδεδεμένα τερματικά;"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
   "v87PkErrRegister": "Η εγγραφή του κλειδιού πρόσβασης δεν ήταν δυνατό να επαληθευτεί.",
   "v87PkErrDisabled": "Το Step-Up με κλειδί πρόσβασης / YubiKey είναι απενεργοποιημένο στην πολιτική Step-Up.",

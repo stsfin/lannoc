@@ -6094,7 +6094,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Dreifilykill (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
   "v86ErrScriptTooLong": "Skriftan er of löng: hámarkið er {max} stafir.",
   "v86LapsPending": "Bíður eftir að endatækið staðfesti nýja lykilorðið",
@@ -6105,7 +6105,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Setja upp {name} á {n} nettengd endatæki?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
   "v87PkErrRegister": "Ekki tókst að staðfesta skráningu aðgangslykilsins.",
   "v87PkErrDisabled": "Step-Up með aðgangslykli / YubiKey er óvirkt í Step-Up-stefnunni.",

@@ -6091,7 +6091,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "공개 키(16진수)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
   "v86ErrScriptTooLong": "스크립트가 너무 깁니다. 최대 {max}자입니다.",
   "v86LapsPending": "엔드포인트가 새 암호를 확인하기를 기다리는 중",
@@ -6102,7 +6102,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "온라인 엔드포인트 {n}대에 {name}을(를) 설치하시겠습니까?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
   "v87PkErrRegister": "패스키 등록을 확인할 수 없습니다.",
   "v87PkErrDisabled": "Step-Up 정책에서 패스키 / YubiKey 단계별 인증이 꺼져 있습니다.",

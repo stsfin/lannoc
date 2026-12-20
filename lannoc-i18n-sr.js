@@ -6086,7 +6086,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Javni ključ (heksadecimalno)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
   "v86ErrScriptTooLong": "Skripta je predugačka: ograničenje je {max} znakova.",
   "v86LapsPending": "Čeka se da krajnja tačka potvrdi novu lozinku",
@@ -6097,7 +6097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Instalirati {name} na {n} krajnjih tačaka na mreži?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
   "v87PkErrRegister": "Registraciju pristupnog ključa nije bilo moguće proveriti.",
   "v87PkErrDisabled": "Step-Up pomoću pristupnog ključa / YubiKey je isključen u Step-Up politici.",

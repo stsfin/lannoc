@@ -6415,7 +6415,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Avalik võti (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
   "v86ErrScriptTooLong": "Skript on liiga pikk: piirang on {max} märki.",
   "v86LapsPending": "Ootan, kuni lõppseade kinnitab uue parooli",
@@ -6426,7 +6426,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Kas paigaldada {name} {n} võrgus olevasse lõppseadmesse?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
   "v87PkErrRegister": "Pääsuvõtme registreerimist ei õnnestunud kinnitada.",
   "v87PkErrDisabled": "Pääsuvõtme / YubiKey Step-Up on Step-Up-poliitikas välja lülitatud.",

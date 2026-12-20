@@ -6095,7 +6095,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Publieke sleutel (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
   "v86ErrScriptTooLong": "Het script is te lang: de limiet is {max} tekens.",
   "v86LapsPending": "Wachten tot het endpoint het nieuwe wachtwoord bevestigt",
@@ -6106,7 +6106,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "{name} installeren op {n} online endpoint(s)?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
   "v87PkErrRegister": "De registratie van de passkey kon niet worden geverifieerd.",
   "v87PkErrDisabled": "Step-Up met passkey / YubiKey is uitgeschakeld in het Step-Up-beleid.",

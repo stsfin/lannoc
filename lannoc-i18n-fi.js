@@ -6087,7 +6087,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Julkinen avain (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
   "v86ErrScriptTooLong": "Skripti on liian pitkä: enimmäispituus on {max} merkkiä.",
   "v86LapsPending": "Odotetaan, että päätelaite vahvistaa uuden salasanan",
@@ -6098,7 +6098,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Asennetaanko {name} {n} verkossa olevaan päätelaitteeseen?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
   "v87PkErrRegister": "Pääsyavaimen rekisteröintiä ei voitu vahvistaa.",
   "v87PkErrDisabled": "Pääsyavain- / YubiKey-vahvistus on poistettu käytöstä Step-Up-käytännössä.",

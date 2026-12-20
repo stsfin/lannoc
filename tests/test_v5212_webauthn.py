@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Passkey / YubiKey step-up (5.21.2): a software authenticator registers a credential and signs
+"""Passkey / YubiKey step-up (5.22.0): a software authenticator registers a credential and signs
 assertions, and the server verifies them like a real ES256 / EdDSA / RS256 key. Forged, replayed,
 cross-site and wrong-purpose ceremonies must all be refused."""
 
