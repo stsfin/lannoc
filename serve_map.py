@@ -1818,6 +1818,8 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/install-mac.sh",
     "/api/v56/rmm-agent/install-py.sh",
     "/api/v56/rmm-agent/python-agent.py",
+    "/api/v56/rmm-agent/companion-install.ps1",
+    "/api/v56/rmm-agent/companion-install.sh",
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
 # Non-/api paths that expose topology or metrics and therefore need the same login.
@@ -7819,7 +7821,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     stop_ev.set()
             threading.Thread(target=_pty_ws_reader, daemon=True, name=f"pty-ws-in-{sid}").start()
             try:
-                sseq = int(init_res.get("seq") or 0)
+                sseq = int(init_res.get("last_seq") or 0)
                 if not ws.send_json(init_res):
                     return
                 while not stop_ev.is_set() and not ws.closed:
@@ -7827,8 +7829,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if not p.get("ok"):
                         ws.send_json(p)
                         break
-                    if isinstance(p.get("seq"), int):
-                        sseq = p["seq"]
+                    if isinstance(p.get("last_seq"), int):
+                        sseq = p["last_seq"]
                     if not ws.send_json(p):
                         break
                     if p.get("stop"):

@@ -234,6 +234,13 @@ def _trigger_service_down_flows(
 def _win_list_services_ps() -> str:
     return (
         "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n"
+        "$cfg = $script:_lmCfg\n"
+        "if (-not $cfg) {\n"
+        "  foreach ($p in @('C:\\ProgramData\\LAN-NOC\\agent.json','C:\\ProgramData\\LAN-NOC-Agent\\config.json')) {\n"
+        "    if (Test-Path $p) { $cfg = Get-Content $p -Raw | ConvertFrom-Json; break }\n"
+        "  }\n"
+        "}\n"
+        "if (-not $cfg) { Write-Error 'Agent config not found'; exit 1 }\n"
         "$svcs = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Select-Object -First 400 | ForEach-Object {\n"
         "  @{ name = [string]$_.Name; display = [string]$_.DisplayName; status = ([string]$_.State).ToLower(); startup = ([string]$_.StartMode).ToLower(); pid = [int]($_.ProcessId) }\n"
         "})\n"
@@ -245,7 +252,9 @@ def _win_list_services_ps() -> str:
         "  })\n"
         "} catch {}\n"
         "$payload = @{ services = $svcs; tasks = $tasks } | ConvertTo-Json -Depth 5 -Compress\n"
-        "Invoke-RmmCallback -Path '/api/v56/rmm-agent/services/callback' -Body $payload\n"
+        "$url = ($cfg.server.TrimEnd('/')) + '/api/v56/rmm-agent/services/callback'\n"
+        "$hdr = @{ Authorization = ('Bearer ' + $cfg.agent_token) }\n"
+        "Invoke-RestMethod -Uri $url -Method Post -Headers $hdr -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 25 | Out-Null\n"
         "Write-Output \"Collected $($svcs.Count) services and $($tasks.Count) scheduled tasks\"\n"
     )
 
@@ -272,8 +281,12 @@ def _unix_list_services_sh(is_mac: bool) -> str:
     return (
         "PY=$(command -v python3 || echo /usr/bin/python3)\n"
         "$PY - <<'PYEOF'\n"
-        "import json, subprocess, urllib.request\n"
-        "cfg = json.load(open('/etc/lannoc-rmm/config.json'))\n"
+        "import json, os, ssl, subprocess, urllib.request\n"
+        "cfg = None\n"
+        "for cp in ('/etc/lannoc-rmm/agent.json', '/etc/lannoc-rmm/config.json', '/var/lib/lannoc-rmm/agent.json'):\n"
+        "    if os.path.isfile(cp):\n"
+        "        cfg = json.load(open(cp)); break\n"
+        "assert cfg, 'Agent config not found'\n"
         "svcs, tasks = [], []\n"
         "try:\n"
         "    raw = subprocess.check_output(['systemctl', 'list-units', '--type=service', '--all', '--no-pager', '--no-legend', '--plain'], text=True, stderr=subprocess.DEVNULL)\n"
