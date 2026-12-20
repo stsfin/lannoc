@@ -240,53 +240,47 @@ pub fn run_rd_helper(
         let a_esc = auth_hdr.replace('\'', "''");
         let s_esc = sid.replace('\'', "''");
         let ps = format!(
-            r#"Add-Type -AssemblyName System.Windows.Forms
+            r#"try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 }} catch {{}}
+Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $chatUrl = '{u_esc}'
 $authHdr = '{a_esc}'
 $sid = '{s_esc}'
 $script:lastSeq = 0
+$script:userLabel = $env:USERNAME
+try {{
+    $cu = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).UserName
+    if ($cu) {{ $script:userLabel = ($cu -split '\\')[-1] }}
+}} catch {{}}
 $f = New-Object System.Windows.Forms.Form
-$f.Text = 'LAN NOC Live Support Chat'
-$f.Size = New-Object System.Drawing.Size(340, 380)
+$f.Text = 'Z9 Control Center - Live Support Chat'
+$f.Size = New-Object System.Drawing.Size(348, 390)
 $f.FormBorderStyle = 'FixedToolWindow'
 $f.StartPosition = 'Manual'
 $f.TopMost = $true
 $f.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
 $f.ForeColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$f.Location = New-Object System.Drawing.Point(($wa.Right - 354), ($wa.Bottom - 394))
+$f.Location = New-Object System.Drawing.Point(($wa.Right - 362), ($wa.Bottom - 404))
 $log = New-Object System.Windows.Forms.TextBox
 $log.Multiline = $true; $log.ReadOnly = $true; $log.ScrollBars = 'Vertical'
 $log.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
 $log.ForeColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
 $log.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
-$log.Location = New-Object System.Drawing.Point(10, 10); $log.Size = New-Object System.Drawing.Size(304, 278)
+$log.Location = New-Object System.Drawing.Point(10, 10); $log.Size = New-Object System.Drawing.Size(312, 286)
 $inp = New-Object System.Windows.Forms.TextBox
 $inp.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
 $inp.ForeColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
-$inp.Location = New-Object System.Drawing.Point(10, 298); $inp.Size = New-Object System.Drawing.Size(228, 26)
+$inp.Location = New-Object System.Drawing.Point(10, 306); $inp.Size = New-Object System.Drawing.Size(236, 26)
 $btn = New-Object System.Windows.Forms.Button
 $btn.Text = 'Send'; $btn.FlatStyle = 'Flat'
 $btn.BackColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
 $btn.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
-$btn.Location = New-Object System.Drawing.Point(244, 297); $btn.Size = New-Object System.Drawing.Size(70, 26)
+$btn.Location = New-Object System.Drawing.Point(252, 305); $btn.Size = New-Object System.Drawing.Size(70, 26)
 $f.Controls.AddRange(@($log, $inp, $btn))
-$sendMsg = {{
-    $txt = $inp.Text.Trim()
-    if (-not $txt) {{ return }}
-    $inp.Text = ''
+$pollMsgs = {{
     try {{
-        $b = [System.Text.Encoding]::UTF8.GetBytes((@{{ session_id=$sid; author=$env:USERNAME; text=$txt }} | ConvertTo-Json -Compress))
-        Invoke-RestMethod -Uri $chatUrl -Method Post -Headers @{{ Authorization=$authHdr }} -ContentType 'application/json; charset=utf-8' -Body $b -TimeoutSec 8 | Out-Null
-    }} catch {{}}
-}}
-$btn.Add_Click($sendMsg)
-$inp.Add_KeyDown({{ if ($_.KeyCode -eq 'Enter') {{ $_.SuppressKeyPress = $true; & $sendMsg }} }})
-$tm = New-Object System.Windows.Forms.Timer; $tm.Interval = 1500
-$tm.Add_Tick({{
-    try {{
-        $res = Invoke-RestMethod -Uri "$chatUrl?session_id=$sid&since=$($script:lastSeq)" -Headers @{{ Authorization=$authHdr }} -TimeoutSec 5
+        $res = Invoke-RestMethod -Uri "$($chatUrl)?session_id=$($sid)&since=$($script:lastSeq)" -Headers @{{ Authorization=$authHdr }} -TimeoutSec 5
         if ($res.stop) {{ $tm.Stop(); $f.Close(); return }}
         foreach ($m in @($res.messages)) {{
             $who = if ($m.sender -eq 'tech') {{ "[IT] $($m.author)" }} else {{ "[You] $($m.author)" }}
@@ -294,18 +288,53 @@ $tm.Add_Tick({{
             if ([int]$m.seq -gt $script:lastSeq) {{ $script:lastSeq = [int]$m.seq }}
         }}
     }} catch {{}}
-}})
+}}
+$sendMsg = {{
+    $txt = $inp.Text.Trim()
+    if (-not $txt) {{ return }}
+    $inp.Text = ''
+    try {{
+        $b = [System.Text.Encoding]::UTF8.GetBytes((@{{ session_id=$sid; author=$script:userLabel; text=$txt }} | ConvertTo-Json -Compress))
+        Invoke-RestMethod -Uri $chatUrl -Method Post -Headers @{{ Authorization=$authHdr }} -ContentType 'application/json; charset=utf-8' -Body $b -TimeoutSec 8 | Out-Null
+        & $pollMsgs
+    }} catch {{
+        $log.AppendText("[Error] Failed to send message.`r`n")
+    }}
+}}
+$btn.Add_Click($sendMsg)
+$inp.Add_KeyDown({{ if ($_.KeyCode -eq 'Enter') {{ $_.SuppressKeyPress = $true; & $sendMsg }} }})
+$tm = New-Object System.Windows.Forms.Timer; $tm.Interval = 1500
+$tm.Add_Tick($pollMsgs)
+$f.Add_Shown({{ & $pollMsgs; $f.Activate(); $inp.Focus() }})
 $tm.Start()
 [void]$f.ShowDialog()
 $tm.Stop()
 "#
         );
+        // UTF-16LE Base64 for -EncodedCommand (immune to Windows CreateProcess quoting quirks).
+        // Must use CREATE_NO_WINDOW (0x0800_0000), NOT DETACHED_PROCESS (0x0000_0008): combining
+        // DETACHED_PROCESS with powershell.exe -WindowStyle Hidden causes ShowDialog() to exit silently.
+        let utf16_bytes: Vec<u8> = ps.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+        let encoded = base64::engine::general_purpose::STANDARD.encode(&utf16_bytes);
         use std::os::windows::process::CommandExt;
-        const DETACHED_NO_WIN: u32 = 0x0800_0008;
-        let _ = std::process::Command::new("powershell.exe")
-            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
-            .creation_flags(DETACHED_NO_WIN)
-            .spawn();
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        match std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+        {
+            Ok(mut child) => {
+                // Reset RD_CHAT_SPAWNED when the user closes the chat window so a subsequent
+                // technician message can reopen it cleanly.
+                let _ = thread::spawn(move || {
+                    let _ = child.wait();
+                    RD_CHAT_SPAWNED.store(false, Ordering::SeqCst);
+                });
+            }
+            Err(_) => {
+                RD_CHAT_SPAWNED.store(false, Ordering::SeqCst);
+            }
+        }
     }
 
     fn set_privacy_curtain(enable: bool) {
@@ -949,10 +978,10 @@ $tm.Stop()
             return;
         }
         let msg = to_wide(&format!(
-            "LAN NOC Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
+            "Z9 Control Center Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
             operator, reason
         ));
-        let cap = to_wide("LAN NOC Remote Access Confirmation");
+        let cap = to_wide("Z9 Control Center Remote Access Confirmation");
         // MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND
         // On its own thread: a thread that has owned a window can never switch desktops again, and the
         // capture thread must be able to follow the screen to the lock screen after the user approves.

@@ -389,9 +389,16 @@ $refresh = {
     $r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
     if (-not $r -or $r.ShowTrayIcon -ne 1) { $ni.Visible = $false; [System.Windows.Forms.Application]::Exit(); return }
     $st = if ($r.AgentStatus) { $r.AgentStatus } else { 'online' }
-    $brand = if ($r.BrandName) { $r.BrandName } else { 'LAN NOC RMM Agent' }
+    $brand = if ($r.BrandName) { $r.BrandName } else { 'Z9 Control Center' }
     $icoPath = if ($r.IconPath) { $r.IconPath } else { 'C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico' }
-    $key = "$icoPath|$st"
+    $icoSig = '0'
+    try {
+        if ($icoPath -and (Test-Path -LiteralPath $icoPath)) {
+            $fi = Get-Item -LiteralPath $icoPath -ErrorAction SilentlyContinue
+            if ($fi) { $icoSig = "$($fi.LastWriteTimeUtc.Ticks):$($fi.Length)" }
+        }
+    } catch {}
+    $key = "$icoPath|$st|$icoSig"
     if ($key -ne $script:lastKey) {
         $prevIcon = $ni.Icon
         $prevH = $script:lastHicon
@@ -442,7 +449,7 @@ $refresh = {
             $script:rebootDialogOpen = $false
             if ($script:rbChoice -eq 1 -or $rem -le 0) {
                 try { Set-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -Name PendingReboot -Value 0 -ErrorAction SilentlyContinue } catch {}
-                Start-Process shutdown.exe -ArgumentList '/r /t 30 /c "LAN NOC scheduled restart"' -WindowStyle Hidden
+                Start-Process shutdown.exe -ArgumentList '/r /t 30 /c "Z9 Control Center scheduled restart"' -WindowStyle Hidden
             } else {
                 $addSec = switch ($script:rbChoice) { 2 { 3600 } 3 { 14400 } 4 { 28800 } default { 3600 } }
                 $nextE = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + $addSec
