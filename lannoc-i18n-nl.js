@@ -2120,7 +2120,7 @@
       defaultRoomNetwork: "Netwerk",
       promUrlCopied: "✓ Metriek-URL gekopieerd naar klembord.",
       promCfgCopied: "✓ prometheus.yml scrape-configuratie gekopieerd naar klembord.",
-      grafanaDownloaded: "✓ Lan-noc-grafana-dashboard.json gedownload.",
+      grafanaDownloaded: "✓ lan-noc-grafana-dashboard.json gedownload.",
       clipboardErr: "Kan geen toegang krijgen tot het klembord.",
       noWebhookSaved: "Er is nog geen webhook-URL opgeslagen.",
       webhookSavedHint: "Webhook-URL opgeslagen ({masked} - laat leeg om bestaand te blijven).",
