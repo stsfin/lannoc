@@ -6086,7 +6086,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Eochair Phoiblí (Heics)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
   "v86ErrScriptTooLong": "Tá an script rófhada: is é {max} carachtar an teorainn.",
   "v86LapsPending": "Ag fanacht go ndeimhneoidh an críochphointe an pasfhocal nua",
@@ -6097,7 +6097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "An suiteálfar {name} ar {n} críochphointe ar líne?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
   "v87PkErrRegister": "Níorbh fhéidir clárú na heochrach rochtana a fhíorú.",
   "v87PkErrDisabled": "Tá Step-Up le heochair rochtana / YubiKey díchumasaithe sa bheartas Step-Up.",

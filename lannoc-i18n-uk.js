@@ -6087,7 +6087,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Відкритий ключ (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
   "v86ErrScriptTooLong": "Скрипт задовгий: обмеження — {max} символів.",
   "v86LapsPending": "Очікування, поки кінцевий пристрій підтвердить новий пароль",
@@ -6098,7 +6098,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Встановити {name} на {n} пристроїв у мережі?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
   "v87PkErrRegister": "Не вдалося перевірити реєстрацію ключа доступу.",
   "v87PkErrDisabled": "Step-Up з ключем доступу / YubiKey вимкнено в політиці Step-Up.",

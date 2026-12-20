@@ -6095,7 +6095,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Offentlig nøkkel (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
   "v86ErrScriptTooLong": "Skriptet er for langt: grensen er {max} tegn.",
   "v86LapsPending": "Venter på at endepunktet bekrefter det nye passordet",
@@ -6106,7 +6106,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Installere {name} på {n} tilkoblede endepunkt(er)?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
   "v87PkErrRegister": "Registreringen av passnøkkelen kunne ikke bekreftes.",
   "v87PkErrDisabled": "Step-Up med passnøkkel / YubiKey er slått av i Step-Up-policyen.",

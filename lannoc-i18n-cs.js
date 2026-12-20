@@ -6424,7 +6424,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Veřejný klíč (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
   "v86ErrScriptTooLong": "Skript je příliš dlouhý: limit je {max} znaků.",
   "v86LapsPending": "Čeká se, až koncový bod potvrdí nové heslo",
@@ -6435,7 +6435,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Nainstalovat {name} na {n} online koncových bodů?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
   "v87PkErrRegister": "Registraci přístupového klíče se nepodařilo ověřit.",
   "v87PkErrDisabled": "Step-Up přístupovým klíčem / YubiKey je v zásadách Step-Up vypnutý.",

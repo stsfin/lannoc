@@ -6086,7 +6086,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "सार्वजनिक कुंजी (हेक्स)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
   "v86ErrScriptTooLong": "स्क्रिप्ट बहुत लंबी है: सीमा {max} वर्ण है।",
   "v86LapsPending": "एंडपॉइंट द्वारा नए पासवर्ड की पुष्टि की प्रतीक्षा",
@@ -6097,7 +6097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "{name} को {n} ऑनलाइन एंडपॉइंट पर इंस्टॉल करें?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
   "v87PkErrRegister": "पासकी पंजीकरण सत्यापित नहीं हो सका।",
   "v87PkErrDisabled": "Step-Up नीति में पासकी / YubiKey स्टेप-अप बंद है।",

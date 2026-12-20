@@ -2,34 +2,28 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
-## [5.21.2] — 2026-12-21
+## [5.22.0] — 2026-12-21
 
 ### Security
 - **Passkey / YubiKey Step-Up Now Verifies Signatures**: Registering a passkey or YubiKey now reads its public key from the attestation and stores it, after checking the one-time challenge, the page's origin, the RP ID hash and user presence. Step-Up checks every assertion's signature against that key, along with a one-time challenge, the origin, the RP ID of the address in use and a sign count that has to move forward. Supported keys: ES256 (YubiKeys and most passkeys), EdDSA and RS256 (Windows Hello), all verified in pure Python (`lannoc_webauthn.py`, `lannoc_rmm_features.py`, `lannoc_rmm_routes.py`, `serve_map.py`).
 - **No More Made-Up Credentials at Enrollment**: Without HTTPS, enrollment used to save a random credential ID with no key behind it. It now says that passkeys need HTTPS (or localhost) and saves nothing (`lannoc-msp.js`).
+- **Ed25519 Signature Can No Longer Be Stripped**: Once a Rust agent has pinned the server's Ed25519 key, commands, updates and uninstall orders without an Ed25519 signature are refused. Before, an envelope with the signature removed fell back to HMAC alone, so the asymmetric signature added no protection (`agent-rust/src/security.rs`). The server also refuses to replace an unreadable `rmm_ed25519_key.json` with a new key, which would have locked out every pinned agent (`lannoc_ed25519.py`).
+- **LAPS Passwords Kept Out of the Command History**: The rotation script carried the new password in plain text, and the RMM console's recent commands, the API answer and `rmm_agents_state.json` showed it to anyone without Step-Up. Command lists now show `********` in its place, and the stored script is reduced to that copy once the agent has run it (`lannoc_rmm_agent.py`, `lannoc_phase30.py`).
 
 ### Added & Changed
 - **Passkey in the Step-Up Prompt**: When a passkey or YubiKey is registered for the address in use, the Step-Up prompt offers it: leave the PIN empty and touch the key. With no Admin PIN or SSO set up, the key alone confirms Step-Up, and a registered key now turns Step-Up on (`lannoc-rmm-console.js`, `serve_map.py`).
 - **LAPS Rotate and Reveal Ask for Step-Up**: Their buttons called a Step-Up prompt the console never exposed, so they failed with "Fresh Step-Up verification is required". They now use the same prompt as the rest of the RMM console (`lannoc-rmm-console.js`, `lannoc-phase30.js`).
 - **Remote Desktop Drop Opens the File Manager for Larger Files**: Two drop handlers sat on the Remote Desktop screen, so every drop ran both: a small file was uploaded twice, and a large one opened the file manager next to a "too big" error. One handler now does it all: files up to 12 KB go straight to the remote Desktop, and larger files (up to 25 MB), or more than 5 at once, open the file manager with the files picked on this computer's side and the remote user's Desktop chosen as the destination, as before 5.21.0 (`lannoc-rmm-console.js`).
-- **Passkeys Registered Before 5.21.2**: They have no stored public key, so the Settings card marks them "remove and register again" and Step-Up does not offer them.
-- **Honest Step-Up Settings Card**: The passkey switch is live again. The note that the action list, the Admin PIN and SSO switches and the SSO fields are saved only now sits next to those settings, and the card's toasts and server errors are translated.
-- **31-Language i18n Parity**: The 15 new strings are translated in all 31 packs.
-
-## [5.21.1] — 2026-12-20
-
-### Security
-- **Ed25519 Signature Can No Longer Be Stripped**: Once a Rust agent has pinned the server's Ed25519 key, commands, updates and uninstall orders without an Ed25519 signature are refused. Before, an envelope with the signature removed fell back to HMAC alone, so the asymmetric signature added no protection (`agent-rust/src/security.rs`). The server also refuses to replace an unreadable `rmm_ed25519_key.json` with a new key, which would have locked out every pinned agent (`lannoc_ed25519.py`).
-- **Passkey / YubiKey Step-Up Back to "Not Active Yet"**: The new passkey step-up checked the challenge, RP ID hash and sign count but never the signature itself, because enrollment stores no public key. Any console session could mint a step-up token with a made-up signature. Verification now refuses every assertion, the login prompt no longer offers passkeys, and the setting shows its "not active yet" note again until signatures are verified (`lannoc_rmm_features.py`, `serve_map.py`, `lannoc-msp.js`).
-- **LAPS Passwords Kept Out of the Command History**: The rotation script carried the new password in plain text, and the RMM console's recent commands, the API answer and `rmm_agents_state.json` showed it to anyone without Step-Up. Command lists now show `********` in its place, and the stored script is reduced to that copy once the agent has run it (`lannoc_rmm_agent.py`, `lannoc_phase30.py`).
+- **Passkeys Registered Before 5.22.0**: They have no stored public key, so the Settings card marks them "remove and register again" and Step-Up does not offer them.
+- **Honest Step-Up Settings Card**: The passkey switch is live. The note that the action list, the Admin PIN and SSO switches and the SSO fields are saved only now sits next to those settings, and the card's toasts and server errors are translated.
 
 ### Fixed
 - **LAPS Escrow Waits for the Endpoint**: A new password used to replace the escrowed one as soon as the command was queued, so an offline endpoint or a wrong account name left the escrow holding a password the machine never got. The new password is now held apart and only replaces the escrowed one after the endpoint ran the change without error. A failed rotation keeps the old password and shows "Last rotation did not run on the endpoint"; Reveal shows both passwords while a rotation is still in flight (`lannoc_phase30.py`, `lannoc-phase30.js`).
 - **Patch Auto-Approval Installs Only What It Approved**: It approved single updates but then ran `Get-WindowsUpdate -AcceptAll` / `apt-get upgrade -y`, installing everything pending, and it read an update list that agents never send. It now reads the agent's real update scan and installs only the approved updates through the console's own installer, which also skips blocked updates. A policy's delay window counts from when Z9 first saw the update (`lannoc_enterprise_ops.py`).
 - **Automatic Patch Installs Are Opt-In**: The built-in "Auto-Approve Security & Critical Updates" policy is on by default, so 5.21.0 began installing updates on every online endpoint every 15 minutes without anyone choosing that. The scheduler now installs only after an admin ticks **Install approved updates automatically** in Patch Policies; **Evaluate Now** still runs on demand (`lannoc_enterprise_ops.py`, `serve_map.py`, `lannoc-rmm-phase29.js`).
 - **ComStore Asks Before Installing Everywhere**: **Queue** now installs on every online endpoint at once, so it asks for confirmation first (`lannoc-rmm-phase29.js`).
-- **Remote Desktop File Drop Limit Is 12 KB, Not 16 MB**: The dropped file travels inside one signed script, which the server cut off at 24,000 characters, so anything over about 17 KB arrived broken while the console reported success. The drop now refuses files over 12 KB and says so, and the server refuses over-long scripts with an error instead of cutting them off (`lannoc-rmm-console.js`, `lannoc_rmm_agent.py`).
-- **31-Language i18n Parity**: The 7 new strings are translated in all 31 packs, and the file-drop size text is corrected in every language.
+- **Remote Desktop Drop No Longer Breaks Files Over 17 KB**: A dropped file travelled inside one signed script, which the server cut off at 24,000 characters, so anything over about 17 KB arrived broken while the console reported success and promised 16 MB. Only files up to 12 KB now go that way (larger ones open the file manager, see above), and the server refuses over-long scripts with an error instead of cutting them off (`lannoc-rmm-console.js`, `lannoc_rmm_agent.py`).
+- **31-Language i18n Parity**: The 22 new strings are translated in all 31 packs, and the file-drop size text is corrected in every language.
 
 ## [5.21.0] — 2026-12-20
 

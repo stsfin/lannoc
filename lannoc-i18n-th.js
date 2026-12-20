@@ -6086,7 +6086,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "คีย์สาธารณะ (ฐานสิบหก)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
   "v86ErrScriptTooLong": "สคริปต์ยาวเกินไป: จำกัดที่ {max} อักขระ",
   "v86LapsPending": "กำลังรอให้ปลายทางยืนยันรหัสผ่านใหม่",
@@ -6097,7 +6097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "ติดตั้ง {name} บนปลายทางที่ออนไลน์ {n} เครื่องหรือไม่?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
   "v87PkErrRegister": "ไม่สามารถยืนยันการลงทะเบียนพาสคีย์ได้",
   "v87PkErrDisabled": "Step-Up ด้วยพาสคีย์ / YubiKey ถูกปิดในนโยบาย Step-Up",

@@ -6086,7 +6086,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Ċavetta Pubblika (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
   "v86ErrScriptTooLong": "L-iskript huwa twil wisq: il-limitu huwa ta' {max} karattru.",
   "v86LapsPending": "Qed nistennew li l-endpoint jikkonferma l-password il-ġdida",
@@ -6097,7 +6097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Tinstalla {name} fuq {n} endpoint(s) onlajn?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
   "v87PkErrRegister": "Ir-reġistrazzjoni taċ-ċavetta tal-aċċess ma setgħetx tiġi vverifikata.",
   "v87PkErrDisabled": "Step-Up b'ċavetta tal-aċċess / YubiKey huwa mitfi fil-politika Step-Up.",

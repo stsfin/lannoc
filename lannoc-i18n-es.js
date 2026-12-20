@@ -6093,7 +6093,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Clave pública (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
   "v86ErrScriptTooLong": "El script es demasiado largo: el límite es de {max} caracteres.",
   "v86LapsPending": "Esperando a que el equipo confirme la nueva contraseña",
@@ -6104,7 +6104,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "¿Instalar {name} en {n} equipo(s) en línea?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
   "v87PkErrRegister": "No se pudo verificar el registro de la llave de acceso.",
   "v87PkErrDisabled": "El Step-Up con llave de acceso / YubiKey está desactivado en la política Step-Up.",

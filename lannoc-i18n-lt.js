@@ -6418,7 +6418,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Viešasis raktas (šešioliktainis)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
   "v86ErrScriptTooLong": "Scenarijus per ilgas: riba yra {max} simbolių.",
   "v86LapsPending": "Laukiama, kol galinis įrenginys patvirtins naują slaptažodį",
@@ -6429,7 +6429,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Įdiegti {name} į {n} prisijungusį (-ius) galinį (-ius) įrenginį (-ius)?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
   "v87PkErrRegister": "Prieigos rakto registracijos nepavyko patvirtinti.",
   "v87PkErrDisabled": "Step-Up su prieigos raktu / YubiKey išjungtas Step-Up politikoje.",

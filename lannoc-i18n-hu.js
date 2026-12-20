@@ -6084,7 +6084,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Pub": "Nyilvános kulcs (Hex)"
 });
 
-// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+// 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
   "v86ErrScriptTooLong": "A szkript túl hosszú: a korlát {max} karakter.",
   "v86LapsPending": "Várakozás, hogy a végpont megerősítse az új jelszót",
@@ -6095,7 +6095,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86ComstoreConfirm": "Telepíti a(z) {name} alkalmazást {n} online végpontra?"
 });
 
-// 5.21.2: passkey / YubiKey step-up with verified signatures
+// 5.22.0: passkey / YubiKey step-up with verified signatures
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
   "v87PkErrRegister": "A hozzáférési kulcs regisztrációját nem sikerült ellenőrizni.",
   "v87PkErrDisabled": "A hozzáférési kulcsos / YubiKey Step-Up ki van kapcsolva a Step-Up szabályzatban.",
