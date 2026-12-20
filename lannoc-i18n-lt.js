@@ -6315,3 +6315,66 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informacija",
   "v84LvlWarning": "Įspėjimas"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v85HelpCont1": "Peržiūrėkite „Docker“ ir „Podman“ konteinerius, apie kuriuos pranešė visi RMM pagrindiniai kompiuteriai, vienoje paieškos lentelėje, įskaitant CPU / RAM naudojimą ir įspėjimus apie paleidimo iš naujo ciklus.",
+  "v85HelpCont2": "Naudokite „Žurnalai“, „Paleisti iš naujo“ arba „Atsisiųsti ir atnaujinti“, kad išsiųstumėte pasirašytą komandą tiesiogiai tą konteinerį vykdančiam pagrindiniam kompiuteriui.",
+  "v85HelpFields1": "Apibrėžkite pasirinktinius turto arba kliento laukus (Tekstas, Šifruota paslaptis, Skaičius, Žymimasis langelis), kad išsaugotumėte papildomus metaduomenis, pvz., stovo ID, garantijos datas arba nuomotojo kodus.",
+  "v85HelpFields2": "Pasirinktinius laukus galima naudoti kaip tipizuotus vykdymo laiko kintamuosius RMM scenarijuose.",
+  "v85HelpInt1": "Išsaugokite „Microsoft 365“ / „Entra ID“ nuomotojo prisijungimo duomenis ir EDR jungties nustatymus („Defender“, „Bitdefender“, „SentinelOne“, „Huntress“).",
+  "v85HelpInt2": "Pastaba: šios jungtys šiuo metu yra tik išsaugomos (dar neaktyvios), o paslaptys skaitant užtušuojamos.",
+  "v85HelpMaint1": "Suplanuokite pasikartojančius arba vienkartinius priežiūros langus, priskirtus Visiems, Klientui, Svetainei, Turto grupei arba vienam galiniam įrenginiui.",
+  "v85HelpMaint2": "Aktyvaus priežiūros lango metu nutrūkimo ir paleidimo iš naujo įspėjimai nutildomi, o viešuosiuose būsenos puslapiuose rodoma priežiūros juosta.",
+  "v85HelpNocPro1": "Automatinio priskyrimo taisyklės: suderinkite galinius įrenginius pagal OS, pagrindinio kompiuterio pavadinimą, vaidmenį, klientą arba vietą (naudodami poeilutę lauke „Yra“) ir priskirkite juos politikos aplanko ID iš „Politikos ir PSA → Politikų medis“. Spustelėkite „Vykdyti taisykles dabar“, kad iškart įvertintumėte visus užregistruotus galinius įrenginius.",
+  "v85HelpNocPro2": "Pasirinktiniai SNMP OID ir ilgalaikiai zondai: išsaugokite pasirinktinius OID / pagrindinio kompiuterio zondo apibrėžimus (pastaba: periodinė SNMP OID apklausa yra tik išsaugoma ir dar neaktyvi).",
+  "v85HelpNocPro3": "Momentinės greitosios užduotys: įveskite kableliais atskirtus agentų ID, pasirinkite „PowerShell“ arba „Bash“ ir vienu metu paleiskite scenarijų keliuose pagrindiniuose kompiuteriuose. Prisijungę galiniai įrenginiai įvykdo iškart ir praneša „Pavyko“ / „Nepavyko“; neprisijungę galiniai įrenginiai įtraukiami į eilę.",
+  "v85HelpPol1": "Kurkite pirminius ir antrinius politikos aplankus (pavyzdžiui, Bazinis → Klientas → Serveriai), kad antriniai aplankai iš pirminio paveldėtų pataisų diegimą, stebimas tarnybas, dėklo prekės ženklą ir disko ribas.",
+  "v85HelpPol2": "Naudokite aplanko ID automatinio priskyrimo taisyklėse, kad atitinkantys galiniai įrenginiai būtų priskiriami automatiškai.",
+  "v85HelpPortal1": "Sugeneruokite klientui priskirtą portalo prieigos raktą, kad klientas per /api/v56/portal/view galėtų matyti tik savo valdomus galinius įrenginius ir sąskaitas faktūras.",
+  "v85HelpPortal2": "Sukūrę nukopijuokite prieigos raktą vieną kartą ir bet kada jį atšaukite, jei prieigos nebereikia.",
+  "v85HelpPsa1": "Sekite apmokestinamo ir neapmokestinamo laiko įrašus užklausose, tvarkykite kiekvieno kliento pasikartojančias sutartis ir generuokite mėnesines sąskaitas faktūras.",
+  "v85HelpPsa2": "Pasikartojantys RMM įspėjimai sujungiami į vieną atvirą užklausą su SLA būsenos sekimu.",
+  "v85HelpRings1": "Pirmiausia išleiskite OS ir programinės įrangos naujinimus bandomajai grupei, tada stebėjimo laikotarpiu įvertinkite bandomosios grupės būklę (sustabdytos stebimos tarnybos, nepavykę diegimai, strigčių įvykiai).",
+  "v85HelpRings2": "Paaukštinkite į gamybinę aplinką, kai bandomasis žiedas yra sveikas, arba nedelsdami sustabdykite, jei atsiranda regresijų.",
+  "v85HelpSetCustom1": "Perjunkite „Home Lite“, „SMB IT“ ir „Enterprise MSP“ diegimo profilius arba įjunkite / išjunkite atskirus modulius, kad paslėptumėte nenaudojamas korteles ir išlaikytumėte glaustą sąsają.",
+  "v85HelpSetCustom2": "Taip pat apima viršutinės ir šoninės juostos funkcijų matomumą, numatytąjį pradžios rodinį, sutraukiamą šoninę juostą, pasirinktinės suvestinės kūrimo įrankį, prekės ženklo pritaikymą (White-Label) ir vertimų / eilučių perrašymus.",
+  "v85HelpTls1": "Tikrinkite HTTPS, LDAPS, „Proxmox“, „iDRAC“, komutatorių arba pasirinktinius host:port galinius taškus, kad sektumėte sertifikatų galiojimo pabaigos datas ir savarankiškai pasirašytas grandines.",
+  "v85HelpTls2": "Įspėjimai suaktyvinami likus 30, 14 ir 7 dienoms iki galiojimo pabaigos, kad sertifikatus būtų galima atnaujinti dar prieš sutrinkant tarnyboms.",
+  "v85HelpWan1": "Vykdykite pagal pareikalavimą arba suplanuotus WAN pralaidumo ir apkrautos delsos testus, kad sektumėte atsisiuntimo / išsiuntimo Mbps, virpėjimą (jitter) ir buferio perkrovos (Bufferbloat) įvertį (nuo A+ iki F).",
+  "v85HelpWan2": "Palyginkite išmatuotas spartas su sutartyje numatytu ISP SLA, kad laikui bėgant pastebėtumėte sulėtėjimus."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].textMap) || {}, {
+  "HTTPS client": "HTTPS klientas",
+  "HTTPS, bundled with Python": "HTTPS, pridedamas su Python",
+  "Mozilla root certificates": "Mozilla šakniniai sertifikatai",
+  "cryptography used by rustls": "rustls naudojama kriptografija",
+  "packaging": "pakavimas",
+  "runtime and standard library, bundled": "vykdymo aplinka ir standartinė biblioteka, pridedamos"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v85EnterCustomerId": "Pirmiausia įveskite kliento ID.",
+  "v85ErrNothingToInvoice": "Nėra ką pateikti sąskaitoje: šis klientas neturi aktyvios sutarties ir neapmokėto laiko",
+  "v85FieldSaveBtn": "Išsaugoti reikšmę",
+  "v85FieldSaved": "Lauko reikšmė išsaugota.",
+  "v85FieldTargetPh": "Galinio įrenginio ID arba kliento ID",
+  "v85FieldUseHint": "Scenarijuose galima naudoti {{asset.key}} ir {{customer.key}}: siunčiant scenarijų jie užpildomi kiekvienam įrenginiui.",
+  "v85FieldValuePh": "Reikšmė",
+  "v85FieldValueTitle": "Nustatyti lauko reikšmę",
+  "v85FtSecretHidden": "Paslaptis (paslėpta konsolėje)",
+  "v85PolAppliedHint": "Stebimos ir ignoruojamos paslaugos taikomos aplanko įrenginiams. Įspėjimų ribos, pataisų grafikas ir pavadinimas pranešimų srityje kol kas tik išsaugomi."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Žurnalo taisyklė: {name}",
+  "v85AlertSmartMsg": "Disko būklė nurodyta kaip „{health}“.",
+  "v85AlertSmartTitle": "S.M.A.R.T. disko įspėjimas: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v85SubflowDepthHint": "Daugiausia 5 įdėtieji papildomų srautų iškvietimai per vieną vykdymą; ciklai (pvz., A → B → A) blokuojami automatiškai."
+});

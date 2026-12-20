@@ -210,11 +210,18 @@ const TRAY_ICON_ICO: &[u8] = include_bytes!("../../lannoc-agent.ico");
 #[cfg(windows)]
 fn ensure_tray_icon_file() {
     let path = std::path::Path::new(r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico");
-    // The icon shipped up to 5.10.6 stored every size as PNG, which the tray drew as pixel noise:
-    // replace exactly that file (a custom branding icon is kept).
-    const OLD_PNG_ONLY_ICO: &str = "1c38756183ba5619d10b5a798048e90cd46dce4c010bd5f05c3b22b0a5754698";
+    // Replace known older default icons (pre-5.10.6 PNG-only icon and v5.10.7-v5.18.0 legacy triangle icon)
+    // with the new Z9 Control Center icon while preserving any custom white-label icon.
+    const OLD_DEFAULT_ICONS: &[&str] = &[
+        "1c38756183ba5619d10b5a798048e90cd46dce4c010bd5f05c3b22b0a5754698",
+        "d7ac0da93a8308109b1cacfa5c6cc67a94d6f8650dd4692a1ae731ae81686784",
+    ];
     let ok = fs::read(path)
-        .map(|b| b.len() > 64 && b[..4] == [0, 0, 1, 0] && sha256_hex(&b) != OLD_PNG_ONLY_ICO)
+        .map(|b| {
+            b.len() > 64
+                && b[..4] == [0, 0, 1, 0]
+                && !OLD_DEFAULT_ICONS.contains(&sha256_hex(&b).as_str())
+        })
         .unwrap_or(false);
     if !ok {
         let _ = fs::write(path, TRAY_ICON_ICO);

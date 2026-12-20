@@ -5982,3 +5982,65 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informácia",
   "v84LvlWarning": "Upozornenie"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v85HelpCont1": "Zobrazte kontajnery Docker a Podman hlásené zo všetkých hostiteľov RMM v jednej vyhľadávateľnej tabuľke vrátane využitia CPU/RAM a upozornení na slučky reštartov.",
+  "v85HelpCont2": "Použite Protokoly, Reštartovať alebo Stiahnuť a aktualizovať na odoslanie podpísaného príkazu priamo hostiteľovi, na ktorom daný kontajner beží.",
+  "v85HelpFields1": "Definujte vlastné polia prostriedkov alebo zákazníkov (Text, Šifrované tajomstvo, Číslo, Začiarkavacie políčko) na ukladanie ďalších metadát, ako sú ID rackov, dátumy záruky alebo kódy tenantov.",
+  "v85HelpFields2": "Na vlastné polia možno odkazovať ako na typované premenné za behu v skriptoch RMM.",
+  "v85HelpInt1": "Ukladajte prihlasovacie údaje tenanta Microsoft 365 / Entra ID a nastavenia konektorov EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Poznámka: tieto konektory sú momentálne iba na uloženie (zatiaľ nie sú aktívne) a tajné údaje sú pri čítaní skryté.",
+  "v85HelpMaint1": "Naplánujte opakované alebo jednorazové okná údržby s rozsahom pre Všetky koncové body, Zákazníka, Lokalitu, Skupinu prostriedkov alebo jediný koncový bod.",
+  "v85HelpMaint2": "Počas aktívneho okna sú upozornenia na výpadky a reštarty stíšené a na verejných stránkach so stavom sa zobrazí banner údržby.",
+  "v85HelpNocPro1": "Pravidlá automatického priraďovania: párujte koncové body podľa OS, názvu hostiteľa, roly, zákazníka alebo lokality (pomocou podreťazca v poli Obsahuje) a priraďte ich k ID priečinka zásad z ponuky Zásady a PSA → Strom zásad. Kliknutím na Spustiť pravidlá teraz okamžite vyhodnotíte všetky zaregistrované koncové body.",
+  "v85HelpNocPro2": "Vlastné SNMP OID a dlhodobé sondy: ukladajte vlastné definície sond OID/hostiteľa (poznámka: pravidelné dopytovanie SNMP OID je iba uložené a zatiaľ nie je aktívne).",
+  "v85HelpNocPro3": "Jednorazové rýchle úlohy: zadajte čiarkou oddelené ID agentov, vyberte PowerShell alebo Bash a spustite skript na viacerých hostiteľoch naraz. Online koncové body ho spustia okamžite a nahlásia stav Úspešné/Neúspešné; offline koncové body sa zaradia do frontu.",
+  "v85HelpPol1": "Vytvárajte nadradené a podradené priečinky zásad (napríklad Základné → Zákazník → Servery), aby podradené priečinky dedili záplatovanie, sledované služby, branding lišty a prahy disku od svojho nadradeného priečinka.",
+  "v85HelpPol2": "Použite ID priečinka v Pravidlách automatického priraďovania na automatické priradenie zodpovedajúcich koncových bodov.",
+  "v85HelpPortal1": "Vygenerujte portálový token obmedzený na zákazníka, aby si klient mohol prezerať iba svoje vlastné spravované koncové body a faktúry prostredníctvom /api/v56/portal/view.",
+  "v85HelpPortal2": "Skopírujte token ihneď po vytvorení a kedykoľvek ho odvolajte, ak prístup už nie je potrebný.",
+  "v85HelpPsa1": "Sledujte fakturovateľné a nefakturovateľné časové záznamy pri tiketoch, spravujte opakované zmluvy na zákazníka a generujte mesačné faktúry.",
+  "v85HelpPsa2": "Opakované upozornenia RMM sa deduplikujú do jediného otvoreného tiketu so sledovaním stavu SLA.",
+  "v85HelpRings1": "Nasaďte aktualizácie OS a softvéru najprv do pilotnej skupiny a potom počas testovacieho okna vyhodnoťte stav pilotnej skupiny (zastavené sledované služby, neúspešné inštalácie, udalosti pádov).",
+  "v85HelpRings2": "Po tom, čo bude pilotný kruh v poriadku, vyberte Povýšiť do produkcie alebo okamžite Zastaviť, ak sa objavia regresie.",
+  "v85HelpSetCustom1": "Prepínajte medzi profilmi nasadenia Domáce Lite, IT pre malé a stredné firmy a Podnikové MSP alebo prepínajte jednotlivé moduly, aby ste skryli nepoužívané karty a udržali rozhranie prehľadné.",
+  "v85HelpSetCustom2": "Obsahuje tiež Viditeľnosť funkcií v hornej lište a bočnom paneli, Predvolené domovské zobrazenie, Zbaliteľný bočný panel, Vlastného tvorcu panela, White-label branding a Prepisy prekladov / textových reťazcov.",
+  "v85HelpTls1": "Dopytujte koncové body HTTPS, LDAPS, Proxmox, iDRAC, prepínača alebo vlastného hostiteľ:port na sledovanie dátumov vypršania platnosti certifikátov a reťazcov s vlastným podpisom.",
+  "v85HelpTls2": "Upozornenia sa spúšťajú 30, 14 a 7 dní pred vypršaním platnosti, aby bolo možné certifikáty obnoviť skôr, než služby prestanú fungovať.",
+  "v85HelpWan1": "Spúšťajte testy priepustnosti WAN a latencie pri zaťažení na požiadanie alebo podľa plánu na sledovanie rýchlosti sťahovania/odosielania v Mbps, jitteru a hodnotenia zahltenia vyrovnávacej pamäte (A+ až F).",
+  "v85HelpWan2": "Porovnávajte namerané rýchlosti so zmluvnou SLA vášho poskytovateľa internetu (ISP), aby ste v priebehu času odhalili spomalenia."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].textMap) || {}, {
+  "HTTPS client": "klient HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, súčasť Pythonu",
+  "Mozilla root certificates": "koreňové certifikáty Mozilly",
+  "cryptography used by rustls": "kryptografia používaná rustls",
+  "packaging": "balenie",
+  "runtime and standard library, bundled": "behové prostredie a štandardná knižnica, pribalené"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v85EnterCustomerId": "Najprv zadajte ID zákazníka.",
+  "v85ErrNothingToInvoice": "Nie je čo fakturovať: zákazník nemá aktívnu zmluvu ani nevyfakturovaný čas",
+  "v85FieldSaveBtn": "Uložiť hodnotu",
+  "v85FieldSaved": "Hodnota poľa uložená.",
+  "v85FieldTargetPh": "ID koncového bodu alebo ID zákazníka",
+  "v85FieldUseHint": "Skripty môžu používať {{asset.key}} a {{customer.key}}: pri odoslaní skriptu sa doplnia pre každý koncový bod.",
+  "v85FieldValuePh": "Hodnota",
+  "v85FieldValueTitle": "Nastaviť hodnotu poľa",
+  "v85FtSecretHidden": "Tajomstvo (skryté v konzole)",
+  "v85PolAppliedHint": "Sledované a ignorované služby platia pre koncové body v priečinku. Prahy upozornení, plán aktualizácií a názov v oblasti oznámení sa zatiaľ len ukladajú."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Pravidlo denníka: {name}",
+  "v85AlertSmartMsg": "Stav disku je hlásený ako „{health}“.",
+  "v85AlertSmartTitle": "Upozornenie S.M.A.R.T. na disk: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximálne 5 vnorených volaní podtoku na jedno spustenie; cykly (napr. A → B → A) sú automaticky blokované."
+});

@@ -39,8 +39,22 @@ def _clean_name_list(items: Any) -> list[str]:
     return out
 
 
-def get_effective_service_watchlist(state: dict[str, Any], agent_id: str) -> dict[str, Any]:
-    """Return merged watched/ignored service lists for an endpoint (own + matching Asset Groups)."""
+def _policy_folder_services(data_dir: Path | None, agent_id: str, customer_id: str) -> tuple[list[str], list[str], str]:
+    """Watched / ignored services of the endpoint's policy folder (27.1), with the folder chain for display."""
+    if data_dir is None:
+        return [], [], ""
+    try:
+        import lannoc_policies as _pol
+        res = _pol.get_effective_policy_for_agent(Path(data_dir), agent_id, customer_id)
+    except Exception:
+        return [], [], ""
+    eff = res.get("effective") or {}
+    chain = " → ".join(str(c.get("name") or "") for c in (res.get("chain") or []))
+    return _clean_name_list(eff.get("watched_services") or []), _clean_name_list(eff.get("ignored_services") or []), chain
+
+
+def get_effective_service_watchlist(state: dict[str, Any], agent_id: str, data_dir: Path | None = None) -> dict[str, Any]:
+    """Return merged watched/ignored service lists for an endpoint (own + matching Asset Groups + policy folder)."""
     ag = (state.get("agents") or {}).get(agent_id) or {}
     own_w = _clean_name_list(ag.get("watched_services") or [])
     own_i = _clean_name_list(ag.get("ignored_services") or [])
@@ -79,6 +93,9 @@ def get_effective_service_watchlist(state: dict[str, Any], agent_id: str) -> dic
         if matched:
             grp_w.extend(gw)
             grp_i.extend(gi)
+    pol_w, pol_i, pol_chain = _policy_folder_services(data_dir, agent_id, ag_cust)
+    grp_w.extend(pol_w)
+    grp_i.extend(pol_i)
     eff_w = _clean_name_list(own_w + grp_w)
     eff_i = _clean_name_list(own_i + grp_i)
     return {
@@ -86,6 +103,8 @@ def get_effective_service_watchlist(state: dict[str, Any], agent_id: str) -> dic
         "ignored": own_i,
         "inherited_watched": _clean_name_list(grp_w),
         "inherited_ignored": _clean_name_list(grp_i),
+        "policy_watched": pol_w,
+        "policy_folder": pol_chain,
         "effective_watched": eff_w,
         "effective_ignored": eff_i,
     }
@@ -122,7 +141,7 @@ def save_service_watchlist(
             ag["watched_services"] = w_list
             ag["ignored_services"] = i_list
         _save_state(data_dir, st)
-        eff = get_effective_service_watchlist(st, tid) if tt != "group" else {"watched": w_list, "ignored": i_list}
+        eff = get_effective_service_watchlist(st, tid, data_dir) if tt != "group" else {"watched": w_list, "ignored": i_list}
     _append_audit(data_dir, {
         "action": "rmm_service_watchlist_saved",
         "target_type": tt,
@@ -145,7 +164,7 @@ def evaluate_watched_services(
 
     Returns a list of down watched-service alert dicts and fires matching Flow triggers.
     """
-    wl = get_effective_service_watchlist(state, agent_id)
+    wl = get_effective_service_watchlist(state, agent_id, data_dir)
     watched = wl["effective_watched"]
     ignored_l = {x.lower() for x in wl["effective_ignored"]}
     if not watched:

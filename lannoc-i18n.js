@@ -283,9 +283,15 @@
           if (!el.dataset.i18nOrig) el.dataset.i18nOrig = el.textContent.trim();
           const orig = el.dataset.i18nOrig;
           if (currentLang === "en" || !map[orig]) {
-            el.innerHTML = el.dataset.i18nHtmlOrig;
+            // Restore only what an earlier pass replaced: resetting innerHTML every time recreated the row's
+            // .about-desc child, so the translation that follows landed on the detached old node.
+            if (el.dataset.i18nWhole) {
+              el.innerHTML = el.dataset.i18nHtmlOrig;
+              delete el.dataset.i18nWhole;
+            }
           } else {
             el.textContent = map[orig];
+            el.dataset.i18nWhole = "1";
           }
         }
         return;

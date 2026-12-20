@@ -5992,3 +5992,66 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informasjon",
   "v84LvlWarning": "Advarsel"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v85HelpCont1": "Vis Docker- og Podman-beholdere rapportert på tvers av alle RMM-verter i én søkbar tabell, inkludert CPU/RAM og varsler om omstartsløkker.",
+  "v85HelpCont2": "Bruk Logger, Start på nytt eller Hent og oppdater for å sende en signert kommando direkte til verten som kjører beholderen.",
+  "v85HelpFields1": "Definer egendefinerte Ressurs- eller Kundefelt (Tekst, Kryptert hemmelighet, Tall, Avmerkingsboks) for å lagre ekstra metadata som rack-ID-er, garantidatoer eller leietakerkoder.",
+  "v85HelpFields2": "Egendefinerte felt kan refereres som typede kjøretidsvariabler i RMM-skript.",
+  "v85HelpInt1": "Lagre leietakerlegitimasjon for Microsoft 365 / Entra ID og innstillinger for EDR-koblinger (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Merk: disse koblingene er foreløpig kun lagret (ikke aktive ennå), og hemmeligheter skjules ved lesing.",
+  "v85HelpMaint1": "Planlegg gjentakende eller enkeltstående vedlikeholdsvinduer begrenset til Alle, en Kunde, en Lokasjon, en Ressursgruppe eller et enkelt endepunkt.",
+  "v85HelpMaint2": "Under et aktivt vindu dempes nedetids- og omstartsvarsler, og et vedlikeholdsbanner vises på offentlige Statussider.",
+  "v85HelpNocPro1": "Automatiske tildelingsregler: match endepunkter etter OS, Vertsnavn, Rolle, Kunde eller Lokasjon (ved hjelp av en delstreng i Inneholder) og tildel dem til en Retningslinjemappe-ID fra Retningslinjer og PSA → Retningslinjetre. Klikk på Kjør regler nå for å evaluere alle registrerte endepunkter umiddelbart.",
+  "v85HelpNocPro2": "Egendefinerte SNMP OID- og vedvarende prober: lagre egendefinerte OID/vert-probedefinisjoner (merk: periodisk SNMP OID-polling er kun lagret og ikke aktiv ennå).",
+  "v85HelpNocPro3": "Ad hoc-hurtigjobber: skriv inn kommaseparerte agent-ID-er, velg PowerShell eller Bash, og start et skript på flere verter samtidig. Tilkoblede endepunkter kjører umiddelbart og rapporterer Vellykket/Mislyktes; frakoblede endepunkter legges i kø.",
+  "v85HelpPol1": "Opprett overordnede og underordnede Retningslinjemapper (for eksempel Basis → Kunde → Servere) slik at undermapper arver oppdatering, overvåkede tjenester, systemfeltsmerkevare og diskterskler fra sin overordnede mappe.",
+  "v85HelpPol2": "Bruk en mappes ID i Automatiske tildelingsregler for å tildele samsvarende endepunkter automatisk.",
+  "v85HelpPortal1": "Generer et kundebegrenset portaltoken slik at en kunde kun kan se sine egne administrerte endepunkter og fakturaer via /api/v56/portal/view.",
+  "v85HelpPortal2": "Kopier tokenet én gang ved opprettelse, og tilbakekall det når som helst hvis tilgang ikke lenger er nødvendig.",
+  "v85HelpPsa1": "Registrer fakturerbar og ikke-fakturerbar tid på saker, administrer Gjentakende kontrakter per kunde, og generer månedlige fakturaer.",
+  "v85HelpPsa2": "Gjentatte RMM-varsler dedupliseres til én enkelt åpen sak med SLA-statussporing.",
+  "v85HelpRings1": "Rull ut OS- og programvareoppdateringer til en Pilotgruppe først, og evaluer deretter pilothelsen (stoppede overvåkede tjenester, mislykkede installasjoner, krasjhendelser) gjennom observasjonsvinduet.",
+  "v85HelpRings2": "Forfrem til Produksjon når pilotringen er sunn, eller velg Stans umiddelbart hvis det oppstår regresjoner.",
+  "v85HelpSetCustom1": "Bytt mellom distribusjonsprofilene Hjem Lite, SMB-IT og Enterprise MSP, eller slå enkeltmoduler av/på for å skjule ubrukte faner og holde grensesnittet slankt.",
+  "v85HelpSetCustom2": "Inneholder også Synlighet for funksjoner i toppfelt og sidefelt, Standard startvisning, Sammenleggbart sidefelt, Tilpasset dashbordbygger, White-label merkevarebygging og Oversettelses- / strengoverstyringer.",
+  "v85HelpTls1": "Test HTTPS-, LDAPS-, Proxmox-, iDRAC-, svitsj- eller egendefinerte vert:port-endepunkter for å spore utløpsdatoer for sertifikater og selvsignerte kjeder.",
+  "v85HelpTls2": "Varsler utløses 30, 14 og 7 dager før utløp slik at sertifikater kan fornyes før tjenester stopper opp.",
+  "v85HelpWan1": "Kjør behovsstyrte eller planlagte WAN-gjennomstrømnings- og belastede latenstester for å spore ned-/opplastings-Mbps, jitter og Bufferopphopning-karakter (A+ til F).",
+  "v85HelpWan2": "Sammenlign målte hastigheter mot din avtalte leverandør-SLA for å oppdage tregere ytelse over tid."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].textMap) || {}, {
+  "HTTPS client": "HTTPS-klient",
+  "HTTPS, bundled with Python": "HTTPS, følger med Python",
+  "Mozilla root certificates": "Mozillas rotsertifikater",
+  "cryptography used by rustls": "kryptografi brukt av rustls",
+  "packaging": "pakking",
+  "runtime and standard library, bundled": "kjøretidsmiljø og standardbibliotek, medfølger"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v85EnterCustomerId": "Skriv inn en kunde-ID først.",
+  "v85ErrNothingToInvoice": "Ingenting å fakturere: ingen aktiv avtale og ingen ufakturert tid for denne kunden",
+  "v85FieldSaveBtn": "Lagre verdi",
+  "v85FieldSaved": "Feltverdien er lagret.",
+  "v85FieldTargetPh": "Endepunkt-ID eller kunde-ID",
+  "v85FieldUseHint": "Skript kan bruke {{asset.key}} og {{customer.key}}: de fylles inn for hvert endepunkt når skriptet sendes.",
+  "v85FieldValuePh": "Verdi",
+  "v85FieldValueTitle": "Angi en feltverdi",
+  "v85FtSecretHidden": "Hemmelighet (skjult i konsollen)",
+  "v85PolAppliedHint": "Overvåkede og ignorerte tjenester gjelder endepunktene i en mappe. Varselgrenser, oppdateringsplan og navn i systemstatusfeltet lagres bare foreløpig."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Loggregel: {name}",
+  "v85AlertSmartMsg": "Diskens helse er rapportert som «{health}».",
+  "v85AlertSmartTitle": "S.M.A.R.T.-diskvarsel: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksimalt 5 nøstede delflyt-kall per kjøring; løkker (f.eks. A → B → A) blokkeres automatisk."
+});

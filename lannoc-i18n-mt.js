@@ -5983,3 +5983,66 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informazzjoni",
   "v84LvlWarning": "Twissija"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85HelpCont1": "Ara l-kontenituri Docker u Podman irrappurtati fuq il-ħosts kollha tal-RMM f'tabella waħda li tista' tfittex fiha, inklużi twissijiet ta' CPU/RAM u restart-loop.",
+  "v85HelpCont2": "Uża Reġistri, Erġa' Ibda, jew Iġbed u Aġġorna biex tibgħat kmand iffirmat direttament lill-ħost li qed imexxi dak il-kontenitur.",
+  "v85HelpFields1": "Iddefinixxi oqsma personalizzati tal-Assi jew tal-Klijent (Test, Sigriet ikkriptat, Numru, Checkbox) biex taħżen metadata żejda bħal IDs tar-rack, dati tal-garanzija, jew kodiċijiet tat-tenant.",
+  "v85HelpFields2": "L-oqsma personalizzati jistgħu jiġu referenzjati bħala varjabbli runtime b'tip fl-iskripts tal-RMM.",
+  "v85HelpInt1": "Aħżen il-kredenzjali tat-tenant ta' Microsoft 365 / Entra ID u s-settings tal-konnettur EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Nota: dawn il-konnetturi bħalissa huma biss għall-ħżin (għadhom mhumiex attivi) u s-sigrieti jinħbew meta jinqraw.",
+  "v85HelpMaint1": "Skeda twieqi ta' manutenzjoni rikorrenti jew ta' darba b'ambitu għal Kollox, Klijent, Sit, Grupp ta' Assi, jew endpoint wieħed.",
+  "v85HelpMaint2": "Waqt tieqa attiva, it-twissijiet ta' waqfien u reboot jissikktu u jidher banner ta' manutenzjoni fuq il-Paġni tal-Istat pubbliċi.",
+  "v85HelpNocPro1": "Regoli ta' Assenjazzjoni Awtomatika: qabbel l-endpoints skont OS, Hostname, Rwol, Klijent, jew Sit (billi tuża substring f'Fih) u assenjahom lil ID ta' Folder tal-Politika minn Politiki u PSA → Siġra tal-Politika. Ikklikkja Ħaddem ir-Regoli Issa biex tevalwa l-endpoints irreġistrati kollha mill-ewwel.",
+  "v85HelpNocPro2": "SNMP OID Personalizzat u Probes Kontinwi: issejvja definizzjonijiet personalizzati ta' probe OID/ħost (nota: il-polling perjodiku ta' SNMP OID bħalissa huwa biss għall-ħżin u għadu mhux attiv).",
+  "v85HelpNocPro3": "Xogħlijiet Rapidi Ad-Hoc: daħħal IDs tal-aġenti separati b'virgola, agħżel PowerShell jew Bash, u niedi skript fuq diversi ħosts f'daqqa. L-endpoints online jaħdmu mill-ewwel u jirrappurtaw Irnexxa/Falla; l-endpoints offline jitpoġġew fil-kju.",
+  "v85HelpPol1": "Oħloq Folders tal-Politika ġenitur u wild (pereżempju Bażi → Klijent → Servers) sabiex il-folders wild jirtu l-patching, is-servizzi sorveljati, il-branding tat-tray, u l-limiti tad-disk mingħand il-ġenitur tagħhom.",
+  "v85HelpPol2": "Uża l-ID ta' folder fir-Regoli ta' Assenjazzjoni Awtomatika biex tassenja awtomatikament l-endpoints li jaqblu.",
+  "v85HelpPortal1": "Iġġenera token tal-portal limitat għall-klijent sabiex klijent ikun jista' jara biss l-endpoints ġestiti u l-fatturi tiegħu stess permezz ta' /api/v56/portal/view.",
+  "v85HelpPortal2": "Ikkopja t-token darba meta jinħoloq u irrevokah fi kwalunkwe ħin jekk l-aċċess ma jkunx għadu meħtieġ.",
+  "v85HelpPsa1": "Ittraċċja dħul ta' ħin fatturabbli/mhux fatturabbli fuq it-tikets, immaniġġja Kuntratti Rikorrenti għal kull klijent, u iġġenera fatturi ta' kull xahar.",
+  "v85HelpPsa2": "Twissijiet ripetuti tal-RMM jiġu deduplikati f'tiket miftuħ wieħed bi traċċar tal-istat tal-SLA.",
+  "v85HelpRings1": "Niedi l-aġġornamenti tal-OS u tas-softwer għal grupp Pilota l-ewwel, imbagħad evalwa s-saħħa tal-grupp Pilota (servizzi sorveljati mwaqqfa, installazzjonijiet falluti, avvenimenti ta' ħabtiet) matul it-tieqa ta' osservazzjoni.",
+  "v85HelpRings2": "Ippromwovi għall-Produzzjoni ladarba l-grupp Pilota jkun f'saħħtu, jew Waqqaf mill-ewwel jekk jidhru rigressjonijiet.",
+  "v85HelpSetCustom1": "Aqleb bejn profili ta' skjerament Home Lite, IT għall-SMB, u MSP għall-Intrapriżi jew aqleb moduli individwali biex taħbi tabs mhux użati u żżomm il-UI ħafifa.",
+  "v85HelpSetCustom2": "Fih ukoll il-Viżibilità tal-Features fil-Top-Bar u fis-Sidebar, id-Dehra tad-Dar Default, is-Sidebar li Jingħalaq, il-Bennej tad-Dashboard Personalizzat, il-Branding White-Label, u Sostituzzjonijiet ta' Traduzzjoni / Test.",
+  "v85HelpTls1": "Ittestja endpoints HTTPS, LDAPS, Proxmox, iDRAC, switch, jew host:port personalizzati biex ittraċċa d-dati tal-iskadenza taċ-ċertifikati u l-ktajjen self-signed.",
+  "v85HelpTls2": "It-twissijiet jiskattaw 30, 14, u 7 ijiem qabel l-iskadenza sabiex iċ-ċertifikati jkunu jistgħu jiġġeddu qabel ma jieqfu s-servizzi.",
+  "v85HelpWan1": "Ħaddem testijiet ta' throughput WAN u latenza taħt tagħbija fuq talba jew skedati biex ittraċċa l-Mbps ta' download/upload, il-jitter, u l-grad ta' Tnefħa tal-Buffer (A+ sa F).",
+  "v85HelpWan2": "Qabbel il-veloċitajiet imkejla mal-ISP SLA kuntrattwali tiegħek biex tinduna bit-tnaqqis fil-veloċità maż-żmien."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].textMap) || {}, {
+  "HTTPS client": "klijent HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, inkluż ma' Python",
+  "Mozilla root certificates": "ċertifikati għerq ta' Mozilla",
+  "cryptography used by rustls": "kriptografija użata minn rustls",
+  "packaging": "ippakkjar",
+  "runtime and standard library, bundled": "runtime u librerija standard, inklużi"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85EnterCustomerId": "Daħħal ID tal-klijent l-ewwel.",
+  "v85ErrNothingToInvoice": "M'hemm xejn x'tiffattura: dan il-klijent m'għandux kuntratt attiv jew ħin mhux iffatturat",
+  "v85FieldSaveBtn": "Issejvja l-valur",
+  "v85FieldSaved": "Il-valur tal-qasam ġie ssejvjat.",
+  "v85FieldTargetPh": "ID tal-endpoint jew tal-klijent",
+  "v85FieldUseHint": "L-iskripts jistgħu jużaw {{asset.key}} u {{customer.key}}: jimtlew għal kull endpoint meta l-iskript jintbagħat.",
+  "v85FieldValuePh": "Valur",
+  "v85FieldValueTitle": "Issettja valur tal-qasam",
+  "v85FtSecretHidden": "Sigriet (moħbi fil-console)",
+  "v85PolAppliedHint": "Is-servizzi mmonitorjati u injorati japplikaw għall-endpoints f'folder. Il-limiti tat-twissijiet, l-iskeda tal-patches u l-isem fit-tray għalissa jiġu ssejvjati biss."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Regola tal-log: {name}",
+  "v85AlertSmartMsg": "Is-saħħa tad-disk hija rrappurtata bħala \"{health}\".",
+  "v85AlertSmartTitle": "Twissija tad-disk S.M.A.R.T.: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85SubflowDepthHint": "Massimu ta' 5 sejħiet imdaħħla ta' sottofluss għal kull tħaddim; iċ-ċikli (eż. A → B → A) jiġu mblukkati awtomatikament."
+});

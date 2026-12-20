@@ -1276,6 +1276,24 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     )
 
 
+def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: str, alert: dict[str, Any] | None = None) -> None:
+    """Endpoint alerts open or group into a PSA ticket (27.6); a PSA failure never blocks the alert itself."""
+    try:
+        import lannoc_psa_ext as _psa
+        i18n = {k: alert[k] for k in ("title_key", "title_params") if isinstance(alert, dict) and k in alert}
+        _psa.endpoint_alert_ticket(data_dir, str(ag.get("agent_id") or ""), title, severity, str(ag.get("customer_id") or ""), i18n)
+    except Exception:
+        pass
+
+
+def _psa_close_alert_tickets(data_dir: Path, agent_id: str, title: str = "") -> None:
+    try:
+        import lannoc_psa_ext as _psa
+        _psa.close_endpoint_alert_tickets(data_dir, agent_id, title)
+    except Exception:
+        pass
+
+
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
     action = str(body.get("action") or "").strip().lower()
@@ -1300,9 +1318,14 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             alerts[:] = [a for a in alerts if a.get("title") != title]
             alerts.insert(0, rec)
             del alerts[30:]
+            _psa_alert_ticket(data_dir, ag, title, rec["severity"])
         elif action == "clear_alert":
             title = str(body.get("title") or "").strip()
             aid_clr = str(body.get("alert_id") or "").strip()
+            if aid_clr and not title:
+                title = next((str(a.get("title") or "") for a in (ag.get("alerts") or []) if a.get("id") == aid_clr), "")
+            if title or not aid_clr:
+                _psa_close_alert_tickets(data_dir, agent_id, title)
             ag["alerts"] = [
                 a for a in (ag.get("alerts") or [])
                 if (title and a.get("title") != title) or (aid_clr and a.get("id") != aid_clr)
@@ -1337,6 +1360,8 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             subj = str(body.get("subject") or "RMM Script Incident").strip()[:160]
             logs.insert(0, {"ts": _now_iso(), "message": f"[Ticket:{body.get('priority','normal')}] {subj}"})
             del logs[50:]
+            # rmm_create_ticket used to only write this log line; it now opens (or groups into) a PSA ticket.
+            _psa_alert_ticket(data_dir, ag, subj, str(body.get("priority") or "normal"))
         elif action == "report_updates":
             avail = _normalize_available_updates(body.get("updates") or [])
             blocked = set(ag.get("blocked_updates") or [])
@@ -1383,9 +1408,12 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                                 "id": "smart_" + secrets.token_hex(4),
                                 "title": title,
                                 "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
+                                **_alert_i18n("v85AlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
+                                              "v85AlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
                                 "severity": "err",
                                 "ts": _now_iso(),
                             })
+                            _psa_alert_ticket(data_dir, ag, title, "err", alerts[-1])
                     ag["alerts"] = alerts[-40:]
             inv["collected_at"] = _now_iso()
         elif action == "report_processes":
@@ -1461,6 +1489,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "ts": now_iso,
                 })
                 ag["alerts"] = alerts[-40:]
+                _psa_alert_ticket(data_dir, ag, alerts[-1]["title"], "warn", alerts[-1])
         elif action == "report_canary":
             import lannoc_security_ops as _sec
             res_c = _sec.evaluate_canary_report(data_dir, agent_id, str(ag.get("hostname") or agent_id), body)
@@ -1477,6 +1506,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "created_at": _now_iso(),
                 })
                 del alerts[30:]
+                _psa_alert_ticket(data_dir, ag, "Ransomware canary tripped", "critical", alerts[0])
 
         _save_state(data_dir, st)
         _append_audit(data_dir, {
@@ -1918,6 +1948,26 @@ def install_agent_updates(
     )
 
 
+def _fill_custom_field_placeholders(data_dir: Path, agent_id: str, customer_id: str, script: str) -> tuple[str, bool]:
+    """Replace {{asset.<key>}} / {{customer.<key>}} with the endpoint's and its customer's custom field values (27.5).
+
+    Returns the filled script and whether a secret field was used, so the console can show the script as typed."""
+    if "{{asset." not in script and "{{customer." not in script:
+        return script, False
+    try:
+        import lannoc_psa_ext as _psa
+        a_res = _psa.get_custom_field_values(data_dir, "asset", agent_id, redact_secrets=False)
+        c_res = _psa.get_custom_field_values(data_dir, "customer", customer_id, redact_secrets=False) if customer_id else {}
+        asset_vals = a_res.get("values") or {}
+        cust_vals = c_res.get("values") or {}
+        secret_keys = {("asset", d.get("key")) for d in (a_res.get("defs") or []) if d.get("field_type") == "secret"}
+        secret_keys |= {("customer", d.get("key")) for d in (c_res.get("defs") or []) if d.get("field_type") == "secret"}
+        used_secret = any(f"{{{{{sc}.{k}}}}}" in script for sc, k in secret_keys)
+        return _psa.substitute_script_variables(script, {}, asset_vals, cust_vals), used_secret
+    except Exception:
+        return script, False
+
+
 def dispatch_signed_command(
     data_dir: Path,
     agent_id: str,
@@ -1948,7 +1998,8 @@ def dispatch_signed_command(
         if sh not in ("bash", "powershell", "sh"):
             return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "v84ErrUnsupportedShell", "error_params": {"shell": sh}}
 
-        full_script = (build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s
+        script_run, used_secret = _fill_custom_field_placeholders(data_dir, agent_id, str(ag.get("customer_id") or ""), script_s)
+        full_script = (build_script_preamble(sh, variables) + script_run) if inject_sdk else script_run
         cmd_id = "cmd_" + secrets.token_hex(8)
         cmd_rec = {
             "cmd_id": cmd_id,
@@ -1966,6 +2017,9 @@ def dispatch_signed_command(
             "stderr": "",
             "duration_ms": None,
         }
+        if used_secret:
+            # Command lists show this copy: the script with the secret placeholders as typed, not their values.
+            cmd_rec["script_shown"] = ((build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s)[:24000]
         st.setdefault("commands", {})[cmd_id] = cmd_rec
         _trim_command_history(st["commands"])
         _save_state(data_dir, st)
@@ -2048,7 +2102,7 @@ def list_agent_command_history(data_dir: Path, agent_id: str, page: int = 1, per
     pages = max(1, (total + per_page - 1) // per_page)
     page = max(1, min(int(page or 1), pages))
     chunk = items[(page - 1) * per_page: page * per_page]
-    out = [{k: v for k, v in c.items() if k != "script"} for c in chunk]
+    out = [{k: v for k, v in c.items() if k not in ("script", "script_shown")} for c in chunk]
     return {
         "ok": True,
         "agent_id": agent_id,
@@ -2332,7 +2386,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             safe["fim_paths_source"] = eff_src
             try:
                 import lannoc_rmm_services as _rmm_svc
-                wl = _rmm_svc.get_effective_service_watchlist(st, str(ag.get("agent_id") or ""))
+                wl = _rmm_svc.get_effective_service_watchlist(st, str(ag.get("agent_id") or ""), data_dir)
                 safe["service_watchlist"] = wl
             except Exception:
                 safe["service_watchlist"] = {"watched": [], "ignored": [], "effective_watched": [], "effective_ignored": []}
@@ -2340,7 +2394,10 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             safe["watched_services_down"] = ag.get("watched_services_down") if isinstance(ag.get("watched_services_down"), list) else []
             out.append(safe)
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
-        recent_cmds = list(st.get("commands", {}).values())[-40:]
+        recent_cmds = [
+            {**{k: v for k, v in c.items() if k != "script_shown"}, "script": c["script_shown"]} if c.get("script_shown") else c
+            for c in list(st.get("commands", {}).values())[-40:]
+        ]
         recent_cmds.reverse()
         pol_out = st.get("auto_update") or _default_update_policy()
     if pol_out.get("enabled", True):
@@ -4992,12 +5049,14 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
                 "title": title[:140],
                 "message": matched_msg[:500],
                 "severity": r.get("severity") or "warn",
+                **_alert_i18n("v85AlertLogRuleTitle", {"name": str(r["name"])[:120]}),
                 "rule_id": rid,
                 "created_at": _now_iso(),
             }
             alerts[:] = [a for a in alerts if a.get("title") != rec["title"]]
             alerts.insert(0, rec)
             del alerts[30:]
+            _psa_alert_ticket(data_dir, ag, rec["title"], str(rec["severity"]), rec)
             last_fired[rid] = now
             fired += 1
 
@@ -7543,6 +7602,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             "ts": now_iso,
         })
         ag["alerts"] = alerts[-40:]
+        _psa_alert_ticket(data_dir, ag, alerts[-1]["title"], "warn", alerts[-1])
         reqs = st.setdefault("support_requests", [])
         reqs.append({
             "id": req_id,

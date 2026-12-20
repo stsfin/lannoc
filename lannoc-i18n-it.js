@@ -6316,3 +6316,66 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informazione",
   "v84LvlWarning": "Avviso"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85HelpCont1": "Visualizza i container Docker e Podman segnalati da tutti gli host RMM in un'unica tabella ricercabile, inclusi CPU/RAM e avvisi di ciclo di riavvio.",
+  "v85HelpCont2": "Usa Registri, Riavvia o Scarica e aggiorna per inviare un comando firmato direttamente all'host che esegue quel container.",
+  "v85HelpFields1": "Definisci campi personalizzati per Risorsa o Cliente (Testo, Segreto crittografato, Numero, Casella di controllo) per archiviare metadati aggiuntivi come ID rack, date di garanzia o codici tenant.",
+  "v85HelpFields2": "I campi personalizzati possono essere referenziati come variabili di runtime tipizzate negli script RMM.",
+  "v85HelpInt1": "Archivia le credenziali tenant di Microsoft 365 / Entra ID e le impostazioni dei connettori EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Nota: questi connettori sono attualmente solo salvati (non ancora attivi) e i segreti vengono oscurati in lettura.",
+  "v85HelpMaint1": "Pianifica finestre di manutenzione ricorrenti o una tantum con ambito su Tutti, un Cliente, una Sede, un Gruppo di risorse o un singolo endpoint.",
+  "v85HelpMaint2": "Durante una finestra attiva, gli avvisi di interruzione e riavvio vengono silenziati e sulle Pagine di stato pubbliche appare un banner di manutenzione.",
+  "v85HelpNocPro1": "Regole di assegnazione automatica: abbina gli endpoint per SO, Nome host, Ruolo, Cliente o Sede (usando una sottostringa in Contiene) e assegnali a un ID cartella criteri da Criteri e PSA → Albero dei criteri. Fai clic su Esegui regole ora per valutare subito tutti gli endpoint registrati.",
+  "v85HelpNocPro2": "OID SNMP personalizzati e sonde continue: salva definizioni personalizzate di sonde OID/host (nota: il polling periodico degli OID SNMP è solo salvato e non ancora attivo).",
+  "v85HelpNocPro3": "Attività rapide ad hoc: inserisci gli ID agente separati da virgola, scegli PowerShell o Bash e avvia uno script su più host contemporaneamente. Gli endpoint online vengono eseguiti subito e segnalano Riuscito/Non riuscito; gli endpoint offline vengono messi in coda.",
+  "v85HelpPol1": "Crea cartelle criteri padre e figlio (ad esempio Base → Cliente → Server) in modo che le cartelle figlio ereditino patch, servizi monitorati, branding della barra e soglie disco dalla cartella padre.",
+  "v85HelpPol2": "Usa l'ID di una cartella nelle Regole di assegnazione automatica per assegnare automaticamente gli endpoint corrispondenti.",
+  "v85HelpPortal1": "Genera un token portale con ambito cliente in modo che un cliente possa visualizzare solo i propri endpoint gestiti e le proprie fatture tramite /api/v56/portal/view.",
+  "v85HelpPortal2": "Copia il token una sola volta alla creazione e revocalo in qualsiasi momento se l'accesso non è più necessario.",
+  "v85HelpPsa1": "Registra voci di tempo fatturabili e non fatturabili sui ticket, gestisci i Contratti ricorrenti per cliente e genera fatture mensili.",
+  "v85HelpPsa2": "Gli avvisi RMM ripetuti vengono deduplicati in un unico ticket aperto con monitoraggio dello stato SLA.",
+  "v85HelpRings1": "Distribuisci prima gli aggiornamenti del SO e del software a un gruppo Pilota, poi valuta l'integrità del gruppo Pilota (servizi monitorati arrestati, installazioni non riuscite, eventi di arresto anomalo) durante la finestra di osservazione.",
+  "v85HelpRings2": "Promuovi in Produzione quando l'anello Pilota è integro, oppure Arresta subito se compaiono regressioni.",
+  "v85HelpSetCustom1": "Passa tra i profili di distribuzione Casa Lite, IT PMI e MSP Enterprise oppure attiva/disattiva i singoli moduli per nascondere le schede inutilizzate e mantenere l'interfaccia snella.",
+  "v85HelpSetCustom2": "Contiene anche Visibilità barra superiore e laterale, Vista iniziale predefinita, Barra laterale comprimibile, Costruttore dashboard personalizzata, Branding white-label e Sostituzioni di traduzioni / stringhe.",
+  "v85HelpTls1": "Sonda endpoint HTTPS, LDAPS, Proxmox, iDRAC, switch o host:porta personalizzati per monitorare le date di scadenza dei certificati e le catene autofirmate.",
+  "v85HelpTls2": "Gli avvisi scattano a 30, 14 e 7 giorni dalla scadenza così puoi rinnovare i certificati prima che i servizi si interrompano.",
+  "v85HelpWan1": "Esegui test WAN di throughput e latenza sotto carico su richiesta o pianificati per monitorare Mbps in download/upload, jitter e grado di Saturazione buffer (da A+ a F).",
+  "v85HelpWan2": "Confronta le velocità misurate con il tuo SLA ISP contrattualizzato per individuare eventuali rallentamenti nel tempo."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].textMap) || {}, {
+  "HTTPS client": "client HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, incluso con Python",
+  "Mozilla root certificates": "certificati radice di Mozilla",
+  "cryptography used by rustls": "crittografia usata da rustls",
+  "packaging": "pacchettizzazione",
+  "runtime and standard library, bundled": "runtime e libreria standard, inclusi"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85EnterCustomerId": "Inserisci prima un ID cliente.",
+  "v85ErrNothingToInvoice": "Niente da fatturare: nessun contratto attivo e nessun tempo non fatturato per questo cliente",
+  "v85FieldSaveBtn": "Salva valore",
+  "v85FieldSaved": "Valore del campo salvato.",
+  "v85FieldTargetPh": "ID endpoint o ID cliente",
+  "v85FieldUseHint": "Gli script possono usare {{asset.key}} e {{customer.key}}: vengono compilati per ogni endpoint quando lo script viene inviato.",
+  "v85FieldValuePh": "Valore",
+  "v85FieldValueTitle": "Imposta il valore di un campo",
+  "v85FtSecretHidden": "Segreto (nascosto nella console)",
+  "v85PolAppliedHint": "I servizi monitorati e ignorati si applicano agli endpoint di una cartella. Soglie di avviso, pianificazione delle patch e nome nell'area di notifica per ora vengono solo salvati."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Regola log: {name}",
+  "v85AlertSmartMsg": "Lo stato del disco è segnalato come \"{health}\".",
+  "v85AlertSmartTitle": "Avviso disco S.M.A.R.T.: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85SubflowDepthHint": "Massimo 5 chiamate nidificate di sottoflusso per esecuzione; i cicli (es. A → B → A) vengono bloccati automaticamente."
+});

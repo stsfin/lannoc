@@ -5983,3 +5983,66 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "情報",
   "v84LvlWarning": "警告"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85HelpCont1": "すべての RMM ホストから報告された Docker および Podman コンテナーを、CPU/RAM や再起動ループの警告を含めて 1 つの検索可能なテーブルで表示します。",
+  "v85HelpCont2": "「ログ」「再起動」または「プル & 更新」を使用して、そのコンテナーを実行しているホストに署名済みコマンドを直接送信します。",
+  "v85HelpFields1": "カスタムの資産または顧客フィールド（テキスト、暗号化されたシークレット、数値、チェックボックス）を定義し、ラック ID、保証期限、テナントコードなどの追加メタデータを保存します。",
+  "v85HelpFields2": "カスタムフィールドは、RMM スクリプト内で型付きランタイム変数として参照できます。",
+  "v85HelpInt1": "Microsoft 365 / Entra ID テナント資格情報および EDR コネクタ設定（Defender、Bitdefender、SentinelOne、Huntress）を保存します。",
+  "v85HelpInt2": "注: これらのコネクタは現在保存専用（まだ有効化されていません）であり、シークレットは読み取り時にマスクされます。",
+  "v85HelpMaint1": "全体、顧客、サイト、資産グループ、または単一エンドポイントを対象に、定期または 1 回限りのメンテナンスウィンドウをスケジュールします。",
+  "v85HelpMaint2": "有効なウィンドウ期間中は、障害や再起動のアラートがサイレントになり、公開ステータスページにメンテナンスバナーが表示されます。",
+  "v85HelpNocPro1": "自動割り当てルール: OS、ホスト名、ロール、顧客、またはサイト（「含む」の部分一致を使用）でエンドポイントを照合し、「ポリシー & PSA → ポリシーツリー」のポリシーフォルダー ID に割り当てます。「今すぐルールを実行」をクリックすると、登録済みの全エンドポイントを即座に評価します。",
+  "v85HelpNocPro2": "カスタム SNMP OID & 継続プローブ: カスタム OID/ホストプローブ定義を保存します（注: 定期的な SNMP OID ポーリングは現在保存専用であり、まだ有効ではありません）。",
+  "v85HelpNocPro3": "アドホッククイックジョブ: カンマ区切りのエージェント ID を入力し、PowerShell または Bash を選択して、複数ホストに対して一括でスクリプトを実行します。オンラインのエンドポイントは即座に実行されて成功/失敗を報告し、オフラインのエンドポイントはキューに入ります。",
+  "v85HelpPol1": "親および子のポリシーフォルダー（例: ベース → 顧客 → サーバー）を作成すると、子フォルダーはパッチ適用、監視サービス、トレイのブランディング、ディスクしきい値を親から継承します。",
+  "v85HelpPol2": "自動割り当てルールでフォルダー ID を使用すると、条件に一致するエンドポイントが自動的に割り当てられます。",
+  "v85HelpPortal1": "顧客スコープのポータルトークンを生成し、クライアントが /api/v56/portal/view 経由で自社の管理対象エンドポイントと請求書のみを閲覧できるようにします。",
+  "v85HelpPortal2": "作成時にトークンを一度コピーし、アクセスが不要になったらいつでも失効させてください。",
+  "v85HelpPsa1": "チケットの請求対象/非請求対象の時間記録を追跡し、顧客ごとの定期契約を管理して、月次請求書を生成します。",
+  "v85HelpPsa2": "繰り返される RMM アラートは重複排除され、SLA ステータス追跡付きの 1 つの未解決チケットにまとめられます。",
+  "v85HelpRings1": "最初に OS およびソフトウェアの更新をパイロットグループへ展開し、ソーク期間中にパイロットの健全性（停止した監視サービス、失敗したインストール、クラッシュイベント）を評価します。",
+  "v85HelpRings2": "パイロットリングが健全であれば本番環境へ昇格し、リグレッションが発生した場合は直ちに停止してください。",
+  "v85HelpSetCustom1": "ホームライト、中小企業 (SMB) IT、エンタープライズ MSP の各展開プロファイルを切り替えるか、個別モジュールを切り替えて未使用タブを隠し、UI をシンプルに保ちます。",
+  "v85HelpSetCustom2": "トップバー・サイドバー表示設定、デフォルトのホームビュー、折りたたみ可能なサイドバー、カスタムダッシュボードビルダー、ホワイトラベルブランディング、翻訳/文字列の上書きも含まれます。",
+  "v85HelpTls1": "HTTPS、LDAPS、Proxmox、iDRAC、スイッチ、またはカスタム host:port エンドポイントをプローブし、証明書の有効期限と自己署名チェーンを追跡します。",
+  "v85HelpTls2": "サービスが停止する前に証明書を更新できるよう、有効期限の 30 日前、14 日前、7 日前にアラートがトリガーされます。",
+  "v85HelpWan1": "オンデマンドまたは定期的な WAN スループットと負荷時遅延テストを実行し、ダウンロード/アップロード速度 (Mbps)、ジッター、バッファ膨張グレード（A+〜F）を追跡します。",
+  "v85HelpWan2": "計測された速度を契約中の ISP SLA と比較し、経時的な速度低下を把握します。"
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].textMap) || {}, {
+  "HTTPS client": "HTTPS クライアント",
+  "HTTPS, bundled with Python": "HTTPS（Python に同梱）",
+  "Mozilla root certificates": "Mozilla ルート証明書",
+  "cryptography used by rustls": "rustls が使用する暗号ライブラリ",
+  "packaging": "パッケージング",
+  "runtime and standard library, bundled": "ランタイムと標準ライブラリ（同梱）"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85EnterCustomerId": "先に顧客 ID を入力してください。",
+  "v85ErrNothingToInvoice": "請求対象がありません: この顧客には有効な契約も未請求の作業時間もありません",
+  "v85FieldSaveBtn": "値を保存",
+  "v85FieldSaved": "フィールドの値を保存しました。",
+  "v85FieldTargetPh": "エンドポイント ID または顧客 ID",
+  "v85FieldUseHint": "スクリプトでは {{asset.key}} と {{customer.key}} を使えます。スクリプト送信時にエンドポイントごとに値が入ります。",
+  "v85FieldValuePh": "値",
+  "v85FieldValueTitle": "フィールドの値を設定",
+  "v85FtSecretHidden": "シークレット（コンソールでは非表示）",
+  "v85PolAppliedHint": "監視対象と除外対象のサービスはフォルダー内のエンドポイントに適用されます。アラートしきい値、パッチ スケジュール、トレイ名は現時点では保存のみです。"
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85AlertLogRuleTitle": "ログ ルール: {name}",
+  "v85AlertSmartMsg": "ディスクの状態は「{health}」と報告されています。",
+  "v85AlertSmartTitle": "S.M.A.R.T. ディスク警告: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85SubflowDepthHint": "1回の実行につきネストされたサブフロー呼び出しは最大5回までです。循環（例：A → B → A）は自動的にブロックされます。"
+});

@@ -155,6 +155,10 @@ def generate_invoice(data_dir: Path, customer_id: str, agents: list[dict[str, An
             if te.get("customer_id") == cid and te.get("billable") and not te.get("invoiced_id") and float(te.get("amount") or 0) > 0:
                 hrs = round(int(te.get("minutes") or 0) / 60.0, 2)
                 lines.append({"description": f"Ticket #{te['ticket_id']} ({hrs}h): {te.get('note') or 'Support time'}", "qty": hrs, "unit_price": float(te.get("hourly_rate") or 0), "total": round(float(te["amount"]), 2)})
+        if not lines:
+            # A typo'd or unknown customer used to get an empty 0.00 draft invoice.
+            return {"ok": False, "error": "Nothing to invoice: no active contract and no unbilled time for this customer",
+                    "error_key": "v85ErrNothingToInvoice"}
         subtotal = round(sum(float(l["total"]) for l in lines), 2)
         inv_id = f"INV-{_now_utc().strftime('%Y%m')}-{secrets.token_hex(3).upper()}"
         inv = {
@@ -255,7 +259,8 @@ def substitute_script_variables(script: str, runtime_vars: dict[str, Any], asset
 
 
 # ── 27.6 Smart Alert-to-Ticket Deduplication, Auto-Close & SLA Escalations ───
-def ingest_alert_dedup(data_dir: Path, alert_key: str, title: str, priority: str = "high", agent_id: str = "", customer_id: str = "") -> dict[str, Any]:
+def ingest_alert_dedup(data_dir: Path, alert_key: str, title: str, priority: str = "high", agent_id: str = "", customer_id: str = "",
+                       i18n: dict[str, Any] | None = None) -> dict[str, Any]:
     """Deduplicate repeated alerts into a single open ticket; returns {action: 'created'|'grouped', ticket}."""
     akey = str(alert_key or "").strip()[:120]
     if not akey:
@@ -290,6 +295,10 @@ def ingest_alert_dedup(data_dir: Path, alert_key: str, title: str, priority: str
             "closed_at": "",
             "close_reason": "",
         }
+        if isinstance(i18n, dict) and i18n.get("title_key"):
+            # The console shows ui.<title_key> in the viewer's language; `title` stays English for the API.
+            rec["title_key"] = str(i18n["title_key"])[:64]
+            rec["title_params"] = dict(i18n.get("title_params") or {})
         dedup[akey] = rec
         _save(data_dir, st)
     return {"ok": True, "action": "created", "ticket": rec}
@@ -307,6 +316,40 @@ def resolve_alert_autoclose(data_dir: Path, alert_key: str, reason: str = "Condi
         rec["close_reason"] = str(reason)[:160]
         _save(data_dir, st)
     return {"ok": True, "closed": True, "ticket": rec}
+
+
+_SEVERITY_PRIORITY = {"critical": "critical", "crit": "critical", "err": "high", "error": "high", "high": "high",
+                      "warn": "normal", "warning": "normal", "normal": "normal", "info": "low", "low": "low"}
+
+
+def endpoint_alert_ticket(data_dir: Path, agent_id: str, title: str, severity: str = "warn", customer_id: str = "",
+                          i18n: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Open (or group into) one PSA ticket per endpoint + alert title, so repeated alerts don't make new tickets."""
+    t = str(title or "").strip()
+    if not agent_id or not t:
+        return {"ok": False, "error": "agent_id and title are required"}
+    prio = _SEVERITY_PRIORITY.get(str(severity or "").strip().lower(), "normal")
+    return ingest_alert_dedup(data_dir, f"agent:{agent_id}:{t}"[:120], t, prio, agent_id, customer_id, i18n)
+
+
+def close_endpoint_alert_tickets(data_dir: Path, agent_id: str, title: str = "", reason: str = "Alert cleared") -> int:
+    """Close the endpoint's open alert tickets: one title, or all of them when no title is given."""
+    prefix = f"agent:{agent_id}:"
+    closed = 0
+    with _LOCK:
+        st = _load(data_dir)
+        for key, rec in (st.get("dedup_tickets") or {}).items():
+            if not key.startswith(prefix) or rec.get("status") != "open":
+                continue
+            if title and key != f"{prefix}{title}"[:120]:
+                continue
+            rec["status"] = "closed"
+            rec["closed_at"] = _now_iso()
+            rec["close_reason"] = str(reason)[:160]
+            closed += 1
+        if closed:
+            _save(data_dir, st)
+    return closed
 
 
 def get_psa_summary(data_dir: Path) -> dict[str, Any]:

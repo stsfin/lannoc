@@ -5982,3 +5982,65 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Informacija",
   "v84LvlWarning": "Opozorilo"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v85HelpCont1": "Oglejte si vsebnike Docker in Podman, ki jih poročajo vsi gostitelji RMM, v eni preglednici z možnostjo iskanja, vključno z uporabo CPU/RAM in opozorili o zankah ponovnega zagona.",
+  "v85HelpCont2": "Uporabite Dnevniki, Znova zaženi ali Prenesi in posodobi za pošiljanje podpisanega ukaza neposredno gostitelju, na katerem teče ta vsebnik.",
+  "v85HelpFields1": "Določite polja po meri za sredstva ali stranke (Besedilo, Šifrirana skrivnost, Število, Potrditveno polje) za shranjevanje dodatnih metapodatkov, kot so ID-ji omar, datumi garancije ali kode najemnikov.",
+  "v85HelpFields2": "Na polja po meri se lahko sklicujete kot na tipizirane izvajalne spremenljivke v skriptih RMM.",
+  "v85HelpInt1": "Shranjujte poverilnice najemnikov Microsoft 365 / Entra ID in nastavitve povezovalnikov EDR (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Opomba: ti povezovalniki so trenutno samo shranjeni (še niso aktivni), skrivnosti pa so pri branju zakrite.",
+  "v85HelpMaint1": "Načrtujte ponavljajoča se ali enkratna vzdrževalna okna z obsegom za Vse končne točke, Stranko, Lokacijo, Skupino sredstev ali posamezno končno točko.",
+  "v85HelpMaint2": "Med aktivnim oknom so opozorila o izpadih in ponovnih zagonih utišana, na javnih straneh s stanjem pa se prikaže pasica o vzdrževanju.",
+  "v85HelpNocPro1": "Pravila za samodejno dodeljevanje: ujemajte končne točke glede na OS, ime gostitelja, vlogo, stranko ali lokacijo (s podnizom v polju Vsebuje) in jih dodelite ID-ju mape pravilnikov iz razdelka Pravilniki in PSA → Drevo pravilnikov. Kliknite Zaženi pravila zdaj, da takoj ocenite vse včlanjene končne točke.",
+  "v85HelpNocPro2": "SNMP OID po meri in trajne sonde: shranite definicije sond OID/gostitelja po meri (opomba: periodično poizvedovanje SNMP OID je samo shranjeno in še ni aktivno).",
+  "v85HelpNocPro3": "Priložnostna hitra opravila: vnesite z vejico ločene ID-je agentov, izberite PowerShell ali Bash in zaženite skript na več gostiteljih hkrati. Spletne končne točke ga izvedejo takoj in poročajo Uspešno/Neuspešno; končne točke brez povezave se uvrstijo v čakalno vrsto.",
+  "v85HelpPol1": "Ustvarite nadrejene in podrejene mape pravilnikov (na primer Osnovni → Stranka → Strežniki), tako da podrejene mape od nadrejene mape dedujejo popravke, nadzorovane storitve, blagovno znamko vrstice in pragove diska.",
+  "v85HelpPol2": "Uporabite ID mape v Pravilih za samodejno dodeljevanje za samodejno dodeljevanje ujemajočih se končnih točk.",
+  "v85HelpPortal1": "Ustvarite žeton portala, omejen na stranko, da si lahko stranka prek /api/v56/portal/view ogleduje samo svoje upravljane končne točke in račune.",
+  "v85HelpPortal2": "Kopirajte žeton enkrat ob ustvarjanju in ga kadar koli prekličite, če dostop ni več potreben.",
+  "v85HelpPsa1": "Sledite obračunljivim in neobračunljivim vnosom časa pri zahtevkih, upravljajte ponavljajoče se pogodbe na stranko in ustvarjajte mesečne račune.",
+  "v85HelpPsa2": "Ponavljajoča se opozorila RMM se združijo v en sam odprt zahtevek s sledenjem stanju SLA.",
+  "v85HelpRings1": "Posodobitve OS in programske opreme najprej uvedite v pilotno skupino, nato pa med obdobjem opazovanja ocenite stanje pilotne skupine (ustavljene nadzorovane storitve, neuspele namestitve, dogodki sesutij).",
+  "v85HelpRings2": "Ko je pilotni krog v dobrem stanju, izberite Napreduj v produkcijo, ali takoj Ustavi, če se pojavijo regresije.",
+  "v85HelpSetCustom1": "Preklapljajte med profili uvajanja Domači Lite, IT za mala in srednja podjetja ter Poslovni MSP ali vklapljajte in izklapljajte posamezne module, da skrijete neuporabljene zavihke in ohranite pregleden vmesnik.",
+  "v85HelpSetCustom2": "Vsebuje tudi Vidnost funkcij zgornje vrstice in stranske vrstice, Privzeti začetni pogled, Zložljivo stransko vrstico, Prilagodljivega graditelja nadzorne plošče, Blagovno znamko po meri (White-Label) ter Preglasitve prevodov in nizov.",
+  "v85HelpTls1": "Preverjajte končne točke HTTPS, LDAPS, Proxmox, iDRAC, stikala ali gostitelj:vrata po meri za sledenje datumom poteka potrdil in samopodpisanim verigam.",
+  "v85HelpTls2": "Opozorila se sprožijo 30, 14 in 7 dni pred potekom veljavnosti, da lahko potrdila obnovite, preden storitve prenehajo delovati.",
+  "v85HelpWan1": "Zaženite preizkuse prepustnosti WAN in zakasnitve pod obremenitvijo na zahtevo ali po urniku za sledenje hitrosti prenosa/nalaganja v Mbps, trepetanju in oceni preobremenitve medpomnilnika (A+ do F).",
+  "v85HelpWan2": "Primerjajte izmerjene hitrosti z vašo pogodbeno SLA ponudnika internetnih storitev (ISP), da pravočasno opazite upočasnitve."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].textMap) || {}, {
+  "HTTPS client": "odjemalec HTTPS",
+  "HTTPS, bundled with Python": "HTTPS, priložen Pythonu",
+  "Mozilla root certificates": "korenska potrdila Mozille",
+  "cryptography used by rustls": "kriptografija, ki jo uporablja rustls",
+  "packaging": "pakiranje",
+  "runtime and standard library, bundled": "izvajalno okolje in standardna knjižnica, priložena"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v85EnterCustomerId": "Najprej vnesite ID stranke.",
+  "v85ErrNothingToInvoice": "Ni česa zaračunati: stranka nima aktivne pogodbe in nezaračunanega časa",
+  "v85FieldSaveBtn": "Shrani vrednost",
+  "v85FieldSaved": "Vrednost polja shranjena.",
+  "v85FieldTargetPh": "ID končne točke ali ID stranke",
+  "v85FieldUseHint": "Skripti lahko uporabljajo {{asset.key}} in {{customer.key}}: ob pošiljanju skripta se izpolnijo za vsako končno točko.",
+  "v85FieldValuePh": "Vrednost",
+  "v85FieldValueTitle": "Nastavi vrednost polja",
+  "v85FtSecretHidden": "Skrivnost (skrita v konzoli)",
+  "v85PolAppliedHint": "Nadzorovane in prezrte storitve veljajo za končne točke v mapi. Pragovi opozoril, urnik posodobitev in ime v sistemski vrstici se zaenkrat samo shranijo."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Pravilo dnevnika: {name}",
+  "v85AlertSmartMsg": "Stanje diska je sporočeno kot »{health}«.",
+  "v85AlertSmartTitle": "Opozorilo S.M.A.R.T. za disk: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v85SubflowDepthHint": "Največ 5 gnezdenih klicev podtokov na zagon; zanke (npr. A → B → A) so samodejno blokirane."
+});

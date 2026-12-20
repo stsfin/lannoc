@@ -6315,3 +6315,66 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Hinweis",
   "v84LvlWarning": "Warnung"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85HelpCont1": "Zeigen Sie Docker- und Podman-Container aller RMM-Hosts in einer durchsuchbaren Tabelle an, einschließlich CPU-/RAM-Auslastung und Warnungen vor Neustart-Schleifen.",
+  "v85HelpCont2": "Verwenden Sie Protokolle, Neu starten oder Abrufen & aktualisieren, um einen signierten Befehl direkt an den Host zu senden, auf dem der Container ausgeführt wird.",
+  "v85HelpFields1": "Definieren Sie benutzerdefinierte Asset- oder Kundenfelder (Text, Verschlüsseltes Geheimnis, Zahl, Kontrollkästchen), um zusätzliche Metadaten wie Rack-IDs, Garantiedaten oder Mandantencodes zu speichern.",
+  "v85HelpFields2": "Benutzerdefinierte Felder können in RMM-Skripten als typisierte Laufzeitvariablen referenziert werden.",
+  "v85HelpInt1": "Speichern Sie Mandanten-Zugangsdaten für Microsoft 365 / Entra ID sowie Einstellungen für EDR-Konnektoren (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Hinweis: Diese Konnektoren werden derzeit nur gespeichert (noch nicht aktiv) und Geheimnisse werden beim Lesen geschwärzt.",
+  "v85HelpMaint1": "Planen Sie wiederkehrende oder einmalige Wartungsfenster für Alle, einen Kunden, einen Standort, eine Asset-Gruppe oder einen einzelnen Endpunkt.",
+  "v85HelpMaint2": "Während eines aktiven Fensters werden Ausfall- und Neustart-Alarme stummgeschaltet und auf öffentlichen Statusseiten wird ein Wartungsbanner angezeigt.",
+  "v85HelpNocPro1": "Regeln für automatische Zuweisung: Ordnen Sie Endpunkte anhand von Betriebssystem, Hostname, Rolle, Kunde oder Standort (über eine Teilzeichenkette unter Enthält) zu und weisen Sie sie einer Richtlinienordner-ID aus Richtlinien & PSA → Richtlinienbaum zu. Klicken Sie auf Regeln jetzt ausführen, um alle registrierten Endpunkte sofort auszuwerten.",
+  "v85HelpNocPro2": "Benutzerdefinierte SNMP-OID- & Dauersonden: Speichern Sie benutzerdefinierte OID-/Host-Sondendefinitionen (Hinweis: Das periodische SNMP-OID-Polling wird derzeit nur gespeichert und ist noch nicht aktiv).",
+  "v85HelpNocPro3": "Ad-hoc-Schnelljobs: Geben Sie kommagetrennte Agent-IDs ein, wählen Sie PowerShell oder Bash und starten Sie ein Skript gleichzeitig auf mehreren Hosts. Online-Endpunkte führen es sofort aus und melden Erfolgreich/Fehlgeschlagen; Offline-Endpunkte werden in die Warteschlange gestellt.",
+  "v85HelpPol1": "Erstellen Sie übergeordnete und untergeordnete Richtlinienordner (z. B. Basis → Kunde → Server), sodass untergeordnete Ordner Patch-Einstellungen, überwachte Dienste, Tray-Branding und Datenträgerschwellenwerte vom übergeordneten Ordner erben.",
+  "v85HelpPol2": "Verwenden Sie die ID eines Ordners in den Regeln für automatische Zuweisung, um passende Endpunkte automatisch zuzuweisen.",
+  "v85HelpPortal1": "Erzeugen Sie ein kundenbezogenes Portal-Token, damit ein Kunde über /api/v56/portal/view ausschließlich seine eigenen verwalteten Endpunkte und Rechnungen einsehen kann.",
+  "v85HelpPortal2": "Kopieren Sie das Token einmalig bei der Erstellung und widerrufen Sie es jederzeit, sobald kein Zugriff mehr erforderlich ist.",
+  "v85HelpPsa1": "Erfassen Sie abrechenbare und nicht abrechenbare Zeiteinträge zu Tickets, verwalten Sie wiederkehrende Verträge pro Kunde und erstellen Sie monatliche Rechnungen.",
+  "v85HelpPsa2": "Wiederholte RMM-Alarme werden in einem einzigen offenen Ticket mit SLA-Statusverfolgung dedupliziert.",
+  "v85HelpRings1": "Verteilen Sie Betriebssystem- und Software-Updates zunächst auf eine Pilotgruppe und bewerten Sie anschließend den Zustand der Pilotgruppe (gestoppte überwachte Dienste, fehlgeschlagene Installationen, Absturzereignisse) während der Einlaufphase.",
+  "v85HelpRings2": "Stufen Sie auf Produktion hoch, sobald der Pilot-Ring stabil läuft, oder klicken Sie sofort auf Anhalten, falls Regressionen auftreten.",
+  "v85HelpSetCustom1": "Wechseln Sie zwischen den Bereitstellungsprofilen Heim Lite, KMU-IT und Enterprise-MSP oder schalten Sie einzelne Module um, um ungenutzte Tabs auszublenden und die Oberfläche schlank zu halten.",
+  "v85HelpSetCustom2": "Enthält außerdem Sichtbarkeit in Kopf- & Seitenleiste, Standard-Startansicht, Einklappbare Seitenleiste, Benutzerdefinierter Dashboard-Builder, White-Label-Branding sowie Übersetzungs- / Textüberschreibungen.",
+  "v85HelpTls1": "Prüfen Sie HTTPS-, LDAPS-, Proxmox-, iDRAC-, Switch- oder benutzerdefinierte Host:Port-Endpunkte, um Zertifikatsablaufdaten und selbstsignierte Ketten zu überwachen.",
+  "v85HelpTls2": "Alarme werden 30, 14 und 7 Tage vor Ablauf ausgelöst, damit Zertifikate erneuert werden können, bevor Dienste ausfallen.",
+  "v85HelpWan1": "Führen Sie manuelle oder geplante WAN-Durchsatz- und Last-Latenztests aus, um Download-/Upload-Mbps, Jitter und die Pufferstau-Bewertung (A+ bis F) zu verfolgen.",
+  "v85HelpWan2": "Vergleichen Sie die gemessenen Geschwindigkeiten mit Ihrem vertraglich vereinbarten Anbieter-SLA, um Verlangsamungen im Zeitverlauf zu erkennen."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].textMap) || {}, {
+  "HTTPS client": "HTTPS-Client",
+  "HTTPS, bundled with Python": "HTTPS, mit Python gebündelt",
+  "Mozilla root certificates": "Mozilla-Stammzertifikate",
+  "cryptography used by rustls": "von rustls genutzte Kryptografie",
+  "packaging": "Paketierung",
+  "runtime and standard library, bundled": "Laufzeit und Standardbibliothek, gebündelt"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85EnterCustomerId": "Bitte zuerst eine Kunden-ID eingeben.",
+  "v85ErrNothingToInvoice": "Nichts abzurechnen: kein aktiver Vertrag und keine offene Arbeitszeit für diesen Kunden",
+  "v85FieldSaveBtn": "Wert speichern",
+  "v85FieldSaved": "Feldwert gespeichert.",
+  "v85FieldTargetPh": "Endpunkt-ID oder Kunden-ID",
+  "v85FieldUseHint": "Skripte können {{asset.key}} und {{customer.key}} verwenden: Sie werden beim Senden des Skripts für jeden Endpunkt ausgefüllt.",
+  "v85FieldValuePh": "Wert",
+  "v85FieldValueTitle": "Feldwert festlegen",
+  "v85FtSecretHidden": "Geheimnis (in der Konsole verborgen)",
+  "v85PolAppliedHint": "Überwachte und ignorierte Dienste gelten für die Endpunkte eines Ordners. Alarmschwellen, Patch-Zeitplan und Tray-Name werden vorerst nur gespeichert."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Protokollregel: {name}",
+  "v85AlertSmartMsg": "Datenträgerzustand wird als \"{health}\" gemeldet.",
+  "v85AlertSmartTitle": "S.M.A.R.T.-Datenträgerwarnung: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximal 5 verschachtelte Sub-Flow-Aufrufe pro Durchlauf; Schleifen (z. B. A → B → A) werden automatisch blockiert."
+});

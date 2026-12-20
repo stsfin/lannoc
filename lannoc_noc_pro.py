@@ -103,18 +103,23 @@ def _match_condition(agent: dict[str, Any], cond: dict[str, str]) -> bool:
     fld = cond["field"]
     op = cond["op"]
     want = cond["value"].lower()
-    tel = agent.get("last_telemetry") if isinstance(agent.get("last_telemetry"), dict) else {}
+    # Agent records keep telemetry under "telemetry", the OS version at the top level, the role as "device_role"
+    # and installed software under inventory.software; the old keys are still read for older records.
+    tel = agent.get("telemetry") if isinstance(agent.get("telemetry"), dict) else (
+        agent.get("last_telemetry") if isinstance(agent.get("last_telemetry"), dict) else {})
+    inv = agent.get("inventory") if isinstance(agent.get("inventory"), dict) else {}
     haystacks: list[str] = []
     if fld == "os":
-        haystacks = [str(agent.get("os") or ""), str(tel.get("os_version") or ""), str(tel.get("os_pretty") or "")]
+        haystacks = [str(agent.get("os") or ""), str(agent.get("os_version") or ""), str(tel.get("os_version") or ""),
+                     str(tel.get("os_pretty") or ""), str(inv.get("os_build") or "")]
     elif fld == "hostname":
         haystacks = [str(agent.get("hostname") or "")]
     elif fld == "role":
-        haystacks = [str(agent.get("role") or "")]
+        haystacks = [str(agent.get("device_role") or agent.get("role") or "")]
     elif fld == "ip_prefix":
         haystacks = [str(agent.get("ip") or agent.get("source_ip") or tel.get("ip") or "")]
     elif fld == "software":
-        sw = tel.get("software") or agent.get("installed_software") or []
+        sw = inv.get("software") or tel.get("software") or agent.get("installed_software") or []
         haystacks = [str(s.get("name") if isinstance(s, dict) else s) for s in sw]
     elif fld == "service":
         svcs = (agent.get("service_inventory") or {}).get("services") or tel.get("services") or []
@@ -153,6 +158,21 @@ def evaluate_auto_rules_for_agent(data_dir: Path, agent: dict[str, Any]) -> dict
             for s in (r.get("add_watched_services") or []):
                 if s not in watched_added:
                     watched_added.append(s)
+    if watched_added:
+        # The rule's services used to be computed and then dropped; add them to the endpoint's own watch list.
+        try:
+            from lannoc_rmm_agent import _STATE_LOCK, _load_state, _save_state
+            with _STATE_LOCK:
+                st = _load_state(data_dir)
+                ag = (st.get("agents") or {}).get(aid)
+                if isinstance(ag, dict):
+                    cur = [str(x) for x in (ag.get("watched_services") or [])]
+                    new = cur + [s for s in watched_added if s.lower() not in {c.lower() for c in cur}]
+                    if new != cur:
+                        ag["watched_services"] = new[:200]
+                        _save_state(data_dir, st)
+        except Exception:
+            pass
     return {"ok": True, "agent_id": aid, "matched_rules": matched, "assigned_policy": assigned_policy, "watched_services": watched_added}
 
 

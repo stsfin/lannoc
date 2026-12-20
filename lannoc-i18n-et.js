@@ -6313,3 +6313,65 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Teave",
   "v84LvlWarning": "Hoiatus"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85HelpCont1": "Vaadake kõigilt RMM-hostidelt teatatud Dockeri ja Podmani konteinereid ühes otsitavas tabelis, sealhulgas protsessori/mälu kasutust ja taaskäivitustsükli hoiatusi.",
+  "v85HelpCont2": "Kasutage nuppe Logid, Taaskäivita või Tõmba ja uuenda, et saata allkirjastatud käsk otse seda konteinerit käitavale hostile.",
+  "v85HelpFields1": "Määrake kohandatud vara- või kliendiväljad (Tekst, Krüptitud saladus, Arv, Märkeruut), et salvestada lisa-metaandmeid, nagu riiuli ID-d, garantiikuupäevad või rentnikukoodid.",
+  "v85HelpFields2": "Kohandatud väljadele saab RMM-skriptides viidata kui tüübitud käitusaja muutujatele.",
+  "v85HelpInt1": "Salvestage Microsoft 365 / Entra ID rentniku identimisteave ja EDR-konnektorite sätted (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Märkus: need konnektorid on praegu ainult salvestatavad (veel mitte aktiivsed) ning saladused varjatakse lugemisel.",
+  "v85HelpMaint1": "Ajastage korduvaid või ühekordseid hooldusaknaid ulatusega Kõik lõpp-punktid, Klient, Asukoht, Vararühm või üksik lõpp-punkt.",
+  "v85HelpMaint2": "Aktiivse hooldusakna ajal vaigistatakse katkestuse ja taaskäivituse hoiatused ning avalikel olekulehtedel kuvatakse hooldusriba.",
+  "v85HelpNocPro1": "Automaatse määramise reeglid: sobitage lõpp-punkte OS-i, hostinime, rolli, kliendi või asukoha järgi (kasutades alamstringi väljal Sisaldab) ja määrake need poliitikakausta ID-le jaotisest Poliitikad ja PSA → Poliitikapuu. Kõigi registreeritud lõpp-punktide koheseks hindamiseks klõpsake Käivita reeglid kohe.",
+  "v85HelpNocPro2": "Kohandatud SNMP OID ja kestvussondid: salvestage kohandatud OID-/hostisondi määratlused (märkus: perioodiline SNMP OID päring on ainult salvestatav ega ole veel aktiivne).",
+  "v85HelpNocPro3": "Ühekordsed kiirtööd: sisestage komaga eraldatud agendi ID-d, valige PowerShell või Bash ning käivitage skript korraga mitmes hostis. Võrgus olevad lõpp-punktid käivitavad selle kohe ja teatavad Õnnestus/Nurjus; võrguühenduseta lõpp-punktid lisatakse järjekorda.",
+  "v85HelpPol1": "Looge ülem- ja alampoliitikakaustad (näiteks Baas → Klient → Serverid), nii et alamkaustad pärivad oma ülemkaustalt paigad, jälgitavad teenused, salve brändingu ja kettaläved.",
+  "v85HelpPol2": "Kasutage kausta ID-d automaatse määramise reeglites, et sobivad lõpp-punktid automaatselt määrata.",
+  "v85HelpPortal1": "Looge kliendipõhine portaali tõend, et klient saaks aadressi /api/v56/portal/view kaudu vaadata ainult enda hallatavaid lõpp-punkte ja arveid.",
+  "v85HelpPortal2": "Kopeerige tõend loomisel üks kord ja tühistage see igal ajal, kui juurdepääsu enam ei vajata.",
+  "v85HelpPsa1": "Jälgige piletitel arveldatavaid ja mittearveldatavaid ajakandeid, hallake kliendipõhiseid korduvaid lepinguid ning koostage igakuiseid arveid.",
+  "v85HelpPsa2": "Korduvad RMM-hoiatused koondatakse üheks avatud piletiks koos SLA oleku jälgimisega.",
+  "v85HelpRings1": "Juurutage OS-i ja tarkvaravärskendused esmalt pilootrühmale ning hinnake seejärel leotusakna jooksul piloodi seisukorda (peatatud jälgitavad teenused, nurjunud paigaldused, krahhisündmused).",
+  "v85HelpRings2": "Kui pilootring on terve, valige Eduta toodangusse või vajutage kohe Peata, kui ilmnevad regressioonid.",
+  "v85HelpSetCustom1": "Lülituge juurutusprofiilide Kodu Lite, VKE IT ja Ettevõtte MSP vahel või lülitage üksikuid mooduleid sisse/välja, et peita kasutamata vahekaardid ja hoida kasutajaliides kompaktne.",
+  "v85HelpSetCustom2": "Sisaldab ka sätteid Ülariba ja külgriba funktsioonide nähtavus, Vaikimisi avakuva, Ahendatav külgriba, Kohandatud töölaua koostaja, Valge sildi bränding ning Tõlgete ja tekstide ülekirjutamine.",
+  "v85HelpTls1": "Kontrollige HTTPS-, LDAPS-, Proxmox-, iDRAC-, kommutaatori- või kohandatud host:port lõpp-punkte, et jälgida sertifikaatide aegumiskuupäevi ja iseallkirjastatud ahelaid.",
+  "v85HelpTls2": "Hoiatused käivituvad 30, 14 ja 7 päeva enne aegumist, et sertifikaate saaks uuendada enne teenuste katkemist.",
+  "v85HelpWan1": "Käivitage nõudmisel või ajastatud WAN-läbilaskevõime ja koormatud latentsuse teste, et jälgida allalaadimis-/üleslaadimiskiirust (Mbps), värinat ja puhvri ülekoormuse hinnet (A+ kuni F).",
+  "v85HelpWan2": "Võrrelge mõõdetud kiirusi oma internetiteenuse pakkuja (ISP) lepingulise SLA-ga, et märgata aeglustumisi aja jooksul."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].textMap) || {}, {
+  "HTTPS client": "HTTPS-klient",
+  "HTTPS, bundled with Python": "HTTPS, Pythoniga kaasas",
+  "Mozilla root certificates": "Mozilla juursertifikaadid",
+  "cryptography used by rustls": "rustlsi kasutatav krüptograafia",
+  "packaging": "pakendamine",
+  "runtime and standard library, bundled": "käituskeskkond ja standardteek, kaasas"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85EnterCustomerId": "Sisestage esmalt kliendi ID.",
+  "v85ErrNothingToInvoice": "Pole midagi arveldada: sellel kliendil pole aktiivset lepingut ega arveldamata aega",
+  "v85FieldSaveBtn": "Salvesta väärtus",
+  "v85FieldSaved": "Välja väärtus salvestatud.",
+  "v85FieldTargetPh": "Lõpp-punkti ID või kliendi ID",
+  "v85FieldUseHint": "Skriptid saavad kasutada {{asset.key}} ja {{customer.key}}: need täidetakse iga lõpp-punkti jaoks skripti saatmisel.",
+  "v85FieldValuePh": "Väärtus",
+  "v85FieldValueTitle": "Määra välja väärtus",
+  "v85FtSecretHidden": "Saladus (konsoolis peidetud)",
+  "v85PolAppliedHint": "Jälgitavad ja eiratavad teenused kehtivad kausta lõpp-punktidele. Hoiatuslävesid, paikamisgraafikut ja salve nime praegu ainult salvestatakse."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Logireegel: {name}",
+  "v85AlertSmartMsg": "Ketta seisundiks on teatatud \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T. ketta hoiatus: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85SubflowDepthHint": "Kuni 5 pesastatud alamvoo väljakutset käituse kohta; tsüklid (nt A → B → A) blokeeritakse automaatselt."
+});

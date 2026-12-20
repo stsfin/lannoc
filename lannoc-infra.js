@@ -6327,11 +6327,23 @@
     wol: ["v90HelpTWol", "Wake-on-LAN & boot sequences", [["v90HelpWol1", "Wake a device by its MAC address with Wake."], ["v90HelpWol2", "A boot sequence wakes devices in order, for example the NAS before the hypervisor. A step can wait until an IP answers before the next one starts."]]],
     studio: ["v90HelpTStudio", "QR & cable print studio", [["v90HelpStudio1", "Make printable QR labels for devices, racks and cables, with a live preview of the sheet before you print."]]],
     guestwifi: ["v90HelpTGuestWifi", "Guest Wi-Fi & QR", [["v90HelpGuestWifi1", "Create a new guest Wi-Fi password every day or when you want, sent to your router through its API (OpenWrt, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel)."], ["v90HelpGuestWifi2", "Open Lobby / Print Poster shows the QR code guests scan to join."]]],
+    rmm_maint: ["v259TabMaint", "Maintenance Windows", [["v85HelpMaint1", "Schedule recurring or one-off maintenance windows scoped to All, a Customer, a Site, an Asset Group, or a single endpoint."], ["v85HelpMaint2", "During an active window, outage and reboot alerts are silenced and a maintenance banner appears on public Status Pages."]]],
+    rmm_rings: ["v2510TabRings", "Canary Patch Rings", [["v85HelpRings1", "Roll OS and software updates to a Pilot group first, then evaluate Pilot health (stopped watched services, failed installs, crash events) over the soak window."], ["v85HelpRings2", "Promote to Production once the Pilot ring is healthy, or Halt immediately if regressions appear."]]],
+    rmm_tls: ["v2513TabTls", "TLS Cert Radar", [["v85HelpTls1", "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains."], ["v85HelpTls2", "Alerts trigger at 30, 14, and 7 days before expiry so certificates can be renewed before services break."]]],
+    rmm_containers: ["v2514TabContainers", "Docker / Podman Fleet", [["v85HelpCont1", "View Docker and Podman containers reported across all RMM hosts in one searchable table, including CPU/RAM and restart-loop warnings."], ["v85HelpCont2", "Use Logs, Restart, or Pull & Update to send a signed command directly to the host running that container."]]],
+    rmm_wan: ["v2517TabWan", "WAN Speedtest & SLA", [["v85HelpWan1", "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F)."], ["v85HelpWan2", "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."]]],
+    rmm_nocpro: ["v28TabNocPro", "Rules, Probes & Quick Jobs", [["v85HelpNocPro1", "Auto-Assignment Rules: match endpoints by OS, Hostname, Role, Customer, or Site (using a substring in Contains) and assign them to a Policy Folder ID from Policies & PSA → Policy Tree. Click Run Rules Now to evaluate all enrolled endpoints immediately."], ["v85HelpNocPro2", "Custom SNMP OID & Sustained Probes: save custom OID/host probe definitions (note: periodic SNMP OID polling is saved-only and not active yet)."], ["v85HelpNocPro3", "Ad-Hoc Quick Jobs: enter comma-separated agent IDs, choose PowerShell or Bash, and launch a script across multiple hosts at once. Online endpoints run immediately and report Succeeded/Failed; offline endpoints are queued."]]],
+    rmm_policies: ["v271TabPol", "Policy Tree", [["v85HelpPol1", "Create parent and child Policy Folders (for example Base → Customer → Servers) so child folders inherit patching, watched services, tray branding, and disk thresholds from their parent."], ["v85HelpPol2", "Use a folder's ID in Auto-Assignment Rules to assign matching endpoints automatically."]]],
+    rmm_psa: ["v272TabPsa", "PSA & Invoicing", [["v85HelpPsa1", "Track billable/non-billable time entries on tickets, manage per-customer Recurring Contracts, and generate monthly invoices."], ["v85HelpPsa2", "Repeated RMM alerts are deduplicated into a single open ticket with SLA status tracking."]]],
+    rmm_portal: ["v273TabPortal", "Customer Portal", [["v85HelpPortal1", "Generate a customer-scoped portal token so a client can view only their own managed endpoints and invoices via /api/v56/portal/view."], ["v85HelpPortal2", "Copy the token once when created and revoke it anytime if access is no longer needed."]]],
+    rmm_fields: ["v275TabFields", "Custom Fields", [["v85HelpFields1", "Define custom Asset or Customer fields (Text, Encrypted secret, Number, Checkbox) to store extra metadata such as rack IDs, warranty dates, or tenant codes."], ["v85HelpFields2", "Custom fields can be referenced as typed runtime variables in RMM scripts."]]],
+    rmm_integrations: ["v277TabInt", "M365 & EDR", [["v85HelpInt1", "Store Microsoft 365 / Entra ID tenant credentials and EDR connector settings (Defender, Bitdefender, SentinelOne, Huntress)."], ["v85HelpInt2", "Note: these connectors are currently saved-only (not active yet) and secrets are redacted on read."]]],
   };
   // One topic per Settings category (keys as in SETTINGS_CATS in network-map.html). The title is the
   // category tile's own label, so help and tile always use the same words.
   const SETTINGS_TOPICS = {
     appearance: ["v26CatAppearance", "Appearance & Map", [["v90HelpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["v90HelpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
+    customization: ["v82CatCustom", "Customization & Modules", [["v85HelpSetCustom1", "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean."], ["v85HelpSetCustom2", "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides."]]],
     discovery: ["v26CatDiscovery", "Discovery & Networks", [["v90HelpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["v90HelpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
     network: ["v26CatNetwork", "Routers & Modems", [["v90HelpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["v90HelpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
     dns: ["v34CatDns", "DNS & Ad-Blocking", [["v90HelpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
@@ -6382,8 +6394,8 @@
     if (vis("v61-msp-view")) return "msp";
     if (vis("settings-view")) {
       if (q("#v26-set-back")) {
-        const cats = new Set([...document.querySelectorAll("#settings-view .settings-card[data-settings-cat]:not(.hidden)")]
-          .filter((el) => el.offsetParent).map((el) => el.dataset.settingsCat));
+        const cats = new Set([...document.querySelectorAll("#settings-view .settings-card[data-settings-cat]:not(.hidden), #settings-view .settings-card[data-v26-cat]:not(.hidden)")]
+          .filter((el) => el.offsetParent).map((el) => el.dataset.settingsCat || el.dataset.v26Cat));
         const only = cats.size === 1 ? [...cats][0] : "";
         if (SETTINGS_TOPICS[only]) return `set:${only}`;
       }
@@ -6393,6 +6405,14 @@
       if (q("#v76-probe-back")) return "rmmprobe";
       if (q("#v74-rmm-back")) return "rmmep";
       const sub = q("#rmm-view [data-rmm-sub].primary")?.dataset.rmmSub;
+      if (sub === "ops25") {
+        const o25 = q("#rmm-view [data-o25].primary")?.dataset.o25;
+        return { maint: "rmm_maint", rings: "rmm_rings", tls: "rmm_tls", containers: "rmm_containers", wan: "rmm_wan", nocpro: "rmm_nocpro" }[o25] || "rmm_maint";
+      }
+      if (sub === "msp27") {
+        const p27 = q("#rmm-view [data-p27].primary")?.dataset.p27;
+        return { policies: "rmm_policies", psa: "rmm_psa", portal: "rmm_portal", fields: "rmm_fields", integrations: "rmm_integrations", nocpro: "rmm_nocpro" }[p27] || "rmm_policies";
+      }
       return { deploy: "rmmdeploy", groups: "rmmgroups", customers: "rmmcustomers", logalerts: "rmmalerts", rbac: "rmmrbac" }[sub] || "rmm";
     }
     if (vis("campus-view")) return "campus";

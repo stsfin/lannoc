@@ -5988,3 +5988,66 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "정보",
   "v84LvlWarning": "경고"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85HelpCont1": "모든 RMM 호스트에서 보고된 Docker 및 Podman 컨테이너를 CPU/RAM 및 재시작 루프 경고를 포함해 검색 가능한 단일 테이블에서 확인하세요.",
+  "v85HelpCont2": "로그, 재시작 또는 풀 및 업데이트를 사용해 해당 컨테이너를 실행 중인 호스트로 서명된 명령을 직접 전송하세요.",
+  "v85HelpFields1": "사용자 지정 자산 또는 고객 필드(텍스트, 암호화된 비밀, 숫자, 확인란)를 정의해 랙 ID, 보증 날짜, 테넌트 코드 같은 추가 메타데이터를 저장하세요.",
+  "v85HelpFields2": "사용자 지정 필드는 RMM 스크립트에서 형식이 지정된 런타임 변수로 참조할 수 있습니다.",
+  "v85HelpInt1": "Microsoft 365 / Entra ID 테넌트 자격 증명과 EDR 커넥터 설정(Defender, Bitdefender, SentinelOne, Huntress)을 저장하세요.",
+  "v85HelpInt2": "참고: 이 커넥터들은 현재 저장 전용(아직 활성화되지 않음)이며 비밀 값은 조회 시 마스킹됩니다.",
+  "v85HelpMaint1": "전체, 고객, 사이트, 자산 그룹 또는 단일 엔드포인트를 대상으로 반복 또는 일회성 유지보수 기간을 예약하세요.",
+  "v85HelpMaint2": "활성 기간 동안에는 장애 및 재부팅 알림이 음소거되며 공개 상태 페이지에 유지보수 배너가 표시됩니다.",
+  "v85HelpNocPro1": "자동 할당 규칙: OS, 호스트 이름, 역할, 고객 또는 사이트('포함'의 부분 문자열 사용)로 엔드포인트를 일치시키고 '정책 및 PSA → 정책 트리'의 정책 폴더 ID에 할당합니다. 지금 규칙 실행을 클릭하면 등록된 모든 엔드포인트를 즉시 평가합니다.",
+  "v85HelpNocPro2": "사용자 지정 SNMP OID 및 지속 프로브: 사용자 지정 OID/호스트 프로브 정의를 저장합니다(참고: 주기적 SNMP OID 폴링은 현재 저장 전용이며 아직 활성화되지 않았습니다).",
+  "v85HelpNocPro3": "임시 빠른 작업: 쉼표로 구분된 에이전트 ID를 입력하고 PowerShell 또는 Bash를 선택한 뒤 여러 호스트에서 동시에 스크립트를 실행하세요. 온라인 엔드포인트는 즉시 실행되어 성공/실패를 보고하고 오프라인 엔드포인트는 대기열에 추가됩니다.",
+  "v85HelpPol1": "상위 및 하위 정책 폴더(예: 기본 → 고객 → 서버)를 만들어 하위 폴더가 상위 폴더로부터 패치 적용, 감시 서비스, 트레이 브랜딩 및 디스크 임계값을 상속하도록 하세요.",
+  "v85HelpPol2": "자동 할당 규칙에서 폴더 ID를 사용하면 일치하는 엔드포인트가 자동으로 할당됩니다.",
+  "v85HelpPortal1": "고객 범위 포털 토큰을 생성해 고객이 /api/v56/portal/view를 통해 자사의 관리 엔드포인트와 청구서만 볼 수 있게 하세요.",
+  "v85HelpPortal2": "생성 시 토큰을 한 번 복사하고 액세스가 더 이상 필요하지 않으면 언제든지 해지하세요.",
+  "v85HelpPsa1": "티켓에서 청구 가능/청구 불가 시간 항목을 추적하고, 고객별 정기 계약을 관리하며, 월간 청구서를 생성하세요.",
+  "v85HelpPsa2": "반복되는 RMM 알림은 SLA 상태 추적과 함께 하나의 열린 티켓으로 중복 제거됩니다.",
+  "v85HelpRings1": "먼저 파일럿 그룹에 OS 및 소프트웨어 업데이트를 배포한 다음, 소크 기간 동안 파일럿 상태(중지된 감시 서비스, 실패한 설치, 충돌 이벤트)를 평가하세요.",
+  "v85HelpRings2": "파일럿 링이 정상이면 운영 환경으로 승격하고, 회귀가 발생하면 즉시 중단하세요.",
+  "v85HelpSetCustom1": "홈 라이트, 중소기업(SMB) IT, 엔터프라이즈 MSP 배포 프로필 간에 전환하거나 개별 모듈을 전환하여 사용하지 않는 탭을 숨기고 UI를 간결하게 유지하세요.",
+  "v85HelpSetCustom2": "상단/사이드바 기능 표시 설정, 기본 홈 보기, 접이식 사이드바, 사용자 지정 대시보드 빌더, 화이트 라벨 브랜딩 및 번역/문자열 재정의도 포함됩니다.",
+  "v85HelpTls1": "HTTPS, LDAPS, Proxmox, iDRAC, 스위치 또는 사용자 지정 host:port 엔드포인트를 프로브하여 인증서 만료일과 자체 서명 체인을 추적하세요.",
+  "v85HelpTls2": "서비스가 중단되기 전에 인증서를 갱신할 수 있도록 만료 30일, 14일, 7일 전에 알림이 트리거됩니다.",
+  "v85HelpWan1": "온디맨드 또는 예약된 WAN 처리량 및 부하 지연 테스트를 실행하여 다운로드/업로드 Mbps, 지터 및 버퍼블로트 등급(A+~F)을 추적하세요.",
+  "v85HelpWan2": "측정된 속도를 계약된 ISP SLA와 비교하여 시간 경과에 따른 속도 저하를 파악하세요."
+// About card: credit descriptions that had no entry
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].textMap) || {}, {
+  "HTTPS client": "HTTPS 클라이언트",
+  "HTTPS, bundled with Python": "HTTPS, Python에 포함",
+  "Mozilla root certificates": "Mozilla 루트 인증서",
+  "cryptography used by rustls": "rustls가 사용하는 암호화",
+  "packaging": "패키징",
+  "runtime and standard library, bundled": "런타임 및 표준 라이브러리, 포함"
+});
+
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85EnterCustomerId": "먼저 고객 ID를 입력하세요.",
+  "v85ErrNothingToInvoice": "청구할 항목 없음: 이 고객에게 활성 계약이나 미청구 작업 시간이 없습니다",
+  "v85FieldSaveBtn": "값 저장",
+  "v85FieldSaved": "필드 값을 저장했습니다.",
+  "v85FieldTargetPh": "엔드포인트 ID 또는 고객 ID",
+  "v85FieldUseHint": "스크립트에서 {{asset.key}} 및 {{customer.key}}를 사용할 수 있습니다. 스크립트를 보낼 때 엔드포인트마다 값이 채워집니다.",
+  "v85FieldValuePh": "값",
+  "v85FieldValueTitle": "필드 값 설정",
+  "v85FtSecretHidden": "비밀(콘솔에서 숨김)",
+  "v85PolAppliedHint": "감시 및 무시 서비스는 폴더의 엔드포인트에 적용됩니다. 알림 임계값, 패치 일정, 트레이 이름은 현재 저장만 됩니다."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85AlertLogRuleTitle": "로그 규칙: {name}",
+  "v85AlertSmartMsg": "디스크 상태가 \"{health}\"(으)로 보고되었습니다.",
+  "v85AlertSmartTitle": "S.M.A.R.T. 디스크 경고: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85SubflowDepthHint": "실행당 중첩된 하위 흐름 호출은 최대 5회까지 가능하며 순환(예: A → B → A)은 자동으로 차단됩니다."
+});

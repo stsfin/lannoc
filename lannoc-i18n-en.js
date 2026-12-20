@@ -5204,3 +5204,56 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v84LvlInfo": "Information",
   "v84LvlWarning": "Warning"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85HelpCont1": "View Docker and Podman containers reported across all RMM hosts in one searchable table, including CPU/RAM and restart-loop warnings.",
+  "v85HelpCont2": "Use Logs, Restart, or Pull & Update to send a signed command directly to the host running that container.",
+  "v85HelpFields1": "Define custom Asset or Customer fields (Text, Encrypted secret, Number, Checkbox) to store extra metadata such as rack IDs, warranty dates, or tenant codes.",
+  "v85HelpFields2": "Custom fields can be referenced as typed runtime variables in RMM scripts.",
+  "v85HelpInt1": "Store Microsoft 365 / Entra ID tenant credentials and EDR connector settings (Defender, Bitdefender, SentinelOne, Huntress).",
+  "v85HelpInt2": "Note: these connectors are currently saved-only (not active yet) and secrets are redacted on read.",
+  "v85HelpMaint1": "Schedule recurring or one-off maintenance windows scoped to All, a Customer, a Site, an Asset Group, or a single endpoint.",
+  "v85HelpMaint2": "During an active window, outage and reboot alerts are silenced and a maintenance banner appears on public Status Pages.",
+  "v85HelpNocPro1": "Auto-Assignment Rules: match endpoints by OS, Hostname, Role, Customer, or Site (using a substring in Contains) and assign them to a Policy Folder ID from Policies & PSA → Policy Tree. Click Run Rules Now to evaluate all enrolled endpoints immediately.",
+  "v85HelpNocPro2": "Custom SNMP OID & Sustained Probes: save custom OID/host probe definitions (note: periodic SNMP OID polling is saved-only and not active yet).",
+  "v85HelpNocPro3": "Ad-Hoc Quick Jobs: enter comma-separated agent IDs, choose PowerShell or Bash, and launch a script across multiple hosts at once. Online endpoints run immediately and report Succeeded/Failed; offline endpoints are queued.",
+  "v85HelpPol1": "Create parent and child Policy Folders (for example Base → Customer → Servers) so child folders inherit patching, watched services, tray branding, and disk thresholds from their parent.",
+  "v85HelpPol2": "Use a folder's ID in Auto-Assignment Rules to assign matching endpoints automatically.",
+  "v85HelpPortal1": "Generate a customer-scoped portal token so a client can view only their own managed endpoints and invoices via /api/v56/portal/view.",
+  "v85HelpPortal2": "Copy the token once when created and revoke it anytime if access is no longer needed.",
+  "v85HelpPsa1": "Track billable/non-billable time entries on tickets, manage per-customer Recurring Contracts, and generate monthly invoices.",
+  "v85HelpPsa2": "Repeated RMM alerts are deduplicated into a single open ticket with SLA status tracking.",
+  "v85HelpRings1": "Roll OS and software updates to a Pilot group first, then evaluate Pilot health (stopped watched services, failed installs, crash events) over the soak window.",
+  "v85HelpRings2": "Promote to Production once the Pilot ring is healthy, or Halt immediately if regressions appear.",
+  "v85HelpSetCustom1": "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean.",
+  "v85HelpSetCustom2": "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides.",
+  "v85HelpTls1": "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains.",
+  "v85HelpTls2": "Alerts trigger at 30, 14, and 7 days before expiry so certificates can be renewed before services break.",
+  "v85HelpWan1": "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F).",
+  "v85HelpWan2": "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."
+// 5.20.5: custom field values, policy folder note, invoice check
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85EnterCustomerId": "Enter a Customer ID first.",
+  "v85ErrNothingToInvoice": "Nothing to invoice: no active contract and no unbilled time for this customer",
+  "v85FieldSaveBtn": "Save value",
+  "v85FieldSaved": "Field value saved.",
+  "v85FieldTargetPh": "Endpoint ID or customer ID",
+  "v85FieldUseHint": "Scripts can use {{asset.key}} and {{customer.key}}: they are filled in for each endpoint when the script is sent.",
+  "v85FieldValuePh": "Value",
+  "v85FieldValueTitle": "Set a field value",
+  "v85FtSecretHidden": "Secret (hidden in the console)",
+  "v85PolAppliedHint": "Watched and ignored services apply to the endpoints in a folder. Alert thresholds, patch schedule and tray name are saved only for now."
+});
+
+// 5.20.5: S.M.A.R.T. and log-rule alert titles
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85AlertLogRuleTitle": "Log rule: {name}",
+  "v85AlertSmartMsg": "Disk health is reported as \"{health}\".",
+  "v85AlertSmartTitle": "S.M.A.R.T. disk warning: {model}"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximum 5 nested sub-flow calls per run; cycles (e.g. A → B → A) are blocked automatically."
+});
