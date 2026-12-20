@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""LAN NOC / Z9 Control Center Phase 27.1 — Hierarchical Policy Folders & Inheritance Engine.
+
+Provides reusable Policy Folders (e.g. Base Policy -> Customer Policy -> Workstations / Servers)
+that recursively inherit and override patching schedules, watched/ignored services, FIM paths,
+alert thresholds, tray branding, and scheduled scripts with full per-field provenance tracking.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import secrets
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+_LOCK = threading.RLock()
+
+_DEFAULT_EFFECTIVE: dict[str, Any] = {
+    "patch_schedule": {
+        "enabled": False,
+        "day_of_week": "sun",
+        "hour_utc": 3,
+        "auto_reboot": False,
+        "patch_ring": "production",
+    },
+    "watched_services": [],
+    "ignored_services": [],
+    "fim_paths": [],
+    "alert_thresholds": {
+        "cpu_pct": 95,
+        "mem_pct": 95,
+        "disk_pct": 90,
+        "offline_min": 10,
+    },
+    "tray_brand_name": "",
+    "scheduled_script_ids": [],
+}
+
+
+def _store_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "rmm_policies.json"
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _load(data_dir: Path) -> dict[str, Any]:
+    p = _store_path(data_dir)
+    base: dict[str, Any] = {"folders": [], "agent_assignments": {}}
+    if p.exists():
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                base["folders"] = [x for x in (raw.get("folders") or []) if isinstance(x, dict)]
+                if isinstance(raw.get("agent_assignments"), dict):
+                    base["agent_assignments"] = dict(raw["agent_assignments"])
+        except Exception:
+            pass
+    return base
+
+
+def _save(data_dir: Path, st: dict[str, Any]) -> None:
+    p = _store_path(data_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(p)
+
+
+def _sanitize_overrides(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, Any] = {}
+    if isinstance(raw.get("patch_schedule"), dict):
+        ps = raw["patch_schedule"]
+        clean_ps: dict[str, Any] = {}
+        if "enabled" in ps and ps["enabled"] is not None:
+            clean_ps["enabled"] = bool(ps["enabled"])
+        if ps.get("day_of_week") in ("mon", "tue", "wed", "thu", "fri", "sat", "sun", "daily"):
+            clean_ps["day_of_week"] = ps["day_of_week"]
+        if "hour_utc" in ps and ps["hour_utc"] is not None:
+            try:
+                clean_ps["hour_utc"] = max(0, min(23, int(ps["hour_utc"])))
+            except (TypeError, ValueError):
+                pass
+        if "auto_reboot" in ps and ps["auto_reboot"] is not None:
+            clean_ps["auto_reboot"] = bool(ps["auto_reboot"])
+        if ps.get("patch_ring") in ("pilot", "production"):
+            clean_ps["patch_ring"] = ps["patch_ring"]
+        if clean_ps:
+            out["patch_schedule"] = clean_ps
+    for list_key in ("watched_services", "ignored_services", "fim_paths", "scheduled_script_ids"):
+        if isinstance(raw.get(list_key), list):
+            out[list_key] = [str(x).strip()[:160] for x in raw[list_key] if str(x).strip()][:64]
+    if isinstance(raw.get("alert_thresholds"), dict):
+        at = raw["alert_thresholds"]
+        clean_at: dict[str, int] = {}
+        for k, lo, hi in (("cpu_pct", 50, 100), ("mem_pct", 50, 100), ("disk_pct", 50, 99), ("offline_min", 1, 1440)):
+            if k in at and at[k] is not None:
+                try:
+                    clean_at[k] = max(lo, min(hi, int(at[k])))
+                except (TypeError, ValueError):
+                    pass
+        if clean_at:
+            out["alert_thresholds"] = clean_at
+    if "tray_brand_name" in raw and str(raw.get("tray_brand_name") or "").strip():
+        out["tray_brand_name"] = str(raw["tray_brand_name"]).strip()[:64]
+    return out
+
+
+def _would_cycle(folders_by_id: dict[str, dict[str, Any]], fid: str, new_parent_id: str) -> bool:
+    cur = new_parent_id
+    steps = 0
+    while cur and steps < 32:
+        if cur == fid:
+            return True
+        parent = folders_by_id.get(cur)
+        cur = str(parent.get("parent_id") or "") if parent else ""
+        steps += 1
+    return False
+
+
+def resolve_folder_policy(folders: list[dict[str, Any]], folder_id: str) -> dict[str, Any]:
+    by_id = {str(f.get("id") or ""): f for f in folders}
+    chain: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    cur = str(folder_id or "").strip()
+    while cur and cur not in seen and len(chain) < 16:
+        f = by_id.get(cur)
+        if not f:
+            break
+        seen.add(cur)
+        chain.append(f)
+        cur = str(f.get("parent_id") or "").strip()
+    chain.reverse()  # root -> ... -> target leaf
+
+    effective = copy.deepcopy(_DEFAULT_EFFECTIVE)
+    provenance: dict[str, dict[str, str]] = {
+        k: {"source_id": "default", "source_name": "System Default"} for k in effective
+    }
+
+    for f in chain:
+        fid = str(f.get("id") or "")
+        fname = str(f.get("name") or fid)
+        ov = f.get("overrides") if isinstance(f.get("overrides"), dict) else {}
+        for k, v in ov.items():
+            if k in ("patch_schedule", "alert_thresholds") and isinstance(v, dict):
+                effective[k].update(v)
+                provenance[k] = {"source_id": fid, "source_name": fname}
+            elif k in ("watched_services", "ignored_services", "fim_paths", "scheduled_script_ids") and isinstance(v, list):
+                # Merge additive lists while preserving uniqueness
+                merged = list(dict.fromkeys(list(effective.get(k) or []) + list(v)))
+                effective[k] = merged
+                provenance[k] = {"source_id": fid, "source_name": fname}
+            elif k == "tray_brand_name" and str(v or "").strip():
+                effective[k] = str(v).strip()
+                provenance[k] = {"source_id": fid, "source_name": fname}
+
+    return {
+        "ok": True,
+        "folder_id": folder_id,
+        "chain": [{"id": str(f.get("id")), "name": str(f.get("name"))} for f in chain],
+        "effective": effective,
+        "provenance": provenance,
+    }
+
+
+def list_policies(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        st = _load(data_dir)
+    folders = st["folders"]
+    assigns = st["agent_assignments"]
+    out = []
+    for f in folders:
+        fid = str(f.get("id") or "")
+        res = resolve_folder_policy(folders, fid)
+        rec = dict(f)
+        rec["member_count"] = sum(1 for v in assigns.values() if v == fid)
+        rec["chain"] = res["chain"]
+        rec["effective"] = res["effective"]
+        rec["provenance"] = res["provenance"]
+        out.append(rec)
+    return {"ok": True, "folders": out, "agent_assignments": assigns}
+
+
+def save_policy_folder(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:80]
+    if not name:
+        return {"ok": False, "error": "Policy folder name is required"}
+    fid = str(body.get("id") or "").strip()[:48] or f"pol_{secrets.token_hex(5)}"
+    parent_id = str(body.get("parent_id") or "").strip()[:48]
+    with _LOCK:
+        st = _load(data_dir)
+        by_id = {str(f.get("id") or ""): f for f in st["folders"]}
+        if parent_id:
+            if parent_id not in by_id:
+                return {"ok": False, "error": "Parent policy folder not found"}
+            if _would_cycle(by_id, fid, parent_id):
+                return {"ok": False, "error": "Circular policy inheritance is not allowed"}
+        rec = {
+            "id": fid,
+            "name": name,
+            "parent_id": parent_id,
+            "description": str(body.get("description") or "").strip()[:200],
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "overrides": _sanitize_overrides(body.get("overrides")),
+            "updated_at": _now_iso(),
+        }
+        idx = next((i for i, x in enumerate(st["folders"]) if x.get("id") == fid), -1)
+        if idx >= 0:
+            st["folders"][idx] = rec
+        else:
+            st["folders"].append(rec)
+        _save(data_dir, st)
+        eff = resolve_folder_policy(st["folders"], fid)
+    return {"ok": True, "folder": {**rec, "chain": eff["chain"], "effective": eff["effective"], "provenance": eff["provenance"]}}
+
+
+def delete_policy_folder(data_dir: Path, folder_id: str) -> dict[str, Any]:
+    fid = str(folder_id or "").strip()
+    if not fid:
+        return {"ok": False, "error": "id is required"}
+    with _LOCK:
+        st = _load(data_dir)
+        target = next((x for x in st["folders"] if x.get("id") == fid), None)
+        if not target:
+            return {"ok": False, "error": "Policy folder not found"}
+        parent_id = str(target.get("parent_id") or "")
+        st["folders"] = [x for x in st["folders"] if x.get("id") != fid]
+        # Re-parent children so no folder is orphaned
+        for f in st["folders"]:
+            if f.get("parent_id") == fid:
+                f["parent_id"] = parent_id
+        # Reassign agents in deleted folder to parent_id (or unassign)
+        for aid in list(st["agent_assignments"].keys()):
+            if st["agent_assignments"][aid] == fid:
+                if parent_id:
+                    st["agent_assignments"][aid] = parent_id
+                else:
+                    del st["agent_assignments"][aid]
+        _save(data_dir, st)
+    return {"ok": True, "deleted": fid}
+
+
+def assign_agent_policy(data_dir: Path, agent_id: str, folder_id: str) -> dict[str, Any]:
+    aid = str(agent_id or "").strip()
+    fid = str(folder_id or "").strip()
+    if not aid:
+        return {"ok": False, "error": "agent_id is required"}
+    with _LOCK:
+        st = _load(data_dir)
+        if fid:
+            if not any(f.get("id") == fid for f in st["folders"]):
+                return {"ok": False, "error": "Policy folder not found"}
+            st["agent_assignments"][aid] = fid
+        else:
+            st["agent_assignments"].pop(aid, None)
+        _save(data_dir, st)
+        eff = resolve_folder_policy(st["folders"], fid) if fid else {"chain": [], "effective": copy.deepcopy(_DEFAULT_EFFECTIVE), "provenance": {}}
+    return {"ok": True, "agent_id": aid, "folder_id": fid, "effective": eff["effective"], "chain": eff["chain"]}
+
+
+def get_effective_policy_for_agent(data_dir: Path, agent_id: str, customer_id: str = "") -> dict[str, Any]:
+    with _LOCK:
+        st = _load(data_dir)
+    fid = str(st["agent_assignments"].get(agent_id) or "").strip()
+    if not fid and customer_id:
+        match = next((f for f in st["folders"] if str(f.get("customer_id") or "").strip() == customer_id), None)
+        if match:
+            fid = str(match.get("id") or "")
+    if not fid:
+        return {"ok": True, "folder_id": "", "chain": [], "effective": copy.deepcopy(_DEFAULT_EFFECTIVE), "provenance": {}}
+    return resolve_folder_policy(st["folders"], fid)

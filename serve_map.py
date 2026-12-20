@@ -1476,6 +1476,20 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/wan-speedtest/config",
     "/api/v56/wan-speedtest/run",
     "/api/v56/wan-speedtest/clear",
+    "/api/v56/policies/save",
+    "/api/v56/policies/delete",
+    "/api/v56/policies/assign",
+    "/api/v56/psa/time",
+    "/api/v56/psa/contracts/save",
+    "/api/v56/psa/invoices/generate",
+    "/api/v56/psa/custom-fields/def",
+    "/api/v56/psa/custom-fields/set",
+    "/api/v56/psa/alerts/dedup",
+    "/api/v56/psa/alerts/autoclose",
+    "/api/v56/portal/tokens/create",
+    "/api/v56/rmm-agent/ops/registry",
+    "/api/v56/integrations/m365/save",
+    "/api/v56/integrations/edr/save",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -1839,6 +1853,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/companion-install.ps1",
     "/api/v56/rmm-agent/companion-install.sh",
     "/api/v56/rmm-agent/rd/agent-chat",
+    "/api/v56/portal/view",
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
 # Non-/api paths that expose topology or metrics and therefore need the same login.
@@ -1852,7 +1867,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
-    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat",
+    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
 })
 
@@ -8072,6 +8087,47 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _wan.get_status(DATA_DIR))
             return
 
+        if path == "/api/v56/policies":
+            import lannoc_policies as _pol
+            self._send_json(HTTPStatus.OK, _pol.list_policies(DATA_DIR))
+            return
+
+        if path == "/api/v56/psa/summary":
+            import lannoc_psa_ext as _psa
+            self._send_json(HTTPStatus.OK, _psa.get_psa_summary(DATA_DIR))
+            return
+
+        if path == "/api/v56/psa/custom-fields":
+            import lannoc_psa_ext as _psa
+            sc = str((qs.get("scope") or ["asset"])[0]).strip()
+            tid = str((qs.get("target_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, _psa.get_custom_field_values(DATA_DIR, sc, tid, redact_secrets=True))
+            return
+
+        if path == "/api/v56/rmm-agent/ops/registry":
+            import lannoc_reg_portal as _rp
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, _rp.get_registry_snapshot(DATA_DIR, aid))
+            return
+
+        if path == "/api/v56/integrations/summary":
+            import lannoc_reg_portal as _rp
+            self._send_json(HTTPStatus.OK, _rp.get_integrations_summary(DATA_DIR))
+            return
+
+        if path == "/api/v56/portal/view":
+            import lannoc_reg_portal as _rp
+            import lannoc_psa_ext as _psa
+            tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0])
+            pt = _rp.authenticate_portal_token(DATA_DIR, tok)
+            if not pt:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid portal token"})
+                return
+            ags = list_rmm_agents(DATA_DIR).get("agents") or []
+            invs = _psa.get_psa_summary(DATA_DIR).get("invoices") or []
+            self._send_json(HTTPStatus.OK, _rp.get_portal_view(DATA_DIR, pt["customer_id"], ags, invs))
+            return
+
         if path == "/api/v56/rmm-agent/fleet/containers":
             import lannoc_rmm_fleet as _flt
             ags = {a.get("agent_id"): a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id")}
@@ -12778,6 +12834,184 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 import lannoc_wan_speedtest as _wan
                 self._send_json(HTTPStatus.OK, _wan.clear_history(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/policies/save":
+            try:
+                import lannoc_policies as _pol
+                res = _pol.save_policy_folder(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/policies/delete":
+            try:
+                import lannoc_policies as _pol
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _pol.delete_policy_folder(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/policies/assign":
+            try:
+                import lannoc_policies as _pol
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _pol.assign_agent_policy(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("folder_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/time":
+            try:
+                import lannoc_psa_ext as _psa
+                res = _psa.log_time_entry(DATA_DIR, self._read_json_body(allow_empty=False) or {}, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/contracts/save":
+            try:
+                import lannoc_psa_ext as _psa
+                res = _psa.save_contract(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/invoices/generate":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                ags = list_rmm_agents(DATA_DIR).get("agents") or []
+                res = _psa.generate_invoice(DATA_DIR, str(body.get("customer_id") or ""), ags)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/custom-fields/def":
+            try:
+                import lannoc_psa_ext as _psa
+                res = _psa.save_custom_field_def(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/custom-fields/set":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _psa.set_custom_field_values(DATA_DIR, str(body.get("scope") or "asset"), str(body.get("target_id") or ""), body.get("values") or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/alerts/dedup":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _psa.ingest_alert_dedup(DATA_DIR, str(body.get("alert_key") or ""), str(body.get("title") or ""), str(body.get("priority") or "high"), str(body.get("agent_id") or ""), str(body.get("customer_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/alerts/autoclose":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _psa.resolve_alert_autoclose(DATA_DIR, str(body.get("alert_key") or ""), str(body.get("reason") or "Condition cleared"))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/portal/tokens/create":
+            try:
+                import lannoc_reg_portal as _rp
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _rp.create_portal_token(DATA_DIR, str(body.get("customer_id") or ""), str(body.get("label") or "Primary Contact"))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path in ("/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply"):
+            try:
+                import lannoc_reg_portal as _rp
+                body = self._read_json_body(allow_empty=False) or {}
+                pt = _rp.authenticate_portal_token(DATA_DIR, str(self.headers.get("Authorization") or body.get("token") or ""))
+                if not pt:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid portal token"})
+                    return
+                if path.endswith("/create"):
+                    res = _rp.portal_create_ticket(DATA_DIR, pt["customer_id"], pt["label"], str(body.get("subject") or ""), str(body.get("body") or ""))
+                else:
+                    res = _rp.portal_reply_ticket(DATA_DIR, pt["customer_id"], str(body.get("ticket_id") or ""), pt["label"], str(body.get("text") or ""), role="customer")
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/registry/callback":
+            try:
+                ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                import lannoc_reg_portal as _rp
+                res = _rp.store_registry_snapshot(DATA_DIR, str(ag.get("agent_id") or ""), self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/registry":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                act = str(body.get("action") or "list").strip().lower()
+                if act in ("set", "delete_value") and _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
+                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
+                    if not stp and not pin_ok:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Step-Up Admin PIN required to edit Windows Registry."})
+                        return
+                import lannoc_reg_portal as _rp
+                interp, script_or_err = _rp.build_registry_op_script(act, str(body.get("hive") or "HKLM"), str(body.get("subkey") or ""), str(body.get("name") or ""), str(body.get("value") or ""), str(body.get("reg_type") or "String"))
+                if not interp:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
+                    return
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, str(body.get("agent_id") or ""), script_or_err, shell=interp, script_name=f"[Registry] {act} {body.get('hive','HKLM')}\\{body.get('subkey','')}", timeout_sec=30, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/integrations/m365/save":
+            try:
+                import lannoc_reg_portal as _rp
+                res = _rp.save_m365_tenant(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/integrations/edr/save":
+            try:
+                import lannoc_reg_portal as _rp
+                res = _rp.save_edr_connector(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

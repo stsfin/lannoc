@@ -4986,7 +4986,8 @@
                 ${driftList.map((fe) => `<details style="margin-top:6px"><summary style="cursor:pointer;font-family:monospace;font-size:11.5px">${esc(fe.path)} <span class="hint">(${esc((fe.detected_at || "").slice(0, 19).replace("T", " "))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:160px;overflow:auto;font-size:10.5px">${esc(fe.diff || "Hash changed")}</pre></details>`).join("")}
               </div>` : ""}
             </div>
-            <div id="v2512-admin-radar"></div>`;
+            <div id="v2512-admin-radar"></div>
+            <div id="v274-reg-editor"></div>`;
           })()}</div>
 
           <div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}>${(() => {
@@ -5315,6 +5316,7 @@
         <button type="button" class="btn xs ${_rmmSub === "logalerts" ? "primary" : ""}" data-rmm-sub="logalerts">${ico("fileText", 13)} ${esc(t("v56LogAlrtSubTab", "Log & Event Alerts"))} (${_rmmLogAlertsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("v56RbacSubTab", "User Groups (RBAC)"))} (${_rmmUserGroupsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "ops25" ? "primary" : ""}" data-rmm-sub="ops25">${ico("sliders", 13)} ${esc(t("v25OpsHubSubTab", "Ops & Radars"))}</button>
+        <button type="button" class="btn xs ${_rmmSub === "msp27" ? "primary" : ""}" data-rmm-sub="msp27">${ico("building", 13)} ${esc(t("v27MspHubSubTab", "Policies & PSA"))}</button>
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${_rmmMyRoles && !(_rmmMyRoles.allowed || []).length ? `<span class="v24-pill warn" style="font-size:10.5px" title="${esc(t("v68RoleNoneTip", "Your sign-in groups ({g}) are not mapped to an RMM role. An administrator can map them under RMM › User Groups.").replace("{g}", (_rmmMyRoles.signin_groups || []).join(", ") || "-"))}">${esc(t("v68RoleNone", "No RMM role"))}</span>` : ""}
           ${_rmmUserGroupsCache.length && !(_rmmMyRoles && (_rmmMyRoles.allowed || []).length < 2) ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
@@ -5664,6 +5666,8 @@
       `;
     } else if (_rmmSub === "ops25") {
       mainSectionHtml = `<div id="v25-ops-hub"></div>`;
+    } else if (_rmmSub === "msp27") {
+      mainSectionHtml = `<div id="v27-msp-hub"></div>`;
     } else if (_rmmSub === "groups") {
       const grpCards = _rmmGroupsCache.length
         ? _rmmGroupsCache.map((g) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
@@ -6311,11 +6315,16 @@
     if (_rmmSub === "ops25") {
       window.LanNocOps25?.mountOps25Hub(view.querySelector("#v25-ops-hub"));
     }
+    if (_rmmSub === "msp27") {
+      window.LanNocPhase27?.mountPhase27Hub(view.querySelector("#v27-msp-hub"));
+    }
     if (sel) {
       const logHost = view.querySelector("#v2511-log-tailer");
       if (logHost) window.LanNocOps25?.mountLogTailer(logHost, sel);
       const admHost = view.querySelector("#v2512-admin-radar");
       if (admHost) window.LanNocOps25?.mountAdminRadar(admHost, sel);
+      const regHost = view.querySelector("#v274-reg-editor");
+      if (regHost) window.LanNocPhase27?.mountRegistryEditor(regHost, sel);
     }
 
     if (_rmmSub === "groups") {
