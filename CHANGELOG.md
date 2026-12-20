@@ -2,6 +2,25 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.21.0] — 2026-12-20
+
+### Added (Phase 30 — Wave 1)
+- **Activated Save-Only Stubs (`30.1`)**:
+  - **ComStore Real Install Dispatch**: Dispatches signed OS-appropriate `winget` / `apt` / `brew` or component script commands to online endpoints (`lannoc_comstore_scale.py`).
+  - **WebAuthn / YubiKey Step-Up Verification**: Added `/api/v56/rmm-agent/step-up/passkey-start` and `/passkey-verify` with single-use challenge consumption, `rpIdHash` check, User-Presence flag, and monotonic `signCount` anti-clone guard (`lannoc_rmm_features.py`, `serve_map.py`, `lannoc-msp.js`).
+  - **Scheduled Network Config Compliance & Enterprise Patch Auto-Approval**: Wired into the background scheduler plus on-demand `POST /api/v82/patch-enterprise/evaluate-now` and `/api/v82/config-compliance/run-scheduled` (`lannoc_enterprise_ops.py`).
+  - **Periodic Custom SNMP OID / TCP / HTTP Polling**: Zero-dependency BER-encoded SNMPv2c `GetRequest` + TCP/HTTP latency prober feeding `evaluate_sustained_probe()` every 60s plus a **Poll Now** button (`lannoc_noc_pro.py`, `lannoc-rmm-phase28.js`).
+- **Asymmetric Ed25519 RMM Command & Update Signing (`30.2`)**: Pure-Python RFC 8032 Ed25519 signing (`lannoc_ed25519.py`) paired with `ed25519-dalek` strict verification in `agent-rust` (`security.rs`, `main.rs`) with server public key pinned at enrollment/check-in and `HMAC-SHA256` fallback for older agents.
+- **Automated CVE & Software Vulnerability Scanner (`30.3`)**: Offline CVE advisory matcher cross-referencing installed RMM software with severity/CVSS scoring and 1-click **Patch App** (`lannoc_phase30.py`, `lannoc-phase30.js`).
+- **Multi-Monitor Switcher & RD Drag-and-Drop File Drop (`30.4`)**: Live multi-monitor thumbnail strip at the bottom of the Remote Desktop viewer with `Ctrl+Alt+1..9` hotkeys plus drag-and-drop file upload (up to 16 MB) directly onto the RD canvas (`lannoc-rmm-console.js`).
+- **Zero-Trust Break-Glass Ephemeral Local Admin — Built-In LAPS (`30.5`)**: Automated & on-demand Windows `Administrator` / Linux `root` password rotation with authenticated encrypted escrow (`0600`), redacted status view, Step-Up-Auth-gated reveal, and SHA-256 compliance audit logging (`lannoc_phase30.py`, `lannoc-phase30.js`).
+- **31-Language i18n Parity**: Native translations added across all 31 `lannoc-i18n-*.js` packs for all 38 new Phase 30 UI keys (`0` missing keys, `0` English copies).
+
+### Fixed
+- **Windows Live Support Chat Popup (`25.16`)**: Fixed two root causes in `agent-rust/src/win_rd.rs` where `DETACHED_NO_WIN` (`0x0800_0008`) caused WinForms `ShowDialog()` to exit silently and `"$chatUrl?session_id=..."` expanded to an invalid URI in PowerShell. Switched to `CREATE_NO_WINDOW` (`0x0800_0000`) + `-STA` + `-EncodedCommand`, fixed `$($chatUrl)?session_id=$($sid)` polling, reset `RD_CHAT_SPAWNED` on close, resolved the active username instead of `COMPUTERNAME$`, and updated titles to Z9 Control Center.
+- **Windows Tray Icon Live Reload After Upgrade**: Included the `.ico` file's `LastWriteTimeUtc` and byte length in the tray helper's cache key (`agent-rust/src/main.rs`) so the running tray swaps immediately to the Z9 icon on upgrade without requiring a logout or reboot.
+- **`z9.fi` Landing Page**: Dropped unnecessary `"OS"` suffix from the `3` Native Rust Agents KPI tile (`docs/index.html`).
+
 ## [5.20.5] — 2026-12-20
 
 ### Added & Changed
