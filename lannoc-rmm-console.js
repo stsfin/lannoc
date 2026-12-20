@@ -3725,7 +3725,8 @@
           if (sup && sup.supported) { sendInput({ type: "codec", codec: name }); break; }
         }
       } catch (_) {}
-      // Attempt WebRTC peer negotiation; silently falls back to WebSocket within 4s if agent does not answer.
+      // WebRTC only when an admin turned it on (Settings → MSP & RMM): the server refuses signaling otherwise,
+      // so the browser never contacts a STUN server.
       if (!rdRtcTried && typeof RTCPeerConnection === "function") {
         rdRtcTried = true;
         startRdWebRtc().catch(() => {});
@@ -3748,7 +3749,7 @@
                 const bin = Uint8Array.from(atob(msg.video_chunk_b64), (c) => c.charCodeAt(0));
                 dec.decode(new EncodedVideoChunk({ type: msg.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
                 rdRtcActive = true;
-                setCodecPill(`WebRTC ${(msg.video_codec || "H.264").toUpperCase()} · ${rdTargetFps} FPS`);
+                setCodecPill(`WebRTC ${(msg.video_codec || "H.264").toUpperCase()} · ${t("v88RdFpsN", "{n} FPS").replace("{n}", rdTargetFps)}`);
               }
             }
           } catch (_) {}
@@ -3761,7 +3762,7 @@
             const ph = bodyEl.querySelector("#v56-rd-ph");
             if (ph) ph.style.display = "none";
             rdRtcActive = true;
-            setCodecPill(`WebRTC H.264 · ${rdTargetFps} FPS`);
+            setCodecPill(`WebRTC H.264 · ${t("v88RdFpsN", "{n} FPS").replace("{n}", rdTargetFps)}`);
           }
         };
         pc.onicecandidate = (ev) => {
@@ -4205,7 +4206,7 @@
             dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
             const cname = (p.video_codec || "h264").toUpperCase();
             const encTag = p.hw_encoder ? ` (${p.hw_encoder})` : "";
-            const fpsTag = p.actual_fps > 0 ? ` · ${Math.round(p.actual_fps)} FPS` : "";
+            const fpsTag = p.actual_fps > 0 ? ` · ${t("v88RdFpsN", "{n} FPS").replace("{n}", Math.round(p.actual_fps))}` : "";
             setCodecPill(`${cname}${encTag}${fpsTag}${wsTag}`);
           } catch (_) {}
         }

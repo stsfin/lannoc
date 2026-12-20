@@ -6136,5 +6136,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "ei vastausta",
   "v88ProbeAlertWarn": "Mittari {name} ylitti varoitusrajan ({value})",
   "v88ProbeAlertCrit": "Mittari {name} ylitti kriittisen rajan ({value})",
-  "v88ProbeAlertDown": "Mittari {name} ei saanut vastausta kohteesta {host}"
+  "v88ProbeAlertDown": "Mittari {name} ei saanut vastausta kohteesta {host}",
+  "v88RdFpsN": "{n} kuvaa/s",
+  "v88RdRtcTitle": "Etätyöpöytä: WebRTC",
+  "v88RdRtcEnable": "Kokeile ensin WebRTC:tä",
+  "v88RdRtcDesc": "Oletuksena pois päältä. Kun asetus on päällä, jokainen etätyöpöytäistunto yrittää ensin suoraa WebRTC-yhteyttä selaimesi ja päätelaitteen välillä ennen tavallista yhteyttä tämän palvelimen kautta.",
+  "v88RdRtcPrivacy": "Suoran reitin löytämiseksi selaimesi ottaa yhteyttä STUN-palvelimiin (Cloudflare ja Google, ellet määritä omiasi), jotka näkevät julkisen IP-osoitteesi. Suora yhteys voi myös paljastaa IP-osoitteesi päätelaitteen verkolle.",
+  "v88RdRtcAgentNote": "Mikään agentti ei vielä osaa vastata WebRTC:hen, joten jokainen istunto palaa tavalliseen yhteyteen noin 4 sekunnin jälkeen. Pidä asetus pois päältä, kunnes agenttipäivitys lisää tuen.",
+  "v88RdRtcSaved": "Etätyöpöydän WebRTC-asetus tallennettu."
 });

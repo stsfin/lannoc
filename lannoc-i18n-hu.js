@@ -6133,5 +6133,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "nincs válasz",
   "v88ProbeAlertWarn": "A(z) {name} szonda átlépte a figyelmeztetési küszöböt ({value})",
   "v88ProbeAlertCrit": "A(z) {name} szonda átlépte a kritikus küszöböt ({value})",
-  "v88ProbeAlertDown": "A(z) {name} szonda nem kapott választ innen: {host}"
+  "v88ProbeAlertDown": "A(z) {name} szonda nem kapott választ innen: {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Távoli asztal: WebRTC",
+  "v88RdRtcEnable": "Először WebRTC kipróbálása",
+  "v88RdRtcDesc": "Alapértelmezés szerint ki van kapcsolva. Bekapcsolva minden távoliasztal-munkamenet először közvetlen WebRTC-kapcsolatot próbál a böngészője és a végpont között, mielőtt a szokásos, ezen a szerveren át vezető kapcsolatot használná.",
+  "v88RdRtcPrivacy": "A közvetlen útvonal megtalálásához a böngésző STUN-szerverekhez fordul (Cloudflare és Google, hacsak nem ad meg sajátot), amelyek látják a nyilvános IP-címét. A közvetlen kapcsolat a végpont hálózata előtt is felfedheti az IP-címét.",
+  "v88RdRtcAgentNote": "Még egyetlen ügynök sem tud WebRTC-re válaszolni, így minden munkamenet kb. 4 másodperc után visszaáll a szokásos kapcsolatra. Hagyja kikapcsolva, amíg egy ügynökfrissítés nem hozza el.",
+  "v88RdRtcSaved": "A távoli asztal WebRTC-beállítása mentve."
 });

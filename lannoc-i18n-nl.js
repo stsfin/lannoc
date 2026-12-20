@@ -6144,5 +6144,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "geen antwoord",
   "v88ProbeAlertWarn": "Probe {name} is over de waarschuwingsdrempel ({value})",
   "v88ProbeAlertCrit": "Probe {name} is over de kritieke drempel ({value})",
-  "v88ProbeAlertDown": "Probe {name} kreeg geen antwoord van {host}"
+  "v88ProbeAlertDown": "Probe {name} kreeg geen antwoord van {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Extern bureaublad: WebRTC",
+  "v88RdRtcEnable": "Eerst WebRTC proberen",
+  "v88RdRtcDesc": "Standaard uit. Indien aan probeert elke externe-bureaubladsessie eerst een directe WebRTC-verbinding tussen je browser en het eindpunt, voordat de normale verbinding via deze server wordt gebruikt.",
+  "v88RdRtcPrivacy": "Om een directe route te vinden, neemt je browser contact op met STUN-servers (Cloudflare en Google tenzij je eigen servers instelt), die je openbare IP-adres zien. Een directe verbinding kan je IP-adres ook tonen aan het netwerk van het eindpunt.",
+  "v88RdRtcAgentNote": "Nog geen enkele agent kan WebRTC beantwoorden, dus elke sessie valt na ongeveer 4 seconden terug op de normale verbinding. Laat dit uit tot een agentupdate het toevoegt.",
+  "v88RdRtcSaved": "WebRTC-instelling voor extern bureaublad opgeslagen."
 });

@@ -4875,6 +4875,25 @@ def rd_get_chat(session_id: str, since_seq: int = 0, agent_id: str = "") -> dict
         }
 
 
+def get_rd_webrtc_config(data_dir: Path) -> dict[str, Any]:
+    """WebRTC for Remote Desktop is off unless an admin turns it on: it makes the operator's browser
+    contact the STUN servers, which then see its public IP address."""
+    try:
+        cfg = json.loads((Path(data_dir) / "rd_webrtc.json").read_text(encoding="utf-8"))
+        return {"enabled": bool(cfg.get("enabled"))}
+    except Exception:
+        return {"enabled": False}
+
+
+def set_rd_webrtc_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    cfg = {"enabled": bool((body or {}).get("enabled"))}
+    pth = Path(data_dir) / "rd_webrtc.json"
+    tmp = pth.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cfg), encoding="utf-8")
+    tmp.replace(pth)
+    return cfg
+
+
 def get_rd_ice_servers(data_dir: Path) -> list[dict[str, Any]]:
     """Phase 31.1: Return ICE servers (STUN/TURN) for WebRTC RD sessions."""
     try:
@@ -4901,6 +4920,8 @@ def rd_rtc_signal(
     r = "agent" if str(role or "").lower() == "agent" else "operator"
     if not sid:
         return {"ok": False, "error": "session_id is required"}
+    if not get_rd_webrtc_config(data_dir)["enabled"]:
+        return {"ok": False, "disabled": True, "error": "WebRTC is turned off"}
     kind = str(body.get("kind") or "").strip().lower()
     if kind not in ("offer", "answer", "ice", "state"):
         return {"ok": False, "error": "kind must be offer, answer, ice, or state"}
@@ -4960,6 +4981,8 @@ def rd_rtc_poll(
     r = "agent" if str(role or "").lower() == "agent" else "operator"
     if not sid:
         return {"ok": False, "error": "session_id is required"}
+    if not get_rd_webrtc_config(data_dir)["enabled"]:
+        return {"ok": False, "disabled": True, "error": "WebRTC is turned off"}
     try:
         since = max(0, int(since_ice or 0))
     except (TypeError, ValueError):

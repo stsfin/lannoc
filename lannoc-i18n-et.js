@@ -6464,5 +6464,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "vastus puudub",
   "v88ProbeAlertWarn": "Sond {name} ületas hoiatusläve ({value})",
   "v88ProbeAlertCrit": "Sond {name} ületas kriitilise läve ({value})",
-  "v88ProbeAlertDown": "Sond {name} ei saanud vastust hostilt {host}"
+  "v88ProbeAlertDown": "Sond {name} ei saanud vastust hostilt {host}",
+  "v88RdFpsN": "{n} kaadrit/s",
+  "v88RdRtcTitle": "Kaugtöölaud: WebRTC",
+  "v88RdRtcEnable": "Proovi esmalt WebRTC-d",
+  "v88RdRtcDesc": "Vaikimisi väljas. Kui see on sees, proovib iga kaugtöölaua seanss esmalt otsest WebRTC-ühendust brauseri ja seadme vahel, enne kui kasutatakse tavalist ühendust selle serveri kaudu.",
+  "v88RdRtcPrivacy": "Otsetee leidmiseks võtab brauser ühendust STUN-serveritega (Cloudflare ja Google, kui te ei määra oma), mis näevad teie avalikku IP-aadressi. Otseühendus võib teie IP-aadressi näidata ka seadme võrgule.",
+  "v88RdRtcAgentNote": "Ükski agent ei oska veel WebRTC-le vastata, seega läheb iga seanss umbes 4 sekundi pärast tagasi tavalisele ühendusele. Jätke see välja, kuni agendi uuendus selle lisab.",
+  "v88RdRtcSaved": "Kaugtöölaua WebRTC seade salvestatud."
 });

@@ -1485,6 +1485,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/containers",
     "/api/v56/rmm-agent/rd/chat",
     "/api/v56/rmm-agent/rd/rtc/signal",
+    "/api/v56/rmm-agent/rd/webrtc-config",
     "/api/v56/wan-speedtest/config",
     "/api/v56/wan-speedtest/run",
     "/api/v56/wan-speedtest/clear",
@@ -1638,6 +1639,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "ops/report-now": "rmm_updates",
     "/api/v62/app-patching/run": "rmm_updates",
     "/api/v62/app-patching/policy": "rmm_update_scheduler",
+    _RMM + "rd/webrtc-config": "rmm_agent_admin",
     _RMM + "apps/uninstall": "rmm_scripting",
     _RMM + "apps/auto-update": "rmm_update_scheduler",
     _RMM + "ops/wol": "rmm_scripting",
@@ -7895,9 +7897,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 ws.close()
             return
 
+        if path == "/api/v56/rmm-agent/rd/webrtc-config":
+            from lannoc_rmm_agent import get_rd_webrtc_config
+            self._send_json(HTTPStatus.OK, {"ok": True, **get_rd_webrtc_config(DATA_DIR)})
+            return
+
         if path == "/api/v56/rmm-agent/rd/rtc/signal":
             sid = str((qs.get("session_id") or [""])[0]).strip()
-            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            since_raw = str((qs.get("since_ice") or ["0"])[0] or "0").strip()
+            since = int(since_raw) if since_raw.isdigit() else 0
             from lannoc_rmm_agent import rd_rtc_poll
             res = rd_rtc_poll(DATA_DIR, sid, "operator", since_ice=since)
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
@@ -7910,7 +7918,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
                 return
             sid = str((qs.get("session_id") or [""])[0]).strip()
-            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            since_raw = str((qs.get("since_ice") or ["0"])[0] or "0").strip()
+            since = int(since_raw) if since_raw.isdigit() else 0
             from lannoc_rmm_agent import rd_rtc_poll
             res = rd_rtc_poll(DATA_DIR, sid, "agent", since_ice=since, agent_id=str(ag.get("agent_id") or ""))
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
@@ -7935,6 +7944,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 from lannoc_rmm_agent import rd_rtc_signal
                 res = rd_rtc_signal(DATA_DIR, str(body.get("session_id") or ""), "agent", body, agent_id=str(ag.get("agent_id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/webrtc-config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import set_rd_webrtc_config
+                cfg = set_rd_webrtc_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK, {"ok": True, **cfg})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -11698,6 +11717,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/rd/webrtc-config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import set_rd_webrtc_config
+                cfg = set_rd_webrtc_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK, {"ok": True, **cfg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/rd/rtc/signal":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -11730,9 +11759,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/rd/webrtc-config":
+            from lannoc_rmm_agent import get_rd_webrtc_config
+            self._send_json(HTTPStatus.OK, {"ok": True, **get_rd_webrtc_config(DATA_DIR)})
+            return
+
         if path == "/api/v56/rmm-agent/rd/rtc/signal":
             sid = str((qs.get("session_id") or [""])[0]).strip()
-            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            since_raw = str((qs.get("since_ice") or ["0"])[0] or "0").strip()
+            since = int(since_raw) if since_raw.isdigit() else 0
             from lannoc_rmm_agent import rd_rtc_poll
             res = rd_rtc_poll(DATA_DIR, sid, "operator", since_ice=since)
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
@@ -11745,7 +11780,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
                 return
             sid = str((qs.get("session_id") or [""])[0]).strip()
-            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            since_raw = str((qs.get("since_ice") or ["0"])[0] or "0").strip()
+            since = int(since_raw) if since_raw.isdigit() else 0
             from lannoc_rmm_agent import rd_rtc_poll
             res = rd_rtc_poll(DATA_DIR, sid, "agent", since_ice=since, agent_id=str(ag.get("agent_id") or ""))
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)

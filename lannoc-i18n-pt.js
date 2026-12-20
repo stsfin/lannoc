@@ -6131,5 +6131,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "sem resposta",
   "v88ProbeAlertWarn": "A sonda {name} ultrapassou o limite de aviso ({value})",
   "v88ProbeAlertCrit": "A sonda {name} ultrapassou o limite crítico ({value})",
-  "v88ProbeAlertDown": "A sonda {name} não obteve resposta de {host}"
+  "v88ProbeAlertDown": "A sonda {name} não obteve resposta de {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Ambiente de trabalho remoto: WebRTC",
+  "v88RdRtcEnable": "Tentar WebRTC primeiro",
+  "v88RdRtcDesc": "Desativado por predefinição. Quando ativo, cada sessão de ambiente de trabalho remoto tenta primeiro uma ligação WebRTC direta entre o seu navegador e o equipamento antes de usar a ligação normal através deste servidor.",
+  "v88RdRtcPrivacy": "Para encontrar um caminho direto, o navegador contacta servidores STUN (Cloudflare e Google, a menos que defina os seus), que veem o seu endereço IP público. Uma ligação direta também pode revelar o seu endereço IP à rede do equipamento.",
+  "v88RdRtcAgentNote": "Ainda nenhum agente consegue responder a WebRTC, por isso cada sessão volta à ligação normal após cerca de 4 segundos. Deixe desativado até uma atualização do agente adicionar o suporte.",
+  "v88RdRtcSaved": "Definição WebRTC do ambiente de trabalho remoto guardada."
 });

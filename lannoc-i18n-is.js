@@ -6143,5 +6143,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "ekkert svar",
   "v88ProbeAlertWarn": "Mælirinn {name} fór yfir viðvörunarmörk ({value})",
   "v88ProbeAlertCrit": "Mælirinn {name} fór yfir alvarleg mörk ({value})",
-  "v88ProbeAlertDown": "Mælirinn {name} fékk ekkert svar frá {host}"
+  "v88ProbeAlertDown": "Mælirinn {name} fékk ekkert svar frá {host}",
+  "v88RdFpsN": "{n} rammar/s",
+  "v88RdRtcTitle": "Fjarskjáborð: WebRTC",
+  "v88RdRtcEnable": "Prófa WebRTC fyrst",
+  "v88RdRtcDesc": "Slökkt sjálfgefið. Þegar kveikt er reynir hver fjarskjáborðslota fyrst beina WebRTC-tengingu milli vafrans þíns og tækisins áður en venjuleg tenging um þennan þjón er notuð.",
+  "v88RdRtcPrivacy": "Til að finna beina leið hefur vafrinn samband við STUN-þjóna (Cloudflare og Google nema þú setjir þína eigin), sem sjá opinbert IP-vistfang þitt. Bein tenging getur líka sýnt IP-vistfang þitt neti tækisins.",
+  "v88RdRtcAgentNote": "Enginn umboðsmaður getur svarað WebRTC enn, svo hver lota fellur aftur á venjulega tengingu eftir um 4 sekúndur. Hafðu slökkt á þessu þar til uppfærsla umboðsmanns bætir því við.",
+  "v88RdRtcSaved": "WebRTC-stilling fjarskjáborðs vistuð."
 });

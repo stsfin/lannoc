@@ -6468,5 +6468,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "nessuna risposta",
   "v88ProbeAlertWarn": "La sonda {name} ha superato la soglia di avviso ({value})",
   "v88ProbeAlertCrit": "La sonda {name} ha superato la soglia critica ({value})",
-  "v88ProbeAlertDown": "La sonda {name} non ha ricevuto risposta da {host}"
+  "v88ProbeAlertDown": "La sonda {name} non ha ricevuto risposta da {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Desktop remoto: WebRTC",
+  "v88RdRtcEnable": "Prova prima WebRTC",
+  "v88RdRtcDesc": "Disattivato per impostazione predefinita. Se attivo, ogni sessione di desktop remoto prova prima una connessione WebRTC diretta tra il browser e l'endpoint, prima di usare la connessione normale tramite questo server.",
+  "v88RdRtcPrivacy": "Per trovare un percorso diretto, il browser contatta server STUN (Cloudflare e Google, salvo che tu ne imposti di tuoi), che vedono il tuo indirizzo IP pubblico. Una connessione diretta può anche rivelare il tuo indirizzo IP alla rete dell'endpoint.",
+  "v88RdRtcAgentNote": "Nessun agente può ancora rispondere a WebRTC, quindi ogni sessione torna alla connessione normale dopo circa 4 secondi. Lascialo disattivato finché un aggiornamento dell'agente non lo aggiunge.",
+  "v88RdRtcSaved": "Impostazione WebRTC del desktop remoto salvata."
 });

@@ -6133,5 +6133,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "ni odgovora",
   "v88ProbeAlertWarn": "Sonda {name} je presegla prag opozorila ({value})",
   "v88ProbeAlertCrit": "Sonda {name} je presegla kritični prag ({value})",
-  "v88ProbeAlertDown": "Sonda {name} ni dobila odgovora od {host}"
+  "v88ProbeAlertDown": "Sonda {name} ni dobila odgovora od {host}",
+  "v88RdFpsN": "{n} sl./s",
+  "v88RdRtcTitle": "Oddaljeno namizje: WebRTC",
+  "v88RdRtcEnable": "Najprej poskusi WebRTC",
+  "v88RdRtcDesc": "Privzeto izklopljeno. Ko je vklopljeno, vsaka seja oddaljenega namizja najprej poskusi neposredno povezavo WebRTC med vašim brskalnikom in napravo, preden uporabi običajno povezavo prek tega strežnika.",
+  "v88RdRtcPrivacy": "Za iskanje neposredne poti brskalnik vzpostavi stik s strežniki STUN (Cloudflare in Google, razen če nastavite svoje), ki vidijo vaš javni naslov IP. Neposredna povezava lahko vaš naslov IP razkrije tudi omrežju naprave.",
+  "v88RdRtcAgentNote": "Noben agent še ne zna odgovoriti na WebRTC, zato se vsaka seja po približno 4 sekundah vrne na običajno povezavo. Pustite izklopljeno, dokler posodobitev agenta tega ne doda.",
+  "v88RdRtcSaved": "Nastavitev WebRTC oddaljenega namizja shranjena."
 });

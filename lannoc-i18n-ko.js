@@ -6140,5 +6140,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "응답 없음",
   "v88ProbeAlertWarn": "프로브 {name}이(가) 경고 임계값을 넘었습니다({value})",
   "v88ProbeAlertCrit": "프로브 {name}이(가) 위험 임계값을 넘었습니다({value})",
-  "v88ProbeAlertDown": "프로브 {name}이(가) {host}에서 응답을 받지 못했습니다"
+  "v88ProbeAlertDown": "프로브 {name}이(가) {host}에서 응답을 받지 못했습니다",
+  "v88RdFpsN": "{n}FPS",
+  "v88RdRtcTitle": "원격 데스크톱: WebRTC",
+  "v88RdRtcEnable": "WebRTC 먼저 시도",
+  "v88RdRtcDesc": "기본값은 꺼짐입니다. 켜면 각 원격 데스크톱 세션이 이 서버를 거치는 일반 연결을 쓰기 전에 브라우저와 엔드포인트 간 직접 WebRTC 연결을 먼저 시도합니다.",
+  "v88RdRtcPrivacy": "직접 경로를 찾기 위해 브라우저가 STUN 서버(직접 지정하지 않으면 Cloudflare와 Google)에 연결하며, 이 서버들은 사용자의 공인 IP 주소를 볼 수 있습니다. 직접 연결 시 엔드포인트 네트워크에도 IP 주소가 노출될 수 있습니다.",
+  "v88RdRtcAgentNote": "아직 WebRTC에 응답할 수 있는 에이전트가 없어 모든 세션이 약 4초 후 일반 연결로 돌아갑니다. 에이전트 업데이트로 지원될 때까지 꺼 두세요.",
+  "v88RdRtcSaved": "원격 데스크톱 WebRTC 설정을 저장했습니다."
 });

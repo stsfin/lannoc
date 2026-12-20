@@ -6135,5 +6135,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "応答なし",
   "v88ProbeAlertWarn": "プローブ {name} が警告しきい値を超えました（{value}）",
   "v88ProbeAlertCrit": "プローブ {name} が重大しきい値を超えました（{value}）",
-  "v88ProbeAlertDown": "プローブ {name} は {host} から応答がありません"
+  "v88ProbeAlertDown": "プローブ {name} は {host} から応答がありません",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "リモートデスクトップ: WebRTC",
+  "v88RdRtcEnable": "最初に WebRTC を試す",
+  "v88RdRtcDesc": "既定ではオフです。オンにすると、各リモートデスクトップセッションは、このサーバー経由の通常の接続を使う前に、ブラウザーとエンドポイント間の直接 WebRTC 接続をまず試みます。",
+  "v88RdRtcPrivacy": "直接の経路を見つけるため、ブラウザーは STUN サーバー（独自に設定しない限り Cloudflare と Google）に接続し、そのサーバーにはあなたのパブリック IP アドレスが見えます。直接接続では、エンドポイントのネットワークにも IP アドレスが伝わることがあります。",
+  "v88RdRtcAgentNote": "WebRTC に応答できるエージェントはまだないため、どのセッションも約 4 秒後に通常の接続に戻ります。エージェントの更新で対応するまではオフのままにしてください。",
+  "v88RdRtcSaved": "リモートデスクトップの WebRTC 設定を保存しました。"
 });

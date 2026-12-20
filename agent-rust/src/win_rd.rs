@@ -1182,14 +1182,13 @@ $tm.Stop()
                     }
                     .map(|(vc, name)| crate::video_enc::PersistentVideoEncoder::new(vc, name));
                 }
-                let target_fps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60);
-                let sent_video = if let Some(ref mut enc) = hw_enc {
+                let sent_video = if let Some(ref enc) = hw_enc {
                     let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 700, 2 => 2500, 3 => 4500, _ => 1500 };
                     let vc = enc.codec();
                     let enc_name = enc.encoder_name();
-                    let encoded = enc
-                        .encode(&rgb, ow as usize, oh as usize, target_fps, br)
-                        .or_else(|| crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br).map(|c| (c, true)));
+                    // Every chunk is a keyframe: the server keeps only the newest frame for the console, so delta frames
+                    // sent between two console polls would be lost and garble the picture until the next keyframe.
+                    let encoded = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br).map(|c| (c, true));
                     if let Some((chunk, is_key)) = encoded {
                         if hash != last_hash {
                             last_change = Instant::now();

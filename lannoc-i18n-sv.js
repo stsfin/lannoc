@@ -6467,5 +6467,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "inget svar",
   "v88ProbeAlertWarn": "Sonden {name} passerade varningsgränsen ({value})",
   "v88ProbeAlertCrit": "Sonden {name} passerade den kritiska gränsen ({value})",
-  "v88ProbeAlertDown": "Sonden {name} fick inget svar från {host}"
+  "v88ProbeAlertDown": "Sonden {name} fick inget svar från {host}",
+  "v88RdFpsN": "{n} bilder/s",
+  "v88RdRtcTitle": "Fjärrskrivbord: WebRTC",
+  "v88RdRtcEnable": "Prova WebRTC först",
+  "v88RdRtcDesc": "Av som standard. När den är på försöker varje fjärrskrivbordssession först en direkt WebRTC-anslutning mellan din webbläsare och enheten innan den vanliga anslutningen via den här servern används.",
+  "v88RdRtcPrivacy": "För att hitta en direkt väg kontaktar din webbläsare STUN-servrar (Cloudflare och Google om du inte anger egna), som ser din publika IP-adress. En direkt anslutning kan också avslöja din IP-adress för enhetens nätverk.",
+  "v88RdRtcAgentNote": "Ingen agent kan svara på WebRTC ännu, så varje session faller tillbaka till den vanliga anslutningen efter cirka 4 sekunder. Låt den vara av tills en agentuppdatering lägger till stödet.",
+  "v88RdRtcSaved": "WebRTC-inställningen för fjärrskrivbord sparades."
 });

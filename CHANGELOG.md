@@ -4,12 +4,18 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [5.22.1] — 2026-12-21
 
+### Added & Changed
+- **Remote Desktop Frame Rate**: The Remote Desktop toolbar has an FPS picker (10, 30 or 60). With a hardware H.264 / VP8 / VP9 encoder the agent sends up to the chosen rate; with dirty tiles it sends up to 15 frames a second while the screen changes. The status pill shows the measured rate.
+- **WebRTC Signaling (Groundwork, Off by Default)**: The server can pass WebRTC offers, answers and ICE candidates for a Remote Desktop session. A new *Remote Desktop: WebRTC* card in *Settings → MSP & RMM* turns it on, and explains that the browser then contacts STUN servers (Cloudflare and Google unless you set your own), which see its public IP address. While it is off the server refuses signaling, so no STUN server is contacted. No agent answers WebRTC yet, so sessions still use the normal connection.
+
 ### Fixed
+- **Remote Desktop Video Stays Clean**: The agent sent H.264 / VP8 delta frames, but the server keeps only the newest frame for the console, so frames between two polls were lost and the picture broke up until the next keyframe. Every video chunk is a keyframe again (`win_rd.rs`, `mac_rd.rs`).
+- **WebRTC Signal Polls Reject Bad Input Cleanly**: A non-numeric `since_ice` value crashed the request; it is now read as 0.
 - **Custom Probes Raise Tickets**: A custom SNMP, TCP or HTTP probe that stayed past its Warning or Critical threshold for its sustained minutes only changed colour. It now opens one PSA ticket (grouped, with SLA), moves it from warning to critical when it gets worse, and closes it when the probe is OK again or deleted (`lannoc_noc_pro.py`).
 - **A Probe With No Answer Counts as Critical**: A TCP port that refused the connection, a URL that did not answer or an SNMP device that stayed silent was skipped, so a dead service never alerted. It now counts as critical and shows "no answer".
 - **Probe Form Sets Type and Thresholds**: The Add Probe form could only make SNMP probes with the default 80 / 95 thresholds. It now has the probe type (SNMP OID, TCP port, HTTP(S) URL), above / below, the Warning and Critical values and the SNMP community (`lannoc-rmm-phase28.js`).
 - **Patch Cache Marked "Not Active Yet"**: The LAN Probe Patch Cache count in Patch Policies is saved only, and now says so (`lannoc-rmm-phase29.js`).
-- **31-Language i18n Parity**: The 13 new strings are translated in all 31 packs.
+- **31-Language i18n Parity**: The 20 new strings are translated in all 31 packs, and the frame rate in the Remote Desktop status pill is translated too.
 
 ## [5.22.0] — 2026-12-21
 

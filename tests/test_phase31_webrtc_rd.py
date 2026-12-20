@@ -26,6 +26,8 @@ class Phase31WebRtcRdTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_webrtc_offer_answer_ice_and_ws_fallback(self) -> None:
+        # WebRTC is off by default (it makes the browser contact STUN servers): turn it on first.
+        rmm.set_rd_webrtc_config(self.data_dir, {"enabled": True})
         # Operator sends SDP offer
         r_off = rmm.rd_rtc_signal(self.data_dir, self.sid, "operator", {"kind": "offer", "sdp": "v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n"})
         self.assertTrue(r_off["ok"])

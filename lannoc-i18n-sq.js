@@ -6135,5 +6135,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "pa përgjigje",
   "v88ProbeAlertWarn": "Sonda {name} kaloi pragun e paralajmërimit ({value})",
   "v88ProbeAlertCrit": "Sonda {name} kaloi pragun kritik ({value})",
-  "v88ProbeAlertDown": "Sonda {name} nuk mori përgjigje nga {host}"
+  "v88ProbeAlertDown": "Sonda {name} nuk mori përgjigje nga {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Desktop në distancë: WebRTC",
+  "v88RdRtcEnable": "Provo fillimisht WebRTC",
+  "v88RdRtcDesc": "Joaktiv si parazgjedhje. Kur është aktiv, çdo seancë desktopi në distancë provon fillimisht një lidhje të drejtpërdrejtë WebRTC mes shfletuesit tuaj dhe pajisjes, para se të përdorë lidhjen e zakonshme përmes këtij serveri.",
+  "v88RdRtcPrivacy": "Për të gjetur një rrugë të drejtpërdrejtë, shfletuesi kontakton serverë STUN (Cloudflare dhe Google, përveç nëse vendosni tuajat), të cilët shohin adresën tuaj publike IP. Një lidhje e drejtpërdrejtë mund ta zbulojë adresën tuaj IP edhe për rrjetin e pajisjes.",
+  "v88RdRtcAgentNote": "Asnjë agjent nuk mund t'i përgjigjet ende WebRTC, ndaj çdo seancë kthehet te lidhja e zakonshme pas rreth 4 sekondash. Lëreni joaktiv derisa një përditësim i agjentit ta shtojë.",
+  "v88RdRtcSaved": "Cilësimi WebRTC i desktopit në distancë u ruajt."
 });

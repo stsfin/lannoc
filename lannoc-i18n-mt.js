@@ -6135,5 +6135,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeNoAnswer": "l-ebda tweġiba",
   "v88ProbeAlertWarn": "Il-probe {name} qabeż il-limitu tat-twissija ({value})",
   "v88ProbeAlertCrit": "Il-probe {name} qabeż il-limitu kritiku ({value})",
-  "v88ProbeAlertDown": "Il-probe {name} ma ħa l-ebda tweġiba minn {host}"
+  "v88ProbeAlertDown": "Il-probe {name} ma ħa l-ebda tweġiba minn {host}",
+  "v88RdFpsN": "{n} FPS",
+  "v88RdRtcTitle": "Desktop remot: WebRTC",
+  "v88RdRtcEnable": "Ipprova WebRTC l-ewwel",
+  "v88RdRtcDesc": "Mitfi b'mod awtomatiku. Meta jkun mixgħul, kull sessjoni ta' desktop remot l-ewwel tipprova konnessjoni WebRTC diretta bejn il-browser tiegħek u t-tagħmir qabel tuża l-konnessjoni normali permezz ta' dan is-server.",
+  "v88RdRtcPrivacy": "Biex isib triq diretta, il-browser jikkuntattja servers STUN (Cloudflare u Google sakemm ma tissettjax tiegħek), li jaraw l-indirizz IP pubbliku tiegħek. Konnessjoni diretta tista' wkoll tikxef l-indirizz IP tiegħek lin-netwerk tat-tagħmir.",
+  "v88RdRtcAgentNote": "L-ebda aġent ma jista' jwieġeb għal WebRTC s'issa, għalhekk kull sessjoni terġa' lura għall-konnessjoni normali wara madwar 4 sekondi. Ħallih mitfi sakemm aġġornament tal-aġent iżidu.",
+  "v88RdRtcSaved": "Is-setting WebRTC tad-desktop remot ġie ssejvjat."
 });
