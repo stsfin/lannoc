@@ -7056,6 +7056,8 @@
           await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "list" }) });
           showToast(t("v79SvcScanQueued", "Service scan queued — refreshing shortly…"), "ok");
           setTimeout(() => renderRmmTabView(true), 6000);
+          setTimeout(() => renderRmmTabView(true), 16000);
+          setTimeout(() => renderRmmTabView(true), 32000);
         } catch (e) { showToast(e.message, "err"); b.disabled = false; b.innerHTML = orig; }
       });
       const filterSvcRows = () => {

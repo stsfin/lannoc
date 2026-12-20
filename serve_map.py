@@ -7869,7 +7869,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "if (Test-Path $AgentExe) {\r\n"
                 "  Write-Host 'LAN NOC Agent already detected - no separate Tech Companion install needed!' -ForegroundColor Green\r\n"
                 "  Write-Host 'The installed LAN NOC Agent already provides the local companion bridge on 127.0.0.1:17945.'\r\n"
-                "  exit 0\r\n"
+                "  return\r\n"
                 "}\r\n"
                 "$Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }\r\n"
                 "$Bin = \"lannoc-agent-windows-$Arch.exe\"\r\n"
@@ -11320,7 +11320,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not ag:
                     self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
                     return
-                body = self._read_json_body(allow_empty=False, max_bytes=4 * 1024 * 1024) or {}
+                body = self._read_json_body(allow_empty=False) or {}
                 import lannoc_rmm_services as _rmm_svc
                 res = _rmm_svc.ingest_service_inventory(DATA_DIR, str(ag.get("agent_id") or ""), body)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
