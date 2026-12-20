@@ -235,7 +235,6 @@
         <button class="tab" data-src="screenshot-rmm-endpoint.jpg">Endpoint Deep-Dive</button>
         <button class="tab" data-src="screenshot-rmm-software.jpg">Patching &amp; Software</button>
         <button class="tab" data-src="screenshot-table.jpg">Device Inventory</button>
-        <button class="tab" data-src="screenshot-settings.jpg">Settings &amp; Integrations</button>
       </div>
       <div class="shot-frame">
         <img id="z9-shot-img" src="screenshot-map.jpg" alt="Z9 Control Center Screenshot" />
@@ -457,10 +456,10 @@
         </div>
         <div class="card">
           <h3>Docker / Kubernetes</h3>
-          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>).</p>
-          <div class="code-wrap">
-            <pre style="font-size:11.5px;padding:8px 54px 8px 10px">docker pull ghcr.io/stsfin/lannoc:latest</pre>
-            <button class="copy-btn" data-copy="docker pull ghcr.io/stsfin/lannoc:latest">Copy</button>
+          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>) published on GHCR &amp; Docker Hub.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
+            <a class="btn sm" href="https://github.com/stsfin/lannoc/pkgs/container/lannoc" target="_blank" rel="noopener">GHCR Image</a>
+            <a class="btn sm" href="#quickstart">Docker Quick Start</a>
           </div>
         </div>
         <div class="card">
@@ -484,7 +483,19 @@
     <div class="wrap">
       <h2>Quick Start (60 Seconds)</h2>
       <p class="sub">Run Z9 Control Center on Docker, Windows, or Linux with zero external database dependencies.</p>
-      <div class="grid">
+      <div class="grid-3">
+        <div class="card">
+          <h3>Docker Pull &amp; Run</h3>
+          <div class="code-wrap">
+            <pre id="code-docker-run">docker pull ghcr.io/stsfin/lannoc:latest
+docker run -d --name z9-cc \
+  --network host \
+  -v ./data:/data \
+  --restart unless-stopped \
+  ghcr.io/stsfin/lannoc:latest</pre>
+            <button class="copy-btn" data-copy-id="code-docker-run">Copy</button>
+          </div>
+        </div>
         <div class="card">
           <h3>Docker Compose</h3>
           <div class="code-wrap">
