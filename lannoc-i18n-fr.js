@@ -6443,5 +6443,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "La liste des actions, les options PIN admin et SSO et les champs SSO ci-dessus sont seulement enregistrés : le Step-Up utilise toujours le PIN admin et la connexion SSO du serveur dès qu’ils sont configurés.",
   "v87SuPolicySaved": "Politique de confirmation Step-Up enregistrée",
   "v87StepUpOrPasskey": "(laissez vide pour utiliser votre clé d’accès / YubiKey)",
-  "v87StepUpPkTouch": "Touchez votre clé d’accès / YubiKey pour autoriser {a}."
+  "v87StepUpPkTouch": "Touchez votre clé d’accès / YubiKey pour autoriser {a}.",
+  "v87RdDropSub": "Les fichiers jusqu’à 12 Ko vont directement sur le Bureau distant ; les plus gros ouvrent le gestionnaire de fichiers.",
+  "v87RdDropMax": "Taille maximale par glisser-déposer : 25 Mo"
 });

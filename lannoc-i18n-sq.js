@@ -6111,5 +6111,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Lista e veprimeve, ndërprerësit e PIN-it të administratorit dhe SSO-së dhe fushat SSO më sipër vetëm ruhen: Step-Up përdor ende PIN-in e administratorit dhe hyrjen SSO të serverit kur janë konfiguruar.",
   "v87SuPolicySaved": "Politika e konfirmimit Step-Up u ruajt",
   "v87StepUpOrPasskey": "(lëreni bosh për të përdorur çelësin e hyrjes / YubiKey)",
-  "v87StepUpPkTouch": "Prekni çelësin e hyrjes / YubiKey për të autorizuar: {a}."
+  "v87StepUpPkTouch": "Prekni çelësin e hyrjes / YubiKey për të autorizuar: {a}.",
+  "v87RdDropSub": "Skedarët deri në 12 KB shkojnë drejt në Desktopin në distancë; më të mëdhenjtë hapin menaxherin e skedarëve.",
+  "v87RdDropMax": "Madhësia maksimale e skedarit për tërheqje dhe lëshim është 25 MB"
 });

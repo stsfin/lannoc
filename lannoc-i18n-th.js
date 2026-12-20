@@ -6111,5 +6111,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "รายการการดำเนินการ สวิตช์ PIN ผู้ดูแลและ SSO และช่อง SSO ด้านบนจะถูกบันทึกไว้เท่านั้น: Step-Up ยังคงใช้ PIN ผู้ดูแลและการลงชื่อเข้าใช้ SSO ของเซิร์ฟเวอร์เมื่อตั้งค่าไว้",
   "v87SuPolicySaved": "บันทึกนโยบายการยืนยัน Step-Up แล้ว",
   "v87StepUpOrPasskey": "(เว้นว่างไว้เพื่อใช้พาสคีย์ / YubiKey แทน)",
-  "v87StepUpPkTouch": "แตะพาสคีย์ / YubiKey เพื่ออนุญาต {a}"
+  "v87StepUpPkTouch": "แตะพาสคีย์ / YubiKey เพื่ออนุญาต {a}",
+  "v87RdDropSub": "ไฟล์ขนาดไม่เกิน 12 KB จะไปที่เดสก์ท็อประยะไกลโดยตรง ไฟล์ที่ใหญ่กว่าจะเปิดตัวจัดการไฟล์",
+  "v87RdDropMax": "ขนาดไฟล์สูงสุดสำหรับลากและวางคือ 25 MB"
 });

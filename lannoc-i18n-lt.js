@@ -6443,5 +6443,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Veiksmų sąrašas, administratoriaus PIN ir SSO jungikliai bei SSO laukai aukščiau tik išsaugomi: Step-Up vis tiek naudoja administratoriaus PIN ir serverio SSO prisijungimą, kai jie nustatyti.",
   "v87SuPolicySaved": "Step-Up patvirtinimo politika išsaugota",
   "v87StepUpOrPasskey": "(palikite tuščią, kad naudotumėte prieigos raktą / YubiKey)",
-  "v87StepUpPkTouch": "Palieskite prieigos raktą / YubiKey, kad leistumėte: {a}."
+  "v87StepUpPkTouch": "Palieskite prieigos raktą / YubiKey, kad leistumėte: {a}.",
+  "v87RdDropSub": "Failai iki 12 KB keliauja tiesiai į nuotolinį darbalaukį; didesni atidaro failų tvarkyklę.",
+  "v87RdDropMax": "Didžiausias tempiamo failo dydis yra 25 MB"
 });

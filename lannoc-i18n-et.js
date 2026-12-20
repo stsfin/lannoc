@@ -6440,5 +6440,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Ülaltoodud toimingute loend, Admin PIN-i ja SSO lülitid ning SSO väljad ainult salvestatakse: Step-Up kasutab endiselt Admin PIN-i ja serveri SSO-sisselogimist, kui need on seadistatud.",
   "v87SuPolicySaved": "Step-Up-kinnituse poliitika salvestatud",
   "v87StepUpOrPasskey": "(jäta tühjaks, et kasutada pääsuvõtit / YubiKeyd)",
-  "v87StepUpPkTouch": "Puuduta pääsuvõtit / YubiKeyd, et lubada: {a}."
+  "v87StepUpPkTouch": "Puuduta pääsuvõtit / YubiKeyd, et lubada: {a}.",
+  "v87RdDropSub": "Kuni 12 KB failid lähevad otse kaugtöölauale; suuremad avavad failihalduri.",
+  "v87RdDropMax": "Lohistatava faili maksimaalne suurus on 25 MB"
 });

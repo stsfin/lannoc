@@ -6111,5 +6111,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Il-lista tal-azzjonijiet, is-swiċċijiet tal-PIN tal-amministratur u tal-SSO u l-oqsma tal-SSO hawn fuq jiġu biss salvati: Step-Up għadu juża l-PIN tal-amministratur u d-dħul SSO tas-server meta jkunu kkonfigurati.",
   "v87SuPolicySaved": "Il-politika tal-konferma Step-Up ġiet salvata",
   "v87StepUpOrPasskey": "(ħallih vojt biex tuża ċ-ċavetta tal-aċċess / YubiKey)",
-  "v87StepUpPkTouch": "Messi ċ-ċavetta tal-aċċess / YubiKey biex tawtorizza: {a}."
+  "v87StepUpPkTouch": "Messi ċ-ċavetta tal-aċċess / YubiKey biex tawtorizza: {a}.",
+  "v87RdDropSub": "Fajls sa 12 KB imorru dritt fuq id-Desktop remot; dawk akbar jiftħu l-maniġer tal-fajls.",
+  "v87RdDropMax": "Id-daqs massimu tal-fajl għal drag-and-drop huwa 25 MB"
 });

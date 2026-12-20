@@ -3234,7 +3234,7 @@
         </div>
         <div id="v86-rd-drop-ovl" style="display:none;position:absolute;inset:8px;z-index:4;border:2px dashed var(--accent,#38bdf8);border-radius:10px;background:rgba(15,23,42,0.84);align-items:center;justify-content:center;flex-direction:column;gap:6px;pointer-events:none;color:#e0f2fe">
           <div style="font-size:15px;font-weight:700">${esc(t("v86RdDropTitle", "Drop file to upload to remote endpoint"))}</div>
-          <div style="font-size:11.5px;opacity:.8">${esc(t("v86RdDropSub", "Uploaded to the remote Desktop / Temp folder via signed RMM transfer (max 12 KB)"))}</div>
+          <div style="font-size:11.5px;opacity:.8">${esc(t("v87RdDropSub", "Files up to 12 KB go straight to the remote Desktop; larger files open the file manager."))}</div>
         </div>
         <div id="v86-rd-mon-strip" style="display:none;position:absolute;left:10px;right:10px;bottom:8px;z-index:3;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:auto"></div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
@@ -3538,13 +3538,14 @@
         if (dropOvl) dropOvl.style.display = "none";
         const files = Array.from(ev.dataTransfer?.files || []);
         if (!files.length) return;
+        // A small file travels base64-encoded inside one signed script (the server caps scripts at 24,000
+        // characters); anything larger, or several files with one over 12 KB, goes through the file manager.
+        if (files.length > 5 || files.some((x) => x.size > 12 * 1024)) {
+          openDropInFileManager(files);
+          return;
+        }
         const isWinHost = /win/i.test(String(ag.os || ag.os_name || ""));
-        for (const f of files.slice(0, 5)) {
-          // The file travels base64-encoded inside one signed script, which the server caps at 24,000 characters.
-          if (f.size > 12 * 1024) {
-            showToast(t("v86RdDropTooBig", "File {name} exceeds 12 KB limit.").replace("{name}", f.name), "err");
-            continue;
-          }
+        for (const f of files) {
           try {
             const buf = await f.arrayBuffer();
             const bytes = new Uint8Array(buf);
@@ -3738,41 +3739,33 @@
         cb.textContent = rdClipSyncOn ? t("v78RdClipSyncOn", "Clipboard: ON") : t("v78RdClipSyncOff", "Clipboard: OFF");
       }
     });
-    const rdStageDrop = bodyEl.querySelector("#v56-rd-stage");
-    if (rdStageDrop) {
-      rdStageDrop.addEventListener("dragover", (ev) => { ev.preventDefault(); rdStageDrop.style.outline = "2px dashed #38bdf8"; });
-      rdStageDrop.addEventListener("dragleave", () => { rdStageDrop.style.outline = "none"; });
-      rdStageDrop.addEventListener("drop", async (ev) => {
-        ev.preventDefault();
-        rdStageDrop.style.outline = "none";
-        const files = Array.from(ev.dataTransfer?.files || []);
-        if (!files.length) return;
-        if (!(ag.features || []).includes("fs-helper")) {
-          showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
-          return;
-        }
-        const f = files[0];
-        if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast("Max drag-and-drop file size is 25 MB", "err"); return; }
-        showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.length > 1 ? `${files.length} files` : f.name), "ok");
-        const _tel = ag.telemetry || {};
-        const _logged = Array.isArray(_tel.logged_in_users) ? _tel.logged_in_users : [];
-        const _accts = Array.isArray(_tel.user_accounts) ? _tel.user_accounts : [];
-        const _rawUser = _logged[0]
-          || (_accts.find((u) => u && typeof u === "object" && u.active)?.name)
-          || (_accts.find((u) => {
-            const n = String(typeof u === "string" ? u : (u?.name || "")).toLowerCase();
-            return n && !/^(administrator|guest|defaultaccount|wdagutilityaccount|wsiaccount|system|local service|network service)$/.test(n);
-          })?.name)
-          || (typeof _accts[0] === "string" ? _accts[0] : (_accts[0]?.name || ""));
-        const _user = String(_rawUser || "").replace(/^.*\\/, "").trim();
-        const _os = String(ag.os || "").toLowerCase();
-        const _desktopDir = _os === "windows"
-          ? (_user ? `C:\\Users\\${_user}\\Desktop` : "C:\\Users\\Public\\Desktop")
-          : (_os === "darwin" || _os === "macos"
-            ? (_user ? `/Users/${_user}/Desktop` : "/Users")
-            : (_user === "root" ? "/root/Desktop" : (_user ? `/home/${_user}/Desktop` : "/home")));
-        openRemoteFileManager(ag, files, _desktopDir);
-      });
+    // Files over 12 KB (or several at once) open the file manager with the files picked on this
+    // computer's side and the remote user's Desktop as the destination.
+    function openDropInFileManager(files) {
+      if (!(ag.features || []).includes("fs-helper")) {
+        showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
+        return;
+      }
+      if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
+      showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.map((x) => x.name).join(", ")), "ok");
+      const _tel = ag.telemetry || {};
+      const _logged = Array.isArray(_tel.logged_in_users) ? _tel.logged_in_users : [];
+      const _accts = Array.isArray(_tel.user_accounts) ? _tel.user_accounts : [];
+      const _rawUser = _logged[0]
+        || (_accts.find((u) => u && typeof u === "object" && u.active)?.name)
+        || (_accts.find((u) => {
+          const n = String(typeof u === "string" ? u : (u?.name || "")).toLowerCase();
+          return n && !/^(administrator|guest|defaultaccount|wdagutilityaccount|wsiaccount|system|local service|network service)$/.test(n);
+        })?.name)
+        || (typeof _accts[0] === "string" ? _accts[0] : (_accts[0]?.name || ""));
+      const _user = String(_rawUser || "").replace(/^.*\\/, "").trim();
+      const _os = String(ag.os || "").toLowerCase();
+      const _desktopDir = _os === "windows"
+        ? (_user ? `C:\\Users\\${_user}\\Desktop` : "C:\\Users\\Public\\Desktop")
+        : (_os === "darwin" || _os === "macos"
+          ? (_user ? `/Users/${_user}/Desktop` : "/Users")
+          : (_user === "root" ? "/root/Desktop" : (_user ? `/home/${_user}/Desktop` : "/home")));
+      openRemoteFileManager(ag, files, _desktopDir);
     }
     const ovl = bodyEl.querySelector("#v56-rd-ovl");
     let ovlTmr = 0;

@@ -5322,5 +5322,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "The action list, the Admin PIN and SSO switches and the SSO fields above are saved only: Step-Up still uses the Admin PIN and the server's SSO sign-in whenever they are set up.",
   "v87SuPolicySaved": "Step-Up confirmation policy saved",
   "v87StepUpOrPasskey": "(leave empty to use your passkey / YubiKey instead)",
-  "v87StepUpPkTouch": "Touch your passkey / YubiKey to authorize {a}."
+  "v87StepUpPkTouch": "Touch your passkey / YubiKey to authorize {a}.",
+  "v87RdDropSub": "Files up to 12 KB go straight to the remote Desktop; larger files open the file manager.",
+  "v87RdDropMax": "Max drag-and-drop file size is 25 MB"
 });

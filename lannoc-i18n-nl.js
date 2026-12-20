@@ -6120,5 +6120,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "De actielijst, de schakelaars voor admin-pincode en SSO en de SSO-velden hierboven worden alleen opgeslagen: Step-Up gebruikt nog steeds de admin-pincode en de SSO-aanmelding van de server zodra die zijn ingesteld.",
   "v87SuPolicySaved": "Step-Up-bevestigingsbeleid opgeslagen",
   "v87StepUpOrPasskey": "(laat leeg om je passkey / YubiKey te gebruiken)",
-  "v87StepUpPkTouch": "Raak je passkey / YubiKey aan om {a} te autoriseren."
+  "v87StepUpPkTouch": "Raak je passkey / YubiKey aan om {a} te autoriseren.",
+  "v87RdDropSub": "Bestanden tot 12 KB gaan direct naar het externe bureaublad; grotere bestanden openen het bestandsbeheer.",
+  "v87RdDropMax": "Maximale bestandsgrootte voor slepen en neerzetten is 25 MB"
 });

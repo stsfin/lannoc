@@ -6112,5 +6112,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Yllä oleva toimintoluettelo, Admin PIN- ja SSO-valinnat sekä SSO-kentät vain tallennetaan: Step-Up käyttää edelleen Admin PIN -koodia ja palvelimen SSO-kirjautumista aina, kun ne on otettu käyttöön.",
   "v87SuPolicySaved": "Step-Up-vahvistuskäytäntö tallennettu",
   "v87StepUpOrPasskey": "(jätä tyhjäksi käyttääksesi pääsyavainta / YubiKeytä)",
-  "v87StepUpPkTouch": "Kosketa pääsyavainta / YubiKeytä valtuuttaaksesi: {a}."
+  "v87StepUpPkTouch": "Kosketa pääsyavainta / YubiKeytä valtuuttaaksesi: {a}.",
+  "v87RdDropSub": "Enintään 12 kt:n tiedostot siirtyvät suoraan etälaitteen työpöydälle; suuremmat avaavat tiedostonhallinnan.",
+  "v87RdDropMax": "Vedä ja pudota -tiedoston enimmäiskoko on 25 Mt"
 });
