@@ -6080,9 +6080,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Αξιολογήθηκαν {n} εκκρεμείς ενημερώσεις ({d} τερματικά εστάλησαν).",
   "v86ComstoreDispatched": "Απεστάλη σε {n} συνδεδεμένο(-α) τερματικό(-ά).",
   "v86RdDropTitle": "Αποθέστε αρχείο για μεταφόρτωση στο απομακρυσμένο τερματικό",
-  "v86RdDropSub": "Μεταφορτώνεται στον απομακρυσμένο φάκελο Επιφάνειας εργασίας / Temp μέσω υπογεγραμμένης μεταφοράς RMM (έως 16 MB)",
+  "v86RdDropSub": "Μεταφορτώνεται στον απομακρυσμένο φάκελο Επιφάνειας εργασίας / Temp μέσω υπογεγραμμένης μεταφοράς RMM (έως 12 KB)",
   "v86RdMonSwitched": "Έγινε εναλλαγή στην οθόνη #{n}",
-  "v86RdDropTooBig": "Το αρχείο {name} υπερβαίνει το όριο των 16 MB.",
+  "v86RdDropTooBig": "Το αρχείο {name} υπερβαίνει το όριο των 12 KB.",
   "v86RdDropOk": "Το αρχείο {name} μεταφορτώθηκε στο απομακρυσμένο τερματικό.",
   "v86SecSuiteTitle": "Ραντάρ ευπαθειών CVE, ενσωματωμένο LAPS και υπογραφή Ed25519",
   "v86TabCve": "Ραντάρ CVE",
@@ -6112,4 +6112,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Όλες οι εντολές RMM, οι αυτόματες ενημερώσεις και τα πακέτα απεγκατάστασης υπογράφονται με το ιδιωτικό κλειδί Ed25519 αυτού του διακομιστή και καρφιτσώνονται από τους πράκτορες Rust κατά την εγγραφή (με εφεδρικό HMAC-SHA256 για παλαιότερους πράκτορες).",
   "v86Ed25519Fp": "Αποτύπωμα",
   "v86Ed25519Pub": "Δημόσιο κλειδί (δεκαεξαδικό)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v86ErrScriptTooLong": "Το σενάριο είναι πολύ μεγάλο: το όριο είναι {max} χαρακτήρες.",
+  "v86LapsPending": "Αναμονή επιβεβαίωσης του νέου κωδικού από το τερματικό",
+  "v86LapsRotFailed": "Η τελευταία εναλλαγή δεν εκτελέστηκε στο τερματικό",
+  "v86LapsRotateQueued": "Η εναλλαγή στάλθηκε. Ο νέος κωδικός φυλάσσεται μόλις το τερματικό επιβεβαιώσει την αλλαγή.",
+  "v86LapsPendingPw": "Νεότερος κωδικός, δεν έχει επιβεβαιωθεί ακόμη:",
+  "v86PatchAutoInstall": "Αυτόματη εγκατάσταση εγκεκριμένων ενημερώσεων (έλεγχος κάθε 15 λεπτά)",
+  "v86ComstoreConfirm": "Εγκατάσταση του {name} σε {n} συνδεδεμένα τερματικά;"
 });

@@ -6057,9 +6057,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "대기 중인 패치 {n}개를 평가했습니다(엔드포인트 {d}대에 배포됨).",
   "v86ComstoreDispatched": "온라인 엔드포인트 {n}대에 배포했습니다.",
   "v86RdDropTitle": "파일을 놓아 원격 엔드포인트에 업로드",
-  "v86RdDropSub": "서명된 RMM 전송을 통해 원격 바탕 화면 / Temp 폴더에 업로드됨(최대 16 MB)",
+  "v86RdDropSub": "서명된 RMM 전송을 통해 원격 바탕 화면 / Temp 폴더에 업로드됨(최대 12 KB)",
   "v86RdMonSwitched": "모니터 #{n}(으)로 전환했습니다",
-  "v86RdDropTooBig": "파일 {name}이(가) 16 MB 제한을 초과합니다.",
+  "v86RdDropTooBig": "파일 {name}이(가) 12 KB 제한을 초과합니다.",
   "v86RdDropOk": "{name}을(를) 원격 엔드포인트에 업로드했습니다.",
   "v86SecSuiteTitle": "CVE 취약점 레이더, 내장 LAPS 및 Ed25519 서명",
   "v86TabCve": "CVE 레이더",
@@ -6089,4 +6089,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "모든 RMM 명령, 자체 업데이트 및 제거 패키지는 이 서버의 Ed25519 개인 키로 서명되며 등록 시 Rust 에이전트에 고정됩니다(레거시 에이전트는 HMAC-SHA256 대체 사용).",
   "v86Ed25519Fp": "지문",
   "v86Ed25519Pub": "공개 키(16진수)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v86ErrScriptTooLong": "스크립트가 너무 깁니다. 최대 {max}자입니다.",
+  "v86LapsPending": "엔드포인트가 새 암호를 확인하기를 기다리는 중",
+  "v86LapsRotFailed": "마지막 교체가 엔드포인트에서 실행되지 않았습니다",
+  "v86LapsRotateQueued": "교체를 보냈습니다. 엔드포인트가 변경을 확인하면 새 암호가 에스크로됩니다.",
+  "v86LapsPendingPw": "더 새 암호(아직 확인되지 않음):",
+  "v86PatchAutoInstall": "승인된 업데이트 자동 설치(15분마다 확인)",
+  "v86ComstoreConfirm": "온라인 엔드포인트 {n}대에 {name}을(를) 설치하시겠습니까?"
 });

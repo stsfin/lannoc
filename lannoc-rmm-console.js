@@ -3176,7 +3176,7 @@
         </div>
         <div id="v86-rd-drop-ovl" style="display:none;position:absolute;inset:8px;z-index:4;border:2px dashed var(--accent,#38bdf8);border-radius:10px;background:rgba(15,23,42,0.84);align-items:center;justify-content:center;flex-direction:column;gap:6px;pointer-events:none;color:#e0f2fe">
           <div style="font-size:15px;font-weight:700">${esc(t("v86RdDropTitle", "Drop file to upload to remote endpoint"))}</div>
-          <div style="font-size:11.5px;opacity:.8">${esc(t("v86RdDropSub", "Uploaded to the remote Desktop / Temp folder via signed RMM transfer (max 16 MB)"))}</div>
+          <div style="font-size:11.5px;opacity:.8">${esc(t("v86RdDropSub", "Uploaded to the remote Desktop / Temp folder via signed RMM transfer (max 12 KB)"))}</div>
         </div>
         <div id="v86-rd-mon-strip" style="display:none;position:absolute;left:10px;right:10px;bottom:8px;z-index:3;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:auto"></div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
@@ -3482,8 +3482,9 @@
         if (!files.length) return;
         const isWinHost = /win/i.test(String(ag.os || ag.os_name || ""));
         for (const f of files.slice(0, 5)) {
-          if (f.size > 16 * 1024 * 1024) {
-            showToast(t("v86RdDropTooBig", "File {name} exceeds 16 MB limit.").replace("{name}", f.name), "err");
+          // The file travels base64-encoded inside one signed script, which the server caps at 24,000 characters.
+          if (f.size > 12 * 1024) {
+            showToast(t("v86RdDropTooBig", "File {name} exceeds 12 KB limit.").replace("{name}", f.name), "err");
             continue;
           }
           try {

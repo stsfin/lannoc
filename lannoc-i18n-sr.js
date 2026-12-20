@@ -6052,9 +6052,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Procenjeno {n} zakrpa na čekanju (poslato na {d} krajnjih tačaka).",
   "v86ComstoreDispatched": "Poslato na {n} aktivnu(-e) krajnju(-e) tačku(-e).",
   "v86RdDropTitle": "Prevucite datoteku za otpremanje na udaljenu krajnju tačku",
-  "v86RdDropSub": "Otprema se u udaljeni direktorijum Radna površina / Temp putem potpisanog RMM prenosa (maks. 16 MB)",
+  "v86RdDropSub": "Otprema se u udaljeni direktorijum Radna površina / Temp putem potpisanog RMM prenosa (maks. 12 KB)",
   "v86RdMonSwitched": "Prebačeno na monitor #{n}",
-  "v86RdDropTooBig": "Datoteka {name} premašuje ograničenje od 16 MB.",
+  "v86RdDropTooBig": "Datoteka {name} premašuje ograničenje od 12 KB.",
   "v86RdDropOk": "Datoteka {name} je otpremljena na udaljenu krajnju tačku.",
   "v86SecSuiteTitle": "CVE radar ranjivosti, ugrađeni LAPS i Ed25519 potpisivanje",
   "v86TabCve": "CVE radar",
@@ -6084,4 +6084,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Sve RMM komande, samo-ažuriranja i paketi za deinstalaciju potpisuju se privatnim Ed25519 ključem ovog servera i fiksiraju ih Rust agenti pri registraciji (uz rezervni HMAC-SHA256 za starije agente).",
   "v86Ed25519Fp": "Otisak ključa",
   "v86Ed25519Pub": "Javni ključ (heksadecimalno)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skripta je predugačka: ograničenje je {max} znakova.",
+  "v86LapsPending": "Čeka se da krajnja tačka potvrdi novu lozinku",
+  "v86LapsRotFailed": "Poslednja rotacija nije izvršena na krajnjoj tački",
+  "v86LapsRotateQueued": "Rotacija poslata. Nova lozinka se deponuje kada krajnja tačka potvrdi promenu.",
+  "v86LapsPendingPw": "Novija lozinka, još nije potvrđena:",
+  "v86PatchAutoInstall": "Automatski instaliraj odobrena ažuriranja (provera na svakih 15 minuta)",
+  "v86ComstoreConfirm": "Instalirati {name} na {n} krajnjih tačaka na mreži?"
 });

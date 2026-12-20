@@ -6061,9 +6061,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Evaluerte {n} ventende oppdateringer ({d} endepunkter sendt).",
   "v86ComstoreDispatched": "Sendt til {n} tilkoblet(de) endepunkt(er).",
   "v86RdDropTitle": "Slipp fil for å laste opp til eksternt endepunkt",
-  "v86RdDropSub": "Lastet opp til ekstern Skrivebord / Temp-mappe via signert RMM-overføring (maks 16 MB)",
+  "v86RdDropSub": "Lastet opp til ekstern Skrivebord / Temp-mappe via signert RMM-overføring (maks 12 KB)",
   "v86RdMonSwitched": "Byttet til skjerm #{n}",
-  "v86RdDropTooBig": "Filen {name} overstiger grensen på 16 MB.",
+  "v86RdDropTooBig": "Filen {name} overstiger grensen på 12 KB.",
   "v86RdDropOk": "Lastet opp {name} til eksternt endepunkt.",
   "v86SecSuiteTitle": "CVE-sårbarhetsradar, innebygd LAPS og Ed25519-signering",
   "v86TabCve": "CVE-radar",
@@ -6093,4 +6093,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Alle RMM-kommandoer, selvoppdateringer og avinstalleringspakker signeres med denne serverens private Ed25519-nøkkel og festes av Rust-agenter ved innmelding (med HMAC-SHA256-reserve for eldre agenter).",
   "v86Ed25519Fp": "Fingeravtrykk",
   "v86Ed25519Pub": "Offentlig nøkkel (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skriptet er for langt: grensen er {max} tegn.",
+  "v86LapsPending": "Venter på at endepunktet bekrefter det nye passordet",
+  "v86LapsRotFailed": "Siste rotasjon ble ikke kjørt på endepunktet",
+  "v86LapsRotateQueued": "Rotasjon sendt. Det nye passordet deponeres når endepunktet bekrefter endringen.",
+  "v86LapsPendingPw": "Nyere passord, ikke bekreftet ennå:",
+  "v86PatchAutoInstall": "Installer godkjente oppdateringer automatisk (sjekkes hvert 15. minutt)",
+  "v86ComstoreConfirm": "Installere {name} på {n} tilkoblede endepunkt(er)?"
 });

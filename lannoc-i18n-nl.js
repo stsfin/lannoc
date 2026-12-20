@@ -6061,9 +6061,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "{n} openstaande patches geëvalueerd ({d} endpoints verzonden).",
   "v86ComstoreDispatched": "Verzonden naar {n} online endpoint(s).",
   "v86RdDropTitle": "Sleep bestand om naar extern endpoint te uploaden",
-  "v86RdDropSub": "Geüpload naar de externe Bureaublad- / Temp-map via ondertekende RMM-overdracht (max. 16 MB)",
+  "v86RdDropSub": "Geüpload naar de externe Bureaublad- / Temp-map via ondertekende RMM-overdracht (max. 12 KB)",
   "v86RdMonSwitched": "Overgeschakeld naar monitor #{n}",
-  "v86RdDropTooBig": "Bestand {name} overschrijdt de limiet van 16 MB.",
+  "v86RdDropTooBig": "Bestand {name} overschrijdt de limiet van 12 KB.",
   "v86RdDropOk": "{name} geüpload naar extern endpoint.",
   "v86SecSuiteTitle": "CVE-kwetsbaarhedenradar, ingebouwde LAPS en Ed25519-ondertekening",
   "v86TabCve": "CVE-radar",
@@ -6093,4 +6093,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Alle RMM-commando's, zelfupdates en verwijderingspakketten worden ondertekend met de privésleutel Ed25519 van deze server en bij registratie vastgezet door Rust-agents (met HMAC-SHA256-fallback voor verouderde agents).",
   "v86Ed25519Fp": "Vingerafdruk",
   "v86Ed25519Pub": "Publieke sleutel (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v86ErrScriptTooLong": "Het script is te lang: de limiet is {max} tekens.",
+  "v86LapsPending": "Wachten tot het endpoint het nieuwe wachtwoord bevestigt",
+  "v86LapsRotFailed": "De laatste rotatie is niet uitgevoerd op het endpoint",
+  "v86LapsRotateQueued": "Rotatie verzonden. Het nieuwe wachtwoord wordt in bewaring genomen zodra het endpoint de wijziging bevestigt.",
+  "v86LapsPendingPw": "Nieuwer wachtwoord, nog niet bevestigd:",
+  "v86PatchAutoInstall": "Goedgekeurde updates automatisch installeren (elke 15 minuten gecontroleerd)",
+  "v86ComstoreConfirm": "{name} installeren op {n} online endpoint(s)?"
 });

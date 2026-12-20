@@ -6384,9 +6384,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Įvertinta {n} laukiančių pataisų (išsiųsta į {d} galinių taškų).",
   "v86ComstoreDispatched": "Išsiųsta į {n} prisijungusį (-ius) galinį (-ius) tašką (-us).",
   "v86RdDropTitle": "Numeskite failą, kad įkeltumėte į nuotolinį galinį tašką",
-  "v86RdDropSub": "Įkeliama į nuotolinį darbalaukio / laikinojo aplanko katalogą per pasirašytą RMM perdavimą (daugiausia 16 MB)",
+  "v86RdDropSub": "Įkeliama į nuotolinį darbalaukio / laikinojo aplanko katalogą per pasirašytą RMM perdavimą (daugiausia 12 KB)",
   "v86RdMonSwitched": "Perjungta į monitorių Nr. {n}",
-  "v86RdDropTooBig": "Failas {name} viršija 16 MB ribą.",
+  "v86RdDropTooBig": "Failas {name} viršija 12 KB ribą.",
   "v86RdDropOk": "Failas {name} įkeltas į nuotolinį galinį tašką.",
   "v86SecSuiteTitle": "CVE pažeidžiamumų radaras, integruotas LAPS ir Ed25519 pasirašymas",
   "v86TabCve": "CVE radaras",
@@ -6416,4 +6416,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Visos RMM komandos, savarankiški naujinimai ir pašalinimo paketai pasirašomi šio serverio privačiuoju Ed25519 raktu ir prisegami Rust agentuose registracijos metu (su atsarginiu HMAC-SHA256 režimu senesniems agentams).",
   "v86Ed25519Fp": "Kontrolinis atspaudas",
   "v86Ed25519Pub": "Viešasis raktas (šešioliktainis)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v86ErrScriptTooLong": "Scenarijus per ilgas: riba yra {max} simbolių.",
+  "v86LapsPending": "Laukiama, kol galinis įrenginys patvirtins naują slaptažodį",
+  "v86LapsRotFailed": "Paskutinis keitimas galiniame įrenginyje nebuvo įvykdytas",
+  "v86LapsRotateQueued": "Keitimas išsiųstas. Naujas slaptažodis deponuojamas, kai galinis įrenginys patvirtina pakeitimą.",
+  "v86LapsPendingPw": "Naujesnis slaptažodis, dar nepatvirtintas:",
+  "v86PatchAutoInstall": "Automatiškai diegti patvirtintus naujinimus (tikrinama kas 15 minučių)",
+  "v86ComstoreConfirm": "Įdiegti {name} į {n} prisijungusį (-ius) galinį (-ius) įrenginį (-ius)?"
 });

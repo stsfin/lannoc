@@ -6052,9 +6052,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Rinneadh meastóireacht ar {n} phaiste ar feitheamh (seoladh chuig {d} chríochphointe).",
   "v86ComstoreDispatched": "Seolta chuig {n} chríochphointe ar líne.",
   "v86RdDropTitle": "Scaoil comhad chun é a uaslódáil chuig an gcríochphointe cianda",
-  "v86RdDropSub": "Uaslódáilte chuig an bhfillteán cianda Deasc / Temp trí aistriú RMM sínithe (uas. 16 MB)",
+  "v86RdDropSub": "Uaslódáilte chuig an bhfillteán cianda Deasc / Temp trí aistriú RMM sínithe (uas. 12 KB)",
   "v86RdMonSwitched": "Athraíodh go Monatóir #{n}",
-  "v86RdDropTooBig": "Sáraíonn an comhad {name} an teorainn 16 MB.",
+  "v86RdDropTooBig": "Sáraíonn an comhad {name} an teorainn 12 KB.",
   "v86RdDropOk": "Uaslódáladh {name} chuig an gcríochphointe cianda.",
   "v86SecSuiteTitle": "Radár Leochaileachtaí CVE, LAPS Ionsuite & Síniú Ed25519",
   "v86TabCve": "Radár CVE",
@@ -6084,4 +6084,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Sínítear gach ordú RMM, féin-nuashonrú, agus clúdach díshuiteála le heochair phríobháideach Ed25519 an fhreastalaí seo agus pionnálaíonn gníomhairí Rust í le linn clárúcháin (le cúltaca HMAC-SHA256 do sheanghníomhairí).",
   "v86Ed25519Fp": "Méarlorg",
   "v86Ed25519Pub": "Eochair Phoiblí (Heics)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v86ErrScriptTooLong": "Tá an script rófhada: is é {max} carachtar an teorainn.",
+  "v86LapsPending": "Ag fanacht go ndeimhneoidh an críochphointe an pasfhocal nua",
+  "v86LapsRotFailed": "Níor ritheadh an rothlú deireanach ar an gcríochphointe",
+  "v86LapsRotateQueued": "Seoladh an rothlú. Cuirtear an pasfhocal nua i dtaisce a luaithe a dheimhníonn an críochphointe an t-athrú.",
+  "v86LapsPendingPw": "Pasfhocal níos nuaí, gan deimhniú fós:",
+  "v86PatchAutoInstall": "Suiteáil nuashonruithe ceadaithe go huathoibríoch (seiceáiltear gach 15 nóiméad)",
+  "v86ComstoreConfirm": "An suiteálfar {name} ar {n} críochphointe ar líne?"
 });

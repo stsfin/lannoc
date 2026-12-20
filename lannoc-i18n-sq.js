@@ -6052,9 +6052,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "U vlerësuan {n} arna në pritje (u dërguan në {d} pika fundore).",
   "v86ComstoreDispatched": "U dërgua në {n} pikë(-a) fundore aktive.",
   "v86RdDropTitle": "Lëshoni skedarin për ta ngarkuar në pikën fundore në distancë",
-  "v86RdDropSub": "Ngarkohet në dosjen e Desktopit / Temp në distancë përmes transferimit të nënshkruar RMM (maks. 16 MB)",
+  "v86RdDropSub": "Ngarkohet në dosjen e Desktopit / Temp në distancë përmes transferimit të nënshkruar RMM (maks. 12 KB)",
   "v86RdMonSwitched": "U kalua te monitori #{n}",
-  "v86RdDropTooBig": "Skedari {name} tejkalon kufirin prej 16 MB.",
+  "v86RdDropTooBig": "Skedari {name} tejkalon kufirin prej 12 KB.",
   "v86RdDropOk": "Skedari {name} u ngarkua në pikën fundore në distancë.",
   "v86SecSuiteTitle": "Radari i dobësive CVE, LAPS i integruar dhe nënshkrimi Ed25519",
   "v86TabCve": "Radari CVE",
@@ -6084,4 +6084,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Të gjitha komandat RMM, vetë-përditësimet dhe paketat e çinstalimit nënshkruhen me çelësin privat Ed25519 të këtij serveri dhe fiksohen nga agjentët Rust gjatë regjistrimit (me rezervë HMAC-SHA256 për agjentët e vjetër).",
   "v86Ed25519Fp": "Gjurma digjitale",
   "v86Ed25519Pub": "Çelësi publik (heksadecimal)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skripti është shumë i gjatë: kufiri është {max} karaktere.",
+  "v86LapsPending": "Në pritje që pika fundore të konfirmojë fjalëkalimin e ri",
+  "v86LapsRotFailed": "Rrotullimi i fundit nuk u ekzekutua në pikën fundore",
+  "v86LapsRotateQueued": "Rrotullimi u dërgua. Fjalëkalimi i ri depozitohet sapo pika fundore të konfirmojë ndryshimin.",
+  "v86LapsPendingPw": "Fjalëkalim më i ri, ende i pakonfirmuar:",
+  "v86PatchAutoInstall": "Instalo automatikisht përditësimet e miratuara (kontrollohet çdo 15 minuta)",
+  "v86ComstoreConfirm": "Të instalohet {name} në {n} pika fundore në linjë?"
 });

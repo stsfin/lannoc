@@ -6052,9 +6052,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Ġew evalwati {n} irqajja' pendenti (intbagħtu lil {d} punt(i) tat-tmiem).",
   "v86ComstoreDispatched": "Intbagħat lil {n} punt(i) tat-tmiem online.",
   "v86RdDropTitle": "Ħalli fajl hawn biex ittella' fuq il-punt tat-tmiem remot",
-  "v86RdDropSub": "Imtella' fil-fowlder remot tad-Desktop / Temp permezz ta' trasferiment RMM iffirmat (mass. 16 MB)",
+  "v86RdDropSub": "Imtella' fil-fowlder remot tad-Desktop / Temp permezz ta' trasferiment RMM iffirmat (mass. 12 KB)",
   "v86RdMonSwitched": "Inqaleb għall-Moniter #{n}",
-  "v86RdDropTooBig": "Il-fajl {name} jaqbeż il-limitu ta' 16 MB.",
+  "v86RdDropTooBig": "Il-fajl {name} jaqbeż il-limitu ta' 12 KB.",
   "v86RdDropOk": "Il-fajl {name} ittella' fuq il-punt tat-tmiem remot.",
   "v86SecSuiteTitle": "Radar tal-Vulnerabbiltajiet CVE, LAPS Integrat u Iffirmar Ed25519",
   "v86TabCve": "Radar CVE",
@@ -6084,4 +6084,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Il-kmandi kollha RMM, l-aġġornamenti awtomatiċi u l-pakketti tad-diżinstallazzjoni huma ffirmati biċ-ċavetta privata Ed25519 ta' dan is-server u mwaħħla mill-aġenti Rust mar-reġistrazzjoni (b'riżerva HMAC-SHA256 għal aġenti antiki).",
   "v86Ed25519Fp": "Marka Diġitali",
   "v86Ed25519Pub": "Ċavetta Pubblika (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v86ErrScriptTooLong": "L-iskript huwa twil wisq: il-limitu huwa ta' {max} karattru.",
+  "v86LapsPending": "Qed nistennew li l-endpoint jikkonferma l-password il-ġdida",
+  "v86LapsRotFailed": "L-aħħar rotazzjoni ma ħadmitx fuq l-endpoint",
+  "v86LapsRotateQueued": "Ir-rotazzjoni ntbagħtet. Il-password il-ġdida tiġi depożitata hekk kif l-endpoint jikkonferma l-bidla.",
+  "v86LapsPendingPw": "Password aktar ġdida, għadha mhix ikkonfermata:",
+  "v86PatchAutoInstall": "Installa awtomatikament l-aġġornamenti approvati (iċċekkjati kull 15-il minuta)",
+  "v86ComstoreConfirm": "Tinstalla {name} fuq {n} endpoint(s) onlajn?"
 });

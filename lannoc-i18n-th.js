@@ -6052,9 +6052,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "ประเมินแพตช์ที่รอดำเนินการ {n} รายการแล้ว (ส่งไปยัง {d} อุปกรณ์ปลายทาง)",
   "v86ComstoreDispatched": "ส่งไปยังอุปกรณ์ปลายทางที่ออนไลน์ {n} เครื่องแล้ว",
   "v86RdDropTitle": "วางไฟล์เพื่ออัปโหลดไปยังอุปกรณ์ปลายทางระยะไกล",
-  "v86RdDropSub": "อัปโหลดไปยังโฟลเดอร์ Desktop / Temp ระยะไกลผ่านการโอนย้าย RMM ที่ลงนามแล้ว (สูงสุด 16 MB)",
+  "v86RdDropSub": "อัปโหลดไปยังโฟลเดอร์ Desktop / Temp ระยะไกลผ่านการโอนย้าย RMM ที่ลงนามแล้ว (สูงสุด 12 KB)",
   "v86RdMonSwitched": "สลับไปยังหน้าจอ #{n} แล้ว",
-  "v86RdDropTooBig": "ไฟล์ {name} มีขนาดเกินขีดจำกัด 16 MB",
+  "v86RdDropTooBig": "ไฟล์ {name} มีขนาดเกินขีดจำกัด 12 KB",
   "v86RdDropOk": "อัปโหลด {name} ไปยังอุปกรณ์ปลายทางระยะไกลแล้ว",
   "v86SecSuiteTitle": "เรดาร์ช่องโหว่ CVE, LAPS ในตัว และการลงนาม Ed25519",
   "v86TabCve": "เรดาร์ CVE",
@@ -6084,4 +6084,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "คำสั่ง RMM การอัปเดตอัตโนมัติ และแพ็กเกจถอนการติดตั้งทั้งหมดจะถูกลงนามด้วยคีย์ส่วนตัว Ed25519 ของเซิร์ฟเวอร์นี้ และปักหมุดโดยเอเจนต์ Rust เมื่อลงทะเบียน (พร้อมสำรองด้วย HMAC-SHA256 สำหรับเอเจนต์รุ่นเก่า)",
   "v86Ed25519Fp": "ลายนิ้วมือคีย์",
   "v86Ed25519Pub": "คีย์สาธารณะ (ฐานสิบหก)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v86ErrScriptTooLong": "สคริปต์ยาวเกินไป: จำกัดที่ {max} อักขระ",
+  "v86LapsPending": "กำลังรอให้ปลายทางยืนยันรหัสผ่านใหม่",
+  "v86LapsRotFailed": "การหมุนเวียนครั้งล่าสุดไม่ได้ทำงานบนปลายทาง",
+  "v86LapsRotateQueued": "ส่งการหมุนเวียนแล้ว รหัสผ่านใหม่จะถูกเก็บฝากเมื่อปลายทางยืนยันการเปลี่ยนแปลง",
+  "v86LapsPendingPw": "รหัสผ่านที่ใหม่กว่า ยังไม่ได้รับการยืนยัน:",
+  "v86PatchAutoInstall": "ติดตั้งการอัปเดตที่อนุมัติโดยอัตโนมัติ (ตรวจสอบทุก 15 นาที)",
+  "v86ComstoreConfirm": "ติดตั้ง {name} บนปลายทางที่ออนไลน์ {n} เครื่องหรือไม่?"
 });

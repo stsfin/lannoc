@@ -6394,9 +6394,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Oceniono {n} oczekujących poprawek (wysłano do {d} punktów końcowych).",
   "v86ComstoreDispatched": "Wysłano do {n} punktów końcowych online.",
   "v86RdDropTitle": "Upuść plik, aby przesłać na zdalny punkt końcowy",
-  "v86RdDropSub": "Przesłano do zdalnego folderu Pulpit / Temp przez podpisany transfer RMM (maks. 16 MB)",
+  "v86RdDropSub": "Przesłano do zdalnego folderu Pulpit / Temp przez podpisany transfer RMM (maks. 12 KB)",
   "v86RdMonSwitched": "Przełączono na monitor #{n}",
-  "v86RdDropTooBig": "Plik {name} przekracza limit 16 MB.",
+  "v86RdDropTooBig": "Plik {name} przekracza limit 12 KB.",
   "v86RdDropOk": "Przesłano {name} na zdalny punkt końcowy.",
   "v86SecSuiteTitle": "Radar podatności CVE, wbudowany LAPS i podpisywanie Ed25519",
   "v86TabCve": "Radar CVE",
@@ -6426,4 +6426,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Wszystkie polecenia RMM, samoaktualizacje i pakiety odinstalowania są podpisywane kluczem prywatnym Ed25519 tego serwera i przypinane przez agentów Rust podczas rejestracji (z awaryjnym HMAC-SHA256 dla starszych agentów).",
   "v86Ed25519Fp": "Odcisk palca",
   "v86Ed25519Pub": "Klucz publiczny (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skrypt jest za długi: limit to {max} znaków.",
+  "v86LapsPending": "Oczekiwanie na potwierdzenie nowego hasła przez punkt końcowy",
+  "v86LapsRotFailed": "Ostatnia rotacja nie została wykonana na punkcie końcowym",
+  "v86LapsRotateQueued": "Rotacja wysłana. Nowe hasło trafi do depozytu, gdy punkt końcowy potwierdzi zmianę.",
+  "v86LapsPendingPw": "Nowsze hasło, jeszcze niepotwierdzone:",
+  "v86PatchAutoInstall": "Automatycznie instaluj zatwierdzone aktualizacje (sprawdzane co 15 minut)",
+  "v86ComstoreConfirm": "Zainstalować {name} na {n} punktach końcowych online?"
 });

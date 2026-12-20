@@ -6053,9 +6053,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Оцінено {n} очікуваних патчів (надіслано на {d} кінцевих точок).",
   "v86ComstoreDispatched": "Надіслано на {n} активну(-і) кінцеву(-і) точку(-и).",
   "v86RdDropTitle": "Перетягніть файл для завантаження на віддалену кінцеву точку",
-  "v86RdDropSub": "Завантажується до віддаленої папки Робочий стіл / Temp через підписану передачу RMM (макс. 16 МБ)",
+  "v86RdDropSub": "Завантажується до віддаленої папки Робочий стіл / Temp через підписану передачу RMM (макс. 12 КБ)",
   "v86RdMonSwitched": "Перемкнуто на монітор №{n}",
-  "v86RdDropTooBig": "Файл {name} перевищує ліміт 16 МБ.",
+  "v86RdDropTooBig": "Файл {name} перевищує ліміт 12 КБ.",
   "v86RdDropOk": "Файл {name} завантажено на віддалену кінцеву точку.",
   "v86SecSuiteTitle": "Радар уразливостей CVE, вбудований LAPS та підпис Ed25519",
   "v86TabCve": "Радар CVE",
@@ -6085,4 +6085,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Усі команди RMM, самооновлення та пакети видалення підписуються закритим ключем Ed25519 цього сервера та закріплюються Rust-агентами під час реєстрації (із резервним HMAC-SHA256 для застарілих агентів).",
   "v86Ed25519Fp": "Відбиток ключа",
   "v86Ed25519Pub": "Відкритий ключ (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v86ErrScriptTooLong": "Скрипт задовгий: обмеження — {max} символів.",
+  "v86LapsPending": "Очікування, поки кінцевий пристрій підтвердить новий пароль",
+  "v86LapsRotFailed": "Остання ротація не виконалася на кінцевому пристрої",
+  "v86LapsRotateQueued": "Ротацію надіслано. Новий пароль депонується, щойно кінцевий пристрій підтвердить зміну.",
+  "v86LapsPendingPw": "Новіший пароль, ще не підтверджений:",
+  "v86PatchAutoInstall": "Автоматично встановлювати схвалені оновлення (перевірка кожні 15 хвилин)",
+  "v86ComstoreConfirm": "Встановити {name} на {n} пристроїв у мережі?"
 });

@@ -6384,9 +6384,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "{n} ausstehende Patches ausgewertet ({d} Endpunkte beauftragt).",
   "v86ComstoreDispatched": "An {n} Online-Endpunkt(e) gesendet.",
   "v86RdDropTitle": "Datei hier ablegen zum Hochladen auf den Remote-Endpunkt",
-  "v86RdDropSub": "Hochladen in den Remote-Ordner Desktop / Temp per signierter RMM-Übertragung (max. 16 MB)",
+  "v86RdDropSub": "Hochladen in den Remote-Ordner Desktop / Temp per signierter RMM-Übertragung (max. 12 KB)",
   "v86RdMonSwitched": "Gewechselt zu Monitor #{n}",
-  "v86RdDropTooBig": "Datei {name} überschreitet das Limit von 16 MB.",
+  "v86RdDropTooBig": "Datei {name} überschreitet das Limit von 12 KB.",
   "v86RdDropOk": "{name} auf den Remote-Endpunkt hochgeladen.",
   "v86SecSuiteTitle": "CVE-Schwachstellenradar, integriertes LAPS & Ed25519-Signierung",
   "v86TabCve": "CVE-Radar",
@@ -6416,4 +6416,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Alle RMM-Befehle, Selbst-Updates und Deinstallationspakete werden mit dem privaten Ed25519-Schlüssel dieses Servers signiert und von Rust-Agenten bei der Registrierung angeheftet (mit HMAC-SHA256-Fallback für ältere Agenten).",
   "v86Ed25519Fp": "Fingerabdruck",
   "v86Ed25519Pub": "Öffentlicher Schlüssel (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v86ErrScriptTooLong": "Das Skript ist zu lang: Die Grenze liegt bei {max} Zeichen.",
+  "v86LapsPending": "Warte, bis der Endpunkt das neue Passwort bestätigt",
+  "v86LapsRotFailed": "Die letzte Rotation wurde auf dem Endpunkt nicht ausgeführt",
+  "v86LapsRotateQueued": "Rotation gesendet. Das neue Passwort wird hinterlegt, sobald der Endpunkt die Änderung bestätigt.",
+  "v86LapsPendingPw": "Neueres Passwort, noch nicht bestätigt:",
+  "v86PatchAutoInstall": "Genehmigte Updates automatisch installieren (Prüfung alle 15 Minuten)",
+  "v86ComstoreConfirm": "{name} auf {n} Online-Endpunkt(en) installieren?"
 });

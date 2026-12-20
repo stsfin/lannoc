@@ -2007,6 +2007,11 @@ def verify_webauthn_stepup_assertion(
     sig_raw = str(payload.get("signature") or "").strip()
     if not (cd_raw and ad_raw and sig_raw):
         return {"ok": False, "error": "clientDataJSON, authenticatorData, and signature are required"}
+    # Enrollment stores only the credential ID, so there is no public key to check the signature against:
+    # accepting the assertion would let anyone with a console session mint a step-up token. Refuse until
+    # enrollment keeps the credential's public key and the signature is verified.
+    return {"ok": False, "error": "Passkey / YubiKey step-up is not active yet: signatures are not verified.",
+            "error_key": "v83NotActiveYet"}
 
     try:
         cd_bytes = _b64url_decode(cd_raw)

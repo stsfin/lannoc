@@ -6052,9 +6052,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "{n} लंबित पैच का मूल्यांकन किया गया ({d} एंडपॉइंट पर भेजा गया)।",
   "v86ComstoreDispatched": "{n} ऑनलाइन एंडपॉइंट पर भेजा गया।",
   "v86RdDropTitle": "रिमोट एंडपॉइंट पर अपलोड करने के लिए फ़ाइल छोड़ें",
-  "v86RdDropSub": "हस्ताक्षरित RMM ट्रांसफ़र के माध्यम से रिमोट Desktop / Temp फ़ोल्डर में अपलोड किया गया (अधिकतम 16 MB)",
+  "v86RdDropSub": "हस्ताक्षरित RMM ट्रांसफ़र के माध्यम से रिमोट Desktop / Temp फ़ोल्डर में अपलोड किया गया (अधिकतम 12 KB)",
   "v86RdMonSwitched": "मॉनिटर #{n} पर स्विच किया गया",
-  "v86RdDropTooBig": "फ़ाइल {name} 16 MB की सीमा से अधिक है।",
+  "v86RdDropTooBig": "फ़ाइल {name} 12 KB की सीमा से अधिक है।",
   "v86RdDropOk": "{name} को रिमोट एंडपॉइंट पर अपलोड किया गया।",
   "v86SecSuiteTitle": "CVE संवेदनशीलता रडार, अंतर्निहित LAPS और Ed25519 हस्ताक्षर",
   "v86TabCve": "CVE रडार",
@@ -6084,4 +6084,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "सभी RMM कमांड, स्व-अपडेट और अनइंस्टॉल पैकेज इस सर्वर की Ed25519 निजी कुंजी से हस्ताक्षरित होते हैं और नामांकन के समय Rust एजेंट द्वारा पिन किए जाते हैं (पुराने एजेंट के लिए HMAC-SHA256 फ़ॉलबैक के साथ)।",
   "v86Ed25519Fp": "फ़िंगरप्रिंट",
   "v86Ed25519Pub": "सार्वजनिक कुंजी (हेक्स)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v86ErrScriptTooLong": "स्क्रिप्ट बहुत लंबी है: सीमा {max} वर्ण है।",
+  "v86LapsPending": "एंडपॉइंट द्वारा नए पासवर्ड की पुष्टि की प्रतीक्षा",
+  "v86LapsRotFailed": "पिछला रोटेशन एंडपॉइंट पर नहीं चला",
+  "v86LapsRotateQueued": "रोटेशन भेजा गया। एंडपॉइंट द्वारा बदलाव की पुष्टि होते ही नया पासवर्ड एस्क्रो में रखा जाता है।",
+  "v86LapsPendingPw": "नया पासवर्ड, अभी पुष्टि नहीं हुई:",
+  "v86PatchAutoInstall": "स्वीकृत अपडेट स्वचालित रूप से इंस्टॉल करें (हर 15 मिनट में जाँच)",
+  "v86ComstoreConfirm": "{name} को {n} ऑनलाइन एंडपॉइंट पर इंस्टॉल करें?"
 });

@@ -6052,9 +6052,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "{n} 件の保留パッチを評価しました（{d} 台のエンドポイントへ配信）。",
   "v86ComstoreDispatched": "{n} 台のオンラインエンドポイントに配信しました。",
   "v86RdDropTitle": "ファイルをドロップしてリモートエンドポイントへアップロード",
-  "v86RdDropSub": "署名付き RMM 転送経由でリモートのデスクトップ / Temp フォルダーにアップロード（最大 16 MB）",
+  "v86RdDropSub": "署名付き RMM 転送経由でリモートのデスクトップ / Temp フォルダーにアップロード（最大 12 KB）",
   "v86RdMonSwitched": "モニター #{n} に切り替えました",
-  "v86RdDropTooBig": "ファイル {name} は 16 MB の上限を超えています。",
+  "v86RdDropTooBig": "ファイル {name} は 12 KB の上限を超えています。",
   "v86RdDropOk": "{name} をリモートエンドポイントにアップロードしました。",
   "v86SecSuiteTitle": "CVE 脆弱性レーダー・内蔵 LAPS・Ed25519 署名",
   "v86TabCve": "CVE レーダー",
@@ -6084,4 +6084,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "すべての RMM コマンド、自己更新、アンインストールエンベロープはこのサーバーの Ed25519 秘密鍵で署名され、登録時に Rust エージェントにピン留めされます（レガシーエージェント向けには HMAC-SHA256 フォールバックを使用）。",
   "v86Ed25519Fp": "フィンガープリント",
   "v86Ed25519Pub": "公開鍵（16進数）"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v86ErrScriptTooLong": "スクリプトが長すぎます。上限は {max} 文字です。",
+  "v86LapsPending": "エンドポイントが新しいパスワードを確認するのを待っています",
+  "v86LapsRotFailed": "前回のローテーションはエンドポイントで実行されませんでした",
+  "v86LapsRotateQueued": "ローテーションを送信しました。エンドポイントが変更を確認すると新しいパスワードが預託されます。",
+  "v86LapsPendingPw": "新しいパスワード（未確認）:",
+  "v86PatchAutoInstall": "承認済みの更新を自動的にインストール（15 分ごとに確認）",
+  "v86ComstoreConfirm": "{name} をオンラインの {n} 台のエンドポイントにインストールしますか？"
 });

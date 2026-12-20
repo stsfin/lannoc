@@ -6381,9 +6381,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Hinnati {n} ootel paika (saadetud {d} lõpp-punktile).",
   "v86ComstoreDispatched": "Saadetud {n} võrgus olevale lõpp-punktile.",
   "v86RdDropTitle": "Lohista fail kaug-lõpp-punkti üleslaadimiseks",
-  "v86RdDropSub": "Laaditakse kaug-töölauale / Temp kausta allkirjastatud RMM-edastusega (kuni 16 MB)",
+  "v86RdDropSub": "Laaditakse kaug-töölauale / Temp kausta allkirjastatud RMM-edastusega (kuni 12 KB)",
   "v86RdMonSwitched": "Lülitati monitorile nr {n}",
-  "v86RdDropTooBig": "Fail {name} ületab 16 MB piirangu.",
+  "v86RdDropTooBig": "Fail {name} ületab 12 KB piirangu.",
   "v86RdDropOk": "Fail {name} laaditi kaug-lõpp-punkti üles.",
   "v86SecSuiteTitle": "CVE haavatavuste radar, sisseehitatud LAPS ja Ed25519 allkirjastamine",
   "v86TabCve": "CVE-radar",
@@ -6413,4 +6413,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Kõik RMM-käsud, eneseuuendused ja desinstallimispaketid allkirjastatakse selle serveri Ed25519 privaatvõtmega ning Rust-agendid kinnitavad selle registreerimisel (vanematele agentidele HMAC-SHA256 varuvariandiga).",
   "v86Ed25519Fp": "Sõrmejälg",
   "v86Ed25519Pub": "Avalik võti (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skript on liiga pikk: piirang on {max} märki.",
+  "v86LapsPending": "Ootan, kuni lõppseade kinnitab uue parooli",
+  "v86LapsRotFailed": "Viimane vahetus lõppseadmes ei käivitunud",
+  "v86LapsRotateQueued": "Vahetus saadetud. Uus parool deponeeritakse, kui lõppseade muudatuse kinnitab.",
+  "v86LapsPendingPw": "Uuem parool, veel kinnitamata:",
+  "v86PatchAutoInstall": "Paigalda heakskiidetud uuendused automaatselt (kontroll iga 15 minuti järel)",
+  "v86ComstoreConfirm": "Kas paigaldada {name} {n} võrgus olevasse lõppseadmesse?"
 });

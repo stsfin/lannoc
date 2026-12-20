@@ -6050,9 +6050,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Vyhodnotených {n} čakajúcich záplat (odoslaných na {d} koncových bodov).",
   "v86ComstoreDispatched": "Odoslané na {n} online koncových bodov.",
   "v86RdDropTitle": "Presuňte súbor na nahratie do vzdialeného koncového bodu",
-  "v86RdDropSub": "Nahraté do vzdialeného priečinka Pracovná plocha / Temp cez podpísaný prenos RMM (max. 16 MB)",
+  "v86RdDropSub": "Nahraté do vzdialeného priečinka Pracovná plocha / Temp cez podpísaný prenos RMM (max. 12 KB)",
   "v86RdMonSwitched": "Prepnuté na monitor č. {n}",
-  "v86RdDropTooBig": "Súbor {name} prekračuje limit 16 MB.",
+  "v86RdDropTooBig": "Súbor {name} prekračuje limit 12 KB.",
   "v86RdDropOk": "Súbor {name} bol nahratý na vzdialený koncový bod.",
   "v86SecSuiteTitle": "Radar zraniteľností CVE, vstavaný LAPS a podpisovanie Ed25519",
   "v86TabCve": "Radar CVE",
@@ -6082,4 +6082,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Všetky príkazy RMM, samoaktualizácie a odinštalačné obálky sú podpísané súkromným kľúčom Ed25519 tohto servera a pripnuté agentmi Rust pri registrácii (so záložným HMAC-SHA256 pre starších agentov).",
   "v86Ed25519Fp": "Odtlačok kľúča",
   "v86Ed25519Pub": "Verejný kľúč (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skript je príliš dlhý: limit je {max} znakov.",
+  "v86LapsPending": "Čaká sa, kým koncový bod potvrdí nové heslo",
+  "v86LapsRotFailed": "Posledná rotácia sa na koncovom bode nevykonala",
+  "v86LapsRotateQueued": "Rotácia odoslaná. Nové heslo sa uloží do úschovy, keď koncový bod zmenu potvrdí.",
+  "v86LapsPendingPw": "Novšie heslo, zatiaľ nepotvrdené:",
+  "v86PatchAutoInstall": "Automaticky inštalovať schválené aktualizácie (kontrola každých 15 minút)",
+  "v86ComstoreConfirm": "Nainštalovať {name} na {n} online koncových bodov?"
 });

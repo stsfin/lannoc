@@ -2,6 +2,21 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.21.1] — 2026-12-20
+
+### Security
+- **Ed25519 Signature Can No Longer Be Stripped**: Once a Rust agent has pinned the server's Ed25519 key, commands, updates and uninstall orders without an Ed25519 signature are refused. Before, an envelope with the signature removed fell back to HMAC alone, so the asymmetric signature added no protection (`agent-rust/src/security.rs`). The server also refuses to replace an unreadable `rmm_ed25519_key.json` with a new key, which would have locked out every pinned agent (`lannoc_ed25519.py`).
+- **Passkey / YubiKey Step-Up Back to "Not Active Yet"**: The new passkey step-up checked the challenge, RP ID hash and sign count but never the signature itself, because enrollment stores no public key. Any console session could mint a step-up token with a made-up signature. Verification now refuses every assertion, the login prompt no longer offers passkeys, and the setting shows its "not active yet" note again until signatures are verified (`lannoc_rmm_features.py`, `serve_map.py`, `lannoc-msp.js`).
+- **LAPS Passwords Kept Out of the Command History**: The rotation script carried the new password in plain text, and the RMM console's recent commands, the API answer and `rmm_agents_state.json` showed it to anyone without Step-Up. Command lists now show `********` in its place, and the stored script is reduced to that copy once the agent has run it (`lannoc_rmm_agent.py`, `lannoc_phase30.py`).
+
+### Fixed
+- **LAPS Escrow Waits for the Endpoint**: A new password used to replace the escrowed one as soon as the command was queued, so an offline endpoint or a wrong account name left the escrow holding a password the machine never got. The new password is now held apart and only replaces the escrowed one after the endpoint ran the change without error. A failed rotation keeps the old password and shows "Last rotation did not run on the endpoint"; Reveal shows both passwords while a rotation is still in flight (`lannoc_phase30.py`, `lannoc-phase30.js`).
+- **Patch Auto-Approval Installs Only What It Approved**: It approved single updates but then ran `Get-WindowsUpdate -AcceptAll` / `apt-get upgrade -y`, installing everything pending, and it read an update list that agents never send. It now reads the agent's real update scan and installs only the approved updates through the console's own installer, which also skips blocked updates. A policy's delay window counts from when Z9 first saw the update (`lannoc_enterprise_ops.py`).
+- **Automatic Patch Installs Are Opt-In**: The built-in "Auto-Approve Security & Critical Updates" policy is on by default, so 5.21.0 began installing updates on every online endpoint every 15 minutes without anyone choosing that. The scheduler now installs only after an admin ticks **Install approved updates automatically** in Patch Policies; **Evaluate Now** still runs on demand (`lannoc_enterprise_ops.py`, `serve_map.py`, `lannoc-rmm-phase29.js`).
+- **ComStore Asks Before Installing Everywhere**: **Queue** now installs on every online endpoint at once, so it asks for confirmation first (`lannoc-rmm-phase29.js`).
+- **Remote Desktop File Drop Limit Is 12 KB, Not 16 MB**: The dropped file travels inside one signed script, which the server cut off at 24,000 characters, so anything over about 17 KB arrived broken while the console reported success. The drop now refuses files over 12 KB and says so, and the server refuses over-long scripts with an error instead of cutting them off (`lannoc-rmm-console.js`, `lannoc_rmm_agent.py`).
+- **31-Language i18n Parity**: The 7 new strings are translated in all 31 packs, and the file-drop size text is corrected in every language.
+
 ## [5.21.0] — 2026-12-20
 
 ### Added (Phase 30 — Wave 1)

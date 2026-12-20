@@ -6384,9 +6384,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "{n} correctifs en attente évalués ({d} terminaux ciblés).",
   "v86ComstoreDispatched": "Envoyé à {n} terminal(aux) en ligne.",
   "v86RdDropTitle": "Déposez un fichier pour l'envoyer au terminal distant",
-  "v86RdDropSub": "Téléversé vers le dossier Bureau / Temp distant via transfert RMM signé (max 16 Mo)",
+  "v86RdDropSub": "Téléversé vers le dossier Bureau / Temp distant via transfert RMM signé (max 12 Ko)",
   "v86RdMonSwitched": "Basculé vers l'écran #{n}",
-  "v86RdDropTooBig": "Le fichier {name} dépasse la limite de 16 Mo.",
+  "v86RdDropTooBig": "Le fichier {name} dépasse la limite de 12 Ko.",
   "v86RdDropOk": "{name} téléversé vers le terminal distant.",
   "v86SecSuiteTitle": "Radar de vulnérabilités CVE, LAPS intégré et signature Ed25519",
   "v86TabCve": "Radar CVE",
@@ -6416,4 +6416,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Toutes les commandes RMM, mises à jour automatiques et enveloppes de désinstallation sont signées avec la clé privée Ed25519 de ce serveur et épinglées par les agents Rust lors de l'enrôlement (avec repli HMAC-SHA256 pour les anciens agents).",
   "v86Ed25519Fp": "Empreinte",
   "v86Ed25519Pub": "Clé publique (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v86ErrScriptTooLong": "Le script est trop long : la limite est de {max} caractères.",
+  "v86LapsPending": "En attente de la confirmation du nouveau mot de passe par le poste",
+  "v86LapsRotFailed": "La dernière rotation ne s’est pas exécutée sur le poste",
+  "v86LapsRotateQueued": "Rotation envoyée. Le nouveau mot de passe est séquestré dès que le poste confirme le changement.",
+  "v86LapsPendingPw": "Mot de passe plus récent, pas encore confirmé :",
+  "v86PatchAutoInstall": "Installer automatiquement les mises à jour approuvées (vérification toutes les 15 minutes)",
+  "v86ComstoreConfirm": "Installer {name} sur {n} poste(s) en ligne ?"
 });

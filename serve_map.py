@@ -862,7 +862,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
-APP_VERSION = "5.21.0"
+APP_VERSION = "5.21.1"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1451,6 +1451,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/step-up/passkey-verify",
     "/api/v81/noc-pro/probes/poll-now",
     "/api/v82/patch-enterprise/evaluate-now",
+    "/api/v82/patch-enterprise/auto-install",
     "/api/v82/config-compliance/run-scheduled",
     "/api/v86/cve/scan",
     "/api/v86/cve/patch",
@@ -7775,7 +7776,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 from lannoc_rmm_features import get_stepup_policy
                 _sup = get_stepup_policy(DATA_DIR).get("policy") or {}
-                pk_avail = bool(_sup.get("allow_passkey", True) and (_sup.get("passkeys") or []))
+                # Not offered until passkey signatures are verified (see verify_webauthn_stepup_assertion).
+                pk_avail = False
             except Exception:
                 pk_avail = False
             self._send_json(HTTPStatus.OK, {"ok": True, "pin": _is_pin_enabled(), "sso": bool(sso_user), "passkey": pk_avail, "required": _step_up_available()})
@@ -13517,6 +13519,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v82/patch-enterprise/auto-install":
+            try:
+                import lannoc_enterprise_ops as _eops
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _eops.set_patch_auto_install(DATA_DIR, bool(body.get("enabled")))
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "patch.auto_install", "on" if res["auto_install"] else "off")
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v82/config-compliance/run-scheduled":
             try:
                 import lannoc_enterprise_ops as _eops
@@ -17316,7 +17330,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     import lannoc_enterprise_ops as _eops30
                     _eops30.run_scheduled_config_compliance(DATA_DIR)
                     if int(time.time()) % 900 < 30:
-                        _eops30.run_auto_patch_approval(DATA_DIR)
+                        _eops30.run_auto_patch_approval(DATA_DIR, scheduled=True)
                 except Exception as eops_exc:
                     log(f"Enterprise ops scheduler error: {eops_exc}")
                 try:

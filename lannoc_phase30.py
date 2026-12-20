@@ -372,10 +372,48 @@ def _default_laps_store() -> dict[str, Any]:
     }
 
 
+def _laps_command_status(data_dir: Path, cmd_id: str) -> str:
+    """Status of the rotation command ("queued", "dispatched", "completed", "failed"; "" once it left the history)."""
+    try:
+        from lannoc_rmm_agent import get_command_statuses
+        return str((get_command_statuses(data_dir, [cmd_id]).get(cmd_id) or {}).get("status") or "")
+    except Exception:
+        return ""
+
+
+def _laps_settle(data_dir: Path, st: dict[str, Any]) -> bool:
+    """Promote a pending rotation once the endpoint ran it without error; drop it if the command failed.
+
+    The new password only replaces the escrowed one after the endpoint confirmed the change, so a rotation
+    that never ran (agent offline, wrong account name) cannot leave the escrow holding a password the
+    machine does not use. Returns True when the store changed. Caller holds _LOCK.
+    """
+    changed = False
+    for rec in (st.get("escrow") or {}).values():
+        pend = rec.get("pending") if isinstance(rec, dict) else None
+        if not isinstance(pend, dict):
+            continue
+        status = _laps_command_status(data_dir, str(pend.get("cmd_id") or ""))
+        if status == "completed":
+            for k in ("ciphertext", "account", "rotated_at", "expires_at", "expires_epoch", "rotated_by"):
+                rec[k] = pend.get(k)
+            rec["rotation_count"] = int(rec.get("rotation_count") or 0) + 1
+            rec.pop("last_error", None)
+            rec.pop("pending", None)
+            changed = True
+        elif status == "failed" or (status == "" and time.time() - float(pend.get("queued_epoch") or 0) > 7 * 86400):
+            rec["last_error"] = "rotation_failed" if status == "failed" else "rotation_not_confirmed"
+            rec.pop("pending", None)
+            changed = True
+    return changed
+
+
 def get_laps_state(data_dir: Path) -> dict[str, Any]:
     """Return LAPS policy + redacted per-endpoint escrow metadata (NEVER returns passwords or ciphertext)."""
     with _LOCK:
         st = _load_json(_laps_store_path(data_dir), _default_laps_store())
+        if _laps_settle(data_dir, st):
+            _save_json(_laps_store_path(data_dir), st, mode=0o600)
         pol = dict(_default_laps_store()["policy"])
         if isinstance(st.get("policy"), dict):
             pol.update(st["policy"])
@@ -395,8 +433,10 @@ def get_laps_state(data_dir: Path) -> dict[str, Any]:
                 "expired": bool(exp and now >= exp),
                 "days_left": max(0, int((exp - now) / 86400)) if exp else 0,
                 "rotated_by": rec.get("rotated_by") or "",
-                "rotation_count": int(rec.get("rotation_count") or 1),
-                "has_escrow": bool(rec.get("ciphertext")),
+                "rotation_count": int(rec.get("rotation_count") or 0),
+                "has_escrow": bool(rec.get("ciphertext") or isinstance(rec.get("pending"), dict)),
+                "pending": isinstance(rec.get("pending"), dict),
+                "last_error": rec.get("last_error") or "",
             })
         items.sort(key=lambda x: x["hostname"].lower())
         return {"ok": True, "policy": pol, "endpoints": items}
@@ -484,9 +524,11 @@ def rotate_laps_password(
         script_name=f"[LAPS] Rotate Local Admin ({acct})",
         timeout_sec=60,
         actor=actor,
+        secret_values=[pw],
     )
     if not cmd_res.get("ok"):
         return cmd_res
+    cmd_id = str((cmd_res.get("command") or {}).get("cmd_id") or "")
 
     key = _laps_master_key(data_dir)
     ct = _laps_encrypt(key, pw)
@@ -497,18 +539,19 @@ def rotate_laps_password(
     with _LOCK:
         p = _laps_store_path(data_dir)
         st = _load_json(p, _default_laps_store())
-        prev = (st.get("escrow") or {}).get(aid) or {}
-        st.setdefault("escrow", {})[aid] = {
-            "agent_id": aid,
-            "hostname": str(ag.get("hostname") or aid),
-            "os": os_low,
+        rec = st.setdefault("escrow", {}).setdefault(aid, {"agent_id": aid, "rotation_count": 0})
+        rec["hostname"] = str(ag.get("hostname") or aid)
+        rec["os"] = os_low
+        # Held apart until the endpoint confirms the change (see _laps_settle); the escrowed password stays valid.
+        rec["pending"] = {
+            "cmd_id": cmd_id,
+            "queued_epoch": now,
             "account": acct,
             "ciphertext": ct,
             "rotated_at": _now_iso(),
             "expires_at": exp_iso,
             "expires_epoch": exp_epoch,
             "rotated_by": actor,
-            "rotation_count": int(prev.get("rotation_count") or 0) + 1,
         }
         _save_json(p, st, mode=0o600)
 
@@ -523,6 +566,7 @@ def rotate_laps_password(
         "hostname": str(ag.get("hostname") or aid),
         "account": acct,
         "expires_at": exp_iso,
+        "pending": True,
         "command": cmd_res.get("command"),
     }
 
@@ -534,11 +578,18 @@ def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", re
         return {"ok": False, "error": "agent_id is required"}
     with _LOCK:
         st = _load_json(_laps_store_path(data_dir), _default_laps_store())
+        if _laps_settle(data_dir, st):
+            _save_json(_laps_store_path(data_dir), st, mode=0o600)
         rec = (st.get("escrow") or {}).get(aid)
-    if not isinstance(rec, dict) or not rec.get("ciphertext"):
+    pend = rec.get("pending") if isinstance(rec, dict) else None
+    if not isinstance(rec, dict) or not (rec.get("ciphertext") or isinstance(pend, dict)):
         return {"ok": False, "error": "No LAPS password escrowed for this endpoint yet"}
     key = _laps_master_key(data_dir)
-    pw = _laps_decrypt(key, str(rec["ciphertext"]))
+    pw = _laps_decrypt(key, str(rec["ciphertext"])) if rec.get("ciphertext") else ""
+    pending_pw = _laps_decrypt(key, str(pend["ciphertext"])) if isinstance(pend, dict) else ""
+    if not pw:
+        # First rotation not confirmed yet: the endpoint uses either this password or its old one.
+        pw, pending_pw = pending_pw, ""
     try:
         import lannoc_comstore_scale as _csc
         _csc.append_compliance_audit(
@@ -554,8 +605,11 @@ def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", re
         "ok": True,
         "agent_id": aid,
         "hostname": rec.get("hostname") or aid,
-        "account": rec.get("account") or "",
         "password": pw,
+        # Set while a newer rotation waits for the endpoint to confirm it: until then either password may be in use.
+        "pending_password": pending_pw,
+        "unconfirmed": isinstance(pend, dict),
+        "account": rec.get("account") or (pend or {}).get("account") or "",
         "rotated_at": rec.get("rotated_at") or "",
         "expires_at": rec.get("expires_at") or "",
     }
@@ -569,7 +623,10 @@ def rotate_due_laps_passwords(
 ) -> dict[str, Any]:
     """Automatically rotate expired LAPS passwords for online agents when auto_rotate is enabled."""
     now = float(now_epoch if now_epoch is not None else time.time())
-    st = _load_json(_laps_store_path(data_dir), _default_laps_store())
+    with _LOCK:
+        st = _load_json(_laps_store_path(data_dir), _default_laps_store())
+        if _laps_settle(data_dir, st):
+            _save_json(_laps_store_path(data_dir), st, mode=0o600)
     pol = st.get("policy") or {}
     if not pol.get("enabled", True) or not pol.get("auto_rotate", True):
         return {"ok": True, "rotated": 0}
@@ -582,8 +639,8 @@ def rotate_due_laps_passwords(
     online_ids = {str(a.get("agent_id")) for a in (agents or []) if a.get("online") and not a.get("revoked")}
     rotated = 0
     for aid, rec in list((st.get("escrow") or {}).items()):
-        if aid not in online_ids:
-            continue
+        if aid not in online_ids or isinstance(rec.get("pending"), dict):
+            continue  # offline, or a rotation is still waiting for the endpoint
         if now >= float(rec.get("expires_epoch") or 0):
             r = rotate_laps_password(data_dir, aid, actor="z9-laps-auto", agents=agents, dispatch_fn=dispatch_fn)
             if r.get("ok"):

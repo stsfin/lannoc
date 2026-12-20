@@ -6381,9 +6381,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Novērtēti {n} gaidošie ielāpi (nosūtīti uz {d} galapunktiem).",
   "v86ComstoreDispatched": "Nosūtīts uz {n} tiešsaistes galapunktiem.",
   "v86RdDropTitle": "Ievelciet failu, lai augšupielādētu attālajā galapunktā",
-  "v86RdDropSub": "Augšupielādēts attālajā Darbvirsmas / Temp mapē ar parakstītu RMM pārsūtīšanu (maks. 16 MB)",
+  "v86RdDropSub": "Augšupielādēts attālajā Darbvirsmas / Temp mapē ar parakstītu RMM pārsūtīšanu (maks. 12 KB)",
   "v86RdMonSwitched": "Pārslēgts uz monitoru Nr. {n}",
-  "v86RdDropTooBig": "Fails {name} pārsniedz 16 MB ierobežojumu.",
+  "v86RdDropTooBig": "Fails {name} pārsniedz 12 KB ierobežojumu.",
   "v86RdDropOk": "Fails {name} augšupielādēts attālajā galapunktā.",
   "v86SecSuiteTitle": "CVE ievainojamību radars, iebūvētais LAPS un Ed25519 parakstīšana",
   "v86TabCve": "CVE radars",
@@ -6413,4 +6413,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Visas RMM komandas, pašatjauninājumi un atinstalēšanas pakotnes tiek parakstītas ar šī servera Ed25519 privāto atslēgu, un Rust aģenti to piesprauž reģistrācijas laikā (ar HMAC-SHA256 rezerves variantu vecākiem aģentiem).",
   "v86Ed25519Fp": "Pirkstu nospiedums",
   "v86Ed25519Pub": "Publiskā atslēga (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skripts ir pārāk garš: ierobežojums ir {max} rakstzīmes.",
+  "v86LapsPending": "Gaida, kamēr galapunkts apstiprinās jauno paroli",
+  "v86LapsRotFailed": "Pēdējā maiņa galapunktā netika izpildīta",
+  "v86LapsRotateQueued": "Maiņa nosūtīta. Jaunā parole tiek deponēta, kad galapunkts apstiprina izmaiņas.",
+  "v86LapsPendingPw": "Jaunāka parole, vēl nav apstiprināta:",
+  "v86PatchAutoInstall": "Automātiski instalēt apstiprinātos atjauninājumus (pārbaude ik pēc 15 minūtēm)",
+  "v86ComstoreConfirm": "Instalēt {name} {n} tiešsaistes galapunktā(-os)?"
 });

@@ -152,6 +152,7 @@
             <button type="button" class="btn xs primary" id="p29-pp-add">+ ${esc(t("v82AddPolicyBtn", "Add Policy"))}</button>
             <button type="button" class="btn xs" id="p29-pp-eval">${esc(t("v86EvalPatchesBtn", "Evaluate Now"))}</button>
           </div>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-bottom:8px"><input type="checkbox" id="p29-pp-auto" ${pe.auto_install ? "checked" : ""} /> ${esc(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"))}</label>
           <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">${polRows}</div>
           <div class="hint" style="font-size:11.5px">${esc(t("v82PatchCacheLbl", "LAN Probe Patch Cache Nodes"))}: ${(pe.cache_nodes || []).length}</div>`;
       } else if (activeTab === "comstore") {
@@ -233,6 +234,12 @@
           toast(t("v82Saved", "Saved")); render();
         } catch (e) { toast(e.message, "err"); }
       });
+      card.querySelector("#p29-pp-auto")?.addEventListener("change", async (ev) => {
+        try {
+          await api("/api/v82/patch-enterprise/auto-install", { method: "POST", headers: hdrs(), body: JSON.stringify({ enabled: ev.target.checked }) });
+          toast(t("v82Saved", "Saved"));
+        } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message, "err"); }
+      });
       card.querySelector("#p29-pp-eval")?.addEventListener("click", async () => {
         try {
           const r = await api("/api/v82/patch-enterprise/evaluate-now", { method: "POST", headers: hdrs(), body: "{}" });
@@ -246,6 +253,9 @@
         try {
           const agRes = await api("/api/v56/rmm-agent/list", { headers: hdrs() }).catch(() => ({ agents: [] }));
           const onlineIds = (agRes.agents || []).filter((a) => a.online && !a.revoked).map((a) => a.agent_id);
+          const item = (cs.catalog || []).find((c) => c.id === b.dataset.csDeploy);
+          // This runs on every online endpoint at once, so ask first.
+          if (!window.confirm(tf("v86ComstoreConfirm", "Install {name} on {n} online endpoint(s)?", { name: item?.name || b.dataset.csDeploy, n: onlineIds.length }))) return;
           const r = await api("/api/v82/comstore/install", { method: "POST", headers: hdrs(), body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: onlineIds }) });
           const n = r.deployment?.dispatched_count || 0;
           toast(n > 0 ? tf("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n }) : t("v82Queued", "Deployment queued"));
