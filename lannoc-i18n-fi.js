@@ -6053,9 +6053,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Arvioitu {n} odottavaa päivitystä ({d} päätelaitteelle lähetetty).",
   "v86ComstoreDispatched": "Lähetetty {n} verkossa olevalle päätelaitteelle.",
   "v86RdDropTitle": "Pudota tiedosto ladataksesi etäpäätelaitteelle",
-  "v86RdDropSub": "Ladataan etälaitteen Työpöytä / Temp -kansioon allekirjoitetulla RMM-siirrolla (enintään 16 Mt)",
+  "v86RdDropSub": "Ladataan etälaitteen Työpöytä / Temp -kansioon allekirjoitetulla RMM-siirrolla (enintään 12 kt)",
   "v86RdMonSwitched": "Vaihdettu näyttöön #{n}",
-  "v86RdDropTooBig": "Tiedosto {name} ylittää 16 Mt:n rajan.",
+  "v86RdDropTooBig": "Tiedosto {name} ylittää 12 kt:n rajan.",
   "v86RdDropOk": "Ladattu {name} etäpäätelaitteelle.",
   "v86SecSuiteTitle": "CVE-haavoittuvuustutka, sisäänrakennettu LAPS ja Ed25519-allekirjoitus",
   "v86TabCve": "CVE-tutka",
@@ -6085,4 +6085,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Kaikki RMM-komennot, itsepäivitykset ja poistopaketit allekirjoitetaan tämän palvelimen yksityisellä Ed25519-avaimella, jonka Rust-agentit kiinnittävät rekisteröinnin yhteydessä (HMAC-SHA256-varatuki vanhemmille agenteille).",
   "v86Ed25519Fp": "Sormenjälki",
   "v86Ed25519Pub": "Julkinen avain (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skripti on liian pitkä: enimmäispituus on {max} merkkiä.",
+  "v86LapsPending": "Odotetaan, että päätelaite vahvistaa uuden salasanan",
+  "v86LapsRotFailed": "Edellinen vaihto ei toteutunut päätelaitteella",
+  "v86LapsRotateQueued": "Vaihto lähetetty. Uusi salasana talletetaan, kun päätelaite vahvistaa muutoksen.",
+  "v86LapsPendingPw": "Uudempi salasana, ei vielä vahvistettu:",
+  "v86PatchAutoInstall": "Asenna hyväksytyt päivitykset automaattisesti (tarkistus 15 minuutin välein)",
+  "v86ComstoreConfirm": "Asennetaanko {name} {n} verkossa olevaan päätelaitteeseen?"
 });

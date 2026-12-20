@@ -76,31 +76,13 @@ class Phase30Wave1Tests(unittest.TestCase):
                 "signature": b64u(sig),
             }
 
-        ok_res = rfeat.verify_webauthn_stepup_assertion(
+        # Enrollment keeps no public key, so the signature cannot be checked: a forged assertion
+        # (64 filler bytes as the "signature") must never yield a step-up.
+        forged = rfeat.verify_webauthn_stepup_assertion(
             self.data_dir, build_assertion(ch["challenge"], "z9.local", 1), expected_rp_id="z9.local"
         )
-        self.assertTrue(ok_res["ok"])
-        self.assertEqual(ok_res["sign_count"], 1)
-
-        # Replay same challenge must fail
-        replay = rfeat.verify_webauthn_stepup_assertion(
-            self.data_dir, build_assertion(ch["challenge"], "z9.local", 2), expected_rp_id="z9.local"
-        )
-        self.assertFalse(replay["ok"])
-
-        # Non-advancing sign_count must fail
-        ch2 = rfeat.issue_webauthn_stepup_challenge(self.data_dir, rp_id="z9.local")
-        cloned = rfeat.verify_webauthn_stepup_assertion(
-            self.data_dir, build_assertion(ch2["challenge"], "z9.local", 1), expected_rp_id="z9.local"
-        )
-        self.assertFalse(cloned["ok"])
-
-        # Wrong RP ID hash must fail
-        ch3 = rfeat.issue_webauthn_stepup_challenge(self.data_dir, rp_id="z9.local")
-        wrong_rp = rfeat.verify_webauthn_stepup_assertion(
-            self.data_dir, build_assertion(ch3["challenge"], "evil.example", 2), expected_rp_id="z9.local"
-        )
-        self.assertFalse(wrong_rp["ok"])
+        self.assertFalse(forged["ok"])
+        self.assertEqual(forged.get("error_key"), "v83NotActiveYet")
 
     # ── 30.1 Scheduled Config Compliance & Auto Patch Approval ───────────────
     def test_301_scheduled_compliance_and_patch_approval(self) -> None:
@@ -113,23 +95,29 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertEqual(comp["checked"], 1)
         self.assertEqual(comp["drift_count"], 1)
 
-        # Auto patch approval + idempotency
-        dispatched = []
+        # Auto patch approval installs only the approved updates, then deduplicates
+        installed = []
 
-        def fake_dispatch(dd, aid, script, shell="powershell", script_name="", timeout_sec=60, actor="admin"):
-            dispatched.append((aid, shell, script))
-            return {"ok": True, "command": {"cmd_id": f"pc-{len(dispatched)}"}}
+        def fake_install(dd, aid, update_ids=None, actor="admin"):
+            installed.append((aid, list(update_ids or [])))
+            return {"ok": True, "command": {"cmd_id": f"pc-{len(installed)}"}}
 
         agents = [{
             "agent_id": "ag-1",
             "os": "windows",
             "online": True,
-            "updates": {"pending": [{"kb": "KB5044285", "category": "security", "age_days": 5}]},
+            "blocked_updates": ["KB5000003"],
+            "telemetry": {"available_updates": [
+                {"id": "KB5044285", "kb": "KB5044285", "severity": "security", "age_days": 5},
+                {"id": "KB5000002", "kb": "KB5000002", "severity": "optional", "age_days": 5},
+                {"id": "KB5000003", "kb": "KB5000003", "severity": "security", "age_days": 5},
+            ]},
         }]
-        r1 = eops.run_auto_patch_approval(self.data_dir, agents=agents, dispatch_fn=fake_dispatch)
+        r1 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r1["dispatched_endpoints"], 1)
+        self.assertEqual(installed, [("ag-1", ["KB5044285"])])
         # Re-run immediately should deduplicate (0 new dispatches)
-        r2 = eops.run_auto_patch_approval(self.data_dir, agents=agents, dispatch_fn=fake_dispatch)
+        r2 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r2["dispatched_endpoints"], 0)
 
     # ── 30.1 Custom SNMP OID / TCP Polling ───────────────────────────────────
@@ -236,46 +224,89 @@ class Phase30Wave1Tests(unittest.TestCase):
     def test_305_laps_rotate_encrypt_redaction_reveal_and_audit(self) -> None:
         agents = [{"agent_id": "ag-w1", "hostname": "FINANCE-PC", "os": "windows", "online": True}]
         dispatched = []
-        rot = p30.rotate_laps_password(
-            self.data_dir,
-            "ag-w1",
-            actor="admin",
-            agents=agents,
-            dispatch_fn=lambda dd, aid, scr, **kw: (dispatched.append(scr), {"ok": True, "command": {"cmd_id": "l1"}})[1],
-        )
+        statuses: dict[str, str] = {}
+        orig_status = p30._laps_command_status
+        p30._laps_command_status = lambda dd, cid: statuses.get(cid, "queued")
+        self.addCleanup(setattr, p30, "_laps_command_status", orig_status)
+
+        def disp(cid):
+            def _d(dd, aid, scr, **kw):
+                dispatched.append((scr, kw))
+                return {"ok": True, "command": {"cmd_id": cid}}
+            return _d
+
+        rot = p30.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l1"))
         self.assertTrue(rot["ok"])
-        self.assertIn("Set-LocalUser -Name 'Administrator'", dispatched[0])
+        self.assertTrue(rot["pending"])
+        self.assertIn("Set-LocalUser -Name 'Administrator'", dispatched[0][0])
+        # The password is named as a secret so command lists and history show "********" instead
+        pw1 = dispatched[0][1]["secret_values"][0]
+        self.assertIn(pw1, dispatched[0][0])
 
         # List endpoint must NEVER expose plaintext password or ciphertext
         st = p30.get_laps_state(self.data_dir)
         self.assertEqual(len(st["endpoints"]), 1)
         ep = st["endpoints"][0]
         self.assertTrue(ep["has_escrow"])
+        self.assertTrue(ep["pending"])
         self.assertNotIn("password", ep)
         self.assertNotIn("ciphertext", ep)
 
-        # Reveal decrypts the exact password and logs to compliance audit chain without leaking password
+        # Before the endpoint confirms, reveal gives the new password but flags it as unconfirmed
+        rev0 = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="check")
+        self.assertEqual(rev0["password"], pw1)
+        self.assertTrue(rev0["unconfirmed"])
+
+        # The endpoint ran it: the password is promoted into the escrow
+        statuses["l1"] = "completed"
         rev = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="Break-glass recovery")
         self.assertTrue(rev["ok"])
-        pw = rev["password"]
-        self.assertGreaterEqual(len(pw), 20)
-        self.assertIn(pw, dispatched[0])
+        self.assertEqual(rev["password"], pw1)
+        self.assertFalse(rev["unconfirmed"])
+        self.assertGreaterEqual(len(pw1), 20)
+
+        # A second rotation that fails on the endpoint keeps the first password escrowed
+        p30.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l2"))
+        pw2 = dispatched[1][1]["secret_values"][0]
+        mid = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="mid-rotation")
+        self.assertEqual((mid["password"], mid["pending_password"]), (pw1, pw2))
+        statuses["l2"] = "failed"
+        after = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="after failure")
+        self.assertEqual(after["password"], pw1)
+        self.assertEqual(after["pending_password"], "")
+        self.assertEqual(p30.get_laps_state(self.data_dir)["endpoints"][0]["last_error"], "rotation_failed")
 
         # Ensure plaintext password does NOT appear on disk in escrow file or audit chain!
         escrow_raw = (self.data_dir / "laps_escrow_v30.json").read_text(encoding="utf-8")
-        self.assertNotIn(pw, escrow_raw)
+        self.assertNotIn(pw1, escrow_raw)
+        self.assertNotIn(pw2, escrow_raw)
         audit_raw = (self.data_dir / "compliance_audit_chain.jsonl").read_text(encoding="utf-8")
         self.assertIn("laps.reveal", audit_raw)
-        self.assertNotIn(pw, audit_raw)
+        self.assertNotIn(pw1, audit_raw)
 
         # Auto-rotation triggers once expired
         due = p30.rotate_due_laps_passwords(
             self.data_dir,
             agents=agents,
-            dispatch_fn=lambda dd, aid, scr, **kw: {"ok": True, "command": {"cmd_id": "l2"}},
+            dispatch_fn=disp("l3"),
             now_epoch=time.time() + 40 * 86400,
         )
         self.assertEqual(due["rotated"], 1)
+        # ...and not again while that rotation still waits for the endpoint
+        again = p30.rotate_due_laps_passwords(
+            self.data_dir, agents=agents, dispatch_fn=disp("l4"), now_epoch=time.time() + 80 * 86400,
+        )
+        self.assertEqual(again["rotated"], 0)
+
+    # ── 30.2 server key file is never silently replaced ──────────────────────
+    def test_302_unreadable_ed25519_key_file_is_not_replaced(self) -> None:
+        kp = ed.get_or_create_ed25519_keypair(self.data_dir)
+        self.assertEqual(ed.get_or_create_ed25519_keypair(self.data_dir)["public_hex"], kp["public_hex"])
+        key_file = self.data_dir / "rmm_ed25519_key.json"
+        key_file.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            ed.get_or_create_ed25519_keypair(self.data_dir)
+        self.assertEqual(key_file.read_text(encoding="utf-8"), "{broken")
 
 
 if __name__ == "__main__":

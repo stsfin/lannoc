@@ -6050,9 +6050,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "{n} függőben lévő javítás kiértékelve ({d} végpontra kiküldve).",
   "v86ComstoreDispatched": "Kiküldve {n} online végpontra.",
   "v86RdDropTitle": "Húzza ide a fájlt a távoli végpontra való feltöltéshez",
-  "v86RdDropSub": "Feltöltve a távoli Asztal / Temp mappába aláírt RMM-átvitellel (max. 16 MB)",
+  "v86RdDropSub": "Feltöltve a távoli Asztal / Temp mappába aláírt RMM-átvitellel (max. 12 KB)",
   "v86RdMonSwitched": "Átváltva a(z) {n}. monitorra",
-  "v86RdDropTooBig": "A(z) {name} fájl meghaladja a 16 MB-os korlátot.",
+  "v86RdDropTooBig": "A(z) {name} fájl meghaladja a 12 KB-os korlátot.",
   "v86RdDropOk": "A(z) {name} fájl feltöltve a távoli végpontra.",
   "v86SecSuiteTitle": "CVE sérülékenységi radar, beépített LAPS és Ed25519-aláírás",
   "v86TabCve": "CVE-radar",
@@ -6082,4 +6082,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Minden RMM-parancs, önfrissítés és eltávolítási boríték e kiszolgáló Ed25519 privát kulcsával van aláírva, amelyet a Rust-ügynökök regisztrációkor rögzítenek (régebbi ügynököknél HMAC-SHA256 tartalékkal).",
   "v86Ed25519Fp": "Ujjlenyomat",
   "v86Ed25519Pub": "Nyilvános kulcs (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v86ErrScriptTooLong": "A szkript túl hosszú: a korlát {max} karakter.",
+  "v86LapsPending": "Várakozás, hogy a végpont megerősítse az új jelszót",
+  "v86LapsRotFailed": "Az utolsó csere nem futott le a végponton",
+  "v86LapsRotateQueued": "Csere elküldve. Az új jelszó letétbe kerül, amint a végpont megerősíti a változást.",
+  "v86LapsPendingPw": "Újabb jelszó, még nincs megerősítve:",
+  "v86PatchAutoInstall": "Jóváhagyott frissítések automatikus telepítése (15 percenként ellenőrizve)",
+  "v86ComstoreConfirm": "Telepíti a(z) {name} alkalmazást {n} online végpontra?"
 });

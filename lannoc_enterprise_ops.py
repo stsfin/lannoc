@@ -807,25 +807,45 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
     return {"ok": True, "checked": len(results), "drift_count": drift_count, "results": results}
 
 
+_SEVERITY_CATEGORY = {"security": "security", "critical": "critical", "important": "security", "moderate": "security"}
+
+
+def set_patch_auto_install(data_dir: Path, enabled: bool) -> dict[str, Any]:
+    """Opt in to (or out of) the scheduler installing policy-approved updates on its own."""
+    with _LOCK:
+        st = get_patch_enterprise_state(data_dir)
+        st["auto_install"] = bool(enabled)
+        _save_json(_store_path(data_dir, "patch_enterprise_v29.json"), st)
+    return {"ok": True, "auto_install": bool(enabled)}
+
+
 def run_auto_patch_approval(
     data_dir: Path,
     agents: list[dict[str, Any]] | None = None,
-    dispatch_fn: Any = None,
+    install_fn: Any = None,
     actor: str = "z9-patch-policy",
+    scheduled: bool = False,
 ) -> dict[str, Any]:
-    """Phase 30.1: Evaluate pending endpoint updates against Enterprise Patch Policies and dispatch approved ones."""
+    """Phase 30.1: Evaluate each endpoint's scanned updates against Enterprise Patch Policies and install the approved ones.
+
+    Only the approved updates are installed, through the same installer as the console's Install button
+    (install_agent_updates), which also skips updates blocked on the endpoint. The background scheduler
+    (scheduled=True) only installs once an admin switched on auto_install; Evaluate Now always runs.
+    """
+    if scheduled and not get_patch_enterprise_state(data_dir).get("auto_install"):
+        return {"ok": True, "evaluated": 0, "dispatched_endpoints": 0, "dispatches": [], "auto_install": False}
     if agents is None:
         try:
             from lannoc_rmm_agent import list_rmm_agents
             agents = list_rmm_agents(data_dir).get("agents") or []
         except Exception:
             agents = []
-    if dispatch_fn is None:
+    if install_fn is None:
         try:
-            from lannoc_rmm_agent import dispatch_signed_command
-            dispatch_fn = dispatch_signed_command
+            from lannoc_rmm_agent import install_agent_updates
+            install_fn = install_agent_updates
         except Exception:
-            dispatch_fn = None
+            install_fn = None
 
     p_log = _store_path(data_dir, "patch_auto_dispatch_v30.json")
     with _LOCK:
@@ -834,6 +854,7 @@ def run_auto_patch_approval(
     now_ts = int(time.time())
     approved_dispatches: list[dict[str, Any]] = []
     evaluated_count = 0
+    seen_changed = False
 
     for ag in (agents or []):
         if not isinstance(ag, dict) or not ag.get("online") or ag.get("revoked"):
@@ -842,51 +863,50 @@ def run_auto_patch_approval(
         if not aid:
             continue
         os_name = str(ag.get("os") or "windows").lower()
-        pending = (ag.get("updates") or {}).get("pending") or ag.get("pending_updates") or []
+        tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
+        # Agents report their update scan as telemetry.available_updates ({id, kb, severity, ...}).
+        pending = tel.get("available_updates") or (ag.get("updates") or {}).get("pending") or []
         if not isinstance(pending, list) or not pending:
             continue
+        blocked = set(ag.get("blocked_updates") or [])
 
         to_install: list[str] = []
         for upd in pending:
             if not isinstance(upd, dict):
                 continue
+            uid = str(upd.get("id") or upd.get("kb") or "").strip()
+            if not uid or uid in blocked:
+                continue
             evaluated_count += 1
-            dec = evaluate_patch_item(data_dir, {**upd, "os": os_name})
+            sev = str(upd.get("severity") or "").lower()
+            # Update scans carry no release date: a policy's delay window counts from when Z9 first saw the update.
+            seen_key = f"seen:{aid}:{uid}"
+            if not dispatched_map.get(seen_key):
+                dispatched_map[seen_key] = now_ts
+                seen_changed = True
+            age = upd.get("age_days")
+            if age is None:
+                age = (now_ts - int(dispatched_map[seen_key])) // 86400
+            item = {**upd, "os": os_name, "age_days": age,
+                    "category": upd.get("category") or _SEVERITY_CATEGORY.get(sev, sev or "other")}
+            dec = evaluate_patch_item(data_dir, item)
             if dec.get("decision") != "approve":
                 continue
-            kb = str(upd.get("kb") or upd.get("id") or upd.get("title") or "").strip()
-            if not kb:
+            if now_ts - int(dispatched_map.get(f"{aid}:{uid}") or 0) < 86400:
                 continue
-            dedup_key = f"{aid}:{kb}"
-            if now_ts - int(dispatched_map.get(dedup_key) or 0) < 86400:
-                continue
-            to_install.append(kb)
+            to_install.append(uid)
 
-        if to_install and dispatch_fn is not None:
-            is_win = os_name.startswith("win")
-            if is_win:
-                scr = "Install-Module PSWindowsUpdate -Force -ErrorAction SilentlyContinue; Get-WindowsUpdate -AcceptAll -Install -IgnoreReboot | Out-String"
-                shell = "powershell"
-            else:
-                scr = "DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get upgrade -y"
-                shell = "bash"
-            res = dispatch_fn(
-                data_dir,
-                aid,
-                scr,
-                shell=shell,
-                script_name=f"[Patch Policy] Auto-Install ({len(to_install)} approved)",
-                timeout_sec=600,
-                actor=actor,
-            )
+        if to_install and install_fn is not None:
+            res = install_fn(data_dir, aid, update_ids=to_install, actor=actor)
             if res.get("ok"):
-                for kb in to_install:
-                    dispatched_map[f"{aid}:{kb}"] = now_ts
+                for uid in to_install:
+                    dispatched_map[f"{aid}:{uid}"] = now_ts
                 approved_dispatches.append({"agent_id": aid, "patches": to_install, "command": res.get("command")})
 
-    if approved_dispatches:
+    if approved_dispatches or seen_changed:
         with _LOCK:
             _save_json(p_log, dispatched_map)
+    if approved_dispatches:
         try:
             import lannoc_comstore_scale as _csc
             _csc.append_compliance_audit(

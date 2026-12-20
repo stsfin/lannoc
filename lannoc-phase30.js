@@ -108,8 +108,11 @@
           const statusTxt = rec
             ? `${esc(rec.account)} · ${rec.expired ? `<span style="color:var(--danger,#ef4444)">${esc(t("v86LapsExpired", "Expired"))}</span>` : esc(tf("v86LapsDaysLeft", "{n}d left", { n: rec.days_left }))}`
             : esc(t("v86LapsNotEscrowed", "Not rotated yet"));
+          const extraTxt = rec?.pending
+            ? ` · <span class="hint">${esc(t("v86LapsPending", "Waiting for the endpoint to confirm the new password"))}</span>`
+            : (rec?.last_error ? ` · <span style="color:var(--danger,#ef4444)">${esc(t("v86LapsRotFailed", "Last rotation did not run on the endpoint"))}</span>` : "");
           return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-            <div><b>${esc(a.hostname || a.agent_id)}</b> <span class="hint">(${esc(a.os || "")})</span> · ${statusTxt}</div>
+            <div><b>${esc(a.hostname || a.agent_id)}</b> <span class="hint">(${esc(a.os || "")})</span> · ${statusTxt}${extraTxt}</div>
             <div style="display:flex;gap:5px">
               <button type="button" class="btn xs" data-p30-laps-rot="${esc(a.agent_id)}">${esc(t("v86LapsRotateBtn", "Rotate"))}</button>
               ${rec?.has_escrow ? `<button type="button" class="btn xs primary" data-p30-laps-rev="${esc(a.agent_id)}">${esc(t("v86LapsRevealBtn", "Reveal (Step-Up)"))}</button>` : ""}
@@ -181,7 +184,7 @@
         try {
           if (typeof window.ensureRmmStepUp === "function" && !(await window.ensureRmmStepUp("LAPS Rotate"))) return;
           await api("/api/v86/laps/rotate", { method: "POST", headers: hdrs(), body: JSON.stringify({ agent_id: b.dataset.p30LapsRot }) });
-          toast(t("v86LapsRotatedOk", "Ephemeral LAPS password rotated & escrowed."));
+          toast(t("v86LapsRotateQueued", "Rotation sent. The new password is escrowed once the endpoint confirms the change."));
           render();
         } catch (e) { toast(e.message, "err"); }
       }));
@@ -192,7 +195,7 @@
           const box = card.querySelector("#p30-laps-reveal-box");
           if (box) {
             box.style.display = "";
-            box.innerHTML = `<b>${esc(r.hostname)} (${esc(r.account)}):</b> <code style="user-select:all;font-size:13px">${esc(r.password)}</code> · <span class="hint">${esc(t("v86LapsAuditNote", "Access logged to SHA-256 audit chain."))}</span>`;
+            box.innerHTML = `<b>${esc(r.hostname)} (${esc(r.account)}):</b> <code style="user-select:all;font-size:13px">${esc(r.password)}</code>${r.pending_password ? ` · ${esc(t("v86LapsPendingPw", "Newer password, not confirmed yet:"))} <code style="user-select:all;font-size:13px">${esc(r.pending_password)}</code>` : (r.unconfirmed ? ` · <span class="hint">${esc(t("v86LapsPending", "Waiting for the endpoint to confirm the new password"))}</span>` : "")} · <span class="hint">${esc(t("v86LapsAuditNote", "Access logged to SHA-256 audit chain."))}</span>`;
           }
         } catch (e) { toast(e.message, "err"); }
       }));

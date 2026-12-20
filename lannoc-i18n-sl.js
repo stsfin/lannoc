@@ -6050,9 +6050,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Ocenjenih {n} čakajočih popravkov (poslano na {d} končnih točk).",
   "v86ComstoreDispatched": "Poslano na {n} spletnih končnih točk.",
   "v86RdDropTitle": "Spustite datoteko za nalaganje na oddaljeno končno točko",
-  "v86RdDropSub": "Naloženo v oddaljeno mapo Namizje / Temp prek podpisanega prenosa RMM (največ 16 MB)",
+  "v86RdDropSub": "Naloženo v oddaljeno mapo Namizje / Temp prek podpisanega prenosa RMM (največ 12 KB)",
   "v86RdMonSwitched": "Preklopljeno na zaslon št. {n}",
-  "v86RdDropTooBig": "Datoteka {name} presega omejitev 16 MB.",
+  "v86RdDropTooBig": "Datoteka {name} presega omejitev 12 KB.",
   "v86RdDropOk": "Datoteka {name} je bila naložena na oddaljeno končno točko.",
   "v86SecSuiteTitle": "Radar ranljivosti CVE, vgrajeni LAPS in podpisovanje Ed25519",
   "v86TabCve": "Radar CVE",
@@ -6082,4 +6082,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Vsi ukazi RMM, samoposodobitve in ovojnice za odstranitev so podpisani z zasebnim ključem Ed25519 tega strežnika, agenti Rust pa ga pripnejo ob vpisu (z nadomestnim HMAC-SHA256 za starejše agente).",
   "v86Ed25519Fp": "Prstni odtis",
   "v86Ed25519Pub": "Javni ključ (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skripta je predolga: omejitev je {max} znakov.",
+  "v86LapsPending": "Čakanje, da končna točka potrdi novo geslo",
+  "v86LapsRotFailed": "Zadnja menjava se na končni točki ni izvedla",
+  "v86LapsRotateQueued": "Menjava poslana. Novo geslo se shrani v hrambo, ko končna točka potrdi spremembo.",
+  "v86LapsPendingPw": "Novejše geslo, še ni potrjeno:",
+  "v86PatchAutoInstall": "Samodejno namesti odobrene posodobitve (preverjanje vsakih 15 minut)",
+  "v86ComstoreConfirm": "Namestim {name} na {n} povezanih končnih točk?"
 });

@@ -6060,9 +6060,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Mat {n} biðuppfærslur ({d} endapunktar sendir).",
   "v86ComstoreDispatched": "Sent til {n} nettengdra endapunkta.",
   "v86RdDropTitle": "Slepptu skrá til að hlaða upp á fjarendapunkt",
-  "v86RdDropSub": "Hlaðið upp í fjarlæga Desktop / Temp möppu með undirrituðum RMM-flutningi (hámark 16 MB)",
+  "v86RdDropSub": "Hlaðið upp í fjarlæga Desktop / Temp möppu með undirrituðum RMM-flutningi (hámark 12 KB)",
   "v86RdMonSwitched": "Skipt yfir á skjá #{n}",
-  "v86RdDropTooBig": "Skráin {name} fer yfir 16 MB hámarkið.",
+  "v86RdDropTooBig": "Skráin {name} fer yfir 12 KB hámarkið.",
   "v86RdDropOk": "Hlóð upp {name} á fjarendapunkt.",
   "v86SecSuiteTitle": "CVE-veikleikaratsjá, innbyggt LAPS og Ed25519-undirritun",
   "v86TabCve": "CVE-ratsjá",
@@ -6092,4 +6092,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Allar RMM-skipanir, sjálfuppfærslur og fjarlægingarpakkar eru undirritaðir með einkalykli Ed25519 þessa netþjóns og festir af Rust-umbjóðendum við skráningu (með HMAC-SHA256 varaleið fyrir eldri umbjóðendur).",
   "v86Ed25519Fp": "Fingrafar",
   "v86Ed25519Pub": "Dreifilykill (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skriftan er of löng: hámarkið er {max} stafir.",
+  "v86LapsPending": "Bíður eftir að endatækið staðfesti nýja lykilorðið",
+  "v86LapsRotFailed": "Síðasta skipti var ekki keyrt á endatækinu",
+  "v86LapsRotateQueued": "Skipti send. Nýja lykilorðið er geymt þegar endatækið staðfestir breytinguna.",
+  "v86LapsPendingPw": "Nýrra lykilorð, ekki staðfest enn:",
+  "v86PatchAutoInstall": "Setja upp samþykktar uppfærslur sjálfkrafa (athugað á 15 mínútna fresti)",
+  "v86ComstoreConfirm": "Setja upp {name} á {n} nettengd endatæki?"
 });

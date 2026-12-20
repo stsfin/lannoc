@@ -6080,9 +6080,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Оценени са {n} чакащи корекции (изпратени до {d} крайни точки).",
   "v86ComstoreDispatched": "Изпратено до {n} активна(и) крайна(и) точка(и).",
   "v86RdDropTitle": "Пуснете файл за качване на отдалечената крайна точка",
-  "v86RdDropSub": "Качва се в отдалечената папка Работен плот / Temp чрез подписан RMM трансфер (макс. 16 MB)",
+  "v86RdDropSub": "Качва се в отдалечената папка Работен плот / Temp чрез подписан RMM трансфер (макс. 12 KB)",
   "v86RdMonSwitched": "Превключено към монитор №{n}",
-  "v86RdDropTooBig": "Файлът {name} надвишава ограничението от 16 MB.",
+  "v86RdDropTooBig": "Файлът {name} надвишава ограничението от 12 KB.",
   "v86RdDropOk": "Файлът {name} е качен на отдалечената крайна точка.",
   "v86SecSuiteTitle": "Радар за CVE уязвимости, вграден LAPS и подписване с Ed25519",
   "v86TabCve": "CVE радар",
@@ -6112,4 +6112,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Всички RMM команди, самоактуализации и пакети за деинсталиране се подписват с частния ключ Ed25519 на този сървър и се фиксират от Rust агентите при регистрация (с резервен HMAC-SHA256 за по-стари агенти).",
   "v86Ed25519Fp": "Отпечатък",
   "v86Ed25519Pub": "Публичен ключ (шестнадесетичен)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v86ErrScriptTooLong": "Скриптът е твърде дълъг: ограничението е {max} знака.",
+  "v86LapsPending": "Изчаква се крайната точка да потвърди новата парола",
+  "v86LapsRotFailed": "Последната смяна не се изпълни на крайната точка",
+  "v86LapsRotateQueued": "Смяната е изпратена. Новата парола се депозира, щом крайната точка потвърди промяната.",
+  "v86LapsPendingPw": "По-нова парола, още непотвърдена:",
+  "v86PatchAutoInstall": "Автоматично инсталиране на одобрените актуализации (проверка на всеки 15 минути)",
+  "v86ComstoreConfirm": "Да се инсталира ли {name} на {n} онлайн крайни точки?"
 });

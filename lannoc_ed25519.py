@@ -171,6 +171,9 @@ def get_or_create_ed25519_keypair(data_dir: Path) -> dict[str, str]:
                     return {"private_hex": priv, "public_hex": pub, "fingerprint": fp}
             except Exception:
                 pass
+            # Never replace an existing key file: agents pinned its public key and would refuse every command
+            # signed with a new one. Restore the file from a backup instead.
+            raise RuntimeError(f"Ed25519 signing key file {p} is unreadable; restore it from a backup")
         seed = secrets.token_bytes(32)
         pub = ed25519_public_key(seed)
         rec = {

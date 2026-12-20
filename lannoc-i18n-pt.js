@@ -6048,9 +6048,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "{n} patches pendentes avaliados ({d} endpoints despachados).",
   "v86ComstoreDispatched": "Enviado para {n} endpoint(s) online.",
   "v86RdDropTitle": "Solte o arquivo para enviar ao endpoint remoto",
-  "v86RdDropSub": "Enviado para a pasta remota Área de Trabalho / Temp via transferência RMM assinada (máx. 16 MB)",
+  "v86RdDropSub": "Enviado para a pasta remota Área de Trabalho / Temp via transferência RMM assinada (máx. 12 KB)",
   "v86RdMonSwitched": "Alternado para o Monitor #{n}",
-  "v86RdDropTooBig": "O arquivo {name} excede o limite de 16 MB.",
+  "v86RdDropTooBig": "O arquivo {name} excede o limite de 12 KB.",
   "v86RdDropOk": "{name} enviado para o endpoint remoto.",
   "v86SecSuiteTitle": "Radar de vulnerabilidades CVE, LAPS integrado e assinatura Ed25519",
   "v86TabCve": "Radar CVE",
@@ -6080,4 +6080,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Todos os comandos RMM, atualizações automáticas e envelopes de desinstalação são assinados com a chave privada Ed25519 deste servidor e fixados pelos agentes Rust no registro (com fallback HMAC-SHA256 para agentes legados).",
   "v86Ed25519Fp": "Impressão digital",
   "v86Ed25519Pub": "Chave pública (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v86ErrScriptTooLong": "O script é demasiado longo: o limite é de {max} caracteres.",
+  "v86LapsPending": "Aguardando que o endpoint confirme a nova senha",
+  "v86LapsRotFailed": "A última rotação não foi executada no endpoint",
+  "v86LapsRotateQueued": "Rotação enviada. A nova senha é custodiada quando o endpoint confirmar a alteração.",
+  "v86LapsPendingPw": "Senha mais recente, ainda não confirmada:",
+  "v86PatchAutoInstall": "Instalar automaticamente as atualizações aprovadas (verificado a cada 15 minutos)",
+  "v86ComstoreConfirm": "Instalar {name} em {n} endpoint(s) online?"
 });

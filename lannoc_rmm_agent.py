@@ -1990,6 +1990,9 @@ def _fill_custom_field_placeholders(data_dir: Path, agent_id: str, customer_id: 
         return script, False
 
 
+MAX_SCRIPT_CHARS = 24000
+
+
 def dispatch_signed_command(
     data_dir: Path,
     agent_id: str,
@@ -2001,6 +2004,7 @@ def dispatch_signed_command(
     variables: dict[str, Any] | None = None,
     inject_sdk: bool = True,
     log_as_script: bool = False,
+    secret_values: list[str] | None = None,
 ) -> dict[str, Any]:
     script_s = (script or "").strip()
     if not script_s:
@@ -2022,6 +2026,10 @@ def dispatch_signed_command(
 
         script_run, used_secret = _fill_custom_field_placeholders(data_dir, agent_id, str(ag.get("customer_id") or ""), script_s)
         full_script = (build_script_preamble(sh, variables) + script_run) if inject_sdk else script_run
+        if len(full_script) > MAX_SCRIPT_CHARS:
+            # Cutting it off would run a different script than the one sent (a dropped file arrives broken).
+            return {"ok": False, "error": f"Script is too long: the limit is {MAX_SCRIPT_CHARS} characters.",
+                    "error_key": "v86ErrScriptTooLong", "error_params": {"max": MAX_SCRIPT_CHARS}}
         cmd_id = "cmd_" + secrets.token_hex(8)
         cmd_rec = {
             "cmd_id": cmd_id,
@@ -2029,7 +2037,7 @@ def dispatch_signed_command(
             "hostname": ag.get("hostname", ""),
             "shell": sh,
             "script_name": (script_name or "Ad-Hoc Script")[:100],
-            "script": full_script[:24000],
+            "script": full_script,
             "timeout_sec": max(5, min(int(timeout_sec or 60), MAX_COMMAND_TIMEOUT_SEC)),
             "status": "queued",
             "created_at": _now_iso(),
@@ -2041,7 +2049,17 @@ def dispatch_signed_command(
         }
         if used_secret:
             # Command lists show this copy: the script with the secret placeholders as typed, not their values.
-            cmd_rec["script_shown"] = ((build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s)[:24000]
+            cmd_rec["script_shown"] = ((build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s)[:MAX_SCRIPT_CHARS]
+        hidden = [str(v) for v in (secret_values or []) if str(v or "")]
+        if hidden:
+            # Secrets the caller put in the script itself (a LAPS password): lists show "********" in their place.
+            shown = cmd_rec.get("script_shown") or full_script
+            for v in hidden:
+                shown = shown.replace(v, "********")
+            cmd_rec["script_shown"] = shown
+        log_script = script_s
+        for v in hidden:
+            log_script = log_script.replace(v, "********")
         st.setdefault("commands", {})[cmd_id] = cmd_rec
         _trim_command_history(st["commands"])
         _save_state(data_dir, st)
@@ -2055,11 +2073,11 @@ def dispatch_signed_command(
             "script_sha256": _sha256_hex(script_s),
             "actor": actor,
         })
-        res_ok = {"ok": True, "command": cmd_rec}
+        res_ok = {"ok": True, "command": ({**cmd_rec, "script": cmd_rec["script_shown"]} if cmd_rec.get("script_shown") else dict(cmd_rec))}
     if log_as_script:
         # Session log: who ran which script where (the script as typed, without the SDK preamble).
         _slog.log_start(data_dir, cmd_id, "script", agent_id, cmd_rec["hostname"], actor,
-                        status="queued", script_name=cmd_rec["script_name"], shell=sh, script=script_s[:24000])
+                        status="queued", script_name=cmd_rec["script_name"], shell=sh, script=log_script[:MAX_SCRIPT_CHARS])
     wake_agent(agent_id)
     return res_ok
 
@@ -2295,6 +2313,9 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
         cmd["duration_ms"] = int(body.get("duration_ms") or 0)
         cmd["completed_at"] = _now_iso()
         cmd["finished_ts"] = time.time()
+        if cmd.get("script_shown"):
+            # The agent has run it: keep only the copy without the secret values.
+            cmd["script"] = cmd["script_shown"]
         _save_state(data_dir, st)
         _append_audit(data_dir, {
             "action": "command_completed",

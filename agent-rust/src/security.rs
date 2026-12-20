@@ -201,13 +201,17 @@ impl ReplayGuard {
     }
 }
 
-/// Strictly verify an Ed25519 signature when the server's public key is pinned and `ed25519_sig` is present.
-/// Never falls back to HMAC if an invalid Ed25519 signature is supplied.
+/// Strictly verify the Ed25519 signature once the server's public key is pinned.
+/// With a pinned key the signature is required: anyone holding only the HMAC key could otherwise strip it
+/// and fall back to HMAC. Agents with no pinned key (older servers) keep HMAC-only verification.
 fn verify_ed25519_if_present(pinned_pubkey_hex: &str, canonical: &str, sig_hex: &str) -> Result<(), String> {
     let pk_hex = pinned_pubkey_hex.trim();
     let sg_hex = sig_hex.trim();
-    if pk_hex.is_empty() || sg_hex.is_empty() {
+    if pk_hex.is_empty() {
         return Ok(());
+    }
+    if sg_hex.is_empty() {
+        return Err("Missing Ed25519 signature: the server's Ed25519 key is pinned".to_string());
     }
     let pk_bytes = hex::decode(pk_hex).map_err(|_| "Invalid pinned Ed25519 public key hex".to_string())?;
     let pk_arr: [u8; 32] = pk_bytes

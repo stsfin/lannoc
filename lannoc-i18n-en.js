@@ -5263,9 +5263,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
       "v86PatchesEvaluated": "Evaluated {n} pending patches ({d} endpoints dispatched).",
       "v86ComstoreDispatched": "Dispatched to {n} online endpoint(s).",
       "v86RdDropTitle": "Drop file to upload to remote endpoint",
-      "v86RdDropSub": "Uploaded to the remote Desktop / Temp folder via signed RMM transfer (max 16 MB)",
+      "v86RdDropSub": "Uploaded to the remote Desktop / Temp folder via signed RMM transfer (max 12 KB)",
       "v86RdMonSwitched": "Switched to Monitor #{n}",
-      "v86RdDropTooBig": "File {name} exceeds 16 MB limit.",
+      "v86RdDropTooBig": "File {name} exceeds 12 KB limit.",
       "v86RdDropOk": "Uploaded {name} to remote endpoint.",
       "v86SecSuiteTitle": "CVE Vulnerability Radar, Built-In LAPS & Ed25519 Signing",
       "v86TabCve": "CVE Radar",
@@ -5295,4 +5295,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
       "v86Ed25519Desc": "All RMM commands, self-updates, and uninstall envelopes are signed with this server's Ed25519 private key and pinned by Rust agents at enrollment (with HMAC-SHA256 fallback for legacy agents).",
       "v86Ed25519Fp": "Fingerprint",
       "v86Ed25519Pub": "Public Key (Hex)",
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v86ErrScriptTooLong": "Script is too long: the limit is {max} characters.",
+  "v86LapsPending": "Waiting for the endpoint to confirm the new password",
+  "v86LapsRotFailed": "Last rotation did not run on the endpoint",
+  "v86LapsRotateQueued": "Rotation sent. The new password is escrowed once the endpoint confirms the change.",
+  "v86LapsPendingPw": "Newer password, not confirmed yet:",
+  "v86PatchAutoInstall": "Install approved updates automatically (checked every 15 minutes)",
+  "v86ComstoreConfirm": "Install {name} on {n} online endpoint(s)?"
 });

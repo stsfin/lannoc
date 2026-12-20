@@ -6384,9 +6384,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchesEvaluated": "Utvärderade {n} väntande patchar ({d} klienter utskickade).",
   "v86ComstoreDispatched": "Skickat till {n} ansluten(na) klient(er).",
   "v86RdDropTitle": "Släpp fil för att ladda upp till fjärrklient",
-  "v86RdDropSub": "Laddas upp till fjärrdatorns Skrivbord / Temp-mapp via signerad RMM-överföring (max 16 MB)",
+  "v86RdDropSub": "Laddas upp till fjärrdatorns Skrivbord / Temp-mapp via signerad RMM-överföring (max 12 KB)",
   "v86RdMonSwitched": "Växlade till skärm #{n}",
-  "v86RdDropTooBig": "Filen {name} överskrider gränsen på 16 MB.",
+  "v86RdDropTooBig": "Filen {name} överskrider gränsen på 12 KB.",
   "v86RdDropOk": "Laddade upp {name} till fjärrklient.",
   "v86SecSuiteTitle": "CVE-sårbarhetsradar, inbyggd LAPS och Ed25519-signering",
   "v86TabCve": "CVE-radar",
@@ -6416,4 +6416,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Desc": "Alla RMM-kommandon, självuppdateringar och avinstallationspaket signeras med serverns privata Ed25519-nyckel och fästs av Rust-agenter vid registrering (med HMAC-SHA256-reserv för äldre agenter).",
   "v86Ed25519Fp": "Fingeravtryck",
   "v86Ed25519Pub": "Publik nyckel (Hex)"
+});
+
+// 5.21.1: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v86ErrScriptTooLong": "Skriptet är för långt: gränsen är {max} tecken.",
+  "v86LapsPending": "Väntar på att slutpunkten bekräftar det nya lösenordet",
+  "v86LapsRotFailed": "Senaste bytet kördes inte på slutpunkten",
+  "v86LapsRotateQueued": "Bytet skickat. Det nya lösenordet deponeras när slutpunkten bekräftar ändringen.",
+  "v86LapsPendingPw": "Nyare lösenord, ännu inte bekräftat:",
+  "v86PatchAutoInstall": "Installera godkända uppdateringar automatiskt (kontrolleras var 15:e minut)",
+  "v86ComstoreConfirm": "Installera {name} på {n} slutpunkt(er) som är online?"
 });
