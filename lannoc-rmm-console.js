@@ -1902,15 +1902,34 @@
   // Remote Desktop on a Mac needs an agent with the Mac helper (reports the "mac-rd" feature).
   const macRdReady = (a) => (a?.features || []).includes("mac-rd");
 
-  // The map device an endpoint belongs to: the one it was linked to, else the device with its IP.
+  // The map device an endpoint belongs to: linked node ID, else matching IP/source_ip, MAC, or hostname.
   function mapNodeForAgent(a) {
     const nodes = window.LanMapApp?.getData?.()?.nodes || [];
-    if (a?.linked_topology_node_id) {
+    if (!a || !nodes.length) return null;
+    if (a.linked_topology_node_id) {
       const n = nodes.find((x) => String(x.id) === String(a.linked_topology_node_id));
       if (n) return n;
     }
-    const ip = String(a?.ip || "").trim();
-    return ip ? nodes.find((x) => (x.ips || []).map(String).includes(ip)) || null : null;
+    const candIps = [a.ip, a.source_ip].map((s) => String(s || "").trim().toLowerCase()).filter(Boolean);
+    if (candIps.length) {
+      const byIp = nodes.find((x) => (x.ips || []).some((ip) => candIps.includes(String(ip || "").trim().toLowerCase())));
+      if (byIp) return byIp;
+    }
+    const mac = String(a.mac || "").trim().toLowerCase();
+    if (mac) {
+      const byMac = nodes.find((x) => String(x.mac || "").trim().toLowerCase() === mac);
+      if (byMac) return byMac;
+    }
+    const host = String(a.hostname || "").trim().toLowerCase();
+    if (host) {
+      const byHost = nodes.find((x) => {
+        const lbl = String(x.label || "").trim().toLowerCase();
+        const dhcp = String(x.dhcpName || "").trim().toLowerCase();
+        return (lbl && lbl === host) || (dhcp && dhcp === host);
+      });
+      if (byHost) return byHost;
+    }
+    return null;
   }
   // Site, building, room and floor: the endpoint's own value (set in RMM) wins, else the map device's.
   function agentLocation(a) {
