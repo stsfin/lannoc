@@ -10,7 +10,7 @@ Only **entrypoints, HTML/PWA/brand assets, sample data, and top-level project co
 
 - **Server entrypoint:** `serve_map.py` (the **only** `.py` file at root — enforced by `tests/test_lannoc_core.py`)
 - **Web entrypoints & PWA:** `network-map.html`, `mobile.html`, `setup.html`, `sw.js`, `manifest.json`, `lannoc-extras.css`
-- **Icons & brand assets:** `favicon.ico`, `lannoc-agent.ico`, `lannoc-icon.png`, `z9-logo.svg`, `z9-favicon.svg`, `z9-wordmark.svg`
+- **Icons & brand assets:** `favicon.ico`, `lannoc-agent.ico`, `lannoc-icon.png` (SVG assets live under `svg/`)
 - **Synthetic demo data:** `demo-topology.json`, `topology.json` (RFC 5737 / `192.168.50.0/24` only)
 - **Project & deployment files:** `Dockerfile`, `docker-compose.yml`, `README.md`, `LICENSE`, `CHANGELOG.md`, `SECURITY.md`, etc.
 
@@ -32,6 +32,7 @@ Match the file to the main menu area or subsystem it serves:
 | `security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `security/lannoc_webauthn.py`, `security/lannoc_cve_laps.py`, `security/lannoc_ed25519.py`, `security/lannoc-security.js` |
 | `rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `rmm/lannoc_rmm_agent.py`, `rmm/lannoc_policies.py`, `rmm/lannoc-rmm-console.js`, `rmm/lannoc-msp.js`, `rmm/lannoc-rmm-agent.py` |
 | `lang/` | **Translations (31 Languages)** | Standalone UI language packs only (`lannoc-i18n-<iso>.js`). | `lang/lannoc-i18n-en.js`, `lang/lannoc-i18n-fi.js` |
+| `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
 
 ### Other Top-Level Directories (Non-Module)
 - `agent-rust/` — Native Rust RMM agent source, tray app, and Windows installer scripts.

@@ -1693,9 +1693,10 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "demo-topology.json",
     "favicon.ico",
     "lannoc-agent.ico",
-    "z9-logo.svg",
-    "z9-favicon.svg",
-    "z9-wordmark.svg",
+    "lannoc-icon.png",
+} | {
+    f"svg/{p.name}"
+    for p in ((APP_DIR / "svg").glob("*.svg") if (APP_DIR / "svg").is_dir() else ())
 } | {
     f"{_d}/{p.name}"
     for _d in ("lang", *MODULE_DIRS)
