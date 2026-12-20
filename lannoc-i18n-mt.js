@@ -5730,3 +5730,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 u EDR",
   "v27MspHubSubTab": "Politiki u PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v281ModDesc": "Skala ċ-Ċentru ta' Kontroll Z9 minn NOC ħafif ħafna għad-Dar/Raspberry Pi għal pjattaforma MSP sħiħa għall-Intrapriżi billi tattiva biss il-moduli li għandek bżonn.",
+  "v281ModTitle": "Profil ta' Skjerament u Karatteristiċi Modulari",
+  "v281ProfEnt": "MSP għall-Intrapriżi (Sħiħ)",
+  "v281ProfHome": "Dar Ħafif (Minimali)",
+  "v281ProfSmb": "IT għall-SMB",
+  "v281SaveBtn": "Issejvja l-Għażla tal-Moduli",
+  "v281SavedToast": "Il-profil ta' skjerament ġie applikat.",
+  "v282CanaryQueued": "L-iskjerament tal-kanarinu kontra r-ransomware tqiegħed fil-kju.",
+  "v282DeployCanary": "Skjera l-Fajls Kanarinu",
+  "v282IsoQueued": "L-iżolament tal-host tqiegħed fil-kju — it-traffiku tas-server Z9 biss jibqa' permess.",
+  "v282IsoTitle": "Kanarinu kontra r-Ransomware u Iżolament tan-Netwerk (Iżola l-Host)",
+  "v282IsolateBtn": "Iżola l-Host Issa",
+  "v282IsolatedBadge": "HOST IŻOLAT",
+  "v282NormalBadge": "Netwerk Normali",
+  "v282RestoredQueued": "Ir-restawr tan-netwerk tqiegħed fil-kju.",
+  "v282UnisolateBtn": "Irrestawra n-Netwerk",
+  "v283AddBtn": "+ Issejvja r-Regola Awtomatika",
+  "v283Empty": "Għad m'hemm l-ebda regola ta' assenjazzjoni awtomatika.",
+  "v283EvalBtn": "Ħaddem ir-Regoli Issa",
+  "v283RulesTitle": "Regoli ta' Assenjazzjoni Awtomatika",
+  "v284AddBtn": "+ Żid Sonda",
+  "v284Empty": "Għad m'hemm l-ebda sonda personalizzata.",
+  "v284ProbesTitle": "SNMP OID Personalizzat u Sondi Kontinwi",
+  "v285Empty": "Għad m'hemm l-ebda xogħol rapidu mniedi.",
+  "v285JobsTitle": "Xogħlijiet Rapidi Ad-Hoc (Kju Offline + Matriċi Live)",
+  "v285RunBtn": "Niedi Xogħol Rapidu (Kju Offline)",
+  "v286DiffEmpty": "Għad ma ġiet irreġistrata l-ebda bidla fil-hardware, fl-OS, fl-IP jew fis-sigurtà.",
+  "v286DiffTitle": "Kronoloġija tal-Awditjar tal-Apparat (X'Inbidel?)",
+  "v28TabNocPro": "Regoli, Sondi u Xogħlijiet Rapidi"
+});

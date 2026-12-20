@@ -5735,3 +5735,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 및 EDR",
   "v27MspHubSubTab": "정책 및 PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v281ModDesc": "필요한 모듈만 활성화하여 초경량 홈/Raspberry Pi NOC에서 완전한 엔터프라이즈 MSP 플랫폼까지 Z9 제어 센터를 확장할 수 있습니다.",
+  "v281ModTitle": "배포 프로필 및 모듈형 기능",
+  "v281ProfEnt": "엔터프라이즈 MSP (전체)",
+  "v281ProfHome": "홈 라이트 (최소)",
+  "v281ProfSmb": "중소기업(SMB) IT",
+  "v281SaveBtn": "모듈 선택 저장",
+  "v281SavedToast": "배포 프로필이 적용되었습니다.",
+  "v282CanaryQueued": "랜섬웨어 카나리 배포가 대기열에 추가되었습니다.",
+  "v282DeployCanary": "카나리 파일 배포",
+  "v282IsoQueued": "호스트 격리가 대기열에 추가되었습니다 — Z9 서버 트래픽만 허용됩니다.",
+  "v282IsoTitle": "랜섬웨어 카나리 및 네트워크 격리 (호스트 격리)",
+  "v282IsolateBtn": "지금 호스트 격리",
+  "v282IsolatedBadge": "호스트 격리됨",
+  "v282NormalBadge": "일반 네트워크",
+  "v282RestoredQueued": "네트워크 복구가 대기열에 추가되었습니다.",
+  "v282UnisolateBtn": "네트워크 복구",
+  "v283AddBtn": "+ 자동 규칙 저장",
+  "v283Empty": "아직 자동 할당 규칙이 없습니다.",
+  "v283EvalBtn": "지금 규칙 실행",
+  "v283RulesTitle": "자동 할당 규칙",
+  "v284AddBtn": "+ 프로브 추가",
+  "v284Empty": "아직 사용자 지정 프로브가 없습니다.",
+  "v284ProbesTitle": "사용자 지정 SNMP OID 및 지속 프로브",
+  "v285Empty": "아직 실행된 빠른 작업이 없습니다.",
+  "v285JobsTitle": "임시 빠른 작업 (오프라인 대기열 + 실시간 매트릭스)",
+  "v285RunBtn": "빠른 작업 시작 (오프라인 대기열)",
+  "v286DiffEmpty": "아직 기록된 하드웨어, OS, IP 또는 보안 변경 사항이 없습니다.",
+  "v286DiffTitle": "장치 감사 타임라인 (변경 내역)",
+  "v28TabNocPro": "규칙, 프로브 및 빠른 작업"
+});

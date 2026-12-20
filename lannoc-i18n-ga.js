@@ -5730,3 +5730,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 agus EDR",
   "v27MspHubSubTab": "Polasaithe & PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v281ModDesc": "Scálaigh Ionad Rialaithe Z9 ó NOC Baile/Raspberry Pi an-éadrom go hardán iomlán MSP Fiontraíochta trí na modúil a theastaíonn uait amháin a chumasú.",
+  "v281ModTitle": "Próifíl Imscartha & Gnéithe Modúlacha",
+  "v281ProfEnt": "MSP Fiontraíochta (Iomlán)",
+  "v281ProfHome": "Baile Éadrom (Íosta)",
+  "v281ProfSmb": "TF do Fhiontair Bheaga & Mheánmhéide (SMB)",
+  "v281SaveBtn": "Sábháil Roghnú Modúl",
+  "v281SavedToast": "Próifíl imscartha curtha i bhfeidhm.",
+  "v282CanaryQueued": "Imscaradh canáraí bogearraí éirice curtha sa scuaine.",
+  "v282DeployCanary": "Imscar Comhaid Chanáraí",
+  "v282IsoQueued": "Aonrú óstaigh curtha sa scuaine — ní cheadaítear ach trácht freastalaí Z9.",
+  "v282IsoTitle": "Canáraí Bogearraí Éirice & Aonrú Líonra (Aonraigh Óstach)",
+  "v282IsolateBtn": "Aonraigh Óstach Anois",
+  "v282IsolatedBadge": "ÓSTACH AONRAITHE",
+  "v282NormalBadge": "Líonra Gnáth",
+  "v282RestoredQueued": "Athchóiriú líonra curtha sa scuaine.",
+  "v282UnisolateBtn": "Athchóirigh Líonra",
+  "v283AddBtn": "+ Sábháil Uath-Riail",
+  "v283Empty": "Níl aon rialacha uathshannacháin ann fós.",
+  "v283EvalBtn": "Rith Rialacha Anois",
+  "v283RulesTitle": "Rialacha Uathshannacháin",
+  "v284AddBtn": "+ Cuir Tóraí Leis",
+  "v284Empty": "Níl aon tóraithe saincheaptha ann fós.",
+  "v284ProbesTitle": "SNMP OID Saincheaptha & Tóraithe Leanúnacha",
+  "v285Empty": "Níl aon jabanna tapa seolta fós.",
+  "v285JobsTitle": "Jabanna Tapa Ad-Hoc (Scuaine As Líne + Maitrís Bheo)",
+  "v285RunBtn": "Seol Jab Tapa (Cuir sa Scuaine As Líne)",
+  "v286DiffEmpty": "Níor taifeadadh aon athruithe crua-earraí, OS, IP, ná slándála fós.",
+  "v286DiffTitle": "Amlíne Iniúchta Gléis (Cad a D'athraigh?)",
+  "v28TabNocPro": "Rialacha, Tóraithe & Jabanna Tapa"
+});

@@ -4949,3 +4949,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 & EDR",
   "v27MspHubSubTab": "Policies & PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v281ModDesc": "Scale Z9 Control Center from an ultra-lean Home/Raspberry Pi NOC to a full Enterprise MSP platform by enabling only the modules you need.",
+  "v281ModTitle": "Deployment Profile & Modular Features",
+  "v281ProfEnt": "Enterprise MSP (Full)",
+  "v281ProfHome": "Home Lite (Minimal)",
+  "v281ProfSmb": "SMB IT",
+  "v281SaveBtn": "Save Module Selection",
+  "v281SavedToast": "Deployment profile applied.",
+  "v282CanaryQueued": "Ransomware canary deployment queued.",
+  "v282DeployCanary": "Deploy Canary Files",
+  "v282IsoQueued": "Host isolation queued — only Z9 server traffic remains allowed.",
+  "v282IsoTitle": "Ransomware Canary & Network Isolation (Isolate Host)",
+  "v282IsolateBtn": "Isolate Host Now",
+  "v282IsolatedBadge": "HOST ISOLATED",
+  "v282NormalBadge": "Normal Network",
+  "v282RestoredQueued": "Network restore queued.",
+  "v282UnisolateBtn": "Restore Network",
+  "v283AddBtn": "+ Save Auto-Rule",
+  "v283Empty": "No auto-assignment rules yet.",
+  "v283EvalBtn": "Run Rules Now",
+  "v283RulesTitle": "Auto-Assignment Rules",
+  "v284AddBtn": "+ Add Probe",
+  "v284Empty": "No custom probes yet.",
+  "v284ProbesTitle": "Custom SNMP OID & Sustained Probes",
+  "v285Empty": "No quick jobs launched yet.",
+  "v285JobsTitle": "Ad-Hoc Quick Jobs (Offline Queue + Live Matrix)",
+  "v285RunBtn": "Launch Quick Job (Queue Offline)",
+  "v286DiffEmpty": "No hardware, OS, IP, or security changes recorded yet.",
+  "v286DiffTitle": "Device Audit Timeline (What Changed?)",
+  "v28TabNocPro": "Rules, Probes & Quick Jobs"
+});

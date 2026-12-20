@@ -5730,3 +5730,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 และ EDR",
   "v27MspHubSubTab": "นโยบายและ PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v281ModDesc": "ปรับขนาด Z9 Control Center ตั้งแต่ NOC สำหรับบ้าน/Raspberry Pi ขนาดกะทัดรัดไปจนถึงแพลตฟอร์ม Enterprise MSP เต็มรูปแบบ โดยเปิดใช้งานเฉพาะโมดูลที่คุณต้องการ",
+  "v281ModTitle": "โปรไฟล์การติดตั้งและฟีเจอร์แบบโมดูล",
+  "v281ProfEnt": "Enterprise MSP (เต็มรูปแบบ)",
+  "v281ProfHome": "Home Lite (ขั้นต่ำ)",
+  "v281ProfSmb": "ไอทีสำหรับ SMB",
+  "v281SaveBtn": "บันทึกการเลือกโมดูล",
+  "v281SavedToast": "นำโปรไฟล์การติดตั้งไปใช้แล้ว",
+  "v282CanaryQueued": "จัดคิวการติดตั้งไฟล์หลอกตรวจจับแรนซัมแวร์แล้ว",
+  "v282DeployCanary": "ติดตั้งไฟล์ Canary",
+  "v282IsoQueued": "จัดคิวการแยกโฮสต์แล้ว — อนุญาตเฉพาะทราฟฟิกของเซิร์ฟเวอร์ Z9 เท่านั้น",
+  "v282IsoTitle": "ไฟล์ Canary ป้องกันแรนซัมแวร์และการแยกเครือข่าย (แยกโฮสต์)",
+  "v282IsolateBtn": "แยกโฮสต์ทันที",
+  "v282IsolatedBadge": "แยกโฮสต์แล้ว",
+  "v282NormalBadge": "เครือข่ายปกติ",
+  "v282RestoredQueued": "จัดคิวการกู้คืนเครือข่ายแล้ว",
+  "v282UnisolateBtn": "กู้คืนเครือข่าย",
+  "v283AddBtn": "+ บันทึกกฎอัตโนมัติ",
+  "v283Empty": "ยังไม่มีกฎการกำหนดอัตโนมัติ",
+  "v283EvalBtn": "เรียกใช้กฎทันที",
+  "v283RulesTitle": "กฎการกำหนดอัตโนมัติ",
+  "v284AddBtn": "+ เพิ่มโพรบ",
+  "v284Empty": "ยังไม่มีโพรบแบบกำหนดเอง",
+  "v284ProbesTitle": "SNMP OID แบบกำหนดเองและโพรบต่อเนื่อง",
+  "v285Empty": "ยังไม่มีงานด่วนที่เรียกใช้",
+  "v285JobsTitle": "งานด่วนเฉพาะกิจ (คิวออฟไลน์ + เมทริกซ์แบบเรียลไทม์)",
+  "v285RunBtn": "เริ่มงานด่วน (เข้าคิวออฟไลน์)",
+  "v286DiffEmpty": "ยังไม่มีการบันทึกการเปลี่ยนแปลงฮาร์ดแวร์, OS, IP หรือความปลอดภัย",
+  "v286DiffTitle": "ไทม์ไลน์การตรวจสอบอุปกรณ์ (มีอะไรเปลี่ยนแปลงบ้าง?)",
+  "v28TabNocPro": "กฎ, โพรบ และงานด่วน"
+});

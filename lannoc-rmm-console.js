@@ -4987,7 +4987,8 @@
               </div>` : ""}
             </div>
             <div id="v2512-admin-radar"></div>
-            <div id="v274-reg-editor"></div>`;
+            <div id="v274-reg-editor"></div>
+            <div id="v282-sec-ops"></div>`;
           })()}</div>
 
           <div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}>${(() => {
@@ -6325,6 +6326,8 @@
       if (admHost) window.LanNocOps25?.mountAdminRadar(admHost, sel);
       const regHost = view.querySelector("#v274-reg-editor");
       if (regHost) window.LanNocPhase27?.mountRegistryEditor(regHost, sel);
+      const secOpsHost = view.querySelector("#v282-sec-ops");
+      if (secOpsHost) window.LanNocPhase28?.mountEndpointSecurityOps(secOpsHost, sel);
     }
 
     if (_rmmSub === "groups") {

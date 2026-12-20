@@ -5764,3 +5764,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 og EDR",
   "v27MspHubSubTab": "Politikker og PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v281ModDesc": "Skaler Z9 Control Center fra en ultralet Home/Raspberry Pi NOC til en fuld Enterprise MSP-platform ved kun at aktivere de moduler, du har brug for.",
+  "v281ModTitle": "Udrulningsprofil og modulære funktioner",
+  "v281ProfEnt": "Enterprise MSP (Fuld)",
+  "v281ProfHome": "Hjem Lite (Minimal)",
+  "v281ProfSmb": "SMV IT",
+  "v281SaveBtn": "Gem modulvalg",
+  "v281SavedToast": "Udrulningsprofil anvendt.",
+  "v282CanaryQueued": "Udrulning af ransomware-lokkefiler sat i kø.",
+  "v282DeployCanary": "Udrul lokkefiler",
+  "v282IsoQueued": "Værtsisolering sat i kø — kun trafik til Z9-serveren forbliver tilladt.",
+  "v282IsoTitle": "Ransomware-lokkefiler og netværksisolering (Isoler vært)",
+  "v282IsolateBtn": "Isoler vært nu",
+  "v282IsolatedBadge": "VÆRT ISOLERET",
+  "v282NormalBadge": "Normalt netværk",
+  "v282RestoredQueued": "Gendannelse af netværk sat i kø.",
+  "v282UnisolateBtn": "Gendan netværk",
+  "v283AddBtn": "+ Gem autoregel",
+  "v283Empty": "Ingen automatiske tildelingsregler endnu.",
+  "v283EvalBtn": "Kør regler nu",
+  "v283RulesTitle": "Automatiske tildelingsregler",
+  "v284AddBtn": "+ Tilføj probe",
+  "v284Empty": "Ingen brugerdefinerede prober endnu.",
+  "v284ProbesTitle": "Brugerdefinerede SNMP OID- og vedvarende prober",
+  "v285Empty": "Ingen hurtigjob startet endnu.",
+  "v285JobsTitle": "Ad hoc-hurtigjob (Offlinekø + Live-matrix)",
+  "v285RunBtn": "Start hurtigjob (Sæt i offlinekø)",
+  "v286DiffEmpty": "Ingen hardware-, OS-, IP- eller sikkerhedsændringer registreret endnu.",
+  "v286DiffTitle": "Enhedsrevisionstidslinje (Hvad er ændret?)",
+  "v28TabNocPro": "Regler, prober og hurtigjob"
+});

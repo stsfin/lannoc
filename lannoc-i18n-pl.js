@@ -6070,3 +6070,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 i EDR",
   "v27MspHubSubTab": "Zasady i PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v281ModDesc": "Skaluj Z9 Control Center od ultralekkiego domowego NOC na Raspberry Pi do pełnej platformy Enterprise MSP, włączając tylko potrzebne moduły.",
+  "v281ModTitle": "Profil wdrożenia i funkcje modułowe",
+  "v281ProfEnt": "Enterprise MSP (Pełny)",
+  "v281ProfHome": "Domowy Lite (Minimalny)",
+  "v281ProfSmb": "IT dla MŚP",
+  "v281SaveBtn": "Zapisz wybór modułów",
+  "v281SavedToast": "Zastosowano profil wdrożenia.",
+  "v282CanaryQueued": "Wdrożenie plików-pułapek ransomware dodano do kolejki.",
+  "v282DeployCanary": "Wdróż pliki-pułapki",
+  "v282IsoQueued": "Izolacja hosta dodana do kolejki — dozwolony pozostaje tylko ruch do serwera Z9.",
+  "v282IsoTitle": "Pułapki ransomware i izolacja sieci (Izoluj hosta)",
+  "v282IsolateBtn": "Izoluj hosta teraz",
+  "v282IsolatedBadge": "HOST ODIZOLOWANY",
+  "v282NormalBadge": "Normalna sieć",
+  "v282RestoredQueued": "Przywracanie sieci dodano do kolejki.",
+  "v282UnisolateBtn": "Przywróć sieć",
+  "v283AddBtn": "+ Zapisz autoregułę",
+  "v283Empty": "Brak reguł automatycznego przypisywania.",
+  "v283EvalBtn": "Uruchom reguły teraz",
+  "v283RulesTitle": "Reguły automatycznego przypisywania",
+  "v284AddBtn": "+ Dodaj sondę",
+  "v284Empty": "Brak niestandardowych sond.",
+  "v284ProbesTitle": "Niestandardowe OID SNMP i sondy ciągłe",
+  "v285Empty": "Nie uruchomiono jeszcze szybkich zadań.",
+  "v285JobsTitle": "Szybkie zadania ad-hoc (Kolejka offline + Macierz na żywo)",
+  "v285RunBtn": "Uruchom szybkie zadanie (Kolejka offline)",
+  "v286DiffEmpty": "Nie zarejestrowano jeszcze zmian sprzętu, systemu OS, adresu IP ani zabezpieczeń.",
+  "v286DiffTitle": "Oś czasu audytu urządzenia (Co się zmieniło?)",
+  "v28TabNocPro": "Reguły, sondy i szybkie zadania"
+});

@@ -5737,3 +5737,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 og EDR",
   "v27MspHubSubTab": "Retningslinjer og PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v281ModDesc": "Skaler Z9 Control Center fra en ultralett Home/Raspberry Pi NOC til en komplett Enterprise MSP-plattform ved å aktivere bare modulene du trenger.",
+  "v281ModTitle": "Distribusjonsprofil og modulære funksjoner",
+  "v281ProfEnt": "Enterprise MSP (Fullstendig)",
+  "v281ProfHome": "Hjem Lite (Minimal)",
+  "v281ProfSmb": "SMB-IT",
+  "v281SaveBtn": "Lagre modulvalg",
+  "v281SavedToast": "Distribusjonsprofil tatt i bruk.",
+  "v282CanaryQueued": "Utrulling av løsepenge-lokkefiler satt i kø.",
+  "v282DeployCanary": "Rull ut lokkefiler",
+  "v282IsoQueued": "Vertsisolering satt i kø — bare trafikk til Z9-serveren forblir tillatt.",
+  "v282IsoTitle": "Løsepenge-lokkefiler og nettverksisolering (Isoler vert)",
+  "v282IsolateBtn": "Isoler vert nå",
+  "v282IsolatedBadge": "VERT ISOLERT",
+  "v282NormalBadge": "Normalt nettverk",
+  "v282RestoredQueued": "Gjenoppretting av nettverk satt i kø.",
+  "v282UnisolateBtn": "Gjenopprett nettverk",
+  "v283AddBtn": "+ Lagre autoregel",
+  "v283Empty": "Ingen automatiske tildelingsregler ennå.",
+  "v283EvalBtn": "Kjør regler nå",
+  "v283RulesTitle": "Automatiske tildelingsregler",
+  "v284AddBtn": "+ Legg til probe",
+  "v284Empty": "Ingen egendefinerte prober ennå.",
+  "v284ProbesTitle": "Egendefinerte SNMP OID- og vedvarende prober",
+  "v285Empty": "Ingen hurtigjobber startet ennå.",
+  "v285JobsTitle": "Ad hoc-hurtigjobber (Frakoblet kø + Live-matrise)",
+  "v285RunBtn": "Start hurtigjobb (Sett i frakoblet kø)",
+  "v286DiffEmpty": "Ingen maskinvare-, OS-, IP- eller sikkerhetsendringer registrert ennå.",
+  "v286DiffTitle": "Enhetsrevisjonstidslinje (Hva er endret?)",
+  "v28TabNocPro": "Regler, prober og hurtigjobber"
+});

@@ -5730,3 +5730,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 と EDR",
   "v27MspHubSubTab": "ポリシー & PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v281ModDesc": "必要なモジュールのみを有効化することで、超軽量な家庭用/Raspberry Pi NOC から本格的なエンタープライズ MSP プラットフォームまで Z9 コントロールセンターを柔軟にスケールできます。",
+  "v281ModTitle": "展開プロファイル & モジュール機能",
+  "v281ProfEnt": "エンタープライズ MSP (フル)",
+  "v281ProfHome": "ホームライト (最小構成)",
+  "v281ProfSmb": "中小企業 (SMB) IT",
+  "v281SaveBtn": "モジュール選択を保存",
+  "v281SavedToast": "展開プロファイルを適用しました。",
+  "v282CanaryQueued": "ランサムウェア対策カナリアファイルの展開をキューに追加しました。",
+  "v282DeployCanary": "カナリアファイルを展開",
+  "v282IsoQueued": "ホスト隔離をキューに追加しました — Z9 サーバー通信のみ許可されます。",
+  "v282IsoTitle": "ランサムウェアカナリア & ネットワーク隔離 (ホストを隔離)",
+  "v282IsolateBtn": "今すぐホストを隔離",
+  "v282IsolatedBadge": "ホスト隔離中",
+  "v282NormalBadge": "通常ネットワーク",
+  "v282RestoredQueued": "ネットワーク復旧をキューに追加しました。",
+  "v282UnisolateBtn": "ネットワークを復旧",
+  "v283AddBtn": "+ 自動ルールを保存",
+  "v283Empty": "自動割り当てルールはまだありません。",
+  "v283EvalBtn": "今すぐルールを実行",
+  "v283RulesTitle": "自動割り当てルール",
+  "v284AddBtn": "+ プローブを追加",
+  "v284Empty": "カスタムプローブはまだありません。",
+  "v284ProbesTitle": "カスタム SNMP OID & 継続プローブ",
+  "v285Empty": "実行されたクイックジョブはまだありません。",
+  "v285JobsTitle": "アドホッククイックジョブ (オフラインキュー + ライブマトリックス)",
+  "v285RunBtn": "クイックジョブを開始 (オフラインキュー)",
+  "v286DiffEmpty": "ハードウェア、OS、IP、またはセキュリティの変更はまだ記録されていません。",
+  "v286DiffTitle": "デバイス監査タイムライン (変更履歴)",
+  "v28TabNocPro": "ルール・プローブ・クイックジョブ"
+});

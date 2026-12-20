@@ -5737,3 +5737,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 en EDR",
   "v27MspHubSubTab": "Beleid en PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v281ModDesc": "Schaal Z9 Control Center van een ultralichte Home/Raspberry Pi-NOC naar een volledig Enterprise MSP-platform door alleen de benodigde modules in te schakelen.",
+  "v281ModTitle": "Implementatieprofiel en modulaire functies",
+  "v281ProfEnt": "Enterprise MSP (Volledig)",
+  "v281ProfHome": "Thuis Lite (Minimaal)",
+  "v281ProfSmb": "MKB-IT",
+  "v281SaveBtn": "Moduleselectie opslaan",
+  "v281SavedToast": "Implementatieprofiel toegepast.",
+  "v282CanaryQueued": "Uitrol van ransomware-canarybestanden in wachtrij geplaatst.",
+  "v282DeployCanary": "Canarybestanden uitrollen",
+  "v282IsoQueued": "Hostisolatie in wachtrij geplaatst — alleen verkeer naar de Z9-server blijft toegestaan.",
+  "v282IsoTitle": "Ransomware-canary en netwerkisolatie (Host isoleren)",
+  "v282IsolateBtn": "Host nu isoleren",
+  "v282IsolatedBadge": "HOST GEÏSOLEERD",
+  "v282NormalBadge": "Normaal netwerk",
+  "v282RestoredQueued": "Netwerkherstel in wachtrij geplaatst.",
+  "v282UnisolateBtn": "Netwerk herstellen",
+  "v283AddBtn": "+ Automatische regel opslaan",
+  "v283Empty": "Nog geen automatische toewijzingsregels.",
+  "v283EvalBtn": "Regels nu uitvoeren",
+  "v283RulesTitle": "Automatische toewijzingsregels",
+  "v284AddBtn": "+ Probe toevoegen",
+  "v284Empty": "Nog geen aangepaste probes.",
+  "v284ProbesTitle": "Aangepaste SNMP OID- en continue probes",
+  "v285Empty": "Nog geen snelle taken gestart.",
+  "v285JobsTitle": "Ad-hoc snelle taken (Offline wachtrij + Live matrix)",
+  "v285RunBtn": "Snelle taak starten (Offline in wachtrij)",
+  "v286DiffEmpty": "Nog geen hardware-, OS-, IP- of beveiligingswijzigingen vastgelegd.",
+  "v286DiffTitle": "Apparaataudit-tijdlijn (Wat is er gewijzigd?)",
+  "v28TabNocPro": "Regels, probes en snelle taken"
+});

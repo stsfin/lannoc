@@ -6061,3 +6061,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 ir EDR",
   "v27MspHubSubTab": "Politikos ir PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v281ModDesc": "Keiskite „Z9“ valdymo centro mastą nuo itin lengvo namų / „Raspberry Pi“ NOC iki visavertės įmonės MSP platformos, įjungdami tik reikiamus modulius.",
+  "v281ModTitle": "Diegimo profilis ir modulinės funkcijos",
+  "v281ProfEnt": "Įmonių MSP (visas)",
+  "v281ProfHome": "Namų lengvasis (minimalus)",
+  "v281ProfSmb": "MVĮ IT",
+  "v281SaveBtn": "Išsaugoti modulių pasirinkimą",
+  "v281SavedToast": "Diegimo profilis pritaikytas.",
+  "v282CanaryQueued": "Išpirkos reikalaujančių programų kanarėlių diegimas įtrauktas į eilę.",
+  "v282DeployCanary": "Įdiegti kanarėlių failus",
+  "v282IsoQueued": "Mazgo izoliavimas įtrauktas į eilę — leidžiamas tik „Z9“ serverio srautas.",
+  "v282IsoTitle": "Išpirkos programų kanarėlės ir tinklo izoliacija (izoliuoti mazgą)",
+  "v282IsolateBtn": "Izoliuoti mazgą dabar",
+  "v282IsolatedBadge": "MAZGAS IZOLIUOTAS",
+  "v282NormalBadge": "Įprastas tinklas",
+  "v282RestoredQueued": "Tinklo atkūrimas įtrauktas į eilę.",
+  "v282UnisolateBtn": "Atkurti tinklą",
+  "v283AddBtn": "+ Išsaugoti automatinę taisyklę",
+  "v283Empty": "Automatinio priskyrimo taisyklių dar nėra.",
+  "v283EvalBtn": "Vykdyti taisykles dabar",
+  "v283RulesTitle": "Automatinio priskyrimo taisyklės",
+  "v284AddBtn": "+ Pridėti zondą",
+  "v284Empty": "Pasirinktinių zondų dar nėra.",
+  "v284ProbesTitle": "Pasirinktiniai SNMP OID ir ilgalaikiai zondai",
+  "v285Empty": "Greitųjų užduočių dar nepaleista.",
+  "v285JobsTitle": "Operatyviosios greitosios užduotys (neprisijungusioji eilė + tiesioginė matrica)",
+  "v285RunBtn": "Paleisti greitąją užduotį (įtraukti į eilę neprisijungus)",
+  "v286DiffEmpty": "Aparatinės įrangos, OS, IP ar saugos pakeitimų dar neužfiksuota.",
+  "v286DiffTitle": "Įrenginio audito laiko juosta (kas pasikeitė?)",
+  "v28TabNocPro": "Taisyklės, zondai ir greitosios užduotys"
+});

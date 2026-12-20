@@ -6061,3 +6061,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 e EDR",
   "v27MspHubSubTab": "Criteri e PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v281ModDesc": "Scala Z9 Control Center da un NOC domestico/Raspberry Pi ultra-leggero a una piattaforma MSP aziendale completa attivando solo i moduli necessari.",
+  "v281ModTitle": "Profilo di distribuzione e funzionalità modulari",
+  "v281ProfEnt": "MSP Enterprise (Completo)",
+  "v281ProfHome": "Casa Lite (Minimale)",
+  "v281ProfSmb": "IT PMI",
+  "v281SaveBtn": "Salva selezione moduli",
+  "v281SavedToast": "Profilo di distribuzione applicato.",
+  "v282CanaryQueued": "Distribuzione dei file canary anti-ransomware accodata.",
+  "v282DeployCanary": "Distribuisci file canary",
+  "v282IsoQueued": "Isolamento dell'host accodato — rimane consentito solo il traffico verso il server Z9.",
+  "v282IsoTitle": "Canary anti-ransomware e isolamento di rete (Isola host)",
+  "v282IsolateBtn": "Isola host ora",
+  "v282IsolatedBadge": "HOST ISOLATO",
+  "v282NormalBadge": "Rete normale",
+  "v282RestoredQueued": "Ripristino della rete accodato.",
+  "v282UnisolateBtn": "Ripristina rete",
+  "v283AddBtn": "+ Salva regola automatica",
+  "v283Empty": "Nessuna regola di assegnazione automatica ancora.",
+  "v283EvalBtn": "Esegui regole ora",
+  "v283RulesTitle": "Regole di assegnazione automatica",
+  "v284AddBtn": "+ Aggiungi sonda",
+  "v284Empty": "Nessuna sonda personalizzata ancora.",
+  "v284ProbesTitle": "OID SNMP personalizzati e sonde continue",
+  "v285Empty": "Nessuna attività rapida avviata ancora.",
+  "v285JobsTitle": "Attività rapide ad hoc (Coda offline + Matrice live)",
+  "v285RunBtn": "Avvia attività rapida (Coda offline)",
+  "v286DiffEmpty": "Nessuna modifica hardware, OS, IP o di sicurezza registrata ancora.",
+  "v286DiffTitle": "Cronologia audit dispositivo (Cosa è cambiato?)",
+  "v28TabNocPro": "Regole, sonde e attività rapide"
+});

@@ -5736,3 +5736,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 og EDR",
   "v27MspHubSubTab": "Reglur og PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v281ModDesc": "Skalaðu Z9 Control Center frá ofurléttri heima-/Raspberry Pi-rekstrarmiðstöð í fullbúinn MSP-fyrirtækisvettvang með því að virkja aðeins þær einingar sem þú þarft.",
+  "v281ModTitle": "Uppsetningarsnið og einingabundnir eiginleikar",
+  "v281ProfEnt": "Fyrirtækja-MSP (Fullbúið)",
+  "v281ProfHome": "Heima Lite (Lágmarks)",
+  "v281ProfSmb": "UT fyrir lítil og meðalstór fyrirtæki",
+  "v281SaveBtn": "Vista einingaval",
+  "v281SavedToast": "Uppsetningarsniði beitt.",
+  "v282CanaryQueued": "Uppsetning gíslatöku-tálbeituskráa sett í biðröð.",
+  "v282DeployCanary": "Setja út tálbeituskrár",
+  "v282IsoQueued": "Einangrun hýsils sett í biðröð — aðeins umferð til Z9-þjóns er áfram heimil.",
+  "v282IsoTitle": "Gíslatöku-tálbeita og neteinangrun (Einangra hýsil)",
+  "v282IsolateBtn": "Einangra hýsil núna",
+  "v282IsolatedBadge": "HÝSILL EINANGRAÐUR",
+  "v282NormalBadge": "Venjulegt net",
+  "v282RestoredQueued": "Endurheimt nets sett í biðröð.",
+  "v282UnisolateBtn": "Endurheimta net",
+  "v283AddBtn": "+ Vista sjálfvirka reglu",
+  "v283Empty": "Engar sjálfvirkar úthlutunarreglur ennþá.",
+  "v283EvalBtn": "Keyra reglur núna",
+  "v283RulesTitle": "Sjálfvirkar úthlutunarreglur",
+  "v284AddBtn": "+ Bæta við mæli",
+  "v284Empty": "Engir sérsniðnir mælar ennþá.",
+  "v284ProbesTitle": "Sérsniðnir SNMP OID- og samfelldir mælar",
+  "v285Empty": "Engin flýtiverk ræst ennþá.",
+  "v285JobsTitle": "Sérstök flýtiverk (Ótengd biðröð + Lifandi fylki)",
+  "v285RunBtn": "Ræsa flýtiverk (Setja í ótengda biðröð)",
+  "v286DiffEmpty": "Engar vélbúnaðar-, stýrikerfis-, IP- eða öryggisbreytingar skráðar ennþá.",
+  "v286DiffTitle": "Endurskoðunartímalína tækis (Hvað breyttist?)",
+  "v28TabNocPro": "Reglur, mælar og flýtiverk"
+});

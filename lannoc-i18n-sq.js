@@ -5729,3 +5729,35 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v277TabInt": "M365 dhe EDR",
   "v27MspHubSubTab": "Politikat dhe PSA"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v281ModDesc": "Shkallëzoni Qendrën e Kontrollit Z9 nga një NOC ultra i lehtë shtëpiak / Raspberry Pi në një platformë të plotë MSP për ndërmarrje duke aktivizuar vetëm modulet që ju nevojiten.",
+  "v281ModTitle": "Profili i vendosjes dhe veçoritë modulare",
+  "v281ProfEnt": "MSP për ndërmarrje (I plotë)",
+  "v281ProfHome": "Shtëpiak i lehtë (Minimal)",
+  "v281ProfSmb": "TI për NVM",
+  "v281SaveBtn": "Ruaj përzgjedhjen e moduleve",
+  "v281SavedToast": "Profili i vendosjes u zbatua.",
+  "v282CanaryQueued": "Vendosja e skedarëve-karrem për ransomware u vu në radhë.",
+  "v282DeployCanary": "Vendos skedarët-karrem",
+  "v282IsoQueued": "Izolimi i hostit u vu në radhë — mbetet i lejuar vetëm trafiku i serverit Z9.",
+  "v282IsoTitle": "Karremat për ransomware dhe izolimi i rrjetit (Izolo hostin)",
+  "v282IsolateBtn": "Izolo hostin tani",
+  "v282IsolatedBadge": "HOSTI I IZOLUAR",
+  "v282NormalBadge": "Rrjet normal",
+  "v282RestoredQueued": "Rikthimi i rrjetit u vu në radhë.",
+  "v282UnisolateBtn": "Rikthe rrjetin",
+  "v283AddBtn": "+ Ruaj rregullin automatik",
+  "v283Empty": "Ende nuk ka rregulla të caktimit automatik.",
+  "v283EvalBtn": "Ekzekuto rregullat tani",
+  "v283RulesTitle": "Rregullat e caktimit automatik",
+  "v284AddBtn": "+ Shto sondë",
+  "v284Empty": "Ende nuk ka sonda të personalizuara.",
+  "v284ProbesTitle": "SNMP OID të personalizuara dhe sonda të vazhdueshme",
+  "v285Empty": "Ende nuk është nisur asnjë detyrë e shpejtë.",
+  "v285JobsTitle": "Detyra të shpejta ad-hoc (Radha jashtë linje + Matrica live)",
+  "v285RunBtn": "Nis detyrën e shpejtë (Radha jashtë linje)",
+  "v286DiffEmpty": "Ende nuk është regjistruar asnjë ndryshim i harduerit, OS-së, IP-së ose sigurisë.",
+  "v286DiffTitle": "Afati kohor i auditimit të pajisjes (Çfarë ndryshoi?)",
+  "v28TabNocPro": "Rregullat, sondat dhe detyrat e shpejta"
+});

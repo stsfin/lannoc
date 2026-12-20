@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Z9 Control Center Phase 28.3 / 28.4 / 28.5 — Rule-Based Auto-Assignment,
+Custom SNMP OID & Sustained-Duration Probes, and Ad-Hoc Quick Jobs with Offline Queueing.
+"""
+from __future__ import annotations
+
+import json
+import secrets
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+_LOCK = threading.RLock()
+
+
+def _store_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "z9_noc_pro.json"
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _load(data_dir: Path) -> dict[str, Any]:
+    p = _store_path(data_dir)
+    base: dict[str, Any] = {
+        "auto_rules": [],
+        "custom_probes": [],
+        "quick_jobs": [],
+    }
+    if p.exists():
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                base.update(raw)
+        except Exception:
+            pass
+    return base
+
+
+def _save(data_dir: Path, st: dict[str, Any]) -> None:
+    p = _store_path(data_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(p)
+
+
+# ── 28.3 Rule-Based Auto-Assignment & Dynamic Service Templates ──────────────
+def save_auto_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:96]
+    if not name:
+        return {"ok": False, "error": "Rule name is required"}
+    raw_conds = body.get("conditions") if isinstance(body.get("conditions"), list) else []
+    conds = []
+    for c in raw_conds[:10]:
+        if not isinstance(c, dict):
+            continue
+        fld = str(c.get("field") or "os").strip().lower()
+        op = str(c.get("op") or "contains").strip().lower()
+        val = str(c.get("value") or "").strip()[:120]
+        if fld in ("os", "hostname", "software", "service", "ip_prefix", "role") and op in ("contains", "equals", "startswith") and val:
+            conds.append({"field": fld, "op": op, "value": val})
+    if not conds:
+        return {"ok": False, "error": "At least one valid condition is required"}
+    rid = str(body.get("id") or "").strip()[:48] or f"ar_{secrets.token_hex(5)}"
+    rec = {
+        "id": rid,
+        "name": name,
+        "enabled": bool(body.get("enabled", True)),
+        "conditions": conds,
+        "target_policy_folder_id": str(body.get("target_policy_folder_id") or "").strip()[:48],
+        "add_watched_services": [str(x).strip()[:80] for x in (body.get("add_watched_services") or []) if str(x).strip()][:20],
+        "updated_at": _now_iso(),
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        items = st.setdefault("auto_rules", [])
+        idx = next((i for i, x in enumerate(items) if x.get("id") == rid), -1)
+        if idx >= 0:
+            items[idx] = rec
+        else:
+            items.append(rec)
+        _save(data_dir, st)
+    return {"ok": True, "rule": rec}
+
+
+def delete_auto_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
+    rid = str(rule_id or "").strip()
+    with _LOCK:
+        st = _load(data_dir)
+        kept = [x for x in st.get("auto_rules", []) if x.get("id") != rid]
+        if len(kept) == len(st.get("auto_rules", [])):
+            return {"ok": False, "error": "Rule not found"}
+        st["auto_rules"] = kept
+        _save(data_dir, st)
+    return {"ok": True, "deleted": rid}
+
+
+def _match_condition(agent: dict[str, Any], cond: dict[str, str]) -> bool:
+    fld = cond["field"]
+    op = cond["op"]
+    want = cond["value"].lower()
+    tel = agent.get("last_telemetry") if isinstance(agent.get("last_telemetry"), dict) else {}
+    haystacks: list[str] = []
+    if fld == "os":
+        haystacks = [str(agent.get("os") or ""), str(tel.get("os_version") or ""), str(tel.get("os_pretty") or "")]
+    elif fld == "hostname":
+        haystacks = [str(agent.get("hostname") or "")]
+    elif fld == "role":
+        haystacks = [str(agent.get("role") or "")]
+    elif fld == "ip_prefix":
+        haystacks = [str(agent.get("ip") or agent.get("source_ip") or tel.get("ip") or "")]
+    elif fld == "software":
+        sw = tel.get("software") or agent.get("installed_software") or []
+        haystacks = [str(s.get("name") if isinstance(s, dict) else s) for s in sw]
+    elif fld == "service":
+        svcs = (agent.get("service_inventory") or {}).get("services") or tel.get("services") or []
+        haystacks = [str(s.get("name") if isinstance(s, dict) else s) for s in svcs]
+
+    for h in haystacks:
+        hl = h.lower()
+        if op == "equals" and hl == want:
+            return True
+        if op == "startswith" and hl.startswith(want):
+            return True
+        if op == "contains" and want in hl:
+            return True
+    return False
+
+
+def evaluate_auto_rules_for_agent(data_dir: Path, agent: dict[str, Any]) -> dict[str, Any]:
+    aid = str(agent.get("agent_id") or "").strip()
+    if not aid:
+        return {"ok": False, "matched_rules": []}
+    with _LOCK:
+        rules = [r for r in _load(data_dir).get("auto_rules", []) if r.get("enabled", True)]
+    matched: list[dict[str, Any]] = []
+    assigned_policy = ""
+    watched_added: list[str] = []
+    for r in rules:
+        if all(_match_condition(agent, c) for c in (r.get("conditions") or [])):
+            matched.append({"id": r["id"], "name": r["name"]})
+            if r.get("target_policy_folder_id"):
+                assigned_policy = r["target_policy_folder_id"]
+                try:
+                    import lannoc_policies as _pol
+                    _pol.assign_agent_policy(data_dir, aid, assigned_policy)
+                except Exception:
+                    pass
+            for s in (r.get("add_watched_services") or []):
+                if s not in watched_added:
+                    watched_added.append(s)
+    return {"ok": True, "agent_id": aid, "matched_rules": matched, "assigned_policy": assigned_policy, "watched_services": watched_added}
+
+
+# ── 28.4 Custom SNMP OID & Sustained-Duration Monitoring Probes ──────────────
+def save_custom_probe(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:96]
+    host = str(body.get("host") or "").strip()[:120]
+    if not name or not host:
+        return {"ok": False, "error": "Probe name and host are required"}
+    kind = str(body.get("kind") or "snmp_oid").strip().lower()
+    if kind not in ("snmp_oid", "tcp", "http", "metric"):
+        kind = "snmp_oid"
+    comp = str(body.get("comparator") or "gt").strip().lower()
+    if comp not in ("gt", "lt"):
+        comp = "gt"
+    try:
+        warn_t = float(body.get("warn_threshold") if body.get("warn_threshold") is not None else 80.0)
+        crit_t = float(body.get("crit_threshold") if body.get("crit_threshold") is not None else 95.0)
+        sustained = max(1, min(1440, int(body.get("sustained_min") or 5)))
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "Invalid threshold or sustained_min"}
+    pid = str(body.get("id") or "").strip()[:48] or f"cp_{secrets.token_hex(5)}"
+    rec = {
+        "id": pid,
+        "name": name,
+        "host": host,
+        "kind": kind,
+        "oid": str(body.get("oid") or "").strip()[:120],
+        "community": str(body.get("community") or "public").strip()[:64],
+        "comparator": comp,
+        "warn_threshold": warn_t,
+        "crit_threshold": crit_t,
+        "sustained_min": sustained,
+        "state": "ok",
+        "last_value": None,
+        "breach_started_epoch": 0.0,
+        "last_checked_at": "",
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        items = st.setdefault("custom_probes", [])
+        idx = next((i for i, x in enumerate(items) if x.get("id") == pid), -1)
+        if idx >= 0:
+            prev = items[idx]
+            rec["state"] = prev.get("state", "ok")
+            rec["breach_started_epoch"] = float(prev.get("breach_started_epoch") or 0.0)
+            items[idx] = rec
+        else:
+            items.append(rec)
+        _save(data_dir, st)
+    return {"ok": True, "probe": rec}
+
+
+def delete_custom_probe(data_dir: Path, probe_id: str) -> dict[str, Any]:
+    pid = str(probe_id or "").strip()
+    with _LOCK:
+        st = _load(data_dir)
+        kept = [x for x in st.get("custom_probes", []) if x.get("id") != pid]
+        if len(kept) == len(st.get("custom_probes", [])):
+            return {"ok": False, "error": "Probe not found"}
+        st["custom_probes"] = kept
+        _save(data_dir, st)
+    return {"ok": True, "deleted": pid}
+
+
+def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float, now_epoch: float | None = None) -> dict[str, Any]:
+    """Evaluate a probe reading with sustained-duration anti-flapping window."""
+    now = float(now_epoch if now_epoch is not None else time.time())
+    with _LOCK:
+        st = _load(data_dir)
+        p = next((x for x in st.get("custom_probes", []) if x.get("id") == probe_id), None)
+        if not p:
+            return {"ok": False, "error": "Probe not found"}
+        v = float(value)
+        comp = p.get("comparator", "gt")
+        w_t = float(p.get("warn_threshold", 80.0))
+        c_t = float(p.get("crit_threshold", 95.0))
+        is_crit = (v >= c_t) if comp == "gt" else (v <= c_t)
+        is_warn = (v >= w_t) if comp == "gt" else (v <= w_t)
+        p["last_value"] = v
+        p["last_checked_at"] = _now_iso()
+
+        if not is_warn and not is_crit:
+            p["breach_started_epoch"] = 0.0
+            p["state"] = "ok"
+        else:
+            if not p.get("breach_started_epoch"):
+                p["breach_started_epoch"] = now
+            elapsed_min = (now - float(p["breach_started_epoch"])) / 60.0
+            if elapsed_min >= float(p.get("sustained_min") or 5):
+                p["state"] = "critical" if is_crit else "warning"
+            else:
+                p["state"] = "pending_breach"
+        _save(data_dir, st)
+        out = dict(p)
+    return {"ok": True, "probe": out}
+
+
+# ── 28.5 Ad-Hoc Quick Jobs with Offline Queueing & Live Status Matrix ────────
+def create_quick_job(
+    data_dir: Path,
+    name: str,
+    script: str,
+    shell: str,
+    target_agent_ids: list[str],
+    agents_by_id: dict[str, dict[str, Any]],
+    queue_offline: bool = True,
+    dispatch_fn: Callable[[str, str, str], dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    nm = str(name or "").strip()[:96]
+    scr = str(script or "").strip()
+    if not nm or not scr or not target_agent_ids:
+        return {"ok": False, "error": "name, script, and target_agent_ids are required"}
+    sh = shell if shell in ("powershell", "bash", "sh") else "bash"
+    jid = f"qj_{secrets.token_hex(5)}"
+    targets: dict[str, dict[str, Any]] = {}
+    for aid in target_agent_ids[:200]:
+        ag = agents_by_id.get(aid) or {}
+        hn = str(ag.get("hostname") or aid)
+        online = bool(ag.get("online"))
+        if online:
+            cmd_id = ""
+            st_val = "running"
+            if dispatch_fn:
+                res = dispatch_fn(aid, scr, sh)
+                if not res.get("ok"):
+                    st_val = "failed"
+                else:
+                    cmd_id = str(res.get("command_id") or "")
+            targets[aid] = {"agent_id": aid, "hostname": hn, "status": st_val, "command_id": cmd_id, "updated_at": _now_iso()}
+        elif queue_offline:
+            targets[aid] = {"agent_id": aid, "hostname": hn, "status": "queued_offline", "command_id": "", "updated_at": _now_iso()}
+        else:
+            targets[aid] = {"agent_id": aid, "hostname": hn, "status": "skipped_offline", "command_id": "", "updated_at": _now_iso()}
+    rec = {
+        "id": jid,
+        "name": nm,
+        "shell": sh,
+        "script": scr[:20000],
+        "queue_offline": bool(queue_offline),
+        "created_at": _now_iso(),
+        "targets": targets,
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        st.setdefault("quick_jobs", []).insert(0, rec)
+        st["quick_jobs"] = st["quick_jobs"][:100]
+        _save(data_dir, st)
+    return {"ok": True, "job": _summarize_job(rec)}
+
+
+def flush_offline_quick_jobs(
+    data_dir: Path,
+    agent_id: str,
+    dispatch_fn: Callable[[str, str, str], dict[str, Any]] | None = None,
+) -> int:
+    """Automatically dispatch any `queued_offline` Quick Jobs when an offline laptop checks in."""
+    flushed = 0
+    with _LOCK:
+        st = _load(data_dir)
+        for job in st.get("quick_jobs", []):
+            tgt = (job.get("targets") or {}).get(agent_id)
+            if tgt and tgt.get("status") == "queued_offline":
+                st_val = "running"
+                cmd_id = ""
+                if dispatch_fn:
+                    res = dispatch_fn(agent_id, job["script"], job["shell"])
+                    if not res.get("ok"):
+                        st_val = "failed"
+                    else:
+                        cmd_id = str(res.get("command_id") or "")
+                tgt["status"] = st_val
+                tgt["command_id"] = cmd_id
+                tgt["updated_at"] = _now_iso()
+                flushed += 1
+        if flushed:
+            _save(data_dir, st)
+    return flushed
+
+
+def _summarize_job(job: dict[str, Any]) -> dict[str, Any]:
+    tgts = list((job.get("targets") or {}).values())
+    counts = {
+        "total": len(tgts),
+        "succeeded": sum(1 for x in tgts if x.get("status") == "succeeded"),
+        "running": sum(1 for x in tgts if x.get("status") == "running"),
+        "failed": sum(1 for x in tgts if x.get("status") == "failed"),
+        "queued_offline": sum(1 for x in tgts if x.get("status") == "queued_offline"),
+    }
+    return {**job, "counts": counts}
+
+
+def get_noc_pro_summary(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        st = _load(data_dir)
+    return {
+        "ok": True,
+        "auto_rules": st.get("auto_rules", []),
+        "custom_probes": st.get("custom_probes", []),
+        "quick_jobs": [_summarize_job(j) for j in st.get("quick_jobs", [])[:30]],
+    }

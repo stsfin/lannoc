@@ -1490,6 +1490,15 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/registry",
     "/api/v56/integrations/m365/save",
     "/api/v56/integrations/edr/save",
+    "/api/v56/modules/save",
+    "/api/v56/rmm-agent/ops/isolate",
+    "/api/v56/rmm-agent/ops/canary-deploy",
+    "/api/v56/noc/rules/save",
+    "/api/v56/noc/rules/delete",
+    "/api/v56/noc/rules/evaluate",
+    "/api/v56/noc/probes/save",
+    "/api/v56/noc/probes/delete",
+    "/api/v56/noc/quick-jobs/create",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -8115,6 +8124,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _rp.get_integrations_summary(DATA_DIR))
             return
 
+        if path == "/api/v56/modules":
+            import lannoc_modules as _mods
+            self._send_json(HTTPStatus.OK, _mods.get_modules_config(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/ops/security-ops":
+            import lannoc_security_ops as _sec
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, _sec.get_security_ops_status(DATA_DIR, aid))
+            return
+
+        if path == "/api/v56/noc/pro-summary":
+            import lannoc_noc_pro as _np
+            self._send_json(HTTPStatus.OK, _np.get_noc_pro_summary(DATA_DIR))
+            return
+
         if path == "/api/v56/portal/view":
             import lannoc_reg_portal as _rp
             import lannoc_psa_ext as _psa
@@ -11562,6 +11587,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if isinstance(body.get("local_users") or body.get("users"), list):
                         import lannoc_rmm_fleet as _flt
                         _flt.check_admin_drift(DATA_DIR, {"agent_id": ag["agent_id"], "hostname": ag.get("hostname") or body.get("hostname") or ag["agent_id"], "last_telemetry": body})
+                    import lannoc_security_ops as _sec
+                    _sec.record_device_snapshot_and_diff(DATA_DIR, ag["agent_id"], str(ag.get("hostname") or body.get("hostname") or ag["agent_id"]), body)
+                    import lannoc_noc_pro as _np
+                    from lannoc_rmm_agent import dispatch_signed_command
+                    _np.flush_offline_quick_jobs(
+                        DATA_DIR,
+                        ag["agent_id"],
+                        dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(DATA_DIR, a_id, scr, shell=sh, script_name="[QuickJob] Offline-queued", timeout_sec=60, actor="quickjob"),
+                    )
                 except Exception:
                     pass
                 self._send_json(HTTPStatus.OK, res)
@@ -13011,6 +13045,134 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 import lannoc_reg_portal as _rp
                 res = _rp.save_edr_connector(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/modules/save":
+            try:
+                import lannoc_modules as _mods
+                res = _mods.save_modules_config(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/isolate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
+                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
+                    if not stp and not pin_ok:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Step-Up Admin PIN required to isolate/un-isolate a host."})
+                        return
+                aid = str(body.get("agent_id") or "").strip()
+                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+                if not ag:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    return
+                isolate = bool(body.get("isolate", True))
+                host_hdr = str(self.headers.get("Host") or "127.0.0.1:8080")
+                srv_host = str(body.get("server_host") or host_hdr.split(":")[0]).strip()
+                srv_port = int(body.get("server_port") or (host_hdr.split(":")[1] if ":" in host_hdr and host_hdr.split(":")[1].isdigit() else 8080))
+                import lannoc_security_ops as _sec
+                interp, script_or_err = _sec.build_isolate_host_script(str(ag.get("os") or "linux"), isolate, srv_host, srv_port)
+                if not interp:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
+                    return
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Security] {'Isolate' if isolate else 'Restore'} Host", timeout_sec=30, actor=self._rmm_actor())
+                if res.get("ok"):
+                    _sec.set_isolation_state(DATA_DIR, aid, isolate, str(body.get("reason") or ""), actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/canary-deploy":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                aid = str(body.get("agent_id") or "").strip()
+                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+                if not ag:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    return
+                import lannoc_security_ops as _sec
+                interp, scr = _sec.build_canary_deploy_script(str(ag.get("os") or "linux"))
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, aid, scr, shell=interp, script_name="[Security] Deploy Ransomware Canary", timeout_sec=30, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/rules/save":
+            try:
+                import lannoc_noc_pro as _np
+                res = _np.save_auto_rule(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/rules/delete":
+            try:
+                import lannoc_noc_pro as _np
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _np.delete_auto_rule(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/rules/evaluate":
+            try:
+                import lannoc_noc_pro as _np
+                ags = list_rmm_agents(DATA_DIR).get("agents") or []
+                results = [_np.evaluate_auto_rules_for_agent(DATA_DIR, a) for a in ags]
+                self._send_json(HTTPStatus.OK, {"ok": True, "evaluated": len(results), "matched": sum(1 for r in results if r.get("matched_rules"))})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/probes/save":
+            try:
+                import lannoc_noc_pro as _np
+                res = _np.save_custom_probe(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/probes/delete":
+            try:
+                import lannoc_noc_pro as _np
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _np.delete_custom_probe(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/quick-jobs/create":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_noc_pro as _np
+                from lannoc_rmm_agent import dispatch_signed_command
+                ags = {a.get("agent_id"): a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id")}
+                res = _np.create_quick_job(
+                    DATA_DIR,
+                    str(body.get("name") or ""),
+                    str(body.get("script") or ""),
+                    str(body.get("shell") or "bash"),
+                    body.get("target_agent_ids") or [],
+                    ags,
+                    queue_offline=bool(body.get("queue_offline", True)),
+                    dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(DATA_DIR, a_id, scr, shell=sh, script_name=f"[QuickJob] {body.get('name','')}", timeout_sec=60, actor=self._rmm_actor()),
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
