@@ -6094,3 +6094,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Samodejno namesti odobrene posodobitve (preverjanje vsakih 15 minut)",
   "v86ComstoreConfirm": "Namestim {name} na {n} povezanih končnih točk?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v87PkErrRegister": "Registracije ključa za dostop ni bilo mogoče preveriti.",
+  "v87PkErrDisabled": "Step-Up s ključem za dostop / YubiKey je v pravilniku Step-Up izklopljen.",
+  "v87PkErrNoneForHost": "Za {host} ni registriran noben ključ za dostop ali YubiKey. Registrirajte ga v Nastavitve -> Varnost.",
+  "v87PkErrVerify": "Podpisa ključa za dostop ali YubiKey ni bilo mogoče preveriti.",
+  "v87PkErrReRegister": "Ta ključ za dostop je bil registriran, preden je Z9 shranjeval njegov javni ključ. Odstranite ga in ga registrirajte znova.",
+  "v87PkErrInsecure": "Ključi za dostop zahtevajo HTTPS (ali localhost). Odprite Z9 Control Center prek HTTPS, da registrirate ali uporabite YubiKey.",
+  "v87PkRegistered": "Ključ za dostop {label} registriran",
+  "v87PkNeedsReReg": "odstranite in registrirajte znova",
+  "v87PkHint": "Registriran ključ za dostop ali YubiKey lahko potrdi Step-Up namesto skrbniške kode PIN: ko vas pozove, se dotaknite ključa. Deluje na naslovu, na katerem je bil registriran, prek HTTPS (ali na localhost).",
+  "v87SuOthersNotActive": "Seznam dejanj, stikali za skrbniško kodo PIN in SSO ter polja SSO zgoraj se samo shranijo: Step-Up še vedno uporablja skrbniško kodo PIN in prijavo SSO strežnika, ko sta nastavljeni.",
+  "v87SuPolicySaved": "Pravilnik potrjevanja Step-Up shranjen",
+  "v87StepUpOrPasskey": "(pustite prazno, da uporabite ključ za dostop / YubiKey)",
+  "v87StepUpPkTouch": "Dotaknite se ključa za dostop / YubiKey, da odobrite {a}."
+});

@@ -6104,3 +6104,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Setja upp samþykktar uppfærslur sjálfkrafa (athugað á 15 mínútna fresti)",
   "v86ComstoreConfirm": "Setja upp {name} á {n} nettengd endatæki?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v87PkErrRegister": "Ekki tókst að staðfesta skráningu aðgangslykilsins.",
+  "v87PkErrDisabled": "Step-Up með aðgangslykli / YubiKey er óvirkt í Step-Up-stefnunni.",
+  "v87PkErrNoneForHost": "Enginn aðgangslykill eða YubiKey er skráður fyrir {host}. Skráðu einn undir Stillingar -> Öryggi.",
+  "v87PkErrVerify": "Ekki tókst að staðfesta undirskrift aðgangslykilsins eða YubiKey.",
+  "v87PkErrReRegister": "Þessi aðgangslykill var skráður áður en Z9 vistaði opinbera lykilinn hans. Fjarlægðu hann og skráðu aftur.",
+  "v87PkErrInsecure": "Aðgangslyklar krefjast HTTPS (eða localhost). Opnaðu Z9 Control Center yfir HTTPS til að skrá eða nota YubiKey.",
+  "v87PkRegistered": "Aðgangslykillinn {label} skráður",
+  "v87PkNeedsReReg": "fjarlægðu og skráðu aftur",
+  "v87PkHint": "Skráður aðgangslykill eða YubiKey getur staðfest Step-Up í stað Admin PIN: snertu lykilinn þegar beðið er um það. Hann virkar á vistfanginu þar sem hann var skráður, yfir HTTPS (eða á localhost).",
+  "v87SuOthersNotActive": "Aðgerðalistinn, Admin PIN- og SSO-rofarnir og SSO-reitirnir hér að ofan eru aðeins vistaðir: Step-Up notar áfram Admin PIN og SSO-innskráningu þjónsins þegar þau eru uppsett.",
+  "v87SuPolicySaved": "Step-Up-staðfestingarstefna vistuð",
+  "v87StepUpOrPasskey": "(skildu eftir autt til að nota aðgangslykilinn / YubiKey í staðinn)",
+  "v87StepUpPkTouch": "Snertu aðgangslykilinn / YubiKey til að heimila {a}."
+});

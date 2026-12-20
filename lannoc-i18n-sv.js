@@ -6428,3 +6428,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Installera godkända uppdateringar automatiskt (kontrolleras var 15:e minut)",
   "v86ComstoreConfirm": "Installera {name} på {n} slutpunkt(er) som är online?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v87PkErrRegister": "Registreringen av nyckeln kunde inte verifieras.",
+  "v87PkErrDisabled": "Step-Up med nyckel / YubiKey är avstängt i Step-Up-policyn.",
+  "v87PkErrNoneForHost": "Ingen nyckel eller YubiKey är registrerad för {host}. Registrera en under Inställningar -> Säkerhet.",
+  "v87PkErrVerify": "Signaturen från nyckeln eller YubiKey kunde inte verifieras.",
+  "v87PkErrReRegister": "Den här nyckeln registrerades innan Z9 sparade dess publika nyckel. Ta bort den och registrera den igen.",
+  "v87PkErrInsecure": "Nycklar kräver HTTPS (eller localhost). Öppna Z9 Control Center via HTTPS för att registrera eller använda en YubiKey.",
+  "v87PkRegistered": "Nyckeln {label} registrerad",
+  "v87PkNeedsReReg": "ta bort och registrera igen",
+  "v87PkHint": "En registrerad nyckel eller YubiKey kan bekräfta Step-Up i stället för Admin-PIN: rör vid nyckeln när du ombeds. Den fungerar på adressen där den registrerades, via HTTPS (eller på localhost).",
+  "v87SuOthersNotActive": "Åtgärdslistan, Admin-PIN- och SSO-valen samt SSO-fälten ovan sparas bara: Step-Up använder fortfarande Admin-PIN och serverns SSO-inloggning när de är konfigurerade.",
+  "v87SuPolicySaved": "Step-Up-bekräftelsepolicyn sparad",
+  "v87StepUpOrPasskey": "(lämna tomt för att använda din nyckel / YubiKey i stället)",
+  "v87StepUpPkTouch": "Rör vid din nyckel / YubiKey för att godkänna {a}."
+});

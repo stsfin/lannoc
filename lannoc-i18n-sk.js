@@ -6094,3 +6094,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Automaticky inštalovať schválené aktualizácie (kontrola každých 15 minút)",
   "v86ComstoreConfirm": "Nainštalovať {name} na {n} online koncových bodov?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v87PkErrRegister": "Registráciu prístupového kľúča sa nepodarilo overiť.",
+  "v87PkErrDisabled": "Step-Up prístupovým kľúčom / YubiKey je v zásadách Step-Up vypnutý.",
+  "v87PkErrNoneForHost": "Pre {host} nie je zaregistrovaný žiadny prístupový kľúč ani YubiKey. Zaregistrujte ho v Nastavenia -> Zabezpečenie.",
+  "v87PkErrVerify": "Podpis prístupového kľúča alebo YubiKey sa nepodarilo overiť.",
+  "v87PkErrReRegister": "Tento prístupový kľúč bol zaregistrovaný skôr, než Z9 ukladal jeho verejný kľúč. Odstráňte ho a zaregistrujte znova.",
+  "v87PkErrInsecure": "Prístupové kľúče vyžadujú HTTPS (alebo localhost). Otvorte Z9 Control Center cez HTTPS, aby ste mohli YubiKey zaregistrovať alebo použiť.",
+  "v87PkRegistered": "Prístupový kľúč {label} zaregistrovaný",
+  "v87PkNeedsReReg": "odstráňte a zaregistrujte znova",
+  "v87PkHint": "Zaregistrovaný prístupový kľúč alebo YubiKey môže potvrdiť Step-Up namiesto PIN správcu: dotknite sa kľúča, keď budete vyzvaní. Funguje na adrese, na ktorej bol zaregistrovaný, cez HTTPS (alebo na localhost).",
+  "v87SuOthersNotActive": "Zoznam akcií, prepínače PIN správcu a SSO a polia SSO vyššie sa iba ukladajú: Step-Up stále používa PIN správcu a prihlásenie SSO servera, keď sú nastavené.",
+  "v87SuPolicySaved": "Zásady potvrdenia Step-Up uložené",
+  "v87StepUpOrPasskey": "(nechajte prázdne a použite prístupový kľúč / YubiKey)",
+  "v87StepUpPkTouch": "Dotknite sa prístupového kľúča / YubiKey a autorizujte {a}."
+});

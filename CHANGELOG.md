@@ -2,6 +2,19 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.21.2] — 2026-12-21
+
+### Security
+- **Passkey / YubiKey Step-Up Now Verifies Signatures**: Registering a passkey or YubiKey now reads its public key from the attestation and stores it, after checking the one-time challenge, the page's origin, the RP ID hash and user presence. Step-Up checks every assertion's signature against that key, along with a one-time challenge, the origin, the RP ID of the address in use and a sign count that has to move forward. Supported keys: ES256 (YubiKeys and most passkeys), EdDSA and RS256 (Windows Hello), all verified in pure Python (`lannoc_webauthn.py`, `lannoc_rmm_features.py`, `lannoc_rmm_routes.py`, `serve_map.py`).
+- **No More Made-Up Credentials at Enrollment**: Without HTTPS, enrollment used to save a random credential ID with no key behind it. It now says that passkeys need HTTPS (or localhost) and saves nothing (`lannoc-msp.js`).
+
+### Added & Changed
+- **Passkey in the Step-Up Prompt**: When a passkey or YubiKey is registered for the address in use, the Step-Up prompt offers it: leave the PIN empty and touch the key. With no Admin PIN or SSO set up, the key alone confirms Step-Up, and a registered key now turns Step-Up on (`lannoc-rmm-console.js`, `serve_map.py`).
+- **LAPS Rotate and Reveal Ask for Step-Up**: Their buttons called a Step-Up prompt the console never exposed, so they failed with "Fresh Step-Up verification is required". They now use the same prompt as the rest of the RMM console (`lannoc-rmm-console.js`, `lannoc-phase30.js`).
+- **Passkeys Registered Before 5.21.2**: They have no stored public key, so the Settings card marks them "remove and register again" and Step-Up does not offer them.
+- **Honest Step-Up Settings Card**: The passkey switch is live again. The note that the action list, the Admin PIN and SSO switches and the SSO fields are saved only now sits next to those settings, and the card's toasts and server errors are translated.
+- **31-Language i18n Parity**: The 13 new strings are translated in all 31 packs.
+
 ## [5.21.1] — 2026-12-20
 
 ### Security

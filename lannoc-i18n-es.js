@@ -6103,3 +6103,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Instalar automáticamente las actualizaciones aprobadas (se revisa cada 15 minutos)",
   "v86ComstoreConfirm": "¿Instalar {name} en {n} equipo(s) en línea?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+  "v87PkErrRegister": "No se pudo verificar el registro de la llave de acceso.",
+  "v87PkErrDisabled": "El Step-Up con llave de acceso / YubiKey está desactivado en la política Step-Up.",
+  "v87PkErrNoneForHost": "No hay ninguna llave de acceso ni YubiKey registrada para {host}. Registre una en Ajustes -> Seguridad.",
+  "v87PkErrVerify": "No se pudo verificar la firma de la llave de acceso o YubiKey.",
+  "v87PkErrReRegister": "Esta llave de acceso se registró antes de que Z9 guardara su clave pública. Elimínela y regístrela de nuevo.",
+  "v87PkErrInsecure": "Las llaves de acceso requieren HTTPS (o localhost). Abra Z9 Control Center por HTTPS para registrar o usar una YubiKey.",
+  "v87PkRegistered": "Llave de acceso {label} registrada",
+  "v87PkNeedsReReg": "eliminar y volver a registrar",
+  "v87PkHint": "Una llave de acceso o YubiKey registrada puede confirmar el Step-Up en lugar del PIN de administrador: toque la llave cuando se le pida. Funciona en la dirección donde se registró, por HTTPS (o en localhost).",
+  "v87SuOthersNotActive": "La lista de acciones, las opciones de PIN de administrador y SSO y los campos SSO de arriba solo se guardan: el Step-Up sigue usando el PIN de administrador y el inicio de sesión SSO del servidor cuando están configurados.",
+  "v87SuPolicySaved": "Política de confirmación Step-Up guardada",
+  "v87StepUpOrPasskey": "(deje vacío para usar su llave de acceso / YubiKey)",
+  "v87StepUpPkTouch": "Toque su llave de acceso / YubiKey para autorizar {a}."
+});

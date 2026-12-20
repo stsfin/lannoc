@@ -28,7 +28,7 @@
       if (p) h["X-LanMap-Pin"] = p;
       const tk = localStorage.getItem("lanmap_auth_token_v1") || "";
       if (tk) h["X-LanMap-Token"] = tk;
-      const stp = sessionStorage.getItem("lanmap_rmm_stepup_token") || "";
+      const stp = (typeof window.getRmmStepUpToken === "function" && window.getRmmStepUpToken()) || "";
       if (stp) h["X-LanMap-StepUp-Token"] = stp;
     } catch (_) {}
     return h;

@@ -6092,3 +6092,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Instalar automaticamente as atualizações aprovadas (verificado a cada 15 minutos)",
   "v86ComstoreConfirm": "Instalar {name} em {n} endpoint(s) online?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v87PkErrRegister": "Não foi possível verificar o registo da chave de acesso.",
+  "v87PkErrDisabled": "O Step-Up com chave de acesso / YubiKey está desativado na política Step-Up.",
+  "v87PkErrNoneForHost": "Nenhuma chave de acesso ou YubiKey está registada para {host}. Registe uma em Definições -> Segurança.",
+  "v87PkErrVerify": "Não foi possível verificar a assinatura da chave de acesso ou YubiKey.",
+  "v87PkErrReRegister": "Esta chave de acesso foi registada antes de o Z9 guardar a sua chave pública. Remova-a e registe-a novamente.",
+  "v87PkErrInsecure": "As chaves de acesso exigem HTTPS (ou localhost). Abra o Z9 Control Center por HTTPS para registar ou usar uma YubiKey.",
+  "v87PkRegistered": "Chave de acesso {label} registada",
+  "v87PkNeedsReReg": "remover e registar novamente",
+  "v87PkHint": "Uma chave de acesso ou YubiKey registada pode confirmar o Step-Up em vez do PIN de administrador: toque na chave quando for pedido. Funciona no endereço onde foi registada, por HTTPS (ou em localhost).",
+  "v87SuOthersNotActive": "A lista de ações, as opções de PIN de administrador e SSO e os campos SSO acima são apenas guardados: o Step-Up continua a usar o PIN de administrador e o início de sessão SSO do servidor quando estão configurados.",
+  "v87SuPolicySaved": "Política de confirmação Step-Up guardada",
+  "v87StepUpOrPasskey": "(deixe vazio para usar a sua chave de acesso / YubiKey)",
+  "v87StepUpPkTouch": "Toque na sua chave de acesso / YubiKey para autorizar {a}."
+});

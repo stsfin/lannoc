@@ -6105,3 +6105,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Goedgekeurde updates automatisch installeren (elke 15 minuten gecontroleerd)",
   "v86ComstoreConfirm": "{name} installeren op {n} online endpoint(s)?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v87PkErrRegister": "De registratie van de passkey kon niet worden geverifieerd.",
+  "v87PkErrDisabled": "Step-Up met passkey / YubiKey is uitgeschakeld in het Step-Up-beleid.",
+  "v87PkErrNoneForHost": "Er is geen passkey of YubiKey geregistreerd voor {host}. Registreer er een onder Instellingen -> Beveiliging.",
+  "v87PkErrVerify": "De handtekening van de passkey of YubiKey kon niet worden geverifieerd.",
+  "v87PkErrReRegister": "Deze passkey is geregistreerd voordat Z9 de openbare sleutel opsloeg. Verwijder hem en registreer hem opnieuw.",
+  "v87PkErrInsecure": "Passkeys vereisen HTTPS (of localhost). Open Z9 Control Center via HTTPS om een YubiKey te registreren of te gebruiken.",
+  "v87PkRegistered": "Passkey {label} geregistreerd",
+  "v87PkNeedsReReg": "verwijderen en opnieuw registreren",
+  "v87PkHint": "Een geregistreerde passkey of YubiKey kan Step-Up bevestigen in plaats van de admin-pincode: raak de sleutel aan wanneer daarom wordt gevraagd. Hij werkt op het adres waarop hij is geregistreerd, via HTTPS (of op localhost).",
+  "v87SuOthersNotActive": "De actielijst, de schakelaars voor admin-pincode en SSO en de SSO-velden hierboven worden alleen opgeslagen: Step-Up gebruikt nog steeds de admin-pincode en de SSO-aanmelding van de server zodra die zijn ingesteld.",
+  "v87SuPolicySaved": "Step-Up-bevestigingsbeleid opgeslagen",
+  "v87StepUpOrPasskey": "(laat leeg om je passkey / YubiKey te gebruiken)",
+  "v87StepUpPkTouch": "Raak je passkey / YubiKey aan om {a} te autoriseren."
+});

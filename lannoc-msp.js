@@ -29,7 +29,16 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) {
+      // Server errors with an error_key are shown in the user's language.
+      let msg = (j && (j.error || j.message)) || `HTTP ${r.status}`;
+      if (j && j.error_key && window.LanMapI18n?.t) {
+        msg = String(window.LanMapI18n.t(`ui.${j.error_key}`, msg)).replace(/\{(\w+)\}/g, (m, k) => (j.error_params && k in j.error_params ? String(j.error_params[k]) : m));
+      }
+      const err = new Error(msg);
+      err.stepUpRequired = Boolean(j && j.step_up_required);
+      throw err;
+    }
     return j || {};
   }
 
@@ -1174,7 +1183,16 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) {
+      // Server errors with an error_key are shown in the user's language.
+      let msg = (j && (j.error || j.message)) || `HTTP ${r.status}`;
+      if (j && j.error_key && window.LanMapI18n?.t) {
+        msg = String(window.LanMapI18n.t(`ui.${j.error_key}`, msg)).replace(/\{(\w+)\}/g, (m, k) => (j.error_params && k in j.error_params ? String(j.error_params[k]) : m));
+      }
+      const err = new Error(msg);
+      err.stepUpRequired = Boolean(j && j.step_up_required);
+      throw err;
+    }
     return j || {};
   }
 
@@ -1219,7 +1237,7 @@
         <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login)."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
-          <label style="display:inline-flex;align-items:center;gap:5px;opacity:0.75"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} disabled /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))} <span class="hint" style="font-size:11px">(${esc(t("v83NotActiveShort", "not active yet"))})</span></label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> ${esc(t("v60SuSsoReLogin", "SSO Re-Login (OIDC / SAML 2.0)"))}</label>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;font-size:11.5px">
@@ -1239,13 +1257,14 @@
           <input id="v60-sso-iss" type="text" value="${esc(p.sso_issuer_url || "")}" placeholder="${esc(t("v60SuIssuerPh", "Issuer / SAML SSO URL"))}" />
           <input id="v60-sso-cid" type="text" value="${esc(p.sso_client_id || "")}" placeholder="${esc(t("v60SuClientIdPh", "Client ID / Entity ID"))}" />
         </div>
+        <div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("v87SuOthersNotActive", "The action list, the Admin PIN and SSO switches and the SSO fields above are saved only: Step-Up still uses the Admin PIN and the server's SSO sign-in whenever they are set up."))}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("saveBtn", "Save Policy"))}</button>
           <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
           <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} ${esc(t("v60SuPkRegBtn", "Register Passkey / YubiKey"))}</button>
         </div>
-        ${(p.passkeys || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${(p.passkeys || []).map((pk) => `<span class="badge">${esc(pk.label)} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
-        <div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
+        ${(p.passkeys || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${(p.passkeys || []).map((pk) => `<span class="badge">${esc(pk.label)}${pk.public_key ? ` <span class="hint" style="font-size:10.5px">${esc(pk.rp_id || "")}</span>` : ` <span style="color:var(--danger,#ef4444);font-size:10.5px">(${esc(t("v87PkNeedsReReg", "remove and register again"))})</span>`} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
+        <div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("v87PkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</div>
       `;
       card.querySelector("#v60-su-save")?.addEventListener("click", async () => {
         const reqs = Array.from(card.querySelectorAll("[data-su-act]:checked")).map((c) => c.dataset.suAct);
@@ -1263,32 +1282,52 @@
               sso_client_id: card.querySelector("#v60-sso-cid")?.value,
             }),
           });
-          toast("Step-Up confirmation policy saved", "ok");
+          toast(t("v87SuPolicySaved", "Step-Up confirmation policy saved"), "ok");
           renderStepUpPolicyCard();
         } catch (e) { toast(e.message, "err"); }
       });
       card.querySelector("#v60-pk-reg")?.addEventListener("click", async () => {
-        const lbl = card.querySelector("#v60-pk-lbl")?.value?.trim() || "Hardware Passkey / YubiKey";
+        const lbl = card.querySelector("#v60-pk-lbl")?.value?.trim() || t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)");
+        if (!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext)) {
+          toast(t("v87PkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."), "err");
+          return;
+        }
+        const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
         try {
-          let credId = "cred_" + Math.random().toString(36).slice(2, 12);
-          if (window.PublicKeyCredential && navigator.credentials && window.isSecureContext) {
-            const ch = await fetchJson("/api/v60/stepup/challenge");
-            const cred = await navigator.credentials.create({
-              publicKey: {
-                challenge: Uint8Array.from(atob(ch.challenge.replace(/-/g, "+").replace(/_/g, "/") + "=="), (c) => c.charCodeAt(0)),
-                rp: { name: "Z9 Control Center", id: window.location.hostname },
-                user: { id: new Uint8Array([1, 2, 3, 4]), name: "admin", displayName: "Z9 Control Center Admin" },
-                pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
-                authenticatorSelection: { userVerification: "preferred" },
-                timeout: 60000,
-              },
-            });
-            if (cred && cred.id) credId = cred.id;
-          }
-          await fetchJson("/api/v60/stepup/passkeys/register", { method: "POST", headers: authHeaders(), body: JSON.stringify({ label: lbl, credential_id: credId }) });
-          toast(`Passkey '${lbl}' registered`, "ok");
+          const ch = await fetchJson("/api/v60/stepup/challenge", { headers: authHeaders() });
+          const existing = (p.passkeys || []).filter((pk) => pk.public_key && pk.rp_id === window.location.hostname);
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge: unb64u(ch.challenge),
+              rp: { name: "Z9 Control Center", id: window.location.hostname },
+              user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "admin", displayName: lbl },
+              // ES256 (YubiKeys, most passkeys), EdDSA, RS256 (Windows Hello)
+              pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -8, type: "public-key" }, { alg: -257, type: "public-key" }],
+              excludeCredentials: existing.map((pk) => ({ type: "public-key", id: unb64u(pk.credential_id) })),
+              authenticatorSelection: { userVerification: "preferred", residentKey: "discouraged" },
+              attestation: "none",
+              timeout: 120000,
+            },
+          });
+          if (!cred) return;
+          await fetchJson("/api/v60/stepup/passkeys/register", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+              label: lbl,
+              credential_id: b64u(cred.rawId),
+              attestation_object: b64u(cred.response.attestationObject),
+              client_data_json: b64u(cred.response.clientDataJSON),
+            }),
+          });
+          toast(t("v87PkRegistered", "Passkey {label} registered").replace("{label}", lbl), "ok");
           renderStepUpPolicyCard();
-        } catch (e) { toast(e.message || "Passkey registration cancelled", "err"); }
+        } catch (e) {
+          // NotAllowedError: the user cancelled or the browser timed out.
+          if (e && e.name === "NotAllowedError") return;
+          toast(e.message || t("v87PkErrRegister", "The passkey registration could not be verified."), "err");
+        }
       });
       card.querySelectorAll("[data-pk-del]").forEach((b) => b.addEventListener("click", async () => {
         await fetchJson("/api/v60/stepup/passkeys/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.pkDel }) });

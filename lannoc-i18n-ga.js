@@ -6096,3 +6096,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Suiteáil nuashonruithe ceadaithe go huathoibríoch (seiceáiltear gach 15 nóiméad)",
   "v86ComstoreConfirm": "An suiteálfar {name} ar {n} críochphointe ar líne?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v87PkErrRegister": "Níorbh fhéidir clárú na heochrach rochtana a fhíorú.",
+  "v87PkErrDisabled": "Tá Step-Up le heochair rochtana / YubiKey díchumasaithe sa bheartas Step-Up.",
+  "v87PkErrNoneForHost": "Níl aon eochair rochtana ná YubiKey cláraithe do {host}. Cláraigh ceann faoi Socruithe -> Slándáil.",
+  "v87PkErrVerify": "Níorbh fhéidir síniú na heochrach rochtana nó an YubiKey a fhíorú.",
+  "v87PkErrReRegister": "Cláraíodh an eochair rochtana seo sular stóráil Z9 a heochair phoiblí. Bain í agus cláraigh arís í.",
+  "v87PkErrInsecure": "Teastaíonn HTTPS (nó localhost) ó eochracha rochtana. Oscail Z9 Control Center thar HTTPS chun YubiKey a chlárú nó a úsáid.",
+  "v87PkRegistered": "Cláraíodh an eochair rochtana {label}",
+  "v87PkNeedsReReg": "bain agus cláraigh arís",
+  "v87PkHint": "Is féidir le heochair rochtana nó YubiKey chláraithe Step-Up a dheimhniú in ionad an PIN riaracháin: tadhaill an eochair nuair a iarrtar ort. Oibríonn sí ar an seoladh ar ar cláraíodh í, thar HTTPS (nó ar localhost).",
+  "v87SuOthersNotActive": "Ní dhéantar ach an liosta gníomhartha, lasca an PIN riaracháin agus SSO agus na réimsí SSO thuas a shábháil: úsáideann Step-Up an PIN riaracháin agus síniú isteach SSO an fhreastalaí fós nuair atá siad socraithe.",
+  "v87SuPolicySaved": "Sábháladh beartas deimhnithe Step-Up",
+  "v87StepUpOrPasskey": "(fág folamh chun d'eochair rochtana / YubiKey a úsáid ina ionad)",
+  "v87StepUpPkTouch": "Tadhaill d'eochair rochtana / YubiKey chun {a} a údarú."
+});

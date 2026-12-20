@@ -6124,3 +6124,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Αυτόματη εγκατάσταση εγκεκριμένων ενημερώσεων (έλεγχος κάθε 15 λεπτά)",
   "v86ComstoreConfirm": "Εγκατάσταση του {name} σε {n} συνδεδεμένα τερματικά;"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v87PkErrRegister": "Η εγγραφή του κλειδιού πρόσβασης δεν ήταν δυνατό να επαληθευτεί.",
+  "v87PkErrDisabled": "Το Step-Up με κλειδί πρόσβασης / YubiKey είναι απενεργοποιημένο στην πολιτική Step-Up.",
+  "v87PkErrNoneForHost": "Δεν υπάρχει εγγεγραμμένο κλειδί πρόσβασης ή YubiKey για το {host}. Καταχωρίστε ένα στις Ρυθμίσεις -> Ασφάλεια.",
+  "v87PkErrVerify": "Η υπογραφή του κλειδιού πρόσβασης ή του YubiKey δεν ήταν δυνατό να επαληθευτεί.",
+  "v87PkErrReRegister": "Αυτό το κλειδί πρόσβασης καταχωρίστηκε πριν το Z9 αποθηκεύσει το δημόσιο κλειδί του. Αφαιρέστε το και καταχωρίστε το ξανά.",
+  "v87PkErrInsecure": "Τα κλειδιά πρόσβασης απαιτούν HTTPS (ή localhost). Ανοίξτε το Z9 Control Center μέσω HTTPS για να καταχωρίσετε ή να χρησιμοποιήσετε ένα YubiKey.",
+  "v87PkRegistered": "Το κλειδί πρόσβασης {label} καταχωρίστηκε",
+  "v87PkNeedsReReg": "αφαιρέστε και καταχωρίστε ξανά",
+  "v87PkHint": "Ένα καταχωρισμένο κλειδί πρόσβασης ή YubiKey μπορεί να επιβεβαιώσει το Step-Up αντί για το PIN διαχειριστή: αγγίξτε το κλειδί όταν σας ζητηθεί. Λειτουργεί στη διεύθυνση όπου καταχωρίστηκε, μέσω HTTPS (ή στο localhost).",
+  "v87SuOthersNotActive": "Η λίστα ενεργειών, οι επιλογές PIN διαχειριστή και SSO και τα πεδία SSO παραπάνω απλώς αποθηκεύονται: το Step-Up εξακολουθεί να χρησιμοποιεί το PIN διαχειριστή και τη σύνδεση SSO του διακομιστή όταν έχουν ρυθμιστεί.",
+  "v87SuPolicySaved": "Η πολιτική επιβεβαίωσης Step-Up αποθηκεύτηκε",
+  "v87StepUpOrPasskey": "(αφήστε κενό για να χρησιμοποιήσετε το κλειδί πρόσβασης / YubiKey)",
+  "v87StepUpPkTouch": "Αγγίξτε το κλειδί πρόσβασης / YubiKey για να εγκρίνετε: {a}."
+});

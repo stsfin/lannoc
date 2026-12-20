@@ -228,7 +228,7 @@ def handle_v59_v60_get(
         handler._send_json(HTTPStatus.OK, get_stepup_policy(data_dir))
         return True
     if path == "/api/v60/stepup/challenge":
-        handler._send_json(HTTPStatus.OK, create_webauthn_challenge())
+        handler._send_json(HTTPStatus.OK, create_webauthn_challenge("create"))
         return True
     if path == "/api/v60/warranties":
         handler._send_json(HTTPStatus.OK, list_hardware_warranties(data_dir))
@@ -549,7 +549,15 @@ def handle_v59_v60_post(
         elif path == "/api/v60/stepup/policy":
             res = save_stepup_policy(data_dir, body)
         elif path == "/api/v60/stepup/passkeys/register":
-            res = register_passkey(data_dir, str(body.get("label") or "Passkey"), str(body.get("credential_id") or ""), str(body.get("public_key_b64") or ""))
+            res = register_passkey(
+                data_dir,
+                str(body.get("label") or "Passkey"),
+                str(body.get("attestation_object") or ""),
+                str(body.get("client_data_json") or ""),
+                str(body.get("credential_id") or ""),
+                # The RP ID is this server's host name as the browser reached it, never a value from the body.
+                rp_id=str(handler.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]"),
+            )
         elif path == "/api/v60/stepup/passkeys/delete":
             res = delete_passkey(data_dir, str(body.get("id") or ""))
         elif path == "/api/v60/warranties/config":

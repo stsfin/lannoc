@@ -6097,3 +6097,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Автоматично встановлювати схвалені оновлення (перевірка кожні 15 хвилин)",
   "v86ComstoreConfirm": "Встановити {name} на {n} пристроїв у мережі?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v87PkErrRegister": "Не вдалося перевірити реєстрацію ключа доступу.",
+  "v87PkErrDisabled": "Step-Up з ключем доступу / YubiKey вимкнено в політиці Step-Up.",
+  "v87PkErrNoneForHost": "Для {host} не зареєстровано жодного ключа доступу чи YubiKey. Зареєструйте його в Налаштування -> Безпека.",
+  "v87PkErrVerify": "Не вдалося перевірити підпис ключа доступу або YubiKey.",
+  "v87PkErrReRegister": "Цей ключ доступу зареєстровано до того, як Z9 почав зберігати його відкритий ключ. Видаліть його та зареєструйте знову.",
+  "v87PkErrInsecure": "Ключі доступу потребують HTTPS (або localhost). Відкрийте Z9 Control Center через HTTPS, щоб зареєструвати або використати YubiKey.",
+  "v87PkRegistered": "Ключ доступу {label} зареєстровано",
+  "v87PkNeedsReReg": "видаліть і зареєструйте знову",
+  "v87PkHint": "Зареєстрований ключ доступу або YubiKey може підтвердити Step-Up замість PIN адміністратора: торкніться ключа, коли буде запит. Він працює на адресі, на якій його зареєстровано, через HTTPS (або на localhost).",
+  "v87SuOthersNotActive": "Список дій, перемикачі PIN адміністратора та SSO і поля SSO вище лише зберігаються: Step-Up і далі використовує PIN адміністратора та SSO-вхід сервера, коли їх налаштовано.",
+  "v87SuPolicySaved": "Політику підтвердження Step-Up збережено",
+  "v87StepUpOrPasskey": "(залиште порожнім, щоб використати ключ доступу / YubiKey)",
+  "v87StepUpPkTouch": "Торкніться ключа доступу / YubiKey, щоб авторизувати: {a}."
+});

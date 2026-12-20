@@ -5307,3 +5307,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Install approved updates automatically (checked every 15 minutes)",
   "v86ComstoreConfirm": "Install {name} on {n} online endpoint(s)?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v87PkErrRegister": "The passkey registration could not be verified.",
+  "v87PkErrDisabled": "Passkey / YubiKey step-up is disabled in Step-Up policy.",
+  "v87PkErrNoneForHost": "No passkey or YubiKey is registered for {host}. Register one under Settings -> Security.",
+  "v87PkErrVerify": "The passkey or YubiKey signature could not be verified.",
+  "v87PkErrReRegister": "This passkey was registered before Z9 stored its public key. Remove it and register it again.",
+  "v87PkErrInsecure": "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey.",
+  "v87PkRegistered": "Passkey {label} registered",
+  "v87PkNeedsReReg": "remove and register again",
+  "v87PkHint": "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost).",
+  "v87SuOthersNotActive": "The action list, the Admin PIN and SSO switches and the SSO fields above are saved only: Step-Up still uses the Admin PIN and the server's SSO sign-in whenever they are set up.",
+  "v87SuPolicySaved": "Step-Up confirmation policy saved",
+  "v87StepUpOrPasskey": "(leave empty to use your passkey / YubiKey instead)",
+  "v87StepUpPkTouch": "Touch your passkey / YubiKey to authorize {a}."
+});

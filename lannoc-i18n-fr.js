@@ -6428,3 +6428,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Installer automatiquement les mises à jour approuvées (vérification toutes les 15 minutes)",
   "v86ComstoreConfirm": "Installer {name} sur {n} poste(s) en ligne ?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v87PkErrRegister": "L’enregistrement de la clé d’accès n’a pas pu être vérifié.",
+  "v87PkErrDisabled": "Le Step-Up par clé d’accès / YubiKey est désactivé dans la politique Step-Up.",
+  "v87PkErrNoneForHost": "Aucune clé d’accès ni YubiKey n’est enregistrée pour {host}. Enregistrez-en une dans Paramètres -> Sécurité.",
+  "v87PkErrVerify": "La signature de la clé d’accès ou de la YubiKey n’a pas pu être vérifiée.",
+  "v87PkErrReRegister": "Cette clé d’accès a été enregistrée avant que Z9 ne stocke sa clé publique. Supprimez-la et enregistrez-la à nouveau.",
+  "v87PkErrInsecure": "Les clés d’accès nécessitent HTTPS (ou localhost). Ouvrez Z9 Control Center en HTTPS pour enregistrer ou utiliser une YubiKey.",
+  "v87PkRegistered": "Clé d’accès {label} enregistrée",
+  "v87PkNeedsReReg": "supprimer et réenregistrer",
+  "v87PkHint": "Une clé d’accès ou YubiKey enregistrée peut confirmer le Step-Up à la place du PIN admin : touchez la clé lorsque c’est demandé. Elle fonctionne à l’adresse où elle a été enregistrée, en HTTPS (ou sur localhost).",
+  "v87SuOthersNotActive": "La liste des actions, les options PIN admin et SSO et les champs SSO ci-dessus sont seulement enregistrés : le Step-Up utilise toujours le PIN admin et la connexion SSO du serveur dès qu’ils sont configurés.",
+  "v87SuPolicySaved": "Politique de confirmation Step-Up enregistrée",
+  "v87StepUpOrPasskey": "(laissez vide pour utiliser votre clé d’accès / YubiKey)",
+  "v87StepUpPkTouch": "Touchez votre clé d’accès / YubiKey pour autoriser {a}."
+});

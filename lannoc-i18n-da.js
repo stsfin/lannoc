@@ -6132,3 +6132,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Installér godkendte opdateringer automatisk (tjekkes hvert 15. minut)",
   "v86ComstoreConfirm": "Installér {name} på {n} online endepunkt(er)?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v87PkErrRegister": "Registreringen af adgangsnøglen kunne ikke bekræftes.",
+  "v87PkErrDisabled": "Step-Up med adgangsnøgle / YubiKey er slået fra i Step-Up-politikken.",
+  "v87PkErrNoneForHost": "Der er ingen adgangsnøgle eller YubiKey registreret for {host}. Registrér en under Indstillinger -> Sikkerhed.",
+  "v87PkErrVerify": "Signaturen fra adgangsnøglen eller YubiKey kunne ikke bekræftes.",
+  "v87PkErrReRegister": "Denne adgangsnøgle blev registreret, før Z9 gemte dens offentlige nøgle. Fjern den, og registrér den igen.",
+  "v87PkErrInsecure": "Adgangsnøgler kræver HTTPS (eller localhost). Åbn Z9 Control Center via HTTPS for at registrere eller bruge en YubiKey.",
+  "v87PkRegistered": "Adgangsnøglen {label} er registreret",
+  "v87PkNeedsReReg": "fjern og registrér igen",
+  "v87PkHint": "En registreret adgangsnøgle eller YubiKey kan bekræfte Step-Up i stedet for admin-PIN: rør ved nøglen, når du bliver bedt om det. Den virker på den adresse, den blev registreret på, via HTTPS (eller på localhost).",
+  "v87SuOthersNotActive": "Handlingslisten, admin-PIN- og SSO-valgene og SSO-felterne ovenfor gemmes kun: Step-Up bruger stadig admin-PIN og serverens SSO-login, når de er sat op.",
+  "v87SuPolicySaved": "Step-Up-bekræftelsespolitik gemt",
+  "v87StepUpOrPasskey": "(lad feltet stå tomt for at bruge din adgangsnøgle / YubiKey)",
+  "v87StepUpPkTouch": "Rør ved din adgangsnøgle / YubiKey for at godkende {a}."
+});

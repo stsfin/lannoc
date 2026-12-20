@@ -56,33 +56,23 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertEqual(dispatched[1]["shell"], "bash")
 
     # ── 30.1 WebAuthn / YubiKey Step-Up Verification ─────────────────────────
-    def test_301_webauthn_stepup_verify_and_replay_guard(self) -> None:
-        reg = rfeat.register_passkey(self.data_dir, "YubiKey 5C", "cred-yk-001", "pubkey-b64", user="alice")
-        self.assertTrue(reg["ok"])
+    # Full registration and signature checks live in test_v5212_webauthn.py.
+    def test_301_webauthn_stepup_refuses_unverifiable_assertions(self) -> None:
+        # Registration without a verifiable attestation is refused
+        reg = rfeat.register_passkey(self.data_dir, "YubiKey 5C", "", "", "cred-yk-001", rp_id="z9.local")
+        self.assertFalse(reg["ok"])
+        self.assertFalse(rfeat.issue_webauthn_stepup_challenge(self.data_dir, rp_id="z9.local")["ok"])
 
-        ch = rfeat.issue_webauthn_stepup_challenge(self.data_dir, rp_id="z9.local")
-        self.assertTrue(ch["ok"])
-        self.assertEqual(ch["allow_credentials"][0]["id"], "cred-yk-001")
-
-        def build_assertion(challenge: str, rp: str, sign_count: int, flags: int = 0x05) -> dict:
-            cd = json.dumps({"type": "webauthn.get", "challenge": challenge, "origin": f"https://{rp}"}).encode("utf-8")
-            ad = hashlib.sha256(rp.encode("utf-8")).digest() + bytes([flags]) + sign_count.to_bytes(4, "big")
-            sig = b"\x30" * 64
-            b64u = lambda b: base64.urlsafe_b64encode(b).decode("ascii").rstrip("=")
-            return {
-                "credential_id": "cred-yk-001",
-                "clientDataJSON": b64u(cd),
-                "authenticatorData": b64u(ad),
-                "signature": b64u(sig),
-            }
-
-        # Enrollment keeps no public key, so the signature cannot be checked: a forged assertion
-        # (64 filler bytes as the "signature") must never yield a step-up.
+        ch = rfeat.create_webauthn_challenge("get")["challenge"]
+        b64u = lambda b: base64.urlsafe_b64encode(b).decode("ascii").rstrip("=")
+        cd = json.dumps({"type": "webauthn.get", "challenge": ch, "origin": "https://z9.local"}).encode("utf-8")
+        ad = hashlib.sha256(b"z9.local").digest() + bytes([0x05]) + (1).to_bytes(4, "big")
         forged = rfeat.verify_webauthn_stepup_assertion(
-            self.data_dir, build_assertion(ch["challenge"], "z9.local", 1), expected_rp_id="z9.local"
+            self.data_dir,
+            {"credential_id": "cred-yk-001", "clientDataJSON": b64u(cd), "authenticatorData": b64u(ad), "signature": b64u(b"\x30" * 64)},
+            expected_rp_id="z9.local",
         )
         self.assertFalse(forged["ok"])
-        self.assertEqual(forged.get("error_key"), "v83NotActiveYet")
 
     # ── 30.1 Scheduled Config Compliance & Auto Patch Approval ───────────────
     def test_301_scheduled_compliance_and_patch_approval(self) -> None:

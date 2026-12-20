@@ -6094,3 +6094,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Jóváhagyott frissítések automatikus telepítése (15 percenként ellenőrizve)",
   "v86ComstoreConfirm": "Telepíti a(z) {name} alkalmazást {n} online végpontra?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v87PkErrRegister": "A hozzáférési kulcs regisztrációját nem sikerült ellenőrizni.",
+  "v87PkErrDisabled": "A hozzáférési kulcsos / YubiKey Step-Up ki van kapcsolva a Step-Up szabályzatban.",
+  "v87PkErrNoneForHost": "A(z) {host} címhez nincs regisztrálva hozzáférési kulcs vagy YubiKey. Regisztráljon egyet a Beállítások -> Biztonság menüben.",
+  "v87PkErrVerify": "A hozzáférési kulcs vagy a YubiKey aláírását nem sikerült ellenőrizni.",
+  "v87PkErrReRegister": "Ezt a hozzáférési kulcsot azelőtt regisztrálták, hogy a Z9 eltárolta volna a nyilvános kulcsát. Távolítsa el, és regisztrálja újra.",
+  "v87PkErrInsecure": "A hozzáférési kulcsokhoz HTTPS (vagy localhost) kell. Nyissa meg a Z9 Control Centert HTTPS-en a YubiKey regisztrálásához vagy használatához.",
+  "v87PkRegistered": "A(z) {label} hozzáférési kulcs regisztrálva",
+  "v87PkNeedsReReg": "távolítsa el és regisztrálja újra",
+  "v87PkHint": "Egy regisztrált hozzáférési kulcs vagy YubiKey az admin PIN helyett is megerősítheti a Step-Upot: érintse meg a kulcsot, amikor kéri. Azon a címen működik, ahol regisztrálták, HTTPS-en (vagy localhoston).",
+  "v87SuOthersNotActive": "A fenti műveletlista, az admin PIN és SSO kapcsolók és az SSO mezők csak mentésre kerülnek: a Step-Up továbbra is az admin PIN-t és a szerver SSO-bejelentkezését használja, ha be vannak állítva.",
+  "v87SuPolicySaved": "Step-Up megerősítési szabályzat mentve",
+  "v87StepUpOrPasskey": "(hagyja üresen a hozzáférési kulcs / YubiKey használatához)",
+  "v87StepUpPkTouch": "Érintse meg a hozzáférési kulcsot / YubiKeyt a következő engedélyezéséhez: {a}."
+});
