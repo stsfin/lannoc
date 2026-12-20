@@ -106,7 +106,7 @@
     const card = document.createElement("div");
     card.id = "settings-v48-branding-card";
     card.className = "settings-card";
-    card.dataset.v26Cat = "appearance";
+    card.dataset.v26Cat = "customization";
     const MINI_LOGO_SVG = `<svg width="14" height="14" viewBox="0 0 512 512" style="vertical-align:-2px;margin:0 2px;display:inline-block;border-radius:3px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="8"/><g fill="none" stroke="#22d3ee" stroke-width="28" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="22" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg>`;
     const swapLogo = (s) => esc(s).replace(/🗺️?/g, MINI_LOGO_SVG);
     card.innerHTML = `

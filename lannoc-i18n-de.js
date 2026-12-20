@@ -6134,3 +6134,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Bewertungsbogen",
   "v82TabTenancy": "Mandanten & Co-Management"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v82CatCustom": "Anpassung & Module",
+  "v82CatCustomDesc": "Bereitstellungsprofile (Home Lite / KMU / Enterprise), modulare Funktionsschalter, benutzerdefinierte Dashboards und White-Label-Branding."
+});

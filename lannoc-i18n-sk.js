@@ -5801,3 +5801,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Karta hodnotenia",
   "v82TabTenancy": "Tenanti a spoluspráva"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v82CatCustom": "Prispôsobenie a moduly",
+  "v82CatCustomDesc": "Profily nasadenia (Home Lite / SMB / Enterprise), modulárne prepínače funkcií, vlastné panely a white-label branding."
+});

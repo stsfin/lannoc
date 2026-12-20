@@ -5807,3 +5807,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "스코어카드",
   "v82TabTenancy": "테넌시 및 공동 관리"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v82CatCustom": "사용자 지정 및 모듈",
+  "v82CatCustomDesc": "배포 프로필(Home Lite / SMB / Enterprise), 모듈식 기능 플래그, 사용자 지정 대시보드 및 화이트라벨 브랜딩."
+});

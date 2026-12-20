@@ -6132,3 +6132,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Rezultātu karte",
   "v82TabTenancy": "Nomnieki un kopīga pārvaldība"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v82CatCustom": "Pielāgošana un moduļi",
+  "v82CatCustomDesc": "Izvietošanas profili (Home Lite / MVU / Enterprise), modulārie funkciju karogi, pielāgoti informācijas paneļi un zīmola noformējums."
+});

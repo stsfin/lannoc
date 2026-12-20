@@ -5837,3 +5837,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Scorekort",
   "v82TabTenancy": "Lejere og samadministration"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v82CatCustom": "Tilpasning og moduler",
+  "v82CatCustomDesc": "Udrulningsprofiler (Home Lite / SMV / Enterprise), modulære funktionsflag, brugerdefinerede dashboards og white-label-branding."
+});

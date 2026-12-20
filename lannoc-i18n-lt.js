@@ -6134,3 +6134,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Rezultatų suvestinė",
   "v82TabTenancy": "Nuoma ir bendras valdymas"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v82CatCustom": "Tinkinimas ir moduliai",
+  "v82CatCustomDesc": "Diegimo profiliai (Home Lite / SVV / Enterprise), modulinės funkcijų vėliavėlės, pasirinktiniai skydeliai ir prekės ženklo pritaikymas."
+});

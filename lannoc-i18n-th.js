@@ -5802,3 +5802,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "สกอร์การ์ด",
   "v82TabTenancy": "ผู้เช่าและการจัดการร่วม"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v82CatCustom": "การปรับแต่งและโมดูล",
+  "v82CatCustomDesc": "โปรไฟล์การติดตั้ง (Home Lite / SMB / Enterprise), สวิตช์เปิด-ปิดโมดูล, แดชบอร์ดแบบกำหนดเอง และการปรับแบรนด์"
+});

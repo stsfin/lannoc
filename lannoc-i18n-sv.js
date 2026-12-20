@@ -6134,3 +6134,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Styrkort",
   "v82TabTenancy": "Klientorganisation och samhantering"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v82CatCustom": "Anpassning och moduler",
+  "v82CatCustomDesc": "Distributionsprofiler (Home Lite / SMB / Enterprise), modulära funktionsflaggor, anpassade instrumentpaneler och varumärkesanpassning."
+});

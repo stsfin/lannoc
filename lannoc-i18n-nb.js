@@ -5810,3 +5810,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Målkort",
   "v82TabTenancy": "Leietakere og samadministrasjon"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v82CatCustom": "Tilpasning og moduler",
+  "v82CatCustomDesc": "Utrullingsprofiler (Home Lite / SMB / Enterprise), modulære funksjonsflagg, egendefinerte dashbord og white-label-profilering."
+});

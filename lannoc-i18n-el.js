@@ -5830,3 +5830,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Κάρτα αξιολόγησης",
   "v82TabTenancy": "Μίσθωση και συνδιαχείριση"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v82CatCustom": "Προσαρμογή & Μονάδες",
+  "v82CatCustomDesc": "Προφίλ ανάπτυξης (Home Lite / ΜΜΕ / Enterprise), αρθρωτές λειτουργίες, προσαρμοσμένοι πίνακες και white-label branding."
+});

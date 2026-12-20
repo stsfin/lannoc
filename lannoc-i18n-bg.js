@@ -5830,3 +5830,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Карта с оценки",
   "v82TabTenancy": "Наематели и съвместно управление"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v82CatCustom": "Персонализиране и модули",
+  "v82CatCustomDesc": "Профили за внедряване (Home Lite / МСП / Enterprise), модулни флагове за функции, персонализирани табла и брандиране."
+});

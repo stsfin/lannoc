@@ -5802,3 +5802,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Skeda tal-Punteġġ",
   "v82TabTenancy": "Tenancy u Ko-Ġestit"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v82CatCustom": "Personalizzazzjoni u Moduli",
+  "v82CatCustomDesc": "Profili ta' skjerament (Home Lite / SME / Enterprise), moduli ta' karatteristiċi, dashboards personalizzati, u branding."
+});

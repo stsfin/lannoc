@@ -1579,7 +1579,7 @@
     const card = document.createElement("div");
     card.id = "v63-dash-builder";
     card.className = "settings-card";
-    card.dataset.v26Cat = "appearance";
+    card.dataset.v26Cat = "customization";
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3>

@@ -6134,3 +6134,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Scheda di valutazione",
   "v82TabTenancy": "Tenancy e co-gestione"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v82CatCustom": "Personalizzazione e moduli",
+  "v82CatCustomDesc": "Profili di distribuzione (Home Lite / PMI / Enterprise), moduli attivabili, dashboard personalizzate e branding white-label."
+});

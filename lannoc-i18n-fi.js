@@ -5803,3 +5803,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Tuloskortti",
   "v82TabTenancy": "Vuokraus ja yhteishallinta"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v82CatCustom": "Mukautus ja moduulit",
+  "v82CatCustomDesc": "Käyttöönottoprofiilit (Home Lite / PK / Enterprise), modulaariset ominaisuusliput, mukautetut hallintapaneelit ja brändäys."
+});

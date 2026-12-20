@@ -5801,3 +5801,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Értékelőlap",
   "v82TabTenancy": "Bérlők és közös felügyelet"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v82CatCustom": "Testreszabás és modulok",
+  "v82CatCustomDesc": "Telepítési profilok (Home Lite / KKV / Enterprise), moduláris funkciókapcsolók, egyéni irányítópultok és arculat."
+});

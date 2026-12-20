@@ -5802,3 +5802,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "スコアカード",
   "v82TabTenancy": "テナンシー & 共同管理"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v82CatCustom": "カスタマイズとモジュール",
+  "v82CatCustomDesc": "展開プロファイル（Home Lite / SMB / Enterprise）、モジュール式機能フラグ、カスタムダッシュボード、ホワイトラベルブランディング。"
+});

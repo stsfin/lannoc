@@ -5798,3 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Quadro de avaliação",
   "v82TabTenancy": "Inquilinos e cogestão"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v82CatCustom": "Personalização e módulos",
+  "v82CatCustomDesc": "Perfis de implantação (Home Lite / PME / Enterprise), módulos configuráveis, painéis personalizados e marca branca."
+});

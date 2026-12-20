@@ -5801,3 +5801,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Kartica rezultatov",
   "v82TabTenancy": "Najemništvo in soupravljanje"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v82CatCustom": "Prilagoditev in moduli",
+  "v82CatCustomDesc": "Profili namestitve (Home Lite / MSP / Enterprise), modularne funkcije, nadzorne plošče po meri in blagovna znamka."
+});

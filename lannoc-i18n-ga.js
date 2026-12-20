@@ -5802,3 +5802,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Cárta Scóir",
   "v82TabTenancy": "Tionóntacht & Comhbhainistithe"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v82CatCustom": "Saincheapadh & Modúil",
+  "v82CatCustomDesc": "Próifílí imscartha (Home Lite / FBM / Enterprise), bratacha gné modúlacha, deais shaincheaptha, agus brandáil."
+});

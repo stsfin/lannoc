@@ -5810,3 +5810,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Scorekaart",
   "v82TabTenancy": "Tenancy en co-beheer"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v82CatCustom": "Aanpassing & modules",
+  "v82CatCustomDesc": "Implementatieprofielen (Home Lite / MKB / Enterprise), modulaire functieschakelaars, eigen dashboards en white-label branding."
+});

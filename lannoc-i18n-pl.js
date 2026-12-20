@@ -6143,3 +6143,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Karta wyników",
   "v82TabTenancy": "Dzierżawa i współzarządzanie"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v82CatCustom": "Personalizacja i moduły",
+  "v82CatCustomDesc": "Profile wdrożeniowe (Home Lite / MŚP / Enterprise), modułowe przełączniki funkcji, własne pulpity i branding white-label."
+});

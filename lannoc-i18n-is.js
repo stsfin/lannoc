@@ -5809,3 +5809,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Skorkort",
   "v82TabTenancy": "Leigjendur og samstjórnun"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v82CatCustom": "Sérsnið og einingar",
+  "v82CatCustomDesc": "Uppsetningarsnið (Home Lite / SMB / Enterprise), einingaval, sérsniðin mælaborð og hvítmerking."
+});

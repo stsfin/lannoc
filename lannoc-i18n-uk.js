@@ -5803,3 +5803,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Картка показників",
   "v82TabTenancy": "Тенантність і спільне керування"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v82CatCustom": "Налаштування та модулі",
+  "v82CatCustomDesc": "Профілі розгортання (Home Lite / МСБ / Enterprise), модульні перемикачі функцій, власні панелі та брендування."
+});

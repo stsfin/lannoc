@@ -5802,3 +5802,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "स्कोरकार्ड",
   "v82TabTenancy": "टेनेंसी और सह-प्रबंधित"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v82CatCustom": "कस्टमाइज़ेशन और मॉड्यूल",
+  "v82CatCustomDesc": "तैनाती प्रोफ़ाइल (Home Lite / SMB / Enterprise), मॉड्यूलर फ़ीचर फ़्लैग, कस्टम डैशबोर्ड और व्हाइट-लेबल ब्रांडिंग।"
+});

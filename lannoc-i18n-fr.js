@@ -6134,3 +6134,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Fiche d'évaluation",
   "v82TabTenancy": "Locataires et cogestion"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v82CatCustom": "Personnalisation et modules",
+  "v82CatCustomDesc": "Profils de déploiement (Home Lite / PME / Entreprise), modules activables, tableaux de bord personnalisés et marque blanche."
+});

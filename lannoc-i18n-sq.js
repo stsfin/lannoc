@@ -5802,3 +5802,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Fleta e rezultateve",
   "v82TabTenancy": "Qiramarrja dhe bashkëmenaxhimi"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v82CatCustom": "Përshtatja dhe modulet",
+  "v82CatCustomDesc": "Profilet e vendosjes (Home Lite / NVM / Enterprise), modulet e funksioneve, panelet e personalizuara dhe markimi."
+});

@@ -6132,3 +6132,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScorecard": "Tulemuskaart",
   "v82TabTenancy": "Rentnikud ja kaashaldus"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v82CatCustom": "Kohandamine ja moodulid",
+  "v82CatCustomDesc": "Juurutusprofiilid (Home Lite / VKE / Enterprise), modulaarsed funktsioonilipud, kohandatud töölauad ja valge sildi bränding."
+});
