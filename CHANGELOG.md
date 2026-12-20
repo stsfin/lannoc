@@ -2,6 +2,21 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.18.0] — 2026-12-20
+
+### Added
+- **1-Click Map ↔ RMM Cross-Navigation (`25.1`)**: Added a **Show on Map** button in the RMM endpoint header (plus clickable **LAN map device →** link in Details) and hoisted the **LAN NOC RMM Agent** card + **Show in RMM** button to the top of the LAN Map Device Inspector with full `linked_topology_node_id`, IP/`source_ip`, MAC, and hostname matching.
+- **Pure-Stdlib RFC 6455 WebSocket Transport for Remote Desktop & Web Terminal (`25.2`)**: Added `lannoc_ws.py` and WebSocket endpoints `/api/v56/rmm-agent/rd/ws` + `/api/v56/rmm-agent/pty/ws` with live `· WS` status indicators and automatic HTTP long-poll fallback.
+- **Services, Daemons & Scheduled Tasks Manager + Custom Watchlists & Flow Triggers (`25.3`)**: Added `lannoc_rmm_services.py` and a dedicated **Services** endpoint sub-tab with live service scanning (Windows Services + Scheduled Tasks, Linux `systemd` units + timers, macOS `launchd`), 1-click Start/Restart/Stop, per-endpoint & Asset Group **Watched / Ignored Services** editor, and `service_down` Flow Builder triggers.
+- **macOS `.app` Bundle Packaging (`25.4`)**: `install-mac.sh` now packages the macOS agent inside `/Library/Application Support/LAN-NOC/LAN NOC Agent.app` with `Info.plist`, `lannoc.icns` (LAN NOC logo in System Settings → Privacy & Security), `codesign --force --deep`, LaunchServices registration, and `/usr/local/bin/lannoc-agent` symlink.
+- **FileZilla-Style Dual-Pane File Manager (`25.5`)**: Added Quick Places & Drives bar (`Desktop`, `Documents`, `Downloads`, `This PC` + live drives), `..` parent folder row, sortable columns (**Filename**, **Filesize**, **Filetype**, **Last modified**), and file/directory/total-size summary footers.
+- **LAN NOC Tech Companion Helper & Dual-Mode Agent Bridge (`25.6`)**: Added `agent-rust/src/companion.rs` (loopback-only `127.0.0.1:17945` with private-LAN-only CORS) running both inside the normal RMM Agent and as a standalone non-enrolled per-user Tech Companion (`companion-install.ps1`/`.sh`, auto-detecting existing agents without duplicating) to unlock full local `This PC` drive browsing in File Manager even over plain HTTP.
+
+### Fixed
+- **macOS Screen Recording Auto-Open & TCC Uninstall Cleanup**: `mac_rd.rs` now opens **System Settings → Privacy & Security → Screen Recording** automatically when screen permission is missing, uninstall resets `com.stsfin.lannoc-agent` TCC entries, and `rust-agent-release.yml` enforces `codesign --verify --strict` in CI.
+- **SSE Live Event Route**: Fixed `/api/v56/rmm-agent/events` SSE handler being shadowed by the JSON event query route.
+- **31-Language i18n Parity**: Added native translations for all new Phase 25.1–25.6 UI strings across all 31 language packs (0 missing keys, 0 English copies).
+
 ## [5.17.1] — 2026-12-19
 
 ### Fixed
