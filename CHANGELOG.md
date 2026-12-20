@@ -14,6 +14,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **No Frames Dropped on the WebRTC Stream**: The encoder handed over only the newest frame and dropped the ones in between, which breaks an H.264 stream made of delta frames. Every frame is now sent in order, and if one ever has to be dropped the encoder restarts from a keyframe (`video_enc.rs`, `win_rd.rs`, `mac_rd.rs`).
 - **The Agent Uses the Full WebRTC Offer**: The offer copied into the input event is cut at 16 KB; the agent now reads the complete one from the signaling poll.
 - **New Patch Rules Stay Above the Built-In Ones**: After a manual reorder, a newly added rule landed below the built-in rules, and editing a rule moved it to the bottom. New rules now go above the built-in rules and edited rules keep their place.
+- **Empty Session Dropdown Hidden in Remote Desktop**: The Windows session picker showed as an empty *Session* dropdown on every endpoint, because the toolbar style overrode its `hidden` flag. It now only shows when the endpoint has two or more signed-in sessions (`lannoc-rmm-console.js`).
 - **WebRTC Setting Text Updated**: The *Remote Desktop: WebRTC* card no longer says that no agent can answer, in all 31 languages.
 
 ## [5.22.1] — 2026-12-21
