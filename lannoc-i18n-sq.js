@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Nënshkrim asimetrik Ed25519 për komandat dhe përditësimet RMM",
   "v86Ed25519Desc": "Të gjitha komandat RMM, vetë-përditësimet dhe paketat e çinstalimit nënshkruhen me çelësin privat Ed25519 të këtij serveri dhe fiksohen nga agjentët Rust gjatë regjistrimit (me rezervë HMAC-SHA256 për agjentët e vjetër).",
   "v86Ed25519Fp": "Gjurma digjitale",
-  "v86Ed25519Pub": "Çelësi publik (heksadecimal)"
+  "v86Ed25519Pub": "Çelësi publik (heksadecimal)",
+      "v88RdFpsTip": "Shpejtësia e synuar e kuadrove për desktopin e largët H.264/VP8 me përshpejtim harduerik (parazgjedhur 30 FPS)",
+      "v88RdFpsLbl": "Kuadro/s",
+      "v88RdFps10": "10 FPS · Bandë e ulët",
+      "v88RdFps30": "30 FPS · Parazgjedhur",
+      "v88RdFps60": "60 FPS · E lëmuar",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

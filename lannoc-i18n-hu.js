@@ -6081,7 +6081,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Aszimmetrikus Ed25519 RMM parancs- és frissítés-aláírás",
   "v86Ed25519Desc": "Minden RMM-parancs, önfrissítés és eltávolítási boríték e kiszolgáló Ed25519 privát kulcsával van aláírva, amelyet a Rust-ügynökök regisztrációkor rögzítenek (régebbi ügynököknél HMAC-SHA256 tartalékkal).",
   "v86Ed25519Fp": "Ujjlenyomat",
-  "v86Ed25519Pub": "Nyilvános kulcs (Hex)"
+  "v86Ed25519Pub": "Nyilvános kulcs (Hex)",
+      "v88RdFpsTip": "Cél képkockasebesség hardveresen gyorsított H.264/VP8 távoli asztalhoz (alapértelmezett 30 FPS)",
+      "v88RdFpsLbl": "Kép/mp",
+      "v88RdFps10": "10 FPS · Takarékos",
+      "v88RdFps30": "30 FPS · Alapért.",
+      "v88RdFps60": "60 FPS · Sima",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

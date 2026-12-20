@@ -6425,7 +6425,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymetryczne podpisywanie poleceń i aktualizacji RMM Ed25519",
   "v86Ed25519Desc": "Wszystkie polecenia RMM, samoaktualizacje i pakiety odinstalowania są podpisywane kluczem prywatnym Ed25519 tego serwera i przypinane przez agentów Rust podczas rejestracji (z awaryjnym HMAC-SHA256 dla starszych agentów).",
   "v86Ed25519Fp": "Odcisk palca",
-  "v86Ed25519Pub": "Klucz publiczny (Hex)"
+  "v86Ed25519Pub": "Klucz publiczny (Hex)",
+      "v88RdFpsTip": "Docelowa liczba klatek dla pulpitu zdalnego H.264/VP8 ze wspomaganiem sprzętowym (domyślnie 30 FPS)",
+      "v88RdFpsLbl": "Kl./s",
+      "v88RdFps10": "10 FPS · Niskie łącze",
+      "v88RdFps30": "30 FPS · Domyślnie",
+      "v88RdFps60": "60 FPS · Płynnie",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

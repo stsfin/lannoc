@@ -6412,7 +6412,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asimetriskā Ed25519 RMM komandu un atjauninājumu parakstīšana",
   "v86Ed25519Desc": "Visas RMM komandas, pašatjauninājumi un atinstalēšanas pakotnes tiek parakstītas ar šī servera Ed25519 privāto atslēgu, un Rust aģenti to piesprauž reģistrācijas laikā (ar HMAC-SHA256 rezerves variantu vecākiem aģentiem).",
   "v86Ed25519Fp": "Pirkstu nospiedums",
-  "v86Ed25519Pub": "Publiskā atslēga (Hex)"
+  "v86Ed25519Pub": "Publiskā atslēga (Hex)",
+      "v88RdFpsTip": "Mērķa kadru ātrums aparatūras paātrinātai H.264/VP8 attālajai darbvirsmai (noklusējums 30 FPS)",
+      "v88RdFpsLbl": "Kadri/s",
+      "v88RdFps10": "10 FPS · Zems joslas",
+      "v88RdFps30": "30 FPS · Noklusējums",
+      "v88RdFps60": "60 FPS · Plūstošs",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

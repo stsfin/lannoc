@@ -1484,6 +1484,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/tls-radar/scan",
     "/api/v56/rmm-agent/ops/containers",
     "/api/v56/rmm-agent/rd/chat",
+    "/api/v56/rmm-agent/rd/rtc/signal",
     "/api/v56/wan-speedtest/config",
     "/api/v56/wan-speedtest/run",
     "/api/v56/wan-speedtest/clear",
@@ -1882,6 +1883,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/companion-install.ps1",
     "/api/v56/rmm-agent/companion-install.sh",
     "/api/v56/rmm-agent/rd/agent-chat",
+    "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
@@ -1896,7 +1898,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
-    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
+    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
 })
 
@@ -7893,12 +7895,58 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 ws.close()
             return
 
+        if path == "/api/v56/rmm-agent/rd/rtc/signal":
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            from lannoc_rmm_agent import rd_rtc_poll
+            res = rd_rtc_poll(DATA_DIR, sid, "operator", since_ice=since)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            return
+
+        if path == "/api/v56/rmm-agent/rd/rtc/agent-signal":
+            auth_hdr = str(self.headers.get("Authorization") or "")
+            ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+            if not ag:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                return
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            from lannoc_rmm_agent import rd_rtc_poll
+            res = rd_rtc_poll(DATA_DIR, sid, "agent", since_ice=since, agent_id=str(ag.get("agent_id") or ""))
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            return
+
         if path == "/api/v56/rmm-agent/rd/chat":
             sid = str((qs.get("session_id") or [""])[0]).strip()
             since = int((qs.get("since") or ["0"])[0] or 0)
             from lannoc_rmm_agent import rd_get_chat
             res = rd_get_chat(sid, since_seq=since)
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            return
+
+        if path == "/api/v56/rmm-agent/rd/rtc/agent-signal":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import rd_rtc_signal
+                res = rd_rtc_signal(DATA_DIR, str(body.get("session_id") or ""), "agent", body, agent_id=str(ag.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/rtc/signal":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import rd_rtc_signal
+                res = rd_rtc_signal(DATA_DIR, str(body.get("session_id") or ""), "operator", body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/v56/rmm-agent/rd/agent-chat":
@@ -11635,6 +11683,31 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/rd/rtc/agent-signal":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import rd_rtc_signal
+                res = rd_rtc_signal(DATA_DIR, str(body.get("session_id") or ""), "agent", body, agent_id=str(ag.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/rtc/signal":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import rd_rtc_signal
+                res = rd_rtc_signal(DATA_DIR, str(body.get("session_id") or ""), "operator", body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/rd/agent-chat":
             try:
                 auth_hdr = str(self.headers.get("Authorization") or "")
@@ -11655,6 +11728,27 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/rtc/signal":
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            from lannoc_rmm_agent import rd_rtc_poll
+            res = rd_rtc_poll(DATA_DIR, sid, "operator", since_ice=since)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            return
+
+        if path == "/api/v56/rmm-agent/rd/rtc/agent-signal":
+            auth_hdr = str(self.headers.get("Authorization") or "")
+            ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+            if not ag:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                return
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            since = int((qs.get("since_ice") or ["0"])[0] or 0)
+            from lannoc_rmm_agent import rd_rtc_poll
+            res = rd_rtc_poll(DATA_DIR, sid, "agent", since_ice=since, agent_id=str(ag.get("agent_id") or ""))
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
         if path == "/api/v56/rmm-agent/rd/chat":

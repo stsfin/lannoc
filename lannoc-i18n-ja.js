@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "非対称 Ed25519 RMM コマンドおよび更新署名",
   "v86Ed25519Desc": "すべての RMM コマンド、自己更新、アンインストールエンベロープはこのサーバーの Ed25519 秘密鍵で署名され、登録時に Rust エージェントにピン留めされます（レガシーエージェント向けには HMAC-SHA256 フォールバックを使用）。",
   "v86Ed25519Fp": "フィンガープリント",
-  "v86Ed25519Pub": "公開鍵（16進数）"
+  "v86Ed25519Pub": "公開鍵（16進数）",
+      "v88RdFpsTip": "ハードウェアアクセラレーション H.264/VP8 リモートデスクトップの目標フレームレート（既定 30 FPS）",
+      "v88RdFpsLbl": "フレーム/秒",
+      "v88RdFps10": "10 FPS · 低帯域",
+      "v88RdFps30": "30 FPS · 既定",
+      "v88RdFps60": "60 FPS · 滑らか",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

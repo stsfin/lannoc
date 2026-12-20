@@ -5295,6 +5295,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
       "v86Ed25519Desc": "All RMM commands, self-updates, and uninstall envelopes are signed with this server's Ed25519 private key and pinned by Rust agents at enrollment (with HMAC-SHA256 fallback for legacy agents).",
       "v86Ed25519Fp": "Fingerprint",
       "v86Ed25519Pub": "Public Key (Hex)",
+      "v88RdFpsTip": "Target frame rate for hardware-accelerated H.264/VP8 Remote Desktop streaming (30 FPS default)",
+      "v88RdFpsLbl": "FPS",
+      "v88RdFps10": "10 FPS · Low-BW",
+      "v88RdFps30": "30 FPS · Default",
+      "v88RdFps60": "60 FPS · Smooth",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

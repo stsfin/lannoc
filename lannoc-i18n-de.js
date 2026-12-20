@@ -6415,7 +6415,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrische Ed25519-Signierung für RMM-Befehle & Updates",
   "v86Ed25519Desc": "Alle RMM-Befehle, Selbst-Updates und Deinstallationspakete werden mit dem privaten Ed25519-Schlüssel dieses Servers signiert und von Rust-Agenten bei der Registrierung angeheftet (mit HMAC-SHA256-Fallback für ältere Agenten).",
   "v86Ed25519Fp": "Fingerabdruck",
-  "v86Ed25519Pub": "Öffentlicher Schlüssel (Hex)"
+  "v86Ed25519Pub": "Öffentlicher Schlüssel (Hex)",
+      "v88RdFpsTip": "Ziel-Bildrate für hardwarebeschleunigtes H.264/VP8-Remote-Desktop-Streaming (Standard 30 FPS)",
+      "v88RdFpsLbl": "Bildrate",
+      "v88RdFps10": "10 FPS · Sparsam",
+      "v88RdFps30": "30 FPS · Standard",
+      "v88RdFps60": "60 FPS · Flüssig",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

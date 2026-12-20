@@ -6084,7 +6084,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Асиметричний підпис Ed25519 для команд і оновлень RMM",
   "v86Ed25519Desc": "Усі команди RMM, самооновлення та пакети видалення підписуються закритим ключем Ed25519 цього сервера та закріплюються Rust-агентами під час реєстрації (із резервним HMAC-SHA256 для застарілих агентів).",
   "v86Ed25519Fp": "Відбиток ключа",
-  "v86Ed25519Pub": "Відкритий ключ (Hex)"
+  "v86Ed25519Pub": "Відкритий ключ (Hex)",
+      "v88RdFpsTip": "Цільова частота кадрів для апаратно прискореного віддаленого робочого столу H.264/VP8 (типово 30 FPS)",
+      "v88RdFpsLbl": "Кадрів/с",
+      "v88RdFps10": "10 FPS · Економний",
+      "v88RdFps30": "30 FPS · Типово",
+      "v88RdFps60": "60 FPS · Плавно",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

@@ -6412,7 +6412,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asümmeetriline Ed25519 RMM käskude ja uuenduste allkirjastamine",
   "v86Ed25519Desc": "Kõik RMM-käsud, eneseuuendused ja desinstallimispaketid allkirjastatakse selle serveri Ed25519 privaatvõtmega ning Rust-agendid kinnitavad selle registreerimisel (vanematele agentidele HMAC-SHA256 varuvariandiga).",
   "v86Ed25519Fp": "Sõrmejälg",
-  "v86Ed25519Pub": "Avalik võti (Hex)"
+  "v86Ed25519Pub": "Avalik võti (Hex)",
+      "v88RdFpsTip": "Riistvarakiirendusega H.264/VP8 kaugtöölaua sihtkaadrisagedus (vaikimisi 30 FPS)",
+      "v88RdFpsLbl": "Kaadrit/s",
+      "v88RdFps10": "10 FPS · Madal ribalaius",
+      "v88RdFps30": "30 FPS · Vaikimisi",
+      "v88RdFps60": "60 FPS · Sujuv",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

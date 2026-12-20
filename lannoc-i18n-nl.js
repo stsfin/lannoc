@@ -6092,7 +6092,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrische Ed25519-ondertekening voor RMM-commando's en updates",
   "v86Ed25519Desc": "Alle RMM-commando's, zelfupdates en verwijderingspakketten worden ondertekend met de privésleutel Ed25519 van deze server en bij registratie vastgezet door Rust-agents (met HMAC-SHA256-fallback voor verouderde agents).",
   "v86Ed25519Fp": "Vingerafdruk",
-  "v86Ed25519Pub": "Publieke sleutel (Hex)"
+  "v86Ed25519Pub": "Publieke sleutel (Hex)",
+      "v88RdFpsTip": "Doelframerate voor hardwareversnelde H.264/VP8 Remote Desktop-streaming (standaard 30 FPS)",
+      "v88RdFpsLbl": "Beelden/s",
+      "v88RdFps10": "10 FPS · Lage band",
+      "v88RdFps30": "30 FPS · Standaard",
+      "v88RdFps60": "60 FPS · Vloeiend",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

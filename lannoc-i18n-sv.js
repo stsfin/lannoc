@@ -6415,7 +6415,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymmetrisk Ed25519-signering av RMM-kommandon och uppdateringar",
   "v86Ed25519Desc": "Alla RMM-kommandon, självuppdateringar och avinstallationspaket signeras med serverns privata Ed25519-nyckel och fästs av Rust-agenter vid registrering (med HMAC-SHA256-reserv för äldre agenter).",
   "v86Ed25519Fp": "Fingeravtryck",
-  "v86Ed25519Pub": "Publik nyckel (Hex)"
+  "v86Ed25519Pub": "Publik nyckel (Hex)",
+      "v88RdFpsTip": "Målbildfrekvens för hårdvaruaccelererad H.264/VP8-fjärrskrivbordsströmning (standard 30 FPS)",
+      "v88RdFpsLbl": "Bildfrekvens",
+      "v88RdFps10": "10 FPS · Låg bandbredd",
+      "v88RdFps30": "30 FPS · Standard",
+      "v88RdFps60": "60 FPS · Jämn",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

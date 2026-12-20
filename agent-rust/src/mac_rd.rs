@@ -114,7 +114,8 @@ mod imp {
 
     /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
     static RD_QUALITY: AtomicU8 = AtomicU8::new(1);
-    static RD_CODEC: AtomicU8 = AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9
+    static RD_CODEC: AtomicU8 = AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9, 3=vp8
+    static RD_TARGET_FPS: AtomicU8 = AtomicU8::new(30);
     /// Mouse buttons held down (bit 0 left, 1 right, 2 middle): a move while one is held is a drag.
     static HELD: AtomicU8 = AtomicU8::new(0);
 
@@ -427,6 +428,8 @@ mod imp {
         index: usize,
         #[serde(default)]
         codec: String,
+        #[serde(default)]
+        fps: u8,
     }
 
     #[derive(Debug, Deserialize)]
@@ -515,8 +518,11 @@ mod imp {
                 RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
             }
             "codec" => {
-                let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, _ => 0 };
+                let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, "vp8" => 3, _ => 0 };
                 RD_CODEC.store(c, Ordering::Relaxed);
+            }
+            "fps" => {
+                RD_TARGET_FPS.store(ev.fps.clamp(8, 60), Ordering::Relaxed);
             }
             // Ctrl+Alt+Del does not exist on a Mac.
             _ => {}
@@ -765,8 +771,11 @@ mod imp {
         let mut prev_rgb: Vec<u8> = Vec::new();
         let mut prev_dims: (usize, usize) = (0, 0);
         let mut tile_streak: u32 = 0;
-        let mut hw_enc: Option<(crate::video_enc::VideoCodec, &'static str)> = None;
+        let mut hw_enc: Option<crate::video_enc::PersistentVideoEncoder> = None;
         let mut hw_enc_mode: u8 = 0;
+        let mut fps_win_start = Instant::now();
+        let mut fps_frames: u32 = 0;
+        let mut measured_fps: f32 = 0.0;
         let mut last_post = Instant::now() - Duration::from_secs(60);
         let mut last_change = Instant::now();
         let mut last_clip_check = Instant::now();
@@ -785,12 +794,20 @@ mod imp {
                             hw_enc = match req_codec {
                                 1 => crate::video_enc::detect_hw_encoder("h264"),
                                 2 => crate::video_enc::detect_hw_encoder("vp9"),
+                                3 => crate::video_enc::detect_hw_encoder("vp8"),
                                 _ => None,
-                            };
+                            }
+                            .map(|(vc, name)| crate::video_enc::PersistentVideoEncoder::new(vc, name));
                         }
-                        let sent_video = if let Some((vc, enc_name)) = hw_enc {
-                            let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 600, 2 => 2200, 3 => 3500, _ => 1200 };
-                            if let Some(chunk) = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow, oh, br) {
+                        let target_fps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60);
+                        let sent_video = if let Some(ref mut enc) = hw_enc {
+                            let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 700, 2 => 2500, 3 => 4500, _ => 1500 };
+                            let vc = enc.codec();
+                            let enc_name = enc.encoder_name();
+                            let encoded = enc
+                                .encode(&rgb, ow, oh, target_fps, br)
+                                .or_else(|| crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow, oh, br).map(|c| (c, true)));
+                            if let Some((chunk, is_key)) = encoded {
                                 if hash != last_hash {
                                     last_change = Instant::now();
                                 }
@@ -801,7 +818,8 @@ mod imp {
                                 tile_streak = 0;
                                 body["video_chunk_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&chunk));
                                 body["video_codec"] = serde_json::json!(vc.as_str());
-                                body["video_keyframe"] = serde_json::json!(true);
+                                body["video_keyframe"] = serde_json::json!(is_key);
+                                body["hw_encoder"] = serde_json::json!(enc_name);
                                 body["width"] = serde_json::json!(w);
                                 body["height"] = serde_json::json!(h);
                                 body["out_width"] = serde_json::json!(ow);
@@ -911,6 +929,14 @@ mod imp {
                 }
             }
             if send_now {
+                fps_frames = fps_frames.saturating_add(1);
+                let win_sec = fps_win_start.elapsed().as_secs_f32();
+                if win_sec >= 1.5 {
+                    measured_fps = (fps_frames as f32 / win_sec).min(60.0);
+                    fps_frames = 0;
+                    fps_win_start = Instant::now();
+                }
+                body["actual_fps"] = serde_json::json!((measured_fps * 10.0).round() / 10.0);
                 last_post = Instant::now();
                 match send(body) {
                     Some(p) if p.stop => break,
@@ -919,7 +945,9 @@ mod imp {
                 }
             }
             let busy = now_ms().saturating_sub(last_input_ms.load(Ordering::SeqCst)) < 3000 || last_change.elapsed() < Duration::from_secs(2);
-            let interval = Duration::from_millis(if busy { 120 } else { 330 });
+            let tfps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60) as u64;
+            let busy_ms = if hw_enc.is_some() { (1000 / tfps).max(16) } else { (1000 / tfps.min(15)).max(66) };
+            let interval = Duration::from_millis(if busy { busy_ms } else { 250 });
             if let Some(rest) = interval.checked_sub(t0.elapsed()) {
                 thread::sleep(rest);
             }

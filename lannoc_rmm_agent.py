@@ -4705,6 +4705,15 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                 s["active_wts_session"] = int(body.get("active_wts_session"))
             except (TypeError, ValueError):
                 pass
+        if body.get("actual_fps") is not None:
+            try:
+                s["actual_fps"] = round(max(0.0, min(120.0, float(body.get("actual_fps") or 0))), 1)
+            except (TypeError, ValueError):
+                pass
+        if isinstance(body.get("hw_encoder"), str):
+            s["hw_encoder"] = body["hw_encoder"][:48]
+        if isinstance(body.get("transport_mode"), str) and body["transport_mode"] in ("webrtc", "ws", "http"):
+            s["transport_mode"] = body["transport_mode"]
         if isinstance(body.get("clipboard"), str):
             s["clipboard"] = body["clipboard"][:100_000]
             s["clip_seq"] = int(s.get("clip_seq") or 0) + 1
@@ -4778,6 +4787,11 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "active_wts_session": s.get("active_wts_session"),
             "chat_seq": int(s.get("chat_seq") or 0),
             "chat_messages": list(s.get("chat_messages") or [])[-100:],
+            "target_fps": int(s.get("target_fps") or 30),
+            "actual_fps": float(s.get("actual_fps") or 0.0),
+            "hw_encoder": str(s.get("hw_encoder") or ""),
+            "transport_mode": str(s.get("transport_mode") or "ws"),
+            "rtc_state": str(s.get("rtc_state") or "idle"),
         }
         if since_clip >= 0 and out["clip_seq"] > since_clip:
             out["clipboard"] = s.get("clipboard") or ""
@@ -4861,7 +4875,117 @@ def rd_get_chat(session_id: str, since_seq: int = 0, agent_id: str = "") -> dict
         }
 
 
-_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor", "codec", "privacy", "session")
+def get_rd_ice_servers(data_dir: Path) -> list[dict[str, Any]]:
+    """Phase 31.1: Return ICE servers (STUN/TURN) for WebRTC RD sessions."""
+    try:
+        sp = Path(data_dir) / "settings.json"
+        if sp.exists():
+            cfg = json.loads(sp.read_text(encoding="utf-8"))
+            custom = cfg.get("rdIceServers") or (cfg.get("rmm") or {}).get("ice_servers")
+            if isinstance(custom, list) and custom:
+                return custom[:8]
+    except Exception:
+        pass
+    return [{"urls": ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"]}]
+
+
+def rd_rtc_signal(
+    data_dir: Path,
+    session_id: str,
+    role: str,
+    body: dict[str, Any],
+    agent_id: str = "",
+) -> dict[str, Any]:
+    """Phase 31.1: Store WebRTC SDP offer/answer, ICE candidates, or fallback state for an active RD session."""
+    sid = str(session_id or "").strip()
+    r = "agent" if str(role or "").lower() == "agent" else "operator"
+    if not sid:
+        return {"ok": False, "error": "session_id is required"}
+    kind = str(body.get("kind") or "").strip().lower()
+    if kind not in ("offer", "answer", "ice", "state"):
+        return {"ok": False, "error": "kind must be offer, answer, ice, or state"}
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
+            return {"ok": False, "error": "Session is not active"}
+        if r == "agent" and agent_id and s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Session does not belong to this agent"}
+        if kind == "offer" and r == "operator":
+            sdp = str(body.get("sdp") or "")[:65536]
+            if not sdp:
+                return {"ok": False, "error": "sdp is required"}
+            s["rtc_offer"] = {"type": "offer", "sdp": sdp, "ts": _now_iso()}
+            s["rtc_state"] = "offering"
+            s.setdefault("inputs", []).append({"type": "rtc_offer", "sdp": sdp[:16384]})
+        elif kind == "answer" and r == "agent":
+            sdp = str(body.get("sdp") or "")[:65536]
+            if not sdp:
+                return {"ok": False, "error": "sdp is required"}
+            s["rtc_answer"] = {"type": "answer", "sdp": sdp, "ts": _now_iso()}
+            s["rtc_state"] = "answered"
+        elif kind == "ice":
+            cand = body.get("candidate")
+            if not isinstance(cand, dict) or not cand.get("candidate"):
+                return {"ok": False, "error": "candidate object is required"}
+            lst_key = "rtc_ice_ag" if r == "agent" else "rtc_ice_op"
+            seq_key = "rtc_ice_ag_seq" if r == "agent" else "rtc_ice_op_seq"
+            seq = int(s.get(seq_key) or 0) + 1
+            s[seq_key] = seq
+            arr = s.setdefault(lst_key, [])
+            arr.append({"seq": seq, "candidate": cand})
+            if len(arr) > 100:
+                del arr[:-100]
+        elif kind == "state":
+            st_val = str(body.get("state") or "").strip().lower()
+            if st_val in ("connecting", "connected", "fallback_ws", "failed", "closed"):
+                s["rtc_state"] = st_val
+                if st_val == "connected":
+                    s["transport_mode"] = "webrtc"
+                elif st_val in ("fallback_ws", "failed"):
+                    s["transport_mode"] = "ws"
+        s["updated_ts"] = time.time()
+        _RD_COND.notify_all()
+        return {"ok": True, "rtc_state": s.get("rtc_state") or "idle", "ice_servers": get_rd_ice_servers(data_dir)}
+
+
+def rd_rtc_poll(
+    data_dir: Path,
+    session_id: str,
+    role: str,
+    since_ice: int = 0,
+    agent_id: str = "",
+) -> dict[str, Any]:
+    """Phase 31.1: Fetch peer SDP + ICE candidates for WebRTC RD negotiation."""
+    sid = str(session_id or "").strip()
+    r = "agent" if str(role or "").lower() == "agent" else "operator"
+    if not sid:
+        return {"ok": False, "error": "session_id is required"}
+    try:
+        since = max(0, int(since_ice or 0))
+    except (TypeError, ValueError):
+        since = 0
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s:
+            return {"ok": False, "error": "Session not found", "stop": True}
+        if r == "agent" and agent_id and s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Session does not belong to this agent", "stop": True}
+        peer_ice_key = "rtc_ice_op" if r == "agent" else "rtc_ice_ag"
+        peer_ice = [c for c in (s.get(peer_ice_key) or []) if int(c.get("seq") or 0) > since]
+        return {
+            "ok": True,
+            "session_id": sid,
+            "rtc_state": s.get("rtc_state") or "idle",
+            "transport_mode": s.get("transport_mode") or "ws",
+            "offer": s.get("rtc_offer") if r == "agent" else None,
+            "answer": s.get("rtc_answer") if r == "operator" else None,
+            "ice_candidates": peer_ice,
+            "ice_servers": get_rd_ice_servers(data_dir),
+            "stop": bool(s.get("stop")) or s.get("status") in ("denied", "ended"),
+        }
+
+
+_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor", "codec", "fps", "transport", "privacy", "session")
 
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -4890,10 +5014,24 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
             s["active_monitor"] = idx
         elif ev_type == "codec":
             c = str(body.get("codec") or "tiles").strip().lower()
-            if c not in ("tiles", "h264", "vp9", "jpeg", "auto"):
-                return {"ok": False, "error": "codec must be tiles, h264, vp9, jpeg or auto"}
+            if c not in ("tiles", "h264", "vp8", "vp9", "jpeg", "auto"):
+                return {"ok": False, "error": "codec must be tiles, h264, vp8, vp9, jpeg or auto"}
             ev["codec"] = c
             s["preferred_codec"] = c
+        elif ev_type == "fps":
+            try:
+                fps_v = max(8, min(60, int(body.get("fps") or 30)))
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "fps must be an integer 8..60"}
+            ev["fps"] = fps_v
+            s["target_fps"] = fps_v
+        elif ev_type == "transport":
+            tr = str(body.get("transport") or "auto").strip().lower()
+            if tr not in ("auto", "webrtc", "ws"):
+                return {"ok": False, "error": "transport must be auto, webrtc, or ws"}
+            ev["transport"] = tr
+            if tr == "ws":
+                s["transport_mode"] = "ws"
         elif ev_type == "privacy":
             en = bool(body.get("enabled"))
             ev["enabled"] = en
