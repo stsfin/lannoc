@@ -5528,7 +5528,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "에이전트 감지됨",
     "v79CompActive": "컴패니언",
     "v79CompTitle": "Z9 Control Center 테크 컴패니언",
-    "v79CompDesc": "기술자 PC에 경량 컴패니언을 설치하면 RMM 자산에 등록하지 않고도 HTTP에서 로컬 드라이브를 탐색할 수 있습니다. Z9 Control Center 에이전트가 이미 설치되어 있으면 별도 설치가 필요 없습니다."
+    "v79CompDesc": "기술자 PC에 경량 컴패니언을 설치하면 RMM 자산에 등록하지 않고도 HTTP에서 로컬 드라이브를 탐색할 수 있습니다. Z9 Control Center 에이전트가 이미 설치되어 있으면 별도 설치가 필요 없습니다.",
+    "v80CompDesc": "기술자 PC에 가벼운 Tech Companion 도우미를 설치하면 RMM에 등록하지 않고도 HTTP로 로컬 드라이브를 탐색할 수 있습니다. root나 SYSTEM이 아닌 본인 사용자 계정으로 실행하세요. 계정이 열 수 있는 파일만 열 수 있으며 이 Control Center에만 응답합니다."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
     "v2510ColActions": "작업",

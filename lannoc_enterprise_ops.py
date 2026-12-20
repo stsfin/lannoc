@@ -528,6 +528,25 @@ def _grade_for_score(score: float) -> str:
     return "F"
 
 
+def _epoch_seconds(value: Any) -> float:
+    """Agent ``last_seen`` is an ISO-8601 string (``last_seen_ts`` is epoch seconds); accept either, never raise."""
+    if value in (None, ""):
+        return 0.0
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        pass
+    try:
+        from datetime import datetime, timezone
+
+        dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def compute_executive_scorecard(
     agents: list[dict[str, Any]],
     customer_id: str = "",
@@ -576,7 +595,7 @@ def compute_executive_scorecard(
         bucket = by_cust.setdefault(cid, {"total": 0, "online": 0, "patched": 0, "encrypted": 0})
         bucket["total"] += 1
 
-        last_seen = float(a.get("last_seen") or 0)
+        last_seen = _epoch_seconds(a.get("last_seen_ts")) or _epoch_seconds(a.get("last_seen"))
         is_online = bool(a.get("online")) or (last_seen > 0 and (now - last_seen) < 600)
         if is_online:
             online += 1

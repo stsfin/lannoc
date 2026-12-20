@@ -56,10 +56,15 @@ enum Commands {
     },
     /// Show optional Windows System Tray (Notification Area) status icon using HKLM\SOFTWARE\LAN-NOC\Agent
     Tray,
-    /// Run the non-enrolled Tech Companion loopback helper (127.0.0.1:17945) for local file tree & native RD bridge
+    /// Run the non-enrolled Tech Companion loopback helper (127.0.0.1:17945) for the local file tree.
+    /// Runs as the signed-in technician only; it refuses to start as root / LocalSystem.
     Companion {
         #[arg(long, default_value_t = 17945)]
         port: u16,
+        /// Only this web origin (e.g. https://noc.example.lan:8765) may call the companion. Repeatable.
+        /// Without it, any localhost / private-LAN / .local / .lan / .internal origin may.
+        #[arg(long = "allow-origin")]
+        allow_origin: Vec<String>,
     },
     /// Native Windows Remote Desktop helper (runs in active user desktop session, zero PowerShell/AMSI)
     RdHelper {
@@ -891,7 +896,9 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     win_native::ensure_safeboot_network_registered();
     #[cfg(windows)]
     win_service::start_sas_listener();
-    companion::spawn_background_companion(companion::DEFAULT_PORT);
+    // The Tech Companion file bridge is NOT started here: the agent runs as LocalSystem / root, and the
+    // bridge reads and writes any path, so any local user could have used it to act as SYSTEM / root.
+    // Technicians run it as themselves with `lannoc-agent companion` (see companion.rs).
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
     let mut guard = ReplayGuard::new();
@@ -1164,7 +1171,15 @@ fn main() {
             #[cfg(windows)]
             run_windows_tray_helper();
         }
-        Commands::Companion { port } => {
+        Commands::Companion { port, allow_origin } => {
+            if let Some(who) = companion::privileged_account() {
+                eprintln!(
+                    "[lannoc-companion] refusing to run as {who}: the Tech Companion reads and writes files with the \
+                     rights of the account it runs as. Start it as the signed-in technician instead."
+                );
+                std::process::exit(1);
+            }
+            companion::pin_origins(&allow_origin);
             companion::run_companion_server(port, "companion");
         }
         Commands::RdHelper {

@@ -1,56 +1,137 @@
-//! Phase 25.6 — LAN NOC Tech Companion Helper (Non-Enrolled Technician Client & Dual-Mode Agent Bridge).
+//! Phase 25.6 — LAN NOC Tech Companion Helper (Non-Enrolled Technician Client).
 //!
 //! Binds strictly to `127.0.0.1:<port>` (default 17945) so the LAN NOC web UI can browse the
 //! technician's full local `This PC` drive tree (`C:`, `D:`, `Desktop`, `Documents`, `Downloads`)
 //! even over plain HTTP, without enrolling Tier-1 / AVD / VDI workstations into RMM Assets.
 //!
 //! Security:
-//! - Loopback-only (`127.0.0.1`).
-//! - CORS `Access-Control-Allow-Origin` is ONLY echoed for `localhost`, `127.0.0.1`, RFC 1918
-//!   private LAN origins (`10.*`, `192.168.*`, `172.16-31.*`), and `.local` / `.lan` origins.
-//!   Public websites are rejected with HTTP 403.
+//! - Runs only as the signed-in technician (`lannoc-agent companion`). It is never started inside the
+//!   RMM agent service, and `privileged_account()` makes it refuse to start as root / LocalSystem:
+//!   it reads and writes any path the account can, so a privileged copy would hand those rights to
+//!   every local user and to any web page that may call it.
+//! - Loopback-only (`127.0.0.1`), and the `Host` header must name the loopback address and port, so
+//!   a DNS-rebinding page (whose requests carry its own host name) is refused.
+//! - Every request must carry an `Origin` header, and it must be `localhost`, `127.0.0.1`, an
+//!   RFC 1918 private LAN origin (`10.*`, `192.168.*`, `172.16-31.*`), or a `.local` / `.lan` /
+//!   `.internal` origin. Requests without one (same-origin GETs after DNS rebinding, `<img>` /
+//!   `<script>` loads) and public websites are rejected with HTTP 403.
 
 use base64::Engine as _;
 use serde_json::{json, Value};
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::{Duration, UNIX_EPOCH};
 
 pub const DEFAULT_PORT: u16 = 17945;
 const MAX_CHUNK: u64 = 1024 * 1024;
 const MAX_BODY: usize = 4 * 1024 * 1024;
 
+/// Origins given with `--allow-origin` (the installer passes the Control Center that served it). When any
+/// are set, only those exact origins may call the companion; otherwise the private-LAN rule below applies.
+static PINNED_ORIGINS: OnceLock<Vec<String>> = OnceLock::new();
+
+fn normalize_origin(o: &str) -> String {
+    o.trim().trim_end_matches('/').to_ascii_lowercase()
+}
+
+/// Restrict the companion to these origins (e.g. `https://noc.example.lan:8765`). Call before serving.
+pub fn pin_origins(origins: &[String]) {
+    let list: Vec<String> = origins.iter().map(|o| normalize_origin(o)).filter(|o| !o.is_empty()).collect();
+    let _ = PINNED_ORIGINS.set(list);
+}
+
 fn is_allowed_origin(origin: &str) -> bool {
     let o = origin.trim().to_ascii_lowercase();
     if o.is_empty() {
-        return true; // direct curl / non-browser loopback check
+        // No Origin: not a CORS request from the File Manager. Same-origin GETs after DNS rebinding and
+        // <img>/<script> loads look like this, so they are refused.
+        return false;
+    }
+    if let Some(pinned) = PINNED_ORIGINS.get().filter(|p| !p.is_empty()) {
+        return pinned.iter().any(|p| *p == normalize_origin(&o));
     }
     let rest = o
         .strip_prefix("http://")
         .or_else(|| o.strip_prefix("https://"))
         .unwrap_or("");
-    let host = rest.split('/').next().unwrap_or("").split(':').next().unwrap_or("");
-    if host == "localhost"
-        || host == "127.0.0.1"
-        || host == "::1"
-        || host.ends_with(".local")
-        || host.ends_with(".lan")
-        || host.ends_with(".internal")
-        || host.starts_with("10.")
-        || host.starts_with("192.168.")
-    {
+    let authority = rest.split('/').next().unwrap_or("");
+    if authority.contains('@') {
+        return false; // never a browser Origin
+    }
+    let host = if let Some(v6) = authority.strip_prefix('[') {
+        v6.split(']').next().unwrap_or("")
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    if host.is_empty() {
+        return false;
+    }
+    if host == "localhost" || host == "::1" {
         return true;
     }
-    if let Some(after) = host.strip_prefix("172.") {
-        if let Some(second) = after.split('.').next().and_then(|s| s.parse::<u8>().ok()) {
-            if (16..=31).contains(&second) {
-                return true;
-            }
-        }
+    // A literal IPv4 address only: "10.attacker.example" is a public name that merely starts like one.
+    if let Ok(ip) = host.parse::<Ipv4Addr>() {
+        return ip.is_loopback() || ip.is_private();
     }
-    false
+    // Reserved / non-public suffixes: no public registrar hands these out.
+    host.ends_with(".local") || host.ends_with(".lan") || host.ends_with(".internal")
+}
+
+/// True when the `Host` header names this loopback listener (`127.0.0.1:<port>`, `localhost:<port>` or
+/// `[::1]:<port>`). A DNS-rebinding page reaches 127.0.0.1 under its own host name, so it fails this.
+fn is_loopback_host(host_header: &str, port: u16) -> bool {
+    let h = host_header.trim().to_ascii_lowercase();
+    let want = port.to_string();
+    let (name, p) = if let Some(v6) = h.strip_prefix('[') {
+        match v6.split_once("]:") {
+            Some((n, p)) => (n, p),
+            None => return false,
+        }
+    } else {
+        match h.rsplit_once(':') {
+            Some((n, p)) => (n, p),
+            None => return false,
+        }
+    };
+    p == want && matches!(name, "127.0.0.1" | "localhost" | "::1")
+}
+
+/// The name of the account when this process runs as root (Unix) or NT AUTHORITY\SYSTEM (Windows).
+/// The companion refuses to start then. An elevated administrator on Windows is still allowed: that is
+/// a person at the keyboard choosing to browse protected files on their own PC.
+pub fn privileged_account() -> Option<String> {
+    #[cfg(unix)]
+    {
+        let uid = std::process::Command::new("id")
+            .arg("-u")
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+        // If `id` cannot be run we cannot tell; err on the safe side only when we know it is root.
+        if uid.as_deref() == Some("0") {
+            return Some("root".into());
+        }
+        None
+    }
+    #[cfg(windows)]
+    {
+        let who = std::process::Command::new("whoami")
+            .output()
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_ascii_lowercase())
+            .unwrap_or_default();
+        if who == "nt authority\\system" {
+            return Some("NT AUTHORITY\\SYSTEM".into());
+        }
+        None
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        None
+    }
 }
 
 fn user_home() -> String {
@@ -209,7 +290,7 @@ fn send_http(stream: &mut TcpStream, status: &str, origin: &str, body: &str) {
     let _ = stream.write_all(resp.as_bytes());
 }
 
-fn handle_client(mut stream: TcpStream, mode: &str) {
+fn handle_client(mut stream: TcpStream, mode: &str, port: u16) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
     let mut buf = Vec::with_capacity(4096);
@@ -247,12 +328,19 @@ fn handle_client(mut stream: TcpStream, mode: &str) {
     let method = parts.next().unwrap_or("GET");
     let target = parts.next().unwrap_or("/");
     let mut origin = String::new();
+    let mut host = String::new();
     for line in lines {
         if let Some((k, v)) = line.split_once(':') {
             if k.eq_ignore_ascii_case("origin") {
                 origin = v.trim().to_string();
+            } else if k.eq_ignore_ascii_case("host") {
+                host = v.trim().to_string();
             }
         }
+    }
+    if !is_loopback_host(&host, port) {
+        send_http(&mut stream, "403 Forbidden", "", r#"{"ok":false,"error":"Host not allowed"}"#);
+        return;
     }
     if !is_allowed_origin(&origin) {
         send_http(&mut stream, "403 Forbidden", "", r#"{"ok":false,"error":"Origin not allowed"}"#);
@@ -297,6 +385,52 @@ fn handle_client(mut stream: TcpStream, mode: &str) {
     send_http(&mut stream, "200 OK", &origin, &res.to_string());
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn origin_needs_a_real_private_address_or_local_name() {
+        for ok in [
+            "http://localhost:8765",
+            "http://127.0.0.1:8765",
+            "http://10.0.0.5:8765",
+            "https://192.168.1.10",
+            "http://172.20.3.4:8765",
+            "http://noc.lan",
+            "https://noc.office.internal",
+            "http://[::1]:8765",
+        ] {
+            assert!(is_allowed_origin(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "null",
+            "http://10.attacker.example",
+            "http://192.168.evil.com",
+            "http://172.16.evil.com",
+            "http://172.32.0.1",
+            "https://8.8.8.8",
+            "https://example.com",
+            "http://user@10.0.0.5",
+            "file://",
+        ] {
+            assert!(!is_allowed_origin(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn host_header_must_name_the_loopback_listener() {
+        assert!(is_loopback_host("127.0.0.1:17945", 17945));
+        assert!(is_loopback_host("localhost:17945", 17945));
+        assert!(is_loopback_host("[::1]:17945", 17945));
+        assert!(!is_loopback_host("", 17945));
+        assert!(!is_loopback_host("127.0.0.1", 17945));
+        assert!(!is_loopback_host("127.0.0.1:80", 17945));
+        assert!(!is_loopback_host("rebind.attacker.example:17945", 17945));
+    }
+}
+
 /// Run the loopback Tech Companion server forever (blocking) on `127.0.0.1:<port>`.
 pub fn run_companion_server(port: u16, mode: &'static str) {
     let addr = format!("127.0.0.1:{port}");
@@ -309,11 +443,6 @@ pub fn run_companion_server(port: u16, mode: &'static str) {
     };
     eprintln!("[lannoc-companion] listening on http://{addr} (mode={mode})");
     for stream in listener.incoming().flatten() {
-        std::thread::spawn(move || handle_client(stream, mode));
+        std::thread::spawn(move || handle_client(stream, mode, port));
     }
-}
-
-/// Spawn the companion server in a background thread inside the normal RMM Agent (dual-mode).
-pub fn spawn_background_companion(port: u16) {
-    std::thread::spawn(move || run_companion_server(port, "agent"));
 }

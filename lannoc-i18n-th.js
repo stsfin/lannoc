@@ -5523,7 +5523,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "ตรวจพบเอเจนต์",
     "v79CompActive": "ผู้ช่วยพร้อมใช้งาน",
     "v79CompTitle": "ตัวช่วยช่างเทคนิค Z9 Control Center",
-    "v79CompDesc": "ติดตั้งตัวช่วยขนาดเล็กบนพีซีช่างเทคนิคเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP โดยไม่ต้องลงทะเบียนเครื่องนี้ใน RMM หากมี Z9 Control Center Agent อยู่แล้วไม่จำเป็นต้องติดตั้งแยก"
+    "v79CompDesc": "ติดตั้งตัวช่วยขนาดเล็กบนพีซีช่างเทคนิคเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP โดยไม่ต้องลงทะเบียนเครื่องนี้ใน RMM หากมี Z9 Control Center Agent อยู่แล้วไม่จำเป็นต้องติดตั้งแยก",
+    "v80CompDesc": "ติดตั้งตัวช่วย Tech Companion ขนาดเล็กบนพีซีของช่างเทคนิคเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP โดยไม่ต้องลงทะเบียนใน RMM ให้เรียกใช้ด้วยผู้ใช้ของคุณเอง ไม่ใช่ root หรือ SYSTEM: โปรแกรมจะเปิดได้เฉพาะไฟล์ที่บัญชีของคุณเปิดได้ และตอบสนองเฉพาะ Control Center นี้เท่านั้น"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
     "v2510ColActions": "การดำเนินการ",

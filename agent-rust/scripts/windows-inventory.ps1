@@ -1,5 +1,6 @@
 # --- LAN NOC RMM Scripting SDK (Auto-Injected) ---
-$script:_lmCfg = if (Test-Path 'C:\ProgramData\LAN-NOC-Agent\config.json') { Get-Content 'C:\ProgramData\LAN-NOC-Agent\config.json' -Raw | ConvertFrom-Json } else { $null }
+$script:_lmCfg = $null
+foreach ($_lmP in @('C:\ProgramData\LAN-NOC-Agent\config.json','C:\ProgramData\LAN-NOC\agent.json')) { if (Test-Path $_lmP) { $script:_lmCfg = Get-Content $_lmP -Raw | ConvertFrom-Json; break } }
 $script:_lmPin = if ($script:_lmCfg) { ('' + $script:_lmCfg.pin_sha256) -replace '[^0-9a-fA-F]', '' } else { '' }
 if ($script:_lmPin.Length -eq 64) { try { if (-not ('LanNocPin' -as [type])) { Add-Type -TypeDefinition @'
 using System; using System.Net; using System.Net.Security; using System.Security.Cryptography; using System.Security.Cryptography.X509Certificates; using System.Text;
@@ -20,9 +21,9 @@ public static class LanNocPin {
   public static void Install(string p) { pin = (p ?? "").ToLowerInvariant(); ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; ServicePointManager.ServerCertificateValidationCallback = Ok; }
 }
 '@ }; [LanNocPin]::Install($script:_lmPin) } catch {} }
-function Invoke-RmmCallback([hashtable]$Payload) {
+function Invoke-RmmCallback([hashtable]$Payload, [string]$Path = '/api/v56/rmm-agent/script-callback') {
   if (-not $script:_lmCfg) { return }
-  Invoke-RestMethod -Uri "$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback" -Method Post -Headers @{ Authorization = "Bearer $($script:_lmCfg.agent_token)" } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 4 -Compress))) -TimeoutSec 25 | Out-Null
+  Invoke-RestMethod -Uri (('' + $script:_lmCfg.server).TrimEnd('/') + $Path) -Method Post -Headers @{ Authorization = "Bearer $($script:_lmCfg.agent_token)" } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 6 -Compress))) -TimeoutSec 25 | Out-Null
 }
 function Rmm-Alert([string]$Title, [string]$Message='', [string]$Severity='warn', [switch]$Clear) { Invoke-RmmCallback @{ action = $(if($Clear){'clear_alert'}else{'alert'}); title=$Title; message=$Message; severity=$Severity } }
 function Rmm-Log([string]$Message) { Invoke-RmmCallback @{ action='log'; message=$Message } }

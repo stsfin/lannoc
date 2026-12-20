@@ -5854,7 +5854,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Aģents atrasts",
     "v79CompActive": "Palīgs",
     "v79CompTitle": "Z9 Control Center Tehniķa palīgs",
-    "v79CompDesc": "Instalējiet vieglo palīgu savā tehniķa datorā, lai pārlūkotu vietējos diskus pa HTTP bez datora pievienošanas RMM. Ja Z9 Control Center aģents jau ir instalēts, atsevišķa instalācija nav nepieciešama."
+    "v79CompDesc": "Instalējiet vieglo palīgu savā tehniķa datorā, lai pārlūkotu vietējos diskus pa HTTP bez datora pievienošanas RMM. Ja Z9 Control Center aģents jau ir instalēts, atsevišķa instalācija nav nepieciešama.",
+    "v80CompDesc": "Instalējiet vieglo palīgu Tech Companion sava tehniķa datorā, lai pārlūkotu tā lokālos diskus caur HTTP, nereģistrējot to RMM. Palaidiet to ar savu lietotāju, nevis kā root vai SYSTEM: tas var atvērt failus, ko var atvērt jūsu konts, un atbild tikai šim Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
     "v2510ColActions": "Darbības",

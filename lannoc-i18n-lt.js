@@ -5854,7 +5854,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agentas aptiktas",
     "v79CompActive": "Pagalbininkas",
     "v79CompTitle": "Z9 Control Center Techniko pagalbininkas",
-    "v79CompDesc": "Įdiekite lengvą pagalbininką savo techniko kompiuteryje, kad naršytumėte vietinius diskus per HTTP neregistruodami kompiuterio RMM. Jei Z9 Control Center agentas jau įdiegtas, atskiras diegimas nereikalingas."
+    "v79CompDesc": "Įdiekite lengvą pagalbininką savo techniko kompiuteryje, kad naršytumėte vietinius diskus per HTTP neregistruodami kompiuterio RMM. Jei Z9 Control Center agentas jau įdiegtas, atskiras diegimas nereikalingas.",
+    "v80CompDesc": "Įdiekite lengvą pagalbinę programą Tech Companion savo techniko kompiuteryje, kad galėtumėte naršyti jo vietinius diskus per HTTP neregistruodami jo RMM. Paleiskite ją savo naudotoju, o ne root ar SYSTEM: ji gali atidaryti failus, kuriuos gali atidaryti jūsų paskyra, ir atsako tik šiam Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
     "v2510ColActions": "Veiksmai",

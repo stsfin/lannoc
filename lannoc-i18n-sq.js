@@ -5522,7 +5522,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agjenti u zbulua",
     "v79CompActive": "Ndihmës",
     "v79CompTitle": "Ndihmësi Teknik Z9 Control Center",
-    "v79CompDesc": "Instaloni ndihmësin e lehtë në PC-në e teknikut për të shfletuar disqet lokale përmes HTTP pa e regjistruar PC-në në RMM. Nëse agjenti Z9 Control Center është tashmë i instaluar, nuk nevojitet instalim i veçantë."
+    "v79CompDesc": "Instaloni ndihmësin e lehtë në PC-në e teknikut për të shfletuar disqet lokale përmes HTTP pa e regjistruar PC-në në RMM. Nëse agjenti Z9 Control Center është tashmë i instaluar, nuk nevojitet instalim i veçantë.",
+    "v80CompDesc": "Instaloni ndihmësin e lehtë Tech Companion në kompjuterin tuaj të teknikut për të shfletuar disqet e tij lokale përmes HTTP pa e regjistruar në RMM. Ekzekutojeni si përdoruesi juaj, jo si root ose SYSTEM: ai mund të hapë skedarët që mund të hapë llogaria juaj dhe i përgjigjet vetëm këtij Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
     "v2510ColActions": "Veprime",

@@ -19,6 +19,28 @@ _SAFE_USER_RE = re.compile(r"^[A-Za-z0-9._\\-]{1,64}$")
 _SAFE_CID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
+LOGS_CALLBACK_PATH = "/api/v56/rmm-agent/logs/callback"
+CONTAINERS_CALLBACK_PATH = "/api/v56/rmm-agent/containers/callback"
+REGISTRY_CALLBACK_PATH = "/api/v56/rmm-agent/registry/callback"
+
+
+# These scripts post their results back through the RMM Scripting SDK that dispatch_signed_command injects
+# (build_script_preamble): it finds the agent config wherever the agent keeps it, reads its `server` key,
+# honours the certificate pin and, on macOS, posts with curl because a stock Mac has no working python3.
+def _ps_post(payload_expr: str, path: str) -> str:
+    """PowerShell lines that post `payload_expr` (a hashtable literal) to `path`, failing loudly."""
+    return (
+        "$ErrorActionPreference='Stop'\n"
+        "if (-not $script:_lmCfg) { throw 'Agent config not found' }\n"
+        f"Invoke-RmmCallback {payload_expr} '{path}'\n"
+    )
+
+
+def _sh_post_pipe(path: str) -> str:
+    """Shell tail that posts the JSON on stdin to `path` and fails the command if the post fails."""
+    return f" | {{ LANNOC_CB_PATH='{path}'; export LANNOC_CB_PATH; _lannoc_cb -; }} || {{ echo 'callback to the server failed' >&2; exit 1; }}\n"
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -76,50 +98,50 @@ def build_log_tail_script(os_kind: str, channel: str = "System", level: str = "a
             f"$ev = @(Get-WinEvent -FilterHashtable $fh -MaxEvents {n} | ForEach-Object {{\n"
             "  @{ ts=$_.TimeCreated.ToUniversalTime().ToString('o'); level=$_.LevelDisplayName; source=$_.ProviderName; id=[int]$_.Id; message=([string]$_.Message).Substring(0,[Math]::Min(600,([string]$_.Message).Length)) }\n"
             "})\n"
-            "$cfg = Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json\n"
-            "$u = ($cfg.server_url.TrimEnd('/')) + '/api/v56/rmm-agent/logs/callback'\n"
-            "$body = @{ agent_id=$cfg.agent_id; channel='" + ch_esc + "'; entries=$ev } | ConvertTo-Json -Depth 5 -Compress\n"
-            "Invoke-RestMethod -Uri $u -Method Post -Headers @{ Authorization=('Bearer ' + $cfg.agent_token) } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20 | Out-Null\n"
-            "Write-Output ('OK:' + $ev.Count)\n"
+            + _ps_post("@{ channel='" + ch_esc + "'; entries=$ev }", LOGS_CALLBACK_PATH)
+            + "Write-Output ('OK:' + $ev.Count)\n"
         )
         return "powershell", ps
 
     if "mac" in os_l or "darwin" in os_l:
+        # A stock Mac has no working python3: build the JSON in shell (the SDK's _lm_js escapes it) and post with
+        # the SDK's curl helper.
         sh = (
-            "#!/usr/bin/env bash\nset -e\n"
-            f"RAW=$(log show --last 30m --style compact 2>/dev/null | tail -n {n})\n"
-            "python3 - <<'PY' \"$RAW\"\n"
-            "import json, sys, urllib.request\n"
-            "cfg = json.load(open('/etc/lannoc-agent/config.json'))\n"
-            "lines = [l for l in (sys.argv[1] or '').splitlines() if l.strip()]\n"
-            "entries = [{'ts': l[:19], 'level': 'Error' if 'Error' in l else ('Warning' if 'Fault' in l else 'Info'), 'source': 'macOS', 'id': 0, 'message': l[:600]} for l in lines[-100:]]\n"
-            "req = urllib.request.Request(cfg['server_url'].rstrip('/') + '/api/v56/rmm-agent/logs/callback', data=json.dumps({'agent_id': cfg['agent_id'], 'channel': 'macOS', 'entries': entries}).encode(), headers={'Authorization': 'Bearer ' + cfg['agent_token'], 'Content-Type': 'application/json'})\n"
-            "urllib.request.urlopen(req, timeout=20).read()\n"
-            "print('OK:' + str(len(entries)))\n"
-            "PY\n"
+            f"RAW=$(log show --last 30m --style compact 2>/dev/null | tail -n {n} || true)\n"
+            "E=''\n"
+            "while IFS= read -r l; do\n"
+            "  [ -n \"$l\" ] || continue\n"
+            "  lv=Info; case \"$l\" in *Error*) lv=Error;; *Fault*) lv=Warning;; esac\n"
+            "  E=\"${E:+$E,}{\\\"ts\\\":\\\"$(_lm_js \"${l:0:19}\")\\\",\\\"level\\\":\\\"$lv\\\",\\\"source\\\":\\\"macOS\\\",\\\"id\\\":0,\\\"message\\\":\\\"$(_lm_js \"${l:0:600}\")\\\"}\"\n"
+            "done <<< \"$RAW\"\n"
+            "printf '{\"channel\":\"macOS\",\"entries\":[%s]}' \"$E\"" + _sh_post_pipe(LOGS_CALLBACK_PATH)
+            + "echo \"OK:$(printf '%s\\n' \"$RAW\" | grep -c . || true)\"\n"
         )
         return "bash", sh
 
-    # Linux journalctl
-    u_arg = ""
+    # Linux journalctl: python3 runs journalctl itself (passing the output as one argument hits Linux's 128 KiB
+    # per-argument limit) and writes the payload to a temp file that the SDK callback posts.
+    cmd = ["journalctl", "--no-pager", "-o", "json", "-n", str(n)]
     if unit and _SAFE_CHAN_RE.match(unit):
-        u_arg = f"-u '{unit}'"
-    p_arg = ""
+        cmd += ["-u", unit]
     if lvl == "error":
-        p_arg = "-p err"
+        cmd += ["-p", "err"]
     elif lvl == "warning":
-        p_arg = "-p warning"
+        cmd += ["-p", "warning"]
     ch_lbl = unit or "journalctl"
     sh = (
-        "#!/usr/bin/env bash\nset -e\n"
-        f"OUT=$(journalctl --no-pager -o json -n {n} {u_arg} {p_arg} 2>/dev/null || true)\n"
-        "python3 - <<'PY' \"$OUT\"\n"
-        "import json, sys, urllib.request\n"
+        "_LM_T=$(mktemp); trap 'rm -f \"$_LM_T\"' EXIT\n"
+        "python3 - \"$_LM_T\" <<'PY' || exit 1\n"
+        "import json, subprocess, sys\n"
         "from datetime import datetime, timezone\n"
-        "cfg = json.load(open('/etc/lannoc-agent/config.json'))\n"
+        f"cmd = {json.dumps(cmd)}\n"
+        "try:\n"
+        "    out = subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout\n"
+        "except Exception:\n"
+        "    out = ''\n"
         "pmap = {'0':'Emergency','1':'Alert','2':'Critical','3':'Error','4':'Warning','5':'Notice','6':'Info','7':'Debug'}\n"
         "entries = []\n"
-        "for ln in (sys.argv[1] or '').splitlines():\n"
+        "for ln in out.splitlines():\n"
         "  try:\n"
         "    o = json.loads(ln)\n"
         "    us = int(o.get('__REALTIME_TIMESTAMP') or 0)\n"
@@ -127,11 +149,10 @@ def build_log_tail_script(os_kind: str, channel: str = "System", level: str = "a
         "    entries.append({'ts': ts, 'level': pmap.get(str(o.get('PRIORITY','6')), 'Info'), 'source': str(o.get('_SYSTEMD_UNIT') or o.get('SYSLOG_IDENTIFIER') or 'kernel')[:64], 'id': int(o.get('_PID') or 0), 'message': str(o.get('MESSAGE') or '')[:600]})\n"
         "  except Exception:\n"
         "    pass\n"
-        f"payload = {{'agent_id': cfg['agent_id'], 'channel': {ch_lbl!r}, 'entries': entries}}\n"
-        "req = urllib.request.Request(cfg['server_url'].rstrip('/') + '/api/v56/rmm-agent/logs/callback', data=json.dumps(payload).encode(), headers={'Authorization': 'Bearer ' + cfg['agent_token'], 'Content-Type': 'application/json'})\n"
-        "urllib.request.urlopen(req, timeout=20).read()\n"
+        f"open(sys.argv[1], 'w').write(json.dumps({{'channel': {json.dumps(ch_lbl)}, 'entries': entries}}))\n"
         "print('OK:' + str(len(entries)))\n"
         "PY\n"
+        "cat \"$_LM_T\"" + _sh_post_pipe(LOGS_CALLBACK_PATH)
     )
     return "bash", sh
 
@@ -371,11 +392,8 @@ def build_container_op_script(os_kind: str, action: str = "list", container_id: 
                 "  $raw = & $rt ps -a --format '{{json .}}'\n"
                 "  foreach ($ln in $raw) { try { $o = $ln | ConvertFrom-Json; $rows += @{ id=$o.ID; name=$o.Names; image=$o.Image; status=$o.Status; state=$o.State; runtime=$rt } } catch {} }\n"
                 "}\n"
-                "$cfg = Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json\n"
-                "$u = ($cfg.server_url.TrimEnd('/')) + '/api/v56/rmm-agent/containers/callback'\n"
-                "$body = @{ agent_id=$cfg.agent_id; runtime=$rt; containers=$rows } | ConvertTo-Json -Depth 5 -Compress\n"
-                "Invoke-RestMethod -Uri $u -Method Post -Headers @{ Authorization=('Bearer ' + $cfg.agent_token) } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20 | Out-Null\n"
-                "Write-Output ('OK:' + $rows.Count)\n"
+                + _ps_post("@{ runtime=$rt; containers=$rows }", CONTAINERS_CALLBACK_PATH)
+                + "Write-Output ('OK:' + $rows.Count)\n"
             )
             return "powershell", ps
         if act == "logs":
@@ -387,34 +405,18 @@ def build_container_op_script(os_kind: str, action: str = "list", container_id: 
 
     # Linux / macOS
     if act == "list":
+        # Plain shell (no python3, so it also runs on a stock Mac): send the runtime's own JSON lines and let
+        # store_container_snapshot map Docker/Podman field names.
         sh = (
-            "#!/usr/bin/env bash\nset -e\n"
             "RT=$(command -v docker || command -v podman || true)\n"
-            "RAW=''\nSTATS=''\n"
+            "ROWS=''; STATS=''\n"
             "if [ -n \"$RT\" ]; then\n"
-            "  RAW=$($RT ps -a --format '{{json .}}' 2>/dev/null || true)\n"
-            "  STATS=$($RT stats --no-stream --format '{{json .}}' 2>/dev/null || true)\n"
+            "  ROWS=$(\"$RT\" ps -a --format '{{json .}}' 2>/dev/null | grep '^{' | paste -s -d, - || true)\n"
+            "  STATS=$(\"$RT\" stats --no-stream --format '{{json .}}' 2>/dev/null | grep '^{' | paste -s -d, - || true)\n"
             "fi\n"
-            "python3 - <<'PY' \"$RT\" \"$RAW\" \"$STATS\"\n"
-            "import json, os, sys, urllib.request\n"
-            "cfg = json.load(open('/etc/lannoc-agent/config.json'))\n"
-            "rt = os.path.basename(sys.argv[1] or '')\n"
-            "smap = {}\n"
-            "for ln in (sys.argv[3] or '').splitlines():\n"
-            "  try:\n"
-            "    o = json.loads(ln); smap[o.get('ID','')[:12]] = o\n"
-            "  except Exception: pass\n"
-            "rows = []\n"
-            "for ln in (sys.argv[2] or '').splitlines():\n"
-            "  try:\n"
-            "    o = json.loads(ln); cid = str(o.get('ID') or o.get('Id') or '')[:12]\n"
-            "    st = smap.get(cid, {})\n"
-            "    rows.append({'id': cid, 'name': str(o.get('Names') or '')[:80], 'image': str(o.get('Image') or '')[:140], 'status': str(o.get('Status') or '')[:80], 'state': str(o.get('State') or '')[:24], 'cpu': str(st.get('CPUPerc') or '')[:16], 'mem': str(st.get('MemUsage') or '')[:32], 'runtime': rt})\n"
-            "  except Exception: pass\n"
-            "req = urllib.request.Request(cfg['server_url'].rstrip('/') + '/api/v56/rmm-agent/containers/callback', data=json.dumps({'agent_id': cfg['agent_id'], 'runtime': rt, 'containers': rows}).encode(), headers={'Authorization': 'Bearer ' + cfg['agent_token'], 'Content-Type': 'application/json'})\n"
-            "urllib.request.urlopen(req, timeout=20).read()\n"
-            "print('OK:' + str(len(rows)))\n"
-            "PY\n"
+            "printf '{\"runtime\":\"%s\",\"containers\":[%s],\"stats\":[%s]}' \"$(basename \"${RT:-none}\")\" \"$ROWS\" \"$STATS\""
+            + _sh_post_pipe(CONTAINERS_CALLBACK_PATH)
+            + "echo \"OK:${RT:-no container runtime}\"\n"
         )
         return "bash", sh
     if act == "logs":
@@ -425,26 +427,48 @@ def build_container_op_script(os_kind: str, action: str = "list", container_id: 
     return "bash", f"RT=$(command -v docker || command -v podman); $RT {act} '{cid}'"
 
 
-def store_container_snapshot(data_dir: Path, agent_id: str, runtime: str, containers: list[dict[str, Any]]) -> dict[str, Any]:
+def _pick(c: dict[str, Any], *keys: str) -> Any:
+    for k in keys:
+        v = c.get(k)
+        if v not in (None, "", []):
+            return v
+    return ""
+
+
+def store_container_snapshot(data_dir: Path, agent_id: str, runtime: str, containers: list[dict[str, Any]], stats: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Store a container list. Rows may use our own keys or the raw `docker/podman ps --format '{{json .}}'`
+    keys (ID, Names, Image, Status, State); `stats` rows (`docker stats --format '{{json .}}'`) add CPU/memory."""
+    smap: dict[str, dict[str, Any]] = {}
+    for s in (stats or [])[:400]:
+        if isinstance(s, dict):
+            sid = str(_pick(s, "ID", "Id", "id", "ContainerID"))[:12]
+            if sid:
+                smap[sid] = s
     clean = []
     for c in (containers or [])[:200]:
         if not isinstance(c, dict):
             continue
-        status = str(c.get("status") or "")[:80]
-        state = str(c.get("state") or "").lower()[:24]
+        cid = str(_pick(c, "id", "ID", "Id"))[:64]
+        name = _pick(c, "name", "Names", "Name")
+        if isinstance(name, list):
+            name = ",".join(str(x) for x in name)
+        name = str(name).lstrip("/")
+        st = smap.get(cid[:12], {})
+        status = str(_pick(c, "status", "Status"))[:80]
+        state = str(_pick(c, "state", "State")).lower()[:24]
         try:
-            restarts = int(c.get("restart_count") or 0)
+            restarts = int(_pick(c, "restart_count", "RestartCount", "Restarts") or 0)
         except (TypeError, ValueError):
             restarts = 0
         restart_loop = (state == "restarting") or ("restarting" in status.lower()) or (restarts >= 3)
         clean.append({
-            "id": str(c.get("id") or "")[:64],
-            "name": str(c.get("name") or "")[:80],
-            "image": str(c.get("image") or "")[:140],
+            "id": cid,
+            "name": name[:80],
+            "image": str(_pick(c, "image", "Image"))[:140],
             "status": status,
             "state": state or ("running" if status.lower().startswith("up") else "exited"),
-            "cpu": str(c.get("cpu") or "")[:16],
-            "mem": str(c.get("mem") or "")[:32],
+            "cpu": str(_pick(c, "cpu") or _pick(st, "CPUPerc", "CPU"))[:16],
+            "mem": str(_pick(c, "mem") or _pick(st, "MemUsage", "MemUsageBytes"))[:32],
             "runtime": str(c.get("runtime") or runtime or "docker")[:16],
             "restart_count": restarts,
             "restart_loop": restart_loop,

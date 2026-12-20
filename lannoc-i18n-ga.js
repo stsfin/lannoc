@@ -5523,7 +5523,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Gníomhaire braite",
     "v79CompActive": "Cúntóir",
     "v79CompTitle": "Cúntóir Teicniúil Z9 Control Center",
-    "v79CompDesc": "Suiteáil an cúntóir éadrom ar do ríomhaire teicneora chun tiomántáin áitiúla a bhrabhsáil thar HTTP gan é a chlárú i RMM. Má tá Gníomhaire Z9 Control Center suiteáilte cheana, ní gá suiteáil ar leith."
+    "v79CompDesc": "Suiteáil an cúntóir éadrom ar do ríomhaire teicneora chun tiomántáin áitiúla a bhrabhsáil thar HTTP gan é a chlárú i RMM. Má tá Gníomhaire Z9 Control Center suiteáilte cheana, ní gá suiteáil ar leith.",
+    "v80CompDesc": "Suiteáil an cúntóir éadrom Tech Companion ar do ríomhaire teicneora chun a thiomántáin áitiúla a bhrabhsáil thar HTTP gan é a chlárú in RMM. Rith é mar d'úsáideoir féin, ní mar root ná SYSTEM: is féidir leis na comhaid is féidir le do chuntas a oscailt a oscailt, agus ní fhreagraíonn sé ach an Control Center seo."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
     "v2510ColActions": "Gníomhartha",

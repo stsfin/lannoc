@@ -15,6 +15,13 @@ from typing import Any
 
 _LOCK = threading.RLock()
 _VALID_HIVES = ("HKLM", "HKCU", "HKU", "HKCR", "HKCC")
+_HIVE_ROOTS = {
+    "HKLM": "HKEY_LOCAL_MACHINE",
+    "HKCU": "HKEY_CURRENT_USER",
+    "HKU": "HKEY_USERS",
+    "HKCR": "HKEY_CLASSES_ROOT",
+    "HKCC": "HKEY_CURRENT_CONFIG",
+}
 _SAFE_REG_PATH_RE = re.compile(r"^[A-Za-z0-9_\\.\-\s(){}:/+]{0,240}$")
 _SAFE_REG_NAME_RE = re.compile(r"^[A-Za-z0-9_.\-\s@]{0,128}$")
 
@@ -163,7 +170,9 @@ def build_registry_op_script(action: str, hive: str, subkey: str, name: str = ""
     nm = str(name or "").strip()
     if not _SAFE_REG_NAME_RE.match(nm):
         return None, "Invalid registry value name"
-    ps_path = f"{hv}:\\{sk}" if sk else f"{hv}:\\"
+    # Only HKLM: and HKCU: exist as PowerShell drives by default, so address every hive through the Registry
+    # provider. HKCU is the hive of the account the agent runs as (SYSTEM), not the signed-in user's.
+    ps_path = f"Registry::{_HIVE_ROOTS[hv]}\\{sk}" if sk else f"Registry::{_HIVE_ROOTS[hv]}"
     p_esc = ps_path.replace("'", "''")
     n_esc = nm.replace("'", "''")
 
@@ -179,10 +188,11 @@ def build_registry_op_script(action: str, hive: str, subkey: str, name: str = ""
             "    $vals += @{ name=$vn; kind=([string]$item.GetValueKind($vn)); value=([string]$item.GetValue($vn)).Substring(0,[Math]::Min(400,([string]$item.GetValue($vn)).Length)) }\n"
             "  }\n"
             "}\n"
-            "$cfg = Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json\n"
-            "$u = ($cfg.server_url.TrimEnd('/')) + '/api/v56/rmm-agent/registry/callback'\n"
-            f"$body = @{{ agent_id=$cfg.agent_id; hive='{hv}'; subkey='{sk.replace(chr(39), chr(39)*2)}'; subkeys=$subkeys; values=$vals }} | ConvertTo-Json -Depth 5 -Compress\n"
-            "Invoke-RestMethod -Uri $u -Method Post -Headers @{ Authorization=('Bearer ' + $cfg.agent_token) } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20 | Out-Null\n"
+            "if (-not $item) { Write-Error ('Registry key not found: ' + $p); exit 1 }\n"
+            # Posted through the RMM Scripting SDK that dispatch injects (agent config, `server` key, TLS pin).
+            "$ErrorActionPreference='Stop'\n"
+            "if (-not $script:_lmCfg) { throw 'Agent config not found' }\n"
+            f"Invoke-RmmCallback @{{ hive='{hv}'; subkey='{sk.replace(chr(39), chr(39)*2)}'; subkeys=$subkeys; values=$vals }} '/api/v56/rmm-agent/registry/callback'\n"
             "Write-Output ('OK:' + $subkeys.Count + ':' + $vals.Count)\n"
         )
         return "powershell", ps
@@ -192,11 +202,12 @@ def build_registry_op_script(action: str, hive: str, subkey: str, name: str = ""
             return None, "Value name is required"
         rt = reg_type if reg_type in ("String", "ExpandString", "DWord", "QWord") else "String"
         v_esc = str(value or "").replace("'", "''")
-        return "powershell", f"New-Item -Path '{p_esc}' -Force | Out-Null; New-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Value '{v_esc}' -PropertyType {rt} -Force | Out-Null; Write-Output 'OK:set'"
+        # New-Item -Force on an existing registry key recreates it and drops its other values: only create a missing key.
+        return "powershell", f"$ErrorActionPreference='Stop'; if (-not (Test-Path -LiteralPath '{p_esc}')) {{ New-Item -Path '{p_esc}' -Force | Out-Null }}; New-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Value '{v_esc}' -PropertyType {rt} -Force | Out-Null; Write-Output 'OK:set'"
 
     if not nm:
         return None, "Value name is required"
-    return "powershell", f"Remove-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Force; Write-Output 'OK:deleted'"
+    return "powershell", f"$ErrorActionPreference='Stop'; Remove-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Force; Write-Output 'OK:deleted'"
 
 
 def store_registry_snapshot(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:

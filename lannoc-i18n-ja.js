@@ -5523,7 +5523,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "エージェント検出",
     "v79CompActive": "コンパニオン",
     "v79CompTitle": "Z9 Control Center 技術者コンパニオン",
-    "v79CompDesc": "技術者PCに軽量コンパニオンを導入すると、RMM資産に登録せずにHTTP越しでローカルドライブ全体を参照できます。Z9 Control Centerエージェントが既に導入されている場合は別途インストール不要です。"
+    "v79CompDesc": "技術者PCに軽量コンパニオンを導入すると、RMM資産に登録せずにHTTP越しでローカルドライブ全体を参照できます。Z9 Control Centerエージェントが既に導入されている場合は別途インストール不要です。",
+    "v80CompDesc": "技術者用 PC に軽量な Tech Companion ヘルパーをインストールすると、RMM に登録せずに HTTP 経由でローカル ドライブを参照できます。root や SYSTEM ではなく、ご自身のユーザーで実行してください。アカウントが開けるファイルだけを開くことができ、この Control Center にのみ応答します。"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
     "v2510ColActions": "操作",

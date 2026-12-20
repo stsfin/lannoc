@@ -6,7 +6,7 @@ _LM_TOK="$(plutil -extract agent_token raw -o - "$_LM_CFG" 2>/dev/null || plutil
 _LM_PIN="$(plutil -extract pin_sha256 raw -o - "$_LM_CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
 _LM_CURLPIN=""; [ "${#_LM_PIN}" = 64 ] && _LM_CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$_LM_PIN" | xxd -r -p | base64)"
 _lm_js() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" | awk 'NR>1{printf "\\n"}{printf "%s",$0}' | tr -d '\000-\010\013-\037'; }
-_lannoc_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}/api/v56/rmm-agent/script-callback" >/dev/null; }
+_lannoc_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}${LANNOC_CB_PATH:-/api/v56/rmm-agent/script-callback}" >/dev/null; }
 rmm_alert() { _lannoc_cb "{\"action\":\"alert\",\"title\":\"$(_lm_js "$1")\",\"message\":\"$(_lm_js "${2:-}")\",\"severity\":\"$(_lm_js "${3:-warn}")\"}"; }
 rmm_log() { _lannoc_cb "{\"action\":\"log\",\"message\":\"$(_lm_js "$1")\"}"; }
 rmm_set_field() { _lannoc_cb "{\"action\":\"set_field\",\"name\":\"$(_lm_js "$1")\",\"value\":\"$(_lm_js "$2")\"}"; }
@@ -31,7 +31,7 @@ def pin_ok(d, q):
         return hashlib.sha256(d[s:tl(s)[1]]).hexdigest() == q
     except Exception:
         return False
-u = urllib.parse.urlparse(c["server"].rstrip("/") + "/api/v56/rmm-agent/script-callback")
+u = urllib.parse.urlparse(c["server"].rstrip("/") + (os.environ.get("LANNOC_CB_PATH") or "/api/v56/rmm-agent/script-callback"))
 pin = re.sub("[^0-9a-f]", "", str(c.get("pin_sha256") or "").lower())
 if u.scheme == "https":
     ctx = ssl.create_default_context()
@@ -42,7 +42,8 @@ else:
 k.connect()
 if u.scheme == "https" and len(pin) == 64 and not pin_ok(k.sock.getpeercert(True), pin): sys.exit("TLS pin mismatch")
 k.request("POST", u.path, data.encode(), {"Content-Type": "application/json", "Authorization": "Bearer " + (c.get("agent_token") or c.get("token") or "")})
-k.getresponse().read()
+r = k.getresponse(); r.read()
+if r.status >= 300: sys.exit("callback HTTP %d" % r.status)
 '
 _lannoc_cb() { python3 -c "$_LANNOC_CB_PY" "${1:--}"; }
 rmm_alert() { _lannoc_cb "$(python3 -c 'import json,sys; print(json.dumps({"action":"alert","title":sys.argv[1],"message":sys.argv[2],"severity":sys.argv[3]}))' "$1" "${2:-}" "${3:-warn}")"; }

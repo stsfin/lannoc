@@ -5523,7 +5523,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agent zistený",
     "v79CompActive": "Pomocník",
     "v79CompTitle": "Z9 Control Center Technický pomocník",
-    "v79CompDesc": "Nainštalujte ľahkého pomocníka na svoj servisný počítač na prehliadanie lokálnych diskov cez HTTP bez registrácie v RMM. Ak je agent Z9 Control Center už nainštalovaný, samostatná inštalácia nie je potrebná."
+    "v79CompDesc": "Nainštalujte ľahkého pomocníka na svoj servisný počítač na prehliadanie lokálnych diskov cez HTTP bez registrácie v RMM. Ak je agent Z9 Control Center už nainštalovaný, samostatná inštalácia nie je potrebná.",
+    "v80CompDesc": "Nainštalujte si na technický počítač ľahkého pomocníka Tech Companion a prehliadajte jeho lokálne disky cez HTTP bez registrácie do RMM. Spúšťajte ho pod vlastným používateľom, nie ako root alebo SYSTEM: otvorí súbory, ku ktorým má prístup váš účet, a odpovedá iba tomuto Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
     "v2510ColActions": "Akcie",
