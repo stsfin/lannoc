@@ -2,6 +2,15 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.22.1] — 2026-12-21
+
+### Fixed
+- **Custom Probes Raise Tickets**: A custom SNMP, TCP or HTTP probe that stayed past its Warning or Critical threshold for its sustained minutes only changed colour. It now opens one PSA ticket (grouped, with SLA), moves it from warning to critical when it gets worse, and closes it when the probe is OK again or deleted (`lannoc_noc_pro.py`).
+- **A Probe With No Answer Counts as Critical**: A TCP port that refused the connection, a URL that did not answer or an SNMP device that stayed silent was skipped, so a dead service never alerted. It now counts as critical and shows "no answer".
+- **Probe Form Sets Type and Thresholds**: The Add Probe form could only make SNMP probes with the default 80 / 95 thresholds. It now has the probe type (SNMP OID, TCP port, HTTP(S) URL), above / below, the Warning and Critical values and the SNMP community (`lannoc-rmm-phase28.js`).
+- **Patch Cache Marked "Not Active Yet"**: The LAN Probe Patch Cache count in Patch Policies is saved only, and now says so (`lannoc-rmm-phase29.js`).
+- **31-Language i18n Parity**: The 13 new strings are translated in all 31 packs.
+
 ## [5.22.0] — 2026-12-21
 
 ### Security
