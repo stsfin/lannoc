@@ -1,4 +1,4 @@
-"""LAN NOC Operations: cloud (AWS / Cloudflare), public IP monitor, smart-plug power cycling, VPN mesh, OIDC, digests, TOTP, Docker/Proxmox quick actions, remote site agents, alert routing, IPAM, LLDP/CDP, status page, config diff, routing tunnels, health advisor, maintenance windows, reports.
+"""Z9 Control Center Operations: cloud (AWS / Cloudflare), public IP monitor, smart-plug power cycling, VPN mesh, OIDC, digests, TOTP, Docker/Proxmox quick actions, remote site agents, alert routing, IPAM, LLDP/CDP, status page, config diff, routing tunnels, health advisor, maintenance windows, reports.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from typing import Any
 
 
 # ============================================================================
-# LAN NOC v3.3.0 — Cloud & Hybrid (AWS SigV4 + Cloudflare Tunnels/DNS),
+# Z9 Control Center v3.3.0 — Cloud & Hybrid (AWS SigV4 + Cloudflare Tunnels/DNS),
 #   Public IP/ASN Change Monitor, and Smart Plug Power-Cycle Automation.
 #   Zero external runtime dependencies (Python 3.12 stdlib only).
 # ============================================================================
@@ -443,7 +443,7 @@ def power_cycle_plug(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, A
 
 
 # ============================================================================
-# LAN NOC v3.5.0 — Tailscale / Headscale / NetBird Live VPN Mesh,
+# Z9 Control Center v3.5.0 — Tailscale / Headscale / NetBird Live VPN Mesh,
 #   OIDC / SSO Discovery & PKCE Helper, and Speedtest / Fiber / Audit Digest.
 #   Zero external runtime dependencies (Python 3.12 stdlib only).
 # ============================================================================
@@ -802,7 +802,7 @@ def build_v35_digest_summary(saved: dict[str, Any], topo: dict[str, Any]) -> dic
 
 
 # ============================================================================
-# LAN NOC v3.7.0 — Zero-Dependency TOTP 2FA (RFC 6238) &
+# Z9 Control Center v3.7.0 — Zero-Dependency TOTP 2FA (RFC 6238) &
 #   Docker / Proxmox VE Quick-Actions (Start / Stop / Restart).
 #   Pure Python 3.12 stdlib only.
 # ============================================================================
@@ -839,7 +839,7 @@ def verify_totp(secret: str, code: str, window: int = 1, period: int = 30) -> bo
     return False
 
 
-def build_otpauth_uri(username: str, secret: str, issuer: str = "LAN NOC") -> str:
+def build_otpauth_uri(username: str, secret: str, issuer: str = "Z9 Control Center") -> str:
     label = urllib.parse.quote(f"{issuer}:{username}")
     q_iss = urllib.parse.quote(issuer)
     return f"otpauth://totp/{label}?secret={secret}&issuer={q_iss}&algorithm=SHA1&digits=6&period=30"
@@ -1005,7 +1005,7 @@ def run_proxmox_quick_action(
 
 
 # ============================================================================
-# LAN NOC v3.8.0 — Remote Site Agent Receiver, Alert Routing + Quiet Hours
+# Z9 Control Center v3.8.0 — Remote Site Agent Receiver, Alert Routing + Quiet Hours
 #   (Slack / Microsoft Teams / Ntfy / Gotify), IPAM Pro (Utilization, Next Free IP,
 #   NetBox CSV Export/Import), Continuous Ping & Jitter Matrix, and Network Change Feed.
 #   Zero external runtime dependencies (Python 3.12 stdlib only).
@@ -1027,7 +1027,7 @@ def generate_agent_script(server_url: str, site_name: str = "Branch-Office") -> 
     site_doc = site.replace('"""', "").replace("\n", "").replace("\r", "")
     return f'''#!/usr/bin/env python3
 """
-LAN NOC Lightweight Remote Site Agent (Zero Dependencies — Python 3.8+)
+Z9 Control Center Lightweight Remote Site Agent (Zero Dependencies — Python 3.8+)
 Run on any remote Raspberry Pi, branch Linux box, or cloud VM behind NAT:
   LANNOC_URL="{srv_doc}" LANNOC_API_KEY="lm_..." LANNOC_SITE="{site_doc}" python3 lannoc-agent.py
 """
@@ -1075,7 +1075,7 @@ def push_once():
 
 if __name__ == "__main__":
     if not API_KEY:
-        print("Set LANNOC_API_KEY (create a Static API Key in LAN NOC Settings -> Security)")
+        print("Set LANNOC_API_KEY (create a Static API Key in Z9 Control Center Settings -> Security)")
     while True:
         try:
             push_once()
@@ -1619,7 +1619,7 @@ def build_network_change_feed(data_dir: pathlib.Path, days: int = 30, query: str
 
 
 # ============================================================================
-# LAN NOC v3.9.0 — LLDP/CDP Auto-Wiring, Standalone /status Page + Uptime Kuma Sync,
+# Z9 Control Center v3.9.0 — LLDP/CDP Auto-Wiring, Standalone /status Page + Uptime Kuma Sync,
 #   Oxidized-Lite Config Diff Viewer, BGP/OSPF & Multi-Cloud Tunnel Overlay,
 #   and Interactive Patch-Panel & QR Cable Label Matrix.
 #   Zero external runtime dependencies (Python 3.12 stdlib only).
@@ -1763,7 +1763,7 @@ def get_status_page_config(saved: dict[str, Any]) -> dict[str, Any]:
     return {
         "enabled": bool(sp.get("enabled", True)),
         "publicAccess": bool(sp.get("publicAccess", True)),
-        "title": str(sp.get("title") or "LAN NOC System Status"),
+        "title": str(sp.get("title") or "Z9 Control Center System Status"),
         "kumaEnabled": bool(sp.get("kumaEnabled", False)),
         "kumaUrl": str(sp.get("kumaUrl") or ""),
         "kumaSlug": str(sp.get("kumaSlug") or ""),
@@ -1886,7 +1886,7 @@ def build_status_page_data(saved: dict[str, Any], topology: dict[str, Any], data
 
 
 def render_status_page_html(data: dict[str, Any]) -> str:
-    title = html.escape(str(data.get("title") or "LAN NOC System Status"))
+    title = html.escape(str(data.get("title") or "Z9 Control Center System Status"))
     ok = data.get("overall") == "operational"
     banner_bg = "rgba(34,197,94,0.14)" if ok else "rgba(239,68,68,0.14)"
     banner_col = "#4ade80" if ok else "#f87171"
@@ -1926,7 +1926,7 @@ def render_status_page_html(data: dict[str, Any]) -> str:
   <h1 style="margin:0 0 14px;font-size:22px">🗺️ {title}</h1>
   <div class="banner"><span>{banner_txt}</span><span style="font-size:13px">{data.get('onlineCount',0)} / {data.get('totalCount',0)} online</span></div>
   <div class="card">{''.join(rows) or '<div class="row"><span class="muted">No monitored services yet.</span></div>'}</div>
-  <div class="foot">Powered by LAN NOC · Updated {html.escape(str(data.get('updatedAt') or ''))} · Auto-refreshes every 30s</div>
+  <div class="foot">Powered by Z9 Control Center · Updated {html.escape(str(data.get('updatedAt') or ''))} · Auto-refreshes every 30s</div>
 </div></body></html>"""
 
 
@@ -2071,7 +2071,7 @@ def qr_svg(text: str, px: int = 84) -> str:
 
 
 # ============================================================================
-# LAN NOC v4.0 — Smart Network Health Advisor, Attack Surface Grader,
+# Z9 Control Center v4.0 — Smart Network Health Advisor, Attack Surface Grader,
 #   Visual CIDR/VLAN Planner, Executive NOC Report, Planned Maintenance Windows,
 #   UPS/Power Outage Simulator, Split-DNS Diagnostics Studio,
 #   MSP Hardware Asset Register, and Self-Healing Automation Rules.
@@ -2248,7 +2248,7 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
         for f in adv["findings"][:15]
     ) or '<tr><td colspan="3">No open recommendations — network looks healthy!</td></tr>'
     return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>LAN NOC Executive Report</title>
+<html lang="en"><head><meta charset="utf-8"><title>Z9 Control Center Executive Report</title>
 <style>
   :root{{--bg:#0b1120;--panel:#111827;--surface:#0f172a;--border:#263248;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8}}
   html[data-theme="light"]{{--bg:#f8fafc;--panel:#ffffff;--surface:#f1f5f9;--border:#cbd5e1;--text:#0f172a;--muted:#64748b;--accent:#0284c7}}
@@ -2283,10 +2283,10 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
 </script></head><body>
   <div class="wrap">
     <div class="np" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-      <span style="font-size:12px;color:var(--muted)">LAN NOC</span>
+      <span style="font-size:12px;color:var(--muted)">Z9 Control Center</span>
       <button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button>
     </div>
-    <h1 style="margin:0">🗺️ LAN NOC — Executive Network Health Report</h1>
+    <h1 style="margin:0">🗺️ Z9 Control Center — Executive Network Health Report</h1>
     <div style="color:var(--muted);font-size:13px;margin-top:4px">Generated {now_s}</div>
     <div class="kpis">
       <div class="kpi"><div class="lbl">Security &amp; Health Grade</div><div class="v">{html.escape(adv['grade'])} ({adv['score']}/100)</div></div>

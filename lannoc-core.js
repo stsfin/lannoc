@@ -1,4 +1,4 @@
-/* LAN NOC Shared Core Helpers (Phase 20.2) — Single Source of Truth for UI modules */
+/* Z9 Control Center Shared Core Helpers (Phase 20.2) — Single Source of Truth for UI modules */
 (() => {
   "use strict";
 
@@ -28,7 +28,7 @@
 
   const toast = (msg, kind = "info") => {
     if (window.LanMapUI && typeof window.LanMapUI.toast === "function") window.LanMapUI.toast(msg, kind);
-    else console.log(`[LAN NOC ${kind}]`, msg);
+    else console.log(`[Z9 Control Center ${kind}]`, msg);
   };
 
   function authHeaders(extra = {}) {

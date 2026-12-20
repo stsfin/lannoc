@@ -862,7 +862,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
-APP_VERSION = "5.19.0"
+APP_VERSION = "5.20.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1476,6 +1476,29 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/wan-speedtest/config",
     "/api/v56/wan-speedtest/run",
     "/api/v56/wan-speedtest/clear",
+    "/api/v56/policies/save",
+    "/api/v56/policies/delete",
+    "/api/v56/policies/assign",
+    "/api/v56/psa/time",
+    "/api/v56/psa/contracts/save",
+    "/api/v56/psa/invoices/generate",
+    "/api/v56/psa/custom-fields/def",
+    "/api/v56/psa/custom-fields/set",
+    "/api/v56/psa/alerts/dedup",
+    "/api/v56/psa/alerts/autoclose",
+    "/api/v56/portal/tokens/create",
+    "/api/v56/rmm-agent/ops/registry",
+    "/api/v56/integrations/m365/save",
+    "/api/v56/integrations/edr/save",
+    "/api/v56/modules/save",
+    "/api/v56/rmm-agent/ops/isolate",
+    "/api/v56/rmm-agent/ops/canary-deploy",
+    "/api/v56/noc/rules/save",
+    "/api/v56/noc/rules/delete",
+    "/api/v56/noc/rules/evaluate",
+    "/api/v56/noc/probes/save",
+    "/api/v56/noc/probes/delete",
+    "/api/v56/noc/quick-jobs/create",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -1701,6 +1724,9 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "demo-topology.json",
     "favicon.ico",
     "lannoc-agent.ico",
+    "z9-logo.svg",
+    "z9-favicon.svg",
+    "z9-wordmark.svg",
 } | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
@@ -1787,7 +1813,7 @@ def _is_pin_enabled() -> bool:
         return bool(_security_settings.get("pinHash"))
 
 
-# SSO step-up results, picked up by the LAN NOC window through /step-up/sso-result (ticket -> result).
+# SSO step-up results, picked up by the Z9 Control Center window through /step-up/sso-result (ticket -> result).
 _SSO_STEP_UP_RESULTS: dict[str, dict[str, Any]] = {}
 _SSO_STEP_UP_LOCK = threading.Lock()
 
@@ -1839,6 +1865,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/companion-install.ps1",
     "/api/v56/rmm-agent/companion-install.sh",
     "/api/v56/rmm-agent/rd/agent-chat",
+    "/api/v56/portal/view",
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
 # Non-/api paths that expose topology or metrics and therefore need the same login.
@@ -1852,7 +1879,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
-    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat",
+    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
 })
 
@@ -1908,7 +1935,7 @@ def _get_or_create_setup_token() -> str:
             log(f"Could not write setup token file: {exc}")
         bar = "=" * 72
         log(bar)
-        log("ADMIN PIN SETUP REQUIRED - LAN NOC is locked until an Admin PIN is set.")
+        log("ADMIN PIN SETUP REQUIRED - Z9 Control Center is locked until an Admin PIN is set.")
         log(f"Open the web UI and enter this one-time setup token: {_setup_token}")
         log(f"(also saved to {_setup_token_path()})")
         log(bar)
@@ -5590,7 +5617,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return False
 
     def _known_sites(self) -> dict[str, Any]:
-        """Every site name LAN NOC knows, for the site pickers: map devices and networks, sites created
+        """Every site name Z9 Control Center knows, for the site pickers: map devices and networks, sites created
         from a picker (topology meta.sites), RMM customers and endpoints (within the role's customer
         scope) and network probes. Nothing is invented: no site means an empty list."""
         found: dict[str, dict[str, Any]] = {}
@@ -5644,14 +5671,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return "Admin PIN"
 
     def _send_step_up_result(self, info: dict[str, Any]) -> None:
-        """End of an SSO step-up popup: hand the step-up token to the LAN NOC window that opened it."""
+        """End of an SSO step-up popup: hand the step-up token to the Z9 Control Center window that opened it."""
         same_user = str(info.get("username") or "").strip().lower() == str(info.get("stepUpUser") or "").strip().lower()
         auth_t = info.get("authTime")
         fresh = auth_t is None or float(auth_t) >= float(info.get("stepUpStartedAt") or 0) - 120
         if same_user and fresh:
             res = issue_step_up_token(DATA_DIR, operator=str(info.get("username") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
             result = {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
-            text = "Verified. You can close this window and return to LAN NOC."
+            text = "Verified. You can close this window and return to Z9 Control Center."
         else:
             result = {"ok": False, "error": "You signed in as a different user." if not same_user else "The sign-in was not fresh. Try again."}
             text = "Not verified: " + result["error"]
@@ -5661,7 +5688,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 _SSO_STEP_UP_RESULTS[ticket] = {"user": str(info.get("stepUpUser") or ""), "result": result, "expires_at": time.time() + 300}
         nonce = secrets.token_urlsafe(16)
         page = (
-            "<!DOCTYPE html><meta charset=utf-8><title>LAN NOC</title>"
+            "<!DOCTYPE html><meta charset=utf-8><title>Z9 Control Center</title>"
             f"<p style=\"font-family:sans-serif\">{html.escape(text)}</p>"
             f"<script nonce=\"{nonce}\">setTimeout(function(){{window.close()}},800)</script>"
         )
@@ -5986,7 +6013,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _REPORT_OAUTH_LOCK:
                 gd_rec = _REPORT_OAUTH_STATES.pop(gd_state, None) if gd_state.startswith("gdrive_") else None
             if not gd_rec or gd_rec[2] < time.time():
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"This sign-in was not started from LAN NOC Settings (or it expired). Start it again there.")
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"This sign-in was not started from Z9 Control Center Settings (or it expired). Start it again there.")
                 return
             try:
                 cfg = _get_gdrive_cfg()
@@ -6217,7 +6244,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _REPORT_OAUTH_LOCK:
                 st_rec = _REPORT_OAUTH_STATES.pop(state, None)
             if not st_rec or st_rec[2] < time.time():
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from LAN NOC (Settings, Automated Reports).</p>")
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from Z9 Control Center (Settings, Automated Reports).</p>")
                 return
             prov, started_redirect = st_rec[0], st_rec[1]
             if err:
@@ -6241,7 +6268,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         rep["accessToken"] = toks["access_token"]
                     saved["reports"] = rep
                     _write_settings_file(saved)
-                html = "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to LAN NOC.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>"
+                html = "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to Z9 Control Center.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>"
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
             except Exception as exc:
                 self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/html; charset=utf-8", f"<h3>OAuth Error</h3><pre>{_html_escape(str(exc)[:500])}</pre>".encode("utf-8"))
@@ -7903,12 +7930,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/companion-install.ps1":
             ps_script = (
-                "# LAN NOC Tech Companion Helper — Windows Per-User Installer (Zero RMM Enrollment)\r\n"
+                "# Z9 Control Center Tech Companion Helper — Windows Per-User Installer (Zero RMM Enrollment)\r\n"
                 "$ErrorActionPreference = 'Stop'\r\n"
                 "$AgentExe = 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe'\r\n"
                 "if (Test-Path $AgentExe) {\r\n"
-                "  Write-Host 'LAN NOC Agent already detected - no separate Tech Companion install needed!' -ForegroundColor Green\r\n"
-                "  Write-Host 'The installed LAN NOC Agent already provides the local companion bridge on 127.0.0.1:17945.'\r\n"
+                "  Write-Host 'Z9 Control Center Agent already detected - no separate Tech Companion install needed!' -ForegroundColor Green\r\n"
+                "  Write-Host 'The installed Z9 Control Center Agent already provides the local companion bridge on 127.0.0.1:17945.'\r\n"
                 "  return\r\n"
                 "}\r\n"
                 "$Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }\r\n"
@@ -7922,7 +7949,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "Set-ItemProperty -Path $RunKey -Name 'LANNOCCompanion' -Value \"`\"$Exe`\" companion\" -Type String\r\n"
                 "Get-Process -Name 'lannoc-companion' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n"
                 "Start-Process -FilePath $Exe -ArgumentList 'companion' -WindowStyle Hidden\r\n"
-                "Write-Host 'LAN NOC Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).' -ForegroundColor Green\r\n"
+                "Write-Host 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).' -ForegroundColor Green\r\n"
             )
             self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", ps_script.encode("utf-8"))
             return
@@ -7932,8 +7959,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "#!/usr/bin/env bash\n"
                 "set -euo pipefail\n"
                 "if [ -x '/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent' ] || [ -x /usr/local/bin/lannoc-agent ]; then\n"
-                "  echo 'LAN NOC Agent already detected — no separate Tech Companion install needed!'\n"
-                "  echo 'The installed LAN NOC Agent already provides the local companion bridge on 127.0.0.1:17945.'\n"
+                "  echo 'Z9 Control Center Agent already detected — no separate Tech Companion install needed!'\n"
+                "  echo 'The installed Z9 Control Center Agent already provides the local companion bridge on 127.0.0.1:17945.'\n"
                 "  exit 0\n"
                 "fi\n"
                 "OS=$(uname -s | tr '[:upper:]' '[:lower:]')\n"
@@ -7950,7 +7977,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "chmod 0755 \"$HOME/.local/bin/lannoc-companion\"\n"
                 "pkill -f 'lannoc-companion companion' 2>/dev/null || true\n"
                 "nohup \"$HOME/.local/bin/lannoc-companion\" companion >/dev/null 2>&1 &\n"
-                "echo 'LAN NOC Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).'\n"
+                "echo 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).'\n"
             )
             self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", sh_script.encode("utf-8"))
             return
@@ -8070,6 +8097,109 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/wan-speedtest":
             import lannoc_wan_speedtest as _wan
             self._send_json(HTTPStatus.OK, _wan.get_status(DATA_DIR))
+            return
+
+        if path == "/api/v56/policies":
+            import lannoc_policies as _pol
+            self._send_json(HTTPStatus.OK, _pol.list_policies(DATA_DIR))
+            return
+
+        if path == "/api/v56/psa/summary":
+            import lannoc_psa_ext as _psa
+            self._send_json(HTTPStatus.OK, _psa.get_psa_summary(DATA_DIR))
+            return
+
+        if path == "/api/v56/psa/custom-fields":
+            import lannoc_psa_ext as _psa
+            sc = str((qs.get("scope") or ["asset"])[0]).strip()
+            tid = str((qs.get("target_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, _psa.get_custom_field_values(DATA_DIR, sc, tid, redact_secrets=True))
+            return
+
+        if path == "/api/v56/rmm-agent/ops/registry":
+            import lannoc_reg_portal as _rp
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, _rp.get_registry_snapshot(DATA_DIR, aid))
+            return
+
+        if path == "/api/v56/integrations/summary":
+            import lannoc_reg_portal as _rp
+            self._send_json(HTTPStatus.OK, _rp.get_integrations_summary(DATA_DIR))
+            return
+
+        if path == "/api/v56/modules":
+            import lannoc_modules as _mods
+            self._send_json(HTTPStatus.OK, _mods.get_modules_config(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/ops/security-ops":
+            import lannoc_security_ops as _sec
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, _sec.get_security_ops_status(DATA_DIR, aid))
+            return
+
+        if path == "/api/v56/noc/pro-summary":
+            import lannoc_noc_pro as _np
+            self._send_json(HTTPStatus.OK, _np.get_noc_pro_summary(DATA_DIR))
+            return
+
+        if path == "/api/v82/overview":
+            import lannoc_enterprise_ops as _eops
+            import lannoc_comstore_scale as _csc
+            import lannoc_modules as _mods
+            ags = list_rmm_agents(DATA_DIR).get("agents") or []
+            active_mods = (_mods.get_modules_config(DATA_DIR).get("modules") or {})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "tenancy": _eops.get_tenancy_config(DATA_DIR),
+                "patch_enterprise": _eops.get_patch_enterprise_state(DATA_DIR),
+                "config_compliance": _eops.get_config_compliance_state(DATA_DIR),
+                "scorecard": _eops.compute_executive_scorecard(ags),
+                "comstore": _csc.get_comstore_state(DATA_DIR),
+                "compliance_audit": _csc.query_compliance_audit(DATA_DIR, limit=25),
+                "rd_recording": _csc.get_rd_recording_config(DATA_DIR),
+                "scale": _csc.get_scale_config(DATA_DIR, active_mods),
+                "flow_blocks": _csc.get_endpoint_flow_blocks(),
+            })
+            return
+
+        if path == "/api/v82/scorecard":
+            import lannoc_enterprise_ops as _eops
+            ags = list_rmm_agents(DATA_DIR).get("agents") or []
+            cid = str((qs.get("customer_id") or [""])[0]).strip()
+            site = str((qs.get("site") or [""])[0]).strip()
+            fmt = str((qs.get("format") or ["json"])[0]).lower()
+            sc = _eops.compute_executive_scorecard(ags, customer_id=cid, site=site)
+            if fmt == "html":
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _eops.render_scorecard_html(sc).encode("utf-8"))
+            else:
+                self._send_json(HTTPStatus.OK, {"ok": True, "scorecard": sc})
+            return
+
+        if path == "/api/v82/compliance-audit":
+            import lannoc_comstore_scale as _csc
+            q = str((qs.get("q") or [""])[0])
+            lim = int((qs.get("limit") or ["100"])[0] or 100)
+            res = _csc.query_compliance_audit(DATA_DIR, query=q, limit=lim)
+            self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            return
+
+        if path == "/api/v82/flow-blocks":
+            import lannoc_comstore_scale as _csc
+            self._send_json(HTTPStatus.OK, {"ok": True, "blocks": _csc.get_endpoint_flow_blocks()})
+            return
+
+        if path == "/api/v56/portal/view":
+            import lannoc_reg_portal as _rp
+            import lannoc_psa_ext as _psa
+            tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0])
+            pt = _rp.authenticate_portal_token(DATA_DIR, tok)
+            if not pt:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid portal token"})
+                return
+            ags = list_rmm_agents(DATA_DIR).get("agents") or []
+            invs = _psa.get_psa_summary(DATA_DIR).get("invoices") or []
+            self._send_json(HTTPStatus.OK, _rp.get_portal_view(DATA_DIR, pt["customer_id"], ags, invs))
             return
 
         if path == "/api/v56/rmm-agent/fleet/containers":
@@ -9545,8 +9675,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                 res = send_routed_alert(
                     cur,
-                    "LAN NOC Test Alert",
-                    "Test notification from LAN NOC v3.8 Alert Routing.",
+                    "Z9 Control Center Test Alert",
+                    "Test notification from Z9 Control Center v3.8 Alert Routing.",
                     severity="info",
                     override=body if isinstance(body, dict) else None,
                 )
@@ -10139,7 +10269,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                     ev = push_alert_event(
                         cur,
-                        str(body.get("title") or "LAN NOC Test Alert"),
+                        str(body.get("title") or "Z9 Control Center Test Alert"),
                         str(body.get("message") or "Push notification pipeline is active."),
                         str(body.get("severity") or "info"),
                     )
@@ -10583,7 +10713,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                 res = _v48f.create_psa_ticket(
                     cur, DATA_DIR,
-                    subject=str(body.get("subject") or "LAN NOC Alert"),
+                    subject=str(body.get("subject") or "Z9 Control Center Alert"),
                     description=str(body.get("description") or ""),
                     node_id=str(body.get("nodeId") or ""),
                     node_ip=str(body.get("nodeIp") or ""),
@@ -10600,7 +10730,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body() or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, resolve_ticket(cur, DATA_DIR, str(body.get("id") or ""), str(body.get("note") or "Resolved by LAN NOC")))
+                self._send_json(HTTPStatus.OK, resolve_ticket(cur, DATA_DIR, str(body.get("id") or ""), str(body.get("note") or "Resolved by Z9 Control Center")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -11506,6 +11636,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if isinstance(body.get("local_users") or body.get("users"), list):
                         import lannoc_rmm_fleet as _flt
                         _flt.check_admin_drift(DATA_DIR, {"agent_id": ag["agent_id"], "hostname": ag.get("hostname") or body.get("hostname") or ag["agent_id"], "last_telemetry": body})
+                    import lannoc_security_ops as _sec
+                    _sec.record_device_snapshot_and_diff(DATA_DIR, ag["agent_id"], str(ag.get("hostname") or body.get("hostname") or ag["agent_id"]), body)
+                    import lannoc_noc_pro as _np
+                    from lannoc_rmm_agent import dispatch_signed_command
+                    _np.flush_offline_quick_jobs(
+                        DATA_DIR,
+                        ag["agent_id"],
+                        dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(DATA_DIR, a_id, scr, shell=sh, script_name="[QuickJob] Offline-queued", timeout_sec=60, actor="quickjob"),
+                    )
                 except Exception:
                     pass
                 self._send_json(HTTPStatus.OK, res)
@@ -12374,7 +12513,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     saved_cmk,
                     str(body.get("host_name") or ""),
                     service_description=str(body.get("service") or ""),
-                    comment=str(body.get("comment") or "Acknowledged via LAN NOC"),
+                    comment=str(body.get("comment") or "Acknowledged via Z9 Control Center"),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12391,7 +12530,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     str(body.get("host_name") or ""),
                     service_description=str(body.get("service") or ""),
                     duration_min=int(body.get("duration_min") or 60),
-                    comment=str(body.get("comment") or "Scheduled via LAN NOC"),
+                    comment=str(body.get("comment") or "Scheduled via Z9 Control Center"),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12778,6 +12917,494 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 import lannoc_wan_speedtest as _wan
                 self._send_json(HTTPStatus.OK, _wan.clear_history(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/policies/save":
+            try:
+                import lannoc_policies as _pol
+                res = _pol.save_policy_folder(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/policies/delete":
+            try:
+                import lannoc_policies as _pol
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _pol.delete_policy_folder(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/policies/assign":
+            try:
+                import lannoc_policies as _pol
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _pol.assign_agent_policy(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("folder_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/time":
+            try:
+                import lannoc_psa_ext as _psa
+                res = _psa.log_time_entry(DATA_DIR, self._read_json_body(allow_empty=False) or {}, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/contracts/save":
+            try:
+                import lannoc_psa_ext as _psa
+                res = _psa.save_contract(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/invoices/generate":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                ags = list_rmm_agents(DATA_DIR).get("agents") or []
+                res = _psa.generate_invoice(DATA_DIR, str(body.get("customer_id") or ""), ags)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/custom-fields/def":
+            try:
+                import lannoc_psa_ext as _psa
+                res = _psa.save_custom_field_def(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/custom-fields/set":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _psa.set_custom_field_values(DATA_DIR, str(body.get("scope") or "asset"), str(body.get("target_id") or ""), body.get("values") or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/alerts/dedup":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _psa.ingest_alert_dedup(DATA_DIR, str(body.get("alert_key") or ""), str(body.get("title") or ""), str(body.get("priority") or "high"), str(body.get("agent_id") or ""), str(body.get("customer_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/psa/alerts/autoclose":
+            try:
+                import lannoc_psa_ext as _psa
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _psa.resolve_alert_autoclose(DATA_DIR, str(body.get("alert_key") or ""), str(body.get("reason") or "Condition cleared"))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/portal/tokens/create":
+            try:
+                import lannoc_reg_portal as _rp
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _rp.create_portal_token(DATA_DIR, str(body.get("customer_id") or ""), str(body.get("label") or "Primary Contact"))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path in ("/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply"):
+            try:
+                import lannoc_reg_portal as _rp
+                body = self._read_json_body(allow_empty=False) or {}
+                pt = _rp.authenticate_portal_token(DATA_DIR, str(self.headers.get("Authorization") or body.get("token") or ""))
+                if not pt:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid portal token"})
+                    return
+                if path.endswith("/create"):
+                    res = _rp.portal_create_ticket(DATA_DIR, pt["customer_id"], pt["label"], str(body.get("subject") or ""), str(body.get("body") or ""))
+                else:
+                    res = _rp.portal_reply_ticket(DATA_DIR, pt["customer_id"], str(body.get("ticket_id") or ""), pt["label"], str(body.get("text") or ""), role="customer")
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/registry/callback":
+            try:
+                ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                import lannoc_reg_portal as _rp
+                res = _rp.store_registry_snapshot(DATA_DIR, str(ag.get("agent_id") or ""), self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/registry":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                act = str(body.get("action") or "list").strip().lower()
+                if act in ("set", "delete_value") and _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
+                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
+                    if not stp and not pin_ok:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Step-Up Admin PIN required to edit Windows Registry."})
+                        return
+                import lannoc_reg_portal as _rp
+                interp, script_or_err = _rp.build_registry_op_script(act, str(body.get("hive") or "HKLM"), str(body.get("subkey") or ""), str(body.get("name") or ""), str(body.get("value") or ""), str(body.get("reg_type") or "String"))
+                if not interp:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
+                    return
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, str(body.get("agent_id") or ""), script_or_err, shell=interp, script_name=f"[Registry] {act} {body.get('hive','HKLM')}\\{body.get('subkey','')}", timeout_sec=30, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/integrations/m365/save":
+            try:
+                import lannoc_reg_portal as _rp
+                res = _rp.save_m365_tenant(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/integrations/edr/save":
+            try:
+                import lannoc_reg_portal as _rp
+                res = _rp.save_edr_connector(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/modules/save":
+            try:
+                import lannoc_modules as _mods
+                res = _mods.save_modules_config(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/isolate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
+                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
+                    if not stp and not pin_ok:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Step-Up Admin PIN required to isolate/un-isolate a host."})
+                        return
+                aid = str(body.get("agent_id") or "").strip()
+                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+                if not ag:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    return
+                isolate = bool(body.get("isolate", True))
+                host_hdr = str(self.headers.get("Host") or "127.0.0.1:8080")
+                srv_host = str(body.get("server_host") or host_hdr.split(":")[0]).strip()
+                srv_port = int(body.get("server_port") or (host_hdr.split(":")[1] if ":" in host_hdr and host_hdr.split(":")[1].isdigit() else 8080))
+                import lannoc_security_ops as _sec
+                interp, script_or_err = _sec.build_isolate_host_script(str(ag.get("os") or "linux"), isolate, srv_host, srv_port)
+                if not interp:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
+                    return
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Security] {'Isolate' if isolate else 'Restore'} Host", timeout_sec=30, actor=self._rmm_actor())
+                if res.get("ok"):
+                    _sec.set_isolation_state(DATA_DIR, aid, isolate, str(body.get("reason") or ""), actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/canary-deploy":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                aid = str(body.get("agent_id") or "").strip()
+                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+                if not ag:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
+                    return
+                import lannoc_security_ops as _sec
+                interp, scr = _sec.build_canary_deploy_script(str(ag.get("os") or "linux"))
+                from lannoc_rmm_agent import dispatch_signed_command
+                res = dispatch_signed_command(DATA_DIR, aid, scr, shell=interp, script_name="[Security] Deploy Ransomware Canary", timeout_sec=30, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/rules/save":
+            try:
+                import lannoc_noc_pro as _np
+                res = _np.save_auto_rule(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/rules/delete":
+            try:
+                import lannoc_noc_pro as _np
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _np.delete_auto_rule(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/rules/evaluate":
+            try:
+                import lannoc_noc_pro as _np
+                ags = list_rmm_agents(DATA_DIR).get("agents") or []
+                results = [_np.evaluate_auto_rules_for_agent(DATA_DIR, a) for a in ags]
+                self._send_json(HTTPStatus.OK, {"ok": True, "evaluated": len(results), "matched": sum(1 for r in results if r.get("matched_rules"))})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/probes/save":
+            try:
+                import lannoc_noc_pro as _np
+                res = _np.save_custom_probe(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/probes/delete":
+            try:
+                import lannoc_noc_pro as _np
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _np.delete_custom_probe(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/noc/quick-jobs/create":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_noc_pro as _np
+                from lannoc_rmm_agent import dispatch_signed_command
+                ags = {a.get("agent_id"): a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id")}
+                res = _np.create_quick_job(
+                    DATA_DIR,
+                    str(body.get("name") or ""),
+                    str(body.get("script") or ""),
+                    str(body.get("shell") or "bash"),
+                    body.get("target_agent_ids") or [],
+                    ags,
+                    queue_offline=bool(body.get("queue_offline", True)),
+                    dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(DATA_DIR, a_id, scr, shell=sh, script_name=f"[QuickJob] {body.get('name','')}", timeout_sec=60, actor=self._rmm_actor()),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/tenancy/so":
+            try:
+                import lannoc_enterprise_ops as _eops
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _eops.update_service_org(DATA_DIR, body)
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "tenancy.update_so", res["service_org"]["name"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "tenancy": res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/tenancy/scope/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                entry = _eops.upsert_comanaged_scope(DATA_DIR, body)
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "tenancy.upsert_scope", entry["principal"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "scope": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/tenancy/scope/delete":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                ok = _eops.delete_comanaged_scope(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-policies/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                import lannoc_comstore_scale as _csc
+                entry = _eops.upsert_patch_policy(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "patch.upsert_policy", entry["name"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "policy": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-policies/delete":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                ok = _eops.delete_patch_policy(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-policies/evaluate":
+            try:
+                import lannoc_enterprise_ops as _eops
+                res = _eops.evaluate_patch_item(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-cache/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                entry = _eops.upsert_patch_cache_node(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, "cache_node": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/config-compliance/save":
+            try:
+                import lannoc_enterprise_ops as _eops
+                entry = _eops.upsert_compliance_rule(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, "rule": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/config-compliance/delete":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                ok = _eops.delete_compliance_rule(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/config-compliance/check":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _eops.evaluate_config_compliance(
+                    DATA_DIR,
+                    str(body.get("device_id") or "dev-1"),
+                    str(body.get("device_name") or ""),
+                    str(body.get("device_type") or "switch"),
+                    str(body.get("config_text") or ""),
+                    set_as_golden=bool(body.get("set_as_golden", False)),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/comstore/install":
+            try:
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                rec = _csc.record_comstore_deployment(
+                    DATA_DIR,
+                    str(body.get("item_id") or ""),
+                    body.get("target_agent_ids") or [],
+                    actor=self._rmm_actor(),
+                )
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "comstore.deploy", rec["item_name"])
+                self._send_json(HTTPStatus.OK, {"ok": True, "deployment": rec})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/comstore/policies/save":
+            try:
+                import lannoc_comstore_scale as _csc
+                entry = _csc.upsert_comstore_policy(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                self._send_json(HTTPStatus.OK, {"ok": True, "policy": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/compliance-audit/append":
+            try:
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                rec = _csc.append_compliance_audit(
+                    DATA_DIR,
+                    self._rmm_actor(),
+                    str(body.get("action") or "manual.note"),
+                    str(body.get("target") or ""),
+                    framework=str(body.get("framework") or "NIS2/ISO27001"),
+                    details=body.get("details") if isinstance(body.get("details"), dict) else {},
+                )
+                self._send_json(HTTPStatus.OK, {"ok": True, "record": rec})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/rd-recording/save":
+            try:
+                import lannoc_comstore_scale as _csc
+                cfg = _csc.update_rd_recording_config(DATA_DIR, self._read_json_body(allow_empty=False) or {})
+                _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "rd_recording.update", f"enabled={cfg['enabled']}")
+                self._send_json(HTTPStatus.OK, {"ok": True, "rd_recording": cfg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/scale/save":
+            try:
+                import lannoc_comstore_scale as _csc
+                import lannoc_modules as _mods
+                active_mods = (_mods.get_modules_config(DATA_DIR).get("modules") or {})
+                cfg = _csc.update_scale_config(DATA_DIR, self._read_json_body(allow_empty=False) or {}, active_mods)
+                self._send_json(HTTPStatus.OK, {"ok": True, "scale": cfg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/flow-blocks/test":
+            try:
+                import lannoc_comstore_scale as _csc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _csc.simulate_endpoint_chain(body.get("blocks") or [], body.get("context") or {})
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -13628,8 +14255,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
                 if fmt in ("xml", "both"):
                     atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-                subj = f"[LAN NOC] {mode.title()} Network Report"
-                res = send_report_email(rep, subj, f"Attached is your automated LAN NOC {mode} report.", atts)
+                subj = f"[Z9 Control Center] {mode.title()} Network Report"
+                res = send_report_email(rep, subj, f"Attached is your automated Z9 Control Center {mode} report.", atts)
                 with _settings_lock:
                     s2 = _read_settings_file()
                     r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
@@ -16153,11 +16780,11 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
         if not atts:
             res = {"ok": False, "error": "None of the reports could be generated: " + " ".join(lines)}
         else:
-            body = (f"{sc.get('name') or 'LAN NOC reports'} ({sc.get('frequency')}"
+            body = (f"{sc.get('name') or 'Z9 Control Center reports'} ({sc.get('frequency')}"
                     + (f", customer {sc.get('customer_id')}" if sc.get("customer_id") else "") + ")\n\n"
                     + "\n".join(lines) + "\n\nThe reports are attached.")
             try:
-                res = send_report_email(rep, f"[LAN NOC] {sc.get('name') or 'Scheduled reports'}", body, atts)
+                res = send_report_email(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
             except Exception as exc:
                 res = {"ok": False, "error": str(exc)}
     mark_report_schedule_run(DATA_DIR, str(sc.get("id") or ""), bool(res.get("ok")), str(res.get("error") or ""), manual=manual)
@@ -16198,7 +16825,7 @@ def _maybe_run_scheduled_report_locked() -> None:
             atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
         if fmt in ("xml", "both"):
             atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-        res = send_report_email(rep, f"[LAN NOC] Scheduled {mode.title()} Report", f"Attached is your scheduled LAN NOC {mode} report.", atts)
+        res = send_report_email(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
         if not res.get("ok"):
             # Try again in an hour instead of waiting a whole day / week after a failed send.
             _last_sched_report_ts = now - hours * 3600 + 3600
@@ -16519,7 +17146,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log_fn=log,
     )
     _tls_manager.start_background_services()
-    log(f"LAN NOC HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
+    log(f"Z9 Control Center HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
     return server
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency Checkmk REST API v1 client (Raw / Enterprise / Cloud) for LAN NOC (Phase 19.1)."""
+"""Zero-dependency Checkmk REST API v1 client (Raw / Enterprise / Cloud) for Z9 Control Center (Phase 19.1)."""
 from __future__ import annotations
 
 import json
@@ -148,7 +148,7 @@ def acknowledge_checkmk_problem(
     cfg: dict[str, Any],
     host_name: str,
     service_description: str = "",
-    comment: str = "Acknowledged via LAN NOC",
+    comment: str = "Acknowledged via Z9 Control Center",
     sticky: bool = True,
 ) -> dict[str, Any]:
     hn = str(host_name or "").strip()
@@ -161,7 +161,7 @@ def acknowledge_checkmk_problem(
                 "acknowledge_type": "service",
                 "host_name": hn,
                 "service_description": svc,
-                "comment": str(comment or "Acknowledged via LAN NOC")[:240],
+                "comment": str(comment or "Acknowledged via Z9 Control Center")[:240],
                 "sticky": bool(sticky),
                 "persistent": False,
                 "notify": False,
@@ -171,7 +171,7 @@ def acknowledge_checkmk_problem(
             payload = {
                 "acknowledge_type": "host",
                 "host_name": hn,
-                "comment": str(comment or "Acknowledged via LAN NOC")[:240],
+                "comment": str(comment or "Acknowledged via Z9 Control Center")[:240],
                 "sticky": bool(sticky),
                 "persistent": False,
                 "notify": False,
@@ -189,7 +189,7 @@ def schedule_checkmk_downtime(
     host_name: str,
     service_description: str = "",
     duration_min: int = 60,
-    comment: str = "Scheduled via LAN NOC",
+    comment: str = "Scheduled via Z9 Control Center",
 ) -> dict[str, Any]:
     hn = str(host_name or "").strip()
     if not hn:
@@ -204,7 +204,7 @@ def schedule_checkmk_downtime(
             "host_name": hn,
             "start_time": now_dt.isoformat(),
             "end_time": end_dt.isoformat(),
-            "comment": str(comment or "Scheduled via LAN NOC")[:240],
+            "comment": str(comment or "Scheduled via Z9 Control Center")[:240],
         }
         if svc:
             payload["service_descriptions"] = [svc]

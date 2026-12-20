@@ -240,7 +240,7 @@
       ctx.globalAlpha = 1;
       ctx.fillStyle = accentCol;
       ctx.font = "700 15px system-ui, -apple-system, Segoe UI, sans-serif";
-      ctx.fillText("LAN NOC — Topology Replay", 16, 27);
+      ctx.fillText("Z9 Control Center — Topology Replay", 16, 27);
 
       const tsStr = window.LanMapI18n?.formatDateTime?.(ts, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
         || new Date(ts).toLocaleString();

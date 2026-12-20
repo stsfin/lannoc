@@ -1,10 +1,10 @@
-/* LAN NOC — RMM console: endpoint list & endpoint page, remote desktop/terminal/files, scripting, patching, enrollment, roles; Deep Control & App Store, card visibility; packet capture, private CA, app patching; session replay. lannoc-term.js (terminal emulator) loads just before it.
+/* Z9 Control Center — RMM console: endpoint list & endpoint page, remote desktop/terminal/files, scripting, patching, enrollment, roles; Deep Control & App Store, card visibility; packet capture, private CA, app patching; session replay. lannoc-term.js (terminal emulator) loads just before it.
  *
  * Merged from the release-numbered modules lannoc-v55.js, lannoc-v59.js, lannoc-v62.js, lannoc-v63.js.
  * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
 /* ═══ formerly lannoc-v55.js ═══ */
-/* LAN NOC v4.7 / Phase 14.1 — Enterprise Usability, Map UX, Multi-WAN & Wallboard Automation Monitor
+/* Z9 Control Center v4.7 / Phase 14.1 — Enterprise Usability, Map UX, Multi-WAN & Wallboard Automation Monitor
  * 1. Enterprise Map Device-Type Filters, Quick Presets & Collapsible Switch/Router Endpoints
  * 2. Animated Circular Graphical Floor Elevator Rail (Multi-Floor Sites)
  * 3. Smart Device Inspector Sidebar (Active Integrations Only + Activation Toast)
@@ -1113,7 +1113,7 @@
           ${st.https_url ? `<a href="${esc(st.https_url)}" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">${ico("external", 12)} ${esc(st.https_url)}</a>` : ""}
         </div>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v56TlsDesc", "Configure a hostname/domain for LAN NOC, enable the built-in HTTPS listener, obtain free auto-renewing Let's Encrypt certificates (ACME HTTP-01), or import your own SSL/TLS certificate & private key."))}</p>
+      <p class="hint" style="margin:0">${esc(t("v56TlsDesc", "Configure a hostname/domain for Z9 Control Center, enable the built-in HTTPS listener, obtain free auto-renewing Let's Encrypt certificates (ACME HTTP-01), or import your own SSL/TLS certificate & private key."))}</p>
       ${st.listener_error ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid var(--danger,#ef4444);color:var(--danger,#ef4444);font-size:12px">${esc(st.listener_error)}</div>` : ""}
       ${certSummary}
 
@@ -1145,7 +1145,7 @@
       </div>
 
       <div id="v56-tls-pane-self" style="display:${curMode === "selfsigned" ? "flex" : "none"};flex-direction:column;gap:10px">
-        <p class="hint" style="margin:0">${esc(t("v56TlsSelfDesc", "For a server reached by IP address or a LAN-only name (no public DNS, no port 80 from the internet). LAN NOC makes its own certificate for every IP address of this host, its host name, host.local and the names below. Browsers show a one-time warning until you trust the certificate; RMM agents installed with the commands from this page trust it through a pin. It is renewed automatically, with the same key, 30 days before it expires."))}</p>
+        <p class="hint" style="margin:0">${esc(t("v56TlsSelfDesc", "For a server reached by IP address or a LAN-only name (no public DNS, no port 80 from the internet). Z9 Control Center makes its own certificate for every IP address of this host, its host name, host.local and the names below. Browsers show a one-time warning until you trust the certificate; RMM agents installed with the commands from this page trust it through a pin. It is renewed automatically, with the same key, 30 days before it expires."))}</p>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
           <span class="hint" style="margin:0">${esc(t("v56TlsSelfNamesLbl", "Extra LAN names or IP addresses (optional, comma-separated)"))}</span>
           <input id="v56-tls-self-names" type="text" value="${esc((cfg.selfsigned_names || []).join(", "))}" placeholder="noc.lan, 10.0.0.5" />
@@ -1225,8 +1225,8 @@
           <div><strong>1. ${esc(t("v56TlsGuideStep1", "DNS Record"))}:</strong> ${esc(t("v56TlsGuideStep1Desc", "Create a DNS A (IPv4) or AAAA (IPv6) record for your domain (e.g. noc.example.com) pointing to your public IP address. Private .local/.lan names cannot use Let's Encrypt."))}</div>
           <div><strong>2. ${esc(t("v56TlsGuideStep2", "Router / NAT Port Forwarding"))}:</strong> ${esc(t("v56TlsGuideStep2Desc", "Let's Encrypt HTTP-01 validation always connects to external TCP port 80 on your public IP:"))}
             <ul style="margin:4px 0 0 18px;padding:0">
-              <li><code>TCP 80 (External) → LAN NOC Host:${esc(httpPort)}</code> — ${esc(t("v56TlsGuidePort80", "Required for Let's Encrypt /.well-known/acme-challenge/ validation & automatic 60-day renewal."))}</li>
-              <li><code>TCP 443 (External) → LAN NOC Host:${esc(httpsPort)}</code> — ${esc(t("v56TlsGuidePort443", "Required for clean https://your-domain/ browser access without a port number."))}</li>
+              <li><code>TCP 80 (External) → Z9 Control Center Host:${esc(httpPort)}</code> — ${esc(t("v56TlsGuidePort80", "Required for Let's Encrypt /.well-known/acme-challenge/ validation & automatic 60-day renewal."))}</li>
+              <li><code>TCP 443 (External) → Z9 Control Center Host:${esc(httpsPort)}</code> — ${esc(t("v56TlsGuidePort443", "Required for clean https://your-domain/ browser access without a port number."))}</li>
             </ul>
           </div>
           <div><strong>3. ${esc(t("v56TlsGuideStep3", "Docker / Firewall"))}:</strong>
@@ -1235,7 +1235,7 @@
               # Linux UFW: sudo ufw allow 80/tcp &amp;&amp; sudo ufw allow 443/tcp
             </div>
           </div>
-          <div><strong>4. ${esc(t("v56TlsGuideStep4", "Behind a Reverse Proxy (Nginx / Caddy / Traefik)"))}:</strong> ${esc(t("v56TlsGuideStep4Desc", "If a reverse proxy already owns ports 80/443, either let the proxy handle TLS or forward /.well-known/acme-challenge/ to LAN NOC's HTTP port."))}</div>
+          <div><strong>4. ${esc(t("v56TlsGuideStep4", "Behind a Reverse Proxy (Nginx / Caddy / Traefik)"))}:</strong> ${esc(t("v56TlsGuideStep4Desc", "If a reverse proxy already owns ports 80/443, either let the proxy handle TLS or forward /.well-known/acme-challenge/ to Z9 Control Center's HTTP port."))}</div>
           <div><strong>5. ${esc(t("v56TlsGuideStep5", "Rate-Limit Tip"))}:</strong> ${esc(t("v56TlsGuideStep5Desc", "Enable 'Let's Encrypt Staging' first and click 'Run DNS & Port Check' to verify port 80 forwarding before issuing a Production certificate."))}</div>
         </div>
       </details>
@@ -1516,7 +1516,7 @@
       <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
         <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
-          <div><strong>1. ${esc(t("v56RmmGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("v56RmmGuideS1D", "Agents connect outbound-only over HTTPS to LAN NOC. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
+          <div><strong>1. ${esc(t("v56RmmGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("v56RmmGuideS1D", "Agents connect outbound-only over HTTPS to Z9 Control Center. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
           <div><strong>2. ${esc(t("v56RmmGuideS2", "Linux (Debian/Ubuntu/Raspberry Pi)"))}:</strong> ${esc(t("v56RmmGuideS2D", "Run the generated 1-line curl | sudo bash command. It installs /usr/local/bin/lannoc-agent, stores credentials in /etc/lannoc-agent/config.json (0600 root:root), and enables lannoc-agent.service."))}</div>
           <div><strong>3. ${esc(t("v56RmmGuideS3", "Windows Server / Desktop / GPO"))}:</strong> ${esc(t("v56RmmGuideS3D", "Run the generated PowerShell installer as Administrator (or deploy LAN-NOC-Agent-Setup.exe /VERYSILENT /SERVER=... /TOKEN=... via GPO/Intune). Config ACLs are locked to SYSTEM & Administrators."))}</div>
           <div><strong>4. ${esc(t("v56RmmGuideS4", "Signed Remote Scripting & Auto-Updates"))}:</strong> ${esc(t("v56RmmGuideS4D", "Agents default to Read-Only Telemetry. Opt-in Remote Exec verifies per-agent HMAC-SHA256 signatures with a 60s anti-replay window; Auto-Updates verify SHA-256 binary checksums before atomic replacement."))}</div>
@@ -1553,7 +1553,7 @@
       amber:    { bg_color: "#1c1409", card_color: "#2e2110", accent_color: "#f59e0b", text_color: "#fffbeb" },
     };
     const _v257Theme = Object.assign({
-      brand_name: "LAN NOC IT Support",
+      brand_name: "Z9 Control Center IT Support",
       subtitle: "Managed Endpoint & Helpdesk",
       palette: "midnight",
       bg_color: "#0f172a", card_color: "#1e293b", accent_color: "#38bdf8", text_color: "#f8fafc",
@@ -1613,7 +1613,7 @@
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
           ${logoHtml}
           <div style="min-width:0">
-            <div style="font-weight:700;font-size:13px;color:${esc(_v257Theme.accent_color)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_v257Theme.brand_name || "LAN NOC IT Support")}</div>
+            <div style="font-weight:700;font-size:13px;color:${esc(_v257Theme.accent_color)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_v257Theme.brand_name || "Z9 Control Center IT Support")}</div>
             <div style="font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_v257Theme.subtitle || "")}</div>
           </div>
         </div>
@@ -1975,7 +1975,7 @@
     try {
       start = await fetchJson("/api/v56/rmm-agent/step-up/sso-start", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ group_id: _rmmActiveGroupId }) });
     } catch (e) { try { win?.close(); } catch (_) {} showToast(e.message, "err"); return false; }
-    if (!win) { showToast(t("v68StepUpPopupBlocked", "The browser blocked the SSO window. Allow pop-ups for LAN NOC and try again."), "err"); return false; }
+    if (!win) { showToast(t("v68StepUpPopupBlocked", "The browser blocked the SSO window. Allow pop-ups for Z9 Control Center and try again."), "err"); return false; }
     win.location.href = start.url;
     showToast(t("v68StepUpSsoWaiting", "Sign in again in the SSO window to authorize {a}.").replace("{a}", actionLabel));
     const until = Date.now() + 5 * 60 * 1000;
@@ -2227,7 +2227,7 @@
             <span id="v79-comp-badge" style="display:none"></span>
             ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button><button type="button" class="btn xs" id="v69fm-lup" title="${esc(t("v69FmUp", "Up"))}">↑</button>` : `<button type="button" class="btn xs" id="v69fm-lup" style="display:none" title="${esc(t("v69FmUp", "Up"))}">↑</button>`}
             <label class="btn xs" style="cursor:pointer">${esc(t("v69FmPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
-            <button type="button" class="btn xs" id="v79-comp-btn" style="display:none" title="${esc(t("v79CompBtnTip", "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if LAN NOC Agent is already installed)"))}">${ico("download", 11)} ${esc(t("v79CompBtn", "Tech Companion"))}</button>
+            <button type="button" class="btn xs" id="v79-comp-btn" style="display:none" title="${esc(t("v79CompBtnTip", "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if Z9 Control Center Agent is already installed)"))}">${ico("download", 11)} ${esc(t("v79CompBtn", "Tech Companion"))}</button>
             <span class="hint" id="v69fm-lpath" style="margin:0;font-size:11px;flex-basis:100%"></span>
           </div>
           <div class="v69fm-tree" id="v79fm-ltree" style="display:none"></div>
@@ -2473,10 +2473,10 @@
           const box = document.createElement("div");
           box.style.cssText = "display:flex;flex-direction:column;gap:10px;font-size:12.5px";
           box.innerHTML = `
-            <p style="margin:0">${esc(t("v79CompDesc", "Install the lightweight Tech Companion helper on your technician PC to unlock full local This PC drive browsing over HTTP without enrolling this PC in RMM Assets. If the LAN NOC Agent is already installed, no separate install is needed."))}</p>
+            <p style="margin:0">${esc(t("v79CompDesc", "Install the lightweight Tech Companion helper on your technician PC to unlock full local This PC drive browsing over HTTP without enrolling this PC in RMM Assets. If the Z9 Control Center Agent is already installed, no separate install is needed."))}</p>
             <div><strong>Windows (PowerShell):</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(winCmd)}</pre></div>
             <div><strong>macOS / Linux:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(unixCmd)}</pre></div>`;
-          window.LanMapUI?.openModal?.({ title: t("v79CompTitle", "LAN NOC Tech Companion Helper"), icon: "download", maxWidth: "620px", content: box });
+          window.LanMapUI?.openModal?.({ title: t("v79CompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px", content: box });
         });
       }
     })();
@@ -2755,7 +2755,7 @@
       if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
       if (p.status === "failed") {
         const why = String(p.error || "");
-        const msg = why.includes("NO_PYTHON_MAC") ? t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the LAN NOC installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")
+        const msg = why.includes("NO_PYTHON_MAC") ? t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the Z9 Control Center installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")
           : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
           : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
         setSt("err", t("v70PtyFailed", "Could not start"));
@@ -3953,16 +3953,16 @@
         if (macPerm && guideEl.dataset.k !== key) {
           guideEl.dataset.k = key;
           const step = (perm) => perm === "screen"
-            ? t("v76MacPermScreen", "Screen Recording: lets LAN NOC see the screen.")
-            : t("v76MacPermAx", "Accessibility: lets LAN NOC move the mouse and type.");
+            ? t("v76MacPermScreen", "Screen Recording: lets Z9 Control Center see the screen.")
+            : t("v76MacPermAx", "Accessibility: lets Z9 Control Center move the mouse and type.");
           guideEl.innerHTML = `
-            <div style="font-weight:700;margin-bottom:6px">${ico("shield", 13)} ${esc(t("v76MacGuideTitle", "The Mac user has to allow LAN NOC once"))}</div>
+            <div style="font-weight:700;margin-bottom:6px">${ico("shield", 13)} ${esc(t("v76MacGuideTitle", "The Mac user has to allow Z9 Control Center once"))}</div>
             <div style="margin-bottom:6px">${esc(t("v76MacGuideIntro", "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):"))}</div>
             <ol style="margin:0 0 6px 18px;padding:0;line-height:1.55">
               <li>${esc(t("v76MacGuide1", "Open the Apple menu > System Settings > Privacy & Security (on macOS 12 and older: System Preferences > Security & Privacy > Privacy)."))}</li>
               ${macPerm.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on lannoc-agent.").replace("{0}", perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")))} <span class="hint" style="margin:0">(${esc(step(perm))})</span></li>`).join("")}
               <li>${esc(t("v76MacGuide3", "If lannoc-agent is not in the list: click +, press Cmd+Shift+G, type /usr/local/bin/lannoc-agent and click Open."))}</li>
-              <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. LAN NOC notices the change by itself within a few seconds and the picture appears."))}</li>
+              <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. Z9 Control Center notices the change by itself within a few seconds and the picture appears."))}</li>
             </ol>
             <div style="margin:0 0 6px">${esc(t("v76MacGuideStuck", "Everything is switched on but no picture after 30 seconds? Click Disconnect and start Remote Desktop again."))}</div>
             <div class="hint" style="margin:0;font-size:11px">${esc(t("v76MacGuideNote", "Still missing: {0}. The agent is not signed by Apple, so macOS may ask again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile, or sign their own build of the agent.").replace("{0}", macPerm.map((x) => x === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")).join(", ")))}</div>`;
@@ -4594,8 +4594,8 @@
             <div class="ep-actions">
               <button type="button" class="btn xs" id="v75-rmm-refresh" title="${esc(execOn || (sel.features || []).includes("report-now") ? t("v75RefreshTip2", "Reload this endpoint's data now and ask the agent for a fresh software inventory and update list.") : t("v75RefreshTipOld", "Reload this endpoint's latest data from the server. To also get a fresh software inventory and update list, update this agent."))}">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
               ${(() => { const _mn = mapNodeForAgent(sel); return _mn ? `<button type="button" class="btn xs" id="v79-rmm-show-map" data-map-nid="${esc(_mn.id)}" title="${esc(t("v79ShowOnMapTip", "Switch to the Network Map tab, center on this linked device, and open its inspector."))}">${ico("map", 12)} ${esc(t("v79ShowOnMap", "Show on Map"))}</button>` : ""; })()}
-              ${(sel.os === "windows" || isMacAgent(sel)) && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld || (isMacAgent(sel) && !macRdReady(sel)) ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : (isMacAgent(sel) && !macRdReady(sel)) ? t("v76MacRdNeedsUpdate", "Remote Desktop on a Mac needs the native LAN NOC agent v5.13.1 or newer. Update the agent first.") : isMacAgent(sel) ? t("v76MacRdBtnTip", "Show and control this Mac's screen. The first time, someone at the Mac has to allow Screen Recording and Accessibility; LAN NOC shows you the steps. Asks for the admin PIN.") : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
-              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RmmWebTermTip", "Open a terminal on this Linux or Mac endpoint. The agent connects out to LAN NOC, so no SSH port is needed. Asks for the admin PIN."))}">${ico("terminal", 12)} ${esc(t("v56RmmWebTermBtn", "Web Terminal"))}</button>` : ""}
+              ${(sel.os === "windows" || isMacAgent(sel)) && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld || (isMacAgent(sel) && !macRdReady(sel)) ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : (isMacAgent(sel) && !macRdReady(sel)) ? t("v76MacRdNeedsUpdate", "Remote Desktop on a Mac needs the native Z9 Control Center agent v5.13.1 or newer. Update the agent first.") : isMacAgent(sel) ? t("v76MacRdBtnTip", "Show and control this Mac's screen. The first time, someone at the Mac has to allow Screen Recording and Accessibility; Z9 Control Center shows you the steps. Asks for the admin PIN.") : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RmmWebTermTip", "Open a terminal on this Linux or Mac endpoint. The agent connects out to Z9 Control Center, so no SSH port is needed. Asks for the admin PIN."))}">${ico("terminal", 12)} ${esc(t("v56RmmWebTermBtn", "Web Terminal"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v69-rmm-fm-btn" ${!execOn || (sel.os === "windows" && !(sel.features || []).includes("fs-helper")) ? "disabled" : ""} title="${esc(sel.os === "windows" && !(sel.features || []).includes("fs-helper") ? t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first.") : t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification)."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v68-rmm-reboot" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v68RebootTip", "Restart this computer (60 s delay). Needs a fresh Admin PIN or SSO sign-in.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>` : ""}
               ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs ${tel.safe_mode ? "primary" : ""}" id="v78-rmm-safemode" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v78SafeModeBtnTip", "Register LANNOCAgent for Safe Mode with Networking or reboot into / out of Safe Mode for server maintenance.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("shield", 12)} ${esc(tel.safe_mode ? t("v78SafeModeExitBtn", "Exit Safe Mode") : t("v78SafeModeBtn", "Safe Mode"))}</button>` : ""}
@@ -4605,7 +4605,7 @@
                 <div class="ep-more-menu">
                   ${!sel.revoked && !sel.pending_uninstall ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
                   ${!sel.revoked && !sel.pending_uninstall ? `<button type="button" class="btn xs ep-danger" id="v56-rmm-d-rev" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
-                  <button type="button" class="btn xs ep-danger" id="v56-rmm-d-del" title="${esc(t("v56RmmDelUninstTip", "Send a signed uninstall command to remove the agent from this computer (bypasses Windows Uninstall PIN) and delete it from LAN NOC."))}">${esc(sel.pending_uninstall ? t("v56RmmForceDel", "Force Delete") : t("v56RmmDelUninst", "Delete & Uninstall"))}</button>
+                  <button type="button" class="btn xs ep-danger" id="v56-rmm-d-del" title="${esc(t("v56RmmDelUninstTip", "Send a signed uninstall command to remove the agent from this computer (bypasses Windows Uninstall PIN) and delete it from Z9 Control Center."))}">${esc(sel.pending_uninstall ? t("v56RmmForceDel", "Force Delete") : t("v56RmmDelUninst", "Delete & Uninstall"))}</button>
                 </div>
               </details>` : ""}
             </div>
@@ -4986,7 +4986,9 @@
                 ${driftList.map((fe) => `<details style="margin-top:6px"><summary style="cursor:pointer;font-family:monospace;font-size:11.5px">${esc(fe.path)} <span class="hint">(${esc((fe.detected_at || "").slice(0, 19).replace("T", " "))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:160px;overflow:auto;font-size:10.5px">${esc(fe.diff || "Hash changed")}</pre></details>`).join("")}
               </div>` : ""}
             </div>
-            <div id="v2512-admin-radar"></div>`;
+            <div id="v2512-admin-radar"></div>
+            <div id="v274-reg-editor"></div>
+            <div id="v282-sec-ops"></div>`;
           })()}</div>
 
           <div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}>${(() => {
@@ -5315,6 +5317,7 @@
         <button type="button" class="btn xs ${_rmmSub === "logalerts" ? "primary" : ""}" data-rmm-sub="logalerts">${ico("fileText", 13)} ${esc(t("v56LogAlrtSubTab", "Log & Event Alerts"))} (${_rmmLogAlertsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("v56RbacSubTab", "User Groups (RBAC)"))} (${_rmmUserGroupsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "ops25" ? "primary" : ""}" data-rmm-sub="ops25">${ico("sliders", 13)} ${esc(t("v25OpsHubSubTab", "Ops & Radars"))}</button>
+        <button type="button" class="btn xs ${_rmmSub === "msp27" ? "primary" : ""}" data-rmm-sub="msp27">${ico("building", 13)} ${esc(t("v27MspHubSubTab", "Policies & PSA"))}</button>
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${_rmmMyRoles && !(_rmmMyRoles.allowed || []).length ? `<span class="v24-pill warn" style="font-size:10.5px" title="${esc(t("v68RoleNoneTip", "Your sign-in groups ({g}) are not mapped to an RMM role. An administrator can map them under RMM › User Groups.").replace("{g}", (_rmmMyRoles.signin_groups || []).join(", ") || "-"))}">${esc(t("v68RoleNone", "No RMM role"))}</span>` : ""}
           ${_rmmUserGroupsCache.length && !(_rmmMyRoles && (_rmmMyRoles.allowed || []).length < 2) ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
@@ -5664,6 +5667,8 @@
       `;
     } else if (_rmmSub === "ops25") {
       mainSectionHtml = `<div id="v25-ops-hub"></div>`;
+    } else if (_rmmSub === "msp27") {
+      mainSectionHtml = `<div id="v27-msp-hub"></div>`;
     } else if (_rmmSub === "groups") {
       const grpCards = _rmmGroupsCache.length
         ? _rmmGroupsCache.map((g) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
@@ -5854,7 +5859,7 @@
     view.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:10px">
-          <h2 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 18)}${esc(t("v56RmmFleetTitle", "LAN NOC RMM — Managed Endpoints"))}</h2>
+          <h2 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 18)}${esc(t("v56RmmFleetTitle", "Z9 Control Center RMM — Managed Endpoints"))}</h2>
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -5995,7 +6000,7 @@
               <div><strong>${esc(t("v74ManWinTitle", "1. Windows (Workstation & Server):"))}</strong> ${tFill("v74ManWinBodyT", "Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 + {0} (works cleanly on Windows Server with IE Enhanced Security ON), registers the {1} Windows Service, and locks {2} ACLs to {3} & {4}.", "<code>-UseBasicParsing</code>", "<code>LANNOCAgent</code>", "<code>config.json</code>", "<code>SYSTEM</code>", "<code>Administrators</code>")}</div>
               <div><strong>${esc(t("v74ManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${tFill("v74ManLinuxBodyT", "Run the generated {0} command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel).", "<code>curl | sudo bash</code>")}</div>
               <div><strong>${esc(t("v74ManOverTitle", "3. Overinstall & Intune / GPO Repair:"))}</strong> ${esc(t("v74ManOverBody", "Re-running a fresh 1-line installer safely stops and replaces an existing agent service (useful for self-healing pushes via Intune, GPO, or PDQ)."))}</div>
-              <div><strong>${esc(t("v74ManTamperTitle", "4. Tamper Protection & Uninstall PIN:"))}</strong> ${tFill("v74ManTamperBodyT", "Configure a Windows Uninstall PIN in {0} to prevent standard users from removing the agent locally; remote {1} from LAN NOC always remains authorized.", `<em>${esc(t("v74ManTamperAgentSettings", "Agent Settings"))}</em>`, `<em>${esc(t("v74ManTamperDelUninst", "Delete & Uninstall"))}</em>`)}</div>
+              <div><strong>${esc(t("v74ManTamperTitle", "4. Tamper Protection & Uninstall PIN:"))}</strong> ${tFill("v74ManTamperBodyT", "Configure a Windows Uninstall PIN in {0} to prevent standard users from removing the agent locally; remote {1} from Z9 Control Center always remains authorized.", `<em>${esc(t("v74ManTamperAgentSettings", "Agent Settings"))}</em>`, `<em>${esc(t("v74ManTamperDelUninst", "Delete & Uninstall"))}</em>`)}</div>
               <div><strong>${esc(t("v74ManZtTitle", "5. Zero-Trust Security:"))}</strong> ${esc(t("v74ManZtBody", "Outbound-only HTTPS heartbeats (zero open inbound ports), Ed25519/HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions."))}</div>
             </div>
           </div>
@@ -6311,11 +6316,18 @@
     if (_rmmSub === "ops25") {
       window.LanNocOps25?.mountOps25Hub(view.querySelector("#v25-ops-hub"));
     }
+    if (_rmmSub === "msp27") {
+      window.LanNocPhase27?.mountPhase27Hub(view.querySelector("#v27-msp-hub"));
+    }
     if (sel) {
       const logHost = view.querySelector("#v2511-log-tailer");
       if (logHost) window.LanNocOps25?.mountLogTailer(logHost, sel);
       const admHost = view.querySelector("#v2512-admin-radar");
       if (admHost) window.LanNocOps25?.mountAdminRadar(admHost, sel);
+      const regHost = view.querySelector("#v274-reg-editor");
+      if (regHost) window.LanNocPhase27?.mountRegistryEditor(regHost, sel);
+      const secOpsHost = view.querySelector("#v282-sec-ops");
+      if (secOpsHost) window.LanNocPhase28?.mountEndpointSecurityOps(secOpsHost, sel);
     }
 
     if (_rmmSub === "groups") {
@@ -7084,8 +7096,8 @@
       view.querySelector("#v56-rmm-d-del")?.addEventListener("click", async () => {
         const isPend = !!sel.pending_uninstall;
         const ok = await uiConfirm(isPend
-          ? t("v56RmmForceDelConfirm", "Force-remove this agent record from LAN NOC immediately (use if the computer is permanently offline)?")
-          : t("v56RmmDelUninstConfirm", "Delete & Uninstall this agent? LAN NOC will send a signed uninstall command to remove the agent from the computer on its next check-in and delete the record."));
+          ? t("v56RmmForceDelConfirm", "Force-remove this agent record from Z9 Control Center immediately (use if the computer is permanently offline)?")
+          : t("v56RmmDelUninstConfirm", "Delete & Uninstall this agent? Z9 Control Center will send a signed uninstall command to remove the agent from the computer on its next check-in and delete the record."));
         if (!ok) return;
         try {
           const res = await fetchJson("/api/v56/rmm-agent/revoke", {
@@ -7664,7 +7676,7 @@
     const ramDetail = tel.mem_total_mb ? ` (${Number(tel.mem_used_mb) || 0}/${Number(tel.mem_total_mb) || 0} MB)` : "";
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-        <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "LAN NOC RMM Agent"))}</strong>
+        <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "Z9 Control Center RMM Agent"))}</strong>
         <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${esc(ag.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11.5px">

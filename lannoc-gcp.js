@@ -1,4 +1,4 @@
-/* LAN NOC v3.7.0 — Google Cloud Platform (GCP) Hybrid Cloud Integration */
+/* Z9 Control Center v3.7.0 — Google Cloud Platform (GCP) Hybrid Cloud Integration */
 (() => {
   "use strict";
 
@@ -59,7 +59,7 @@
           <button type="button" class="btn xs primary" id="v37-gcp-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v37GcpHint", "Monitor GCP VPC Subnets (with local LAN CIDR overlap warnings), Cloud VPN Tunnels, Compute Engine VMs, and GKE Clusters directly from LAN NOC."))}</p>
+      <p class="hint">${esc(t("v37GcpHint", "Monitor GCP VPC Subnets (with local LAN CIDR overlap warnings), Cloud VPN Tunnels, Compute Engine VMs, and GKE Clusters directly from Z9 Control Center."))}</p>
       <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v37-gcp-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v37GcpEnable", "Enable Google Cloud Integration"))}</span></label>
       <div class="v24-row">
         <input id="v37-gcp-proj" type="text" placeholder="${esc(t("v37GcpProjPh", "GCP Project ID"))}" value="${esc(c.projectId || "")}" style="flex:1;min-width:150px" />

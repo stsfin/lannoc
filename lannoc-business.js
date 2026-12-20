@@ -1,4 +1,4 @@
-/* LAN NOC v3.4.0 — Business Mode UI (PostgreSQL Multi-User, Security Groups, Sessions & Audit Log) */
+/* Z9 Control Center v3.4.0 — Business Mode UI (PostgreSQL Multi-User, Security Groups, Sessions & Audit Log) */
 (() => {
   "use strict";
 
@@ -67,7 +67,7 @@
           </div>
           <div style="padding:12px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.07)">
             <div style="font-weight:700;margin-bottom:6px;color:#fbbf24">📦 ${esc(t("v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)"))}</div>
-            <div><b>✅ ${esc(t("v43DbPros", "Pros"))}:</b> ${esc(t("v43DbSqPros", "Zero setup (bundled with LAN NOC), single database file, full RBAC, sessions, audit log, and optimistic locking on a single Windows or RDS host."))}</div>
+            <div><b>✅ ${esc(t("v43DbPros", "Pros"))}:</b> ${esc(t("v43DbSqPros", "Zero setup (bundled with Z9 Control Center), single database file, full RBAC, sessions, audit log, and optimistic locking on a single Windows or RDS host."))}</div>
             <div style="margin-top:4px"><b>⚠️ ${esc(t("v43DbCons", "Cons"))}:</b> ${esc(t("v43DbSqCons", "Single-host file locking only (WAL mode is not safe over SMB/NFS network shares), lower concurrent write throughput, not intended for multi-node or high-availability deployments."))}</div>
           </div>
         </div>
@@ -529,7 +529,7 @@
               <svg width="42" height="42" viewBox="0 0 256 256" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
-            <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("v37GateTitle", "LAN NOC — Sign In Required"))}</h2>
+            <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("v37GateTitle", "Z9 Control Center — Sign In Required"))}</h2>
             <p class="hint" style="margin:4px 0 0">${esc(t("v37GateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
           </div>
           <div style="display:flex;flex-direction:column;gap:9px">
@@ -643,7 +643,7 @@
         <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v37ReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
-      <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${gi.requireLogin ? "checked" : ""} /><span>${esc(t("v37ReqLoginEnable", "Require Sign-In to Access LAN NOC"))}</span></label>
+      <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${gi.requireLogin ? "checked" : ""} /><span>${esc(t("v37ReqLoginEnable", "Require Sign-In to Access Z9 Control Center"))}</span></label>
       <div class="hint" id="v37-rl-msg" style="margin-top:4px">${!gi.canEnable ? "⚠️ " + esc(t("v37ReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout.")) : ""}</div>
     `;
     card.querySelector("#v37-rl-save")?.addEventListener("click", async () => {

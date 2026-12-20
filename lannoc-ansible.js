@@ -1,4 +1,4 @@
-/* LAN NOC v3.0.0 Ansible Automation Console:
+/* Z9 Control Center v3.0.0 Ansible Automation Console:
  * 1. Per-Device Ansible Hostvars (user, port, connection, custom groups) & One-Click Ad-Hoc Actions in Inspector
  * 2. Built-in Playbook Editor & Runner with live-polled stdout console (Stats card)
  * 3. Semaphore UI & AWX / Ansible Tower API Bridge (Settings card + 1-click template launch)
@@ -323,7 +323,7 @@
           <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v30BridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from LAN NOC. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
+      <p class="hint">${esc(t("v30BridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from Z9 Control Center. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
       <div class="v24-row">
         <select id="v30-br-prov" class="btn xs">
           <option value="none">${esc(t("v28DnsDisabled", "Disabled"))}</option>

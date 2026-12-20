@@ -1,10 +1,10 @@
-/* LAN NOC — Infrastructure & integrations: rack designer, Docker/Kubernetes/TrueNAS, VPN & ISP SLA, cloud & public IP, router/firewall APIs, IPAM Pro, LLDP auto-wiring, /status page, config diff, routing overlay, patch panel, DNS route map, shutdown sequencer, NetFlow, rack sensors, remote probes, NetBrain, map GUI settings.
+/* Z9 Control Center — Infrastructure & integrations: rack designer, Docker/Kubernetes/TrueNAS, VPN & ISP SLA, cloud & public IP, router/firewall APIs, IPAM Pro, LLDP auto-wiring, /status page, config diff, routing overlay, patch panel, DNS route map, shutdown sequencer, NetFlow, rack sensors, remote probes, NetBrain, map GUI settings.
  *
  * Merged from the release-numbered modules lannoc-v24.js, lannoc-v25.js, lannoc-v29.js, lannoc-v33.js, lannoc-v38.js, lannoc-v39.js, lannoc-v45.js, lannoc-v52.js, lannoc-v54.js.
  * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
 /* ═══ formerly lannoc-v24.js ═══ */
-/* LAN NOC v2.4.0 UI Suite:
+/* Z9 Control Center v2.4.0 UI Suite:
  * - Visual 19" & 10" Homelab Rack Elevation Designer (4U - 42U)
  * - Docker, Kubernetes & TrueNAS SCALE Apps Live Sub-Map Panel
  * - Nokia NSP RESTCONF & SR Linux Switch API Card
@@ -863,8 +863,8 @@
         </div>
         <div style="padding:14px 16px;overflow:auto;font-size:12.5px;line-height:1.55;display:flex;flex-direction:column;gap:12px">
           <div>
-            <div style="font-weight:700;margin-bottom:4px">1. ${esc(t("v28K8sHelpInCluster", "Running LAN NOC inside Kubernetes / K3s (fixes HTTP 403 Forbidden)"))}</div>
-            <p class="hint" style="margin:0 0 6px">LAN NOC automatically uses its pod ServiceAccount token. Grant read-only pod access (replace <code>default:default</code> with <code>&lt;namespace&gt;:&lt;serviceaccount&gt;</code> if needed):</p>
+            <div style="font-weight:700;margin-bottom:4px">1. ${esc(t("v28K8sHelpInCluster", "Running Z9 Control Center inside Kubernetes / K3s (fixes HTTP 403 Forbidden)"))}</div>
+            <p class="hint" style="margin:0 0 6px">Z9 Control Center automatically uses its pod ServiceAccount token. Grant read-only pod access (replace <code>default:default</code> with <code>&lt;namespace&gt;:&lt;serviceaccount&gt;</code> if needed):</p>
             <div style="position:relative">
               <pre style="margin:0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;overflow:auto;font-size:11.5px;color:#e2e8f0">${esc(cmdInCluster)}</pre>
               <button type="button" class="btn xs" data-copy-k8s="1" style="position:absolute;top:6px;right:6px">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
@@ -1720,7 +1720,7 @@
     }
     if (cachedContainers?.docker?.ok && Array.isArray(cachedContainers.docker.containers)) {
       for (const c of cachedContainers.docker.containers) {
-        // One card per Docker endpoint; links point at that host (they all pointed at the LAN NOC server).
+        // One card per Docker endpoint; links point at that host (they all pointed at the Z9 Control Center server).
         const rawHost = String(c.host || "local");
         const hostName = rawHost.startsWith("[") ? rawHost.slice(0, rawHost.indexOf("]") + 1) : rawHost.split(":")[0];
         const isLocal = !hostName || hostName === "local" || hostName.startsWith("/") || hostName.startsWith("var");
@@ -1937,7 +1937,7 @@
 })();;
 
 /* ═══ formerly lannoc-v25.js ═══ */
-/* LAN NOC v2.5.0 UI Suite (100% localized, zero hardcoded UI strings):
+/* Z9 Control Center v2.5.0 UI Suite (100% localized, zero hardcoded UI strings):
  * - WireGuard & Tailscale VPN Overlay Stats Card
  * - ISP SLA Scorecard & 1-Click Support Report Export
  * - VLAN Segmentation & Exposed Ports / NAT Risk Audit
@@ -2628,12 +2628,12 @@
           a.rel = "noopener noreferrer";
           a.style.cssText = "text-decoration:none;margin-left:4px;cursor:pointer";
           a.textContent = `🆕 v${info.latestVersion}`;
-          a.title = t("v25UpdateAvailTitle", "New LAN NOC release available on GitHub");
+          a.title = t("v25UpdateAvailTitle", "New Z9 Control Center release available on GitHub");
           h1.appendChild(a);
         }
       } else {
         existingBadge.textContent = `🆕 v${info.latestVersion}`;
-        existingBadge.title = t("v25UpdateAvailTitle", "New LAN NOC release available on GitHub");
+        existingBadge.title = t("v25UpdateAvailTitle", "New Z9 Control Center release available on GitHub");
       }
     } else if (existingBadge) {
       existingBadge.remove();
@@ -2724,7 +2724,7 @@
 })();;
 
 /* ═══ formerly lannoc-v29.js ═══ */
-/* LAN NOC v2.9.0 UI Suite:
+/* Z9 Control Center v2.9.0 UI Suite:
  * 1. Kubernetes Node-to-Pod Mini-View inside Device Inspector
  * 2. TrueNAS SCALE Storage Pool & ZFS Health Card (Stats)
  * 3. Speedtest Overlay Strip on WAN Latency Card
@@ -3129,7 +3129,7 @@
       return `<h3>${esc(c.name)} (${c.width}, ${c.totalU}U · ${tw.toFixed(1)}W)</h3><table><thead><tr><th>Slot</th><th>Device</th><th>Side</th><th>Power</th></tr></thead><tbody>${sRows || "<tr><td colspan='4'>Empty</td></tr>"}</tbody></table>`;
     }).join("");
     const runbooks = nodes.filter((n) => n.runbook || n.notes).map((n) => `<div><b>${esc(n.label || n.id)}</b> (${esc((n.ips || [])[0] || "")}):<pre>${esc(n.runbook || n.notes)}</pre></div>`).join("");
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>LAN NOC Homelab Binder</title><style>body{font-family:system-ui,sans-serif;color:#111;margin:24px;line-height:1.45}h1,h2,h3{margin-top:20px}table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}th,td{border:1px solid #cbd5e1;padding:5px 8px;text-align:left}th{background:#f1f5f9}pre{background:#f8fafc;border:1px solid #e2e8f0;padding:8px;white-space:pre-wrap;font-size:11.5px}.noprint{margin-bottom:14px}@media print{.noprint{display:none}}</style></head><body><div class="noprint"><button onclick="window.print()" style="padding:8px 16px;font-size:14px;cursor:pointer">🖨 Print / Save as PDF</button></div><h1>🗺️ LAN NOC — Homelab Runbook Binder</h1><p>Generated ${new Date().toLocaleString()} · ${nodes.length} devices · ${links.length} links</p><h2>1. Device & IPAM Inventory</h2><table><thead><tr><th>Device</th><th>IP(s)</th><th>MAC</th><th>Room</th><th>Category</th><th>Status</th></tr></thead><tbody>${devRows}</tbody></table><h2>2. Rack Elevations & Power</h2>${rackHtml || "<p>No racks configured.</p>"}<h2>3. Device Runbooks & Notes</h2>${runbooks || "<p>No device runbooks recorded.</p>"}</body></html>`);
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Z9 Control Center Homelab Binder</title><style>body{font-family:system-ui,sans-serif;color:#111;margin:24px;line-height:1.45}h1,h2,h3{margin-top:20px}table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}th,td{border:1px solid #cbd5e1;padding:5px 8px;text-align:left}th{background:#f1f5f9}pre{background:#f8fafc;border:1px solid #e2e8f0;padding:8px;white-space:pre-wrap;font-size:11.5px}.noprint{margin-bottom:14px}@media print{.noprint{display:none}}</style></head><body><div class="noprint"><button onclick="window.print()" style="padding:8px 16px;font-size:14px;cursor:pointer">🖨 Print / Save as PDF</button></div><h1>🗺️ Z9 Control Center — Homelab Runbook Binder</h1><p>Generated ${new Date().toLocaleString()} · ${nodes.length} devices · ${links.length} links</p><h2>1. Device & IPAM Inventory</h2><table><thead><tr><th>Device</th><th>IP(s)</th><th>MAC</th><th>Room</th><th>Category</th><th>Status</th></tr></thead><tbody>${devRows}</tbody></table><h2>2. Rack Elevations & Power</h2>${rackHtml || "<p>No racks configured.</p>"}<h2>3. Device Runbooks & Notes</h2>${runbooks || "<p>No device runbooks recorded.</p>"}</body></html>`);
     w.document.close();
   }
 
@@ -3385,7 +3385,7 @@
 })();;
 
 /* ═══ formerly lannoc-v33.js ═══ */
-/* LAN NOC v3.3.0 — AWS & Cloudflare Hybrid Cloud, Public IP/ASN Monitor,
+/* Z9 Control Center v3.3.0 — AWS & Cloudflare Hybrid Cloud, Public IP/ASN Monitor,
  * Smart Plug Power-Cycle Automation, and Guest Wi-Fi / Device Asset QR Codes
  */
 (() => {
@@ -3642,7 +3642,7 @@
       const ip = n.ip || (n.ips && n.ips[0]) || "";
       return `<div class="lbl"><img src="${qrImgUrl(url)}" width="84" height="84" /><div><b>${esc(n.label || n.name || n.id)}</b><div>${esc(ip)}</div><small>${esc(n.room || n.category || "")}</small></div></div>`;
     }).join("");
-    w.document.write(`<!doctype html><html><head><title>LAN NOC Asset QR Labels</title><style>body{font-family:system-ui,sans-serif;padding:16px;background:#fff;color:#0f172a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lbl{border:1px dashed #64748b;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center;font-size:11px;break-inside:avoid}</style></head><body><div style="margin-bottom:12px"><button onclick="window.print()">🖨 Print Asset Labels (${nodes.length})</button></div><div class="grid">${cards}</div></body></html>`);
+    w.document.write(`<!doctype html><html><head><title>Z9 Control Center Asset QR Labels</title><style>body{font-family:system-ui,sans-serif;padding:16px;background:#fff;color:#0f172a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lbl{border:1px dashed #64748b;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center;font-size:11px;break-inside:avoid}</style></head><body><div style="margin-bottom:12px"><button onclick="window.print()">🖨 Print Asset Labels (${nodes.length})</button></div><div class="grid">${cards}</div></body></html>`);
     w.document.close();
   }
 
@@ -3702,7 +3702,7 @@
 })();;
 
 /* ═══ formerly lannoc-v38.js ═══ */
-/* LAN NOC v3.8.0 — OpenWrt / OPNsense / pfSense / VyOS API,
+/* Z9 Control Center v3.8.0 — OpenWrt / OPNsense / pfSense / VyOS API,
  * Remote Site Agent, Alert Routing + Quiet Hours (Slack/Teams/Ntfy/Gotify),
  * IPAM Pro (Utilization, Next Free IP, NetBox CSV), Ping & Jitter Matrix,
  * and Visual Network Change Feed ("What Changed?").
@@ -3895,7 +3895,7 @@
         </div>
         <button type="button" class="btn xs primary" id="v38-agent-dl">⬇ ${esc(t("v38AgentDlBtn", "Download Agent"))}</button>
       </div>
-      <p class="hint">${esc(t("v38AgentHint", "Drop this zero-dependency Python script onto any remote Raspberry Pi, branch Linux server, or cloud VM behind NAT to push local subnet discoveries to LAN NOC over HTTPS + API Key."))}</p>
+      <p class="hint">${esc(t("v38AgentHint", "Drop this zero-dependency Python script onto any remote Raspberry Pi, branch Linux server, or cloud VM behind NAT to push local subnet discoveries to Z9 Control Center over HTTPS + API Key."))}</p>
       <div class="v24-row">
         <input id="v38-agent-site" type="text" placeholder="${esc(t("v38AgentSitePh", "Site name (e.g. Branch-Office)"))}" style="flex:1;min-width:180px" />
         <button type="button" class="btn xs" id="v38-agent-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
@@ -4253,7 +4253,7 @@
 })();;
 
 /* ═══ formerly lannoc-v39.js ═══ */
-/* LAN NOC v3.9.0 — LLDP/CDP Auto-Wiring, Standalone /status Page + Uptime Kuma,
+/* Z9 Control Center v3.9.0 — LLDP/CDP Auto-Wiring, Standalone /status Page + Uptime Kuma,
  * Oxidized-Lite Config Diff Viewer, BGP/OSPF & Multi-Cloud Tunnel Overlay,
  * and Interactive Patch-Panel & QR Cable Label Matrix.
  */
@@ -4398,7 +4398,7 @@
         <label class="chk"><input type="checkbox" id="v39-sp-kuma" ${c.kumaEnabled ? "checked" : ""} /><span>${esc(t("v39KumaEnable", "Sync Uptime Kuma"))}</span></label>
       </div>
       <div class="v24-row">
-        <input id="v39-sp-title" type="text" placeholder="LAN NOC System Status" value="${esc(c.title || "")}" style="flex:1;min-width:170px" />
+        <input id="v39-sp-title" type="text" placeholder="Z9 Control Center System Status" value="${esc(c.title || "")}" style="flex:1;min-width:170px" />
         <input id="v39-sp-kurl" type="text" placeholder="https://kuma.example.com" value="${esc(c.kumaUrl || "")}" style="flex:1;min-width:170px" />
         <input id="v39-sp-kslug" type="text" placeholder="default" value="${esc(c.kumaSlug || "")}" style="width:110px" />
       </div>
@@ -4415,7 +4415,7 @@
             enabled: Boolean(card.querySelector("#v39-sp-en")?.checked),
             publicAccess: Boolean(card.querySelector("#v39-sp-pub")?.checked),
             kumaEnabled: Boolean(card.querySelector("#v39-sp-kuma")?.checked),
-            title: card.querySelector("#v39-sp-title")?.value?.trim() || "LAN NOC System Status",
+            title: card.querySelector("#v39-sp-title")?.value?.trim() || "Z9 Control Center System Status",
             kumaUrl: card.querySelector("#v39-sp-kurl")?.value?.trim() || "",
             kumaSlug: card.querySelector("#v39-sp-kslug")?.value?.trim() || "",
           }),
@@ -4612,7 +4612,7 @@
           <div class="sub">${esc(r.dstIp || "")} · ${esc(base)}/?node=${esc(r.dstId)}</div>
         </div>
       `).join("");
-      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>LAN NOC Cable Labels</title>
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Z9 Control Center Cable Labels</title>
         <style>body{font-family:system-ui,sans-serif;margin:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lbl{border:1px dashed #334155;border-radius:6px;padding:8px;font-size:11px}.id{font-weight:800;color:#0284c7;margin-bottom:3px}.sub{color:#64748b;font-size:9.5px;margin-top:3px;word-break:break-all}@media print{.np{display:none}}</style>
         </head><body><div class="np" style="margin-bottom:10px"><button onclick="window.print()">🖨 Print Labels</button></div><div class="grid">${labels}</div></body></html>`);
       w.document.close();
@@ -4690,7 +4690,7 @@
     modal.innerHTML = `
       <div class="modal-card" style="max-width:520px;width:94%">
         <div class="modal-head">
-          <h3>🚀 ${esc(t("v39UpdModalTitle", "Update LAN NOC"))}</h3>
+          <h3>🚀 ${esc(t("v39UpdModalTitle", "Update Z9 Control Center"))}</h3>
           <button type="button" class="btn xs" id="v39-upd-close">✕</button>
         </div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
@@ -4759,7 +4759,7 @@
           <button type="button" class="btn xs primary" id="v39-upd-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v39UpdCardHint", "Automatically checks GitHub Releases for new LAN NOC versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes."))}</p>
+      <p class="hint">${esc(t("v39UpdCardHint", "Automatically checks GitHub Releases for new Z9 Control Center versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes."))}</p>
       <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v39-upd-auto" ${c.autoCheck !== false ? "checked" : ""} /><span>${esc(t("v39UpdAutoChk", "Show Topbar Badge When New Version Is Available"))}</span></label>
       <div class="v24-row">
         <input id="v39-upd-hook" type="text" placeholder="${esc(t("v39UpdHookPh", "Optional Watchtower / Portainer Update Webhook URL (Docker/K8s)"))}" value="${esc(c.webhookUrl || "")}" style="flex:1.4;min-width:200px" />
@@ -4856,7 +4856,7 @@
 })();;
 
 /* ═══ formerly lannoc-v45.js ═══ */
-/* LAN NOC v4.5 — Phase 4 Next-Wave NOC & Homelab UI
+/* Z9 Control Center v4.5 — Phase 4 Next-Wave NOC & Homelab UI
  * 1. Local DNS / Reverse-Proxy Route Map (NPM, Traefik, Caddy, Cloudflare, Manual)
  * 2. Smart Power-Off / Graceful Shutdown Sequencer (UPS Low-Battery Playbook)
  * 3. Synthetic Endpoint & API Watchdog (HTTP + JSON + Keyword Assertions)
@@ -5001,7 +5001,7 @@
       if (r.config) nb = r.config;
     } catch (_) {}
 
-    const DEFAULT_EN_SYS = "You are LAN NOC Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.";
+    const DEFAULT_EN_SYS = "You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.";
     const locDefaultSys = t("v45AiDefaultSysPrompt", DEFAULT_EN_SYS);
     const displaySys = (!cfg.systemPrompt || cfg.systemPrompt.trim() === DEFAULT_EN_SYS) ? locDefaultSys : cfg.systemPrompt;
     const aiLangOpts = [
@@ -5024,7 +5024,7 @@
           <button type="button" class="btn xs primary" id="v45-ai-save-btn">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v45AiCardHint", "Connect LAN NOC to a local Ollama or OpenAI-compatible server to query live topology, offline hosts, open ports, and network events in plain language. 100% private — no cloud calls unless you configure an external endpoint."))}</p>
+      <p class="hint">${esc(t("v45AiCardHint", "Connect Z9 Control Center to a local Ollama or OpenAI-compatible server to query live topology, offline hosts, open ports, and network events in plain language. 100% private — no cloud calls unless you configure an external endpoint."))}</p>
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v45-ai-enabled" ${cfg.enabled ? "checked" : ""} />
         <span>${esc(t("v45AiEnableLbl", "Enable Local AI / Ollama NOC Copilot"))}</span>
@@ -5589,7 +5589,7 @@
 })();;
 
 /* ═══ formerly lannoc-v52.js ═══ */
-/* LAN NOC v5.2 — Phase 11 UI:
+/* Z9 Control Center v5.2 — Phase 11 UI:
  * 1. NetFlow / sFlow / IPFIX Traffic Collector & Conversation Matrix (Stats)
  * 2. Rack Environmental & Leak Sensor Wall (Rack tab)
  * 3. ISP Outage & SLA Dispute Evidence Pack (Audit)
@@ -6200,7 +6200,7 @@
     }));
   }
 
-  // ── 2. LAN NOC "NetBrain" (Disabled until Phase 14 polish & reactivation) ──
+  // ── 2. Z9 Control Center "NetBrain" (Disabled until Phase 14 polish & reactivation) ──
   const NETBRAIN_UI_ENABLED = true;
   async function renderNetBrainCard() {
     if (!NETBRAIN_UI_ENABLED) {
@@ -6287,7 +6287,7 @@
   const HELP_TOPICS = {
     map: ["v90HelpTMap", "Network map", [["v54HelpMap1", "Drag nodes to arrange your LAN; scroll to zoom and drag empty space to pan."], ["v90HelpMap2", "Click a device to open its panel: IP, MAC, ports, uplink, services, data from your integrations, its RMM endpoint and customer, and quick actions."], ["v54HelpMap3", "Use the Replay button to scrub 24h online/offline history, or press Ctrl+K for the Command Palette."]]],
     maptools: ["v90HelpTMapTools", "Map tools", [["v90HelpMapTools1", "Path tracer shows every hop between two devices and the link between each pair."], ["v90HelpMapTools2", "Time travel and Replay step through the online and offline history; close them to go back to the live map."], ["v90HelpMapTools3", "The chaos simulator takes devices offline on paper only, so you can see what would lose its connection. Nothing on the network changes."], ["v90HelpMapTools4", "The discovery inbox lists devices that scans found but that are not on the map yet: add them or ignore them."]]],
-    edit: ["v90HelpTEdit", "Edit device", [["v90HelpEdit1", "Name, category, icon, IP and MAC are saved to the map. IP and MAC also help LAN NOC recognise the device in the next scan."], ["v90HelpEdit2", "Pick the customer and site from the lists, or create a new one there. Building, room and floor decide where the device appears in the room groups and floor views."]]],
+    edit: ["v90HelpTEdit", "Edit device", [["v90HelpEdit1", "Name, category, icon, IP and MAC are saved to the map. IP and MAC also help Z9 Control Center recognise the device in the next scan."], ["v90HelpEdit2", "Pick the customer and site from the lists, or create a new one there. Building, room and floor decide where the device appears in the room groups and floor views."]]],
     msp: ["v90HelpTMsp", "MSP dashboard", [["v61HelpMsp1", "This is your morning health check: see at a glance what % of endpoints need OS patches, how many are offline/stale (>7 days), and whether Antivirus & BitLocker/FileVault are turned on."], ["v61HelpMsp2", "Click any Customer Health Card to jump straight into that customer's endpoints in RMM, or scroll down to export monthly billable seat counts as CSV."], ["v61HelpMsp3", "Want this as your first page on login? Go to Settings → Appearance & Map → Default Home View and pick MSP Command Dashboard."]]],
     omni: ["v90HelpTOmni", "Search All", [["v61HelpOmni1", "Type any hostname, IP, serial number, ticket word, runbook topic, or setting name (like 'smtp' or 'tray') — results group automatically across all modules."], ["v61HelpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."]]],
     palette: ["v90HelpTPalette", "Command palette", [["v90HelpPalette1", "Type what you want to do: open a view, start a scan, open a setting or jump to a device. Use the arrow keys and Enter to pick, Esc to close."]]],
@@ -6303,7 +6303,7 @@
     settings: ["v90HelpTSettings", "Settings", [["v54HelpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."], ["v54HelpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."], ["v90HelpSetCat", "Open a category to see help for it. The search box finds a setting by name, such as smtp or PIN."]]],
     rmm: ["v90HelpTRmm", "RMM endpoints", [["v90HelpRmm1", "The table lists every managed computer. Search, filter (Online, Offline, Updates, Alerts), sort by a column and choose columns with Columns. Click a row to open the endpoint."], ["v90HelpRmm2", "To add a computer, open Deploy / Enroll Agent, pick the system and run the one-line installer as Administrator or root."], ["v58HelpRmm3", "Manage Customers & Sites, Role-Based Onboarding Automations, Custom Log/Event Alerts, and User-Group RBAC using the sub-tabs at the top."]]],
     rmmep: ["v90HelpTRmmEp", "RMM endpoint page", [["v90HelpRmmEp1", "The cards at the top show CPU, memory, disk, pending updates, services and uptime. The tabs below are Overview, Software, Patching, Scripts, Activity and Settings."], ["v90HelpRmmEp2", "Refresh asks the agent for a new inventory and update scan now. It also works when remote execution is off."], ["v90HelpRmmEp3", "Web Terminal, Files, Restart and Remote Desktop (Windows and macOS) need Allow Remote Exec on the endpoint and may ask for the Admin PIN again. Without it the agent only reports."], ["v90HelpRmmEp4", "The Settings tab has the location (customer, site, building, room, floor) and the drive choice. Delete & Uninstall removes the agent; Revoke cuts it off until it enrolls again."], ["v90HelpRmmEp5", "Use the ‹ › arrows next to All endpoints to go through the endpoints without going back to the list."], ["v90HelpRmmEp6", "Identify Host (Linux, under Software) blinks Raspberry Pi / chassis LEDs and flashes the primary NIC port LED for 30 seconds to locate physical hardware. FIM Check hashes critical config files and alerts with a diff on changes. On Windows, Safe Mode registers LANNOCAgent for Safe Mode with Networking or reboots into / out of Safe Mode for server maintenance."]]],
-    rmmprobe: ["v90HelpTRmmProbe", "Network probe", [["v90HelpRmmProbe1", "A probe scans its own network for LAN NOC and reports the devices it finds there."], ["v90HelpRmmProbe2", "Use the probe page for notes and to set its customer and site; a site set here overrides the one the probe reports."]]],
+    rmmprobe: ["v90HelpTRmmProbe", "Network probe", [["v90HelpRmmProbe1", "A probe scans its own network for Z9 Control Center and reports the devices it finds there."], ["v90HelpRmmProbe2", "Use the probe page for notes and to set its customer and site; a site set here overrides the one the probe reports."]]],
     rmmdeploy: ["v90HelpTRmmDeploy", "Deploy / enroll agent", [["v90HelpRmmDeploy1", "Pick Windows, Linux or macOS and Server or Workstation, then copy the one-line installer and run it as Administrator (Windows) or root (Linux, macOS)."], ["v90HelpRmmDeploy2", "A normal token works once. A reusable token enrolls many computers until it expires, and one that never expires is meant for Autopilot or other MDM."], ["v90HelpRmmDeploy3", "Remote control stays off unless you allow remote execution, either here or later on the endpoint."]]],
     rmmgroups: ["v90HelpTRmmGroups", "Asset groups & scheduled runs", [["v90HelpRmmGroups1", "Put endpoints in groups and schedule scripts, patching or app installs for a group. The next runs show on each endpoint's Overview."]]],
     rmmcustomers: ["v90HelpTRmmCustomers", "Customers & onboarding", [["v90HelpRmmCustomers1", "Create customers and their sites. Endpoints, devices and user groups can be limited to a customer."], ["v90HelpRmmCustomers2", "Onboarding automations run scripts or install apps by themselves when a new endpoint of the chosen role enrolls."]]],
@@ -6313,17 +6313,17 @@
     rmmdeep: ["v90HelpTRmmDeep", "Deep Control & Apps", [["v90HelpRmmDeep1", "Advanced controls for one endpoint. High-risk actions ask for the Admin PIN again and are written to the RMM audit log."]]],
     rmmmerge: ["v90HelpTRmmMerge", "Merge / link endpoints", [["v90HelpRmmMerge1", "Join two records of the same computer (for example after a reinstall), or link an endpoint to its device on the map so both show the same details."]]],
     rmmsessions: ["v90HelpTRmmSessions", "Session log & recordings", [["v90HelpRmmSessions1", "Every remote session (Remote Desktop, terminal, files) with who, when and for how long, and the recording if recording was on."]]],
-    rd: ["v90HelpTRd", "Remote Desktop", [["v90HelpRd1", "The person at the computer is asked to allow the session unless consent is turned off. You may be asked for the Admin PIN first."], ["v90HelpRd2", "The toolbar has the quality setting, Ctrl+Alt+Del, the clipboard and full screen. The side panel with the running processes opens from the toolbar and can refresh by itself."], ["v90HelpRd3", "On a Mac the user has to allow Screen Recording and Accessibility for the LAN NOC agent once; the guide on screen shows where. A black screen on a server without a monitor usually needs the virtual display option."], ["v90HelpRd4", "The Command Prompt and PowerShell tabs open an administrator (SYSTEM) shell on the same Windows computer."]]],
+    rd: ["v90HelpTRd", "Remote Desktop", [["v90HelpRd1", "The person at the computer is asked to allow the session unless consent is turned off. You may be asked for the Admin PIN first."], ["v90HelpRd2", "The toolbar has the quality setting, Ctrl+Alt+Del, the clipboard and full screen. The side panel with the running processes opens from the toolbar and can refresh by itself."], ["v90HelpRd3", "On a Mac the user has to allow Screen Recording and Accessibility for the Z9 Control Center agent once; the guide on screen shows where. A black screen on a server without a monitor usually needs the virtual display option."], ["v90HelpRd4", "The Command Prompt and PowerShell tabs open an administrator (SYSTEM) shell on the same Windows computer."]]],
     term: ["v90HelpTTerm", "Web Terminal", [["v90HelpTerm1", "A shell on the endpoint through the agent: root on Linux and macOS, and Command Prompt or PowerShell as SYSTEM on Windows. Nothing has to be opened in the endpoint's firewall."], ["v90HelpTerm2", "The process panel (Task Manager or top) shows what is running; tick auto refresh to keep it up to date."]]],
-    files: ["v90HelpTFiles", "Files", [["v90HelpFiles1", "Browse the endpoint's drives, download files to your computer and upload files to the endpoint."], ["v90HelpFiles2", "Files go through the LAN NOC server over the agent's own outbound connection."]]],
+    files: ["v90HelpTFiles", "Files", [["v90HelpFiles1", "Browse the endpoint's drives, download files to your computer and upload files to the endpoint."], ["v90HelpFiles2", "Files go through the Z9 Control Center server over the agent's own outbound connection."]]],
     campus: ["v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]],
     wallboard: ["v90HelpTWallboard", "Wallboard", [["v54HelpWb1", "Use the Site and Slide dropdowns in the bottom bar to switch locations or jump to Map, 2.5D Rooms, Stats, Audit, Rack, IPAM, or 3D Flyby."], ["v54HelpWb2", "Click Kiosk TV for full-screen auto-rotation with live clock, burn-in shift, tall-view auto-scroll, and customizable slide presets."], ["v54HelpWb3", "Bookmark kiosk URLs like #wallboard&site=HQ, #wallboard&kiosk=1, or ?wallboard=1&interval=20 — press Esc anytime to exit."]]],
     nocsuite: ["v90HelpTNocSuite", "Operations Suite", [["v59HelpNocSuite1", "Deep Scan & Latency: Run full 1–65,535 TCP port scans on a device (or all online devices), inspect latency/jitter sparklines, and poll SNMP IF-MIB bandwidth counters."], ["v59HelpNocSuite2", "Rogue MAC, Maintenance & Uptime: Acknowledge or quarantine unknown MACs, schedule alert mute windows, and view 7d/30d uptime percentages."], ["v59HelpNocSuite3", "UPS/Proxmox/Configs, Syslog & Views: Probe UPS units (with explicit APC safety confirmation), pull Proxmox/config diffs, capture Syslog/SNMP traps, and manage Kiosk/Guest links or Custom UI String Overrides."]]],
-    guest: ["v90HelpTGuest", "Read-only view", [["v90HelpGuest1", "You opened a read-only link: you can look at the map, its history and the racks, but you cannot change anything."], ["v90HelpGuest2", "Ask whoever runs this LAN NOC for an account or the Admin PIN if you need to make changes."]]],
+    guest: ["v90HelpTGuest", "Read-only view", [["v90HelpGuest1", "You opened a read-only link: you can look at the map, its history and the racks, but you cannot change anything."], ["v90HelpGuest2", "Ask whoever runs this Z9 Control Center for an account or the Admin PIN if you need to make changes."]]],
     selfheal: ["v90HelpTSelfHeal", "Self-healing automation", [["v90HelpSelfHeal1", "Rules that bring an offline device back by themselves: run an Ansible playbook or a Semaphore / AWX template, power-cycle a smart plug, restart a Docker container, reboot a Proxmox VM, or send an alert."], ["v90HelpSelfHeal2", "Pick the device to watch, the action and its target (playbook, template, plug or container), then save the rule."]]],
     ansible: ["v90HelpTAnsible", "Ansible", [["v90HelpAnsible1", "Run Ansible playbooks and ad-hoc commands against your devices from the browser. Semaphore and AWX are connected under Settings → Automation & Power."]]],
     vault: ["v90HelpTVault", "SSH key vault", [["v90HelpVault1", "Generate an Ed25519 key pair or import a private key you already have. Private keys are stored on the server with 0600 permissions and are never sent back to the browser."], ["v90HelpVault2", "The quick remote console can use these keys to sign in to your devices."]]],
-    console: ["v90HelpTConsole", "Quick remote console", [["v90HelpConsole1", "Run Bash or PowerShell over SSH on a host, or PowerShell on the LAN NOC server itself. Presets such as Linux Health fill in common commands."], ["v90HelpConsole2", "For computers with the LAN NOC agent, the Web Terminal on the RMM endpoint page needs no open SSH port."]]],
+    console: ["v90HelpTConsole", "Quick remote console", [["v90HelpConsole1", "Run Bash or PowerShell over SSH on a host, or PowerShell on the Z9 Control Center server itself. Presets such as Linux Health fill in common commands."], ["v90HelpConsole2", "For computers with the Z9 Control Center agent, the Web Terminal on the RMM endpoint page needs no open SSH port."]]],
     wol: ["v90HelpTWol", "Wake-on-LAN & boot sequences", [["v90HelpWol1", "Wake a device by its MAC address with Wake."], ["v90HelpWol2", "A boot sequence wakes devices in order, for example the NAS before the hypervisor. A step can wait until an IP answers before the next one starts."]]],
     studio: ["v90HelpTStudio", "QR & cable print studio", [["v90HelpStudio1", "Make printable QR labels for devices, racks and cables, with a live preview of the sheet before you print."]]],
     guestwifi: ["v90HelpTGuestWifi", "Guest Wi-Fi & QR", [["v90HelpGuestWifi1", "Create a new guest Wi-Fi password every day or when you want, sent to your router through its API (OpenWrt, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel)."], ["v90HelpGuestWifi2", "Open Lobby / Print Poster shows the QR code guests scan to join."]]],
@@ -6332,7 +6332,7 @@
   // category tile's own label, so help and tile always use the same words.
   const SETTINGS_TOPICS = {
     appearance: ["v26CatAppearance", "Appearance & Map", [["v90HelpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["v90HelpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
-    discovery: ["v26CatDiscovery", "Discovery & Networks", [["v90HelpSetDiscovery1", "How often LAN NOC scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["v90HelpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
+    discovery: ["v26CatDiscovery", "Discovery & Networks", [["v90HelpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["v90HelpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
     network: ["v26CatNetwork", "Routers & Modems", [["v90HelpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["v90HelpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
     dns: ["v34CatDns", "DNS & Ad-Blocking", [["v90HelpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
     telemetry: ["v34CatTelemetry", "Telemetry & Metrics", [["v90HelpSetTelemetry1", "Prometheus and Grafana export, custom SNMP OIDs, Speedtest Tracker, the WAN monitor and the wallboard presets."]]],
@@ -6344,7 +6344,7 @@
     ai: ["v45CatAi", "Local AI & Copilot", [["v90HelpSetAi1", "Connect Ollama or another OpenAI-compatible model to ask about your network in plain language. Data only leaves your network if you point it at an online service."]]],
     smarthome: ["v26CatSmarthome", "Smart Home & IoT", [["v90HelpSetSmart1", "IKEA DIRIGERA, Philips Hue, Homey Pro and Home Assistant (Matter and Thread) for the IoT view."]]],
     backups: ["v26CatBackups", "Alerts, Backups & Reports", [["v90HelpSetAlerts1", "Alerts to Discord, Telegram, e-mail or webhooks; scheduled backups, Google Drive backup, e-mail reports and migration bundles."]]],
-    security: ["v26CatSecurity", "Security & API", [["v90HelpSetSecurity1", "Admin PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["v90HelpSetSecurity2", "These decide who can reach LAN NOC. Change them with care, and keep a way back in, such as the PIN."]]],
+    security: ["v26CatSecurity", "Security & API", [["v90HelpSetSecurity1", "Admin PIN and step-up, API keys, HTTPS certificates, Require sign-in and read-only guest links."], ["v90HelpSetSecurity2", "These decide who can reach Z9 Control Center. Change them with care, and keep a way back in, such as the PIN."]]],
     business: ["v34CatBusiness", "Business Mode (SQL Multi-User)", [["v90HelpSetBusiness1", "Business Mode keeps data in PostgreSQL, MySQL / MariaDB, SQL Server or SQLite, for user accounts, several technicians at once, security groups and the audit log."]]],
     about: ["v33CatAbout", "About & Updates", [["v90HelpSetAbout1", "Check for and install updates from GitHub Releases, and read the changelog, licences and version."]]],
   };

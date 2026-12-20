@@ -1,4 +1,4 @@
-"""LAN NOC Automation: webhook trigger bus, secrets bridge, risers, mobile quick actions, SSH key vault, script runner, flow builder engine, WoL orchestration, backup audit, power cost, flow scheduler, approvals, JSM assets, workspaces, quarantine, syslog rules, TCO, DR drills, local AI.
+"""Z9 Control Center Automation: webhook trigger bus, secrets bridge, risers, mobile quick actions, SSH key vault, script runner, flow builder engine, WoL orchestration, backup audit, power cost, flow scheduler, approvals, JSM assets, workspaces, quarantine, syslog rules, TCO, DR drills, local AI.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from typing import Any, Callable
 
 
 # ============================================================================
-# LAN NOC v4.3 — Phase 3 Resilience, Secrets, Multi-Floor Risers & Mobile Quick-Actions
+# Z9 Control Center v4.3 — Phase 3 Resilience, Secrets, Multi-Floor Risers & Mobile Quick-Actions
 #   (zero-dependency Python 3.12 stdlib):
 #     1. Inbound Webhook & Event Trigger Bus for Visual Flows (/api/v41/flows/webhook/<id>)
 #     2. External Secrets Bridge (${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, ${OP:op://...})
@@ -493,7 +493,7 @@ def push_alert_event(saved: dict[str, Any], title: str, message: str, severity: 
     ev = {
         "id": "push_" + secrets.token_hex(4),
         "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "title": str(title or "LAN NOC Alert")[:80],
+        "title": str(title or "Z9 Control Center Alert")[:80],
         "message": str(message or "")[:240],
         "severity": str(severity or "info")[:16],
     }
@@ -558,7 +558,7 @@ def get_quick_actions_snapshot(saved: dict[str, Any], topology: dict[str, Any]) 
 
 
 # ============================================================================
-# LAN NOC v4.1 — Phase 1 Automation, Power & Recovery Engine (zero-dependency Python 3.12 stdlib):
+# Z9 Control Center v4.1 — Phase 1 Automation, Power & Recovery Engine (zero-dependency Python 3.12 stdlib):
 #   1. Secure SSH Key Vault (/data/ssh_keys/, 0600 perms, Ed25519 keygen, import, never exposes private key)
 #   2. Quick Remote Console & Script Runner (Bash via SSH, PowerShell via SSH or local)
 #   3. Visual Automation & Recovery Flow Builder Engine (node-graph DAG executor + dry-run trace)
@@ -1164,7 +1164,7 @@ def execute_flow(
         "prev.output": "",
         "item.name": "Device",
         "item.ip": "",
-        "item.subject": "LAN NOC Integration Alert",
+        "item.subject": "Z9 Control Center Integration Alert",
         "item.body": "",
         "spot.cents": "",
     }
@@ -1242,7 +1242,7 @@ def execute_flow(
             detail = (f"{what} pull is not available yet: nothing was read. Use the {what} Sync block to push the inventory, "
                       "or an HTTP Webhook block to call its API.")
         elif ntype == "pull_rmm":
-            # LAN NOC's own RMM agents: offline endpoints and stopped services (Syncro / Datto are not read here).
+            # Z9 Control Center's own RMM agents: offline endpoints and stopped services (Syncro / Datto are not read here).
             try:
                 from lannoc_rmm_agent import list_rmm_agents
                 agents = list_rmm_agents(data_dir).get("agents") or []
@@ -1477,7 +1477,7 @@ def execute_flow(
                     branch = "fail"
                     detail = f"Webhook error: {exc}"
         elif ntype == "act_ticket":
-            subj = _rv(cfg.get("subject") or node.get("label") or "LAN NOC Flow Incident")
+            subj = _rv(cfg.get("subject") or node.get("label") or "Z9 Control Center Flow Incident")
             desc = _rv(cfg.get("description") or ctx.get("prev.output") or "")
             prio = str(cfg.get("priority") or "high")
             node_ip = _rv(cfg.get("target") or ctx.get("node.ip") or "")
@@ -1511,7 +1511,7 @@ def execute_flow(
                     detail = "Ticket created: " + " · ".join(notes) if notes else f"Ticket '{subj}' logged"
         elif ntype == "act_email":
             to_addr = _rv(cfg.get("to") or "").strip()
-            subj = _rv(cfg.get("subject") or node.get("label") or "LAN NOC Flow Alert")
+            subj = _rv(cfg.get("subject") or node.get("label") or "Z9 Control Center Flow Alert")
             body = _rv(cfg.get("body") or cfg.get("message") or ctx.get("prev.output") or "")
             rep_cfg = dict((saved.get("reports") or {})) if isinstance(saved, dict) else {}
             provider = str(rep_cfg.get("provider") or "").strip().lower()
@@ -1521,7 +1521,7 @@ def execute_flow(
                 prov_label = provider or "unconfigured"
                 detail = f"Dry-run email via {prov_label} to '{to_addr or '(default recipient)'}': '{subj}'"
             else:
-                # Never send direct MX mail from LAN NOC: require configured Google Workspace, M365, or external SMTP relay
+                # Never send direct MX mail from Z9 Control Center: require configured Google Workspace, M365, or external SMTP relay
                 has_relay = (
                     (provider in ("smtp", "smtps") and bool(str(rep_cfg.get("smtpHost") or "").strip()))
                     or (provider == "gmail" and bool(str(rep_cfg.get("refreshToken") or rep_cfg.get("accessToken") or "").strip()))
@@ -1583,7 +1583,7 @@ def execute_flow(
                     detail = f"CMDB sync error: {exc}"
         elif ntype == "notify_audio":
             kind = str(cfg.get("kind") or "alert")
-            msg = str(cfg.get("message") or node.get("label") or "LAN NOC Alert")
+            msg = str(cfg.get("message") or node.get("label") or "Z9 Control Center Alert")
             extra["audioEvent"] = {"kind": kind, "message": msg}
             detail = f"Audio {kind}: {msg}" + (" [dry-run]" if dry_run else "")
         elif ntype == "act_bash_ssh" or ntype == "act_powershell":
@@ -1739,8 +1739,8 @@ def execute_flow(
                     branch = "fail"
                     detail = f"Proxmox error: {exc}"
         elif ntype == "notify_alert":
-            msg = _rv(cfg.get("message") or node.get("label") or "LAN NOC flow alert")
-            title = _rv(cfg.get("title") or str(flow.get("name") or "LAN NOC Flow"))
+            msg = _rv(cfg.get("message") or node.get("label") or "Z9 Control Center flow alert")
+            title = _rv(cfg.get("title") or str(flow.get("name") or "Z9 Control Center Flow"))
             if dry_run:
                 detail = f"Dry-run routed alert: '{msg[:80]}'"
             else:
@@ -2007,7 +2007,7 @@ def delete_console_script(saved: dict[str, Any], script_id: str) -> list[dict[st
 
 
 # ============================================================================
-# LAN NOC v5.0 — Phase 9 Autonomous Engine, Cross-Integration Pipelines, Multi-Tenant MSP & Quality Hardening:
+# Z9 Control Center v5.0 — Phase 9 Autonomous Engine, Cross-Integration Pipelines, Multi-Tenant MSP & Quality Hardening:
 #   1. 24/7 Background Flow Scheduler & Event Engine (cron/offline/spot-price/presence + flap-damping cooldowns)
 #   2. Human-in-the-Loop Flow Approval Queue (pending/approve/deny)
 #   3. Atlassian JSM Assets (Insight) CMDB Integration
@@ -2606,18 +2606,18 @@ def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) 
 
 # ── 5. White-Label Public / Internal Status Page (/status) ───────────────────
 
-_STATUS_SETTINGS_JS = '\n(function(){\n  var KEY = "lanmap_status_tok_v1";\n  var tok = ""; try { tok = sessionStorage.getItem(KEY) || ""; } catch (e) {}\n  var paused = false;\n  // Refresh every 30 s, but not while the settings are open or the tab is hidden.\n  setInterval(function(){ if (!paused && !document.hidden) location.reload(); }, 30000);\n  var tr = function(k, fb){ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; };\n  var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"\']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c]; }); };\n  var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");\n  var hdr = function(){ return {"Content-Type": "application/json", "X-LanMap-Token": tok}; };\n  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("v69StSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };\n  var close = function(){ paused = false; ov.style.display = "none"; };\n  document.getElementById("st-gear").addEventListener("click", open);\n  document.getElementById("st-ov-close").addEventListener("click", close);\n  ov.addEventListener("click", function(e){ if (e.target === ov) close(); });\n  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ov.style.display === "flex") close(); });\n\n  function pinForm(err){\n    body.innerHTML = \'<p class="muted" style="margin:0 0 8px">\' + esc(tr("v69StPinHint", "Enter the LAN NOC Admin PIN to change which devices this page shows.")) + \'</p>\'\n      + \'<form id="st-pin-f" style="display:flex;gap:6px"><input type="password" id="st-pin" autocomplete="current-password" style="flex:1" placeholder="\' + esc(tr("v69StPinPh", "Admin PIN")) + \'"><button class="pri" type="submit">\' + esc(tr("v69StUnlock", "Unlock")) + \'</button></form>\'\n      + (err ? \'<p style="color:#f87171;font-size:12.5px;margin:8px 0 0">\' + esc(err) + \'</p>\' : \'\');\n    var f = document.getElementById("st-pin-f");\n    document.getElementById("st-pin").focus();\n    f.addEventListener("submit", function(e){\n      e.preventDefault();\n      fetch("/api/auth/unlock", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: document.getElementById("st-pin").value})})\n        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })\n        .then(function(x){\n          if (!x[0].ok || !x[1].token) { pinForm(x[1].error || tr("v69StPinWrong", "Wrong PIN.")); return; }\n          tok = x[1].token; try { sessionStorage.setItem(KEY, tok); } catch (e2) {}\n          load();\n        }).catch(function(){ pinForm(tr("v69StNetErr", "Could not reach LAN NOC.")); });\n    });\n  }\n\n  function load(){\n    body.innerHTML = \'<p class="muted">…</p>\';\n    Promise.all([\n      fetch("/api/v39/status-page/config", {headers: hdr()}),\n      fetch("/api/topology", {headers: hdr()})\n    ]).then(function(rs){\n      if (rs[0].status === 401 || rs[1].status === 401) { tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} pinForm(""); return null; }\n      return Promise.all([rs[0].json(), rs[1].json()]);\n    }).then(function(x){ if (x) render(x[0].config || {}, (x[1].nodes || []).filter(function(n){ return n && n.id; })); })\n      .catch(function(){ body.innerHTML = \'<p style="color:#f87171">\' + esc(tr("v69StNetErr", "Could not reach LAN NOC.")) + \'</p>\'; });\n  }\n\n  function render(cfg, nodes){\n    var custom = cfg.filterMode === "custom";\n    var inc = new Set(cfg.includeIds || []), exc = new Set(cfg.excludeIds || []);\n    nodes.sort(function(a, b){ return String(a.label || a.id).localeCompare(String(b.label || b.id)); });\n    var modes = [["all", tr("v69StModeAll", "All devices")], ["critical_only", tr("v69StModeCrit", "Only critical and infrastructure devices")], ["online_only", tr("v69StModeOn", "Only devices that are online")], ["offline_only", tr("v69StModeOff", "Only devices that are offline")], ["custom", tr("v69StModeCustom", "Only the devices ticked below")]];\n    body.innerHTML =\n      \'<label class="muted" for="st-c-title">\' + esc(tr("v69StTitleLbl", "Page title")) + \'</label><input id="st-c-title" style="width:100%;margin:2px 0 8px" value="\' + esc(cfg.title || "") + \'">\'\n      + \'<label class="muted" for="st-c-mode">\' + esc(tr("v69StShowLbl", "Show")) + \'</label><select id="st-c-mode" style="width:100%;margin:2px 0 8px">\' + modes.map(function(m){ return \'<option value="\' + m[0] + \'"\' + (cfg.filterMode === m[0] ? " selected" : "") + \'>\' + esc(m[1]) + \'</option>\'; }).join("") + \'</select>\'\n      + \'<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-bottom:8px">\'\n      + \'<label><input type="checkbox" id="st-c-on"\' + (cfg.showOnline !== false ? " checked" : "") + \'> \' + esc(tr("v69StShowOn", "List online devices")) + \'</label>\'\n      + \'<label><input type="checkbox" id="st-c-off"\' + (cfg.showOffline !== false ? " checked" : "") + \'> \' + esc(tr("v69StShowOff", "List offline devices")) + \'</label>\'\n      + \'<label><input type="checkbox" id="st-c-ips"\' + (cfg.showIps ? " checked" : "") + \'> \' + esc(tr("v69StShowIps", "Show IP addresses")) + \'</label>\'\n      + \'<label>\' + esc(tr("v69StMax", "At most")) + \' <input type="number" id="st-c-max" min="1" max="500" value="\' + esc(cfg.maxDevices || 100) + \'" style="width:70px"></label></div>\'\n      + \'<div class="muted" id="st-c-listhint"></div>\'\n      + \'<input id="st-c-q" type="search" style="width:100%;margin-top:6px" placeholder="\' + esc(tr("v69StSearch", "Search devices…")) + \'">\'\n      + \'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="st-c-all">\' + esc(tr("v69StTickAll", "Tick all")) + \'</button><button type="button" id="st-c-none">\' + esc(tr("v69StTickNone", "Untick all")) + \'</button></div>\'\n      + \'<div class="st-devs">\' + nodes.map(function(n){\n          var on = custom ? inc.has(n.id) : !exc.has(n.id);\n          var st = n.online === true ? "●" : (n.online === false ? "○" : "·");\n          return \'<label data-q="\' + esc(((n.label || "") + " " + (n.ips || []).join(" ") + " " + (n.room || "")).toLowerCase()) + \'"><input type="checkbox" value="\' + esc(n.id) + \'"\' + (on ? " checked" : "") + \'> <span title="\' + (n.online === true ? "online" : n.online === false ? "offline" : "unknown") + \'">\' + st + \'</span> \' + esc(n.label || n.id) + \' <span class="muted">\' + esc((n.ips || [])[0] || "") + \' \' + esc(n.room || "") + \'</span></label>\';\n        }).join("") + \'</div>\'\n      + \'<div style="display:flex;gap:6px;justify-content:space-between;margin-top:10px;flex-wrap:wrap"><button type="button" id="st-c-lock">\' + esc(tr("v69StLock", "Lock")) + \'</button><span><span class="muted" id="st-c-msg"></span> <button type="button" class="pri" id="st-c-save">\' + esc(tr("v69StSave", "Save")) + \'</button></span></div>\';\n    var modeSel = document.getElementById("st-c-mode");\n    var hint = function(){ document.getElementById("st-c-listhint").textContent = modeSel.value === "custom" ? tr("v69StHintCustom", "Ticked devices are shown; nothing else is.") : tr("v69StHintExclude", "Unticked devices are never shown (excluded)."); };\n    modeSel.addEventListener("change", hint); hint();\n    document.getElementById("st-c-q").addEventListener("input", function(e){ var q = e.target.value.toLowerCase(); body.querySelectorAll(".st-devs label").forEach(function(l){ l.style.display = l.dataset.q.indexOf(q) >= 0 ? "" : "none"; }); });\n    var tick = function(v){ body.querySelectorAll(".st-devs label").forEach(function(l){ if (l.style.display !== "none") l.querySelector("input").checked = v; }); };\n    document.getElementById("st-c-all").addEventListener("click", function(){ tick(true); });\n    document.getElementById("st-c-none").addEventListener("click", function(){ tick(false); });\n    document.getElementById("st-c-lock").addEventListener("click", function(){ tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} close(); });\n    document.getElementById("st-c-save").addEventListener("click", function(){\n      var boxes = Array.prototype.slice.call(body.querySelectorAll(".st-devs input"));\n      var isCustom = modeSel.value === "custom";\n      var payload = {\n        title: document.getElementById("st-c-title").value.trim(),\n        filterMode: modeSel.value,\n        showOnline: document.getElementById("st-c-on").checked,\n        showOffline: document.getElementById("st-c-off").checked,\n        showIps: document.getElementById("st-c-ips").checked,\n        maxDevices: parseInt(document.getElementById("st-c-max").value || "100", 10),\n        includeIds: isCustom ? boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }) : (cfg.includeIds || []),\n        excludeIds: isCustom ? (cfg.excludeIds || []) : boxes.filter(function(b){ return !b.checked; }).map(function(b){ return b.value; })\n      };\n      fetch("/api/v39/status-page/config", {method: "POST", headers: hdr(), body: JSON.stringify(payload)})\n        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })\n        .then(function(x){\n          if (x[0].status === 401) { tok = ""; pinForm(""); return; }\n          if (!x[1].ok) { document.getElementById("st-c-msg").textContent = "❌ " + (x[1].error || x[0].status); return; }\n          paused = false; location.reload();\n        });\n    });\n  }\n})();\n'
+_STATUS_SETTINGS_JS = '\n(function(){\n  var KEY = "lanmap_status_tok_v1";\n  var tok = ""; try { tok = sessionStorage.getItem(KEY) || ""; } catch (e) {}\n  var paused = false;\n  // Refresh every 30 s, but not while the settings are open or the tab is hidden.\n  setInterval(function(){ if (!paused && !document.hidden) location.reload(); }, 30000);\n  var tr = function(k, fb){ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; };\n  var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"\']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c]; }); };\n  var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");\n  var hdr = function(){ return {"Content-Type": "application/json", "X-LanMap-Token": tok}; };\n  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("v69StSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };\n  var close = function(){ paused = false; ov.style.display = "none"; };\n  document.getElementById("st-gear").addEventListener("click", open);\n  document.getElementById("st-ov-close").addEventListener("click", close);\n  ov.addEventListener("click", function(e){ if (e.target === ov) close(); });\n  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ov.style.display === "flex") close(); });\n\n  function pinForm(err){\n    body.innerHTML = \'<p class="muted" style="margin:0 0 8px">\' + esc(tr("v69StPinHint", "Enter the Z9 Control Center Admin PIN to change which devices this page shows.")) + \'</p>\'\n      + \'<form id="st-pin-f" style="display:flex;gap:6px"><input type="password" id="st-pin" autocomplete="current-password" style="flex:1" placeholder="\' + esc(tr("v69StPinPh", "Admin PIN")) + \'"><button class="pri" type="submit">\' + esc(tr("v69StUnlock", "Unlock")) + \'</button></form>\'\n      + (err ? \'<p style="color:#f87171;font-size:12.5px;margin:8px 0 0">\' + esc(err) + \'</p>\' : \'\');\n    var f = document.getElementById("st-pin-f");\n    document.getElementById("st-pin").focus();\n    f.addEventListener("submit", function(e){\n      e.preventDefault();\n      fetch("/api/auth/unlock", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: document.getElementById("st-pin").value})})\n        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })\n        .then(function(x){\n          if (!x[0].ok || !x[1].token) { pinForm(x[1].error || tr("v69StPinWrong", "Wrong PIN.")); return; }\n          tok = x[1].token; try { sessionStorage.setItem(KEY, tok); } catch (e2) {}\n          load();\n        }).catch(function(){ pinForm(tr("v69StNetErr", "Could not reach Z9 Control Center.")); });\n    });\n  }\n\n  function load(){\n    body.innerHTML = \'<p class="muted">…</p>\';\n    Promise.all([\n      fetch("/api/v39/status-page/config", {headers: hdr()}),\n      fetch("/api/topology", {headers: hdr()})\n    ]).then(function(rs){\n      if (rs[0].status === 401 || rs[1].status === 401) { tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} pinForm(""); return null; }\n      return Promise.all([rs[0].json(), rs[1].json()]);\n    }).then(function(x){ if (x) render(x[0].config || {}, (x[1].nodes || []).filter(function(n){ return n && n.id; })); })\n      .catch(function(){ body.innerHTML = \'<p style="color:#f87171">\' + esc(tr("v69StNetErr", "Could not reach Z9 Control Center.")) + \'</p>\'; });\n  }\n\n  function render(cfg, nodes){\n    var custom = cfg.filterMode === "custom";\n    var inc = new Set(cfg.includeIds || []), exc = new Set(cfg.excludeIds || []);\n    nodes.sort(function(a, b){ return String(a.label || a.id).localeCompare(String(b.label || b.id)); });\n    var modes = [["all", tr("v69StModeAll", "All devices")], ["critical_only", tr("v69StModeCrit", "Only critical and infrastructure devices")], ["online_only", tr("v69StModeOn", "Only devices that are online")], ["offline_only", tr("v69StModeOff", "Only devices that are offline")], ["custom", tr("v69StModeCustom", "Only the devices ticked below")]];\n    body.innerHTML =\n      \'<label class="muted" for="st-c-title">\' + esc(tr("v69StTitleLbl", "Page title")) + \'</label><input id="st-c-title" style="width:100%;margin:2px 0 8px" value="\' + esc(cfg.title || "") + \'">\'\n      + \'<label class="muted" for="st-c-mode">\' + esc(tr("v69StShowLbl", "Show")) + \'</label><select id="st-c-mode" style="width:100%;margin:2px 0 8px">\' + modes.map(function(m){ return \'<option value="\' + m[0] + \'"\' + (cfg.filterMode === m[0] ? " selected" : "") + \'>\' + esc(m[1]) + \'</option>\'; }).join("") + \'</select>\'\n      + \'<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-bottom:8px">\'\n      + \'<label><input type="checkbox" id="st-c-on"\' + (cfg.showOnline !== false ? " checked" : "") + \'> \' + esc(tr("v69StShowOn", "List online devices")) + \'</label>\'\n      + \'<label><input type="checkbox" id="st-c-off"\' + (cfg.showOffline !== false ? " checked" : "") + \'> \' + esc(tr("v69StShowOff", "List offline devices")) + \'</label>\'\n      + \'<label><input type="checkbox" id="st-c-ips"\' + (cfg.showIps ? " checked" : "") + \'> \' + esc(tr("v69StShowIps", "Show IP addresses")) + \'</label>\'\n      + \'<label>\' + esc(tr("v69StMax", "At most")) + \' <input type="number" id="st-c-max" min="1" max="500" value="\' + esc(cfg.maxDevices || 100) + \'" style="width:70px"></label></div>\'\n      + \'<div class="muted" id="st-c-listhint"></div>\'\n      + \'<input id="st-c-q" type="search" style="width:100%;margin-top:6px" placeholder="\' + esc(tr("v69StSearch", "Search devices…")) + \'">\'\n      + \'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="st-c-all">\' + esc(tr("v69StTickAll", "Tick all")) + \'</button><button type="button" id="st-c-none">\' + esc(tr("v69StTickNone", "Untick all")) + \'</button></div>\'\n      + \'<div class="st-devs">\' + nodes.map(function(n){\n          var on = custom ? inc.has(n.id) : !exc.has(n.id);\n          var st = n.online === true ? "●" : (n.online === false ? "○" : "·");\n          return \'<label data-q="\' + esc(((n.label || "") + " " + (n.ips || []).join(" ") + " " + (n.room || "")).toLowerCase()) + \'"><input type="checkbox" value="\' + esc(n.id) + \'"\' + (on ? " checked" : "") + \'> <span title="\' + (n.online === true ? "online" : n.online === false ? "offline" : "unknown") + \'">\' + st + \'</span> \' + esc(n.label || n.id) + \' <span class="muted">\' + esc((n.ips || [])[0] || "") + \' \' + esc(n.room || "") + \'</span></label>\';\n        }).join("") + \'</div>\'\n      + \'<div style="display:flex;gap:6px;justify-content:space-between;margin-top:10px;flex-wrap:wrap"><button type="button" id="st-c-lock">\' + esc(tr("v69StLock", "Lock")) + \'</button><span><span class="muted" id="st-c-msg"></span> <button type="button" class="pri" id="st-c-save">\' + esc(tr("v69StSave", "Save")) + \'</button></span></div>\';\n    var modeSel = document.getElementById("st-c-mode");\n    var hint = function(){ document.getElementById("st-c-listhint").textContent = modeSel.value === "custom" ? tr("v69StHintCustom", "Ticked devices are shown; nothing else is.") : tr("v69StHintExclude", "Unticked devices are never shown (excluded)."); };\n    modeSel.addEventListener("change", hint); hint();\n    document.getElementById("st-c-q").addEventListener("input", function(e){ var q = e.target.value.toLowerCase(); body.querySelectorAll(".st-devs label").forEach(function(l){ l.style.display = l.dataset.q.indexOf(q) >= 0 ? "" : "none"; }); });\n    var tick = function(v){ body.querySelectorAll(".st-devs label").forEach(function(l){ if (l.style.display !== "none") l.querySelector("input").checked = v; }); };\n    document.getElementById("st-c-all").addEventListener("click", function(){ tick(true); });\n    document.getElementById("st-c-none").addEventListener("click", function(){ tick(false); });\n    document.getElementById("st-c-lock").addEventListener("click", function(){ tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} close(); });\n    document.getElementById("st-c-save").addEventListener("click", function(){\n      var boxes = Array.prototype.slice.call(body.querySelectorAll(".st-devs input"));\n      var isCustom = modeSel.value === "custom";\n      var payload = {\n        title: document.getElementById("st-c-title").value.trim(),\n        filterMode: modeSel.value,\n        showOnline: document.getElementById("st-c-on").checked,\n        showOffline: document.getElementById("st-c-off").checked,\n        showIps: document.getElementById("st-c-ips").checked,\n        maxDevices: parseInt(document.getElementById("st-c-max").value || "100", 10),\n        includeIds: isCustom ? boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }) : (cfg.includeIds || []),\n        excludeIds: isCustom ? (cfg.excludeIds || []) : boxes.filter(function(b){ return !b.checked; }).map(function(b){ return b.value; })\n      };\n      fetch("/api/v39/status-page/config", {method: "POST", headers: hdr(), body: JSON.stringify(payload)})\n        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })\n        .then(function(x){\n          if (x[0].status === 401) { tok = ""; pinForm(""); return; }\n          if (!x[1].ok) { document.getElementById("st-c-msg").textContent = "❌ " + (x[1].error || x[0].status); return; }\n          paused = false; location.reload();\n        });\n    });\n  }\n})();\n'
 
 
 def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> str:
-    brand_name = "LAN NOC"
+    brand_name = "Z9 Control Center"
     brand_sub = "Live Network & Service Status"
     logo_html = ""
     try:
         from lannoc_msp import get_branding_config
         br = get_branding_config(saved, data_dir)
         if br.get("enabled"):
-            brand_name = br.get("brandName") or "LAN NOC"
+            brand_name = br.get("brandName") or "Z9 Control Center"
             brand_sub = br.get("brandSubtitle") or brand_sub
             url = br.get("reportLogoUrl") or br.get("topbarLogoUrl") or ""
             if url:
@@ -2973,7 +2973,7 @@ def run_dr_backup_drill(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]
 
 
 # ============================================================================
-# LAN NOC v5.1 — Phase 10 Deeper Local AI / Self-Hosted Ollama Integration (100% Local & Optional):
+# Z9 Control Center v5.1 — Phase 10 Deeper Local AI / Self-Hosted Ollama Integration (100% Local & Optional):
 #   1. AI Triage, Summary & Decision Node for Visual Automation Flows (act_ai_analyze)
 #   2. Natural-Language Flow Builder ("Describe a Flow -> Auto-Build Canvas")
 #   3. AI-Enhanced Executive NOC Report Narrative (in user's selected UI language)
@@ -3275,14 +3275,14 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
         saved["uiPreferences"] = up
 
     sys_p = (
-        "You build LAN NOC visual automation flows as strict JSON ONLY: "
+        "You build Z9 Control Center visual automation flows as strict JSON ONLY: "
         '{"name":"...","nodes":[{"id":"n1","type":"...","label":"...","x":40,"y":120,"cfg":{}}],"edges":[{"from":"n1","to":"n2","branch":"ok"}]}. '
         "Allowed types: trigger_offline, trigger_latency, trigger_cron, trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
         "pull_itglue, pull_cmdb, pull_rmm, pull_tickets, logic_maint, logic_time_window, logic_delay, logic_ping, logic_http_check, logic_map_fields, logic_circuit_breaker, logic_approval, "
         "act_ai_analyze, act_bash_ssh, act_powershell, act_ansible (cfg:{playbook,limit}), act_semaphore (cfg:{templateId}), act_subflow (cfg:{flowId}), act_plugin_block (cfg:{plugin,action}), "
         "act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
     )
-    ans, src = _call_local_llm(saved, sys_p, f"Build a LAN NOC flow for: {p}", timeout=30)
+    ans, src = _call_local_llm(saved, sys_p, f"Build a Z9 Control Center flow for: {p}", timeout=30)
     flow_obj = None
     if ans:
         m = re.search(r"\{.*\}", ans, re.S)
@@ -3447,13 +3447,13 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
             f"We are completing our root-cause review and preventive hardening.\n\nBest regards,\nNetwork Operations"
         )
 
-    brand_name = "LAN NOC"
+    brand_name = "Z9 Control Center"
     logo_html = ""
     try:
         from lannoc_msp import get_branding_config
         br = get_branding_config(saved, data_dir)
         if br.get("enabled") and br.get("applyToReports", True):
-            brand_name = br.get("brandName") or "LAN NOC"
+            brand_name = br.get("brandName") or "Z9 Control Center"
             if br.get("reportLogoUrl"):
                 logo_html = f'<img src="{_html.escape(br["reportLogoUrl"])}" style="max-height:44px;max-width:220px;object-fit:contain;margin-right:12px" />'
     except Exception:

@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Z9 Control Center Phase 27.3 / 27.4 / 27.7 — Branded Customer Self-Service Portal,
+Live Remote Windows Registry Editor (Silent Background Tools), and Microsoft 365 / EDR Sync.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import secrets
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+_LOCK = threading.RLock()
+_VALID_HIVES = ("HKLM", "HKCU", "HKU", "HKCR", "HKCC")
+_SAFE_REG_PATH_RE = re.compile(r"^[A-Za-z0-9_\\.\-\s(){}:/+]{0,240}$")
+_SAFE_REG_NAME_RE = re.compile(r"^[A-Za-z0-9_.\-\s@]{0,128}$")
+
+
+def _store_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "z9_phase27_ext.json"
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _sha256(s: str) -> str:
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+def _load(data_dir: Path) -> dict[str, Any]:
+    p = _store_path(data_dir)
+    base: dict[str, Any] = {
+        "portal_tokens": [],
+        "portal_tickets": [],
+        "registry_snapshots": {},
+        "m365_tenants": {},
+        "edr_connectors": {},
+        "edr_alerts": [],
+    }
+    if p.exists():
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                base.update(raw)
+        except Exception:
+            pass
+    return base
+
+
+def _save(data_dir: Path, st: dict[str, Any]) -> None:
+    p = _store_path(data_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(p)
+
+
+# ── 27.3 Branded Customer Self-Service Portal ────────────────────────────────
+def create_portal_token(data_dir: Path, customer_id: str, label: str = "Primary Contact") -> dict[str, Any]:
+    cid = str(customer_id or "").strip()[:64]
+    if not cid:
+        return {"ok": False, "error": "customer_id is required"}
+    raw_tok = f"z9p_{secrets.token_urlsafe(24)}"
+    rec = {
+        "id": f"pt_{secrets.token_hex(5)}",
+        "customer_id": cid,
+        "label": str(label or "Customer Contact").strip()[:64],
+        "token_hash": _sha256(raw_tok),
+        "token_hint": raw_tok[:10] + "…",
+        "created_at": _now_iso(),
+        "revoked": False,
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        st.setdefault("portal_tokens", []).append(rec)
+        _save(data_dir, st)
+    return {"ok": True, "token": raw_tok, "record": {k: v for k, v in rec.items() if k != "token_hash"}}
+
+
+def authenticate_portal_token(data_dir: Path, raw_token: str) -> dict[str, Any] | None:
+    tok = str(raw_token or "").strip()
+    if tok.lower().startswith("bearer "):
+        tok = tok[7:].strip()
+    if not tok:
+        return None
+    h = _sha256(tok)
+    with _LOCK:
+        st = _load(data_dir)
+        for rec in st.get("portal_tokens", []):
+            if not rec.get("revoked") and rec.get("token_hash") == h:
+                return {"id": rec["id"], "customer_id": rec["customer_id"], "label": rec["label"]}
+    return None
+
+
+def portal_create_ticket(data_dir: Path, customer_id: str, author: str, subject: str, body: str) -> dict[str, Any]:
+    subj = str(subject or "").strip()[:140]
+    if not subj:
+        return {"ok": False, "error": "Subject is required"}
+    rec = {
+        "id": f"PTK-{secrets.token_hex(4).upper()}",
+        "customer_id": str(customer_id),
+        "subject": subj,
+        "status": "open",
+        "created_at": _now_iso(),
+        "messages": [{"author": str(author or "Customer")[:64], "role": "customer", "text": str(body or "")[:2000], "ts": _now_iso()}],
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        st.setdefault("portal_tickets", []).insert(0, rec)
+        _save(data_dir, st)
+    return {"ok": True, "ticket": rec}
+
+
+def portal_reply_ticket(data_dir: Path, customer_id: str, ticket_id: str, author: str, text: str, role: str = "customer") -> dict[str, Any]:
+    msg = str(text or "").strip()[:2000]
+    if not msg:
+        return {"ok": False, "error": "Reply text is required"}
+    with _LOCK:
+        st = _load(data_dir)
+        tkt = next((x for x in st.get("portal_tickets", []) if x.get("id") == ticket_id and (role == "tech" or x.get("customer_id") == customer_id)), None)
+        if not tkt:
+            return {"ok": False, "error": "Ticket not found"}
+        tkt.setdefault("messages", []).append({"author": str(author or role)[:64], "role": role, "text": msg, "ts": _now_iso()})
+        _save(data_dir, st)
+    return {"ok": True, "ticket": tkt}
+
+
+def get_portal_view(data_dir: Path, customer_id: str, agents: list[dict[str, Any]], invoices: list[dict[str, Any]]) -> dict[str, Any]:
+    cid = str(customer_id or "").strip()
+    with _LOCK:
+        st = _load(data_dir)
+        tkts = [t for t in st.get("portal_tickets", []) if t.get("customer_id") == cid]
+    my_assets = [
+        {
+            "agent_id": a.get("agent_id"),
+            "hostname": a.get("hostname"),
+            "os": a.get("os"),
+            "online": bool(a.get("online")),
+            "ip": a.get("ip") or a.get("source_ip") or "",
+        }
+        for a in (agents or [])
+        if str(a.get("customer_id") or a.get("customer") or "").strip() == cid
+    ]
+    my_invs = [inv for inv in (invoices or []) if inv.get("customer_id") == cid]
+    return {"ok": True, "customer_id": cid, "tickets": tkts, "assets": my_assets, "invoices": my_invs}
+
+
+# ── 27.4 Live Remote Windows Registry Editor (Silent Background Tools) ───────
+def build_registry_op_script(action: str, hive: str, subkey: str, name: str = "", value: str = "", reg_type: str = "String") -> tuple[str | None, str]:
+    act = str(action or "list").strip().lower()
+    if act not in ("list", "set", "delete_value"):
+        return None, f"Unsupported registry action '{act}'"
+    hv = str(hive or "HKLM").strip().upper()
+    if hv not in _VALID_HIVES:
+        return None, f"Invalid registry hive '{hv}'"
+    sk = str(subkey or "").strip().lstrip("\\")
+    if not _SAFE_REG_PATH_RE.match(sk):
+        return None, "Invalid registry subkey path"
+    nm = str(name or "").strip()
+    if not _SAFE_REG_NAME_RE.match(nm):
+        return None, "Invalid registry value name"
+    ps_path = f"{hv}:\\{sk}" if sk else f"{hv}:\\"
+    p_esc = ps_path.replace("'", "''")
+    n_esc = nm.replace("'", "''")
+
+    if act == "list":
+        ps = (
+            "$ErrorActionPreference='SilentlyContinue'\n"
+            f"$p = '{p_esc}'\n"
+            "$subkeys = @(Get-ChildItem -LiteralPath $p | Select-Object -First 120 -ExpandProperty PSChildName)\n"
+            "$vals = @()\n"
+            "$item = Get-Item -LiteralPath $p\n"
+            "if ($item) {\n"
+            "  foreach ($vn in $item.GetValueNames()) {\n"
+            "    $vals += @{ name=$vn; kind=([string]$item.GetValueKind($vn)); value=([string]$item.GetValue($vn)).Substring(0,[Math]::Min(400,([string]$item.GetValue($vn)).Length)) }\n"
+            "  }\n"
+            "}\n"
+            "$cfg = Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json\n"
+            "$u = ($cfg.server_url.TrimEnd('/')) + '/api/v56/rmm-agent/registry/callback'\n"
+            f"$body = @{{ agent_id=$cfg.agent_id; hive='{hv}'; subkey='{sk.replace(chr(39), chr(39)*2)}'; subkeys=$subkeys; values=$vals }} | ConvertTo-Json -Depth 5 -Compress\n"
+            "Invoke-RestMethod -Uri $u -Method Post -Headers @{ Authorization=('Bearer ' + $cfg.agent_token) } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20 | Out-Null\n"
+            "Write-Output ('OK:' + $subkeys.Count + ':' + $vals.Count)\n"
+        )
+        return "powershell", ps
+
+    if act == "set":
+        if not nm:
+            return None, "Value name is required"
+        rt = reg_type if reg_type in ("String", "ExpandString", "DWord", "QWord") else "String"
+        v_esc = str(value or "").replace("'", "''")
+        return "powershell", f"New-Item -Path '{p_esc}' -Force | Out-Null; New-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Value '{v_esc}' -PropertyType {rt} -Force | Out-Null; Write-Output 'OK:set'"
+
+    if not nm:
+        return None, "Value name is required"
+    return "powershell", f"Remove-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Force; Write-Output 'OK:deleted'"
+
+
+def store_registry_snapshot(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    snap = {
+        "hive": str(body.get("hive") or "HKLM")[:8],
+        "subkey": str(body.get("subkey") or "")[:240],
+        "subkeys": [str(x)[:160] for x in (body.get("subkeys") or [])[:200]],
+        "values": [
+            {"name": str(v.get("name") or "")[:128], "kind": str(v.get("kind") or "String")[:24], "value": str(v.get("value") or "")[:500]}
+            for v in (body.get("values") or [])[:200]
+            if isinstance(v, dict)
+        ],
+        "updated_at": _now_iso(),
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        st.setdefault("registry_snapshots", {})[agent_id] = snap
+        _save(data_dir, st)
+    return {"ok": True, "snapshot": snap}
+
+
+def get_registry_snapshot(data_dir: Path, agent_id: str) -> dict[str, Any]:
+    with _LOCK:
+        st = _load(data_dir)
+        snap = st.get("registry_snapshots", {}).get(agent_id) or {"hive": "HKLM", "subkey": "", "subkeys": [], "values": [], "updated_at": ""}
+    return {"ok": True, "snapshot": snap}
+
+
+# ── 27.7 Microsoft 365 / Entra ID Tenant Sync & EDR/AV Integrations ──────────
+def save_m365_tenant(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    cid = str(body.get("customer_id") or "").strip()[:64]
+    tid = str(body.get("tenant_id") or "").strip()[:80]
+    client_id = str(body.get("client_id") or "").strip()[:80]
+    if not cid or not tid:
+        return {"ok": False, "error": "customer_id and tenant_id are required"}
+    with _LOCK:
+        st = _load(data_dir)
+        prev = st.setdefault("m365_tenants", {}).get(cid, {})
+        sec = str(body.get("client_secret") or "")
+        if sec == "__KEEP__" or not sec:
+            sec = str(prev.get("client_secret") or "")
+        rec = {
+            "customer_id": cid,
+            "tenant_id": tid,
+            "client_id": client_id,
+            "client_secret": sec,
+            "users_count": int(prev.get("users_count") or 0),
+            "mfa_enrolled_pct": float(prev.get("mfa_enrolled_pct") or 0.0),
+            "licenses_summary": prev.get("licenses_summary") or [],
+            "last_synced_at": prev.get("last_synced_at") or "",
+            "updated_at": _now_iso(),
+        }
+        st["m365_tenants"][cid] = rec
+        _save(data_dir, st)
+    return {"ok": True, "tenant": {k: ("••••••••" if k == "client_secret" and v else v) for k, v in rec.items()}}
+
+
+def save_edr_connector(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    vendor = str(body.get("vendor") or "").strip().lower()
+    if vendor not in ("defender", "bitdefender", "sentinelone", "huntress"):
+        return {"ok": False, "error": "vendor must be defender, bitdefender, sentinelone, or huntress"}
+    with _LOCK:
+        st = _load(data_dir)
+        prev = st.setdefault("edr_connectors", {}).get(vendor, {})
+        api_key = str(body.get("api_key") or "")
+        if api_key == "__KEEP__" or not api_key:
+            api_key = str(prev.get("api_key") or "")
+        rec = {
+            "vendor": vendor,
+            "enabled": bool(body.get("enabled", True)),
+            "api_url": str(body.get("api_url") or prev.get("api_url") or "").strip()[:240],
+            "api_key": api_key,
+            "updated_at": _now_iso(),
+        }
+        st["edr_connectors"][vendor] = rec
+        _save(data_dir, st)
+    return {"ok": True, "connector": {k: ("••••••••" if k == "api_key" and v else v) for k, v in rec.items()}}
+
+
+def get_integrations_summary(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        st = _load(data_dir)
+    tenants = [{k: ("••••••••" if k == "client_secret" and v else v) for k, v in t.items()} for t in (st.get("m365_tenants") or {}).values()]
+    edr = [{k: ("••••••••" if k == "api_key" and v else v) for k, v in c.items()} for c in (st.get("edr_connectors") or {}).values()]
+    return {"ok": True, "m365_tenants": tenants, "edr_connectors": edr, "edr_alerts": st.get("edr_alerts", [])[:50]}

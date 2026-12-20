@@ -2,6 +2,24 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.20.0] — 2026-12-20
+
+### Added — Phases 27, 28 & 29 Complete: Full MSP Parity, Modular Profiles, Ransomware Isolation, ComStore & Enterprise Scale
+- **Phase 27 — Full Syncro MSP Parity (`27.1`–`27.7`)**:
+  - Hierarchical Policy Folders & Inheritance Engine (`lannoc_policies.py`) with automatic patching/services/tray/FIM inheritance.
+  - Full PSA Core (`lannoc_psa_ext.py`): Email-to-Ticket threading, billable/non-billable Ticket & RD Timers, Recurring Contracts, Quotes/Invoices + accounting hooks, Custom Fields & Typed Script Variables, and Alert Deduplication / Auto-Close / SLA Escalations.
+  - Branded Customer Self-Service Portal, Silent Background Tools & Live Remote Registry Editor, and Microsoft 365 / Entra ID + EDR (Defender, Bitdefender, SentinelOne, Huntress) connectors (`lannoc_reg_portal.py`, `lannoc-rmm-phase27.js`).
+- **Phase 28 — Modular Profiles, Ransomware Isolation & Deep NOC (`28.1`–`28.6`)**:
+  - Deployment Profile Presets (**Home Lite** / **SMB IT** / **Enterprise MSP**) & per-module feature flags (`lannoc_modules.py`).
+  - Ransomware Canary Detection & Automatic Network Isolation (**Isolate Host** via Windows Firewall / `iptables` / `pf`, `lannoc_security_ops.py`).
+  - Rule-Based Auto-Assignment, Custom SNMP OID & Sustained-Duration Probes, Ad-Hoc Quick Jobs with Offline Queueing & Live Status Matrix (`lannoc_noc_pro.py`), and Device Audit Timeline ("What Changed?" diff history, `lannoc-rmm-phase28.js`).
+- **Phase 29 — Enterprise NOC, ComStore & Scalability (`29.1`–`29.8`)**:
+  - 5 No-Code Endpoint Automation Flow Builder blocks (*Check Disk Free %*, *Clear Temp & Cache*, *Restart OS Service*, *Endpoint Branch*, *Open Remediation Ticket*) in `lannoc-automation.js` & `lannoc_comstore_scale.py`.
+  - Multi-Tier Tenancy (`SO → Customer → Site`) & Co-Managed IT Scoped RBAC, Enterprise Patch Approval Policies & LAN Probe Patch Caching, Scheduled Network Config Compliance & Drift Alerts, and Executive Health Scorecards with printable HTML export (`lannoc_enterprise_ops.py`).
+  - Built-In ComStore & Policy-Driven Software Catalog, Immutable SHA-256 Compliance Audit Chain (NIS2 / ISO 27001), Optional RD Session Recording, Lazy-Loaded Frontend Bundles (`LanMapLazy`), and PostgreSQL Horizontal Scalability + Distributed LAN Probe Relays (`lannoc_comstore_scale.py`, `lannoc-rmm-phase29.js`).
+- **Z9 Control Center Branding & Favicon Polish**:
+  - Fixed topbar Z9 logo & SVG/ICO serving in Docker and `serve_map.py`, shortened topbar text to **Z9 CC** with `Z9 Control Center` hover tooltip, added multi-size `favicon.ico` + SVG favicon links across all pages, bumped PWA cache in `sw.js`, and completed full 31-language rebrand across all UI, JS, Python, and i18n packs (`159 / 159` passing tests).
+
 ## [5.19.0] — 2026-12-20
 
 ### Added — Z9 Control Center Rebrand (`z9.fi`) & Phase 25 Wave 2 Complete (`25.7`–`25.17`, `26.1`–`26.3`)

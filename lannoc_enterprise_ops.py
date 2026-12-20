@@ -1,0 +1,688 @@
+"""Z9 Control Center — Phase 29 Enterprise Operations Backend (29.2, 29.3, 29.4, 29.5).
+
+Zero-dependency Python 3.12 stdlib module providing:
+- 29.2 Multi-Tier Tenancy (SO -> Customer -> Site) & Co-Managed IT Scoped RBAC
+- 29.3 Enterprise Patch Approval Policies & Local LAN Probe Patch Caching
+- 29.4 Scheduled Network Device Config Compliance & Drift Alerts
+- 29.5 Executive Health Scorecards, Patch Compliance % & SLA Uptime Reports
+"""
+
+from __future__ import annotations
+
+import difflib
+import html
+import json
+import os
+import re
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+_LOCK = threading.RLock()
+
+_DEFAULT_PATCH_POLICIES = [
+    {
+        "id": "pol-security-auto",
+        "name": "Auto-Approve Security & Critical Updates",
+        "enabled": True,
+        "categories": ["security", "critical"],
+        "os_filter": "all",
+        "action": "approve",
+        "delay_days": 1,
+        "kb_exclude": [],
+        "kb_force": [],
+        "auto_reboot": False,
+        "created_at": 0,
+    },
+    {
+        "id": "pol-feature-hold",
+        "name": "Hold Feature Upgrades for Manual Review",
+        "enabled": True,
+        "categories": ["feature", "preview"],
+        "os_filter": "windows",
+        "action": "manual",
+        "delay_days": 30,
+        "kb_exclude": [],
+        "kb_force": [],
+        "auto_reboot": False,
+        "created_at": 0,
+    },
+]
+
+_DEFAULT_COMPLIANCE_RULES = [
+    {
+        "id": "cmp-ssh-no-telnet",
+        "name": "Baseline Switch/Router Security (No Telnet, SSHv2 Required)",
+        "enabled": True,
+        "device_types": ["switch", "router", "firewall"],
+        "required_lines": ["ssh"],
+        "forbidden_lines": ["telnet", "snmp-server community public", "snmp-server community private"],
+        "regex_forbidden": [r"(?i)password\s+0\s+\S+"],
+        "schedule": "daily",
+        "alert_on_drift": True,
+        "golden_baselines": {},
+        "last_checked": 0,
+    }
+]
+
+
+def _store_path(data_dir: Path, name: str) -> Path:
+    return Path(data_dir) / name
+
+
+def _load_json(path: Path, default: Any) -> Any:
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return json.loads(json.dumps(default))
+
+
+def _save_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.2 Multi-Tier Tenancy (SO -> Customer -> Site) & Co-Managed IT Scoped RBAC
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _default_tenancy() -> dict[str, Any]:
+    return {
+        "service_org": {
+            "id": "so-root",
+            "name": "Z9 Service Organization",
+            "domain": "",
+            "enforce_isolation": False,
+        },
+        "scopes": [],
+        "updated_at": 0,
+    }
+
+
+def get_tenancy_config(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        cfg = _load_json(_store_path(data_dir, "tenancy_v29.json"), _default_tenancy())
+        if "service_org" not in cfg or not isinstance(cfg["service_org"], dict):
+            cfg["service_org"] = _default_tenancy()["service_org"]
+        if "scopes" not in cfg or not isinstance(cfg["scopes"], list):
+            cfg["scopes"] = []
+        return cfg
+
+
+def update_service_org(data_dir: Path, patch: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        cfg = get_tenancy_config(data_dir)
+        so = cfg["service_org"]
+        if "name" in patch and str(patch["name"]).strip():
+            so["name"] = str(patch["name"]).strip()[:120]
+        if "domain" in patch:
+            so["domain"] = str(patch["domain"] or "").strip()[:120]
+        if "enforce_isolation" in patch:
+            so["enforce_isolation"] = bool(patch["enforce_isolation"])
+        cfg["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "tenancy_v29.json"), cfg)
+        return cfg
+
+
+def upsert_comanaged_scope(data_dir: Path, scope: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        cfg = get_tenancy_config(data_dir)
+        sid = str(scope.get("id") or "").strip() or f"scope-{uuid.uuid4().hex[:8]}"
+        principal = str(scope.get("principal") or "").strip()
+        if not principal:
+            raise ValueError("principal (username or group) is required")
+        customers = sorted({str(c).strip() for c in (scope.get("customer_ids") or []) if str(c).strip()})
+        sites = sorted({str(s).strip() for s in (scope.get("site_ids") or []) if str(s).strip()})
+        actions = sorted({str(a).strip() for a in (scope.get("allowed_actions") or ["view", "remote_desktop", "scripting", "patching"]) if str(a).strip()})
+        entry = {
+            "id": sid,
+            "principal": principal[:100],
+            "principal_type": "group" if str(scope.get("principal_type") or "").lower() == "group" else "user",
+            "customer_ids": customers,
+            "site_ids": sites,
+            "allowed_actions": actions,
+            "read_only": bool(scope.get("read_only", False)),
+            "can_manage_billing": bool(scope.get("can_manage_billing", False)),
+            "updated_at": int(time.time()),
+        }
+        scopes = [s for s in cfg["scopes"] if s.get("id") != sid]
+        scopes.append(entry)
+        cfg["scopes"] = scopes
+        cfg["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "tenancy_v29.json"), cfg)
+        return entry
+
+
+def delete_comanaged_scope(data_dir: Path, scope_id: str) -> bool:
+    with _LOCK:
+        cfg = get_tenancy_config(data_dir)
+        before = len(cfg["scopes"])
+        cfg["scopes"] = [s for s in cfg["scopes"] if s.get("id") != scope_id]
+        if len(cfg["scopes"]) == before:
+            return False
+        cfg["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "tenancy_v29.json"), cfg)
+        return True
+
+
+def check_tenant_access(
+    data_dir: Path,
+    principal: str,
+    customer_id: str = "",
+    site_id: str = "",
+    action: str = "view",
+    groups: list[str] | None = None,
+) -> dict[str, Any]:
+    """Evaluate Co-Managed IT tenant isolation for a principal + optional groups."""
+    cfg = get_tenancy_config(data_dir)
+    if not principal:
+        return {"allowed": True, "reason": "no_principal"}
+    principals = {principal.lower()} | {g.lower() for g in (groups or []) if g}
+    matching = [s for s in cfg.get("scopes", []) if str(s.get("principal") or "").lower() in principals]
+    if not matching:
+        if cfg.get("service_org", {}).get("enforce_isolation"):
+            return {"allowed": False, "reason": "no_tenant_scope_assigned"}
+        return {"allowed": True, "reason": "unscoped_so_admin"}
+
+    for sc in matching:
+        if sc.get("read_only") and action not in ("view", "read", "report"):
+            continue
+        allowed_actions = set(sc.get("allowed_actions") or [])
+        if allowed_actions and action not in allowed_actions and "*" not in allowed_actions:
+            continue
+        cids = set(sc.get("customer_ids") or [])
+        sids = set(sc.get("site_ids") or [])
+        if cids and customer_id and customer_id not in cids:
+            continue
+        if cids and not customer_id:
+            continue
+        if sids and site_id and site_id not in sids:
+            continue
+        return {"allowed": True, "scope_id": sc.get("id"), "read_only": bool(sc.get("read_only"))}
+
+    return {"allowed": False, "reason": "outside_assigned_tenant_or_action"}
+
+
+def filter_agents_for_scope(
+    data_dir: Path,
+    agents: list[dict[str, Any]],
+    principal: str,
+    groups: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    cfg = get_tenancy_config(data_dir)
+    if not principal:
+        return list(agents)
+    principals = {principal.lower()} | {g.lower() for g in (groups or []) if g}
+    matching = [s for s in cfg.get("scopes", []) if str(s.get("principal") or "").lower() in principals]
+    if not matching:
+        return [] if cfg.get("service_org", {}).get("enforce_isolation") else list(agents)
+    out = []
+    for a in agents:
+        cid = str(a.get("customer_id") or a.get("customer") or "").strip()
+        sid = str(a.get("site") or a.get("site_id") or "").strip()
+        if check_tenant_access(data_dir, principal, customer_id=cid, site_id=sid, action="view", groups=groups)["allowed"]:
+            out.append(a)
+    return out
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.3 Enterprise Patch Approval Policies & Local LAN Probe Patch Caching
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _default_patch_state() -> dict[str, Any]:
+    return {
+        "policies": json.loads(json.dumps(_DEFAULT_PATCH_POLICIES)),
+        "cache_nodes": [],
+        "updated_at": 0,
+    }
+
+
+def get_patch_enterprise_state(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        st = _load_json(_store_path(data_dir, "patch_enterprise_v29.json"), _default_patch_state())
+        if not isinstance(st.get("policies"), list):
+            st["policies"] = json.loads(json.dumps(_DEFAULT_PATCH_POLICIES))
+        if not isinstance(st.get("cache_nodes"), list):
+            st["cache_nodes"] = []
+        return st
+
+
+def upsert_patch_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        st = get_patch_enterprise_state(data_dir)
+        pid = str(pol.get("id") or "").strip() or f"pol-{uuid.uuid4().hex[:8]}"
+        name = str(pol.get("name") or "").strip()
+        if not name:
+            raise ValueError("Policy name is required")
+        action = str(pol.get("action") or "approve").lower()
+        if action not in ("approve", "decline", "manual"):
+            action = "manual"
+        entry = {
+            "id": pid,
+            "name": name[:120],
+            "enabled": bool(pol.get("enabled", True)),
+            "categories": [str(c).lower().strip() for c in (pol.get("categories") or ["security"]) if str(c).strip()],
+            "os_filter": str(pol.get("os_filter") or "all").lower(),
+            "action": action,
+            "delay_days": max(0, min(365, int(pol.get("delay_days") or 0))),
+            "kb_exclude": [str(k).upper().strip() for k in (pol.get("kb_exclude") or []) if str(k).strip()],
+            "kb_force": [str(k).upper().strip() for k in (pol.get("kb_force") or []) if str(k).strip()],
+            "auto_reboot": bool(pol.get("auto_reboot", False)),
+            "updated_at": int(time.time()),
+        }
+        st["policies"] = [p for p in st["policies"] if p.get("id") != pid] + [entry]
+        st["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "patch_enterprise_v29.json"), st)
+        return entry
+
+
+def delete_patch_policy(data_dir: Path, policy_id: str) -> bool:
+    with _LOCK:
+        st = get_patch_enterprise_state(data_dir)
+        before = len(st["policies"])
+        st["policies"] = [p for p in st["policies"] if p.get("id") != policy_id]
+        if len(st["policies"]) == before:
+            return False
+        st["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "patch_enterprise_v29.json"), st)
+        return True
+
+
+def evaluate_patch_item(data_dir: Path, patch_item: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate a pending update against enabled enterprise patch approval policies."""
+    st = get_patch_enterprise_state(data_dir)
+    kb = str(patch_item.get("kb") or patch_item.get("id") or "").upper().strip()
+    cat = str(patch_item.get("category") or "other").lower().strip()
+    os_name = str(patch_item.get("os") or "windows").lower().strip()
+    age_days = int(patch_item.get("age_days") or 0)
+
+    for pol in st.get("policies", []):
+        if not pol.get("enabled"):
+            continue
+        os_f = str(pol.get("os_filter") or "all").lower()
+        if os_f != "all" and os_f not in os_name:
+            continue
+        if kb and kb in (pol.get("kb_exclude") or []):
+            return {"decision": "decline", "policy_id": pol["id"], "policy_name": pol["name"], "reason": f"kb_excluded:{kb}"}
+        if kb and kb in (pol.get("kb_force") or []):
+            return {"decision": "approve", "policy_id": pol["id"], "policy_name": pol["name"], "reason": f"kb_forced:{kb}"}
+        cats = set(pol.get("categories") or [])
+        if "all" in cats or cat in cats:
+            delay = int(pol.get("delay_days") or 0)
+            if pol.get("action") == "approve" and age_days < delay:
+                return {
+                    "decision": "defer",
+                    "policy_id": pol["id"],
+                    "policy_name": pol["name"],
+                    "reason": f"delay_window:{age_days}/{delay}d",
+                }
+            return {
+                "decision": pol.get("action", "manual"),
+                "policy_id": pol["id"],
+                "policy_name": pol["name"],
+                "reason": f"category_match:{cat}",
+            }
+    return {"decision": "manual", "policy_id": None, "policy_name": None, "reason": "no_matching_policy"}
+
+
+def upsert_patch_cache_node(data_dir: Path, node: dict[str, Any]) -> dict[str, Any]:
+    """Register or update a local LAN Probe acting as a LAN Patch Cache peer."""
+    with _LOCK:
+        st = get_patch_enterprise_state(data_dir)
+        nid = str(node.get("probe_id") or node.get("id") or "").strip() or f"cache-{uuid.uuid4().hex[:8]}"
+        existing = next((c for c in st["cache_nodes"] if c.get("probe_id") == nid), None)
+        entry = {
+            "probe_id": nid,
+            "name": str(node.get("name") or nid)[:100],
+            "site": str(node.get("site") or "Default")[:80],
+            "subnet": str(node.get("subnet") or "")[:64],
+            "cache_url": str(node.get("cache_url") or "")[:240],
+            "max_gb": max(1, min(2000, int(node.get("max_gb") or 20))),
+            "used_mb": max(0, int(node.get("used_mb") if node.get("used_mb") is not None else (existing.get("used_mb", 0) if existing else 0))),
+            "cached_packages": max(0, int(node.get("cached_packages") if node.get("cached_packages") is not None else (existing.get("cached_packages", 0) if existing else 0))),
+            "hit_count": max(0, int(node.get("hit_count") if node.get("hit_count") is not None else (existing.get("hit_count", 0) if existing else 0))),
+            "saved_mb": max(0, int(node.get("saved_mb") if node.get("saved_mb") is not None else (existing.get("saved_mb", 0) if existing else 0))),
+            "enabled": bool(node.get("enabled", True)),
+            "last_seen": int(time.time()),
+        }
+        st["cache_nodes"] = [c for c in st["cache_nodes"] if c.get("probe_id") != nid] + [entry]
+        st["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "patch_enterprise_v29.json"), st)
+        return entry
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.4 Scheduled Network Device Config Compliance & Drift Alerts
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _default_compliance_state() -> dict[str, Any]:
+    return {
+        "rules": json.loads(json.dumps(_DEFAULT_COMPLIANCE_RULES)),
+        "drift_alerts": [],
+        "updated_at": 0,
+    }
+
+
+def get_config_compliance_state(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        st = _load_json(_store_path(data_dir, "config_compliance_v29.json"), _default_compliance_state())
+        if not isinstance(st.get("rules"), list):
+            st["rules"] = json.loads(json.dumps(_DEFAULT_COMPLIANCE_RULES))
+        if not isinstance(st.get("drift_alerts"), list):
+            st["drift_alerts"] = []
+        return st
+
+
+def upsert_compliance_rule(data_dir: Path, rule: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        st = get_config_compliance_state(data_dir)
+        rid = str(rule.get("id") or "").strip() or f"cmp-{uuid.uuid4().hex[:8]}"
+        name = str(rule.get("name") or "").strip()
+        if not name:
+            raise ValueError("Rule name is required")
+        existing = next((r for r in st["rules"] if r.get("id") == rid), {})
+        entry = {
+            "id": rid,
+            "name": name[:120],
+            "enabled": bool(rule.get("enabled", True)),
+            "device_types": [str(x).lower().strip() for x in (rule.get("device_types") or ["switch", "router", "firewall"]) if str(x).strip()],
+            "required_lines": [str(x).strip() for x in (rule.get("required_lines") or []) if str(x).strip()],
+            "forbidden_lines": [str(x).strip() for x in (rule.get("forbidden_lines") or []) if str(x).strip()],
+            "regex_forbidden": [str(x).strip() for x in (rule.get("regex_forbidden") or []) if str(x).strip()],
+            "schedule": str(rule.get("schedule") or "daily").lower(),
+            "alert_on_drift": bool(rule.get("alert_on_drift", True)),
+            "golden_baselines": existing.get("golden_baselines", {}),
+            "last_checked": int(existing.get("last_checked") or 0),
+            "updated_at": int(time.time()),
+        }
+        st["rules"] = [r for r in st["rules"] if r.get("id") != rid] + [entry]
+        st["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "config_compliance_v29.json"), st)
+        return entry
+
+
+def delete_compliance_rule(data_dir: Path, rule_id: str) -> bool:
+    with _LOCK:
+        st = get_config_compliance_state(data_dir)
+        before = len(st["rules"])
+        st["rules"] = [r for r in st["rules"] if r.get("id") != rule_id]
+        if len(st["rules"]) == before:
+            return False
+        st["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "config_compliance_v29.json"), st)
+        return True
+
+
+def evaluate_config_compliance(
+    data_dir: Path,
+    device_id: str,
+    device_name: str,
+    device_type: str,
+    config_text: str,
+    set_as_golden: bool = False,
+) -> dict[str, Any]:
+    """Check running-config against all matching compliance rules & golden baseline."""
+    with _LOCK:
+        st = get_config_compliance_state(data_dir)
+        now = int(time.time())
+        dtype = str(device_type or "switch").lower().strip()
+        text = str(config_text or "")
+        text_lower = text.lower()
+        violations: list[dict[str, Any]] = []
+        drifts: list[dict[str, Any]] = []
+
+        for rule in st.get("rules", []):
+            if not rule.get("enabled"):
+                continue
+            dtypes = set(rule.get("device_types") or [])
+            if dtypes and "all" not in dtypes and dtype not in dtypes:
+                continue
+            rule["last_checked"] = now
+
+            for req in rule.get("required_lines") or []:
+                if req.lower() not in text_lower:
+                    violations.append({"rule_id": rule["id"], "rule_name": rule["name"], "kind": "missing_required", "pattern": req})
+            for forb in rule.get("forbidden_lines") or []:
+                if forb.lower() in text_lower:
+                    violations.append({"rule_id": rule["id"], "rule_name": rule["name"], "kind": "forbidden_present", "pattern": forb})
+            for pat in rule.get("regex_forbidden") or []:
+                try:
+                    if re.search(pat, text, flags=re.MULTILINE):
+                        violations.append({"rule_id": rule["id"], "rule_name": rule["name"], "kind": "regex_violation", "pattern": pat})
+                except re.error:
+                    pass
+
+            baselines = rule.setdefault("golden_baselines", {})
+            if set_as_golden or device_id not in baselines:
+                baselines[device_id] = text
+            else:
+                golden = str(baselines.get(device_id) or "")
+                if golden != text:
+                    diff_lines = list(
+                        difflib.unified_diff(
+                            golden.splitlines(),
+                            text.splitlines(),
+                            fromfile="golden",
+                            tofile="running",
+                            lineterm="",
+                            n=2,
+                        )
+                    )
+                    drifts.append({
+                        "rule_id": rule["id"],
+                        "rule_name": rule["name"],
+                        "changed_lines": len([l for l in diff_lines if l.startswith(("+", "-")) and not l.startswith(("+++", "---"))]),
+                        "diff_preview": "\n".join(diff_lines[:40]),
+                    })
+
+        compliant = (len(violations) == 0) and (len(drifts) == 0)
+        if not compliant:
+            alert = {
+                "id": f"drift-{uuid.uuid4().hex[:8]}",
+                "ts": now,
+                "device_id": device_id,
+                "device_name": device_name or device_id,
+                "device_type": dtype,
+                "violation_count": len(violations),
+                "drift_count": len(drifts),
+                "violations": violations[:20],
+                "drifts": drifts[:5],
+            }
+            st["drift_alerts"] = ([alert] + st.get("drift_alerts", []))[:200]
+
+        st["updated_at"] = now
+        _save_json(_store_path(data_dir, "config_compliance_v29.json"), st)
+        return {
+            "ok": True,
+            "device_id": device_id,
+            "compliant": compliant,
+            "violations": violations,
+            "drifts": drifts,
+            "checked_at": now,
+        }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 29.5 Executive Health Scorecards, Patch Compliance % & SLA Uptime Reports
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _grade_for_score(score: float) -> str:
+    if score >= 95:
+        return "A+"
+    if score >= 90:
+        return "A"
+    if score >= 85:
+        return "B+"
+    if score >= 80:
+        return "B"
+    if score >= 70:
+        return "C"
+    if score >= 60:
+        return "D"
+    return "F"
+
+
+def compute_executive_scorecard(
+    agents: list[dict[str, Any]],
+    customer_id: str = "",
+    site: str = "",
+    incidents: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compute Executive Health Scorecard (Patch %, SLA Uptime %, Encryption %, Lifecycle)."""
+    now = int(time.time())
+    scoped = []
+    for a in (agents or []):
+        if a.get("revoked"):
+            continue
+        if customer_id and str(a.get("customer_id") or a.get("customer") or "").strip() != customer_id:
+            continue
+        if site and str(a.get("site") or "").strip() != site:
+            continue
+        scoped.append(a)
+
+    total = len(scoped)
+    if total == 0:
+        return {
+            "generated_at": now,
+            "customer_id": customer_id or "all",
+            "site": site or "all",
+            "total_endpoints": 0,
+            "online_endpoints": 0,
+            "patch_compliance_pct": 100.0,
+            "sla_uptime_pct": 100.0,
+            "encryption_pct": 100.0,
+            "hardware_health_pct": 100.0,
+            "composite_score": 100.0,
+            "grade": "A+",
+            "lifecycle_flags": [],
+            "customer_breakdown": [],
+        }
+
+    online = 0
+    patched = 0
+    encrypted = 0
+    healthy_hw = 0
+    lifecycle_flags: list[dict[str, Any]] = []
+    by_cust: dict[str, dict[str, int]] = {}
+
+    for a in scoped:
+        cid = str(a.get("customer_id") or a.get("customer") or "Unassigned")
+        bucket = by_cust.setdefault(cid, {"total": 0, "online": 0, "patched": 0, "encrypted": 0})
+        bucket["total"] += 1
+
+        last_seen = float(a.get("last_seen") or 0)
+        is_online = bool(a.get("online")) or (last_seen > 0 and (now - last_seen) < 600)
+        if is_online:
+            online += 1
+            bucket["online"] += 1
+
+        pend = a.get("pending_updates")
+        pend_count = len(pend) if isinstance(pend, list) else int(pend or a.get("updates_pending") or 0)
+        if pend_count == 0:
+            patched += 1
+            bucket["patched"] += 1
+
+        enc = a.get("encryption") or a.get("disk_encryption") or {}
+        is_enc = bool(enc.get("enabled") or enc.get("bitlocker") or enc.get("filevault") or enc.get("luks") or a.get("bitlocker_enabled"))
+        if is_enc:
+            encrypted += 1
+            bucket["encrypted"] += 1
+
+        # Hardware lifecycle risk checks: high disk (>88%), low battery health (<65%), or aging > 4y
+        disk_pct = float(a.get("disk_pct") or a.get("disk_percent") or 0)
+        age_years = float(a.get("hardware_age_years") or 0)
+        bat_health = a.get("battery_health_pct")
+        reasons = []
+        if disk_pct >= 88:
+            reasons.append(f"Disk {disk_pct:.0f}% full")
+        if age_years >= 4.0:
+            reasons.append(f"Hardware age {age_years:.1f}y")
+        if bat_health is not None and float(bat_health) < 65:
+            reasons.append(f"Battery health {float(bat_health):.0f}%")
+        if reasons:
+            lifecycle_flags.append({
+                "agent_id": a.get("id") or a.get("agent_id") or "",
+                "hostname": a.get("hostname") or a.get("name") or "unknown",
+                "customer": cid,
+                "reasons": reasons,
+            })
+        else:
+            healthy_hw += 1
+
+    patch_pct = round(100.0 * patched / total, 1)
+    online_pct = round(100.0 * online / total, 1)
+    enc_pct = round(100.0 * encrypted / total, 1)
+    hw_pct = round(100.0 * healthy_hw / total, 1)
+
+    # Factor open high/critical incidents gently into SLA uptime
+    open_crit = len([i for i in (incidents or []) if str(i.get("severity") or "").lower() in ("critical", "high") and not i.get("resolved")])
+    sla_uptime = round(max(0.0, min(100.0, online_pct - min(10.0, open_crit * 0.5))), 2)
+
+    composite = round(0.35 * patch_pct + 0.30 * sla_uptime + 0.20 * enc_pct + 0.15 * hw_pct, 1)
+    breakdown = []
+    for cid, b in sorted(by_cust.items()):
+        t = max(1, b["total"])
+        p = round(100.0 * b["patched"] / t, 1)
+        u = round(100.0 * b["online"] / t, 1)
+        e = round(100.0 * b["encrypted"] / t, 1)
+        sc = round(0.4 * p + 0.35 * u + 0.25 * e, 1)
+        breakdown.append({
+            "customer": cid,
+            "endpoints": b["total"],
+            "online_pct": u,
+            "patch_pct": p,
+            "encryption_pct": e,
+            "score": sc,
+            "grade": _grade_for_score(sc),
+        })
+
+    return {
+        "generated_at": now,
+        "customer_id": customer_id or "all",
+        "site": site or "all",
+        "total_endpoints": total,
+        "online_endpoints": online,
+        "patch_compliance_pct": patch_pct,
+        "sla_uptime_pct": sla_uptime,
+        "encryption_pct": enc_pct,
+        "hardware_health_pct": hw_pct,
+        "composite_score": composite,
+        "grade": _grade_for_score(composite),
+        "lifecycle_flags": lifecycle_flags[:50],
+        "customer_breakdown": breakdown,
+    }
+
+
+def render_scorecard_html(sc: dict[str, Any]) -> str:
+    rows = "".join(
+        f"<tr><td>{html.escape(str(b['customer']))}</td><td>{b['endpoints']}</td>"
+        f"<td>{b['online_pct']}%</td><td>{b['patch_pct']}%</td>"
+        f"<td>{b['encryption_pct']}%</td><td><b>{b['grade']}</b> ({b['score']})</td></tr>"
+        for b in sc.get("customer_breakdown", [])
+    )
+    return (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<title>Z9 Control Center — Executive Health Scorecard</title>"
+        "<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e5e7eb;padding:24px}"
+        ".kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0}"
+        ".kpi{background:#111a2e;border:1px solid #22304d;border-radius:10px;padding:12px;text-align:center}"
+        "table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:8px 10px;border-bottom:1px solid #22304d;text-align:left}</style>"
+        "</head><body>"
+        f"<h1>Z9 Control Center — Executive Health Scorecard (Grade {html.escape(str(sc['grade']))})</h1>"
+        f"<div class='kpis'>"
+        f"<div class='kpi'><div>Composite</div><h2>{sc['composite_score']}/100</h2></div>"
+        f"<div class='kpi'><div>Patch Compliance</div><h2>{sc['patch_compliance_pct']}%</h2></div>"
+        f"<div class='kpi'><div>SLA Uptime</div><h2>{sc['sla_uptime_pct']}%</h2></div>"
+        f"<div class='kpi'><div>Encryption</div><h2>{sc['encryption_pct']}%</h2></div>"
+        f"<div class='kpi'><div>Hardware Health</div><h2>{sc['hardware_health_pct']}%</h2></div>"
+        f"</div>"
+        f"<table><thead><tr><th>Customer</th><th>Endpoints</th><th>Online</th><th>Patched</th><th>Encrypted</th><th>Grade</th></tr></thead>"
+        f"<tbody>{rows or '<tr><td colspan=6>No endpoints in scope</td></tr>'}</tbody></table>"
+        "</body></html>"
+    )

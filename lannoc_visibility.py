@@ -1,4 +1,4 @@
-"""LAN NOC Visibility and detection: certificate watch, ARP guard, speedtests, compose port map, time travel, path tracer, device inbox, runbooks, chaos simulator, compliance pack, DNSBL, config drift, proxy routes, shutdown sequencer, watchdogs, cable book, AI copilot, firewall matrix, canary ports, CVE radar, federation, cameras, SMART, bandwidth blame, IPv6, change log, ping matrix, PoE planner, Wi-Fi radar, presence, spot price, cipher scan, CMDB sync, post-mortems, audio alerts.
+"""Z9 Control Center Visibility and detection: certificate watch, ARP guard, speedtests, compose port map, time travel, path tracer, device inbox, runbooks, chaos simulator, compliance pack, DNSBL, config drift, proxy routes, shutdown sequencer, watchdogs, cable book, AI copilot, firewall matrix, canary ports, CVE radar, federation, cameras, SMART, bandwidth blame, IPv6, change log, ping matrix, PoE planner, Wi-Fi radar, presence, spot price, cipher scan, CMDB sync, post-mortems, audio alerts.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Optional
 
 
 # ============================================================================
-# LAN NOC v4.2 — Phase 2 Visibility, Security & Operations Engine (zero-dependency Python 3.12 stdlib):
+# Z9 Control Center v4.2 — Phase 2 Visibility, Security & Operations Engine (zero-dependency Python 3.12 stdlib):
 #   1. SSL/TLS Certificate & Domain Watchtower (stdlib ssl live cert inspection)
 #   2. Rogue DHCP & ARP Spoof Guard (IP<->MAC baseline + flip / conflict detection)
 #   3. Scheduled WAN & LAN Speedtest Tracker (HTTP throughput + latency history)
@@ -403,7 +403,7 @@ def resolve_incident_entry(saved: dict[str, Any], inc_id: str) -> list[dict[str,
 
 
 # ============================================================================
-# LAN NOC v4.4 — Phase 3 Completion Suite (zero-dependency Python 3.12 stdlib):
+# Z9 Control Center v4.4 — Phase 3 Completion Suite (zero-dependency Python 3.12 stdlib):
 #   1. Chaos / Failover Simulator ("Click to Cut Cable")
 #     2. One-Click Compliance & MSP Audit Pack (ISO 27001 / NIS2 ZIP export)
 #     3. Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Blacklist Monitor
@@ -570,7 +570,7 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
     )
 
     summary_html = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>LAN NOC Compliance &amp; MSP Audit Pack ({today})</title>
+<html lang="en"><head><meta charset="utf-8"><title>Z9 Control Center Compliance &amp; MSP Audit Pack ({today})</title>
 <style>
   body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:960px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.5}}
   h1,h2{{color:#0f172a}} .grid{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}}
@@ -578,7 +578,7 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
   .kpi b{{font-size:22px;display:block}} table{{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}}
   th,td{{border:1px solid #cbd5e1;padding:7px 10px;text-align:left}} th{{background:#f1f5f9}}
 </style></head><body>
-  <h1>🛡️ LAN NOC — ISO 27001 / NIS2 Compliance &amp; MSP Audit Pack</h1>
+  <h1>🛡️ Z9 Control Center — ISO 27001 / NIS2 Compliance &amp; MSP Audit Pack</h1>
   <p>Generated: <b>{today} UTC</b> · Total Devices: <b>{len(nodes)}</b> ({online_cnt} online)</p>
   <div class="grid">
     <div class="kpi"><b>{html.escape(str(advisor.get('grade','A')))} ({advisor.get('score',100)}%)</b><span>Security &amp; Health</span></div>
@@ -827,7 +827,7 @@ def run_config_drift_check(saved: dict[str, Any], topology: dict[str, Any], data
 
 
 # ============================================================================
-# LAN NOC v4.5 — Phase 4 Next-Wave NOC & Homelab Features (Pure Python Stdlib)
+# Z9 Control Center v4.5 — Phase 4 Next-Wave NOC & Homelab Features (Pure Python Stdlib)
 #   1. Local DNS / Reverse-Proxy Route Map (NPM, Traefik, Caddy, Cloudflare, Manual)
 #   2. Smart Power-Off / Graceful Shutdown Sequencer (UPS Low-Battery Playbook)
 #   3. Synthetic Endpoint & API Watchdog (HTTP + JSON + Keyword Assertions)
@@ -1432,18 +1432,18 @@ def delete_cable_entry(data_dir: Path, entry_id: str) -> Dict[str, Any]:
 
 
 _CABLE_LABELS_I18N = {
-    "en": ("LAN NOC — Patch-Panel & Wall-Jack Cable Labels", "Print", "Back", "No cable book entries yet."),
-    "fi": ("LAN NOC — Ristikytkentä- & seinärasiakaapelitarrat", "Tulosta", "Takaisin", "Kaapelikirjassa ei ole vielä merkintöjä."),
-    "sv": ("LAN NOC — Patchpanel- & vägguttagsetiketter", "Skriv ut", "Tillbaka", "Inga kabelposter ännu."),
-    "de": ("LAN NOC — Patchpanel- & Wanddosen-Etiketten", "Drucken", "Zurück", "Noch keine Kabeleinträge vorhanden."),
-    "fr": ("LAN NOC — Étiquettes Patch-Panel & Prises", "Imprimer", "Retour", "Aucune entrée de câblage pour le moment."),
-    "es": ("LAN NOC — Etiquetas de Patch-Panel y Tomas", "Imprimir", "Volver", "Aún no hay registros de cables."),
-    "it": ("LAN NOC — Etichette Patch-Panel e Prese", "Stampa", "Indietro", "Nessuna voce nel registro cavi."),
-    "pt": ("LAN NOC — Etiquetas Patch-Panel e Tomadas", "Imprimir", "Voltar", "Nenhum registro de cabo ainda."),
-    "nl": ("LAN NOC — Patchpanel- & wanddooslabels", "Afdrukken", "Terug", "Nog geen kabelvermeldingen."),
-    "pl": ("LAN NOC — Etykiety patchpanelu i gniazd", "Drukuj", "Wstecz", "Brak wpisów w książce kabli."),
-    "ja": ("LAN NOC — パッチパネル & 壁コンセントラベル", "印刷", "戻る", "配線台帳にまだ項目がありません。"),
-    "ko": ("LAN NOC — 패치 패널 및 벽면 잭 라벨", "인쇄", "뒤로", "케이블 북 항목이 아직 없습니다."),
+    "en": ("Z9 Control Center — Patch-Panel & Wall-Jack Cable Labels", "Print", "Back", "No cable book entries yet."),
+    "fi": ("Z9 Control Center — Ristikytkentä- & seinärasiakaapelitarrat", "Tulosta", "Takaisin", "Kaapelikirjassa ei ole vielä merkintöjä."),
+    "sv": ("Z9 Control Center — Patchpanel- & vägguttagsetiketter", "Skriv ut", "Tillbaka", "Inga kabelposter ännu."),
+    "de": ("Z9 Control Center — Patchpanel- & Wanddosen-Etiketten", "Drucken", "Zurück", "Noch keine Kabeleinträge vorhanden."),
+    "fr": ("Z9 Control Center — Étiquettes Patch-Panel & Prises", "Imprimer", "Retour", "Aucune entrée de câblage pour le moment."),
+    "es": ("Z9 Control Center — Etiquetas de Patch-Panel y Tomas", "Imprimir", "Volver", "Aún no hay registros de cables."),
+    "it": ("Z9 Control Center — Etichette Patch-Panel e Prese", "Stampa", "Indietro", "Nessuna voce nel registro cavi."),
+    "pt": ("Z9 Control Center — Etiquetas Patch-Panel e Tomadas", "Imprimir", "Voltar", "Nenhum registro de cabo ainda."),
+    "nl": ("Z9 Control Center — Patchpanel- & wanddooslabels", "Afdrukken", "Terug", "Nog geen kabelvermeldingen."),
+    "pl": ("Z9 Control Center — Etykiety patchpanelu i gniazd", "Drukuj", "Wstecz", "Brak wpisów w książce kabli."),
+    "ja": ("Z9 Control Center — パッチパネル & 壁コンセントラベル", "印刷", "戻る", "配線台帳にまだ項目がありません。"),
+    "ko": ("Z9 Control Center — 패치 패널 및 벽면 잭 라벨", "인쇄", "뒤로", "케이블 북 항목이 아직 없습니다."),
 }
 
 
@@ -1503,7 +1503,7 @@ _DEFAULT_AI_CFG = {
     "baseUrl": "http://127.0.0.1:11434",
     "model": "llama3.2",
     "apiKey": "",
-    "systemPrompt": "You are LAN NOC Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
+    "systemPrompt": "You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
     "includeContext": True,
     "responseLanguage": "auto",
     "summarizeTerminalSessions": False,
@@ -1617,7 +1617,7 @@ def _build_noc_context(data_dir: Path, topology_path: Path, history_path: Path) 
     pr = list_proxy_routes(data_dir, topology_path)
     wd = list_watchdogs(data_dir)
     return (
-        f"LIVE LAN NOC CONTEXT ({_now_iso()}):\n"
+        f"LIVE Z9 Control Center CONTEXT ({_now_iso()}):\n"
         f"- Total devices: {len(nodes)} (Online: {len(online)}, Offline: {len(offline)})\n"
         f"- Offline devices: {off_list}\n"
         f"- Devices with monitored services/ports: {', '.join(port_nodes[:25]) or 'None'}\n"
@@ -1812,7 +1812,7 @@ def seed_fw_matrix(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
 
 
 # ============================================================================
-# LAN NOC v4.6 — Phase 5 Detection, Fleet & Multi-Site Intelligence (Pure Python Stdlib)
+# Z9 Control Center v4.6 — Phase 5 Detection, Fleet & Multi-Site Intelligence (Pure Python Stdlib)
 #   1. Canary / Honeypot Port Trap (Intrusion Tripwire — real TCP decoy listeners)
 #   2. Firmware & CVE Vulnerability Radar (Offline NVD / Model Matcher)
 #   3. Multi-Site Hub-and-Spoke Federation ("NOC of NOCs")
@@ -2683,7 +2683,7 @@ def save_poe_switch(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # ============================================================================
-# LAN NOC v4.9 — Phase 8 Spectrum, Presence, Energy, Crypto, CMDB, Post-Mortem & Audio Intelligence:
+# Z9 Control Center v4.9 — Phase 8 Spectrum, Presence, Energy, Crypto, CMDB, Post-Mortem & Audio Intelligence:
 #   1. Wi-Fi Channel Congestion & Neighbor AP Radar (2.4 / 5 / 6 GHz + Best Free Channel)
 #   2. Family / Presence & Screen-Time Dashboard (arrival/departure timeline + HA webhook + parental pause)
 #   3. Real-Time Electricity Spot-Price Rack Cost Tracker (Nord Pool / Spot-hinta.fi / Tibber / ENTSO-E)
@@ -3558,13 +3558,13 @@ def generate_postmortem(
         except Exception as exc:
             ai_note = f"(Ollama unavailable: {exc})"
 
-    brand_name = "LAN NOC"
+    brand_name = "Z9 Control Center"
     brand_logo_html = ""
     try:
         from lannoc_msp import get_branding_config
         br = get_branding_config(saved, data_dir)
         if br.get("enabled") and br.get("applyToReports", True):
-            brand_name = br.get("brandName") or "LAN NOC"
+            brand_name = br.get("brandName") or "Z9 Control Center"
             if br.get("reportLogoUrl"):
                 brand_logo_html = f'<img src="{_html.escape(br["reportLogoUrl"])}" style="max-height:48px;max-width:260px;object-fit:contain;vertical-align:middle;margin-right:12px" />'
     except Exception:

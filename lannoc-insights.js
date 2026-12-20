@@ -1,10 +1,10 @@
-/* LAN NOC — Health & insights: network health score, change history, DNS blocker stats, incident timeline, health advisor & executive report, UPS simulator, planners, maintenance windows, Wi-Fi/presence/energy dashboards, local AI reports.
+/* Z9 Control Center — Health & insights: network health score, change history, DNS blocker stats, incident timeline, health advisor & executive report, UPS simulator, planners, maintenance windows, Wi-Fi/presence/energy dashboards, local AI reports.
  *
  * Merged from the release-numbered modules lannoc-v26.js, lannoc-v28.js, lannoc-v40.js, lannoc-v49.js, lannoc-v51.js.
  * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
 /* ═══ formerly lannoc-v26.js ═══ */
-/* LAN NOC v2.6.0 UI Suite (100% localized, zero hardcoded UI strings):
+/* Z9 Control Center v2.6.0 UI Suite (100% localized, zero hardcoded UI strings):
  * - Network Health Score (0-100) SVG Ring & Breakdown Card in Stats
  * - Per-Device Change History Timeline in Inspector
  * - One-Click Config Export / Import Migration Bundle in Settings (Backups)
@@ -269,7 +269,7 @@
 })();;
 
 /* ═══ formerly lannoc-v28.js ═══ */
-/* LAN NOC v2.8.0 UI Suite:
+/* Z9 Control Center v2.8.0 UI Suite:
  * 1. AdGuard Home & Pi-hole Live DNS Blocker (Settings card, Stats card, per-device inspector stats)
  * 2. Incident Timeline & Post-Mortem Log (auto-grouped outages + root-cause/fix notes)
  * 3. In-App "What's New" Changelog Modal for GitHub Release Update Checker
@@ -1162,7 +1162,7 @@
 })();;
 
 /* ═══ formerly lannoc-v40.js ═══ */
-/* LAN NOC v4.0 — Smart Network Health Advisor & Attack Surface Grade,
+/* Z9 Control Center v4.0 — Smart Network Health Advisor & Attack Surface Grade,
  * Executive NOC Report, UPS/Power Outage Simulator, Split-DNS Studio,
  * Visual CIDR/VLAN Planner, Planned Maintenance Windows, MSP Asset Register,
  * and Self-Healing Automation Rules.
@@ -1705,7 +1705,7 @@
 })();;
 
 /* ═══ formerly lannoc-v49.js ═══ */
-/* LAN NOC v4.9 — Phase 8 Spectrum, Presence, Energy, Crypto, CMDB, Post-Mortem & Audio Intelligence:
+/* Z9 Control Center v4.9 — Phase 8 Spectrum, Presence, Energy, Crypto, CMDB, Post-Mortem & Audio Intelligence:
  * 1. Wi-Fi Channel Congestion & Neighbor AP Radar (Stats / Tools)
  * 2. Family / Presence & Screen-Time Dashboard (Tools / Stats)
  * 3. Real-Time Electricity Spot-Price Rack Cost Tracker (Stats)
@@ -1794,7 +1794,7 @@
     if (!force && (!cfg.enabled || !cfg.ttsEnabled || isQuietNow(cfg))) return;
     try {
       if (!("speechSynthesis" in window)) return;
-      const u = new SpeechSynthesisUtterance(String(text || "LAN NOC alert"));
+      const u = new SpeechSynthesisUtterance(String(text || "Z9 Control Center alert"));
       u.volume = Math.max(0.1, Math.min(1, Number(cfg.volume ?? 0.6)));
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(u);
@@ -2179,7 +2179,7 @@
     }).catch(() => {});
 
     card.querySelector("#v49-au-chime")?.addEventListener("click", () => playChime("alert", true));
-    card.querySelector("#v49-au-tts")?.addEventListener("click", () => speakAlert("LAN NOC audio alerts are online.", true));
+    card.querySelector("#v49-au-tts")?.addEventListener("click", () => speakAlert("Z9 Control Center audio alerts are online.", true));
     card.querySelector("#v49-au-save")?.addEventListener("click", async () => {
       const res = await fetchJson("/api/v49/audio/config", {
         method: "POST", headers: adminHeaders(),
@@ -2233,7 +2233,7 @@
 })();;
 
 /* ═══ formerly lannoc-v51.js ═══ */
-/* LAN NOC v5.1 — Phase 10 Deeper Local AI / Self-Hosted Ollama Integration UI:
+/* Z9 Control Center v5.1 — Phase 10 Deeper Local AI / Self-Hosted Ollama Integration UI:
  * 1. Opt-In AI Automation & Reporting Preferences (Settings → ai)
  * 2. AI Incident Write-Up & Full Client-Ready Report Author (Audit — MD / Branded PDF / Ticket Push)
  * 3. AI Config-Drift Diff & CVE Remediation Explainer (Audit)
@@ -2462,7 +2462,7 @@
           <button type="button" class="btn xs" id="v51-fz-x">✕</button>
         </div>
         <div style="padding:14px;overflow:auto;display:flex;flex-direction:column;gap:8px">
-          <div class="hint" style="font-size:11.5px">${esc(t("v51FuzzyHint", "Paste CSV or JSON rows (e.g. from IT Glue, NetBox, Snipe-IT, or spreadsheets) to auto-map columns and fuzzy-match against live LAN NOC devices."))}</div>
+          <div class="hint" style="font-size:11.5px">${esc(t("v51FuzzyHint", "Paste CSV or JSON rows (e.g. from IT Glue, NetBox, Snipe-IT, or spreadsheets) to auto-map columns and fuzzy-match against live Z9 Control Center devices."))}</div>
           <textarea id="v51-fz-in" rows="5" placeholder="Host,IPAddr,SerialNo&#10;Core-SW1,192.168.0.2,SN12345" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11.5px"></textarea>
           <button type="button" class="btn xs primary" id="v51-fz-run" style="align-self:flex-start">🧠 ${esc(t("v51FuzzyRun", "Map & Match Devices"))}</button>
           <div id="v51-fz-out" style="font-size:11.5px"></div>

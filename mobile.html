@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="/z9-favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
   <link rel="manifest" href="/manifest.json" />
-  <title>LAN NOC — Mobile</title>
+  <title>Z9 Control Center — Mobile</title>
   <style>
     :root{--bg:#0b1120;--panel:#111827;--panel2:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444}
     *{box-sizing:border-box}
@@ -69,7 +71,7 @@
 </head>
 <body>
   <header>
-    <h1 id="m-title">LAN NOC</h1>
+    <h1 id="m-title">Z9 Control Center</h1>
     <div style="display:flex;gap:6px;align-items:center">
       <button type="button" class="btn sm" id="m-pin-btn">PIN</button>
       <button type="button" class="btn sm" id="m-refresh" aria-label="Refresh">↻</button>
@@ -182,7 +184,7 @@
       };
 
       // ── Labels ───────────────────────────────────────────────────────────
-      setHtml("m-title", ico("zap", 18) + "LAN NOC");
+      setHtml("m-title", ico("zap", 18) + "Z9 Control Center");
       setHtml("m-refresh", ico("refresh", 14));
       setHtml("m-desktop-btn", ico("map", 14) + esc(t("v47MobDesktop", "Desktop")));
       setHtml("m-sec-status", ico("radio", 15) + esc(t("v69MobNetwork", "Network")));
@@ -217,7 +219,7 @@
       setHtml("ni-dv", ico("radio", 17)); setTxt("nl-dv", t("v69MobDevices", "Devices"));
       setHtml("ni-fl", ico("monitor", 17)); setTxt("nl-fl", t("v69MobTabFleet", "Fleet"));
       setHtml("ni-tk", ico("tag", 17)); setTxt("nl-tk", t("v69MobTabTickets", "Tickets"));
-      document.title = "LAN NOC — " + t("v69MobTitle", "Mobile");
+      document.title = "Z9 Control Center — " + t("v69MobTitle", "Mobile");
 
       // ── Auth ─────────────────────────────────────────────────────────────
       const token = () => {
@@ -557,7 +559,7 @@
         } catch (e) { toast("⚠ " + e.message); }
       });
       $("m-push-test").addEventListener("click", async () => {
-        try { await post("/api/v43/push/test", { title: "LAN NOC", message: t("v69MobTestMsg", "Test alert from the mobile view.") }); toast("✓ " + t("v69MobTestSent", "Test alert sent")); load(); }
+        try { await post("/api/v43/push/test", { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }); toast("✓ " + t("v69MobTestSent", "Test alert sent")); load(); }
         catch (e) { toast("⚠ " + e.message); }
       });
 

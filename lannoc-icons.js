@@ -1,4 +1,4 @@
-/* LAN NOC v5.3 — Unified Custom SVG Icon System (Zero-Dependency Inline Lucide-Style SVGs)
+/* Z9 Control Center v5.3 — Unified Custom SVG Icon System (Zero-Dependency Inline Lucide-Style SVGs)
  * Replaces inconsistent OS emojis across top tabs, Settings category bubbles, Tools pills,
  * and EVERY card heading (h2/h3) in Stats, Audit, Tools, Settings, Rack, Flows, Services, IPAM & Zigbee.
  */

@@ -1,10 +1,10 @@
-/* LAN NOC — Automation: visual flow builder, settings search, webhook event bus, secrets bridge, flow scheduler & approvals, CMDB, plugin SDK, incident war room.
+/* Z9 Control Center — Automation: visual flow builder, settings search, webhook event bus, secrets bridge, flow scheduler & approvals, CMDB, plugin SDK, incident war room.
  *
  * Merged from the release-numbered modules lannoc-v41.js, lannoc-v43.js, lannoc-v50.js, lannoc-v53.js.
  * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
 /* ═══ formerly lannoc-v41.js ═══ */
-/* LAN NOC v4.1 — Phase 0 UI Refactor (Settings Search, Stats Category Filter)
+/* Z9 Control Center v4.1 — Phase 0 UI Refactor (Settings Search, Stats Category Filter)
  * & Phase 1 Automation/Power Suite:
  * 1. Visual Scripting / Flow Builder (with Bash SSH & PowerShell script blocks)
  * 2. Secure SSH Key Vault (Ed25519 keygen, import, copy .pub, delete)
@@ -290,6 +290,11 @@
     pull_cmdb: "netbox",
     pull_rmm: "rmm",
     logic_rmm_wait: "rmm",
+    rmm_check_disk: "rmm",
+    rmm_clear_temp: "rmm",
+    rmm_restart_service: "rmm",
+    rmm_branch: "rmm",
+    rmm_open_ticket: "rmm",
     act_ansible: "ansible",
     act_rmm_script: "rmm",
     act_semaphore: "semaphore",
@@ -354,13 +359,18 @@
       { type: "act_powershell", icon: "🪟", labelKey: "v41BlkPs", label: "PowerShell Script", cfg: { psMode: "powershell_ssh", host: "", user: "Administrator", port: 22, keyId: "", script: "Get-Service | Select -First 5" } },
       { type: "act_ansible", icon: "📜", labelKey: "v41BlkAnsible", label: "Ansible Playbook", cfg: { playbook: "ping-all.yml", limit: "" } },
       { type: "act_rmm_script", icon: "🛡️", labelKey: "v56BlkRmmScript", label: "Run RMM Agent Script", cfg: { agentId: "", shell: "bash", script: "systemctl restart nginx" } },
+      { type: "rmm_check_disk", icon: "💾", labelKey: "v82BlkCheckDisk", label: "Check Disk Free %", cfg: { drive: "C:", min_free_pct: 15, os: "auto" } },
+      { type: "rmm_clear_temp", icon: "🧹", labelKey: "v82BlkClearTemp", label: "Clear Temp & Cache", cfg: { older_than_days: 7, include_windows_update: false } },
+      { type: "rmm_restart_service", icon: "🔄", labelKey: "v82BlkRestartSvc", label: "Restart OS Service", cfg: { service_name: "Spooler", wait_seconds: 5 } },
+      { type: "rmm_branch", icon: "🔀", labelKey: "v82BlkBranch", label: "Endpoint Branch (IF/ELSE)", cfg: { field: "exit_code", op: "==", value: "0" } },
+      { type: "rmm_open_ticket", icon: "🎫", labelKey: "v82BlkOpenTicket", label: "Open Remediation Ticket", cfg: { subject: "Auto-Remediation Escalation", priority: "high", assign_group: "Tech" } },
       { type: "act_semaphore", icon: "🚀", labelKey: "v41BlkSemaphore", label: "Semaphore / AWX", cfg: { templateId: "1" } },
       { type: "act_plug", icon: "🔌", labelKey: "v41BlkPlug", label: "Smart Plug Cycle", cfg: { plug: "Shelly Plug", offSec: 10 } },
       { type: "act_docker", icon: "🐳", labelKey: "v41BlkDocker", label: "Docker Restart", cfg: { container: "" } },
       { type: "act_proxmox", icon: "🖥️", labelKey: "v41BlkProxmox", label: "Proxmox Reboot", cfg: { vmid: "100" } },
       { type: "act_wol", icon: "⚡", labelKey: "v41BlkWol", label: "Wake-on-LAN", cfg: { mac: "" } },
       { type: "act_http_webhook", icon: "📤", labelKey: "v41BlkHttpAct", label: "HTTP Webhook", cfg: { url: "", method: "POST", body: "{}" } },
-      { type: "act_ticket", icon: "🎫", labelKey: "v41BlkTicket", label: "Create Ticket", cfg: { subject: "LAN NOC Incident", priority: "high", description: "" } },
+      { type: "act_ticket", icon: "🎫", labelKey: "v41BlkTicket", label: "Create Ticket", cfg: { subject: "Z9 Control Center Incident", priority: "high", description: "" } },
       { type: "act_postmortem", icon: "📝", labelKey: "v41BlkPostmortem", label: "Post-Mortem Report", cfg: { title: "Automated Outage Post-Mortem", durationMin: 15 } },
       { type: "act_itglue_sync", icon: "📘", labelKey: "v41BlkItGlue", label: "Sync IT Glue", cfg: {} },
       { type: "act_cmdb_sync", icon: "🗄️", labelKey: "v41BlkCmdb", label: "Sync NetBox/Snipe-IT", cfg: {} },
@@ -372,8 +382,8 @@
     ]},
     { catKey: "v41PalNotify", cat: "Notifications", color: "var(--green, #22c55e)", items: [
       { type: "notify_alert", icon: "📣", labelKey: "v41BlkAlert", label: "Routed Alert", cfg: { message: "Recovery complete" } },
-      { type: "act_email", icon: "✉️", labelKey: "v59BlkEmail", label: "Send Email (SMTP / Google / M365)", cfg: { to: "", subject: "LAN NOC Alert: {{node.label}}", body: "{{prev.output}}" } },
-      { type: "notify_audio", icon: "🔊", labelKey: "v41BlkAudio", label: "Audio Chime / TTS", cfg: { kind: "alert", message: "LAN NOC alert triggered" } },
+      { type: "act_email", icon: "✉️", labelKey: "v59BlkEmail", label: "Send Email (SMTP / Google / M365)", cfg: { to: "", subject: "Z9 Control Center Alert: {{node.label}}", body: "{{prev.output}}" } },
+      { type: "notify_audio", icon: "🔊", labelKey: "v41BlkAudio", label: "Audio Chime / TTS", cfg: { kind: "alert", message: "Z9 Control Center alert triggered" } },
     ]},
   ];
 
@@ -513,6 +523,11 @@
     act_powershell: "monitor",
     act_ansible: "fileText",
     act_rmm_script: "shield",
+    rmm_check_disk: "hardDrive",
+    rmm_clear_temp: "trash",
+    rmm_restart_service: "refresh",
+    rmm_branch: "shuffle",
+    rmm_open_ticket: "tag",
     act_semaphore: "rocket",
     act_plug: "plug",
     act_docker: "box",
@@ -1228,7 +1243,7 @@
         </div>
         <div class="settings-card" style="grid-column:1 / -1">
           <div class="settings-card-head"><h2>🛡️ ${esc(t("v41VaultManualTitle", "Manual / Read-Only File Mount Guide (Zero Browser Exposure)"))}</h2></div>
-          <p class="hint">${esc(t("v41VaultManualHint", "Prefer never pasting a private key into a browser? Place or read-only mount your key directly into /data/ssh_keys/ (*.key, *.pem, or id_*) with 0600 permissions — LAN NOC auto-discovers it on reload."))}</p>
+          <p class="hint">${esc(t("v41VaultManualHint", "Prefer never pasting a private key into a browser? Place or read-only mount your key directly into /data/ssh_keys/ (*.key, *.pem, or id_*) with 0600 permissions — Z9 Control Center auto-discovers it on reload."))}</p>
           <pre style="background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;overflow:auto;margin:6px 0 0"><code># 1) Linux / Host filesystem (0600 permissions):
 cp ~/.ssh/id_ed25519 /path/to/lannoc/data/ssh_keys/homelab.key
 cp ~/.ssh/id_ed25519.pub /path/to/lannoc/data/ssh_keys/homelab.key.pub
@@ -1662,7 +1677,7 @@ volumes:
 })();;
 
 /* ═══ formerly lannoc-v43.js ═══ */
-/* LAN NOC v4.3 — Phase 3 Features:
+/* Z9 Control Center v4.3 — Phase 3 Features:
  * 1. Inbound Webhook & Event Trigger Bus for Visual Flows (Automation tab)
  * 2. External Secrets Bridge (Env / HashiCorp Vault / Bitwarden / 1Password — Settings > Security)
  * 3. Multi-Floor / Multi-Building Riser Links (Map Tools modal + Map Riser Portal bar)
@@ -1795,7 +1810,7 @@ volumes:
           <h3>🪝 ${esc(t("v43WhTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
           <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
         </div>
-        <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v43WhSub", "Trigger LAN NOC Visual Flows automatically from Home Assistant, UPS NUT, Grafana Alerts, Zabbix, or Uptime Kuma using per-flow secret tokens."))}</div>
+        <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v43WhSub", "Trigger Z9 Control Center Visual Flows automatically from Home Assistant, UPS NUT, Grafana Alerts, Zabbix, or Uptime Kuma using per-flow secret tokens."))}</div>
         ${rows}
         <div id="v43-wh-msg" class="hint" style="font-size:11.5px;margin:4px 0"></div>
         ${logRows ? `<div style="margin-top:8px"><div class="hint" style="font-weight:700;margin-bottom:4px">📜 ${esc(t("v43WhRecent", "Recent Inbound Triggers"))}</div>${logRows}</div>` : ""}
@@ -2065,7 +2080,7 @@ volumes:
           <h2>📱 ${esc(t("v43PushTitle", "PWA Mobile Quick-Actions & Web Push"))}</h2>
           <a href="/mobile" target="_blank" rel="noopener" class="btn xs">📱 ${esc(t("v43OpenMobile", "Open /mobile"))} ↗</a>
         </div>
-        <div class="hint" style="margin-bottom:8px">${esc(t("v43PushSub", "Install LAN NOC on your phone home screen for 1-tap WoL, Smart Plugs, Flows & instant browser push alerts."))}</div>
+        <div class="hint" style="margin-bottom:8px">${esc(t("v43PushSub", "Install Z9 Control Center on your phone home screen for 1-tap WoL, Smart Plugs, Flows & instant browser push alerts."))}</div>
         <div style="display:grid;gap:7px;font-size:12px">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <code style="font-size:11px;padding:3px 7px;border-radius:6px;background:var(--surface,var(--panel-2))">${esc(mobileUrl)}</code>
@@ -2112,7 +2127,7 @@ volumes:
       card.querySelector("#v43-p-test")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
         try {
-          const r = await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "LAN NOC Alert", message: "Web Push & Mobile Quick-Actions test OK!" }) });
+          const r = await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "Z9 Control Center Alert", message: "Web Push & Mobile Quick-Actions test OK!" }) });
           if (window.Notification && Notification.permission === "granted") {
             try { new Notification(r.event.title, { body: r.event.message }); } catch (_) {}
           }
@@ -2177,7 +2192,7 @@ volumes:
       const badge = document.getElementById("app-version-badge");
       if (badge && isDev) {
         badge.textContent = sha ? `v${ver} ${branch} · ${sha}` : `v${ver} ${branch}`;
-        badge.title = `LAN NOC v${ver} (${branch}${sha ? ` @ ${sha}` : ""})`;
+        badge.title = `Z9 Control Center v${ver} (${branch}${sha ? ` @ ${sha}` : ""})`;
         badge.style.borderColor = "var(--amber, #f59e0b)";
         badge.style.color = "var(--amber, #fbbf24)";
         badge.style.background = "rgba(217, 119, 6, 0.14)";
@@ -2199,7 +2214,7 @@ volumes:
 })();;
 
 /* ═══ formerly lannoc-v50.js ═══ */
-/* LAN NOC v5.0 — Phase 9 UI:
+/* Z9 Control Center v5.0 — Phase 9 UI:
  * 1. 24/7 Background Flow Scheduler & Human-in-the-Loop Approval Queue (Settings → automation)
  * 2. Atlassian JSM Assets (Insight) CMDB Integration (Settings → rmm)
  * 3. Multi-Tenant / Client Workspace Switcher (Settings → business)
@@ -2349,7 +2364,7 @@ volumes:
         <h3>🔷 ${esc(t("v50JsmTitle", "Atlassian JSM Assets (Insight) CMDB"))}</h3>
         <button type="button" class="btn xs" id="v50-jsm-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v50JsmDesc", "Sync LAN NOC devices, IPs, MACs, serials, racks, and VLANs into Atlassian Jira Service Management Assets Object Schemas and auto-link affected Assets on Jira tickets."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v50JsmDesc", "Sync Z9 Control Center devices, IPs, MACs, serials, racks, and VLANs into Atlassian Jira Service Management Assets Object Schemas and auto-link affected Assets on Jira tickets."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>API Base URL</span><input id="v50-jsm-url" type="text" placeholder="https://api.atlassian.com" /></label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>Workspace ID</span><input id="v50-jsm-ws" type="text" placeholder="xxxxxxxx-xxxx-xxxx" /></label>
@@ -2427,7 +2442,7 @@ volumes:
         <h3>🏢 ${esc(t("v50WsTitle", "Multi-Tenant / Client Workspaces (MSP Mode)"))}</h3>
         <button type="button" class="btn xs primary" id="v50-ws-add">＋ ${esc(t("v50WsAddBtn", "New Workspace"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v50WsDesc", "Manage multiple isolated client networks (Client A, Client B, Homelab) from one LAN NOC server with dedicated IT Glue Org IDs."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v50WsDesc", "Manage multiple isolated client networks (Client A, Client B, Homelab) from one Z9 Control Center server with dedicated IT Glue Org IDs."))}</p>
       <div id="v50-ws-list" style="display:flex;flex-direction:column;gap:4px;font-size:11.5px"></div>
     `;
     grid.appendChild(card);
@@ -3178,8 +3193,8 @@ volumes:
 })();;
 
 /* ═══ formerly lannoc-v53.js ═══ */
-/* LAN NOC v5.3 — Phase 12 UI:
- * 1. LAN NOC Plugin SDK (/data/plugins/) Manager (Settings -> Automation) + Dynamic Plugin Stats Cards (Stats)
+/* Z9 Control Center v5.3 — Phase 12 UI:
+ * 1. Z9 Control Center Plugin SDK (/data/plugins/) Manager (Settings -> Automation) + Dynamic Plugin Stats Cards (Stats)
  * 2. Live Incident War Room (Audit) + Floating Active War Room Map Overlay (Map)
  */
 (() => {
@@ -3208,7 +3223,7 @@ volumes:
     return j || {};
   }
 
-  // ── 1. LAN NOC Plugin SDK Manager (Settings -> Automation) ────────────────
+  // ── 1. Z9 Control Center Plugin SDK Manager (Settings -> Automation) ────────────────
   async function mountPluginSdkCard() {
     const view = document.getElementById("settings-view");
     if (!view) return;
@@ -3271,7 +3286,7 @@ volumes:
     const fbTxt = (d.flowBlocks || []).map((b) => `<code>${esc(b.pluginId)}:${esc(b.id)}</code>`).join(", ");
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🧩 ${esc(t("v53PlugTitle", "LAN NOC Plugin SDK (/data/plugins/)"))} <span class="badge">${(d.plugins || []).length}</span></h3>
+        <h3>🧩 ${esc(t("v53PlugTitle", "Z9 Control Center Plugin SDK (/data/plugins/)"))} <span class="badge">${(d.plugins || []).length}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs" id="v53-plug-guide">📖 ${esc(t("v53PlugGuideBtn", "SDK Guide & Example"))}</button>
           <button type="button" class="btn xs primary" id="v53-plug-scaffold">✨ ${esc(t("v53PlugScaffoldBtn", "Create Sample Plugin"))}</button>
@@ -3685,7 +3700,7 @@ volumes:
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  const SAMPLE_SDK_CODE = `"""Custom LAN NOC Drop-In Plugin — Save to /data/plugins/my_plugin.py"""
+  const SAMPLE_SDK_CODE = `"""Custom Z9 Control Center Drop-In Plugin — Save to /data/plugins/my_plugin.py"""
 
 PLUGIN_META = {
     "id": "my_custom_plugin",
@@ -3746,7 +3761,7 @@ def run_flow_block(block_id, params, ctx):
     modal.innerHTML = `
       <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-radius:14px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.55)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap">
-          <h3 style="margin:0;font-size:16px">🧩 ${esc(t("v53SdkModalTitle", "LAN NOC Plugin SDK — Guide, Examples & Live Manager"))}</h3>
+          <h3 style="margin:0;font-size:16px">🧩 ${esc(t("v53SdkModalTitle", "Z9 Control Center Plugin SDK — Guide, Examples & Live Manager"))}</h3>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="btn xs primary" id="v53-msdk-scaffold">✨ ${esc(t("v53PlugScaffoldBtn", "Create Sample Plugin"))}</button>
             <button type="button" class="btn xs" id="v53-msdk-reload">🔄 ${esc(t("v53PlugReloadBtn", "Hot-Reload"))}</button>

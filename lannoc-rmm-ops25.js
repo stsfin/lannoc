@@ -1,4 +1,4 @@
-/* LAN NOC Phase 25 Wave 2 UI Module (25.9 Maintenance Windows, 25.10 Canary Patch-Rings,
+/* Z9 Control Center Phase 25 Wave 2 UI Module (25.9 Maintenance Windows, 25.10 Canary Patch-Rings,
  * 25.11 Live Event/journalctl Log Tailer + Ollama Explain, 25.12 Admin/sudo Drift Radar,
  * 25.13 TLS Certificate Expiry Radar, 25.14 Unified Docker/Podman Fleet View).
  */
@@ -409,6 +409,7 @@
           <button type="button" class="btn xs ${_opsTab === "tls" ? "primary" : ""}" data-o25="tls">${esc(t("v2513TabTls", "TLS Cert Radar"))}</button>
           <button type="button" class="btn xs ${_opsTab === "containers" ? "primary" : ""}" data-o25="containers">${esc(t("v2514TabContainers", "Docker / Podman Fleet"))}</button>
           <button type="button" class="btn xs ${_opsTab === "wan" ? "primary" : ""}" data-o25="wan">${esc(t("v2517TabWan", "WAN Speedtest & SLA"))}</button>
+          <button type="button" class="btn xs ${_opsTab === "nocpro" ? "primary" : ""}" data-o25="nocpro">${esc(t("v28TabNocPro", "Rules, Probes & Quick Jobs"))}</button>
         </div>
         <div id="v25-ops-body"></div>
       </div>`;
@@ -421,6 +422,7 @@
     else if (_opsTab === "rings") renderRings(body);
     else if (_opsTab === "tls") renderTls(body);
     else if (_opsTab === "wan") renderWan(body);
+    else if (_opsTab === "nocpro") window.LanNocPhase28?.renderNocProTab(body);
     else renderContainers(body);
   }
 

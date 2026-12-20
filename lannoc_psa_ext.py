@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Z9 Control Center Phase 27.2 / 27.5 / 27.6 — PSA Core (Ticket Timers, Recurring
+Per-Endpoint Contracts & Invoices), Custom Asset/Customer Fields + Script Variables,
+and Smart Alert-to-Ticket Deduplication / Auto-Close / SLA Escalation Engine.
+"""
+from __future__ import annotations
+
+import json
+import secrets
+import threading
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+_LOCK = threading.RLock()
+
+
+def _store_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "z9_psa_ext.json"
+
+
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _now_iso(dt: datetime | None = None) -> str:
+    return (dt or _now_utc()).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _load(data_dir: Path) -> dict[str, Any]:
+    p = _store_path(data_dir)
+    base: dict[str, Any] = {
+        "time_entries": [],
+        "contracts": [],
+        "invoices": [],
+        "email_to_ticket": {
+            "enabled": False, "imap_host": "", "imap_port": 993, "imap_user": "",
+            "smtp_host": "", "smtp_port": 587, "from_address": "", "default_customer_id": "",
+        },
+        "custom_field_defs": [],
+        "custom_field_values": {},
+        "sla_policies": [
+            {"priority": "critical", "response_min": 15, "resolve_min": 120},
+            {"priority": "high", "response_min": 60, "resolve_min": 480},
+            {"priority": "normal", "response_min": 240, "resolve_min": 1440},
+            {"priority": "low", "response_min": 480, "resolve_min": 4320},
+        ],
+        "dedup_tickets": {},
+    }
+    if p.exists():
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                base.update(raw)
+        except Exception:
+            pass
+    return base
+
+
+def _save(data_dir: Path, st: dict[str, Any]) -> None:
+    p = _store_path(data_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(p)
+
+
+# ── 27.2 Ticket Time Tracking, Recurring Contracts & Invoices ────────────────
+def log_time_entry(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    tid = str(body.get("ticket_id") or "").strip()[:64]
+    if not tid:
+        return {"ok": False, "error": "ticket_id is required"}
+    try:
+        mins = max(1, min(1440, int(body.get("minutes") or 15)))
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "minutes must be an integer 1..1440"}
+    try:
+        rate = max(0.0, min(10000.0, float(body.get("hourly_rate") or 0.0)))
+    except (TypeError, ValueError):
+        rate = 0.0
+    billable = bool(body.get("billable", True))
+    rec = {
+        "id": f"tm_{secrets.token_hex(5)}",
+        "ticket_id": tid,
+        "customer_id": str(body.get("customer_id") or "").strip()[:64],
+        "agent_id": str(body.get("agent_id") or "").strip()[:64],
+        "actor": str(actor or "admin")[:64],
+        "minutes": mins,
+        "billable": billable,
+        "hourly_rate": round(rate, 2),
+        "amount": round((mins / 60.0) * rate, 2) if billable else 0.0,
+        "note": str(body.get("note") or "").strip()[:300],
+        "created_at": _now_iso(),
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        st.setdefault("time_entries", []).insert(0, rec)
+        st["time_entries"] = st["time_entries"][:1000]
+        _save(data_dir, st)
+    return {"ok": True, "entry": rec}
+
+
+def save_contract(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:96]
+    cid = str(body.get("customer_id") or "").strip()[:64]
+    if not name or not cid:
+        return {"ok": False, "error": "name and customer_id are required"}
+    try:
+        per_ep = max(0.0, float(body.get("rate_per_endpoint") or 0.0))
+        base_fee = max(0.0, float(body.get("base_monthly_fee") or 0.0))
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "Invalid fee value"}
+    rec_id = str(body.get("id") or "").strip()[:48] or f"ctr_{secrets.token_hex(5)}"
+    rec = {
+        "id": rec_id,
+        "name": name,
+        "customer_id": cid,
+        "billing_cycle": str(body.get("billing_cycle") or "monthly").lower() if str(body.get("billing_cycle") or "monthly").lower() in ("monthly", "quarterly", "annual") else "monthly",
+        "base_monthly_fee": round(base_fee, 2),
+        "rate_per_endpoint": round(per_ep, 2),
+        "currency": str(body.get("currency") or "EUR").upper()[:8],
+        "active": bool(body.get("active", True)),
+        "updated_at": _now_iso(),
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        items = st.setdefault("contracts", [])
+        idx = next((i for i, x in enumerate(items) if x.get("id") == rec_id), -1)
+        if idx >= 0:
+            items[idx] = rec
+        else:
+            items.append(rec)
+        _save(data_dir, st)
+    return {"ok": True, "contract": rec}
+
+
+def generate_invoice(data_dir: Path, customer_id: str, agents: list[dict[str, Any]]) -> dict[str, Any]:
+    cid = str(customer_id or "").strip()
+    if not cid:
+        return {"ok": False, "error": "customer_id is required"}
+    with _LOCK:
+        st = _load(data_dir)
+        contracts = [c for c in st.get("contracts", []) if c.get("customer_id") == cid and c.get("active", True)]
+        ep_count = sum(1 for a in (agents or []) if str(a.get("customer_id") or a.get("customer") or "").strip() == cid)
+        lines: list[dict[str, Any]] = []
+        currency = "EUR"
+        for c in contracts:
+            currency = c.get("currency") or currency
+            if float(c.get("base_monthly_fee") or 0) > 0:
+                lines.append({"description": f"{c['name']} — Base Retainer", "qty": 1, "unit_price": float(c["base_monthly_fee"]), "total": round(float(c["base_monthly_fee"]), 2)})
+            if float(c.get("rate_per_endpoint") or 0) > 0 and ep_count > 0:
+                lines.append({"description": f"{c['name']} — Managed Endpoints ({ep_count})", "qty": ep_count, "unit_price": float(c["rate_per_endpoint"]), "total": round(ep_count * float(c["rate_per_endpoint"]), 2)})
+        # Include unbilled billable time entries for this customer
+        for te in st.get("time_entries", []):
+            if te.get("customer_id") == cid and te.get("billable") and not te.get("invoiced_id") and float(te.get("amount") or 0) > 0:
+                hrs = round(int(te.get("minutes") or 0) / 60.0, 2)
+                lines.append({"description": f"Ticket #{te['ticket_id']} ({hrs}h): {te.get('note') or 'Support time'}", "qty": hrs, "unit_price": float(te.get("hourly_rate") or 0), "total": round(float(te["amount"]), 2)})
+        subtotal = round(sum(float(l["total"]) for l in lines), 2)
+        inv_id = f"INV-{_now_utc().strftime('%Y%m')}-{secrets.token_hex(3).upper()}"
+        inv = {
+            "id": inv_id,
+            "customer_id": cid,
+            "endpoint_count": ep_count,
+            "currency": currency,
+            "lines": lines,
+            "subtotal": subtotal,
+            "status": "draft",
+            "issued_at": _now_iso(),
+            "due_at": _now_iso(_now_utc() + timedelta(days=14)),
+        }
+        for te in st.get("time_entries", []):
+            if te.get("customer_id") == cid and te.get("billable") and not te.get("invoiced_id"):
+                te["invoiced_id"] = inv_id
+        st.setdefault("invoices", []).insert(0, inv)
+        st["invoices"] = st["invoices"][:500]
+        _save(data_dir, st)
+    return {"ok": True, "invoice": inv}
+
+
+# ── 27.5 Custom Asset & Customer Fields + Typed Script Variables ─────────────
+def save_custom_field_def(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    key = str(body.get("key") or "").strip().lower().replace(" ", "_")[:48]
+    label = str(body.get("label") or key).strip()[:64]
+    scope = str(body.get("scope") or "asset").strip().lower()
+    ftype = str(body.get("field_type") or "text").strip().lower()
+    if not key:
+        return {"ok": False, "error": "Field key is required"}
+    if scope not in ("asset", "customer"):
+        return {"ok": False, "error": "scope must be asset or customer"}
+    if ftype not in ("text", "number", "checkbox", "select", "secret"):
+        ftype = "text"
+    rec = {
+        "key": key,
+        "label": label,
+        "scope": scope,
+        "field_type": ftype,
+        "options": [str(x).strip()[:64] for x in (body.get("options") or []) if str(x).strip()][:20],
+    }
+    with _LOCK:
+        st = _load(data_dir)
+        defs = st.setdefault("custom_field_defs", [])
+        idx = next((i for i, x in enumerate(defs) if x.get("key") == key and x.get("scope") == scope), -1)
+        if idx >= 0:
+            defs[idx] = rec
+        else:
+            defs.append(rec)
+        _save(data_dir, st)
+    return {"ok": True, "field": rec}
+
+
+def set_custom_field_values(data_dir: Path, scope: str, target_id: str, values: dict[str, Any]) -> dict[str, Any]:
+    sc = str(scope or "asset").lower()
+    tid = str(target_id or "").strip()
+    if sc not in ("asset", "customer") or not tid or not isinstance(values, dict):
+        return {"ok": False, "error": "scope, target_id, and values dict are required"}
+    with _LOCK:
+        st = _load(data_dir)
+        bucket = st.setdefault("custom_field_values", {}).setdefault(f"{sc}:{tid}", {})
+        for k, v in values.items():
+            kk = str(k).strip().lower()[:48]
+            if v == "__KEEP__":
+                continue
+            bucket[kk] = str(v)[:500] if not isinstance(v, bool) else v
+        _save(data_dir, st)
+    return {"ok": True, "target": f"{sc}:{tid}"}
+
+
+def get_custom_field_values(data_dir: Path, scope: str, target_id: str, redact_secrets: bool = True) -> dict[str, Any]:
+    sc = str(scope or "asset").lower()
+    tid = str(target_id or "").strip()
+    with _LOCK:
+        st = _load(data_dir)
+        defs = [d for d in st.get("custom_field_defs", []) if d.get("scope") == sc]
+        secret_keys = {d["key"] for d in defs if d.get("field_type") == "secret"}
+        raw_vals = dict(st.get("custom_field_values", {}).get(f"{sc}:{tid}", {}))
+    out_vals = {}
+    for k, v in raw_vals.items():
+        if redact_secrets and k in secret_keys and v:
+            out_vals[k] = "••••••••"
+        else:
+            out_vals[k] = v
+    return {"ok": True, "defs": defs, "values": out_vals}
+
+
+def substitute_script_variables(script: str, runtime_vars: dict[str, Any], asset_fields: dict[str, Any], customer_fields: dict[str, Any]) -> str:
+    """Safely substitute `{{var}}`, `{{asset.field}}`, and `{{customer.field}}` placeholders."""
+    out = str(script or "")
+    for k, v in (runtime_vars or {}).items():
+        out = out.replace("{{" + str(k) + "}}", str(v))
+    for k, v in (asset_fields or {}).items():
+        out = out.replace("{{asset." + str(k) + "}}", str(v))
+    for k, v in (customer_fields or {}).items():
+        out = out.replace("{{customer." + str(k) + "}}", str(v))
+    return out
+
+
+# ── 27.6 Smart Alert-to-Ticket Deduplication, Auto-Close & SLA Escalations ───
+def ingest_alert_dedup(data_dir: Path, alert_key: str, title: str, priority: str = "high", agent_id: str = "", customer_id: str = "") -> dict[str, Any]:
+    """Deduplicate repeated alerts into a single open ticket; returns {action: 'created'|'grouped', ticket}."""
+    akey = str(alert_key or "").strip()[:120]
+    if not akey:
+        return {"ok": False, "error": "alert_key required"}
+    prio = str(priority or "high").lower()
+    if prio not in ("critical", "high", "normal", "low"):
+        prio = "high"
+    now = _now_utc()
+    with _LOCK:
+        st = _load(data_dir)
+        sla = next((s for s in st.get("sla_policies", []) if s.get("priority") == prio), {"response_min": 60, "resolve_min": 480})
+        dedup = st.setdefault("dedup_tickets", {})
+        existing = dedup.get(akey)
+        if existing and existing.get("status") == "open":
+            existing["occurrences"] = int(existing.get("occurrences") or 1) + 1
+            existing["last_seen_at"] = _now_iso(now)
+            _save(data_dir, st)
+            return {"ok": True, "action": "grouped", "ticket": existing}
+        rec = {
+            "id": f"TKT-{secrets.token_hex(4).upper()}",
+            "alert_key": akey,
+            "title": str(title or akey)[:160],
+            "priority": prio,
+            "agent_id": agent_id,
+            "customer_id": customer_id,
+            "status": "open",
+            "occurrences": 1,
+            "opened_at": _now_iso(now),
+            "last_seen_at": _now_iso(now),
+            "sla_response_due": _now_iso(now + timedelta(minutes=int(sla["response_min"]))),
+            "sla_resolve_due": _now_iso(now + timedelta(minutes=int(sla["resolve_min"]))),
+            "closed_at": "",
+            "close_reason": "",
+        }
+        dedup[akey] = rec
+        _save(data_dir, st)
+    return {"ok": True, "action": "created", "ticket": rec}
+
+
+def resolve_alert_autoclose(data_dir: Path, alert_key: str, reason: str = "Condition cleared automatically") -> dict[str, Any]:
+    akey = str(alert_key or "").strip()
+    with _LOCK:
+        st = _load(data_dir)
+        rec = st.get("dedup_tickets", {}).get(akey)
+        if not rec or rec.get("status") != "open":
+            return {"ok": True, "closed": False}
+        rec["status"] = "closed"
+        rec["closed_at"] = _now_iso()
+        rec["close_reason"] = str(reason)[:160]
+        _save(data_dir, st)
+    return {"ok": True, "closed": True, "ticket": rec}
+
+
+def get_psa_summary(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        st = _load(data_dir)
+    now = _now_utc()
+    open_tkts = []
+    breached = 0
+    for t in (st.get("dedup_tickets") or {}).values():
+        if t.get("status") == "open":
+            rec = dict(t)
+            due_s = str(t.get("sla_resolve_due") or "").replace("Z", "+00:00")
+            is_breach = False
+            try:
+                if due_s and now > datetime.fromisoformat(due_s):
+                    is_breach = True
+                    breached += 1
+            except Exception:
+                pass
+            rec["sla_breached"] = is_breach
+            open_tkts.append(rec)
+    return {
+        "ok": True,
+        "time_entries": st.get("time_entries", [])[:50],
+        "contracts": st.get("contracts", []),
+        "invoices": st.get("invoices", [])[:50],
+        "custom_field_defs": st.get("custom_field_defs", []),
+        "dedup_open_tickets": open_tkts,
+        "sla_breached_count": breached,
+    }

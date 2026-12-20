@@ -1,10 +1,10 @@
-/* LAN NOC — MSP: white-label branding, ticketing integrations, built-in ticketing & PSA webhooks, config backups, report library & schedules, customer portals, SSO/passkeys & step-up policy.
+/* Z9 Control Center — MSP: white-label branding, ticketing integrations, built-in ticketing & PSA webhooks, config backups, report library & schedules, customer portals, SSO/passkeys & step-up policy.
  *
  * Merged from the release-numbered modules lannoc-v48.js, lannoc-v57.js, lannoc-v60.js.
  * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
 /* ═══ formerly lannoc-v48.js ═══ */
-/* LAN NOC v4.8 — Phase 7 Enterprise Ticketing, White-Label Branding & MSP Documentation Bridges:
+/* Z9 Control Center v4.8 — Phase 7 Enterprise Ticketing, White-Label Branding & MSP Documentation Bridges:
  * 1. Company White-Label Branding (custom logo PNG/SVG/WebP/ICO + brand title/subtitle overwrite)
  * 2. Ticketing System API Integrations (Zendesk, Jira Service Management, Zoho Desk, Zammad)
  * 3. IT Glue MSP Documentation Integration (two-way sync + Device Inspector deep links)
@@ -39,7 +39,7 @@
 
   // ── 1. Apply Company White-Label Branding across UI ───────────────────────
 
-  const DEFAULT_LOGO_SVG = '<svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>';
+  const DEFAULT_LOGO_SVG = '<svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg>';
 
   function applyBrandingToDom(cfg) {
     _branding = cfg || null;
@@ -49,25 +49,28 @@
       if (!slot) {
         slot = document.createElement("span");
         slot.id = "lanmap-brand-slot";
-        slot.style.cssText = "display:inline-flex;align-items:center;gap:6px;vertical-align:middle";
+        slot.style.cssText = "display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default";
         const first = h1.firstChild;
         if (first && first.nodeType === Node.TEXT_NODE) {
-          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
+          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>Z9 CC</span>`;
+          slot.title = "Z9 Control Center";
           h1.replaceChild(slot, first);
           h1.insertBefore(document.createTextNode(" "), slot.nextSibling);
         } else {
-          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
+          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>Z9 CC</span>`;
+          slot.title = "Z9 Control Center";
           h1.prepend(slot);
         }
       }
       if (cfg && cfg.enabled && (cfg.hasTopbarLogo || cfg.hasLogo || cfg.brandName)) {
-        const name = cfg.brandName || "LAN NOC";
+        const name = cfg.brandName || "Z9 CC";
         const maxH = Math.max(16, Math.min(36, Number(cfg.topbarMaxHeightPx || 24)));
         const topUrl = cfg.topbarLogoUrl || cfg.logoUrl || "";
         const imgHtml = topUrl
           ? `<img src="${esc(topUrl)}" alt="${esc(name)}" style="max-height:${maxH}px;max-width:140px;width:auto;height:auto;object-fit:contain;border-radius:4px;vertical-align:middle;flex-shrink:0" />`
           : (cfg.hideDefaultIcon ? "" : DEFAULT_LOGO_SVG);
         slot.innerHTML = `${imgHtml}<span>${esc(name)}</span>`;
+        slot.title = cfg.brandSubtitle ? `${name} — ${cfg.brandSubtitle}` : name;
         document.title = cfg.brandSubtitle ? `${name} — ${cfg.brandSubtitle}` : `${name} — Network Operations`;
         const favUrl = cfg.faviconLogoUrl || topUrl;
         if (favUrl) {
@@ -80,8 +83,9 @@
           fav.href = favUrl;
         }
       } else {
-        slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
-        document.title = "LAN NOC — Interactive Network Operations & Topology";
+        slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>Z9 CC</span>`;
+        slot.title = "Z9 Control Center";
+        document.title = "Z9 Control Center — Interactive Network Operations & Topology";
       }
     }
   }
@@ -103,7 +107,7 @@
     card.id = "settings-v48-branding-card";
     card.className = "settings-card";
     card.dataset.v26Cat = "appearance";
-    const MINI_LOGO_SVG = `<svg width="14" height="14" viewBox="0 0 256 256" style="vertical-align:-2px;margin:0 2px;display:inline-block" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="14"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>`;
+    const MINI_LOGO_SVG = `<svg width="14" height="14" viewBox="0 0 512 512" style="vertical-align:-2px;margin:0 2px;display:inline-block;border-radius:3px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="8"/><g fill="none" stroke="#22d3ee" stroke-width="28" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="22" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg>`;
     const swapLogo = (s) => esc(s).replace(/🗺️?/g, MINI_LOGO_SVG);
     card.innerHTML = `
       <div class="settings-card-head">
@@ -113,9 +117,9 @@
           <button type="button" class="btn xs primary" id="v48-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin:0 0 8px">${swapLogo(t("v48BrandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ LAN NOC logo text, browser tab, reports, QR posters, and Wallboard TV header."))}</p>
+      <p class="hint" style="margin:0 0 8px">${swapLogo(t("v48BrandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ Z9 Control Center logo text, browser tab, reports, QR posters, and Wallboard TV header."))}</p>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))">
-        <div id="v48-br-preview" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px">${DEFAULT_LOGO_SVG}<span>LAN NOC</span></div>
+        <div id="v48-br-preview" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px">${DEFAULT_LOGO_SVG}<span>Z9 CC</span></div>
         <span class="hint" id="v48-br-status" style="margin-left:auto;font-size:11px"></span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
@@ -175,7 +179,7 @@
       const prev = card.querySelector("#v48-br-preview");
       if (!prev) return;
       const en = card.querySelector("#v48-br-en")?.checked;
-      const name = (card.querySelector("#v48-br-name")?.value || "").trim() || "LAN NOC";
+      const name = (card.querySelector("#v48-br-name")?.value || "").trim() || "Z9 CC";
       const sub = (card.querySelector("#v48-br-sub")?.value || "").trim();
       const hideIcon = card.querySelector("#v48-br-hideicon")?.checked;
       const maxH = Math.max(16, Math.min(36, Number(card.querySelector("#v48-br-maxh")?.value || 24)));
@@ -184,14 +188,14 @@
       const topSrc = pending.topbar || (cfg && cfg.hasTopbarLogo ? cfg.topbarLogoUrl : "");
       const repSrc = pending.report || (cfg && cfg.hasReportLogo ? cfg.reportLogoUrl : "");
       const favSrc = pending.favicon || (cfg && cfg.hasFaviconLogo ? cfg.faviconLogoUrl : "");
-      if (topSrc || name !== "LAN NOC" || sub) {
+      if (topSrc || name !== "Z9 CC" || sub) {
         const icoHtml = topSrc
           ? `<img src="${esc(topSrc)}" style="max-height:${maxH}px;max-width:140px;object-fit:contain;border-radius:4px"/>`
           : (hideIcon ? "" : DEFAULT_LOGO_SVG);
         const subHtml = sub ? `<span class="hint" style="font-weight:400;font-size:11.5px;margin-left:4px">— ${esc(sub)}</span>` : "";
         prev.innerHTML = `${icoHtml}<span>${esc(name)}</span>${subHtml}`;
       } else {
-        prev.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
+        prev.innerHTML = `${DEFAULT_LOGO_SVG}<span>Z9 CC</span>`;
       }
       const pTop = card.querySelector("#v48-br-prev-top");
       const pRep = card.querySelector("#v48-br-prev-rep");
@@ -441,9 +445,9 @@
     });
 
     card.querySelector("#v48-tk-new")?.addEventListener("click", async () => {
-      const subj = window.prompt(t("v48TkPromptSubj", "Ticket subject:"), "LAN NOC Manual Incident");
+      const subj = window.prompt(t("v48TkPromptSubj", "Ticket subject:"), "Z9 Control Center Manual Incident");
       if (!subj) return;
-      const desc = window.prompt(t("v48TkPromptDesc", "Description:"), "Created from LAN NOC Ticketing integration.") || "";
+      const desc = window.prompt(t("v48TkPromptDesc", "Description:"), "Created from Z9 Control Center Ticketing integration.") || "";
       await fetchJson("/api/v48/ticketing/create", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ subject: subj, description: desc, source: "manual" }) });
       await loadTickets();
     });
@@ -585,7 +589,7 @@
 })();;
 
 /* ═══ formerly lannoc-v57.js ═══ */
-/* LAN NOC Phase 17 UI Module (lannoc-msp.js):
+/* Z9 Control Center Phase 17 UI Module (lannoc-msp.js):
  * - 17.1 Built-In Ticketing Lite & Two-Way PSA Webhooks
  * - 17.2 Network Switch/Router Config Backup & Drift Detection
  * - 17.3 Per-Customer & Site-Specific Public / Password-Protected Status Pages
@@ -663,7 +667,7 @@
     { id: "ansible",     fb: "Ansible & Ad-Hoc",                 sel: "[data-panel='ansible']" },
     { id: "docker",      fb: "Docker Containers",                sel: "[data-panel='docker']" },
     { id: "ups",         fb: "UPS / Power (NUT)",                sel: "[data-panel='ups']" },
-    { id: "rmm_quick",   fb: "LAN NOC RMM Quick-Actions",        sel: "#v56-insp-rmm-box" },
+    { id: "rmm_quick",   fb: "Z9 Control Center RMM Quick-Actions",        sel: "#v56-insp-rmm-box" },
     { id: "device_edit", fb: "Device Edit & Delete Controls",    sel: "#btn-del-node, #btn-rewire-from, [data-panel='device_edit']" },
   ];
 
@@ -976,7 +980,7 @@
           <h2>${ico("refresh", 15)} ${esc(t("ui.p17HaTitle", "Active-Passive HA Failover"))}</h2>
           <span class="badge">${esc(t("ui.p17HaBadge", "Agent Failover"))}</span>
         </div>
-        <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby LAN NOC server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
+        <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby Z9 Control Center server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
         <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
           <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared Business Mode SQL database (external / streaming-replicated PostgreSQL on a dedicated server is recommended so the DB isn't a single point of failure) or shared /data storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically."))}
         </div>
@@ -1132,7 +1136,7 @@
 })();;
 
 /* ═══ formerly lannoc-v60.js ═══ */
-/* LAN NOC v6.0 — Phase 19.13-19.24 UI
+/* Z9 Control Center v6.0 — Phase 19.13-19.24 UI
  * - 19.13 Customer Self-Service Portals (Settings -> MSP & RMM)
  * - 19.14 SSO / OIDC / SAML 2.0 + Hardware Passkeys (WebAuthn / YubiKey) + RMM Destructive-Task Step-Up Policy (Settings -> Security)
  * - 19.15 Hardware Warranty & Lifecycle Tracker (Dell / HP / Lenovo Serial Lookup + Manual Entry in RMM)
@@ -1271,8 +1275,8 @@
             const cred = await navigator.credentials.create({
               publicKey: {
                 challenge: Uint8Array.from(atob(ch.challenge.replace(/-/g, "+").replace(/_/g, "/") + "=="), (c) => c.charCodeAt(0)),
-                rp: { name: "LAN NOC", id: window.location.hostname },
-                user: { id: new Uint8Array([1, 2, 3, 4]), name: "admin", displayName: "LAN NOC Admin" },
+                rp: { name: "Z9 Control Center", id: window.location.hostname },
+                user: { id: new Uint8Array([1, 2, 3, 4]), name: "admin", displayName: "Z9 Control Center Admin" },
                 pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
                 authenticatorSelection: { userVerification: "preferred" },
                 timeout: 60000,
