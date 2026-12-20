@@ -1572,24 +1572,24 @@
     refresh();
   }
 
-  // ── 20.21 Custom Drag-and-Drop Dashboard Builder (Stats tab) ──────────────
+  // ── 20.21 Custom Drag-and-Drop Dashboard Builder (Settings → Appearance) ──
   function renderCustomDashboardBuilder() {
-    const grid = document.getElementById("stats-grid");
+    const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid || document.getElementById("v63-dash-builder")) return;
     const card = document.createElement("div");
     card.id = "v63-dash-builder";
-    card.className = "stats-chart-card";
-    card.style.gridColumn = "1 / -1";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "appearance";
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <input id="v63-db-name" type="text" value="Executive NOC Board" style="width:170px" />
+          <input id="v63-db-name" type="text" value="Executive Z9 Board" style="width:170px" />
           <button type="button" class="btn xs primary" id="v63-db-save">${esc(t("v63DashSaveBtn", "Save Dashboard"))}</button>
         </div>
       </div>
       <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
-        Links: <a href="#settings-appearance" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Appearance &amp; Wallboard ↗</a>
+        Links: <a href="#stats" class="badge" onclick="document.getElementById('tab-stats')?.click();return false">Stats ↗</a>
       </div>
       <div id="v63-db-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>
       <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">${esc(t("v63DashHint", "Drag widgets to reorder your custom NOC dashboard."))}</div>
@@ -2045,7 +2045,8 @@
     mountMapV63Controls();
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderAuditV63Cards, 180));
     document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(renderRackThermalBar, 180));
-    document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderCustomDashboardBuilder, 180));
+    renderCustomDashboardBuilder();
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderCustomDashboardBuilder, 180));
     document.getElementById("tab-msp")?.addEventListener("click", () => setTimeout(enhanceMspDashboard, 250));
   }
 
