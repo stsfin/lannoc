@@ -2171,7 +2171,11 @@
     let methods = { pin: true, sso: false, required: true };
     try { methods = await fetchJson("/api/v56/rmm-agent/step-up/methods", { headers: rmmHeaders() }); } catch (_) {}
     if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
-    if (methods.passkey && !methods.pin) return stepUpViaPasskey(actionLabel);
+    if (methods.passkey && !methods.pin) {
+      if (await stepUpViaPasskey(actionLabel)) return true;
+      if (methods.sso) return stepUpViaSso(actionLabel);
+      return false;
+    }
     if (methods.sso && !methods.pin) return stepUpViaSso(actionLabel);
     const orOther = methods.passkey
       ? ` ${t("v87StepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")}`
@@ -2184,7 +2188,11 @@
         )
       : Promise.resolve(window.prompt(t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + orOther) ?? null));
     if (pin === null) return false;
-    if (methods.passkey && !String(pin).trim()) return stepUpViaPasskey(actionLabel);
+    if (methods.passkey && !String(pin).trim()) {
+      if (await stepUpViaPasskey(actionLabel)) return true;
+      if (methods.sso) return stepUpViaSso(actionLabel);
+      return false;
+    }
     if (methods.sso && !String(pin).trim()) return stepUpViaSso(actionLabel);
     try {
       const res = await fetchJson("/api/v56/rmm-agent/step-up", {
@@ -3201,6 +3209,9 @@
           <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."))}"><span>${esc(t("v65RdQuality", "Quality"))}</span>
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
+          <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v88RdFpsTip", "Target frame rate for hardware-accelerated H.264/VP8 Remote Desktop streaming (30 FPS default)"))}"><span>${esc(t("v88RdFpsLbl", "FPS"))}</span>
+            <select id="v88-rd-fps"><option value="10">${esc(t("v88RdFps10", "10 FPS · Low-BW"))}</option><option value="30" selected>${esc(t("v88RdFps30", "30 FPS · Default"))}</option><option value="60">${esc(t("v88RdFps60", "60 FPS · Smooth"))}</option></select>
+          </label>
           <button type="button" class="btn xs" id="v78-rd-zoom" title="${esc(t("v78RdZoomTip", "Toggle Fit to Window vs 1:1 native pixel zoom"))}">${esc(t("v78RdZoomFit", "Fit"))}</button>
           <button type="button" class="btn xs primary" id="v78-rd-clipsync" title="${esc(t("v78RdClipSyncTip", "Toggle automatic bidirectional clipboard sync"))}">${esc(t("v78RdClipSyncOn", "Clipboard: ON"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
@@ -3225,6 +3236,7 @@
           <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
         </div>
         <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain;transition:opacity .2s" />
+        <video id="v88-rd-video" autoplay playsinline muted style="max-width:100%;max-height:68vh;display:none;object-fit:contain"></video>
         <div id="v78-rd-stale-ovl" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(9,13,22,0.52);align-items:center;justify-content:center;padding:16px">
           <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:12px 18px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;gap:8px">
             <div>${esc(t("v78RdStaleBanner", "Connection lost — the remote computer may be rebooting or offline…"))}</div>
@@ -3360,6 +3372,8 @@
       try { rdWs?.close(); } catch (_) {}
       rdWs = null;
       rdWsActive = false;
+      try { rdRtcPc?.close(); } catch (_) {}
+      rdRtcPc = null; rdRtcActive = false;
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
       try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
@@ -3544,7 +3558,9 @@
           openDropInFileManager(files);
           return;
         }
+        if (!(await ensureRmmStepUp(t("v86RdDropTitle", "Drop file to upload to remote endpoint")))) return;
         const isWinHost = /win/i.test(String(ag.os || ag.os_name || ""));
+        const remoteDesktopDir = resolveRemoteDesktopDir();
         for (const f of files) {
           try {
             const buf = await f.arrayBuffer();
@@ -3554,9 +3570,10 @@
             const b64 = btoa(bin);
             const safeName = f.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 120) || "upload.bin";
             const shell = isWinHost ? "powershell" : "bash";
+            const dirSafe = remoteDesktopDir.replace(/['"`$]/g, "");
             const script = isWinHost
               ? `$dst = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) '${safeName}'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String('${b64}')); Write-Output "UPLOADED=$dst"`
-              : `DST="\${HOME:-/tmp}/Desktop/${safeName}"; mkdir -p "$(dirname "$DST")" 2>/dev/null || DST="/tmp/${safeName}"; printf '%s' '${b64}' | base64 -d > "$DST" && echo "UPLOADED=$DST"`;
+              : `DST='${dirSafe}/${safeName}'; mkdir -p '${dirSafe}' 2>/dev/null || DST='/tmp/${safeName}'; printf '%s' '${b64}' | base64 -d > "$DST" && echo "UPLOADED=$DST"`;
             await fetchJson("/api/v56/rmm-agent/command", {
               method: "POST",
               headers: rmmHeaders(),
@@ -3683,11 +3700,16 @@
       if (ev.key === "Enter") { ev.preventDefault(); sendRdChat(); }
     });
 
-    // Picture quality: remembered in this browser and sent to the endpoint when the session starts.
+    // Picture quality & target FPS (default 30 FPS): remembered in this browser and sent when the session starts.
     let rdQuality = "balanced";
     try { rdQuality = localStorage.getItem("lanmap.rdQuality") || "balanced"; } catch (_) {}
+    let rdTargetFps = 30;
+    try { rdTargetFps = Math.max(8, Math.min(60, Number(localStorage.getItem("lanmap.rdFps") || 30))); } catch (_) {}
     let rdQualitySent = false;
     let rdCodecSent = false;
+    let rdRtcPc = null;
+    let rdRtcActive = false;
+    let rdRtcTried = false;
     const setCodecPill = (label) => {
       const el = bodyEl.querySelector("#v78-rd-codec-pill");
       if (!el) return;
@@ -3695,17 +3717,104 @@
       el.style.display = label ? "" : "none";
     };
     const negotiateRdCodec = async () => {
+      sendInput({ type: "fps", fps: rdTargetFps });
       if (typeof VideoDecoder !== "function" || typeof VideoDecoder.isConfigSupported !== "function") return;
-      const isLinuxHost = /linux/i.test(String(ag.os_name || ag.os || ""));
       try {
-        if (!isLinuxHost) {
-          const h264 = await VideoDecoder.isConfigSupported({ codec: "avc1.42E01F", optimizeForLatency: true });
-          if (h264 && h264.supported) { sendInput({ type: "codec", codec: "h264" }); return; }
+        for (const [name, cfgStr] of [["h264", "avc1.42E01F"], ["vp8", "vp8"], ["vp9", "vp09.00.10.08"]]) {
+          const sup = await VideoDecoder.isConfigSupported({ codec: cfgStr, hardwareAcceleration: "prefer-hardware", optimizeForLatency: true });
+          if (sup && sup.supported) { sendInput({ type: "codec", codec: name }); break; }
         }
-        const vp9 = await VideoDecoder.isConfigSupported({ codec: "vp09.00.10.08", optimizeForLatency: true });
-        if (vp9 && vp9.supported) { sendInput({ type: "codec", codec: "vp9" }); }
+      } catch (_) {}
+      // Attempt WebRTC peer negotiation; silently falls back to WebSocket within 4s if agent does not answer.
+      if (!rdRtcTried && typeof RTCPeerConnection === "function") {
+        rdRtcTried = true;
+        startRdWebRtc().catch(() => {});
+      }
+    };
+    const startRdWebRtc = async () => {
+      try {
+        const init = await fetchJson(`/api/v56/rmm-agent/rd/rtc/signal?session_id=${encodeURIComponent(sid)}&since_ice=0`, { headers: rmmHeaders() });
+        const pc = new RTCPeerConnection({ iceServers: init.ice_servers || [] });
+        rdRtcPc = pc;
+        const vidEl = bodyEl.querySelector("#v88-rd-video");
+        pc.addTransceiver("video", { direction: "recvonly" });
+        const dc = pc.createDataChannel("rd-frames", { ordered: false, maxRetransmits: 0 });
+        dc.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data || "{}"));
+            if (msg.video_chunk_b64) {
+              const dec = ensureWebCodecsDecoder(msg.video_codec || "h264");
+              if (dec) {
+                const bin = Uint8Array.from(atob(msg.video_chunk_b64), (c) => c.charCodeAt(0));
+                dec.decode(new EncodedVideoChunk({ type: msg.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
+                rdRtcActive = true;
+                setCodecPill(`WebRTC ${(msg.video_codec || "H.264").toUpperCase()} · ${rdTargetFps} FPS`);
+              }
+            }
+          } catch (_) {}
+        };
+        pc.ontrack = (ev) => {
+          if (vidEl && ev.streams && ev.streams[0]) {
+            vidEl.srcObject = ev.streams[0];
+            vidEl.style.display = "block";
+            if (imgEl) imgEl.style.display = "none";
+            const ph = bodyEl.querySelector("#v56-rd-ph");
+            if (ph) ph.style.display = "none";
+            rdRtcActive = true;
+            setCodecPill(`WebRTC H.264 · ${rdTargetFps} FPS`);
+          }
+        };
+        pc.onicecandidate = (ev) => {
+          if (ev.candidate) {
+            fetchJson("/api/v56/rmm-agent/rd/rtc/signal", {
+              method: "POST", headers: rmmHeaders(),
+              body: JSON.stringify({ session_id: sid, kind: "ice", candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate }),
+            }).catch(() => {});
+          }
+        };
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await fetchJson("/api/v56/rmm-agent/rd/rtc/signal", {
+          method: "POST", headers: rmmHeaders(),
+          body: JSON.stringify({ session_id: sid, kind: "offer", sdp: offer.sdp }),
+        });
+        let iceSeq = 0;
+        const deadline = Date.now() + 4000;
+        while (!stopped && Date.now() < deadline && pc.connectionState !== "connected") {
+          await new Promise((r) => setTimeout(r, 500));
+          if (stopped) break;
+          const st = await fetchJson(`/api/v56/rmm-agent/rd/rtc/signal?session_id=${encodeURIComponent(sid)}&since_ice=${iceSeq}`, { headers: rmmHeaders() }).catch(() => null);
+          if (!st || st.stop) break;
+          if (st.answer && st.answer.sdp && !pc.currentRemoteDescription) {
+            await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: st.answer.sdp }));
+          }
+          for (const ic of (st.ice_candidates || [])) {
+            iceSeq = Math.max(iceSeq, Number(ic.seq || 0));
+            if (ic.candidate) { try { await pc.addIceCandidate(ic.candidate); } catch (_) {} }
+          }
+          if (pc.connectionState === "connected") {
+            rdRtcActive = true;
+            await fetchJson("/api/v56/rmm-agent/rd/rtc/signal", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, kind: "state", state: "connected" }) }).catch(() => {});
+            return;
+          }
+        }
+        if (!rdRtcActive) {
+          try { pc.close(); } catch (_) {}
+          rdRtcPc = null;
+          fetchJson("/api/v56/rmm-agent/rd/rtc/signal", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, kind: "state", state: "fallback_ws" }) }).catch(() => {});
+        }
       } catch (_) {}
     };
+    const fpsSel = bodyEl.querySelector("#v88-rd-fps");
+    if (fpsSel) {
+      fpsSel.value = String(rdTargetFps);
+      fpsSel.addEventListener("change", () => {
+        rdTargetFps = Math.max(8, Math.min(60, Number(fpsSel.value || 30)));
+        try { localStorage.setItem("lanmap.rdFps", String(rdTargetFps)); } catch (_) {}
+        sendInput({ type: "fps", fps: rdTargetFps });
+        stageEl()?.focus?.({ preventScroll: true });
+      });
+    }
     let rdAsSystem = null;
     const setRdQuality = (lvl, send) => {
       rdQuality = lvl;
@@ -3739,15 +3848,7 @@
         cb.textContent = rdClipSyncOn ? t("v78RdClipSyncOn", "Clipboard: ON") : t("v78RdClipSyncOff", "Clipboard: OFF");
       }
     });
-    // Files over 12 KB (or several at once) open the file manager with the files picked on this
-    // computer's side and the remote user's Desktop as the destination.
-    function openDropInFileManager(files) {
-      if (!(ag.features || []).includes("fs-helper")) {
-        showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
-        return;
-      }
-      if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
-      showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.map((x) => x.name).join(", ")), "ok");
+    function resolveRemoteDesktopDir() {
       const _tel = ag.telemetry || {};
       const _logged = Array.isArray(_tel.logged_in_users) ? _tel.logged_in_users : [];
       const _accts = Array.isArray(_tel.user_accounts) ? _tel.user_accounts : [];
@@ -3760,12 +3861,22 @@
         || (typeof _accts[0] === "string" ? _accts[0] : (_accts[0]?.name || ""));
       const _user = String(_rawUser || "").replace(/^.*\\/, "").trim();
       const _os = String(ag.os || "").toLowerCase();
-      const _desktopDir = _os === "windows"
+      return _os === "windows"
         ? (_user ? `C:\\Users\\${_user}\\Desktop` : "C:\\Users\\Public\\Desktop")
         : (_os === "darwin" || _os === "macos"
           ? (_user ? `/Users/${_user}/Desktop` : "/Users")
           : (_user === "root" ? "/root/Desktop" : (_user ? `/home/${_user}/Desktop` : "/home")));
-      openRemoteFileManager(ag, files, _desktopDir);
+    }
+    // Files over 12 KB (or several at once) open the file manager with the files picked on this
+    // computer's side and the remote user's Desktop as the destination.
+    function openDropInFileManager(files) {
+      if (!(ag.features || []).includes("fs-helper")) {
+        showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
+        return;
+      }
+      if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
+      showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.map((x) => x.name).join(", ")), "ok");
+      openRemoteFileManager(ag, files, resolveRemoteDesktopDir());
     }
     const ovl = bodyEl.querySelector("#v56-rd-ovl");
     let ovlTmr = 0;
@@ -3977,7 +4088,7 @@
     });
     const ensureWebCodecsDecoder = (codecName) => {
       if (typeof VideoDecoder !== "function" || !rdCompCtx) return null;
-      const cfgCodec = codecName === "vp9" ? "vp09.00.10.08" : "avc1.42E01F";
+      const cfgCodec = codecName === "vp9" ? "vp09.00.10.08" : (codecName === "vp8" ? "vp8" : "avc1.42E01F");
       if (rdVdec && rdVdecCodec === cfgCodec && rdVdec.state === "configured") return rdVdec;
       try { rdVdec?.close(); } catch (_) {}
       try {
@@ -4039,6 +4150,8 @@
           try { rdWs?.close(); } catch (_) {}
           rdWs = null;
           rdWsActive = false;
+          try { rdRtcPc?.close(); } catch (_) {}
+          rdRtcPc = null; rdRtcActive = false; rdRtcTried = false;
           fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: oldSid }) }).catch(() => {});
           const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
           if (staleOvl) staleOvl.style.display = "none";
@@ -4090,7 +4203,10 @@
           try {
             const bin = Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0));
             dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
-            setCodecPill(((p.video_codec || "h264") === "vp9" ? "VP9" : "H.264") + wsTag);
+            const cname = (p.video_codec || "h264").toUpperCase();
+            const encTag = p.hw_encoder ? ` (${p.hw_encoder})` : "";
+            const fpsTag = p.actual_fps > 0 ? ` · ${Math.round(p.actual_fps)} FPS` : "";
+            setCodecPill(`${cname}${encTag}${fpsTag}${wsTag}`);
           } catch (_) {}
         }
       } else if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {

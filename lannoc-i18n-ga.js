@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Síniú Neamhshiméadrach Ed25519 d'Orduithe & Nuashonruithe RMM",
   "v86Ed25519Desc": "Sínítear gach ordú RMM, féin-nuashonrú, agus clúdach díshuiteála le heochair phríobháideach Ed25519 an fhreastalaí seo agus pionnálaíonn gníomhairí Rust í le linn clárúcháin (le cúltaca HMAC-SHA256 do sheanghníomhairí).",
   "v86Ed25519Fp": "Méarlorg",
-  "v86Ed25519Pub": "Eochair Phoiblí (Heics)"
+  "v86Ed25519Pub": "Eochair Phoiblí (Heics)",
+      "v88RdFpsTip": "Ráta frámaí sprice do dheasc cianda H.264/VP8 luasghéaraithe crua-earraí (réamhshocrú 30 FPS)",
+      "v88RdFpsLbl": "Frámaí/s",
+      "v88RdFps10": "10 FPS · Bandaleithead íseal",
+      "v88RdFps30": "30 FPS · Réamhshocrú",
+      "v88RdFps60": "60 FPS · Réidh",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

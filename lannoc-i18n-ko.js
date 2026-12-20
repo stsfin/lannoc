@@ -6088,7 +6088,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "비대칭 Ed25519 RMM 명령 및 업데이트 서명",
   "v86Ed25519Desc": "모든 RMM 명령, 자체 업데이트 및 제거 패키지는 이 서버의 Ed25519 개인 키로 서명되며 등록 시 Rust 에이전트에 고정됩니다(레거시 에이전트는 HMAC-SHA256 대체 사용).",
   "v86Ed25519Fp": "지문",
-  "v86Ed25519Pub": "공개 키(16진수)"
+  "v86Ed25519Pub": "공개 키(16진수)",
+      "v88RdFpsTip": "하드웨어 가속 H.264/VP8 원격 데스크톱 목표 프레임 속도(기본 30 FPS)",
+      "v88RdFpsLbl": "프레임/초",
+      "v88RdFps10": "10 FPS · 저대역폭",
+      "v88RdFps30": "30 FPS · 기본값",
+      "v88RdFps60": "60 FPS · 부드러움",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

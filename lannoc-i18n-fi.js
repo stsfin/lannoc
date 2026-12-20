@@ -6084,7 +6084,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Epäsymmetrinen Ed25519 RMM-komentojen ja päivitysten allekirjoitus",
   "v86Ed25519Desc": "Kaikki RMM-komennot, itsepäivitykset ja poistopaketit allekirjoitetaan tämän palvelimen yksityisellä Ed25519-avaimella, jonka Rust-agentit kiinnittävät rekisteröinnin yhteydessä (HMAC-SHA256-varatuki vanhemmille agenteille).",
   "v86Ed25519Fp": "Sormenjälki",
-  "v86Ed25519Pub": "Julkinen avain (Hex)"
+  "v86Ed25519Pub": "Julkinen avain (Hex)",
+      "v88RdFpsTip": "Laitteistokiihdytetyn H.264/VP8-etätyöpöydän tavoitekuvataajuus (oletus 30 FPS)",
+      "v88RdFpsLbl": "Kuvataajuus",
+      "v88RdFps10": "10 FPS · Säästö",
+      "v88RdFps30": "30 FPS · Oletus",
+      "v88RdFps60": "60 FPS · Sulava",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

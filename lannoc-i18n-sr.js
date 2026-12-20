@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asimetrično Ed25519 potpisivanje RMM komandi i ažuriranja",
   "v86Ed25519Desc": "Sve RMM komande, samo-ažuriranja i paketi za deinstalaciju potpisuju se privatnim Ed25519 ključem ovog servera i fiksiraju ih Rust agenti pri registraciji (uz rezervni HMAC-SHA256 za starije agente).",
   "v86Ed25519Fp": "Otisak ključa",
-  "v86Ed25519Pub": "Javni ključ (heksadecimalno)"
+  "v86Ed25519Pub": "Javni ključ (heksadecimalno)",
+      "v88RdFpsTip": "Ciljna brzina kadrova za hardverski ubrzanu H.264/VP8 udaljenu radnu površinu (podrazumevano 30 FPS)",
+      "v88RdFpsLbl": "Kadrova/s",
+      "v88RdFps10": "10 FPS · Nizak protok",
+      "v88RdFps30": "30 FPS · Podrazumevano",
+      "v88RdFps60": "60 FPS · Glatko",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "असममित Ed25519 RMM कमांड और अपडेट हस्ताक्षर",
   "v86Ed25519Desc": "सभी RMM कमांड, स्व-अपडेट और अनइंस्टॉल पैकेज इस सर्वर की Ed25519 निजी कुंजी से हस्ताक्षरित होते हैं और नामांकन के समय Rust एजेंट द्वारा पिन किए जाते हैं (पुराने एजेंट के लिए HMAC-SHA256 फ़ॉलबैक के साथ)।",
   "v86Ed25519Fp": "फ़िंगरप्रिंट",
-  "v86Ed25519Pub": "सार्वजनिक कुंजी (हेक्स)"
+  "v86Ed25519Pub": "सार्वजनिक कुंजी (हेक्स)",
+      "v88RdFpsTip": "हार्डवेयर-त्वरित H.264/VP8 रिमोट डेस्कटॉप के लिए लक्षित फ़्रेम दर (डिफ़ॉल्ट 30 FPS)",
+      "v88RdFpsLbl": "फ़्रेम/सेकंड",
+      "v88RdFps10": "10 FPS · कम बैंडविड्थ",
+      "v88RdFps30": "30 FPS · डिफ़ॉल्ट",
+      "v88RdFps60": "60 FPS · स्मूथ",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

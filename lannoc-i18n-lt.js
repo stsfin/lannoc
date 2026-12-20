@@ -6415,7 +6415,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asimetrinis Ed25519 RMM komandų ir naujinimų pasirašymas",
   "v86Ed25519Desc": "Visos RMM komandos, savarankiški naujinimai ir pašalinimo paketai pasirašomi šio serverio privačiuoju Ed25519 raktu ir prisegami Rust agentuose registracijos metu (su atsarginiu HMAC-SHA256 režimu senesniems agentams).",
   "v86Ed25519Fp": "Kontrolinis atspaudas",
-  "v86Ed25519Pub": "Viešasis raktas (šešioliktainis)"
+  "v86Ed25519Pub": "Viešasis raktas (šešioliktainis)",
+      "v88RdFpsTip": "Tikslinis kadrų dažnis aparatūriškai spartintam H.264/VP8 nuotoliniam darbalaukiui (numatytas 30 FPS)",
+      "v88RdFpsLbl": "Kadrai/s",
+      "v88RdFps10": "10 FPS · Taupus",
+      "v88RdFps30": "30 FPS · Numatytas",
+      "v88RdFps60": "60 FPS · Sklandus",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

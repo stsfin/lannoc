@@ -1,17 +1,22 @@
-//! Phase 24.9 — OS-Native Hardware H.264 (Media Foundation / VideoToolbox) & Royalty-Free VP9 Encoder Bridge.
+//! Phase 24.9 / 31.1 — OS-Native Hardware H.264 (Media Foundation / VideoToolbox / VAAPI / NVENC)
+//! & Royalty-Free VP8/VP9 Persistent Low-Latency Video Encoder Bridge (30 FPS default, up to 60 FPS).
 //!
 //! Zero GPL/patent link-time dependencies: dynamically probes OS-native hardware encoders
-//! (Windows Media Foundation `h264_mf` / macOS VideoToolbox `h264_videotoolbox` / Linux `libvpx-vp9`)
-//! and falls back cleanly to 64x64 dirty-tile JPEG streaming when unavailable or on plain HTTP.
+//! (`h264_mf`/`h264_nvenc`/`h264_qsv`/`h264_amf` on Windows, `h264_videotoolbox` on macOS,
+//! `h264_vaapi`/`h264_nvenc`/`libvpx`/`libvpx-vp9` on Linux) and falls back cleanly to 64x64
+//! dirty-tile JPEG streaming when unavailable.
 
 #![allow(dead_code)]
 
-use std::io::Write;
-use std::process::{Command, Stdio};
+use std::io::{Read, Write};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{self, Receiver};
+use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VideoCodec {
     H264,
+    Vp8,
     Vp9,
 }
 
@@ -19,8 +24,22 @@ impl VideoCodec {
     pub fn as_str(&self) -> &'static str {
         match self {
             VideoCodec::H264 => "h264",
+            VideoCodec::Vp8 => "vp8",
             VideoCodec::Vp9 => "vp9",
         }
+    }
+}
+
+fn configure_no_window(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd;
     }
 }
 
@@ -31,12 +50,12 @@ pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> 
     if pref == "tiles" || pref == "jpeg" || pref.is_empty() {
         return None;
     }
-    let out = Command::new("ffmpeg")
-        .args(["-hide_banner", "-encoders"])
+    let mut cmd = Command::new("ffmpeg");
+    cmd.args(["-hide_banner", "-encoders"])
         .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
+        .stderr(Stdio::null());
+    configure_no_window(&mut cmd);
+    let out = cmd.output().ok()?;
     if !out.status.success() {
         return None;
     }
@@ -44,7 +63,7 @@ pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> 
     #[cfg(windows)]
     {
         if pref == "h264" || pref == "auto" {
-            for cand in ["h264_mf", "h264_nvenc", "h264_qsv", "h264_amf"] {
+            for cand in ["h264_nvenc", "h264_qsv", "h264_amf", "h264_mf"] {
                 if list.contains(cand) {
                     return Some((VideoCodec::H264, cand));
                 }
@@ -57,13 +76,295 @@ pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> 
             return Some((VideoCodec::H264, "h264_videotoolbox"));
         }
     }
+    #[cfg(target_os = "linux")]
+    {
+        if pref == "h264" || pref == "auto" {
+            for cand in ["h264_nvenc", "h264_vaapi", "h264_qsv"] {
+                if list.contains(cand) {
+                    return Some((VideoCodec::H264, cand));
+                }
+            }
+        }
+    }
+    if (pref == "vp8" || pref == "auto") && list.contains("libvpx ") {
+        return Some((VideoCodec::Vp8, "libvpx"));
+    }
     if (pref == "vp9" || pref == "auto") && list.contains("libvpx-vp9") {
         return Some((VideoCodec::Vp9, "libvpx-vp9"));
     }
     None
 }
 
-/// Encode a single RGB24 frame into an Annex-B H.264 NAL or raw VP9 keyframe chunk for WebCodecs VideoDecoder.
+/// Persistent low-latency hardware video encoder (Phase 31.1).
+/// Keeps one `ffmpeg` child process open across frames so encoding takes a few milliseconds
+/// instead of spawning a new process per frame, enabling smooth 30 FPS (or 60 FPS) streaming.
+pub struct PersistentVideoEncoder {
+    codec: VideoCodec,
+    encoder: &'static str,
+    width: usize,
+    height: usize,
+    fps: u8,
+    bitrate_kbps: u32,
+    child: Option<Child>,
+    stdin: Option<ChildStdin>,
+    rx: Option<Receiver<(Vec<u8>, bool)>>,
+}
+
+impl PersistentVideoEncoder {
+    pub fn new(codec: VideoCodec, encoder: &'static str) -> Self {
+        Self {
+            codec,
+            encoder,
+            width: 0,
+            height: 0,
+            fps: 30,
+            bitrate_kbps: 1500,
+            child: None,
+            stdin: None,
+            rx: None,
+        }
+    }
+
+    pub fn encoder_name(&self) -> &'static str {
+        self.encoder
+    }
+
+    pub fn codec(&self) -> VideoCodec {
+        self.codec
+    }
+
+    pub fn stop(&mut self) {
+        self.stdin.take();
+        self.rx.take();
+        if let Some(mut ch) = self.child.take() {
+            let _ = ch.kill();
+            let _ = ch.wait();
+        }
+    }
+
+    fn start(&mut self, w: usize, h: usize, fps: u8, bitrate_kbps: u32) -> bool {
+        self.stop();
+        let ew = w & !1;
+        let eh = h & !1;
+        if ew < 16 || eh < 16 {
+            return false;
+        }
+        let fps_c = fps.clamp(8, 60);
+        let br = format!("{}k", bitrate_kbps.clamp(300, 8000));
+        let size = format!("{w}x{h}");
+        let fps_s = fps_c.to_string();
+        let gop_s = (fps_c as u32 * 2).to_string();
+        let fmt = match self.codec {
+            VideoCodec::H264 => "h264",
+            VideoCodec::Vp8 | VideoCodec::Vp9 => "ivf",
+        };
+
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args([
+            "-hide_banner", "-loglevel", "error",
+            "-fflags", "nobuffer", "-flags", "low_delay",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", &size, "-r", &fps_s, "-i", "pipe:0",
+            "-vf", &format!("crop={ew}:{eh}:0:0"),
+            "-c:v", self.encoder,
+            "-pix_fmt", "yuv420p",
+            "-b:v", &br,
+            "-g", &gop_s,
+        ]);
+        if self.codec == VideoCodec::H264 {
+            cmd.args(["-bf", "0"]);
+            if self.encoder == "h264_nvenc" {
+                cmd.args(["-preset", "p1", "-tune", "ull", "-zerolatency", "1"]);
+            }
+        } else {
+            cmd.args(["-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1"]);
+        }
+        cmd.args(["-f", fmt, "pipe:1"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        configure_no_window(&mut cmd);
+
+        let mut child = match cmd.spawn() {
+            Ok(c) => c,
+            Err(_) => return false,
+        };
+        let stdin = match child.stdin.take() {
+            Some(s) => s,
+            None => {
+                let _ = child.kill();
+                return false;
+            }
+        };
+        let mut stdout = match child.stdout.take() {
+            Some(o) => o,
+            None => {
+                let _ = child.kill();
+                return false;
+            }
+        };
+        let (tx, rx) = mpsc::sync_channel::<(Vec<u8>, bool)>(4);
+        let codec = self.codec;
+        std::thread::spawn(move || {
+            if codec == VideoCodec::H264 {
+                // Stream Annex-B H.264 access units split at SPS/IDR/non-IDR boundaries.
+                let mut buf = Vec::with_capacity(65536);
+                let mut tmp = [0u8; 16384];
+                while let Ok(n) = stdout.read(&mut tmp) {
+                    if n == 0 {
+                        break;
+                    }
+                    buf.extend_from_slice(&tmp[..n]);
+                    // Emit accumulated access unit whenever a new VCL/SPS start code arrives after existing data.
+                    while let Some(pos) = find_next_au_boundary(&buf) {
+                        let unit: Vec<u8> = buf.drain(..pos).collect();
+                        if !unit.is_empty() {
+                            let is_key = h264_has_idr(&unit);
+                            if tx.try_send((unit, is_key)).is_err() {
+                                // Drop stale frame when consumer lags rather than blocking encoder.
+                            }
+                        }
+                    }
+                    // Also flush if buffer already contains a complete frame slice and no more bytes are buffered.
+                    if buf.len() >= 128 && h264_has_vcl(&buf) && n < tmp.len() {
+                        let unit = std::mem::take(&mut buf);
+                        let is_key = h264_has_idr(&unit);
+                        let _ = tx.try_send((unit, is_key));
+                    }
+                }
+            } else {
+                // IVF stream (VP8/VP9): 32-byte header followed by [u32_le size][u64_le pts][payload].
+                let mut hdr = [0u8; 32];
+                if stdout.read_exact(&mut hdr).is_err() {
+                    return;
+                }
+                let mut fhdr = [0u8; 12];
+                let mut idx: u64 = 0;
+                while stdout.read_exact(&mut fhdr).is_ok() {
+                    let sz = u32::from_le_bytes([fhdr[0], fhdr[1], fhdr[2], fhdr[3]]) as usize;
+                    if sz == 0 || sz > 8_000_000 {
+                        break;
+                    }
+                    let mut frame = vec![0u8; sz];
+                    if stdout.read_exact(&mut frame).is_err() {
+                        break;
+                    }
+                    let is_key = idx == 0 || (codec == VideoCodec::Vp8 && (frame[0] & 0x01) == 0);
+                    idx = idx.saturating_add(1);
+                    let _ = tx.try_send((frame, is_key));
+                }
+            }
+        });
+
+        self.width = w;
+        self.height = h;
+        self.fps = fps_c;
+        self.bitrate_kbps = bitrate_kbps;
+        self.child = Some(child);
+        self.stdin = Some(stdin);
+        self.rx = Some(rx);
+        true
+    }
+
+    /// Push one RGB24 frame and return `(encoded_bytes, is_keyframe)` if ready.
+    pub fn encode(
+        &mut self,
+        rgb: &[u8],
+        w: usize,
+        h: usize,
+        fps: u8,
+        bitrate_kbps: u32,
+    ) -> Option<(Vec<u8>, bool)> {
+        if w == 0 || h == 0 || rgb.len() != w * h * 3 {
+            return None;
+        }
+        let fps_c = fps.clamp(8, 60);
+        if self.stdin.is_none() || self.width != w || self.height != h || self.fps != fps_c {
+            if !self.start(w, h, fps_c, bitrate_kbps) {
+                return None;
+            }
+        }
+        if let Some(ref mut sin) = self.stdin {
+            if sin.write_all(rgb).is_err() || sin.flush().is_err() {
+                self.stop();
+                return None;
+            }
+        }
+        if let Some(ref rx) = self.rx {
+            let mut latest = rx.recv_timeout(Duration::from_millis(80)).ok();
+            while let Ok(more) = rx.try_recv() {
+                latest = Some(more);
+            }
+            return latest;
+        }
+        None
+    }
+}
+
+impl Drop for PersistentVideoEncoder {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn find_next_au_boundary(buf: &[u8]) -> Option<usize> {
+    if buf.len() < 10 {
+        return None;
+    }
+    let mut seen_vcl = false;
+    let mut i = 0usize;
+    while i + 4 < buf.len() {
+        let sc = if buf[i] == 0 && buf[i + 1] == 0 && buf[i + 2] == 0 && buf[i + 3] == 1 {
+            4
+        } else if buf[i] == 0 && buf[i + 1] == 0 && buf[i + 2] == 1 {
+            3
+        } else {
+            i += 1;
+            continue;
+        };
+        let nalu_type = buf[i + sc] & 0x1F;
+        if seen_vcl && matches!(nalu_type, 1 | 5 | 7 | 9) {
+            return Some(i);
+        }
+        if matches!(nalu_type, 1 | 5) {
+            seen_vcl = true;
+        }
+        i += sc + 1;
+    }
+    None
+}
+
+fn h264_has_idr(buf: &[u8]) -> bool {
+    let mut i = 0usize;
+    while i + 4 < buf.len() {
+        if buf[i] == 0 && buf[i + 1] == 0 && buf[i + 2] == 1 {
+            if (buf[i + 3] & 0x1F) == 5 || (buf[i + 3] & 0x1F) == 7 {
+                return true;
+            }
+            i += 3;
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
+fn h264_has_vcl(buf: &[u8]) -> bool {
+    let mut i = 0usize;
+    while i + 4 < buf.len() {
+        if buf[i] == 0 && buf[i + 1] == 0 && buf[i + 2] == 1 {
+            let nt = buf[i + 3] & 0x1F;
+            if nt == 1 || nt == 5 {
+                return true;
+            }
+            i += 3;
+        } else {
+            i += 1;
+        }
+    }
+    false
+}
+
+/// Encode a single RGB24 frame into an Annex-B H.264 NAL or raw VP8/VP9 keyframe chunk (fallback).
 pub fn encode_frame_chunk(
     codec: VideoCodec,
     encoder: &str,
@@ -75,7 +376,6 @@ pub fn encode_frame_chunk(
     if w == 0 || h == 0 || rgb.len() != w * h * 3 {
         return None;
     }
-    // H.264/VP9 YUV420p requires even dimensions.
     let ew = w & !1;
     let eh = h & !1;
     if ew < 16 || eh < 16 {
@@ -85,12 +385,12 @@ pub fn encode_frame_chunk(
     let br = format!("{}k", bitrate_kbps.clamp(250, 8000));
     let fmt = match codec {
         VideoCodec::H264 => "h264",
-        VideoCodec::Vp9 => "ivf",
+        VideoCodec::Vp8 | VideoCodec::Vp9 => "ivf",
     };
     let mut cmd = Command::new("ffmpeg");
     cmd.args([
         "-hide_banner", "-loglevel", "error",
-        "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", &size, "-r", "15", "-i", "pipe:0",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", &size, "-r", "30", "-i", "pipe:0",
         "-vf", &format!("crop={ew}:{eh}:0:0"),
         "-frames:v", "1",
         "-c:v", encoder,
@@ -106,6 +406,7 @@ pub fn encode_frame_chunk(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
+    configure_no_window(&mut cmd);
     let mut child = cmd.spawn().ok()?;
     if let Some(mut stdin) = child.stdin.take() {
         if stdin.write_all(rgb).is_err() {
@@ -117,8 +418,7 @@ pub fn encode_frame_chunk(
     if !out.status.success() || out.stdout.is_empty() {
         return None;
     }
-    // For IVF-wrapped VP9 single frame, strip the 32-byte IVF file header + 12-byte frame header to get raw VP9 payload.
-    if codec == VideoCodec::Vp9 {
+    if matches!(codec, VideoCodec::Vp8 | VideoCodec::Vp9) {
         if out.stdout.len() > 44 && &out.stdout[0..4] == b"DKIF" {
             return Some(out.stdout[44..].to_vec());
         }

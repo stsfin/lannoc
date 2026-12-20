@@ -6091,7 +6091,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Ósamhverf Ed25519-undirritun RMM-skipana og uppfærslna",
   "v86Ed25519Desc": "Allar RMM-skipanir, sjálfuppfærslur og fjarlægingarpakkar eru undirritaðir með einkalykli Ed25519 þessa netþjóns og festir af Rust-umbjóðendum við skráningu (með HMAC-SHA256 varaleið fyrir eldri umbjóðendur).",
   "v86Ed25519Fp": "Fingrafar",
-  "v86Ed25519Pub": "Dreifilykill (Hex)"
+  "v86Ed25519Pub": "Dreifilykill (Hex)",
+      "v88RdFpsTip": "Markrammahraði fyrir vélbúnaðarhraðað H.264/VP8 fjarskjáborð (sjálfgefið 30 FPS)",
+      "v88RdFpsLbl": "Rammar/s",
+      "v88RdFps10": "10 FPS · Lág bandvídd",
+      "v88RdFps30": "30 FPS · Sjálfgefið",
+      "v88RdFps60": "60 FPS · Mjúkt",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

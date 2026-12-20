@@ -6083,7 +6083,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Iffirmar Asimmetriku Ed25519 għal Kmandi u Aġġornamenti RMM",
   "v86Ed25519Desc": "Il-kmandi kollha RMM, l-aġġornamenti awtomatiċi u l-pakketti tad-diżinstallazzjoni huma ffirmati biċ-ċavetta privata Ed25519 ta' dan is-server u mwaħħla mill-aġenti Rust mar-reġistrazzjoni (b'riżerva HMAC-SHA256 għal aġenti antiki).",
   "v86Ed25519Fp": "Marka Diġitali",
-  "v86Ed25519Pub": "Ċavetta Pubblika (Hex)"
+  "v86Ed25519Pub": "Ċavetta Pubblika (Hex)",
+      "v88RdFpsTip": "Rata tal-frejms għal Remote Desktop H.264/VP8 aċċellerat bil-ħardwer (default 30 FPS)",
+      "v88RdFpsLbl": "Frejms/s",
+      "v88RdFps10": "10 FPS · Banda baxxa",
+      "v88RdFps30": "30 FPS · Predefinit",
+      "v88RdFps60": "60 FPS · Lixx",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

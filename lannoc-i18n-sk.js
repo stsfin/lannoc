@@ -6081,7 +6081,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Asymetrické podpisovanie príkazov a aktualizácií RMM pomocou Ed25519",
   "v86Ed25519Desc": "Všetky príkazy RMM, samoaktualizácie a odinštalačné obálky sú podpísané súkromným kľúčom Ed25519 tohto servera a pripnuté agentmi Rust pri registrácii (so záložným HMAC-SHA256 pre starších agentov).",
   "v86Ed25519Fp": "Odtlačok kľúča",
-  "v86Ed25519Pub": "Verejný kľúč (Hex)"
+  "v86Ed25519Pub": "Verejný kľúč (Hex)",
+      "v88RdFpsTip": "Cieľová snímková frekvencia pre hardvérovo akcelerovanú vzdialenú plochu H.264/VP8 (predvolené 30 FPS)",
+      "v88RdFpsLbl": "Sn./s",
+      "v88RdFps10": "10 FPS · Nízka šírka",
+      "v88RdFps30": "30 FPS · Predvolené",
+      "v88RdFps60": "60 FPS · Plynulé",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)

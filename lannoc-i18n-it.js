@@ -6416,7 +6416,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86Ed25519Title": "Firma asimmetrica Ed25519 per comandi e aggiornamenti RMM",
   "v86Ed25519Desc": "Tutti i comandi RMM, gli aggiornamenti automatici e i pacchetti di disinstallazione sono firmati con la chiave privata Ed25519 di questo server e fissati dagli agenti Rust alla registrazione (con fallback HMAC-SHA256 per agenti legacy).",
   "v86Ed25519Fp": "Impronta digitale",
-  "v86Ed25519Pub": "Chiave pubblica (Hex)"
+  "v86Ed25519Pub": "Chiave pubblica (Hex)",
+      "v88RdFpsTip": "Frequenza fotogrammi per desktop remoto H.264/VP8 con accelerazione hardware (predefinito 30 FPS)",
+      "v88RdFpsLbl": "Fotogrammi/s",
+      "v88RdFps10": "10 FPS · Bassa banda",
+      "v88RdFps30": "30 FPS · Predefinito",
+      "v88RdFps60": "60 FPS · Fluido",
 });
 
 // 5.22.0: Phase 30 review fixes (LAPS confirmation, script length, patch auto-install, ComStore confirm)
