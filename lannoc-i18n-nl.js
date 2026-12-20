@@ -5531,7 +5531,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompActive": "Helper actief",
     "v79CompTitle": "Z9 Control Center Tech-helper",
     "v79CompDesc": "Installeer de lichte Tech-helper op uw beheer-pc om alle lokale schijven via HTTP te bladeren zonder deze pc in RMM te registreren. Als de Z9 Control Center Agent al aanwezig is, is geen aparte installatie nodig.",
-    "v80CompDesc": "Installeer de lichte Tech Companion-helper op je technicus-pc om de lokale schijven via HTTP te bekijken zonder de pc in RMM te registreren. Start hem als je eigen gebruiker, niet als root of SYSTEM: hij kan de bestanden openen die jouw account kan openen en antwoordt alleen dit Control Center."
+    "v80CompDesc": "Installeer de lichte Tech-helper op uw technicus-pc om de lokale schijven via HTTP te bekijken zonder de pc in RMM te registreren. Start hem als uw eigen gebruiker, niet als root of SYSTEM: hij kan de bestanden openen die uw account kan openen en antwoordt alleen dit Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
   "v2510ColActions": "Acties",
