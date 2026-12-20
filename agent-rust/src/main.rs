@@ -660,7 +660,7 @@ fn run_builtin_scans(names: &[String]) {
                 if !apps.is_empty() {
                     if let Ok(raw) = fs::read_to_string(r"C:\ProgramData\LAN-NOC-Agent\config.json") {
                         if let Ok(cfg) = serde_json::from_str::<AgentConfig>(raw.trim_start_matches('\u{feff}')) {
-                            let base = cfg.server_url.trim_end_matches('/');
+                            let base = cfg.server.trim_end_matches('/');
                             let client = build_http_client();
                             let payload = serde_json::json!({
                                 "kind": "inventory",
