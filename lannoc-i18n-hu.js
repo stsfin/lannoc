@@ -6010,3 +6010,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Futtasson igény szerinti vagy ütemezett WAN-átviteli és terhelt késleltetési teszteket a le-/feltöltési Mbps, a jitter és a puffertorlódási (Bufferbloat) osztályzat (A+ és F között) követéséhez.",
   "v85HelpWan2": "Hasonlítsa össze a mért sebességeket a szerződéses internetszolgáltatói (ISP) SLA-val, hogy idővel észrevegye a lassulásokat."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v85SubflowDepthHint": "Futtatásonként legfeljebb 5 egymásba ágyazott alfolyamat-hívás; a ciklusok (pl. A → B → A) automatikusan blokkolva lesznek."
+});

@@ -5233,3 +5233,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F).",
   "v85HelpWan2": "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximum 5 nested sub-flow calls per run; cycles (e.g. A → B → A) are blocked automatically."
+});

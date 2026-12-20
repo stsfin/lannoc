@@ -6017,3 +6017,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "온디맨드 또는 예약된 WAN 처리량 및 부하 지연 테스트를 실행하여 다운로드/업로드 Mbps, 지터 및 버퍼블로트 등급(A+~F)을 추적하세요.",
   "v85HelpWan2": "측정된 속도를 계약된 ISP SLA와 비교하여 시간 경과에 따른 속도 저하를 파악하세요."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v85SubflowDepthHint": "실행당 중첩된 하위 흐름 호출은 최대 5회까지 가능하며 순환(예: A → B → A)은 자동으로 차단됩니다."
+});

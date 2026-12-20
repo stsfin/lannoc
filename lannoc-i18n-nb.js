@@ -6021,3 +6021,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Kjør behovsstyrte eller planlagte WAN-gjennomstrømnings- og belastede latenstester for å spore ned-/opplastings-Mbps, jitter og Bufferopphopning-karakter (A+ til F).",
   "v85HelpWan2": "Sammenlign målte hastigheter mot din avtalte leverandør-SLA for å oppdage tregere ytelse over tid."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksimalt 5 nøstede delflyt-kall per kjøring; løkker (f.eks. A → B → A) blokkeres automatisk."
+});

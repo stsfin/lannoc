@@ -6341,3 +6341,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Käivitage nõudmisel või ajastatud WAN-läbilaskevõime ja koormatud latentsuse teste, et jälgida allalaadimis-/üleslaadimiskiirust (Mbps), värinat ja puhvri ülekoormuse hinnet (A+ kuni F).",
   "v85HelpWan2": "Võrrelge mõõdetud kiirusi oma internetiteenuse pakkuja (ISP) lepingulise SLA-ga, et märgata aeglustumisi aja jooksul."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v85SubflowDepthHint": "Kuni 5 pesastatud alamvoo väljakutset käituse kohta; tsüklid (nt A → B → A) blokeeritakse automaatselt."
+});

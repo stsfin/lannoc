@@ -6021,3 +6021,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Voer handmatige of geplande WAN-doorvoer- en belaste latentietests uit om download-/upload-Mbps, jitter en Bufferverstopping-score (A+ t/m F) te volgen.",
   "v85HelpWan2": "Vergelijk gemeten snelheden met uw gecontracteerde ISP-SLA om vertragingen in de loop van de tijd op te sporen."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximaal 5 geneste subflow-aanroepen per uitvoering; lussen (bijv. A → B → A) worden automatisch geblokkeerd."
+});

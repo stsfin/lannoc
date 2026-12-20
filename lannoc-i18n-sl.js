@@ -6010,3 +6010,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Zaženite preizkuse prepustnosti WAN in zakasnitve pod obremenitvijo na zahtevo ali po urniku za sledenje hitrosti prenosa/nalaganja v Mbps, trepetanju in oceni preobremenitve medpomnilnika (A+ do F).",
   "v85HelpWan2": "Primerjajte izmerjene hitrosti z vašo pogodbeno SLA ponudnika internetnih storitev (ISP), da pravočasno opazite upočasnitve."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v85SubflowDepthHint": "Največ 5 gnezdenih klicev podtokov na zagon; zanke (npr. A → B → A) so samodejno blokirane."
+});

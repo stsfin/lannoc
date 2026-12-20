@@ -6354,3 +6354,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Uruchamiaj testy przepustowości WAN i opóźnień pod obciążeniem na żądanie lub według harmonogramu, aby śledzić prędkość pobierania/wysyłania w Mbps, jitter oraz ocenę Przepełnienia bufora (od A+ do F).",
   "v85HelpWan2": "Porównuj zmierzone prędkości ze swoim zakontraktowanym SLA dostawcy internetu, aby wychwycić spowolnienia w czasie."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksymalnie 5 zagnieżdżonych wywołań podprzepływów na uruchomienie; pętle (np. A → B → A) są blokowane automatycznie."
+});

@@ -6344,3 +6344,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Kör manuella eller schemalagda WAN-tester för genomströmning och belastad latens för att spåra nedladdnings-/uppladdningshastighet (Mbps), jitter och betyg för buffertfördröjning (A+ till F).",
   "v85HelpWan2": "Jämför uppmätta hastigheter med ert avtalade operatörs-SLA för att upptäcka långsammare prestanda över tid."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v85SubflowDepthHint": "Högst 5 nästlade delflödesanrop per körning; cykler (t.ex. A → B → A) blockeras automatiskt."
+});

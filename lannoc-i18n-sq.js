@@ -6012,3 +6012,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Ekzekutoni teste sipas kërkesës ose të planifikuara të kapacitetit WAN dhe vonesës nën ngarkesë për të ndjekur Mbps e shkarkimit/ngarkimit, luhatjen (jitter) dhe vlerësimin e mbingarkesës së buferit (Bufferbloat, nga A+ në F).",
   "v85HelpWan2": "Krahasoni shpejtësitë e matura me SLA-në e kontraktuar të ISP-së suaj për të dalluar ngadalësimet me kalimin e kohës."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksimumi 5 thirrje të ndërthurura nën-rrjedhash për ekzekutim; ciklet (p.sh. A → B → A) bllokohen automatikisht."
+});

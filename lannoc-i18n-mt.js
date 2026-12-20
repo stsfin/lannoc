@@ -6012,3 +6012,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Ħaddem testijiet ta' throughput WAN u latenza taħt tagħbija fuq talba jew skedati biex ittraċċa l-Mbps ta' download/upload, il-jitter, u l-grad ta' Tnefħa tal-Buffer (A+ sa F).",
   "v85HelpWan2": "Qabbel il-veloċitajiet imkejla mal-ISP SLA kuntrattwali tiegħek biex tinduna bit-tnaqqis fil-veloċità maż-żmien."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v85SubflowDepthHint": "Massimu ta' 5 sejħiet imdaħħla ta' sottofluss għal kull tħaddim; iċ-ċikli (eż. A → B → A) jiġu mblukkati awtomatikament."
+});

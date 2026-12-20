@@ -6012,3 +6012,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "डाउनलोड/अपलोड Mbps, जिटर और बफ़रब्लोट ग्रेड (A+ से F) ट्रैक करने के लिए मांग पर या अनुसूचित WAN थ्रूपुट और लोडेड-लेटेंसी परीक्षण चलाएँ।",
   "v85HelpWan2": "समय के साथ धीमेपन का पता लगाने के लिए मापी गई गति की तुलना अपने अनुबंधित ISP SLA से करें।"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v85SubflowDepthHint": "प्रति रन अधिकतम 5 नेस्टेड सब-फ़्लो कॉल की अनुमति है; लूप (जैसे A → B → A) स्वचालित रूप से ब्लॉक हो जाते हैं।"
+});

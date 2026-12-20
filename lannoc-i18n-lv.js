@@ -6341,3 +6341,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Palaidiet pieprasījuma vai ieplānotus WAN caurlaidspējas un noslogotās aiztures testus, lai sekotu līdzi lejupielādes/augšupielādes Mbps, trīcei un bufera pārslodzes vērtējumam (no A+ līdz F).",
   "v85HelpWan2": "Salīdziniet izmērītos ātrumus ar jūsu līgumā noteikto interneta pakalpojumu sniedzēja (ISP) SLA, lai laikus pamanītu ātruma samazināšanos."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v85SubflowDepthHint": "Ne vairāk kā 5 ligzdoti apakšplūsmu izsaukumi vienā izpildē; cikli (piem., A → B → A) tiek bloķēti automātiski."
+});

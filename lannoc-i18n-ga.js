@@ -6012,3 +6012,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Rith tástálacha tréchur WAN agus folaíochta faoi lód ar éileamh nó sceidealaithe chun íoslódáil/uaslódáil Mbps, giotar, agus grád At Maoláin (A+ go F) a rianú.",
   "v85HelpWan2": "Déan comparáid idir luasanna tomhaiste agus SLA conraithe d'ISP chun moilliú le himeacht ama a aimsiú."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v85SubflowDepthHint": "Uasmhéid 5 ghlao fo-shreafa neadaithe in aghaidh an rith; cuirtear bac uathoibríoch ar lúba (m.sh. A → B → A)."
+});

@@ -6008,3 +6008,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Execute testes WAN a pedido ou agendados de débito e latência sob carga para acompanhar os Mbps de transferência/envio, jitter e classificação de saturação de buffer (A+ a F).",
   "v85HelpWan2": "Compare as velocidades medidas com o SLA contratado com a sua operadora para detetar abrandamentos ao longo do tempo."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v85SubflowDepthHint": "Máximo de 5 chamadas aninhadas de subfluxo por execução; os ciclos (ex.: A → B → A) são bloqueados automaticamente."
+});

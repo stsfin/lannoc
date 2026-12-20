@@ -6344,3 +6344,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Exécutez des tests WAN à la demande ou planifiés de débit et de latence sous charge pour suivre les Mbps en téléchargement/envoi, la gigue et la note de saturation tampon (A+ à F).",
   "v85HelpWan2": "Comparez les débits mesurés au SLA contractuel de votre FAI pour repérer les ralentissements dans le temps."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximum 5 appels de sous-flux imbriqués par exécution ; les boucles (ex. A → B → A) sont bloquées automatiquement."
+});

@@ -6012,3 +6012,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "รันการทดสอบปริมาณงาน WAN และความหน่วงขณะมีโหลดตามต้องการหรือตามกำหนดเวลา เพื่อติดตาม Mbps ดาวน์โหลด/อัปโหลด จิตเตอร์ และเกรดภาวะบัฟเฟอร์บวม (A+ ถึง F)",
   "v85HelpWan2": "เปรียบเทียบความเร็วที่วัดได้กับ ISP SLA ตามสัญญาของคุณเพื่อตรวจจับความเร็วที่ช้าลงเมื่อเวลาผ่านไป"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v85SubflowDepthHint": "เรียกซับโฟลว์ซ้อนกันได้สูงสุด 5 ชั้นต่อการรัน และบล็อกลูปวนซ้ำ (เช่น A → B → A) โดยอัตโนมัติ"
+});

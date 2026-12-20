@@ -1134,9 +1134,12 @@ def execute_flow(
     dry_run: bool = True,
     initial_ctx: dict[str, Any] | None = None,
     start_after: str = "",
+    _call_stack: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Run a flow. initial_ctx carries what fired it (trigger device, webhook payload, ...);
     start_after resumes after a node (an Approval Gate that an admin approved)."""
+    MAX_SUBFLOW_DEPTH = 5
+    call_stack = tuple(_call_stack) + (str(flow_id),)
     flows = list_flows(saved)
     flow = next((f for f in flows if str(f.get("id")) == str(flow_id)), None)
     if not flow:
@@ -1369,15 +1372,34 @@ def execute_flow(
                     detail = f"Plugin error: {exc}"
         elif ntype == "act_subflow":
             sub_id = str(cfg.get("flowId") or "").strip()
-            if not sub_id or sub_id == flow_id:
+            if not sub_id:
                 branch = "fail"
-                detail = "Invalid sub-flow ID (cannot call self)"
+                detail = "Sub-flow ID is required"
+            elif sub_id in call_stack:
+                branch = "fail"
+                detail = f"Sub-flow cycle blocked ('{sub_id}' is already in call chain)"
+            elif len(call_stack) > MAX_SUBFLOW_DEPTH:
+                branch = "fail"
+                detail = f"Max sub-flow depth ({MAX_SUBFLOW_DEPTH}) reached"
             elif dry_run:
-                detail = f"Dry-run Sub-Flow '{sub_id}'"
+                detail = f"Dry-run Sub-Flow '{sub_id}' (depth {len(call_stack)}/{MAX_SUBFLOW_DEPTH})"
             else:
                 try:
-                    sr = execute_flow(saved, topology, data_dir, sub_id, dry_run=dry_run)
-                    detail = f"Sub-Flow '{sub_id}' completed ({len(sr.get('trace') or [])} steps)"
+                    sr = execute_flow(
+                        saved,
+                        topology,
+                        data_dir,
+                        sub_id,
+                        dry_run=dry_run,
+                        initial_ctx=ctx,
+                        _call_stack=call_stack,
+                    )
+                    sub_trace = sr.get("trace") or []
+                    if sr.get("ok") is False or (sub_trace and all(t.get("branch") == "fail" for t in sub_trace)):
+                        branch = "fail"
+                        detail = f"Sub-Flow '{sub_id}' failed ({len(sub_trace)} steps)"
+                    else:
+                        detail = f"Sub-Flow '{sub_id}' completed ({len(sub_trace)} steps, depth {len(call_stack)}/{MAX_SUBFLOW_DEPTH})"
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Sub-Flow error: {exc}"

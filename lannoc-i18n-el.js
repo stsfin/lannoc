@@ -6040,3 +6040,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Εκτελέστε κατ' απαίτηση ή προγραμματισμένες δοκιμές απόδοσης WAN και καθυστέρησης υπό φόρτο για να παρακολουθείτε τα Mbps λήψης/αποστολής, τη διακύμανση (jitter) και τη βαθμολογία συμφόρησης ενδιάμεσης μνήμης (Bufferbloat, από A+ έως F).",
   "v85HelpWan2": "Συγκρίνετε τις μετρούμενες ταχύτητες με το συμβατικό SLA του ISP σας για να εντοπίζετε επιβραδύνσεις με την πάροδο του χρόνου."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v85SubflowDepthHint": "Μέγιστο 5 ένθετες κλήσεις υπο-ροής ανά εκτέλεση· οι κύκλοι (π.χ. A → B → A) αποκλείονται αυτόματα."
+});

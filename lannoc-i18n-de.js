@@ -6344,3 +6344,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Führen Sie manuelle oder geplante WAN-Durchsatz- und Last-Latenztests aus, um Download-/Upload-Mbps, Jitter und die Pufferstau-Bewertung (A+ bis F) zu verfolgen.",
   "v85HelpWan2": "Vergleichen Sie die gemessenen Geschwindigkeiten mit Ihrem vertraglich vereinbarten Anbieter-SLA, um Verlangsamungen im Zeitverlauf zu erkennen."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximal 5 verschachtelte Sub-Flow-Aufrufe pro Durchlauf; Schleifen (z. B. A → B → A) werden automatisch blockiert."
+});

@@ -6048,3 +6048,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Kør WAN-gennemstrømnings- og belastede latenstests efter behov eller efter tidsplan for at spore download-/upload-Mbps, jitter og Bufferophobning-karakter (A+ til F).",
   "v85HelpWan2": "Sammenlign målte hastigheder med din aftalte udbyder-SLA for at opdage faldende hastighed over tid."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v85SubflowDepthHint": "Maksimalt 5 indlejrede underflow-kald pr. kørsel; sløjfer (f.eks. A → B → A) blokeres automatisk."
+});

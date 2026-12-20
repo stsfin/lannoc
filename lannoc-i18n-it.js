@@ -6345,3 +6345,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Esegui test WAN di throughput e latenza sotto carico su richiesta o pianificati per monitorare Mbps in download/upload, jitter e grado di Saturazione buffer (da A+ a F).",
   "v85HelpWan2": "Confronta le velocità misurate con il tuo SLA ISP contrattualizzato per individuare eventuali rallentamenti nel tempo."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v85SubflowDepthHint": "Massimo 5 chiamate nidificate di sottoflusso per esecuzione; i cicli (es. A → B → A) vengono bloccati automaticamente."
+});

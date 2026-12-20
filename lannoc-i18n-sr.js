@@ -6012,3 +6012,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Pokrenite testove WAN propusnosti i latencije pod opterećenjem na zahtev ili po rasporedu kako biste pratili Mbps preuzimanja/otpremanja, podrhtavanje (jitter) i ocenu preopterećenosti bafera (Bufferbloat, od A+ do F).",
   "v85HelpWan2": "Uporedite izmerene brzine sa ugovorenim SLA vašeg internet provajdera da biste uočili usporavanja tokom vremena."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v85SubflowDepthHint": "Najviše 5 ugnježdenih poziva podtoka po pokretanju; petlje (npr. A → B → A) se automatski blokiraju."
+});

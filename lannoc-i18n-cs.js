@@ -6350,3 +6350,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Spouštějte testy propustnosti WAN a latence při zatížení na vyžádání nebo podle plánu pro sledování rychlosti stahování/odesílání v Mbps, jitteru a hodnocení zahlcení vyrovnávací paměti (A+ až F).",
   "v85HelpWan2": "Porovnávejte naměřené rychlosti se smluvní SLA vašeho poskytovatele internetu (ISP), abyste včas odhalili zpomalení."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v85SubflowDepthHint": "Maximálně 5 vnořených volání podtoku na jedno spuštění; cykly (např. A → B → A) jsou automaticky blokovány."
+});

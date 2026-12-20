@@ -6019,3 +6019,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Ejecute pruebas WAN bajo demanda o programadas de rendimiento y latencia bajo carga para medir Mbps de descarga/subida, fluctuación y calificación de saturación de búfer (A+ a F).",
   "v85HelpWan2": "Compare las velocidades medidas con el SLA contratado con su ISP para detectar ralentizaciones a lo largo del tiempo."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+  "v85SubflowDepthHint": "Máximo 5 llamadas anidadas de subflujo por ejecución; los ciclos (p. ej., A → B → A) se bloquean automáticamente."
+});

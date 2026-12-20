@@ -6012,3 +6012,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "オンデマンドまたは定期的な WAN スループットと負荷時遅延テストを実行し、ダウンロード/アップロード速度 (Mbps)、ジッター、バッファ膨張グレード（A+〜F）を追跡します。",
   "v85HelpWan2": "計測された速度を契約中の ISP SLA と比較し、経時的な速度低下を把握します。"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v85SubflowDepthHint": "1回の実行につきネストされたサブフロー呼び出しは最大5回までです。循環（例：A → B → A）は自動的にブロックされます。"
+});

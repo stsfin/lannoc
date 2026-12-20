@@ -6013,3 +6013,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Запускайте тести пропускної здатності WAN і затримки під навантаженням за запитом або за розкладом, щоб відстежувати Мбіт/с завантаження/віддачі, джитер (jitter) та оцінку переповнення буфера (Bufferbloat, від A+ до F).",
   "v85HelpWan2": "Порівнюйте виміряні швидкості з договірним SLA вашого інтернет-провайдера, щоб вчасно виявляти сповільнення."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v85SubflowDepthHint": "Максимум 5 вкладених викликів підпотоків за запуск; цикли (напр., A → B → A) блокуються автоматично."
+});

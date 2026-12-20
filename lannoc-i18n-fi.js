@@ -6013,3 +6013,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Suorita tarpeen mukaan tai ajastetusti WAN-tiedonsiirto- ja kuormitusviivetestejä seurataksesi lataus-/lähetysnopeutta (Mbps), värinää ja puskuriviiveluokitusta (A+ – F).",
   "v85HelpWan2": "Vertaa mitattuja nopeuksia operaattorin kanssa sovittuun SLA-tasoon havaitaksesi hidastumiset ajan myötä."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v85SubflowDepthHint": "Enintään 5 sisäkkäistä alityönkulkukutsua ajoa kohden; silmukat (esim. A → B → A) estetään automaattisesti."
+});

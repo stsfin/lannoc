@@ -6040,3 +6040,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Изпълнявайте тестове по заявка или по график за WAN пропускателна способност и латентност под натоварване, за да проследявате Mbps за изтегляне/качване, трептене (jitter) и оценка за Препълване на буфера (Bufferbloat, от A+ до F).",
   "v85HelpWan2": "Сравнявайте измерените скорости с договорения SLA на вашия интернет доставчик, за да забелязвате забавяния с течение на времето."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v85SubflowDepthHint": "Максимум 5 вложени извиквания на подпотоци за едно изпълнение; циклите (напр. A → B → A) се блокират автоматично."
+});

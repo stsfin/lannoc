@@ -6020,3 +6020,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpWan1": "Keyrðu WAN-afkastagetu- og álags-svartímapróf eftir þörfum eða samkvæmt áætlun til að fylgjast með niðurhals-/upphals-Mbps, flökti og einkunn fyrir Biðminnisstíflu (A+ niður í F).",
   "v85HelpWan2": "Berðu mældan hraða saman við samningsbundið SLA-markmið þitt hjá netveitu til að greina hægagang yfir tíma."
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v85SubflowDepthHint": "Að hámarki 5 innfelld undirflæðisköll í hverri keyrslu; hringir (t.d. A → B → A) eru stöðvaðir sjálfkrafa."
+});
