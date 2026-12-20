@@ -6428,3 +6428,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Automatiškai diegti patvirtintus naujinimus (tikrinama kas 15 minučių)",
   "v86ComstoreConfirm": "Įdiegti {name} į {n} prisijungusį (-ius) galinį (-ius) įrenginį (-ius)?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v87PkErrRegister": "Prieigos rakto registracijos nepavyko patvirtinti.",
+  "v87PkErrDisabled": "Step-Up su prieigos raktu / YubiKey išjungtas Step-Up politikoje.",
+  "v87PkErrNoneForHost": "Adresui {host} neužregistruotas joks prieigos raktas ar YubiKey. Užregistruokite jį skiltyje Nustatymai -> Sauga.",
+  "v87PkErrVerify": "Prieigos rakto ar YubiKey parašo nepavyko patvirtinti.",
+  "v87PkErrReRegister": "Šis prieigos raktas buvo užregistruotas prieš Z9 išsaugant jo viešąjį raktą. Pašalinkite jį ir užregistruokite iš naujo.",
+  "v87PkErrInsecure": "Prieigos raktams reikia HTTPS (arba localhost). Atidarykite Z9 Control Center per HTTPS, kad užregistruotumėte ar naudotumėte YubiKey.",
+  "v87PkRegistered": "Prieigos raktas {label} užregistruotas",
+  "v87PkNeedsReReg": "pašalinkite ir užregistruokite iš naujo",
+  "v87PkHint": "Užregistruotas prieigos raktas ar YubiKey gali patvirtinti Step-Up vietoj administratoriaus PIN: palieskite raktą, kai paprašys. Jis veikia adresu, kuriuo buvo užregistruotas, per HTTPS (arba localhost).",
+  "v87SuOthersNotActive": "Veiksmų sąrašas, administratoriaus PIN ir SSO jungikliai bei SSO laukai aukščiau tik išsaugomi: Step-Up vis tiek naudoja administratoriaus PIN ir serverio SSO prisijungimą, kai jie nustatyti.",
+  "v87SuPolicySaved": "Step-Up patvirtinimo politika išsaugota",
+  "v87StepUpOrPasskey": "(palikite tuščią, kad naudotumėte prieigos raktą / YubiKey)",
+  "v87StepUpPkTouch": "Palieskite prieigos raktą / YubiKey, kad leistumėte: {a}."
+});

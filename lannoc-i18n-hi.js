@@ -6096,3 +6096,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "स्वीकृत अपडेट स्वचालित रूप से इंस्टॉल करें (हर 15 मिनट में जाँच)",
   "v86ComstoreConfirm": "{name} को {n} ऑनलाइन एंडपॉइंट पर इंस्टॉल करें?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v87PkErrRegister": "पासकी पंजीकरण सत्यापित नहीं हो सका।",
+  "v87PkErrDisabled": "Step-Up नीति में पासकी / YubiKey स्टेप-अप बंद है।",
+  "v87PkErrNoneForHost": "{host} के लिए कोई पासकी या YubiKey पंजीकृत नहीं है। सेटिंग्स -> सुरक्षा में एक पंजीकृत करें।",
+  "v87PkErrVerify": "पासकी या YubiKey का हस्ताक्षर सत्यापित नहीं हो सका।",
+  "v87PkErrReRegister": "यह पासकी Z9 द्वारा उसकी सार्वजनिक कुंजी सहेजने से पहले पंजीकृत हुई थी। इसे हटाकर फिर से पंजीकृत करें।",
+  "v87PkErrInsecure": "पासकी के लिए HTTPS (या localhost) आवश्यक है। YubiKey पंजीकृत करने या उपयोग करने के लिए Z9 Control Center को HTTPS पर खोलें।",
+  "v87PkRegistered": "पासकी {label} पंजीकृत",
+  "v87PkNeedsReReg": "हटाएँ और फिर से पंजीकृत करें",
+  "v87PkHint": "पंजीकृत पासकी या YubiKey एडमिन PIN के बजाय स्टेप-अप की पुष्टि कर सकती है: पूछे जाने पर कुंजी को छुएँ। यह उसी पते पर काम करती है जहाँ इसे पंजीकृत किया गया था, HTTPS पर (या localhost पर)।",
+  "v87SuOthersNotActive": "ऊपर की कार्रवाई सूची, एडमिन PIN और SSO स्विच तथा SSO फ़ील्ड केवल सहेजे जाते हैं: स्टेप-अप सेट होने पर अब भी एडमिन PIN और सर्वर के SSO साइन-इन का उपयोग करता है।",
+  "v87SuPolicySaved": "स्टेप-अप पुष्टि नीति सहेजी गई",
+  "v87StepUpOrPasskey": "(पासकी / YubiKey का उपयोग करने के लिए खाली छोड़ें)",
+  "v87StepUpPkTouch": "{a} को अधिकृत करने के लिए अपनी पासकी / YubiKey को छुएँ।"
+});

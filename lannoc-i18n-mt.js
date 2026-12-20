@@ -6096,3 +6096,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Installa awtomatikament l-aġġornamenti approvati (iċċekkjati kull 15-il minuta)",
   "v86ComstoreConfirm": "Tinstalla {name} fuq {n} endpoint(s) onlajn?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v87PkErrRegister": "Ir-reġistrazzjoni taċ-ċavetta tal-aċċess ma setgħetx tiġi vverifikata.",
+  "v87PkErrDisabled": "Step-Up b'ċavetta tal-aċċess / YubiKey huwa mitfi fil-politika Step-Up.",
+  "v87PkErrNoneForHost": "M'hemm l-ebda ċavetta tal-aċċess jew YubiKey irreġistrata għal {host}. Irreġistra waħda f'Settings -> Sigurtà.",
+  "v87PkErrVerify": "Il-firma taċ-ċavetta tal-aċċess jew tal-YubiKey ma setgħetx tiġi vverifikata.",
+  "v87PkErrReRegister": "Din iċ-ċavetta tal-aċċess ġiet irreġistrata qabel ma Z9 beda jaħżen iċ-ċavetta pubblika tagħha. Neħħiha u rreġistraha mill-ġdid.",
+  "v87PkErrInsecure": "Iċ-ċwievet tal-aċċess jeħtieġu HTTPS (jew localhost). Iftaħ Z9 Control Center fuq HTTPS biex tirreġistra jew tuża YubiKey.",
+  "v87PkRegistered": "Iċ-ċavetta tal-aċċess {label} ġiet irreġistrata",
+  "v87PkNeedsReReg": "neħħi u rreġistra mill-ġdid",
+  "v87PkHint": "Ċavetta tal-aċċess jew YubiKey irreġistrata tista' tikkonferma Step-Up minflok il-PIN tal-amministratur: messha ċ-ċavetta meta jintalab. Taħdem fuq l-indirizz fejn ġiet irreġistrata, fuq HTTPS (jew fuq localhost).",
+  "v87SuOthersNotActive": "Il-lista tal-azzjonijiet, is-swiċċijiet tal-PIN tal-amministratur u tal-SSO u l-oqsma tal-SSO hawn fuq jiġu biss salvati: Step-Up għadu juża l-PIN tal-amministratur u d-dħul SSO tas-server meta jkunu kkonfigurati.",
+  "v87SuPolicySaved": "Il-politika tal-konferma Step-Up ġiet salvata",
+  "v87StepUpOrPasskey": "(ħallih vojt biex tuża ċ-ċavetta tal-aċċess / YubiKey)",
+  "v87StepUpPkTouch": "Messi ċ-ċavetta tal-aċċess / YubiKey biex tawtorizza: {a}."
+});

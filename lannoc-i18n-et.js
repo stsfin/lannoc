@@ -6425,3 +6425,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Paigalda heakskiidetud uuendused automaatselt (kontroll iga 15 minuti järel)",
   "v86ComstoreConfirm": "Kas paigaldada {name} {n} võrgus olevasse lõppseadmesse?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v87PkErrRegister": "Pääsuvõtme registreerimist ei õnnestunud kinnitada.",
+  "v87PkErrDisabled": "Pääsuvõtme / YubiKey Step-Up on Step-Up-poliitikas välja lülitatud.",
+  "v87PkErrNoneForHost": "Aadressile {host} pole registreeritud ühtegi pääsuvõtit ega YubiKeyd. Registreeri see menüüs Seaded -> Turvalisus.",
+  "v87PkErrVerify": "Pääsuvõtme või YubiKey allkirja ei õnnestunud kinnitada.",
+  "v87PkErrReRegister": "See pääsuvõti registreeriti enne, kui Z9 selle avaliku võtme salvestas. Eemalda see ja registreeri uuesti.",
+  "v87PkErrInsecure": "Pääsuvõtmed vajavad HTTPS-i (või localhosti). Ava Z9 Control Center HTTPS-i kaudu, et YubiKeyd registreerida või kasutada.",
+  "v87PkRegistered": "Pääsuvõti {label} registreeritud",
+  "v87PkNeedsReReg": "eemalda ja registreeri uuesti",
+  "v87PkHint": "Registreeritud pääsuvõti või YubiKey saab Admin PIN-i asemel Step-Upi kinnitada: puuduta küsimisel võtit. See töötab aadressil, kus see registreeriti, HTTPS-i kaudu (või localhostis).",
+  "v87SuOthersNotActive": "Ülaltoodud toimingute loend, Admin PIN-i ja SSO lülitid ning SSO väljad ainult salvestatakse: Step-Up kasutab endiselt Admin PIN-i ja serveri SSO-sisselogimist, kui need on seadistatud.",
+  "v87SuPolicySaved": "Step-Up-kinnituse poliitika salvestatud",
+  "v87StepUpOrPasskey": "(jäta tühjaks, et kasutada pääsuvõtit / YubiKeyd)",
+  "v87StepUpPkTouch": "Puuduta pääsuvõtit / YubiKeyd, et lubada: {a}."
+});

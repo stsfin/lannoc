@@ -6096,3 +6096,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "承認済みの更新を自動的にインストール（15 分ごとに確認）",
   "v86ComstoreConfirm": "{name} をオンラインの {n} 台のエンドポイントにインストールしますか？"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v87PkErrRegister": "パスキーの登録を検証できませんでした。",
+  "v87PkErrDisabled": "パスキー / YubiKey によるステップアップは Step-Up ポリシーで無効になっています。",
+  "v87PkErrNoneForHost": "{host} に登録されたパスキーまたは YubiKey がありません。設定 -> セキュリティで登録してください。",
+  "v87PkErrVerify": "パスキーまたは YubiKey の署名を検証できませんでした。",
+  "v87PkErrReRegister": "このパスキーは Z9 が公開鍵を保存する前に登録されました。削除して登録し直してください。",
+  "v87PkErrInsecure": "パスキーには HTTPS（または localhost）が必要です。YubiKey を登録・使用するには HTTPS で Z9 Control Center を開いてください。",
+  "v87PkRegistered": "パスキー {label} を登録しました",
+  "v87PkNeedsReReg": "削除して再登録してください",
+  "v87PkHint": "登録済みのパスキーまたは YubiKey で、管理者 PIN の代わりにステップアップを確認できます。求められたらキーに触れてください。登録したアドレスで、HTTPS（または localhost）経由で動作します。",
+  "v87SuOthersNotActive": "上のアクション一覧、管理者 PIN と SSO のスイッチ、SSO 欄は保存されるだけです。ステップアップは、設定されていれば引き続き管理者 PIN とサーバーの SSO サインインを使用します。",
+  "v87SuPolicySaved": "ステップアップ確認ポリシーを保存しました",
+  "v87StepUpOrPasskey": "（空欄にするとパスキー / YubiKey を使用します）",
+  "v87StepUpPkTouch": "{a} を承認するにはパスキー / YubiKey に触れてください。"
+});

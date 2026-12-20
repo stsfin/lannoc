@@ -6425,3 +6425,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Automātiski instalēt apstiprinātos atjauninājumus (pārbaude ik pēc 15 minūtēm)",
   "v86ComstoreConfirm": "Instalēt {name} {n} tiešsaistes galapunktā(-os)?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v87PkErrRegister": "Piekļuves atslēgas reģistrāciju neizdevās pārbaudīt.",
+  "v87PkErrDisabled": "Step-Up ar piekļuves atslēgu / YubiKey ir izslēgts Step-Up politikā.",
+  "v87PkErrNoneForHost": "Adresei {host} nav reģistrēta neviena piekļuves atslēga vai YubiKey. Reģistrējiet to sadaļā Iestatījumi -> Drošība.",
+  "v87PkErrVerify": "Piekļuves atslēgas vai YubiKey parakstu neizdevās pārbaudīt.",
+  "v87PkErrReRegister": "Šī piekļuves atslēga tika reģistrēta, pirms Z9 saglabāja tās publisko atslēgu. Noņemiet to un reģistrējiet vēlreiz.",
+  "v87PkErrInsecure": "Piekļuves atslēgām vajadzīgs HTTPS (vai localhost). Atveriet Z9 Control Center caur HTTPS, lai reģistrētu vai izmantotu YubiKey.",
+  "v87PkRegistered": "Piekļuves atslēga {label} reģistrēta",
+  "v87PkNeedsReReg": "noņemiet un reģistrējiet vēlreiz",
+  "v87PkHint": "Reģistrēta piekļuves atslēga vai YubiKey var apstiprināt Step-Up Admin PIN vietā: pieskarieties atslēgai, kad tiek prasīts. Tā darbojas adresē, kurā tika reģistrēta, caur HTTPS (vai localhost).",
+  "v87SuOthersNotActive": "Darbību saraksts, Admin PIN un SSO slēdži un SSO lauki augstāk tiek tikai saglabāti: Step-Up joprojām izmanto Admin PIN un servera SSO pieteikšanos, kad tie ir iestatīti.",
+  "v87SuPolicySaved": "Step-Up apstiprinājuma politika saglabāta",
+  "v87StepUpOrPasskey": "(atstājiet tukšu, lai izmantotu piekļuves atslēgu / YubiKey)",
+  "v87StepUpPkTouch": "Pieskarieties piekļuves atslēgai / YubiKey, lai autorizētu: {a}."
+});

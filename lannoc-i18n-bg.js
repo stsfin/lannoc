@@ -6124,3 +6124,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Автоматично инсталиране на одобрените актуализации (проверка на всеки 15 минути)",
   "v86ComstoreConfirm": "Да се инсталира ли {name} на {n} онлайн крайни точки?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v87PkErrRegister": "Регистрацията на ключа за достъп не можа да бъде проверена.",
+  "v87PkErrDisabled": "Step-Up с ключ за достъп / YubiKey е изключен в политиката Step-Up.",
+  "v87PkErrNoneForHost": "За {host} няма регистриран ключ за достъп или YubiKey. Регистрирайте такъв в Настройки -> Сигурност.",
+  "v87PkErrVerify": "Подписът на ключа за достъп или YubiKey не можа да бъде проверен.",
+  "v87PkErrReRegister": "Този ключ за достъп е регистриран, преди Z9 да запазва публичния му ключ. Премахнете го и го регистрирайте отново.",
+  "v87PkErrInsecure": "Ключовете за достъп изискват HTTPS (или localhost). Отворете Z9 Control Center през HTTPS, за да регистрирате или използвате YubiKey.",
+  "v87PkRegistered": "Ключът за достъп {label} е регистриран",
+  "v87PkNeedsReReg": "премахнете и регистрирайте отново",
+  "v87PkHint": "Регистриран ключ за достъп или YubiKey може да потвърди Step-Up вместо администраторския PIN: докоснете ключа, когато бъдете помолени. Работи на адреса, на който е регистриран, през HTTPS (или на localhost).",
+  "v87SuOthersNotActive": "Списъкът с действия, превключвателите за администраторски PIN и SSO и полетата за SSO по-горе само се запазват: Step-Up продължава да използва администраторския PIN и SSO входа на сървъра, когато са настроени.",
+  "v87SuPolicySaved": "Политиката за потвърждение Step-Up е запазена",
+  "v87StepUpOrPasskey": "(оставете празно, за да използвате ключа за достъп / YubiKey)",
+  "v87StepUpPkTouch": "Докоснете ключа за достъп / YubiKey, за да разрешите: {a}."
+});

@@ -6101,3 +6101,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "승인된 업데이트 자동 설치(15분마다 확인)",
   "v86ComstoreConfirm": "온라인 엔드포인트 {n}대에 {name}을(를) 설치하시겠습니까?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v87PkErrRegister": "패스키 등록을 확인할 수 없습니다.",
+  "v87PkErrDisabled": "Step-Up 정책에서 패스키 / YubiKey 단계별 인증이 꺼져 있습니다.",
+  "v87PkErrNoneForHost": "{host}에 등록된 패스키나 YubiKey가 없습니다. 설정 -> 보안에서 등록하세요.",
+  "v87PkErrVerify": "패스키 또는 YubiKey 서명을 확인할 수 없습니다.",
+  "v87PkErrReRegister": "이 패스키는 Z9가 공개 키를 저장하기 전에 등록되었습니다. 삭제한 후 다시 등록하세요.",
+  "v87PkErrInsecure": "패스키에는 HTTPS(또는 localhost)가 필요합니다. YubiKey를 등록하거나 사용하려면 HTTPS로 Z9 Control Center를 여세요.",
+  "v87PkRegistered": "패스키 {label} 등록됨",
+  "v87PkNeedsReReg": "삭제 후 다시 등록",
+  "v87PkHint": "등록된 패스키나 YubiKey로 관리자 PIN 대신 단계별 인증을 확인할 수 있습니다. 요청 시 키를 터치하세요. 등록한 주소에서 HTTPS(또는 localhost)로 작동합니다.",
+  "v87SuOthersNotActive": "위의 작업 목록, 관리자 PIN 및 SSO 스위치, SSO 필드는 저장만 됩니다. 단계별 인증은 설정된 경우 계속 관리자 PIN과 서버의 SSO 로그인을 사용합니다.",
+  "v87SuPolicySaved": "단계별 인증 확인 정책을 저장했습니다",
+  "v87StepUpOrPasskey": "(비워 두면 패스키 / YubiKey를 사용합니다)",
+  "v87StepUpPkTouch": "{a}을(를) 승인하려면 패스키 / YubiKey를 터치하세요."
+});

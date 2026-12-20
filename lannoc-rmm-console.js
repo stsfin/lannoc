@@ -40,7 +40,16 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) {
+      // Server errors with an error_key are shown in the user's language.
+      let msg = (j && (j.error || j.message)) || `HTTP ${r.status}`;
+      if (j && j.error_key && window.LanMapI18n?.t) {
+        msg = String(window.LanMapI18n.t(`ui.${j.error_key}`, msg)).replace(/\{(\w+)\}/g, (m, k) => (j.error_params && k in j.error_params ? String(j.error_params[k]) : m));
+      }
+      const err = new Error(msg);
+      err.stepUpRequired = Boolean(j && j.step_up_required);
+      throw err;
+    }
     return j || {};
   }
 
@@ -2115,20 +2124,67 @@
   }
   const locText = (loc) => [loc.building.v, loc.room.v, loc.floor.v].filter(Boolean).join(" · ");
 
+  // Passkey / YubiKey step-up: the server checks the signature against the key registered in Settings -> Security.
+  async function stepUpViaPasskey(actionLabel) {
+    if (!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext)) {
+      showToast(t("v87PkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."), "err");
+      return false;
+    }
+    const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const unb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), (c) => c.charCodeAt(0));
+    try {
+      const ch = await fetchJson("/api/v56/rmm-agent/step-up/passkey-start", { method: "POST", headers: rmmHeaders(), body: "{}" });
+      showToast(t("v87StepUpPkTouch", "Touch your passkey / YubiKey to authorize {a}.").replace("{a}", actionLabel));
+      const cred = await navigator.credentials.get({
+        publicKey: {
+          challenge: unb64u(ch.challenge),
+          rpId: ch.rp_id || window.location.hostname,
+          allowCredentials: (ch.allow_credentials || []).map((c) => ({ type: "public-key", id: unb64u(c.id) })),
+          userVerification: "preferred",
+          timeout: 120000,
+        },
+      });
+      if (!cred) return false;
+      const res = await fetchJson("/api/v56/rmm-agent/step-up/passkey-verify", {
+        method: "POST",
+        headers: rmmHeaders(),
+        body: JSON.stringify({
+          credential_id: b64u(cred.rawId),
+          client_data_json: b64u(cred.response.clientDataJSON),
+          authenticator_data: b64u(cred.response.authenticatorData),
+          signature: b64u(cred.response.signature),
+          group_id: _rmmActiveGroupId,
+        }),
+      });
+      _rmmStepUpToken = res.step_up_token || "";
+      _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
+      return Boolean(_rmmStepUpToken);
+    } catch (e) {
+      if (e && e.name === "NotAllowedError") return false; // cancelled or timed out in the browser
+      showToast(e.message, "err");
+      return false;
+    }
+  }
+
   async function ensureRmmStepUp(actionLabel) {
     if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) return true;
     let methods = { pin: true, sso: false, required: true };
     try { methods = await fetchJson("/api/v56/rmm-agent/step-up/methods", { headers: rmmHeaders() }); } catch (_) {}
     if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
+    if (methods.passkey && !methods.pin) return stepUpViaPasskey(actionLabel);
     if (methods.sso && !methods.pin) return stepUpViaSso(actionLabel);
+    const orOther = methods.passkey
+      ? ` ${t("v87StepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")}`
+      : (methods.sso ? ` ${t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")}` : "");
     const pin = await (window.LanMapUI?.prompt
       ? window.LanMapUI.prompt(
-          t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + (methods.sso ? ` ${t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")}` : ""),
+          t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + orOther,
           "",
           { title: t("v56StepUpTitle", "Admin PIN Verification Required"), inputType: "password" }
         )
-      : Promise.resolve(window.prompt(`Enter Admin PIN to authorize ${actionLabel}:`) ?? null));
+      : Promise.resolve(window.prompt(t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + orOther) ?? null));
     if (pin === null) return false;
+    if (methods.passkey && !String(pin).trim()) return stepUpViaPasskey(actionLabel);
     if (methods.sso && !String(pin).trim()) return stepUpViaSso(actionLabel);
     try {
       const res = await fetchJson("/api/v56/rmm-agent/step-up", {
@@ -2144,6 +2200,8 @@
       return false;
     }
   }
+  window.ensureRmmStepUp = ensureRmmStepUp;
+  window.getRmmStepUpToken = () => (_rmmStepUpToken && Date.now() < _rmmStepUpExp ? _rmmStepUpToken : "");
 
   // ── Remote file manager (lannoc_file_relay.py): this computer on the left, the endpoint on the right ──
   async function openRemoteFileManager(ag, initialFiles = [], initialRemoteDir = "") {

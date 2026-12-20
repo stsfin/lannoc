@@ -6096,3 +6096,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Instalo automatikisht përditësimet e miratuara (kontrollohet çdo 15 minuta)",
   "v86ComstoreConfirm": "Të instalohet {name} në {n} pika fundore në linjë?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v87PkErrRegister": "Regjistrimi i çelësit të hyrjes nuk mund të verifikohej.",
+  "v87PkErrDisabled": "Step-Up me çelës hyrjeje / YubiKey është çaktivizuar në politikën Step-Up.",
+  "v87PkErrNoneForHost": "Nuk ka asnjë çelës hyrjeje ose YubiKey të regjistruar për {host}. Regjistroni një te Cilësimet -> Siguria.",
+  "v87PkErrVerify": "Nënshkrimi i çelësit të hyrjes ose YubiKey nuk mund të verifikohej.",
+  "v87PkErrReRegister": "Ky çelës hyrjeje u regjistrua para se Z9 të ruante çelësin e tij publik. Hiqeni dhe regjistrojeni përsëri.",
+  "v87PkErrInsecure": "Çelësat e hyrjes kërkojnë HTTPS (ose localhost). Hapni Z9 Control Center përmes HTTPS për të regjistruar ose përdorur një YubiKey.",
+  "v87PkRegistered": "Çelësi i hyrjes {label} u regjistrua",
+  "v87PkNeedsReReg": "hiqeni dhe regjistrojeni përsëri",
+  "v87PkHint": "Një çelës hyrjeje ose YubiKey i regjistruar mund të konfirmojë Step-Up në vend të PIN-it të administratorit: prekni çelësin kur kërkohet. Funksionon në adresën ku u regjistrua, përmes HTTPS (ose në localhost).",
+  "v87SuOthersNotActive": "Lista e veprimeve, ndërprerësit e PIN-it të administratorit dhe SSO-së dhe fushat SSO më sipër vetëm ruhen: Step-Up përdor ende PIN-in e administratorit dhe hyrjen SSO të serverit kur janë konfiguruar.",
+  "v87SuPolicySaved": "Politika e konfirmimit Step-Up u ruajt",
+  "v87StepUpOrPasskey": "(lëreni bosh për të përdorur çelësin e hyrjes / YubiKey)",
+  "v87StepUpPkTouch": "Prekni çelësin e hyrjes / YubiKey për të autorizuar: {a}."
+});

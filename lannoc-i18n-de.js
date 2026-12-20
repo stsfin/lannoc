@@ -6428,3 +6428,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Genehmigte Updates automatisch installieren (Prüfung alle 15 Minuten)",
   "v86ComstoreConfirm": "{name} auf {n} Online-Endpunkt(en) installieren?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v87PkErrRegister": "Die Passkey-Registrierung konnte nicht überprüft werden.",
+  "v87PkErrDisabled": "Passkey-/YubiKey-Step-Up ist in der Step-Up-Richtlinie deaktiviert.",
+  "v87PkErrNoneForHost": "Für {host} ist kein Passkey und kein YubiKey registriert. Registrieren Sie einen unter Einstellungen -> Sicherheit.",
+  "v87PkErrVerify": "Die Signatur des Passkeys oder YubiKeys konnte nicht überprüft werden.",
+  "v87PkErrReRegister": "Dieser Passkey wurde registriert, bevor Z9 seinen öffentlichen Schlüssel speicherte. Entfernen Sie ihn und registrieren Sie ihn erneut.",
+  "v87PkErrInsecure": "Passkeys benötigen HTTPS (oder localhost). Öffnen Sie Z9 Control Center über HTTPS, um einen YubiKey zu registrieren oder zu verwenden.",
+  "v87PkRegistered": "Passkey {label} registriert",
+  "v87PkNeedsReReg": "entfernen und neu registrieren",
+  "v87PkHint": "Ein registrierter Passkey oder YubiKey kann Step-Up statt der Admin-PIN bestätigen: Berühren Sie den Schlüssel, wenn Sie dazu aufgefordert werden. Er funktioniert unter der Adresse, unter der er registriert wurde, über HTTPS (oder auf localhost).",
+  "v87SuOthersNotActive": "Die Aktionsliste, die Admin-PIN- und SSO-Schalter und die SSO-Felder oben werden nur gespeichert: Step-Up verwendet weiterhin die Admin-PIN und die SSO-Anmeldung des Servers, sobald sie eingerichtet sind.",
+  "v87SuPolicySaved": "Step-Up-Bestätigungsrichtlinie gespeichert",
+  "v87StepUpOrPasskey": "(leer lassen, um stattdessen Ihren Passkey / YubiKey zu verwenden)",
+  "v87StepUpPkTouch": "Berühren Sie Ihren Passkey / YubiKey, um {a} zu autorisieren."
+});

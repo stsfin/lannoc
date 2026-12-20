@@ -862,7 +862,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
-APP_VERSION = "5.21.1"
+APP_VERSION = "5.21.2"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1836,9 +1836,15 @@ def _oidc_enabled() -> bool:
 
 
 def _step_up_available() -> bool:
-    """Sensitive RMM actions (remote desktop, terminal, scripts, restart) need a fresh Admin PIN or SSO
-    sign-in whenever either is configured."""
-    return _is_pin_enabled() or _oidc_enabled()
+    """Sensitive RMM actions (remote desktop, terminal, scripts, restart) need a fresh Admin PIN, SSO
+    sign-in or passkey / YubiKey touch whenever any of them is set up."""
+    if _is_pin_enabled() or _oidc_enabled():
+        return True
+    try:
+        from lannoc_rmm_features import passkey_stepup_available
+        return passkey_stepup_available(DATA_DIR)
+    except Exception:
+        return False
 
 
 def _is_require_login() -> bool:
@@ -7772,12 +7778,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             sso_user = bm_get_session_user(saved, self.headers.get("X-LanMap-Token")) if _oidc_enabled() else None
-            pk_avail = False
             try:
-                from lannoc_rmm_features import get_stepup_policy
-                _sup = get_stepup_policy(DATA_DIR).get("policy") or {}
-                # Not offered until passkey signatures are verified (see verify_webauthn_stepup_assertion).
-                pk_avail = False
+                from lannoc_rmm_features import passkey_stepup_available
+                pk_avail = passkey_stepup_available(DATA_DIR)
             except Exception:
                 pk_avail = False
             self._send_json(HTTPStatus.OK, {"ok": True, "pin": _is_pin_enabled(), "sso": bool(sso_user), "passkey": pk_avail, "required": _step_up_available()})
@@ -11997,7 +12000,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/step-up/passkey-start":
             try:
                 from lannoc_rmm_features import issue_webauthn_stepup_challenge
-                host_hdr = (self.headers.get("Host") or "localhost").split(":")[0]
+                host_hdr = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
                 res = issue_webauthn_stepup_challenge(DATA_DIR, rp_id=host_hdr)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12008,8 +12011,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 from lannoc_rmm_features import verify_webauthn_stepup_assertion
                 body = self._read_json_body(allow_empty=False) or {}
-                host_hdr = (self.headers.get("Host") or "").split(":")[0]
-                res = verify_webauthn_stepup_assertion(DATA_DIR, body, expected_rp_id=str(body.get("rp_id") or host_hdr))
+                host_hdr = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+                res = verify_webauthn_stepup_assertion(DATA_DIR, body, expected_rp_id=host_hdr)
                 if not res.get("ok"):
                     self._send_json(HTTPStatus.FORBIDDEN, res)
                     return

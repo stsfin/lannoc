@@ -6429,3 +6429,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Installa automaticamente gli aggiornamenti approvati (controllo ogni 15 minuti)",
   "v86ComstoreConfirm": "Installare {name} su {n} endpoint online?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v87PkErrRegister": "Non è stato possibile verificare la registrazione della passkey.",
+  "v87PkErrDisabled": "Lo Step-Up con passkey / YubiKey è disattivato nella policy Step-Up.",
+  "v87PkErrNoneForHost": "Nessuna passkey o YubiKey è registrata per {host}. Registrane una in Impostazioni -> Sicurezza.",
+  "v87PkErrVerify": "Non è stato possibile verificare la firma della passkey o della YubiKey.",
+  "v87PkErrReRegister": "Questa passkey è stata registrata prima che Z9 salvasse la sua chiave pubblica. Rimuovila e registrala di nuovo.",
+  "v87PkErrInsecure": "Le passkey richiedono HTTPS (o localhost). Apri Z9 Control Center tramite HTTPS per registrare o usare una YubiKey.",
+  "v87PkRegistered": "Passkey {label} registrata",
+  "v87PkNeedsReReg": "rimuovi e registra di nuovo",
+  "v87PkHint": "Una passkey o YubiKey registrata può confermare lo Step-Up al posto del PIN amministratore: tocca la chiave quando richiesto. Funziona all'indirizzo su cui è stata registrata, tramite HTTPS (o su localhost).",
+  "v87SuOthersNotActive": "L'elenco delle azioni, le opzioni PIN amministratore e SSO e i campi SSO sopra vengono solo salvati: lo Step-Up usa ancora il PIN amministratore e l'accesso SSO del server quando sono configurati.",
+  "v87SuPolicySaved": "Policy di conferma Step-Up salvata",
+  "v87StepUpOrPasskey": "(lascia vuoto per usare la tua passkey / YubiKey)",
+  "v87StepUpPkTouch": "Tocca la tua passkey / YubiKey per autorizzare {a}."
+});

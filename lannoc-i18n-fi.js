@@ -6097,3 +6097,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Asenna hyväksytyt päivitykset automaattisesti (tarkistus 15 minuutin välein)",
   "v86ComstoreConfirm": "Asennetaanko {name} {n} verkossa olevaan päätelaitteeseen?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v87PkErrRegister": "Pääsyavaimen rekisteröintiä ei voitu vahvistaa.",
+  "v87PkErrDisabled": "Pääsyavain- / YubiKey-vahvistus on poistettu käytöstä Step-Up-käytännössä.",
+  "v87PkErrNoneForHost": "Osoitteelle {host} ei ole rekisteröity pääsyavainta tai YubiKeytä. Rekisteröi se kohdassa Asetukset -> Tietoturva.",
+  "v87PkErrVerify": "Pääsyavaimen tai YubiKeyn allekirjoitusta ei voitu vahvistaa.",
+  "v87PkErrReRegister": "Tämä pääsyavain rekisteröitiin ennen kuin Z9 tallensi sen julkisen avaimen. Poista se ja rekisteröi uudelleen.",
+  "v87PkErrInsecure": "Pääsyavaimet vaativat HTTPS:n (tai localhostin). Avaa Z9 Control Center HTTPS:n kautta rekisteröidäksesi tai käyttääksesi YubiKeytä.",
+  "v87PkRegistered": "Pääsyavain {label} rekisteröity",
+  "v87PkNeedsReReg": "poista ja rekisteröi uudelleen",
+  "v87PkHint": "Rekisteröity pääsyavain tai YubiKey voi vahvistaa Step-Upin Admin PIN -koodin sijaan: kosketa avainta pyydettäessä. Se toimii osoitteessa, jossa se rekisteröitiin, HTTPS:n kautta (tai localhostissa).",
+  "v87SuOthersNotActive": "Yllä oleva toimintoluettelo, Admin PIN- ja SSO-valinnat sekä SSO-kentät vain tallennetaan: Step-Up käyttää edelleen Admin PIN -koodia ja palvelimen SSO-kirjautumista aina, kun ne on otettu käyttöön.",
+  "v87SuPolicySaved": "Step-Up-vahvistuskäytäntö tallennettu",
+  "v87StepUpOrPasskey": "(jätä tyhjäksi käyttääksesi pääsyavainta / YubiKeytä)",
+  "v87StepUpPkTouch": "Kosketa pääsyavainta / YubiKeytä valtuuttaaksesi: {a}."
+});

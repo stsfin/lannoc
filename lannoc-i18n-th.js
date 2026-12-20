@@ -6096,3 +6096,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "ติดตั้งการอัปเดตที่อนุมัติโดยอัตโนมัติ (ตรวจสอบทุก 15 นาที)",
   "v86ComstoreConfirm": "ติดตั้ง {name} บนปลายทางที่ออนไลน์ {n} เครื่องหรือไม่?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v87PkErrRegister": "ไม่สามารถยืนยันการลงทะเบียนพาสคีย์ได้",
+  "v87PkErrDisabled": "Step-Up ด้วยพาสคีย์ / YubiKey ถูกปิดในนโยบาย Step-Up",
+  "v87PkErrNoneForHost": "ไม่มีพาสคีย์หรือ YubiKey ที่ลงทะเบียนสำหรับ {host} ลงทะเบียนได้ที่ การตั้งค่า -> ความปลอดภัย",
+  "v87PkErrVerify": "ไม่สามารถยืนยันลายเซ็นของพาสคีย์หรือ YubiKey ได้",
+  "v87PkErrReRegister": "พาสคีย์นี้ลงทะเบียนก่อนที่ Z9 จะเก็บกุญแจสาธารณะ โปรดลบแล้วลงทะเบียนใหม่",
+  "v87PkErrInsecure": "พาสคีย์ต้องใช้ HTTPS (หรือ localhost) เปิด Z9 Control Center ผ่าน HTTPS เพื่อลงทะเบียนหรือใช้ YubiKey",
+  "v87PkRegistered": "ลงทะเบียนพาสคีย์ {label} แล้ว",
+  "v87PkNeedsReReg": "ลบแล้วลงทะเบียนใหม่",
+  "v87PkHint": "พาสคีย์หรือ YubiKey ที่ลงทะเบียนแล้วสามารถยืนยัน Step-Up แทน PIN ผู้ดูแลได้: แตะกุญแจเมื่อระบบขอ ใช้งานได้ที่ที่อยู่ที่ลงทะเบียนไว้ ผ่าน HTTPS (หรือบน localhost)",
+  "v87SuOthersNotActive": "รายการการดำเนินการ สวิตช์ PIN ผู้ดูแลและ SSO และช่อง SSO ด้านบนจะถูกบันทึกไว้เท่านั้น: Step-Up ยังคงใช้ PIN ผู้ดูแลและการลงชื่อเข้าใช้ SSO ของเซิร์ฟเวอร์เมื่อตั้งค่าไว้",
+  "v87SuPolicySaved": "บันทึกนโยบายการยืนยัน Step-Up แล้ว",
+  "v87StepUpOrPasskey": "(เว้นว่างไว้เพื่อใช้พาสคีย์ / YubiKey แทน)",
+  "v87StepUpPkTouch": "แตะพาสคีย์ / YubiKey เพื่ออนุญาต {a}"
+});

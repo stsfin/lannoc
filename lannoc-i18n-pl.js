@@ -6438,3 +6438,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v86PatchAutoInstall": "Automatycznie instaluj zatwierdzone aktualizacje (sprawdzane co 15 minut)",
   "v86ComstoreConfirm": "Zainstalować {name} na {n} punktach końcowych online?"
 });
+
+// 5.21.2: passkey / YubiKey step-up with verified signatures
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v87PkErrRegister": "Nie udało się zweryfikować rejestracji klucza dostępu.",
+  "v87PkErrDisabled": "Step-Up kluczem dostępu / YubiKey jest wyłączony w zasadach Step-Up.",
+  "v87PkErrNoneForHost": "Dla {host} nie zarejestrowano żadnego klucza dostępu ani YubiKey. Zarejestruj go w Ustawienia -> Bezpieczeństwo.",
+  "v87PkErrVerify": "Nie udało się zweryfikować podpisu klucza dostępu lub YubiKey.",
+  "v87PkErrReRegister": "Ten klucz dostępu zarejestrowano, zanim Z9 zaczął zapisywać jego klucz publiczny. Usuń go i zarejestruj ponownie.",
+  "v87PkErrInsecure": "Klucze dostępu wymagają HTTPS (lub localhost). Otwórz Z9 Control Center przez HTTPS, aby zarejestrować lub użyć YubiKey.",
+  "v87PkRegistered": "Zarejestrowano klucz dostępu {label}",
+  "v87PkNeedsReReg": "usuń i zarejestruj ponownie",
+  "v87PkHint": "Zarejestrowany klucz dostępu lub YubiKey może potwierdzić Step-Up zamiast PIN-u administratora: dotknij klucza, gdy pojawi się prośba. Działa pod adresem, pod którym go zarejestrowano, przez HTTPS (lub na localhost).",
+  "v87SuOthersNotActive": "Lista akcji, przełączniki PIN-u administratora i SSO oraz pola SSO powyżej są tylko zapisywane: Step-Up nadal używa PIN-u administratora i logowania SSO serwera, gdy są skonfigurowane.",
+  "v87SuPolicySaved": "Zapisano zasady potwierdzania Step-Up",
+  "v87StepUpOrPasskey": "(pozostaw puste, aby użyć klucza dostępu / YubiKey)",
+  "v87StepUpPkTouch": "Dotknij klucza dostępu / YubiKey, aby autoryzować {a}."
+});
