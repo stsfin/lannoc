@@ -5500,7 +5500,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Εγκατάσταση εφαρμογών τρίτων"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
-    "v79ShowOnMap": "Εμφάνιση στον χάρτη δικτύου",
+    "v79ShowOnMap": "Προβολή στον χάρτη",
     "v79ShowOnMapTip": "Μετάβαση στην καρτέλα Χάρτης δικτύου, κεντράρισμα σε αυτή τη συνδεδεμένη συσκευή και άνοιγμα του επιθεωρητή της.",
     "v79ShowInRmm": "Εμφάνιση στο RMM"
 });

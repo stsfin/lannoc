@@ -5473,7 +5473,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Встановити сторонні програми"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
-    "v79ShowOnMap": "Показати на карті мережі",
+    "v79ShowOnMap": "Показати на карті",
     "v79ShowOnMapTip": "Перейти на вкладку Карта мережі, відцентрувати цей пов'язаний пристрій і відкрити його інспектор.",
     "v79ShowInRmm": "Показати в RMM"
 });

@@ -5808,7 +5808,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Installera tredjepartsappar"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
-    "v79ShowOnMap": "Visa på nätverkskartan",
+    "v79ShowOnMap": "Visa på karta",
     "v79ShowOnMapTip": "Växla till fliken Nätverkskarta, centrera på den länkade enheten och öppna dess inspektör.",
     "v79ShowInRmm": "Visa i RMM"
 });

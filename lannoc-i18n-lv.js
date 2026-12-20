@@ -5804,7 +5804,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Instalēt trešo pušu lietotnes"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
-    "v79ShowOnMap": "Rādīt tīkla kartē",
+    "v79ShowOnMap": "Rādīt kartē",
     "v79ShowOnMapTip": "Pārslēgties uz cilni Tīkla karte, centrēt uz šo piesaistīto ierīci un atvērt tās inspektoru.",
     "v79ShowInRmm": "Rādīt RMM"
 });

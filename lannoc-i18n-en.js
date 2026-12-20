@@ -4691,7 +4691,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Install 3rd-Party Apps"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
-    "v79ShowOnMap": "Show on Network Map",
+    "v79ShowOnMap": "Show on Map",
     "v79ShowOnMapTip": "Switch to the Network Map tab, center on this linked device, and open its inspector.",
     "v79ShowInRmm": "Show in RMM"
 });

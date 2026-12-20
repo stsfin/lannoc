@@ -5473,7 +5473,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Namesti aplikacije tretjih oseb"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
-    "v79ShowOnMap": "Prikaži na omrežnem zemljevidu",
+    "v79ShowOnMap": "Prikaži na zemljevidu",
     "v79ShowOnMapTip": "Preklopi na zavihek Omrežni zemljevid, centriraj to povezano napravo in odpri njen pregledovalnik.",
     "v79ShowInRmm": "Prikaži v RMM"
 });

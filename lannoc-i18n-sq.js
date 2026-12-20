@@ -5472,7 +5472,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Instalo aplikacione të palëve të treta"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
-    "v79ShowOnMap": "Shfaq në hartën e rrjetit",
+    "v79ShowOnMap": "Shfaq në hartë",
     "v79ShowOnMapTip": "Kalo te skeda Harta e rrjetit, qendërzo te kjo pajisje e lidhur dhe hap inspektorin e saj.",
     "v79ShowInRmm": "Shfaq në RMM"
 });

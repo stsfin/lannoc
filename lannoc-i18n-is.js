@@ -5479,7 +5479,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Setja upp forrit þriðja aðila"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
-    "v79ShowOnMap": "Sýna á netkorti",
+    "v79ShowOnMap": "Sýna á korti",
     "v79ShowOnMapTip": "Skipta yfir á flipann Netkort, miðja á þetta tengda tæki og opna skoðara þess.",
     "v79ShowInRmm": "Sýna í RMM"
 });

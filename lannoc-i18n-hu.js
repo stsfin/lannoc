@@ -5473,7 +5473,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Harmadik féltől származó appok telepítése"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
-    "v79ShowOnMap": "Megjelenítés a hálózati térképen",
+    "v79ShowOnMap": "Mutatás térképen",
     "v79ShowOnMapTip": "Váltás a Hálózati térkép fülre, középre igazítás erre a csatolt eszközre és az adatlap megnyitása.",
     "v79ShowInRmm": "Megjelenítés az RMM-ben"
 });

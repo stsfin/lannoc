@@ -5813,7 +5813,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Zainstaluj aplikacje firm trzecich"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
-    "v79ShowOnMap": "Pokaż na mapie sieci",
+    "v79ShowOnMap": "Pokaż na mapie",
     "v79ShowOnMapTip": "Przełącz na kartę Mapa sieci, wyśrodkuj powiązane urządzenie i otwórz jego inspektor.",
     "v79ShowInRmm": "Pokaż w RMM"
 });

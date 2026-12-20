@@ -5472,7 +5472,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Instaliraj aplikacije trećih strana"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
-    "v79ShowOnMap": "Prikaži na mapi mreže",
+    "v79ShowOnMap": "Prikaži na mapi",
     "v79ShowOnMapTip": "Prebaci na karticu Mapa mreže, centriraj ovaj povezani uređaj i otvori njegov inspektor.",
     "v79ShowInRmm": "Prikaži u RMM"
 });

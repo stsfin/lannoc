@@ -5477,7 +5477,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Asenna 3. osapuolen sovelluksia"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
-    "v79ShowOnMap": "Näytä verkkokartalla",
+    "v79ShowOnMap": "Näytä kartalla",
     "v79ShowOnMapTip": "Siirry Verkkokartta-välilehdelle, keskitä tähän linkitettyyn laitteeseen ja avaa sen tiedot.",
     "v79ShowInRmm": "Näytä RMM-näkymässä"
 });

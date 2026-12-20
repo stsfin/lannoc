@@ -5472,7 +5472,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Instalar apps de terceiros"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
-    "v79ShowOnMap": "Mostrar no mapa de rede",
+    "v79ShowOnMap": "Ver no mapa",
     "v79ShowOnMapTip": "Mudar para o separador Mapa de Rede, centrar neste dispositivo associado e abrir o seu inspetor.",
     "v79ShowInRmm": "Mostrar no RMM"
 });

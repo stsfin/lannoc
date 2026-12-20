@@ -5473,7 +5473,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78PatchAppStoreBtn": "Suiteáil aipeanna tríú páirtí"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
-    "v79ShowOnMap": "Taispeáin ar Léarscáil an Líonra",
+    "v79ShowOnMap": "Taispeáin ar léarscáil",
     "v79ShowOnMapTip": "Athraigh go cluaisín Léarscáil an Líonra, dírigh ar an ngléas nasctha seo agus oscail a chigire.",
     "v79ShowInRmm": "Taispeáin i RMM"
 });
