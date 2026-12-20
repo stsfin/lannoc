@@ -110,6 +110,24 @@ class Phase30Wave1Tests(unittest.TestCase):
         r2 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r2["dispatched_endpoints"], 0)
 
+        # User-created rule must win over built-in Auto-Approve Security fallback
+        eops.upsert_patch_policy(self.data_dir, {
+            "id": "pol-user-hold-sec",
+            "name": "Manual review for Security",
+            "categories": ["security"],
+            "action": "manual",
+            "delay_days": 0,
+            "enabled": True,
+        })
+        dec_user = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        self.assertEqual(dec_user["decision"], "manual")
+        self.assertEqual(dec_user["policy_id"], "pol-user-hold-sec")
+        # Reordering built-in above user rule makes built-in win (first match wins)
+        eops.reorder_patch_policies(self.data_dir, ["pol-security-auto", "pol-user-hold-sec"])
+        dec_reord = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        self.assertEqual(dec_reord["decision"], "approve")
+        self.assertEqual(dec_reord["policy_id"], "pol-security-auto")
+
     # ── 30.1 Custom SNMP OID / TCP Polling ───────────────────────────────────
     def test_301_custom_probes_snmp_decoder_and_poll(self) -> None:
         # Construct valid BER SNMPv2c GetResponse with Gauge32 = 97

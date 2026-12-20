@@ -748,6 +748,8 @@ $tm.Stop()
         #[serde(default)]
         fps: u8,
         #[serde(default)]
+        sdp: String,
+        #[serde(default)]
         enabled: bool,
         #[serde(default)]
         wts_session_id: u32,
@@ -1015,11 +1017,12 @@ $tm.Stop()
     // Clipboard changes made by the remote user are sent to the operator; the text on the clipboard
     // before the session started, and text the operator pasted, are not.
     let clip_seen = Arc::new(AtomicU32::new(unsafe { GetClipboardSequenceNumber() }));
+    let rtc_peer: Arc<std::sync::Mutex<Option<crate::rd_webrtc::RdWebRtcPeer>>> = Arc::new(std::sync::Mutex::new(None));
 
     // Input thread: long-polls the server so clicks and keys are applied at once, not after the next frame.
     let input_thread = {
         let (client, url, auth, sid) = (client.clone(), sync_url.clone(), auth_hdr.clone(), session_id.to_string());
-        let (stop, last_input_ms, clip_seen) = (stop.clone(), last_input_ms.clone(), clip_seen.clone());
+        let (stop, last_input_ms, clip_seen, rtc_peer_in) = (stop.clone(), last_input_ms.clone(), clip_seen.clone(), rtc_peer.clone());
         thread::spawn(move || {
             let mut fails = 0;
             while !stop.load(Ordering::SeqCst) {
@@ -1039,9 +1042,15 @@ $tm.Stop()
                         if !p.inputs.is_empty() {
                             let _ = attach_input_desktop();
                             let chat_url = url.replace("/rd/agent-sync", "/rd/agent-chat");
+                            let rtc_url = url.replace("/rd/agent-sync", "/rd/rtc/agent-signal");
                             for ev in &p.inputs {
                                 if ev.kind == "chat" {
                                     ensure_win_chat_popup(&chat_url, &auth, &sid);
+                                } else if ev.kind == "rtc_offer" {
+                                    let peer = crate::rd_webrtc::RdWebRtcPeer::start(rtc_url.clone(), auth.clone(), sid.clone(), ev.sdp.clone());
+                                    if let Ok(mut g) = rtc_peer_in.lock() {
+                                        *g = Some(peer);
+                                    }
                                 } else {
                                     apply_input(ev, &clip_seen);
                                 }
@@ -1182,38 +1191,64 @@ $tm.Stop()
                     }
                     .map(|(vc, name)| crate::video_enc::PersistentVideoEncoder::new(vc, name));
                 }
-                let sent_video = if let Some(ref enc) = hw_enc {
+                let rtc_live = rtc_peer.lock().ok().and_then(|g| g.as_ref().map(|p| p.is_connected())).unwrap_or(false);
+                let target_fps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60);
+                let sent_video = if let Some(ref mut enc) = hw_enc {
                     let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 700, 2 => 2500, 3 => 4500, _ => 1500 };
                     let vc = enc.codec();
                     let enc_name = enc.encoder_name();
-                    // Every chunk is a keyframe: the server keeps only the newest frame for the console, so delta frames
-                    // sent between two console polls would be lost and garble the picture until the next keyframe.
-                    let encoded = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br).map(|c| (c, true));
-                    if let Some((chunk, is_key)) = encoded {
-                        if hash != last_hash {
-                            last_change = Instant::now();
+                    if rtc_live && vc == crate::video_enc::VideoCodec::H264 {
+                        // Ordered WebRTC RTP track: persistent encoder delta frames are lossless-ordered and smooth.
+                        if let Some((chunk, _is_key)) = enc.encode(&rgb, ow as usize, oh as usize, target_fps, br) {
+                            if hash != last_hash {
+                                last_change = Instant::now();
+                            }
+                            last_hash = hash;
+                            if let Ok(g) = rtc_peer.lock() {
+                                if let Some(ref p) = *g {
+                                    p.send_h264(chunk, (1000 / target_fps as u64).max(16));
+                                }
+                            }
+                            body["hw_encoder"] = serde_json::json!(enc_name);
+                            body["transport_mode"] = serde_json::json!("webrtc");
+                            body["width"] = serde_json::json!(w);
+                            body["height"] = serde_json::json!(h);
+                            body["out_width"] = serde_json::json!(ow);
+                            body["out_height"] = serde_json::json!(oh);
+                            body["active_monitor"] = serde_json::json!(active_idx);
+                            true
+                        } else {
+                            false
                         }
-                        last_hash = hash;
-                        prev_rgb.clear();
-                        prev_rgb.extend_from_slice(&rgb);
-                        prev_dims = (ow as usize, oh as usize);
-                        tile_streak = 0;
-                        body["video_chunk_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&chunk));
-                        body["video_codec"] = serde_json::json!(vc.as_str());
-                        body["video_keyframe"] = serde_json::json!(is_key);
-                        body["hw_encoder"] = serde_json::json!(enc_name);
-                        body["width"] = serde_json::json!(w);
-                        body["height"] = serde_json::json!(h);
-                        body["out_width"] = serde_json::json!(ow);
-                        body["out_height"] = serde_json::json!(oh);
-                        body["active_monitor"] = serde_json::json!(active_idx);
-                        body["monitors"] = serde_json::json!(mons.iter().enumerate().map(|(i, &(mx, my, mw, mh))| {
-                            serde_json::json!({ "index": i, "width": mw, "height": mh, "primary": mx == 0 && my == 0 })
-                        }).collect::<Vec<_>>());
-                        send = true;
-                        true
                     } else {
-                        false
+                        // Normal polling path: every chunk is a keyframe so dropped frames between polls never smear.
+                        let encoded = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br).map(|c| (c, true));
+                        if let Some((chunk, is_key)) = encoded {
+                            if hash != last_hash {
+                                last_change = Instant::now();
+                            }
+                            last_hash = hash;
+                            prev_rgb.clear();
+                            prev_rgb.extend_from_slice(&rgb);
+                            prev_dims = (ow as usize, oh as usize);
+                            tile_streak = 0;
+                            body["video_chunk_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&chunk));
+                            body["video_codec"] = serde_json::json!(vc.as_str());
+                            body["video_keyframe"] = serde_json::json!(is_key);
+                            body["hw_encoder"] = serde_json::json!(enc_name);
+                            body["width"] = serde_json::json!(w);
+                            body["height"] = serde_json::json!(h);
+                            body["out_width"] = serde_json::json!(ow);
+                            body["out_height"] = serde_json::json!(oh);
+                            body["active_monitor"] = serde_json::json!(active_idx);
+                            body["monitors"] = serde_json::json!(mons.iter().enumerate().map(|(i, &(mx, my, mw, mh))| {
+                                serde_json::json!({ "index": i, "width": mw, "height": mh, "primary": mx == 0 && my == 0 })
+                            }).collect::<Vec<_>>());
+                            send = true;
+                            true
+                        } else {
+                            false
+                        }
                     }
                 } else {
                     false

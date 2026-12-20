@@ -3390,11 +3390,14 @@
     stage0?.addEventListener("blur", () => { stage0.style.borderColor = "var(--border)"; });
     setTimeout(() => stage0?.focus?.({ preventScroll: true }), 50);
     const toScreen = (ev) => {
+      const vid = bodyEl.querySelector("#v88-rd-video");
       const img = bodyEl.querySelector("#v56-rd-img");
-      if (!img || !img.clientWidth || !img.clientHeight) return null;
-      const rect = img.getBoundingClientRect();
+      const target = (vid && vid.style.display !== "none" && vid.clientWidth && vid.clientHeight) ? vid : img;
+      if (!target || !target.clientWidth || !target.clientHeight) return null;
+      const rect = target.getBoundingClientRect();
       // object-fit:contain letterboxes the picture inside the element (fullscreen): map within the picture itself.
-      const nw = img.naturalWidth || rect.width, nh = img.naturalHeight || rect.height;
+      const nw = (target.videoWidth || target.naturalWidth) || rect.width;
+      const nh = (target.videoHeight || target.naturalHeight) || rect.height;
       const scale = Math.min(rect.width / nw, rect.height / nh);
       const w = nw * scale, h = nh * scale;
       const left = rect.left + (rect.width - w) / 2, top = rect.top + (rect.height - h) / 2;
@@ -3408,17 +3411,9 @@
       if (pt) sendInput(Object.assign({ type }, pt, extra));
     };
     const imgEl = bodyEl.querySelector("#v56-rd-img");
+    const vidElSurf = bodyEl.querySelector("#v88-rd-video");
     let isDragging = false;
     let dragBtn = 0;
-    imgEl?.addEventListener("dragstart", (ev) => ev.preventDefault());
-    imgEl?.addEventListener("contextmenu", (ev) => ev.preventDefault());
-    imgEl?.addEventListener("mousedown", (ev) => {
-      ev.preventDefault();
-      stageEl()?.focus?.({ preventScroll: true });
-      isDragging = true;
-      dragBtn = ev.button || 0;
-      sendMouse(ev, "mousedown", { btn: dragBtn });
-    });
     const onRdMouseUp = (ev) => {
       if (!isDragging) return;
       isDragging = false;
@@ -3426,17 +3421,29 @@
     };
     window.addEventListener("mouseup", onRdMouseUp);
     let lastMoveTs = 0;
-    imgEl?.addEventListener("mousemove", (ev) => {
-      const now = Date.now();
-      if (now - lastMoveTs < 40) return;
-      lastMoveTs = now;
-      sendMouse(ev, "move");
-    });
-    imgEl?.addEventListener("wheel", (ev) => {
-      ev.preventDefault();
-      const pt = toScreen(ev);
-      if (pt) sendInput(Object.assign({ type: "wheel", delta: ev.deltaY < 0 ? 120 : -120 }, pt));
-    }, { passive: false });
+    for (const surf of [imgEl, vidElSurf]) {
+      if (!surf) continue;
+      surf.addEventListener("dragstart", (ev) => ev.preventDefault());
+      surf.addEventListener("contextmenu", (ev) => ev.preventDefault());
+      surf.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        stageEl()?.focus?.({ preventScroll: true });
+        isDragging = true;
+        dragBtn = ev.button || 0;
+        sendMouse(ev, "mousedown", { btn: dragBtn });
+      });
+      surf.addEventListener("mousemove", (ev) => {
+        const now = Date.now();
+        if (now - lastMoveTs < 40) return;
+        lastMoveTs = now;
+        sendMouse(ev, "move");
+      });
+      surf.addEventListener("wheel", (ev) => {
+        ev.preventDefault();
+        const pt = toScreen(ev);
+        if (pt) sendInput(Object.assign({ type: "wheel", delta: ev.deltaY < 0 ? 120 : -120 }, pt));
+      }, { passive: false });
+    }
     bodyEl.querySelector("#v69-rd-files")?.addEventListener("click", () => openRemoteFileManager(ag));
     attachProcessPanel(bodyEl.querySelector("#v56-rd-stage"), bodyEl.querySelector("#v56-rd-stop")?.parentElement, ag);
     bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
@@ -3725,9 +3732,9 @@
           if (sup && sup.supported) { sendInput({ type: "codec", codec: name }); break; }
         }
       } catch (_) {}
-      // WebRTC only when an admin turned it on (Settings → MSP & RMM): the server refuses signaling otherwise,
-      // so the browser never contacts a STUN server.
-      if (!rdRtcTried && typeof RTCPeerConnection === "function") {
+      // WebRTC only when an admin turned it on (Settings → MSP & RMM) AND the agent advertises "rd-webrtc":
+      // avoids a 4s wait on older agents and never contacts a STUN server while disabled.
+      if (!rdRtcTried && (ag.features || []).includes("rd-webrtc") && typeof RTCPeerConnection === "function") {
         rdRtcTried = true;
         startRdWebRtc().catch(() => {});
       }
@@ -3735,25 +3742,11 @@
     const startRdWebRtc = async () => {
       try {
         const init = await fetchJson(`/api/v56/rmm-agent/rd/rtc/signal?session_id=${encodeURIComponent(sid)}&since_ice=0`, { headers: rmmHeaders() });
+        if (!init || init.disabled) return;
         const pc = new RTCPeerConnection({ iceServers: init.ice_servers || [] });
         rdRtcPc = pc;
         const vidEl = bodyEl.querySelector("#v88-rd-video");
         pc.addTransceiver("video", { direction: "recvonly" });
-        const dc = pc.createDataChannel("rd-frames", { ordered: false, maxRetransmits: 0 });
-        dc.onmessage = (ev) => {
-          try {
-            const msg = JSON.parse(String(ev.data || "{}"));
-            if (msg.video_chunk_b64) {
-              const dec = ensureWebCodecsDecoder(msg.video_codec || "h264");
-              if (dec) {
-                const bin = Uint8Array.from(atob(msg.video_chunk_b64), (c) => c.charCodeAt(0));
-                dec.decode(new EncodedVideoChunk({ type: msg.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
-                rdRtcActive = true;
-                setCodecPill(`WebRTC ${(msg.video_codec || "H.264").toUpperCase()} · ${t("v88RdFpsN", "{n} FPS").replace("{n}", rdTargetFps)}`);
-              }
-            }
-          } catch (_) {}
-        };
         pc.ontrack = (ev) => {
           if (vidEl && ev.streams && ev.streams[0]) {
             vidEl.srcObject = ev.streams[0];

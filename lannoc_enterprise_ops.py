@@ -250,6 +250,7 @@ def get_patch_enterprise_state(data_dir: Path) -> dict[str, Any]:
             st["policies"] = json.loads(json.dumps(_DEFAULT_PATCH_POLICIES))
         if not isinstance(st.get("cache_nodes"), list):
             st["cache_nodes"] = []
+        st["policies"] = _ordered_patch_policies(st)
         return st
 
 
@@ -294,15 +295,46 @@ def delete_patch_policy(data_dir: Path, policy_id: str) -> bool:
         return True
 
 
+_BUILTIN_PATCH_POLICY_IDS = frozenset({"pol-security-auto", "pol-feature-hold"})
+
+
+def _ordered_patch_policies(st: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return patch policies in evaluation order: user rules first, built-in defaults last as fallback
+    (unless an admin explicitly reordered them)."""
+    pols = list(st.get("policies") or [])
+    if st.get("custom_order"):
+        return pols
+    user_pols = [p for p in pols if str(p.get("id") or "") not in _BUILTIN_PATCH_POLICY_IDS]
+    builtin_pols = [p for p in pols if str(p.get("id") or "") in _BUILTIN_PATCH_POLICY_IDS]
+    return user_pols + builtin_pols
+
+
+def reorder_patch_policies(data_dir: Path, ordered_ids: list[str]) -> dict[str, Any]:
+    """Persist explicit first-match-wins evaluation priority for Enterprise Patch Policies."""
+    with _LOCK:
+        st = get_patch_enterprise_state(data_dir)
+        by_id = {str(p.get("id") or ""): p for p in st.get("policies", [])}
+        new_list = [by_id[pid] for pid in (ordered_ids or []) if pid in by_id]
+        seen = {str(p.get("id") or "") for p in new_list}
+        for p in st.get("policies", []):
+            if str(p.get("id") or "") not in seen:
+                new_list.append(p)
+        st["policies"] = new_list
+        st["custom_order"] = True
+        st["updated_at"] = int(time.time())
+        _save_json(_store_path(data_dir, "patch_enterprise_v29.json"), st)
+        return {"ok": True, "policies": new_list}
+
+
 def evaluate_patch_item(data_dir: Path, patch_item: dict[str, Any]) -> dict[str, Any]:
-    """Evaluate a pending update against enabled enterprise patch approval policies."""
+    """Evaluate a pending update against enabled enterprise patch approval policies (first match wins)."""
     st = get_patch_enterprise_state(data_dir)
     kb = str(patch_item.get("kb") or patch_item.get("id") or "").upper().strip()
     cat = str(patch_item.get("category") or "other").lower().strip()
     os_name = str(patch_item.get("os") or "windows").lower().strip()
     age_days = int(patch_item.get("age_days") or 0)
 
-    for pol in st.get("policies", []):
+    for pol in _ordered_patch_policies(st):
         if not pol.get("enabled"):
             continue
         os_f = str(pol.get("os_filter") or "all").lower()

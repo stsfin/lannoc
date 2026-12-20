@@ -1452,6 +1452,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v81/noc-pro/probes/poll-now",
     "/api/v82/patch-enterprise/evaluate-now",
     "/api/v82/patch-enterprise/auto-install",
+    "/api/v82/patch-policies/reorder",
     "/api/v82/config-compliance/run-scheduled",
     "/api/v86/cve/scan",
     "/api/v86/cve/patch",
@@ -13508,6 +13509,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 entry = _eops.upsert_patch_policy(DATA_DIR, self._read_json_body(allow_empty=False) or {})
                 _csc.append_compliance_audit(DATA_DIR, self._rmm_actor(), "patch.upsert_policy", entry["name"])
                 self._send_json(HTTPStatus.OK, {"ok": True, "policy": entry})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-policies/reorder":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _eops.reorder_patch_policies(DATA_DIR, list(body.get("ordered_ids") or []))
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

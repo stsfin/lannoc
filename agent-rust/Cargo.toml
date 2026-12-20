@@ -5,8 +5,13 @@ edition = "2021"
 description = "LAN NOC Zero-Trust Cross-Platform RMM & Remote Probe Agent (Linux & Windows)"
 license = "MIT"
 
+[features]
+default = ["rd-webrtc"]
+rd-webrtc = ["dep:webrtc", "dep:tokio", "dep:bytes"]
+
 [dependencies]
 base64 = "0.22"
+bytes = { version = "1", optional = true }
 clap = { version = "4.5", features = ["derive"] }
 ed25519-dalek = "2"
 hex = "0.4"
@@ -19,6 +24,8 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.10"
 sysinfo = "0.31"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"], optional = true }
+webrtc = { version = "0.11", optional = true }
 
 [profile.release]
 opt-level = "z"
