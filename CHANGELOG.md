@@ -2,6 +2,16 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.23.1] — 2026-12-21
+
+### Changed
+- **Modular Directory Layout (`core/`, `map/`, `iot/`, `integrations/`, `automation/`, `security/`, `rmm/`, `svg/`)**: Sorted all 113 backend (`.py`) and frontend (`.js`) program modules out of the repository root into 7 top-level module folders matching Z9 Control Center's main menu architecture (alongside `lang/`), and moved the Z9 SVG brand assets (`z9-logo.svg`, `z9-favicon.svg`, `z9-wordmark.svg`) into `svg/`. Only `serve_map.py`, HTML/PWA/CSS/icon assets, synthetic sample data, and top-level configs remain at root.
+- **Packaging, CI & Test Bootstrap**: Updated `serve_map.py` (`MODULE_DIRS` import bootstrap, dynamic `STATIC_ASSET_ALLOWLIST` for module `.js` and `svg/*.svg`, cache-buster regex, and `rmm/` agent paths), HTML script/icon tags, `manifest.json`, `sw.js`, `Dockerfile`, Linux `.deb`/`.rpm` scripts, Windows PyInstaller `packaging/windows/build.ps1`, GitHub Actions CI, and `tests/_paths.py`.
+- **Module Layout Guide & Repo Cleanup**: Added `docs/MODULE-LAYOUT.md` documenting where new modules and assets belong, purged unused root `public-ip-history.json`, and added runtime history files to `.gitignore`.
+
+### Fixed
+- **macOS Agent Local Icon Serving**: Added `lannoc-icon.png` to `STATIC_ASSET_ALLOWLIST` in `serve_map.py` and bundled it in Docker and Linux `.deb`/`.rpm` packages so air-gapped macOS agent installs fetch the icon locally from the server instead of falling back to GitHub.
+
 ## [5.23.0] — 2026-12-21
 
 ### Added & Changed
