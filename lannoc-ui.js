@@ -157,7 +157,7 @@
 
   function openModal({
     id = "",
-    title = "LAN NOC",
+    title = "Z9 Control Center",
     icon = "info",
     bodyHtml = "",
     content = null,
@@ -220,7 +220,7 @@
   });
 
   // ── 3. Themed Promise Dialogs (alert / confirm / prompt) ─────────────────
-  function alertDialog(message, { title = "LAN NOC", kind = "info" } = {}) {
+  function alertDialog(message, { title = "Z9 Control Center", kind = "info" } = {}) {
     return new Promise((resolve) => {
       const icon = kind === "err" ? "alert" : kind === "warn" ? "alert" : "info";
       openModal({

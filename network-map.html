@@ -2952,12 +2952,13 @@
     </div>
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
-        <h2>ℹ️ About LAN NOC</h2>
+        <h2>ℹ️ About Z9 Control Center</h2>
         <span class="badge ok">v5.18.0</span>
       </div>
-      <p class="hint" id="about-description" style="margin:0 0 10px">LAN NOC is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
+      <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
+        <div class="kv-row"><span>Website</span><span><a href="https://z9.fi" target="_blank" rel="noopener">https://z9.fi</a></span></div>
         <div class="kv-row"><span>License</span><span>MIT License</span></div>
         <div class="kv-row"><span>GitHub</span><span><a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">https://github.com/stsfin/lannoc</a></span></div>
         <div class="kv-row"><span>Docker Hub</span><span><a href="https://hub.docker.com/r/stsfin/lannoc" target="_blank" rel="noopener">https://hub.docker.com/r/stsfin/lannoc</a></span></div>
@@ -3080,10 +3081,10 @@
 <!-- Local Scan Helper Modal -->
 <div class="modal-backdrop" id="scan-help-modal">
   <div class="modal">
-    <h3>LAN NOC Server Not Reachable</h3>
-    <p class="hint">Scans run on the LAN NOC server, and this page could not reach it. Start LAN NOC again (the Windows service, the Docker container or <code>serve_map.py</code>), then click <b>Scan</b>.</p>
+    <h3>Z9 Control Center Server Not Reachable</h3>
+    <p class="hint">Scans run on the Z9 Control Center server, and this page could not reach it. Start Z9 Control Center again (the Windows service, the Docker container or <code>serve_map.py</code>), then click <b>Scan</b>.</p>
     <div class="field">
-      <label>Or start it from the LAN NOC folder</label>
+      <label>Or start it from the Z9 Control Center folder</label>
       <input type="text" id="scan-help-cmd" readonly value="python3 serve_map.py" style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px" />
     </div>
     <p class="hint">With Docker: <code>docker compose up -d</code></p>
@@ -8240,7 +8241,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     });
     document.getElementById("btn-dl-grafana-json")?.addEventListener("click", () => {
       const dashboard = {
-        title: "LAN NOC — Homelab Overview",
+        title: "Z9 Control Center — Overview",
         uid: "lan-noc-overview",
         schemaVersion: 38,
         version: 1,
