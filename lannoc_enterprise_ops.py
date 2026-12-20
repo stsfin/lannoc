@@ -277,7 +277,16 @@ def upsert_patch_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any]:
             "auto_reboot": bool(pol.get("auto_reboot", False)),
             "updated_at": int(time.time()),
         }
-        st["policies"] = [p for p in st["policies"] if p.get("id") != pid] + [entry]
+        pols = list(st["policies"])
+        idx = next((i for i, p in enumerate(pols) if p.get("id") == pid), None)
+        if idx is not None:
+            # Editing a rule keeps its place in the priority order.
+            pols[idx] = entry
+        else:
+            # A new user rule goes above the built-in fallbacks, also after a manual reorder.
+            first_builtin = next((i for i, p in enumerate(pols) if str(p.get("id") or "") in _BUILTIN_PATCH_POLICY_IDS), len(pols))
+            pols.insert(len(pols) if pid in _BUILTIN_PATCH_POLICY_IDS else first_builtin, entry)
+        st["policies"] = pols
         st["updated_at"] = int(time.time())
         _save_json(_store_path(data_dir, "patch_enterprise_v29.json"), st)
         return entry

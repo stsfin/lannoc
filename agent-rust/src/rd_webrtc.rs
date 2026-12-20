@@ -27,7 +27,9 @@ impl RdWebRtcPeer {
     pub fn is_connected(&self) -> bool {
         false
     }
-    pub fn send_h264(&self, _annex_b: Vec<u8>, _duration_ms: u64) {}
+    pub fn send_h264(&self, _annex_b: Vec<u8>, _duration_ms: u64) -> bool {
+        false
+    }
     pub fn stop(&self) {}
 }
 
@@ -36,11 +38,50 @@ impl RdWebRtcPeer {
     pub fn start(signal_url: String, auth_hdr: String, session_id: String, offer_sdp: String) -> Self {
         let connected = Arc::new(AtomicBool::new(false));
         let stopped = Arc::new(AtomicBool::new(false));
-        let (sample_tx, mut sample_rx) = tokio::sync::mpsc::channel::<(Vec<u8>, u64)>(4);
+        let (sample_tx, mut sample_rx) = tokio::sync::mpsc::channel::<(Vec<u8>, u64)>(120);
 
         let conn_c = connected.clone();
         let stop_c = stopped.clone();
         std::thread::spawn(move || {
+            // reqwest's blocking client panics when it is used (or its last copy dropped) inside an async
+            // runtime: build it and make the first request here, on this plain thread, and keep one copy
+            // alive until the runtime has shut down. Inside the runtime it is only used via spawn_blocking.
+            let http = match crate::tls_pin::server_client_builder()
+                .timeout(std::time::Duration::from_secs(10))
+                .build()
+            {
+                Ok(c) => c,
+                Err(_) => return,
+            };
+            // 1. Fetch ICE servers, the full offer, and check that WebRTC is enabled on the server.
+            let poll_url = format!("{signal_url}?session_id={session_id}&since_ice=0");
+            let init_val: serde_json::Value = match http
+                .get(&poll_url)
+                .header("Authorization", &auth_hdr)
+                .send()
+                .ok()
+                .and_then(|r| r.json().ok())
+            {
+                Some(v) => v,
+                None => return,
+            };
+            if init_val.get("disabled").and_then(|v| v.as_bool()).unwrap_or(false)
+                || !init_val.get("ok").and_then(|v| v.as_bool()).unwrap_or(false)
+            {
+                return;
+            }
+            // The offer in the poll is complete; the copy in the input event is cut at 16 KB.
+            let polled_sdp = init_val
+                .get("offer")
+                .and_then(|o| o.get("sdp"))
+                .and_then(|s| s.as_str())
+                .unwrap_or("")
+                .to_string();
+            let sdp_str = if !polled_sdp.trim().is_empty() { polled_sdp } else { offer_sdp };
+            if sdp_str.trim().is_empty() {
+                return;
+            }
+            let http_keep = http.clone();
             let rt = match tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
                 .enable_all()
@@ -65,45 +106,6 @@ impl RdWebRtcPeer {
                 use webrtc::rtp_transceiver::rtp_codec::RTCRtpCodecCapability;
                 use webrtc::track::track_local::track_local_static_sample::TrackLocalStaticSample;
                 use webrtc::track::track_local::TrackLocal;
-
-                let http = match crate::tls_pin::server_client_builder()
-                    .timeout(Duration::from_secs(10))
-                    .build()
-                {
-                    Ok(c) => c,
-                    Err(_) => return,
-                };
-
-                // 1. Fetch ICE servers & verify WebRTC is enabled on the server.
-                let poll_url = format!("{signal_url}?session_id={session_id}&since_ice=0");
-                let init_val: serde_json::Value = match http
-                    .get(&poll_url)
-                    .header("Authorization", &auth_hdr)
-                    .send()
-                    .ok()
-                    .and_then(|r| r.json().ok())
-                {
-                    Some(v) => v,
-                    None => return,
-                };
-                if init_val.get("disabled").and_then(|v| v.as_bool()).unwrap_or(false)
-                    || !init_val.get("ok").and_then(|v| v.as_bool()).unwrap_or(false)
-                {
-                    return;
-                }
-                let sdp_str = if !offer_sdp.trim().is_empty() {
-                    offer_sdp
-                } else {
-                    init_val
-                        .get("offer")
-                        .and_then(|o| o.get("sdp"))
-                        .and_then(|s| s.as_str())
-                        .unwrap_or("")
-                        .to_string()
-                };
-                if sdp_str.is_empty() {
-                    return;
-                }
 
                 let mut ice_servers: Vec<RTCIceServer> = Vec::new();
                 if let Some(arr) = init_val.get("ice_servers").and_then(|v| v.as_array()) {
@@ -243,11 +245,13 @@ impl RdWebRtcPeer {
                     "kind": "answer",
                     "sdp": answer.sdp,
                 });
-                let _ = http
-                    .post(&signal_url)
-                    .header("Authorization", &auth_hdr)
-                    .json(&ans_body)
-                    .send();
+                {
+                    let (cli, u, au) = (http.clone(), signal_url.clone(), auth_hdr.clone());
+                    let _ = tokio::task::spawn_blocking(move || {
+                        let _ = cli.post(&u).header("Authorization", &au).json(&ans_body).send();
+                    })
+                    .await;
+                }
 
                 // 5. Poll remote ICE candidates until connected (or ~6 s timeout -> clean fallback).
                 let pc_ice = pc.clone();
@@ -327,6 +331,9 @@ impl RdWebRtcPeer {
                 conn_c.store(false, Ordering::SeqCst);
                 let _ = pc.close().await;
             });
+            // Shut the runtime down here, outside async code, before the last client copy goes.
+            drop(rt);
+            drop(http_keep);
         });
 
         Self {
@@ -340,10 +347,10 @@ impl RdWebRtcPeer {
         self.connected.load(Ordering::SeqCst) && !self.stopped.load(Ordering::SeqCst)
     }
 
-    pub fn send_h264(&self, annex_b: Vec<u8>, duration_ms: u64) {
-        if self.is_connected() {
-            let _ = self.sample_tx.try_send((annex_b, duration_ms));
-        }
+    /// Queue one H.264 access unit. Returns false when it could not be queued: the stream then has a
+    /// gap, and the caller must restart the encoder so the next frame is a keyframe.
+    pub fn send_h264(&self, annex_b: Vec<u8>, duration_ms: u64) -> bool {
+        self.is_connected() && self.sample_tx.try_send((annex_b, duration_ms)).is_ok()
     }
 
     pub fn stop(&self) {

@@ -127,6 +127,15 @@ class Phase30Wave1Tests(unittest.TestCase):
         dec_reord = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
         self.assertEqual(dec_reord["decision"], "approve")
         self.assertEqual(dec_reord["policy_id"], "pol-security-auto")
+        # After a manual reorder, a newly added user rule still lands above the built-in rules,
+        # and editing a rule keeps its place.
+        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-new", "name": "Decline drivers", "categories": ["driver"], "action": "decline", "enabled": True})
+        ids = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        self.assertLess(ids.index("pol-user-new"), ids.index("pol-feature-hold"))
+        self.assertLess(ids.index("pol-security-auto"), ids.index("pol-user-hold-sec"))
+        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-hold-sec", "name": "Manual review for Security (edited)", "categories": ["security"], "action": "manual", "enabled": True})
+        ids2 = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        self.assertEqual(ids.index("pol-user-hold-sec"), ids2.index("pol-user-hold-sec"))
 
     # ── 30.1 Custom SNMP OID / TCP Polling ───────────────────────────────────
     def test_301_custom_probes_snmp_decoder_and_poll(self) -> None:

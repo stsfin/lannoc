@@ -6148,6 +6148,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Probar WebRTC primero",
   "v88RdRtcDesc": "Desactivado por defecto. Si se activa, cada sesión de escritorio remoto intenta primero una conexión WebRTC directa entre tu navegador y el equipo antes de usar la conexión normal a través de este servidor.",
   "v88RdRtcPrivacy": "Para encontrar una ruta directa, tu navegador contacta con servidores STUN (Cloudflare y Google salvo que definas los tuyos), que ven tu dirección IP pública. Una conexión directa también puede revelar tu dirección IP a la red del equipo.",
-  "v88RdRtcAgentNote": "Ningún agente puede responder a WebRTC todavía, así que cada sesión vuelve a la conexión normal tras unos 4 segundos. Déjalo desactivado hasta que una actualización del agente lo añada.",
+  "v88RdRtcAgentNote": "Solo los agentes que indican compatibilidad con WebRTC pueden responder. Con otros agentes, o si no se establece una conexión directa en unos 4 segundos, la sesión usa la conexión normal.",
   "v88RdRtcSaved": "Ajuste de WebRTC del escritorio remoto guardado."
 });

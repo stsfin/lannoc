@@ -6479,6 +6479,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Nejprve zkusit WebRTC",
   "v88RdRtcDesc": "Ve výchozím stavu vypnuto. Po zapnutí se každá relace vzdálené plochy nejprve pokusí o přímé spojení WebRTC mezi vaším prohlížečem a zařízením, než použije běžné spojení přes tento server.",
   "v88RdRtcPrivacy": "K nalezení přímé cesty prohlížeč kontaktuje servery STUN (Cloudflare a Google, pokud nenastavíte vlastní), které vidí vaši veřejnou IP adresu. Přímé spojení může vaši IP adresu odhalit i síti zařízení.",
-  "v88RdRtcAgentNote": "Žádný agent zatím na WebRTC odpovědět neumí, takže se každá relace asi po 4 sekundách vrátí k běžnému spojení. Nechte vypnuté, dokud to nepřidá aktualizace agenta.",
+  "v88RdRtcAgentNote": "Odpovědět mohou jen agenti, kteří hlásí podporu WebRTC. U ostatních agentů, nebo když se přímé spojení nenaváže asi do 4 sekund, použije relace běžné spojení.",
   "v88RdRtcSaved": "Nastavení WebRTC vzdálené plochy uloženo."
 });

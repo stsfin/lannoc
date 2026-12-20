@@ -815,15 +815,23 @@ mod imp {
                             let vc = enc.codec();
                             let enc_name = enc.encoder_name();
                             if rtc_live && vc == crate::video_enc::VideoCodec::H264 {
-                                if let Some((chunk, _is_key)) = enc.encode(&rgb, ow, oh, target_fps, br) {
+                                let frames = enc.encode_all(&rgb, ow, oh, target_fps, br);
+                                if !frames.is_empty() {
                                     if hash != last_hash {
                                         last_change = Instant::now();
                                     }
                                     last_hash = hash;
+                                    // Send every frame in order; if one cannot be queued, restart the encoder so the
+                                    // stream picks up again from a keyframe instead of smearing.
+                                    let mut gap = true;
                                     if let Ok(g) = rtc_peer.lock() {
                                         if let Some(ref p) = *g {
-                                            p.send_h264(chunk, (1000 / target_fps as u64).max(16));
+                                            let dur = (1000 / target_fps as u64).max(16);
+                                            gap = !frames.into_iter().all(|(chunk, _)| p.send_h264(chunk, dur));
                                         }
+                                    }
+                                    if gap {
+                                        enc.stop();
                                     }
                                     body["hw_encoder"] = serde_json::json!(enc_name);
                                     body["transport_mode"] = serde_json::json!("webrtc");

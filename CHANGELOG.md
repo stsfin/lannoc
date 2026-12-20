@@ -2,6 +2,20 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [Unreleased]
+
+### Added & Changed
+- **WebRTC Remote Desktop in the Agent**: The Rust agent now answers a WebRTC offer and streams H.264 over a direct WebRTC video track (`rd_webrtc.rs`, built with the default `rd-webrtc` feature). It reports `rd-webrtc` in its features, and the console only tries WebRTC with such agents. It still needs the *Remote Desktop: WebRTC* setting to be on, and falls back to the normal connection when no direct connection is made. Not yet tested on a real endpoint.
+- **Your Patch Rules Come First**: User patch rules are now checked before the built-in *Auto-Approve Security & Critical Updates* and *Hold Feature Updates* rules, which act as a fallback. The ▲ / ▼ buttons in Patch Policies set the order (first match wins) (`lannoc_enterprise_ops.py`, `lannoc-rmm-phase29.js`).
+- **Descriptive File Names**: Phase-numbered files were renamed after what they do (`lannoc_cve_laps.py`, `lannoc-cve-laps.js`, `tests/test_rd_webrtc.py`, `tests/test_cve_laps_ed25519.py`).
+
+### Fixed
+- **WebRTC Peer No Longer Crashes Before Connecting**: The agent's WebRTC peer used the blocking HTTP client inside its async runtime, which panics, so every session fell back to the normal connection. The signaling requests now run outside it (`rd_webrtc.rs`).
+- **No Frames Dropped on the WebRTC Stream**: The encoder handed over only the newest frame and dropped the ones in between, which breaks an H.264 stream made of delta frames. Every frame is now sent in order, and if one ever has to be dropped the encoder restarts from a keyframe (`video_enc.rs`, `win_rd.rs`, `mac_rd.rs`).
+- **The Agent Uses the Full WebRTC Offer**: The offer copied into the input event is cut at 16 KB; the agent now reads the complete one from the signaling poll.
+- **New Patch Rules Stay Above the Built-In Ones**: After a manual reorder, a newly added rule landed below the built-in rules, and editing a rule moved it to the bottom. New rules now go above the built-in rules and edited rules keep their place.
+- **WebRTC Setting Text Updated**: The *Remote Desktop: WebRTC* card no longer says that no agent can answer, in all 31 languages.
+
 ## [5.22.1] — 2026-12-21
 
 ### Added & Changed

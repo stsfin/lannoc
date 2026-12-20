@@ -6473,6 +6473,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Essayer WebRTC d'abord",
   "v88RdRtcDesc": "Désactivé par défaut. Une fois activé, chaque session de bureau à distance tente d'abord une connexion WebRTC directe entre votre navigateur et le poste avant d'utiliser la connexion normale via ce serveur.",
   "v88RdRtcPrivacy": "Pour trouver un chemin direct, votre navigateur contacte des serveurs STUN (Cloudflare et Google sauf si vous définissez les vôtres), qui voient votre adresse IP publique. Une connexion directe peut aussi révéler votre adresse IP au réseau du poste.",
-  "v88RdRtcAgentNote": "Aucun agent ne sait encore répondre en WebRTC : chaque session revient donc à la connexion normale après environ 4 secondes. Laissez-le désactivé jusqu'à ce qu'une mise à jour de l'agent l'ajoute.",
+  "v88RdRtcAgentNote": "Seuls les agents qui annoncent la prise en charge de WebRTC peuvent répondre. Avec les autres agents, ou si aucune connexion directe n'est établie en 4 secondes environ, la session utilise la connexion normale.",
   "v88RdRtcSaved": "Paramètre WebRTC du bureau à distance enregistré."
 });

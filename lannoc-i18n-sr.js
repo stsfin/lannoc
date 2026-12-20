@@ -6141,6 +6141,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Prvo probaj WebRTC",
   "v88RdRtcDesc": "Podrazumevano isključeno. Kada je uključeno, svaka sesija udaljene radne površine prvo pokušava direktnu WebRTC vezu između vašeg pregledača i uređaja pre nego što koristi običnu vezu preko ovog servera.",
   "v88RdRtcPrivacy": "Da bi pronašao direktnu putanju, pregledač kontaktira STUN servere (Cloudflare i Google ako ne postavite svoje), koji vide vašu javnu IP adresu. Direktna veza može otkriti vašu IP adresu i mreži uređaja.",
-  "v88RdRtcAgentNote": "Nijedan agent još ne može da odgovori na WebRTC, pa se svaka sesija nakon oko 4 sekunde vraća na običnu vezu. Ostavite isključeno dok ažuriranje agenta to ne doda.",
+  "v88RdRtcAgentNote": "Odgovoriti mogu samo agenti koji prijavljuju podršku za WebRTC. Sa drugim agentima, ili ako se direktna veza ne uspostavi za oko 4 sekunde, sesija koristi običnu vezu.",
   "v88RdRtcSaved": "Podešavanje WebRTC udaljene radne površine je sačuvano."
 });
