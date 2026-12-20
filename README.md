@@ -18,7 +18,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - **[Releases](https://github.com/stsfin/lannoc/releases/latest)**: installers, packages and agents
 
 > [!WARNING]
-> There will be bugs, things will break during updates, and security bugs probably do live in here — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned.
+> There will be bugs, things may break during updates, and even though the code is actively reviewed and audited, some security bugs might still slip through — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned.
 > If you find any bugs or dragons, please raise an issue on GitHub: https://github.com/stsfin/lannoc/issues
 
 **The network map:** devices grouped by room and floor, with live links, status and telemetry.
