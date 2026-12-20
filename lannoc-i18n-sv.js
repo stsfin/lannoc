@@ -6278,3 +6278,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Verifierad",
   "v83TokenCopyOnce": "Token (visas bara en gång, kopiera den nu)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v84DockCreated": "Skapad",
+  "v84DockDead": "Död",
+  "v84DockExited": "Avslutad",
+  "v84DockPaused": "Pausad",
+  "v84DockRestarting": "Startar om",
+  "v84DockRunning": "Körs",
+  "v84ErrAdminPinReq": "Admin-PIN eller stegvis verifiering krävs.",
+  "v84ErrAgentNotFound": "Agenten hittades inte eller har återkallats.",
+  "v84ErrContractFieldsReq": "Avtalsnamn och kund-ID krävs.",
+  "v84ErrCustomerIdReq": "Kund-ID krävs.",
+  "v84ErrFieldKeyReq": "Fältnyckel krävs.",
+  "v84ErrInvalidPin": "Ogiltig Admin-PIN för stegvis verifiering.",
+  "v84ErrInvalidPortalTok": "Ogiltig portaltoken.",
+  "v84ErrMinutesRange": "Minuter måste vara ett heltal mellan 1 och 1440.",
+  "v84ErrPolicyCycle": "Cirkulärt policyarv är inte tillåtet.",
+  "v84ErrPolicyNameReq": "Policymappens namn krävs.",
+  "v84ErrPolicyNotFound": "Policymappen hittades inte.",
+  "v84ErrRemoteExecDisabled": "Fjärrkörning är inaktiverad på denna slutpunkt. Aktivera tillvalet för fjärrkörning först.",
+  "v84ErrScriptReq": "Skriptinnehåll krävs.",
+  "v84ErrTicketIdReq": "Ärende-ID krävs.",
+  "v84ErrUnsupportedShell": "Skalet '{shell}' stöds inte.",
+  "v84IsoCanaryReason": "Automatiskt isolerad: kanariefil mot utpressningstrojaner ändrad ({path})",
+  "v84LogExplainAuth": "• Vad som hände: [{level}] {source}{event_id}\n• Trolig orsak: Autentiseringsfel eller otillräckliga behörigheter.\n• Rekommenderad åtgärd: Kontrollera kontolåsning/inloggningsuppgifter, tjänstkontots rättigheter och granska efter brute force-aktivitet.",
+  "v84LogExplainDisk": "• Vad som hände: [{level}] {source}{event_id}\n• Trolig orsak: Lagrings-I/O-fel eller skadat filsystem upptäckt.\n• Rekommenderad åtgärd: Kontrollera S.M.A.R.T.-hälsa omedelbart, verifiera säkerhetskopior och kör chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Vad som hände: [{level}] {source}{event_id}\n• Trolig orsak: En tjänst eller systemkomponent rapporterade ett avvikande tillstånd.\n• Rekommenderad åtgärd: Granska omgivande händelser i samma kanal och kontrollera tjänstens status samt diskutrymme/minnesmarginal.",
+  "v84LogExplainNetwork": "• Vad som hände: [{level}] {source}{event_id}\n• Trolig orsak: Nätverket eller en beroende tjänst svarade inte i tid.\n• Rekommenderad åtgärd: Kontrollera att måltjänsten körs, kontrollera brandvägg/DNS och testa latens.",
+  "v84LogExplainOom": "• Vad som hände: [{level}] {source}{event_id}\n• Trolig orsak: Systemet förbrukade tillgängligt RAM/swap och avslutade en process.\n• Rekommenderad åtgärd: Identifiera minnesläckande processer under fliken Processer och utöka RAM eller containerns minnesgränser.",
+  "v84LogExplainTls": "• Vad som hände: [{level}] {source}{event_id}\n• Trolig orsak: Validerings- eller utgångsfel för TLS/SSL-certifikat.\n• Rekommenderad åtgärd: Kontrollera Radarn för utgångna TLS-certifikat och förnya eller lita på certifikatkedjan.",
+  "v84LvlCritical": "Kritisk",
+  "v84LvlDebug": "Felsökning",
+  "v84LvlError": "Fel",
+  "v84LvlInfo": "Info",
+  "v84LvlWarning": "Varning"
+});

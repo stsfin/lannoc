@@ -222,29 +222,43 @@ def explain_log_entry_ai(
 
     # Deterministic offline heuristic fallback when Ollama is unreachable/unconfigured
     low = msg.lower()
+    exp_key = "v84LogExplainGeneric"
     cause = "Service or system component reported an abnormal condition."
     fix = "Inspect surrounding events in the same channel and verify service health & disk/memory headroom."
     if "disk" in low or "ntfs" in low or "i/o" in low or "bad block" in low:
+        exp_key = "v84LogExplainDisk"
         cause = "Storage I/O error or filesystem corruption detected."
         fix = "Check S.M.A.R.T. health immediately, verify backups, and run chkdsk / fsck."
     elif "timeout" in low or "timed out" in low or "unreachable" in low or "connection refused" in low:
+        exp_key = "v84LogExplainNetwork"
         cause = "Network or dependent service failed to respond in time."
         fix = "Verify target service is running, check firewall/DNS, and test latency."
     elif "permission" in low or "access denied" in low or "authentication" in low or "failed password" in low:
+        exp_key = "v84LogExplainAuth"
         cause = "Authentication failure or insufficient permissions."
         fix = "Check account lockout/credentials, service account rights, and audit for brute-force activity."
     elif "out of memory" in low or "oom" in low:
+        exp_key = "v84LogExplainOom"
         cause = "System exhausted available RAM/swap and terminated a process."
         fix = "Identify memory-leaking processes in Processes tab and increase RAM or container memory limits."
     elif "certificate" in low or "tls" in low or "ssl" in low or "expired" in low:
+        exp_key = "v84LogExplainTls"
         cause = "TLS/SSL certificate validation or expiration error."
         fix = "Check TLS Certificate Expiry Radar and renew or trust the certificate chain."
+    event_id_str = f" (ID {eid})" if eid and eid != "0" else ""
     explanation = (
-        f"• What happened: [{lvl}] {src}" + (f" (ID {eid})" if eid and eid != "0" else "") + "\n"
+        f"• What happened: [{lvl}] {src}{event_id_str}\n"
         f"• Likely cause: {cause}\n"
         f"• Recommended action: {fix}"
     )
-    return {"ok": True, "source": "heuristic", "model": "builtin", "explanation": explanation}
+    return {
+        "ok": True,
+        "source": "heuristic",
+        "model": "builtin",
+        "explanation": explanation,
+        "explanation_key": exp_key,
+        "explanation_params": {"level": lvl, "source": src, "event_id": event_id_str},
+    }
 
 
 # ===========================================================================

@@ -77,15 +77,62 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertIn(k, self.en, k)
         self.assertIn("No endpoints in scope", eops.render_scorecard_html({**sc, "customer_breakdown": []}))
 
+    def test_v84_auto_isolation_and_log_explain_and_api_errors(self) -> None:
+        import lannoc_security_ops as sec
+        import lannoc_rmm_fleet as flt
+        import lannoc_rmm_agent as ra
+        import lannoc_policies as pol
+        import lannoc_psa_ext as psa
+
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            sec.record_canary_trip(p, "agt_c1", "SRV-01", "C:\\canary.txt", auto_isolated=True)
+            iso = sec._load(p)["isolated_agents"]["agt_c1"]
+            self.assertEqual(iso["reason_key"], "v84IsoCanaryReason")
+            self.assertEqual(iso["reason_params"], {"path": "C:\\canary.txt"})
+            self.assertIn("v84IsoCanaryReason", self.en)
+            self.assertIn("{path}", self.en["v84IsoCanaryReason"])
+
+            # All 6 heuristic branches in explain_log_entry_ai return explanation_key + explanation_params
+            cases = [
+                ("NTFS bad block on disk", "v84LogExplainDisk"),
+                ("Connection timed out to backend", "v84LogExplainNetwork"),
+                ("Failed password for root", "v84LogExplainAuth"),
+                ("Out of memory: killed process", "v84LogExplainOom"),
+                ("TLS certificate expired", "v84LogExplainTls"),
+                ("Generic service warning", "v84LogExplainGeneric"),
+            ]
+            for msg, want_key in cases:
+                res = flt.explain_log_entry_ai({"level": "Error", "source": "Sys", "id": 42, "message": msg})
+                self.assertEqual(res["explanation_key"], want_key)
+                self.assertEqual(res["explanation_params"]["level"], "Error")
+                self.assertEqual(res["explanation_params"]["event_id"], " (ID 42)")
+                self.assertIn(want_key, self.en)
+
+            # API error_key coverage in RMM dispatch, policies, and PSA
+            self.assertEqual(ra.dispatch_signed_command(p, "missing", "")["error_key"], "v84ErrScriptReq")
+            self.assertEqual(ra.dispatch_signed_command(p, "missing", "echo 1")["error_key"], "v84ErrAgentNotFound")
+            self.assertEqual(pol.save_policy_folder(p, {})["error_key"], "v84ErrPolicyNameReq")
+            self.assertEqual(psa.log_time_entry(p, {})["error_key"], "v84ErrTicketIdReq")
+            self.assertEqual(psa.log_time_entry(p, {"ticket_id": "t1", "minutes": "bad"})["error_key"], "v84ErrMinutesRange")
+
+        # Section 2: Passkey & PostgreSQL pool carry v83NotActiveShort + v83NotActiveYet
+        msp_src = (ROOT / "lannoc-msp.js").read_text(encoding="utf-8")
+        p29_src = (ROOT / "lannoc-rmm-phase29.js").read_text(encoding="utf-8")
+        self.assertIn("v83NotActiveShort", msp_src)
+        self.assertIn("v83NotActiveYet", msp_src)
+        self.assertIn('id="v60-su-pk"', msp_src)
+        self.assertIn("v83NotActiveYet", p29_src)
+
     def test_ui_keys_exist_with_matching_fallbacks(self) -> None:
-        rx = re.compile(r'\bt[fp]?\(\s*"(v83\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
+        rx = re.compile(r'\bt[fp]?\(\s*"((?:v83|v84)\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
         seen = 0
-        for f in ("lannoc-rmm-ops25.js", "lannoc-rmm-phase27.js", "lannoc-rmm-phase28.js", "lannoc-rmm-phase29.js", "lannoc-rmm-console.js"):
+        for f in ("lannoc-rmm-ops25.js", "lannoc-rmm-phase27.js", "lannoc-rmm-phase28.js", "lannoc-rmm-phase29.js", "lannoc-rmm-console.js", "lannoc-msp.js"):
             for key, fb in rx.findall((ROOT / f).read_text(encoding="utf-8")):
                 seen += 1
                 self.assertIn(key, self.en, f"{f}: {key}")
                 self.assertEqual(self.en[key], json.loads(f'"{fb}"'), f"{f}: {key} fallback differs from the en pack")
-        self.assertGreater(seen, 100)
+        self.assertGreater(seen, 110)
 
     def test_no_hardcoded_english_left_in_tested_screens(self) -> None:
         for f, needles in {

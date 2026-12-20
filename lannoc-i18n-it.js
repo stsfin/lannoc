@@ -6279,3 +6279,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Verificato",
   "v83TokenCopyOnce": "Token (mostrato una sola volta, copialo ora)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v84DockCreated": "Creato",
+  "v84DockDead": "Morto",
+  "v84DockExited": "Uscito",
+  "v84DockPaused": "In pausa",
+  "v84DockRestarting": "In riavvio",
+  "v84DockRunning": "In esecuzione",
+  "v84ErrAdminPinReq": "È richiesto il PIN amministratore o la verifica rafforzata.",
+  "v84ErrAgentNotFound": "Agente non trovato o revocato.",
+  "v84ErrContractFieldsReq": "Sono obbligatori il nome del contratto e l'ID cliente.",
+  "v84ErrCustomerIdReq": "L'ID cliente è obbligatorio.",
+  "v84ErrFieldKeyReq": "La chiave del campo è obbligatoria.",
+  "v84ErrInvalidPin": "PIN amministratore non valido per la verifica rafforzata.",
+  "v84ErrInvalidPortalTok": "Token del portale non valido.",
+  "v84ErrMinutesRange": "I minuti devono essere un numero intero compreso tra 1 e 1440.",
+  "v84ErrPolicyCycle": "L'ereditarietà circolare dei criteri non è consentita.",
+  "v84ErrPolicyNameReq": "Il nome della cartella dei criteri è obbligatorio.",
+  "v84ErrPolicyNotFound": "Cartella dei criteri non trovata.",
+  "v84ErrRemoteExecDisabled": "L'esecuzione remota è disabilitata su questo endpoint. Abilita prima l'opzione Remote Exec.",
+  "v84ErrScriptReq": "Il contenuto dello script è obbligatorio.",
+  "v84ErrTicketIdReq": "L'ID ticket è obbligatorio.",
+  "v84ErrUnsupportedShell": "Shell '{shell}' non supportata.",
+  "v84IsoCanaryReason": "Isolato automaticamente: file canary ransomware modificato ({path})",
+  "v84LogExplainAuth": "• Cosa è successo: [{level}] {source}{event_id}\n• Causa probabile: Errore di autenticazione o autorizzazioni insufficienti.\n• Azione consigliata: Controlla il blocco dell'account e le credenziali, i diritti dell'account di servizio e verifica eventuali attacchi brute-force.",
+  "v84LogExplainDisk": "• Cosa è successo: [{level}] {source}{event_id}\n• Causa probabile: Rilevato errore di I/O di archiviazione o danneggiamento del file system.\n• Azione consigliata: Controlla subito lo stato S.M.A.R.T., verifica i backup ed esegui chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Cosa è successo: [{level}] {source}{event_id}\n• Causa probabile: Un servizio o componente di sistema ha segnalato una condizione anomala.\n• Azione consigliata: Esamina gli eventi circostanti nello stesso canale e verifica lo stato del servizio e il margine di disco/memoria.",
+  "v84LogExplainNetwork": "• Cosa è successo: [{level}] {source}{event_id}\n• Causa probabile: La rete o un servizio dipendente non ha risposto in tempo.\n• Azione consigliata: Verifica che il servizio di destinazione sia in esecuzione, controlla firewall/DNS e testa la latenza.",
+  "v84LogExplainOom": "• Cosa è successo: [{level}] {source}{event_id}\n• Causa probabile: Il sistema ha esaurito la RAM o lo swap disponibili e ha terminato un processo.\n• Azione consigliata: Identifica i processi con perdite di memoria nella scheda Processi e aumenta la RAM o i limiti di memoria del container.",
+  "v84LogExplainTls": "• Cosa è successo: [{level}] {source}{event_id}\n• Causa probabile: Errore di convalida o scadenza del certificato TLS/SSL.\n• Azione consigliata: Controlla il Radar scadenza certificati TLS e rinnova o rendi attendibile la catena di certificati.",
+  "v84LvlCritical": "Critico",
+  "v84LvlDebug": "Diagnostica",
+  "v84LvlError": "Errore",
+  "v84LvlInfo": "Informazione",
+  "v84LvlWarning": "Avviso"
+});

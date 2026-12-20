@@ -5955,3 +5955,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Geverifieerd",
   "v83TokenCopyOnce": "Token (wordt eenmaal getoond, kopieer het nu)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v84DockCreated": "Aangemaakt",
+  "v84DockDead": "Dood",
+  "v84DockExited": "Afgesloten",
+  "v84DockPaused": "Gepauzeerd",
+  "v84DockRestarting": "Wordt opnieuw opgestart",
+  "v84DockRunning": "Actief",
+  "v84ErrAdminPinReq": "Beheerder-pincode of extra verificatie is vereist.",
+  "v84ErrAgentNotFound": "Agent niet gevonden of ingetrokken.",
+  "v84ErrContractFieldsReq": "Contractnaam en klant-ID zijn vereist.",
+  "v84ErrCustomerIdReq": "Klant-ID is vereist.",
+  "v84ErrFieldKeyReq": "Veldsleutel is vereist.",
+  "v84ErrInvalidPin": "Ongeldige beheerder-pincode voor extra verificatie.",
+  "v84ErrInvalidPortalTok": "Ongeldig portaaltoken.",
+  "v84ErrMinutesRange": "Aantal minuten moet een geheel getal tussen 1 en 1440 zijn.",
+  "v84ErrPolicyCycle": "Circulaire beleidsovererving is niet toegestaan.",
+  "v84ErrPolicyNameReq": "Naam van beleidsmap is vereist.",
+  "v84ErrPolicyNotFound": "Beleidsmap niet gevonden.",
+  "v84ErrRemoteExecDisabled": "Uitvoering op afstand is uitgeschakeld op dit eindpunt. Schakel eerst Remote Exec in.",
+  "v84ErrScriptReq": "Scriptinhoud is vereist.",
+  "v84ErrTicketIdReq": "Ticket-ID is vereist.",
+  "v84ErrUnsupportedShell": "Niet-ondersteunde shell '{shell}'.",
+  "v84IsoCanaryReason": "Automatisch geïsoleerd: ransomware-canary gewijzigd ({path})",
+  "v84LogExplainAuth": "• Wat er is gebeurd: [{level}] {source}{event_id}\n• Waarschijnlijke oorzaak: Authenticatiefout of onvoldoende machtigingen.\n• Aanbevolen actie: Controleer accountvergrendeling en aanmeldgegevens, rechten van het serviceaccount en controleer op brute-force-activiteit.",
+  "v84LogExplainDisk": "• Wat er is gebeurd: [{level}] {source}{event_id}\n• Waarschijnlijke oorzaak: Opslag-I/O-fout of beschadiging van het bestandssysteem gedetecteerd.\n• Aanbevolen actie: Controleer direct de S.M.A.R.T.-status, verifieer back-ups en voer chkdsk / fsck uit.",
+  "v84LogExplainGeneric": "• Wat er is gebeurd: [{level}] {source}{event_id}\n• Waarschijnlijke oorzaak: Een service of systeemonderdeel heeft een abnormale toestand gemeld.\n• Aanbevolen actie: Bekijk omliggende gebeurtenissen in hetzelfde kanaal en controleer de servicestatus en beschikbare schijf-/geheugenruimte.",
+  "v84LogExplainNetwork": "• Wat er is gebeurd: [{level}] {source}{event_id}\n• Waarschijnlijke oorzaak: Netwerk of afhankelijke service heeft niet op tijd gereageerd.\n• Aanbevolen actie: Controleer of de doelservice actief is, controleer firewall/DNS en test de latentie.",
+  "v84LogExplainOom": "• Wat er is gebeurd: [{level}] {source}{event_id}\n• Waarschijnlijke oorzaak: Het systeem had geen beschikbaar RAM/swap meer en heeft een proces beëindigd.\n• Aanbevolen actie: Spoor processen met geheugenlekken op via het tabblad Processen en verhoog het RAM-geheugen of de geheugenlimieten van de container.",
+  "v84LogExplainTls": "• Wat er is gebeurd: [{level}] {source}{event_id}\n• Waarschijnlijke oorzaak: Validatiefout of verloop van het TLS/SSL-certificaat.\n• Aanbevolen actie: Controleer de Radar voor verloop van TLS-certificaten en vernieuw of vertrouw de certificaatketen.",
+  "v84LvlCritical": "Kritiek",
+  "v84LvlDebug": "Foutopsporing",
+  "v84LvlError": "Fout",
+  "v84LvlInfo": "Informatie",
+  "v84LvlWarning": "Waarschuwing"
+});

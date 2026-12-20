@@ -6276,3 +6276,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Pārbaudīts",
   "v83TokenCopyOnce": "Marķieris (tiek parādīts tikai vienreiz, nokopējiet to tagad)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v84DockCreated": "Izveidots",
+  "v84DockDead": "Nedzīvs",
+  "v84DockExited": "Beidza darbu",
+  "v84DockPaused": "Apturēts",
+  "v84DockRestarting": "Pārstartējas",
+  "v84DockRunning": "Darbojas",
+  "v84ErrAdminPinReq": "Nepieciešams administratora PIN vai papildu apstiprinājums.",
+  "v84ErrAgentNotFound": "Aģents nav atrasts vai ir atsaukts.",
+  "v84ErrContractFieldsReq": "Līguma nosaukums un klienta ID ir obligāti.",
+  "v84ErrCustomerIdReq": "Klienta ID ir obligāts.",
+  "v84ErrFieldKeyReq": "Lauka atslēga ir obligāta.",
+  "v84ErrInvalidPin": "Nederīgs administratora PIN papildu apstiprinājumam.",
+  "v84ErrInvalidPortalTok": "Nederīgs portāla marķieris.",
+  "v84ErrMinutesRange": "Minūtēm jābūt veselam skaitlim no 1 līdz 1440.",
+  "v84ErrPolicyCycle": "Cikliska politiku pārmantošana nav atļauta.",
+  "v84ErrPolicyNameReq": "Politiku mapes nosaukums ir obligāts.",
+  "v84ErrPolicyNotFound": "Politiku mape nav atrasta.",
+  "v84ErrRemoteExecDisabled": "Attālinātā izpilde šajā galapunktā ir atspējota. Vispirms iespējojiet Remote Exec piekrišanu.",
+  "v84ErrScriptReq": "Skripta saturs ir obligāts.",
+  "v84ErrTicketIdReq": "Pieteikuma ID ir obligāts.",
+  "v84ErrUnsupportedShell": "Neatbalstīta čaula '{shell}'.",
+  "v84IsoCanaryReason": "Automātiski izolēts: izspiedējprogrammatūras ēsmas fails tika mainīts ({path})",
+  "v84LogExplainAuth": "• Kas notika: [{level}] {source}{event_id}\n• Iespējamais cēlonis: Autentifikācijas kļūme vai nepietiekamas atļaujas.\n• Ieteicamā darbība: Pārbaudiet konta bloķēšanu/akreditācijas datus, pakalpojuma konta tiesības un veiciet auditu pret brutāla spēka mēģinājumiem.",
+  "v84LogExplainDisk": "• Kas notika: [{level}] {source}{event_id}\n• Iespējamais cēlonis: Konstatēta krātuves I/O kļūda vai failu sistēmas bojājums.\n• Ieteicamā darbība: Nekavējoties pārbaudiet S.M.A.R.T. stāvokli, pārbaudiet dublējumus un palaidiet chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Kas notika: [{level}] {source}{event_id}\n• Iespējamais cēlonis: Pakalpojums vai sistēmas komponente ziņoja par neparastu stāvokli.\n• Ieteicamā darbība: Apskatiet apkārtējos notikumus tajā pašā kanālā un pārbaudiet pakalpojuma darbību, kā arī diska un atmiņas rezervi.",
+  "v84LogExplainNetwork": "• Kas notika: [{level}] {source}{event_id}\n• Iespējamais cēlonis: Tīkls vai atkarīgais pakalpojums nereaģēja savlaicīgi.\n• Ieteicamā darbība: Pārbaudiet, vai mērķa pakalpojums darbojas, pārbaudiet ugunsmūri/DNS un izmēriet latentumu.",
+  "v84LogExplainOom": "• Kas notika: [{level}] {source}{event_id}\n• Iespējamais cēlonis: Sistēma izsmēla pieejamo RAM/maiņvietas atmiņu un pārtrauca procesu.\n• Ieteicamā darbība: Cilnē Procesi nosakiet procesus ar atmiņas noplūdi un palieliniet RAM vai konteinera atmiņas ierobežojumus.",
+  "v84LogExplainTls": "• Kas notika: [{level}] {source}{event_id}\n• Iespējamais cēlonis: TLS/SSL sertifikāta validācijas vai derīguma termiņa beigu kļūda.\n• Ieteicamā darbība: Pārbaudiet TLS sertifikātu derīguma termiņa radaru un atjaunojiet sertifikātu vai uzticieties sertifikātu ķēdei.",
+  "v84LvlCritical": "Kritisks",
+  "v84LvlDebug": "Atkļūdošana",
+  "v84LvlError": "Kļūda",
+  "v84LvlInfo": "Informācija",
+  "v84LvlWarning": "Brīdinājums"
+});

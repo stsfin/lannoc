@@ -189,7 +189,7 @@ def list_policies(data_dir: Path) -> dict[str, Any]:
 def save_policy_folder(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:80]
     if not name:
-        return {"ok": False, "error": "Policy folder name is required"}
+        return {"ok": False, "error": "Policy folder name is required", "error_key": "v84ErrPolicyNameReq"}
     fid = str(body.get("id") or "").strip()[:48] or f"pol_{secrets.token_hex(5)}"
     parent_id = str(body.get("parent_id") or "").strip()[:48]
     with _LOCK:
@@ -199,7 +199,7 @@ def save_policy_folder(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             if parent_id not in by_id:
                 return {"ok": False, "error": "Parent policy folder not found"}
             if _would_cycle(by_id, fid, parent_id):
-                return {"ok": False, "error": "Circular policy inheritance is not allowed"}
+                return {"ok": False, "error": "Circular policy inheritance is not allowed", "error_key": "v84ErrPolicyCycle"}
         rec = {
             "id": fid,
             "name": name,
@@ -227,7 +227,7 @@ def delete_policy_folder(data_dir: Path, folder_id: str) -> dict[str, Any]:
         st = _load(data_dir)
         target = next((x for x in st["folders"] if x.get("id") == fid), None)
         if not target:
-            return {"ok": False, "error": "Policy folder not found"}
+            return {"ok": False, "error": "Policy folder not found", "error_key": "v84ErrPolicyNotFound"}
         parent_id = str(target.get("parent_id") or "")
         st["folders"] = [x for x in st["folders"] if x.get("id") != fid]
         # Re-parent children so no folder is orphaned
@@ -254,7 +254,7 @@ def assign_agent_policy(data_dir: Path, agent_id: str, folder_id: str) -> dict[s
         st = _load(data_dir)
         if fid:
             if not any(f.get("id") == fid for f in st["folders"]):
-                return {"ok": False, "error": "Policy folder not found"}
+                return {"ok": False, "error": "Policy folder not found", "error_key": "v84ErrPolicyNotFound"}
             st["agent_assignments"][aid] = fid
         else:
             st["agent_assignments"].pop(aid, None)

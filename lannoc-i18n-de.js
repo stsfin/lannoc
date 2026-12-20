@@ -6278,3 +6278,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Verifiziert",
   "v83TokenCopyOnce": "Token (wird nur einmal angezeigt, jetzt kopieren)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v84DockCreated": "Erstellt",
+  "v84DockDead": "Tot",
+  "v84DockExited": "Beendet",
+  "v84DockPaused": "Pausiert",
+  "v84DockRestarting": "Wird neu gestartet",
+  "v84DockRunning": "Wird ausgeführt",
+  "v84ErrAdminPinReq": "Admin-PIN oder Step-Up-Bestätigung erforderlich.",
+  "v84ErrAgentNotFound": "Agent nicht gefunden oder widerrufen.",
+  "v84ErrContractFieldsReq": "Vertragsname und Kunden-ID sind erforderlich.",
+  "v84ErrCustomerIdReq": "Kunden-ID ist erforderlich.",
+  "v84ErrFieldKeyReq": "Feldschlüssel ist erforderlich.",
+  "v84ErrInvalidPin": "Ungültige Admin-PIN für die Step-Up-Bestätigung.",
+  "v84ErrInvalidPortalTok": "Ungültiges Portal-Token.",
+  "v84ErrMinutesRange": "Minuten müssen eine ganze Zahl zwischen 1 und 1440 sein.",
+  "v84ErrPolicyCycle": "Zirkuläre Richtlinienvererbung ist nicht zulässig.",
+  "v84ErrPolicyNameReq": "Name des Richtlinienordners ist erforderlich.",
+  "v84ErrPolicyNotFound": "Richtlinienordner nicht gefunden.",
+  "v84ErrRemoteExecDisabled": "Remote-Ausführung ist auf diesem Endpunkt deaktiviert. Aktivieren Sie zuerst die Option für Remote Exec.",
+  "v84ErrScriptReq": "Skriptinhalt ist erforderlich.",
+  "v84ErrTicketIdReq": "Ticket-ID ist erforderlich.",
+  "v84ErrUnsupportedShell": "Nicht unterstützte Shell '{shell}'.",
+  "v84IsoCanaryReason": "Automatisch isoliert: Ransomware-Canary geändert ({path})",
+  "v84LogExplainAuth": "• Was passiert ist: [{level}] {source}{event_id}\n• Wahrscheinliche Ursache: Authentifizierungsfehler oder unzureichende Berechtigungen.\n• Empfohlene Maßnahme: Prüfen Sie Kontosperrung/Anmeldedaten sowie Dienstkontorechte und kontrollieren Sie auf Brute-Force-Aktivitäten.",
+  "v84LogExplainDisk": "• Was passiert ist: [{level}] {source}{event_id}\n• Wahrscheinliche Ursache: Speicher-E/A-Fehler oder Dateisystembeschädigung erkannt.\n• Empfohlene Maßnahme: Prüfen Sie sofort den S.M.A.R.T.-Zustand, verifizieren Sie Sicherungen und führen Sie chkdsk / fsck aus.",
+  "v84LogExplainGeneric": "• Was passiert ist: [{level}] {source}{event_id}\n• Wahrscheinliche Ursache: Ein Dienst oder eine Systemkomponente hat einen ungewöhnlichen Zustand gemeldet.\n• Empfohlene Maßnahme: Untersuchen Sie umliegende Ereignisse im selben Kanal und prüfen Sie Dienststatus sowie Festplatten-/Speicherreserven.",
+  "v84LogExplainNetwork": "• Was passiert ist: [{level}] {source}{event_id}\n• Wahrscheinliche Ursache: Netzwerk oder ein abhängiger Dienst hat nicht rechtzeitig geantwortet.\n• Empfohlene Maßnahme: Stellen Sie sicher, dass der Zieldienst läuft, prüfen Sie Firewall/DNS und testen Sie die Latenz.",
+  "v84LogExplainOom": "• Was passiert ist: [{level}] {source}{event_id}\n• Wahrscheinliche Ursache: Das System hat den verfügbaren RAM/Swap ausgeschöpft und einen Prozess beendet.\n• Empfohlene Maßnahme: Identifizieren Sie speicherleckende Prozesse im Tab „Prozesse“ und erhöhen Sie den RAM oder die Container-Speicherlimits.",
+  "v84LogExplainTls": "• Was passiert ist: [{level}] {source}{event_id}\n• Wahrscheinliche Ursache: Validierungs- oder Ablauffehler eines TLS/SSL-Zertifikats.\n• Empfohlene Maßnahme: Prüfen Sie das Ablauf-Radar für TLS-Zertifikate und erneuern bzw. vertrauen Sie der Zertifikatskette.",
+  "v84LvlCritical": "Kritisch",
+  "v84LvlDebug": "Fehlersuche",
+  "v84LvlError": "Fehler",
+  "v84LvlInfo": "Hinweis",
+  "v84LvlWarning": "Warnung"
+});

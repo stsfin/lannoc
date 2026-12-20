@@ -6288,3 +6288,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Zweryfikowany",
   "v83TokenCopyOnce": "Token (wyświetlany tylko raz, skopiuj go teraz)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v84DockCreated": "Utworzony",
+  "v84DockDead": "Martwy",
+  "v84DockExited": "Zakończony",
+  "v84DockPaused": "Wstrzymany",
+  "v84DockRestarting": "Restartowanie",
+  "v84DockRunning": "Uruchomiony",
+  "v84ErrAdminPinReq": "Wymagany jest PIN administratora lub dodatkowa weryfikacja.",
+  "v84ErrAgentNotFound": "Nie znaleziono agenta lub został cofnięty.",
+  "v84ErrContractFieldsReq": "Nazwa umowy i ID klienta są wymagane.",
+  "v84ErrCustomerIdReq": "ID klienta jest wymagane.",
+  "v84ErrFieldKeyReq": "Klucz pola jest wymagany.",
+  "v84ErrInvalidPin": "Nieprawidłowy PIN administratora do dodatkowej weryfikacji.",
+  "v84ErrInvalidPortalTok": "Nieprawidłowy token portalu.",
+  "v84ErrMinutesRange": "Liczba minut musi być liczbą całkowitą od 1 do 1440.",
+  "v84ErrPolicyCycle": "Cykliczne dziedziczenie zasad jest niedozwolone.",
+  "v84ErrPolicyNameReq": "Nazwa folderu zasad jest wymagana.",
+  "v84ErrPolicyNotFound": "Nie znaleziono folderu zasad.",
+  "v84ErrRemoteExecDisabled": "Zdalne wykonywanie jest wyłączone na tym punkcie końcowym. Najpierw włącz zgodę na Remote Exec.",
+  "v84ErrScriptReq": "Treść skryptu jest wymagana.",
+  "v84ErrTicketIdReq": "ID zgłoszenia jest wymagane.",
+  "v84ErrUnsupportedShell": "Nieobsługiwana powłoka '{shell}'.",
+  "v84IsoCanaryReason": "Automatycznie odizolowano: zmodyfikowano canary ransomware ({path})",
+  "v84LogExplainAuth": "• Co się stało: [{level}] {source}{event_id}\n• Prawdopodobna przyczyna: Błąd uwierzytelniania lub niewystarczające uprawnienia.\n• Zalecane działanie: Sprawdź blokadę konta i dane logowania, uprawnienia konta usługi oraz przeanalizuj logi pod kątem ataków brute-force.",
+  "v84LogExplainDisk": "• Co się stało: [{level}] {source}{event_id}\n• Prawdopodobna przyczyna: Wykryto błąd wejścia/wyjścia pamięci masowej lub uszkodzenie systemu plików.\n• Zalecane działanie: Natychmiast sprawdź stan S.M.A.R.T., zweryfikuj kopie zapasowe i uruchom chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Co się stało: [{level}] {source}{event_id}\n• Prawdopodobna przyczyna: Usługa lub składnik systemu zgłosił nieprawidłowy stan.\n• Zalecane działanie: Przejrzyj sąsiednie zdarzenia w tym samym kanale oraz sprawdź kondycję usługi i zapas miejsca na dysku/pamięci.",
+  "v84LogExplainNetwork": "• Co się stało: [{level}] {source}{event_id}\n• Prawdopodobna przyczyna: Sieć lub zależna usługa nie odpowiedziała na czas.\n• Zalecane działanie: Zweryfikuj, czy usługa docelowa działa, sprawdź zaporę/DNS i przetestuj opóźnienia.",
+  "v84LogExplainOom": "• Co się stało: [{level}] {source}{event_id}\n• Prawdopodobna przyczyna: System wyczerpał dostępną pamięć RAM/swap i zakończył proces.\n• Zalecane działanie: Zidentyfikuj procesy z wyciekiem pamięci na karcie Procesy i zwiększ pamięć RAM lub limity pamięci kontenera.",
+  "v84LogExplainTls": "• Co się stało: [{level}] {source}{event_id}\n• Prawdopodobna przyczyna: Błąd weryfikacji lub wygaśnięcie certyfikatu TLS/SSL.\n• Zalecane działanie: Sprawdź Radar wygasania certyfikatów TLS i odnów lub dodaj do zaufanych łańcuch certyfikatów.",
+  "v84LvlCritical": "Krytyczny",
+  "v84LvlDebug": "Diagnostyka",
+  "v84LvlError": "Błąd",
+  "v84LvlInfo": "Informacja",
+  "v84LvlWarning": "Ostrzeżenie"
+});

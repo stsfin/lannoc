@@ -2,6 +2,15 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.20.4] — 2026-12-20
+
+### Fixed
+- **Auto-Isolation Reason i18n**: Added `reason_key` (`v84IsoCanaryReason`) and `reason_params` to `record_canary_trip()` in `lannoc_security_ops.py` and rendered isolation reasons via `tf()` in `lannoc-rmm-phase28.js`.
+- **Built-In Log Explanation i18n**: Added `explanation_key` and `explanation_params` to all 6 deterministic heuristic branches of `explain_log_entry_ai()` in `lannoc_rmm_fleet.py` and rendered them with `tf()` in `lannoc-rmm-ops25.js` (leaving Ollama model output untouched).
+- **Event Log Levels & Docker State Labels**: Mapped raw Windows/Linux log levels (`Error`, `Critical`, `Warning`, `Information`, `Debug`) and Docker/Podman container states (`Running`, `Exited`, `Restarting`, `Paused`, `Created`, `Dead`) to translated labels in `lannoc-rmm-ops25.js`, displaying free-text Docker status lines (such as `Up 3 hours`) alongside the translated state pill.
+- **Translatable Server API Errors**: Added `_send_error()` in `serve_map.py` with optional `error_key` / `error_params`, updated console `api()` and `fetchJson()` helpers to prefer `error_key`, and converted common Step-Up PIN, portal token, agent dispatch, Policy Folder, and PSA validation errors across all 31 language packs. *(Outbound e-mail, webhook, and push notification text remains English because there is no per-recipient language setting.)*
+- **Honest "Not Active Yet" Labels**: Marked the **Hardware Passkey / YubiKey (WebAuthn)** step-up checkbox (`lannoc-msp.js`, disabled while preserving stored credentials) and the **PostgreSQL / Pool Size** controls (`lannoc-rmm-phase29.js`) with the existing `v83NotActiveShort` and `v83NotActiveYet` hints.
+
 ## [5.20.3] — 2026-12-20
 
 ### Fixed

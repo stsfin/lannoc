@@ -5946,3 +5946,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Provereno",
   "v83TokenCopyOnce": "Token (prikazuje se samo jednom, kopirajte ga sada)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v84DockCreated": "Kreiran",
+  "v84DockDead": "Mrtav",
+  "v84DockExited": "Završen",
+  "v84DockPaused": "Pauziran",
+  "v84DockRestarting": "Ponovno pokretanje",
+  "v84DockRunning": "Pokrenut",
+  "v84ErrAdminPinReq": "Potreban je Admin PIN ili dodatna provera.",
+  "v84ErrAgentNotFound": "Agent nije pronađen ili je opozvan.",
+  "v84ErrContractFieldsReq": "Naziv ugovora i ID klijenta su obavezni.",
+  "v84ErrCustomerIdReq": "ID klijenta je obavezan.",
+  "v84ErrFieldKeyReq": "Ključ polja je obavezan.",
+  "v84ErrInvalidPin": "Nevažeći Admin PIN za dodatnu proveru.",
+  "v84ErrInvalidPortalTok": "Nevažeći token portala.",
+  "v84ErrMinutesRange": "Minuti moraju biti ceo broj između 1 i 1440.",
+  "v84ErrPolicyCycle": "Cirkularno nasleđivanje smernica nije dozvoljeno.",
+  "v84ErrPolicyNameReq": "Naziv fascikle smernica je obavezan.",
+  "v84ErrPolicyNotFound": "Fascikla smernica nije pronađena.",
+  "v84ErrRemoteExecDisabled": "Udaljeno izvršavanje je onemogućeno na ovoj krajnjoj tački. Prvo omogućite saglasnost za udaljeno izvršavanje.",
+  "v84ErrScriptReq": "Sadržaj skripte je obavezan.",
+  "v84ErrTicketIdReq": "ID tiketa je obavezan.",
+  "v84ErrUnsupportedShell": "Nepodržana ljuska '{shell}'.",
+  "v84IsoCanaryReason": "Automatski izolovano: canary datoteka za ransomver je izmenjena ({path})",
+  "v84LogExplainAuth": "• Šta se dogodilo: [{level}] {source}{event_id}\n• Verovatan uzrok: Neuspela autentifikacija ili nedovoljne dozvole.\n• Preporučena radnja: Proverite zaključavanje naloga i akreditive, prava servisnog naloga i izvršite reviziju aktivnosti grube sile (brute-force).",
+  "v84LogExplainDisk": "• Šta se dogodilo: [{level}] {source}{event_id}\n• Verovatan uzrok: Otkrivena je U/I greška skladišta ili oštećenje sistema datoteka.\n• Preporučena radnja: Odmah proverite S.M.A.R.T. stanje, proverite rezervne kopije i pokrenite chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Šta se dogodilo: [{level}] {source}{event_id}\n• Verovatan uzrok: Servis ili sistemska komponenta je prijavila neuobičajeno stanje.\n• Preporučena radnja: Pregledajte okolne događaje u istom kanalu i proverite ispravnost servisa i raspoloživi prostor na disku i u memoriji.",
+  "v84LogExplainNetwork": "• Šta se dogodilo: [{level}] {source}{event_id}\n• Verovatan uzrok: Mreža ili zavisni servis nije odgovorio na vreme.\n• Preporučena radnja: Proverite da li ciljni servis radi, proverite zaštitni zid/DNS i testirajte kašnjenje.",
+  "v84LogExplainOom": "• Šta se dogodilo: [{level}] {source}{event_id}\n• Verovatan uzrok: Sistem je iscrpeo raspoloživu RAM/swap memoriju i prekinuo proces.\n• Preporučena radnja: Identifikujte procese sa curenjem memorije na kartici Procesi i povećajte RAM ili ograničenja memorije kontejnera.",
+  "v84LogExplainTls": "• Šta se dogodilo: [{level}] {source}{event_id}\n• Verovatan uzrok: Greška validacije ili isteka TLS/SSL sertifikata.\n• Preporučena radnja: Proverite Radar isteka TLS sertifikata i obnovite ili dodajte poverenje lancu sertifikata.",
+  "v84LvlCritical": "Kritično",
+  "v84LvlDebug": "Otklanjanje grešaka",
+  "v84LvlError": "Greška",
+  "v84LvlInfo": "Informacije",
+  "v84LvlWarning": "Upozorenje"
+});

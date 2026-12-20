@@ -5167,3 +5167,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Verified",
   "v83TokenCopyOnce": "Token (shown once, copy it now)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v84DockCreated": "Created",
+  "v84DockDead": "Dead",
+  "v84DockExited": "Exited",
+  "v84DockPaused": "Paused",
+  "v84DockRestarting": "Restarting",
+  "v84DockRunning": "Running",
+  "v84ErrAdminPinReq": "Admin PIN or Step-Up verification is required.",
+  "v84ErrAgentNotFound": "Agent not found or revoked.",
+  "v84ErrContractFieldsReq": "Contract name and customer ID are required.",
+  "v84ErrCustomerIdReq": "Customer ID is required.",
+  "v84ErrFieldKeyReq": "Field key is required.",
+  "v84ErrInvalidPin": "Invalid Admin PIN for step-up verification.",
+  "v84ErrInvalidPortalTok": "Invalid portal token.",
+  "v84ErrMinutesRange": "Minutes must be a whole number between 1 and 1440.",
+  "v84ErrPolicyCycle": "Circular policy inheritance is not allowed.",
+  "v84ErrPolicyNameReq": "Policy folder name is required.",
+  "v84ErrPolicyNotFound": "Policy folder not found.",
+  "v84ErrRemoteExecDisabled": "Remote execution is disabled on this endpoint. Enable Remote Exec opt-in first.",
+  "v84ErrScriptReq": "Script content is required.",
+  "v84ErrTicketIdReq": "Ticket ID is required.",
+  "v84ErrUnsupportedShell": "Unsupported shell '{shell}'.",
+  "v84IsoCanaryReason": "Auto-isolated: ransomware canary modified ({path})",
+  "v84LogExplainAuth": "• What happened: [{level}] {source}{event_id}\n• Likely cause: Authentication failure or insufficient permissions.\n• Recommended action: Check account lockout/credentials, service account rights, and audit for brute-force activity.",
+  "v84LogExplainDisk": "• What happened: [{level}] {source}{event_id}\n• Likely cause: Storage I/O error or filesystem corruption detected.\n• Recommended action: Check S.M.A.R.T. health immediately, verify backups, and run chkdsk / fsck.",
+  "v84LogExplainGeneric": "• What happened: [{level}] {source}{event_id}\n• Likely cause: Service or system component reported an abnormal condition.\n• Recommended action: Inspect surrounding events in the same channel and verify service health & disk/memory headroom.",
+  "v84LogExplainNetwork": "• What happened: [{level}] {source}{event_id}\n• Likely cause: Network or dependent service failed to respond in time.\n• Recommended action: Verify target service is running, check firewall/DNS, and test latency.",
+  "v84LogExplainOom": "• What happened: [{level}] {source}{event_id}\n• Likely cause: System exhausted available RAM/swap and terminated a process.\n• Recommended action: Identify memory-leaking processes in Processes tab and increase RAM or container memory limits.",
+  "v84LogExplainTls": "• What happened: [{level}] {source}{event_id}\n• Likely cause: TLS/SSL certificate validation or expiration error.\n• Recommended action: Check TLS Certificate Expiry Radar and renew or trust the certificate chain.",
+  "v84LvlCritical": "Critical",
+  "v84LvlDebug": "Debug",
+  "v84LvlError": "Error",
+  "v84LvlInfo": "Information",
+  "v84LvlWarning": "Warning"
+});

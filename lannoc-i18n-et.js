@@ -6276,3 +6276,40 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v83TlsVerified": "Kinnitatud",
   "v83TokenCopyOnce": "Tõend (kuvatakse ainult üks kord, kopeerige see kohe)"
 });
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v84DockCreated": "Loodud",
+  "v84DockDead": "Surnud",
+  "v84DockExited": "Väljunud",
+  "v84DockPaused": "Peatatud",
+  "v84DockRestarting": "Taaskäivitub",
+  "v84DockRunning": "Töötab",
+  "v84ErrAdminPinReq": "Vajalik on administraatori PIN või lisakinnitus.",
+  "v84ErrAgentNotFound": "Agenti ei leitud või see on tühistatud.",
+  "v84ErrContractFieldsReq": "Lepingu nimi ja kliendi ID on kohustuslikud.",
+  "v84ErrCustomerIdReq": "Kliendi ID on kohustuslik.",
+  "v84ErrFieldKeyReq": "Välja võti on kohustuslik.",
+  "v84ErrInvalidPin": "Vigane administraatori PIN lisakinnituse jaoks.",
+  "v84ErrInvalidPortalTok": "Vigane portaali tõend.",
+  "v84ErrMinutesRange": "Minutid peavad olema täisarv vahemikus 1 kuni 1440.",
+  "v84ErrPolicyCycle": "Tsükliline poliitikate pärimine ei ole lubatud.",
+  "v84ErrPolicyNameReq": "Poliitikakausta nimi on kohustuslik.",
+  "v84ErrPolicyNotFound": "Poliitikakausta ei leitud.",
+  "v84ErrRemoteExecDisabled": "Kaugkäivitus on selles lõppseadmes keelatud. Lubage esmalt Remote Exec valik.",
+  "v84ErrScriptReq": "Skripti sisu on kohustuslik.",
+  "v84ErrTicketIdReq": "Pileti ID on kohustuslik.",
+  "v84ErrUnsupportedShell": "Toetamata kest '{shell}'.",
+  "v84IsoCanaryReason": "Automaatselt isoleeritud: lunavara peibutusfaili muudeti ({path})",
+  "v84LogExplainAuth": "• Mis juhtus: [{level}] {source}{event_id}\n• Tõenäoline põhjus: Autentimise tõrge või ebapiisavad õigused.\n• Soovitatav tegevus: Kontrollige konto lukustumist ja mandaate, teenusekonto õigusi ning auditeerige toore jõuga ründe katseid.",
+  "v84LogExplainDisk": "• Mis juhtus: [{level}] {source}{event_id}\n• Tõenäoline põhjus: Tuvastati salvestusruumi I/O-tõrge või failisüsteemi rike.\n• Soovitatav tegevus: Kontrollige viivitamatult S.M.A.R.T. seisundit, veenduge varukoopiate olemasolus ning käivitage chkdsk / fsck.",
+  "v84LogExplainGeneric": "• Mis juhtus: [{level}] {source}{event_id}\n• Tõenäoline põhjus: Teenus või süsteemikomponent teatas ebanormaalsest olekust.\n• Soovitatav tegevus: Vaadake üle samas kanalis olevad ümbritsevad sündmused ning kontrollige teenuse töökorras olekut ja ketta/mälu varu.",
+  "v84LogExplainNetwork": "• Mis juhtus: [{level}] {source}{event_id}\n• Tõenäoline põhjus: Võrk või sõltuv teenus ei vastanud õigel ajal.\n• Soovitatav tegevus: Veenduge, et sihtteenus töötab, kontrollige tulemüüri/DNS-i ja testige latentsust.",
+  "v84LogExplainOom": "• Mis juhtus: [{level}] {source}{event_id}\n• Tõenäoline põhjus: Süsteem ammendas saadaoleva RAM-i/saaleala ja lõpetas protsessi.\n• Soovitatav tegevus: Tuvastage mälulekkega protsessid vahekaardil Protsessid ning suurendage RAM-i või konteineri mälupiiranguid.",
+  "v84LogExplainTls": "• Mis juhtus: [{level}] {source}{event_id}\n• Tõenäoline põhjus: TLS/SSL-sertifikaadi kinnitamise või aegumise viga.\n• Soovitatav tegevus: Kontrollige TLS-sertifikaatide aegumisradarit ning uuendage sertifikaati või usaldage sertifikaadiahelat.",
+  "v84LvlCritical": "Kriitiline",
+  "v84LvlDebug": "Silumine",
+  "v84LvlError": "Viga",
+  "v84LvlInfo": "Teave",
+  "v84LvlWarning": "Hoiatus"
+});

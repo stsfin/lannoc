@@ -1932,20 +1932,21 @@ def dispatch_signed_command(
 ) -> dict[str, Any]:
     script_s = (script or "").strip()
     if not script_s:
-        return {"ok": False, "error": "Script content is required"}
+        return {"ok": False, "error": "Script content is required", "error_key": "v84ErrScriptReq"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error": "Unknown or revoked agent", "error_key": "v84ErrAgentNotFound"}
         if not ag.get("capabilities", {}).get("remote_exec"):
             return {
                 "ok": False,
                 "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.",
+                "error_key": "v84ErrRemoteExecDisabled",
             }
         sh = (shell or ("powershell" if ag.get("os") == "windows" else "bash")).strip().lower()
         if sh not in ("bash", "powershell", "sh"):
-            return {"ok": False, "error": f"Unsupported shell '{sh}'"}
+            return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "v84ErrUnsupportedShell", "error_params": {"shell": sh}}
 
         full_script = (build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s
         cmd_id = "cmd_" + secrets.token_hex(8)
