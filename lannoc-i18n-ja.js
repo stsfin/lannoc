@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "エージェント設定",
       "v74ManTamperDelUninst": "削除とアンインストール",
       "v74ManZtTitle": "5. Zero-Trust セキュリティ:",
-      "v74ManZtBody": "送信専用の HTTPS ハートビート (開いている受信ポートはゼロ)、Ed25519/HMAC-SHA256 で署名されたコマンドと更新、リモート デスクトップのユーザー同意を既定で必須 (サーバーのみ任意で無効化可能)、高リスク操作に対する Step-Up PIN / Passkey / SSO 確認。",
+      "v74ManZtBody": "送信専用の HTTPS ハートビート (開いている受信ポートはゼロ)、HMAC-SHA256 で署名されたコマンドと更新、リモート デスクトップのユーザー同意を既定で必須 (サーバーのみ任意で無効化可能)、高リスク操作に対する Step-Up PIN / Passkey / SSO 確認。",
       "v74TokActiveTitle": "有効な登録トークン",
       "v74TokSingle": "1 回限り",
       "v74TokExpiresMin": "{m} 分後に期限切れ",

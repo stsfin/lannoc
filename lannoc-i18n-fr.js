@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Paramètres de l'agent",
       "v74ManTamperDelUninst": "Supprimer et désinstaller",
       "v74ManZtTitle": "5. Sécurité Zero Trust :",
-      "v74ManZtBody": "Pulsations HTTPS uniquement sortantes (aucun port entrant ouvert), commandes et mises à jour signées Ed25519/HMAC-SHA256, consentement de l'utilisateur au Bureau à distance obligatoire par défaut (dérogation possible uniquement pour les serveurs) et confirmation renforcée par code PIN / clé d'accès / SSO pour les actions à haut risque.",
+      "v74ManZtBody": "Pulsations HTTPS uniquement sortantes (aucun port entrant ouvert), commandes et mises à jour signées HMAC-SHA256, consentement de l'utilisateur au Bureau à distance obligatoire par défaut (dérogation possible uniquement pour les serveurs) et confirmation renforcée par code PIN / clé d'accès / SSO pour les actions à haut risque.",
       "v74TokActiveTitle": "Jetons d'inscription actifs",
       "v74TokSingle": "usage unique",
       "v74TokExpiresMin": "expire dans {m} min",

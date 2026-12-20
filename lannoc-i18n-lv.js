@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Aģenta iestatījumi",
       "v74ManTamperDelUninst": "Dzēst un atinstalēt",
       "v74ManZtTitle": "5. Zero Trust drošība:",
-      "v74ManZtBody": "Tikai izejoši HTTPS sirdspuksti (nulle atvērtu ienākošo portu), ar Ed25519/HMAC-SHA256 parakstītas komandas un atjauninājumi, pēc noklusējuma obligāta lietotāja piekrišana attālajai darbvirsmai (izņēmums atļaujams tikai serveriem) un Step-Up apstiprinājums ar PIN / piekļuves atslēgu / SSO augsta riska darbībām.",
+      "v74ManZtBody": "Tikai izejoši HTTPS sirdspuksti (nulle atvērtu ienākošo portu), ar HMAC-SHA256 parakstītas komandas un atjauninājumi, pēc noklusējuma obligāta lietotāja piekrišana attālajai darbvirsmai (izņēmums atļaujams tikai serveriem) un Step-Up apstiprinājums ar PIN / piekļuves atslēgu / SSO augsta riska darbībām.",
       "v74TokActiveTitle": "Aktīvie reģistrācijas marķieri",
       "v74TokSingle": "vienreizējs",
       "v74TokExpiresMin": "beidzas pēc {m} min",

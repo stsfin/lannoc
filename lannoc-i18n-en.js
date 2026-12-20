@@ -406,7 +406,7 @@
       "v74ManTamperAgentSettings": "Agent Settings",
       "v74ManTamperDelUninst": "Delete & Uninstall",
       "v74ManZtTitle": "5. Zero-Trust Security:",
-      "v74ManZtBody": "Outbound-only HTTPS heartbeats (zero open inbound ports), Ed25519/HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions.",
+      "v74ManZtBody": "Outbound-only HTTPS heartbeats (zero open inbound ports), HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions.",
       "v74TokActiveTitle": "Active enrollment tokens",
       "v74TokSingle": "single-use",
       "v74TokExpiresMin": "expires in {m} min",

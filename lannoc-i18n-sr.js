@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Podešavanjima agenta",
       "v74ManTamperDelUninst": "Brisanje i deinstalacija",
       "v74ManZtTitle": "5. Zero-Trust bezbednost:",
-      "v74ManZtBody": "Samo odlazni HTTPS signali (nula otvorenih dolaznih portova), komande i ažuriranja potpisani sa Ed25519/HMAC-SHA256, podrazumevano obavezna saglasnost korisnika za udaljenu radnu površinu (opciono zaobilaženje samo za servere) i Step-Up PIN / Passkey / SSO potvrda za visokorizične radnje.",
+      "v74ManZtBody": "Samo odlazni HTTPS signali (nula otvorenih dolaznih portova), komande i ažuriranja potpisani sa HMAC-SHA256, podrazumevano obavezna saglasnost korisnika za udaljenu radnu površinu (opciono zaobilaženje samo za servere) i Step-Up PIN / Passkey / SSO potvrda za visokorizične radnje.",
       "v74TokActiveTitle": "Aktivni tokeni za registraciju",
       "v74TokSingle": "jednokratni",
       "v74TokExpiresMin": "ističe za {m} min",

@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Agent-Einstellungen",
       "v74ManTamperDelUninst": "Löschen & Deinstallieren",
       "v74ManZtTitle": "5. Zero-Trust-Sicherheit:",
-      "v74ManZtBody": "Ausschließlich ausgehende HTTPS-Heartbeats (keine offenen eingehenden Ports), mit Ed25519/HMAC-SHA256 signierte Befehle & Updates, standardmäßig verpflichtende Benutzerzustimmung für Remotedesktop (Ausnahme nur für Server wählbar) sowie Step-Up-Bestätigung per PIN / Passkey / SSO für risikoreiche Aktionen.",
+      "v74ManZtBody": "Ausschließlich ausgehende HTTPS-Heartbeats (keine offenen eingehenden Ports), mit HMAC-SHA256 signierte Befehle & Updates, standardmäßig verpflichtende Benutzerzustimmung für Remotedesktop (Ausnahme nur für Server wählbar) sowie Step-Up-Bestätigung per PIN / Passkey / SSO für risikoreiche Aktionen.",
       "v74TokActiveTitle": "Aktive Registrierungstoken",
       "v74TokSingle": "einmalig",
       "v74TokExpiresMin": "läuft in {m} Min. ab",

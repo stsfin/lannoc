@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Cilësimet e agjentit",
       "v74ManTamperDelUninst": "Fshi dhe çinstalo",
       "v74ManZtTitle": "5. Siguria Zero-Trust:",
-      "v74ManZtBody": "Sinjale HTTPS vetëm dalëse (zero porta hyrëse të hapura), komanda dhe përditësime të nënshkruara me Ed25519/HMAC-SHA256, pëlqim i detyrueshëm si parazgjedhje i përdoruesit për Desktopin në distancë (anashkalim opsional vetëm për serverët) dhe konfirmim Step-Up PIN / Passkey / SSO për veprime me rrezik të lartë.",
+      "v74ManZtBody": "Sinjale HTTPS vetëm dalëse (zero porta hyrëse të hapura), komanda dhe përditësime të nënshkruara me HMAC-SHA256, pëlqim i detyrueshëm si parazgjedhje i përdoruesit për Desktopin në distancë (anashkalim opsional vetëm për serverët) dhe konfirmim Step-Up PIN / Passkey / SSO për veprime me rrezik të lartë.",
       "v74TokActiveTitle": "Tokenat aktivë të regjistrimit",
       "v74TokSingle": "njëpërdorimësh",
       "v74TokExpiresMin": "skadon pas {m} min",

@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Ügynökbeállítások",
       "v74ManTamperDelUninst": "Törlés és eltávolítás",
       "v74ManZtTitle": "5. Zero Trust biztonság:",
-      "v74ManZtBody": "Kizárólag kimenő HTTPS-szívverések (nincs nyitott bejövő port), Ed25519/HMAC-SHA256 aláírású parancsok és frissítések, alapértelmezés szerint kötelező felhasználói hozzájárulás a Távoli asztalhoz (felülbírálás csak kiszolgálókon) és Step-Up megerősítés PIN-kóddal / hozzáférési kulccsal / SSO-val a magas kockázatú műveleteknél.",
+      "v74ManZtBody": "Kizárólag kimenő HTTPS-szívverések (nincs nyitott bejövő port), HMAC-SHA256 aláírású parancsok és frissítések, alapértelmezés szerint kötelező felhasználói hozzájárulás a Távoli asztalhoz (felülbírálás csak kiszolgálókon) és Step-Up megerősítés PIN-kóddal / hozzáférési kulccsal / SSO-val a magas kockázatú műveleteknél.",
       "v74TokActiveTitle": "Aktív regisztrációs tokenek",
       "v74TokSingle": "egyszer használatos",
       "v74TokExpiresMin": "{m} perc múlva lejár",

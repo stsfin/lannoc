@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Ustawienia agenta",
       "v74ManTamperDelUninst": "Usuń i odinstaluj",
       "v74ManZtTitle": "5. Bezpieczeństwo Zero Trust:",
-      "v74ManZtBody": "Wyłącznie wychodzące sygnały HTTPS (zero otwartych portów przychodzących), polecenia i aktualizacje podpisane Ed25519/HMAC-SHA256, domyślnie obowiązkowa zgoda użytkownika na Pulpit zdalny (wyłączenie możliwe tylko na serwerach) oraz potwierdzenie Step-Up przez PIN / klucz dostępu / SSO dla działań wysokiego ryzyka.",
+      "v74ManZtBody": "Wyłącznie wychodzące sygnały HTTPS (zero otwartych portów przychodzących), polecenia i aktualizacje podpisane HMAC-SHA256, domyślnie obowiązkowa zgoda użytkownika na Pulpit zdalny (wyłączenie możliwe tylko na serwerach) oraz potwierdzenie Step-Up przez PIN / klucz dostępu / SSO dla działań wysokiego ryzyka.",
       "v74TokActiveTitle": "Aktywne tokeny rejestracji",
       "v74TokSingle": "jednorazowy",
       "v74TokExpiresMin": "wygasa za {m} min",

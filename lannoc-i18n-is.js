@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Stillingar umboðsforrits",
       "v74ManTamperDelUninst": "Eyða og fjarlægja",
       "v74ManZtTitle": "5. Zero-Trust öryggi:",
-      "v74ManZtBody": "HTTPS-hjartsláttur eingöngu út á við (engar opnar innleiðar gáttir), skipanir og uppfærslur undirritaðar með Ed25519/HMAC-SHA256, samþykki notanda fyrir Fjartengingu við skjáborð sjálfgefið skylt (undanþága aðeins möguleg á netþjónum) og Step-Up staðfesting með PIN / aðgangslykli / SSO fyrir áhættusamar aðgerðir.",
+      "v74ManZtBody": "HTTPS-hjartsláttur eingöngu út á við (engar opnar innleiðar gáttir), skipanir og uppfærslur undirritaðar með HMAC-SHA256, samþykki notanda fyrir Fjartengingu við skjáborð sjálfgefið skylt (undanþága aðeins möguleg á netþjónum) og Step-Up staðfesting með PIN / aðgangslykli / SSO fyrir áhættusamar aðgerðir.",
       "v74TokActiveTitle": "Virk skráningartákn",
       "v74TokSingle": "einnota",
       "v74TokExpiresMin": "rennur út eftir {m} mín.",

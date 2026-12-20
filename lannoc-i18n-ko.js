@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "에이전트 설정",
       "v74ManTamperDelUninst": "삭제 및 제거",
       "v74ManZtTitle": "5. Zero-Trust 보안:",
-      "v74ManZtBody": "아웃바운드 전용 HTTPS 하트비트(열린 인바운드 포트 없음), Ed25519/HMAC-SHA256 서명 명령 및 업데이트, 원격 데스크톱 사용자 동의 기본 필수(서버 전용 선택적 재정의), 고위험 작업에 대한 Step-Up PIN / Passkey / SSO 확인.",
+      "v74ManZtBody": "아웃바운드 전용 HTTPS 하트비트(열린 인바운드 포트 없음), HMAC-SHA256 서명 명령 및 업데이트, 원격 데스크톱 사용자 동의 기본 필수(서버 전용 선택적 재정의), 고위험 작업에 대한 Step-Up PIN / Passkey / SSO 확인.",
       "v74TokActiveTitle": "활성 등록 토큰",
       "v74TokSingle": "일회용",
       "v74TokExpiresMin": "{m}분 후 만료",

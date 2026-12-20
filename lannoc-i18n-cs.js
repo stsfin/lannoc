@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Nastavení agenta",
       "v74ManTamperDelUninst": "Smazat a odinstalovat",
       "v74ManZtTitle": "5. Zabezpečení Zero Trust:",
-      "v74ManZtBody": "Pouze odchozí HTTPS heartbeaty (žádné otevřené příchozí porty), příkazy a aktualizace podepsané Ed25519/HMAC-SHA256, ve výchozím stavu povinný souhlas uživatele se Vzdálenou plochou (výjimku lze povolit jen na serverech) a potvrzení Step-Up pomocí PIN / přístupového klíče / SSO u vysoce rizikových akcí.",
+      "v74ManZtBody": "Pouze odchozí HTTPS heartbeaty (žádné otevřené příchozí porty), příkazy a aktualizace podepsané HMAC-SHA256, ve výchozím stavu povinný souhlas uživatele se Vzdálenou plochou (výjimku lze povolit jen na serverech) a potvrzení Step-Up pomocí PIN / přístupového klíče / SSO u vysoce rizikových akcí.",
       "v74TokActiveTitle": "Aktivní registrační tokeny",
       "v74TokSingle": "jednorázový",
       "v74TokExpiresMin": "vyprší za {m} min",

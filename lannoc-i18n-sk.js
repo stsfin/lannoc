@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Nastavenia agenta",
       "v74ManTamperDelUninst": "Odstrániť a odinštalovať",
       "v74ManZtTitle": "5. Zabezpečenie Zero Trust:",
-      "v74ManZtBody": "Iba odchádzajúce HTTPS heartbeaty (žiadne otvorené prichádzajúce porty), príkazy a aktualizácie podpísané Ed25519/HMAC-SHA256, predvolene povinný súhlas používateľa so Vzdialenou pracovnou plochou (výnimku možno povoliť len na serveroch) a potvrdenie Step-Up pomocou PIN / prístupového kľúča / SSO pri vysoko rizikových akciách.",
+      "v74ManZtBody": "Iba odchádzajúce HTTPS heartbeaty (žiadne otvorené prichádzajúce porty), príkazy a aktualizácie podpísané HMAC-SHA256, predvolene povinný súhlas používateľa so Vzdialenou pracovnou plochou (výnimku možno povoliť len na serveroch) a potvrdenie Step-Up pomocou PIN / prístupového kľúča / SSO pri vysoko rizikových akciách.",
       "v74TokActiveTitle": "Aktívne registračné tokeny",
       "v74TokSingle": "jednorazový",
       "v74TokExpiresMin": "vyprší o {m} min",

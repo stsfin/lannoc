@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Agentinställningar",
       "v74ManTamperDelUninst": "Ta bort och avinstallera",
       "v74ManZtTitle": "5. Zero Trust-säkerhet:",
-      "v74ManZtBody": "Endast utgående HTTPS-pulsslag (inga öppna inkommande portar), Ed25519/HMAC-SHA256-signerade kommandon och uppdateringar, användarens samtycke till Fjärrskrivbord är obligatoriskt som standard (åsidosättning kan endast väljas för servrar) samt stegvis bekräftelse med PIN / nyckel / SSO för högriskåtgärder.",
+      "v74ManZtBody": "Endast utgående HTTPS-pulsslag (inga öppna inkommande portar), HMAC-SHA256-signerade kommandon och uppdateringar, användarens samtycke till Fjärrskrivbord är obligatoriskt som standard (åsidosättning kan endast väljas för servrar) samt stegvis bekräftelse med PIN / nyckel / SSO för högriskåtgärder.",
       "v74TokActiveTitle": "Aktiva registreringstoken",
       "v74TokSingle": "engångs",
       "v74TokExpiresMin": "upphör om {m} min",

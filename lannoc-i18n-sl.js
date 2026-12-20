@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Nastavitve agenta",
       "v74ManTamperDelUninst": "Izbriši in odstrani",
       "v74ManZtTitle": "5. Varnost Zero Trust:",
-      "v74ManZtBody": "Izključno odhodni signali HTTPS (brez odprtih dohodnih vrat), ukazi in posodobitve, podpisani z Ed25519/HMAC-SHA256, privzeto obvezno soglasje uporabnika za oddaljeno namizje (izjema mogoča samo na strežnikih) ter potrditev Step-Up s kodo PIN / ključem za dostop / SSO pri tveganih dejanjih.",
+      "v74ManZtBody": "Izključno odhodni signali HTTPS (brez odprtih dohodnih vrat), ukazi in posodobitve, podpisani z HMAC-SHA256, privzeto obvezno soglasje uporabnika za oddaljeno namizje (izjema mogoča samo na strežnikih) ter potrditev Step-Up s kodo PIN / ključem za dostop / SSO pri tveganih dejanjih.",
       "v74TokActiveTitle": "Aktivni žetoni za včlanitev",
       "v74TokSingle": "za enkratno uporabo",
       "v74TokExpiresMin": "poteče čez {m} min",

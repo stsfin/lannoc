@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Settings tal-Aġent",
       "v74ManTamperDelUninst": "Ħassar u Uninstall",
       "v74ManZtTitle": "5. Sigurtà Zero-Trust:",
-      "v74ManZtBody": "Heartbeats HTTPS li joħorġu biss (żero portijiet tad-dħul miftuħa), kmandi u aġġornamenti ffirmati b'Ed25519/HMAC-SHA256, kunsens obbligatorju b'mod awtomatiku tal-utent għal Remote Desktop (override fakultattiv għas-Servers biss), u konferma b'Step-Up PIN / Passkey / SSO għal azzjonijiet ta' riskju għoli.",
+      "v74ManZtBody": "Heartbeats HTTPS li joħorġu biss (żero portijiet tad-dħul miftuħa), kmandi u aġġornamenti ffirmati b'HMAC-SHA256, kunsens obbligatorju b'mod awtomatiku tal-utent għal Remote Desktop (override fakultattiv għas-Servers biss), u konferma b'Step-Up PIN / Passkey / SSO għal azzjonijiet ta' riskju għoli.",
       "v74TokActiveTitle": "Tokens ta' reġistrazzjoni attivi",
       "v74TokSingle": "użu wieħed",
       "v74TokExpiresMin": "jiskadi f'{m} min",

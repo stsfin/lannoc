@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Impostazioni agente",
       "v74ManTamperDelUninst": "Elimina e disinstalla",
       "v74ManZtTitle": "5. Sicurezza Zero Trust:",
-      "v74ManZtBody": "Heartbeat HTTPS solo in uscita (nessuna porta in ingresso aperta), comandi e aggiornamenti firmati Ed25519/HMAC-SHA256, consenso dell'utente al Desktop remoto obbligatorio per impostazione predefinita (deroga facoltativa solo per i server) e conferma aggiuntiva tramite PIN / passkey / SSO per le azioni ad alto rischio.",
+      "v74ManZtBody": "Heartbeat HTTPS solo in uscita (nessuna porta in ingresso aperta), comandi e aggiornamenti firmati HMAC-SHA256, consenso dell'utente al Desktop remoto obbligatorio per impostazione predefinita (deroga facoltativa solo per i server) e conferma aggiuntiva tramite PIN / passkey / SSO per le azioni ad alto rischio.",
       "v74TokActiveTitle": "Token di registrazione attivi",
       "v74TokSingle": "monouso",
       "v74TokExpiresMin": "scade tra {m} min",

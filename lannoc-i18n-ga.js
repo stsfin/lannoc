@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Socruithe an Ghníomhaire",
       "v74ManTamperDelUninst": "Scrios agus Díshuiteáil",
       "v74ManZtTitle": "5. Slándáil Zero-Trust:",
-      "v74ManZtBody": "Buillí croí HTTPS amach amháin (gan aon phort isteach oscailte), orduithe agus nuashonruithe sínithe le Ed25519/HMAC-SHA256, toiliú úsáideora éigeantach de réir réamhshocraithe don Chianródú Deisce (sárú roghnach do Fhreastalaithe amháin), agus deimhniú Step-Up UAP / Passkey / SSO do ghníomhartha ardriosca.",
+      "v74ManZtBody": "Buillí croí HTTPS amach amháin (gan aon phort isteach oscailte), orduithe agus nuashonruithe sínithe le HMAC-SHA256, toiliú úsáideora éigeantach de réir réamhshocraithe don Chianródú Deisce (sárú roghnach do Fhreastalaithe amháin), agus deimhniú Step-Up UAP / Passkey / SSO do ghníomhartha ardriosca.",
       "v74TokActiveTitle": "Comharthaí rollaithe gníomhacha",
       "v74TokSingle": "aonúsáide",
       "v74TokExpiresMin": "rachaidh in éag i {m} nóim",

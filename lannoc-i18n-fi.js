@@ -535,7 +535,7 @@
       "v74ManTamperAgentSettings": "Agentin asetukset",
       "v74ManTamperDelUninst": "Poista ja poista asennus",
       "v74ManZtTitle": "5. Zero Trust -tietoturva:",
-      "v74ManZtBody": "Vain lähtevät HTTPS-sykkeet (ei avoimia saapuvia portteja), Ed25519/HMAC-SHA256-allekirjoitetut komennot ja päivitykset, oletuksena pakollinen käyttäjän suostumus etätyöpöytään (ohitus valittavissa vain palvelimille) sekä lisävahvistus PIN-koodilla / pääsyavaimella / SSO:lla riskialttiille toiminnoille.",
+      "v74ManZtBody": "Vain lähtevät HTTPS-sykkeet (ei avoimia saapuvia portteja), HMAC-SHA256-allekirjoitetut komennot ja päivitykset, oletuksena pakollinen käyttäjän suostumus etätyöpöytään (ohitus valittavissa vain palvelimille) sekä lisävahvistus PIN-koodilla / pääsyavaimella / SSO:lla riskialttiille toiminnoille.",
       "v74TokActiveTitle": "Aktiiviset rekisteröintitunnukset",
       "v74TokSingle": "kertakäyttöinen",
       "v74TokExpiresMin": "vanhenee {m} min kuluttua",

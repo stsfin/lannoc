@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Agento parametrai",
       "v74ManTamperDelUninst": "Ištrinti ir pašalinti",
       "v74ManZtTitle": "5. Zero Trust sauga:",
-      "v74ManZtBody": "Tik išeinantys HTTPS signalai (nėra atvirų įeinančių prievadų), Ed25519/HMAC-SHA256 pasirašytos komandos ir naujinimai, pagal numatytuosius nustatymus privalomas naudotojo sutikimas nuotoliniam darbalaukiui (išimtis leidžiama tik serveriuose) ir Step-Up patvirtinimas PIN / prieigos raktu / SSO didelės rizikos veiksmams.",
+      "v74ManZtBody": "Tik išeinantys HTTPS signalai (nėra atvirų įeinančių prievadų), HMAC-SHA256 pasirašytos komandos ir naujinimai, pagal numatytuosius nustatymus privalomas naudotojo sutikimas nuotoliniam darbalaukiui (išimtis leidžiama tik serveriuose) ir Step-Up patvirtinimas PIN / prieigos raktu / SSO didelės rizikos veiksmams.",
       "v74TokActiveTitle": "Aktyvūs registracijos prieigos raktai",
       "v74TokSingle": "vienkartinis",
       "v74TokExpiresMin": "baigs galioti po {m} min.",

@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Configurações do agente",
       "v74ManTamperDelUninst": "Excluir e desinstalar",
       "v74ManZtTitle": "5. Segurança Zero Trust:",
-      "v74ManZtBody": "Heartbeats HTTPS apenas de saída (nenhuma porta de entrada aberta), comandos e atualizações assinados com Ed25519/HMAC-SHA256, consentimento do usuário para Área de Trabalho Remota obrigatório por padrão (exceção opcional apenas para servidores) e confirmação adicional por PIN / chave de acesso / SSO para ações de alto risco.",
+      "v74ManZtBody": "Heartbeats HTTPS apenas de saída (nenhuma porta de entrada aberta), comandos e atualizações assinados com HMAC-SHA256, consentimento do usuário para Área de Trabalho Remota obrigatório por padrão (exceção opcional apenas para servidores) e confirmação adicional por PIN / chave de acesso / SSO para ações de alto risco.",
       "v74TokActiveTitle": "Tokens de registro ativos",
       "v74TokSingle": "uso único",
       "v74TokExpiresMin": "expira em {m} min",

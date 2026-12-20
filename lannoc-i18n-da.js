@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Agentindstillinger",
       "v74ManTamperDelUninst": "Slet og afinstaller",
       "v74ManZtTitle": "5. Zero Trust-sikkerhed:",
-      "v74ManZtBody": "Kun udgående HTTPS-heartbeats (ingen åbne indgående porte), Ed25519/HMAC-SHA256-signerede kommandoer og opdateringer, brugersamtykke til Fjernskrivebord obligatorisk som standard (undtagelse kan kun vælges for servere) samt ekstra bekræftelse med PIN-kode / adgangsnøgle / SSO ved højrisikohandlinger.",
+      "v74ManZtBody": "Kun udgående HTTPS-heartbeats (ingen åbne indgående porte), HMAC-SHA256-signerede kommandoer og opdateringer, brugersamtykke til Fjernskrivebord obligatorisk som standard (undtagelse kan kun vælges for servere) samt ekstra bekræftelse med PIN-kode / adgangsnøgle / SSO ved højrisikohandlinger.",
       "v74TokActiveTitle": "Aktive tilmeldingstokens",
       "v74TokSingle": "engangs",
       "v74TokExpiresMin": "udløber om {m} min",

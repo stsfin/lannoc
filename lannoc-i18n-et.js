@@ -534,7 +534,7 @@
       "v74ManTamperAgentSettings": "Agendi sätted",
       "v74ManTamperDelUninst": "Kustuta ja desinstalli",
       "v74ManZtTitle": "5. Zero Trust turvalisus:",
-      "v74ManZtBody": "Ainult väljaminevad HTTPS-südamelöögid (null avatud sissetulevat porti), Ed25519/HMAC-SHA256-ga allkirjastatud käsud ja värskendused, vaikimisi kohustuslik kasutaja nõusolek kaugtöölauale (erand lubatav ainult serverites) ning Step-Up kinnitus PIN-i / pääsuvõtme / SSO-ga kõrge riskiga toimingute puhul.",
+      "v74ManZtBody": "Ainult väljaminevad HTTPS-südamelöögid (null avatud sissetulevat porti), HMAC-SHA256-ga allkirjastatud käsud ja värskendused, vaikimisi kohustuslik kasutaja nõusolek kaugtöölauale (erand lubatav ainult serverites) ning Step-Up kinnitus PIN-i / pääsuvõtme / SSO-ga kõrge riskiga toimingute puhul.",
       "v74TokActiveTitle": "Aktiivsed registreerimistõendid",
       "v74TokSingle": "ühekordne",
       "v74TokExpiresMin": "aegub {m} min pärast",

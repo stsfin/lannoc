@@ -209,7 +209,7 @@
       <div class="hero-meta">
         <span class="pill" style="border-color:var(--green);color:var(--green)">€0 Forever · Zero Licensing Fees</span>
         <span class="pill">Native Rust Agent (Win / macOS / Linux)</span>
-        <span class="pill">Zero Inbound Ports · Ed25519 Signed</span>
+        <span class="pill">Zero Inbound Ports · HMAC-SHA256 Signed</span>
         <span class="pill">Home Lite → Enterprise MSP Modular</span>
         <span class="pill">31 Native Languages</span>
         <span class="pill">Local AI (Ollama)</span>
@@ -532,7 +532,7 @@ docker run -d --name z9-cc \
           <p>Every RMM agent connects outbound-only to your Z9 Control Center instance. No WinRM, no exposed RDP, no inbound SSH required after enrollment.</p>
         </div>
         <div class="card">
-          <h3>Ed25519 / HMAC-Signed Commands</h3>
+          <h3>HMAC-SHA256 Signed Commands</h3>
           <p>Agents default to Read-Only Telemetry. Opt-in Remote Exec validates per-agent cryptographic signatures with a 60-second anti-replay window and Step-Up Admin PIN / YubiKey WebAuthn / OIDC SSO.</p>
         </div>
         <div class="card">

@@ -533,7 +533,7 @@
       "v74ManTamperAgentSettings": "Agentinstellingen",
       "v74ManTamperDelUninst": "Wissen & verwijderen",
       "v74ManZtTitle": "5. Zero Trust-beveiliging:",
-      "v74ManZtBody": "Uitsluitend uitgaande HTTPS-heartbeats (geen open inkomende poorten), met Ed25519/HMAC-SHA256 ondertekende opdrachten & updates, standaard verplichte toestemming van de gebruiker voor Extern bureaublad (uitzondering alleen voor servers in te stellen) en extra bevestiging met pincode / passkey / SSO voor risicovolle acties.",
+      "v74ManZtBody": "Uitsluitend uitgaande HTTPS-heartbeats (geen open inkomende poorten), met HMAC-SHA256 ondertekende opdrachten & updates, standaard verplichte toestemming van de gebruiker voor Extern bureaublad (uitzondering alleen voor servers in te stellen) en extra bevestiging met pincode / passkey / SSO voor risicovolle acties.",
       "v74TokActiveTitle": "Actieve inschrijvingstokens",
       "v74TokSingle": "eenmalig",
       "v74TokExpiresMin": "verloopt over {m} min",
