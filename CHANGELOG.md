@@ -2,6 +2,19 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.20.3] — 2026-12-20
+
+### Fixed
+- **Executive Scorecard & v82 Overview Crash (`29.5`)**: `compute_executive_scorecard` ran `float()` on the agent's ISO-8601 `last_seen`, so `/api/v82/overview`, `/api/v82/scorecard` and the printable HTML export dropped the connection as soon as one endpoint was enrolled. It now reads `last_seen_ts` / parses ISO timestamps (`lannoc_enterprise_ops.py`).
+- **Live Log Tail, Container Fleet & Registry Browser Never Filled (`25.11`, `25.14`, `27.4`)**: their agent scripts read `server_url` from one hard-coded config path, but agents store the address as `server`, so results never reached the server (Windows still printed `OK:n`). They now post through the injected **RMM Scripting SDK** (`Invoke-RmmCallback` / `_lannoc_cb`, which gained an optional callback path): every agent's config location, the certificate pin, UTF-8, and **curl on macOS** (a stock Mac has no working `python3`). Linux journal output is no longer passed as one command-line argument (128 KiB limit), Linux/macOS container lists send Docker/Podman's own JSON (`store_container_snapshot` maps the field names and merges `docker stats` CPU/memory), and a failed callback now fails the command instead of reporting success.
+- **Registry Editor Hives (`27.4`)**: `HKU`, `HKCR` and `HKCC` used PowerShell drives that do not exist by default; every hive now uses `Registry::HKEY_*` provider paths. **Set value** no longer runs `New-Item -Force` on an existing key, which recreated it and wiped its other values.
+- **Quick Jobs Stuck on "Running" (`28.5`)**: the dispatched command id was read from the wrong field (`command_id` instead of `command.cmd_id`), and nothing ever updated a target. The Live Status Matrix now follows each command to **succeeded** / **failed** (with exit code) from the RMM command history (`lannoc_noc_pro.py`, `get_command_statuses`).
+- **Ransomware Canary Detection (`28.2`)**: deploying a canary only wrote the tripwire file; nothing ever checked it. Deployed canaries are now checked every 5 minutes on online endpoints by a signed, read-only script (`report_canary` SDK callback); a deleted, renamed or modified canary records a canary event and raises a **critical** endpoint alert (`lannoc_security_ops.py`). Automatic isolation stays manual until Isolate Host allows the agent's own server address.
+
+### Security
+- **Tech Companion no longer runs inside the RMM agent**: the agent service (LocalSystem / root) used to start the loopback file bridge on `127.0.0.1:17945`, which let any local user, or a web page on a private-LAN or `.local`/`.lan`/`.internal` address, read and write any file as SYSTEM / root. The bridge now runs only as the technician (`lannoc-agent companion`) and refuses to start as root or `NT AUTHORITY\SYSTEM`.
+- **Stricter companion request checks**: requests need an `Origin` header and a loopback `Host` header (stops DNS rebinding); private addresses are parsed as real IPs (`10.attacker.example` no longer passes); the new `--allow-origin` flag, set by the installers to the Control Center that served them, limits the companion to that one origin. The installers no longer skip the install when an agent is present, and the Linux/macOS one refuses to run as root.
+
 ## [5.20.2] — 2026-12-20
 
 ### Fixed
