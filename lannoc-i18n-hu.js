@@ -5523,7 +5523,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Ügynök észlelve",
     "v79CompActive": "Segéd aktív",
     "v79CompTitle": "Z9 Control Center Technikusi segéd",
-    "v79CompDesc": "Telepítse a könnyű segédet a rendszergazdai gépre a helyi meghajtók HTTP-s böngészéséhez RMM-regisztráció nélkül. Ha a Z9 Control Center ügynök már telepítve van, nincs szükség külön telepítésre."
+    "v79CompDesc": "Telepítse a könnyű segédet a rendszergazdai gépre a helyi meghajtók HTTP-s böngészéséhez RMM-regisztráció nélkül. Ha a Z9 Control Center ügynök már telepítve van, nincs szükség külön telepítésre.",
+    "v80CompDesc": "Telepítse a könnyű Tech Companion segédet a technikusi gépére, hogy HTTP-n keresztül böngészhesse a helyi meghajtóit anélkül, hogy regisztrálná az RMM-be. Saját felhasználójaként futtassa, ne rootként vagy SYSTEM-ként: azokat a fájlokat tudja megnyitni, amelyeket a fiókja is, és csak ennek a Control Centernek válaszol."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
     "v2510ColActions": "Műveletek",

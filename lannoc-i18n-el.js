@@ -5550,7 +5550,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Εντοπίστηκε Agent",
     "v79CompActive": "Βοηθός",
     "v79CompTitle": "Βοηθός Τεχνικού Z9 Control Center",
-    "v79CompDesc": "Εγκαταστήστε τον ελαφρύ βοηθό στον υπολογιστή τεχνικού για πλήρη περιήγηση τοπικών δίσκων μέσω HTTP χωρίς εγγραφή στο RMM. Αν ο Z9 Control Center Agent είναι ήδη εγκατεστημένος, δεν απαιτείται ξεχωριστή εγκατάσταση."
+    "v79CompDesc": "Εγκαταστήστε τον ελαφρύ βοηθό στον υπολογιστή τεχνικού για πλήρη περιήγηση τοπικών δίσκων μέσω HTTP χωρίς εγγραφή στο RMM. Αν ο Z9 Control Center Agent είναι ήδη εγκατεστημένος, δεν απαιτείται ξεχωριστή εγκατάσταση.",
+    "v80CompDesc": "Εγκαταστήστε τον ελαφρύ βοηθό Tech Companion στον υπολογιστή τεχνικού σας για να περιηγείστε στους τοπικούς δίσκους του μέσω HTTP χωρίς εγγραφή στο RMM. Εκτελέστε τον με τον δικό σας χρήστη, όχι ως root ή SYSTEM: μπορεί να ανοίξει τα αρχεία που ανοίγει ο λογαριασμός σας και απαντά μόνο σε αυτό το Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
     "v2510ColActions": "Ενέργειες",

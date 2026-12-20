@@ -5522,7 +5522,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agent otkriven",
     "v79CompActive": "Pomoćnik",
     "v79CompTitle": "Z9 Control Center Tehnički pomoćnik",
-    "v79CompDesc": "Instalirajte laganog pomoćnika na tehničarski računar za pregled lokalnih diskova preko HTTP-a bez dodavanja u RMM. Ako je Z9 Control Center Agent već instaliran, posebna instalacija nije potrebna."
+    "v79CompDesc": "Instalirajte laganog pomoćnika na tehničarski računar za pregled lokalnih diskova preko HTTP-a bez dodavanja u RMM. Ako je Z9 Control Center Agent već instaliran, posebna instalacija nije potrebna.",
+    "v80CompDesc": "Инсталирајте лаганог помоћника Tech Companion на свој технички рачунар да бисте прегледали његове локалне дискове преко HTTP-а без уписивања у RMM. Покрените га као свој корисник, не као root или SYSTEM: може да отвори датотеке које може да отвори ваш налог и одговара само овом Control Center-у."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
     "v2510ColActions": "Radnje",

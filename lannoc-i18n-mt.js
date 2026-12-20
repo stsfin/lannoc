@@ -5523,7 +5523,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Aġent misjub",
     "v79CompActive": "Assistent",
     "v79CompTitle": "Assistent Tekniku Z9 Control Center",
-    "v79CompDesc": "Installa l-assistent ħafif fuq il-PC tekniku tiegħek biex tfittex drives lokali fuq HTTP mingħajr ma tirreġistra dan il-PC f'RMM. Jekk Z9 Control Center Agent diġà hu installat, mhux meħtieġa installazzjoni separata."
+    "v79CompDesc": "Installa l-assistent ħafif fuq il-PC tekniku tiegħek biex tfittex drives lokali fuq HTTP mingħajr ma tirreġistra dan il-PC f'RMM. Jekk Z9 Control Center Agent diġà hu installat, mhux meħtieġa installazzjoni separata.",
+    "v80CompDesc": "Installa l-għajnuna ħafifa Tech Companion fuq il-PC tat-tekniku tiegħek biex tfittex id-drives lokali tiegħu fuq HTTP mingħajr ma tirreġistrah fl-RMM. Ħaddmu bħala l-utent tiegħek, mhux bħala root jew SYSTEM: jista' jiftaħ il-fajls li jista' jiftaħ il-kont tiegħek, u jwieġeb biss lil dan il-Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
     "v2510ColActions": "Azzjonijiet",

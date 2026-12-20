@@ -5533,7 +5533,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agente detectado",
     "v79CompActive": "Asistente",
     "v79CompTitle": "Asistente Técnico Z9 Control Center",
-    "v79CompDesc": "Instala el asistente ligero en tu PC técnico para explorar todas las unidades locales por HTTP sin registrar este equipo en RMM. Si el agente Z9 Control Center ya está instalado, no hace falta otra instalación."
+    "v79CompDesc": "Instala el asistente ligero en tu PC técnico para explorar todas las unidades locales por HTTP sin registrar este equipo en RMM. Si el agente Z9 Control Center ya está instalado, no hace falta otra instalación.",
+    "v80CompDesc": "Instale el ligero asistente Tech Companion en su PC de técnico para explorar sus unidades locales por HTTP sin inscribirlo en RMM. Ejecútelo con su propio usuario, no como root ni SYSTEM: puede abrir los archivos que su cuenta puede abrir y solo responde a este Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
     "v2510ColActions": "Acciones",

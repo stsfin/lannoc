@@ -5858,7 +5858,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agent upptäckt",
     "v79CompActive": "Hjälpare",
     "v79CompTitle": "Z9 Control Center Teknikerhjälpare",
-    "v79CompDesc": "Installera den lätta teknikerhjälparen på din tekniker-PC för att bläddra i alla lokala enheter över HTTP utan att registrera datorn i RMM. Om Z9 Control Center-agenten redan är installerad behövs ingen separat installation."
+    "v79CompDesc": "Installera den lätta teknikerhjälparen på din tekniker-PC för att bläddra i alla lokala enheter över HTTP utan att registrera datorn i RMM. Om Z9 Control Center-agenten redan är installerad behövs ingen separat installation.",
+    "v80CompDesc": "Installera den lätta Tech Companion-hjälparen på din tekniker-dator för att bläddra i dess lokala enheter via HTTP utan att registrera den i RMM. Kör den som din egen användare, inte som root eller SYSTEM: den kan öppna de filer ditt konto kan öppna och svarar bara detta Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
     "v2510ColActions": "Åtgärder",

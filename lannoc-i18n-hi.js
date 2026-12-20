@@ -5523,7 +5523,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "एजेंट मिला",
     "v79CompActive": "कम्पैनियन सक्रिय",
     "v79CompTitle": "Z9 Control Center टेक कम्पैनियन हेल्पर",
-    "v79CompDesc": "इस पीसी को RMM एसेट्स में नामांकित किए बिना HTTP पर पूरे लोकल ड्राइव ब्राउज़ करने के लिए हल्का टेक कम्पैनियन इंस्टॉल करें। यदि Z9 Control Center एजेंट पहले से इंस्टॉल है, तो अलग इंस्टॉलेशन की आवश्यकता नहीं है।"
+    "v79CompDesc": "इस पीसी को RMM एसेट्स में नामांकित किए बिना HTTP पर पूरे लोकल ड्राइव ब्राउज़ करने के लिए हल्का टेक कम्पैनियन इंस्टॉल करें। यदि Z9 Control Center एजेंट पहले से इंस्टॉल है, तो अलग इंस्टॉलेशन की आवश्यकता नहीं है।",
+    "v80CompDesc": "अपने तकनीशियन पीसी पर हल्का Tech Companion सहायक इंस्टॉल करें ताकि उसे RMM में नामांकित किए बिना HTTP पर उसकी स्थानीय ड्राइव ब्राउज़ कर सकें। इसे अपने उपयोगकर्ता के रूप में चलाएँ, root या SYSTEM के रूप में नहीं: यह वही फ़ाइलें खोल सकता है जो आपका खाता खोल सकता है, और केवल इसी Control Center को जवाब देता है।"
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
     "v2510ColActions": "क्रियाएं",

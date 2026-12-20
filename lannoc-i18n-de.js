@@ -5858,7 +5858,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agent erkannt",
     "v79CompActive": "Helfer aktiv",
     "v79CompTitle": "Z9 Control Center Techniker-Helfer",
-    "v79CompDesc": "Installieren Sie den schlanken Techniker-Helfer auf Ihrem Admin-PC, um lokale Laufwerke über HTTP zu durchsuchen, ohne den PC im RMM zu registrieren. Falls der Z9 Control Center Agent bereits installiert ist, ist keine separate Installation nötig."
+    "v79CompDesc": "Installieren Sie den schlanken Techniker-Helfer auf Ihrem Admin-PC, um lokale Laufwerke über HTTP zu durchsuchen, ohne den PC im RMM zu registrieren. Falls der Z9 Control Center Agent bereits installiert ist, ist keine separate Installation nötig.",
+    "v80CompDesc": "Installieren Sie den schlanken Techniker-Helfer auf Ihrem Admin-PC, um dessen lokale Laufwerke über HTTP zu durchsuchen, ohne den PC im RMM zu registrieren. Starten Sie ihn als Ihr eigener Benutzer, nicht als root oder SYSTEM: Er kann die Dateien öffnen, die Ihr Konto öffnen kann, und antwortet nur diesem Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
     "v2510ColActions": "Aktionen",

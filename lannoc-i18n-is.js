@@ -5529,7 +5529,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Umboðsmaður fannst",
     "v79CompActive": "Hjálpari",
     "v79CompTitle": "Z9 Control Center Tæknihjálpari",
-    "v79CompDesc": "Settu upp léttan tæknihjálpara á tæknitölvunni þinni til að skoða öll staðbundin drif yfir HTTP án þess að skrá tölvuna í RMM. Ef Z9 Control Center umboðsmaður er þegar uppsettur þarf enga sérstaka uppsetningu."
+    "v79CompDesc": "Settu upp léttan tæknihjálpara á tæknitölvunni þinni til að skoða öll staðbundin drif yfir HTTP án þess að skrá tölvuna í RMM. Ef Z9 Control Center umboðsmaður er þegar uppsettur þarf enga sérstaka uppsetningu.",
+    "v80CompDesc": "Settu upp létta Tech Companion hjálparforritið á tæknimannatölvuna þína til að skoða staðbundin drif hennar yfir HTTP án þess að skrá hana í RMM. Keyrðu það sem þinn eigin notandi, ekki sem root eða SYSTEM: það getur opnað þær skrár sem aðgangurinn þinn getur opnað og svarar aðeins þessu Control Center."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
   "v2510ColActions": "Aðgerðir",

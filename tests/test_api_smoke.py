@@ -69,6 +69,25 @@ class LanNocApiSmokeTests(unittest.TestCase):
             self.assertEqual(r.status, 200, f"POST {path} returned {r.status}")
             return json.loads(r.read().decode("utf-8"))
 
+    def test_00_companion_installers_pin_this_origin_and_skip_root(self) -> None:
+        """The Tech Companion installers run it as the user, locked to the Control Center that served them."""
+        want = f"companion --allow-origin http://127.0.0.1:{self.port}"
+        for name in ("companion-install.ps1", "companion-install.sh"):
+            st, raw, _ = self._get(f"/api/v56/rmm-agent/{name}")
+            self.assertEqual(st, 200)
+            body = raw.decode("utf-8")
+            self.assertIn(want, body, name)
+            self.assertNotIn("already provides the local companion", body, name)
+        _, raw, _ = self._get("/api/v56/rmm-agent/companion-install.sh")
+        self.assertIn('if [ "$(id -u)" = 0 ]', raw.decode("utf-8"))
+        # A Host header that could break out of the command line is never pasted in.
+        req = urllib.request.Request(self.base + "/api/v56/rmm-agent/companion-install.ps1",
+                                     headers={"X-LanMap-Token": self.token, "X-Forwarded-Host": "x'; calc #"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            body = r.read().decode("utf-8")
+        self.assertNotIn("calc", body)
+        self.assertIn("$CompArgs = 'companion'", body)
+
     def test_00_rmm_role_header_cannot_raise_a_signed_in_user(self) -> None:
         """A Business Mode / SSO user only gets the RMM roles their sign-in groups map to."""
         import urllib.error

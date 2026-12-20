@@ -5527,7 +5527,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agentti havaittu",
     "v79CompActive": "Tukiapuri",
     "v79CompTitle": "Z9 Control Center -tukiapuri",
-    "v79CompDesc": "Asenna kevyt tukiapuri tukikoneellesi, jotta voit selata paikallisia asemia HTTP:n yli lisäämättä konetta RMM-laitelistalle. Jos Z9 Control Center -agentti on jo asennettu, erillistä asennusta ei tarvita."
+    "v79CompDesc": "Asenna kevyt tukiapuri tukikoneellesi, jotta voit selata paikallisia asemia HTTP:n yli lisäämättä konetta RMM-laitelistalle. Jos Z9 Control Center -agentti on jo asennettu, erillistä asennusta ei tarvita.",
+    "v80CompDesc": "Asenna kevyt Tech Companion -apuri teknikon tietokoneellesi, niin voit selata sen paikallisia asemia HTTP:n kautta rekisteröimättä sitä RMM:ään. Suorita se omana käyttäjänäsi, älä root- tai SYSTEM-tilillä: se voi avata tiedostot, jotka tilisi voi avata, ja vastaa vain tälle Control Centerille."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
     "v2510ColActions": "Toiminnot",

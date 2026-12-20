@@ -5432,6 +5432,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return v.strip()
         return ""
 
+    def _companion_origin(self) -> str:
+        """This Control Center's browser origin (scheme://host[:port]) for the Tech Companion's --allow-origin.
+
+        Built from the request, so it is the address the technician's browser uses. Returns "" when the host
+        is not a plain host name / IP (it is pasted into a PowerShell / bash command line).
+        """
+        host = str(self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").split(",")[0].strip()
+        if not re.fullmatch(r"(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252})|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?", host):
+            return ""
+        is_https = isinstance(self.connection, ssl.SSLSocket) or \
+            str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https"
+        return f"{'https' if is_https else 'http'}://{host.lower()}"
+
     def _set_session_cookie(self, token: str) -> None:
         """Queue a Set-Cookie for the read-only login session (sent by end_headers)."""
         secure = "; Secure" if isinstance(self.connection, ssl.SSLSocket) or \
@@ -7929,15 +7942,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v56/rmm-agent/companion-install.ps1":
+            # The companion runs as the technician (never inside the SYSTEM agent service) and only answers
+            # the Control Center that served this script.
+            comp_origin = self._companion_origin()
+            ps_args = f"companion --allow-origin {comp_origin}" if comp_origin else "companion"
             ps_script = (
                 "# Z9 Control Center Tech Companion Helper — Windows Per-User Installer (Zero RMM Enrollment)\r\n"
                 "$ErrorActionPreference = 'Stop'\r\n"
-                "$AgentExe = 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe'\r\n"
-                "if (Test-Path $AgentExe) {\r\n"
-                "  Write-Host 'Z9 Control Center Agent already detected - no separate Tech Companion install needed!' -ForegroundColor Green\r\n"
-                "  Write-Host 'The installed Z9 Control Center Agent already provides the local companion bridge on 127.0.0.1:17945.'\r\n"
-                "  return\r\n"
-                "}\r\n"
                 "$Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }\r\n"
                 "$Bin = \"lannoc-agent-windows-$Arch.exe\"\r\n"
                 "$Dir = Join-Path $env:LOCALAPPDATA 'LAN-NOC-Companion'\r\n"
@@ -7946,22 +7957,24 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "Write-Host \"Downloading $Bin (non-enrolled Tech Companion)...\"\r\n"
                 "Invoke-WebRequest -UseBasicParsing -Uri \"https://github.com/stsfin/lannoc/releases/latest/download/$Bin\" -OutFile $Exe\r\n"
                 "$RunKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\r\n"
-                "Set-ItemProperty -Path $RunKey -Name 'LANNOCCompanion' -Value \"`\"$Exe`\" companion\" -Type String\r\n"
+                f"$CompArgs = '{ps_args}'\r\n"
+                "Set-ItemProperty -Path $RunKey -Name 'LANNOCCompanion' -Value \"`\"$Exe`\" $CompArgs\" -Type String\r\n"
                 "Get-Process -Name 'lannoc-companion' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n"
-                "Start-Process -FilePath $Exe -ArgumentList 'companion' -WindowStyle Hidden\r\n"
-                "Write-Host 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).' -ForegroundColor Green\r\n"
+                "Start-Process -FilePath $Exe -ArgumentList $CompArgs -WindowStyle Hidden\r\n"
+                "Write-Host 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 as your own user (not enrolled in RMM).' -ForegroundColor Green\r\n"
             )
             self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", ps_script.encode("utf-8"))
             return
 
         if path == "/api/v56/rmm-agent/companion-install.sh":
+            comp_origin = self._companion_origin()
+            sh_args = f"companion --allow-origin {comp_origin}" if comp_origin else "companion"
             sh_script = (
                 "#!/usr/bin/env bash\n"
                 "set -euo pipefail\n"
-                "if [ -x '/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent' ] || [ -x /usr/local/bin/lannoc-agent ]; then\n"
-                "  echo 'Z9 Control Center Agent already detected — no separate Tech Companion install needed!'\n"
-                "  echo 'The installed Z9 Control Center Agent already provides the local companion bridge on 127.0.0.1:17945.'\n"
-                "  exit 0\n"
+                "if [ \"$(id -u)\" = 0 ]; then\n"
+                "  echo 'Run this as your own user, not root: the Tech Companion reads and writes files as the account it runs as.'\n"
+                "  exit 1\n"
                 "fi\n"
                 "OS=$(uname -s | tr '[:upper:]' '[:lower:]')\n"
                 "ARCH=$(uname -m)\n"
@@ -7976,8 +7989,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "curl -fsSL \"https://github.com/stsfin/lannoc/releases/latest/download/$BIN\" -o \"$HOME/.local/bin/lannoc-companion\"\n"
                 "chmod 0755 \"$HOME/.local/bin/lannoc-companion\"\n"
                 "pkill -f 'lannoc-companion companion' 2>/dev/null || true\n"
-                "nohup \"$HOME/.local/bin/lannoc-companion\" companion >/dev/null 2>&1 &\n"
-                "echo 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).'\n"
+                f"nohup \"$HOME/.local/bin/lannoc-companion\" {sh_args} >/dev/null 2>&1 &\n"
+                "echo 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 as your own user (not enrolled in RMM).'\n"
             )
             self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", sh_script.encode("utf-8"))
             return

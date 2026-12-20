@@ -4741,7 +4741,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompAgentDetected": "Agent Detected",
     "v79CompActive": "Companion",
     "v79CompTitle": "Z9 Control Center Tech Companion Helper",
-    "v79CompDesc": "Install the lightweight Tech Companion helper on your technician PC to unlock full local This PC drive browsing over HTTP without enrolling this PC in RMM Assets. If the Z9 Control Center Agent is already installed, no separate install is needed."
+    "v79CompDesc": "Install the lightweight Tech Companion helper on your technician PC to unlock full local This PC drive browsing over HTTP without enrolling this PC in RMM Assets. If the Z9 Control Center Agent is already installed, no separate install is needed.",
+    "v80CompDesc": "Install the lightweight Tech Companion helper on your technician PC to browse its local drives over HTTP without enrolling it in RMM. Run it as your own user, not as root or SYSTEM: it can open the files your account can open, and it only answers this Control Center."
 });
 
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
