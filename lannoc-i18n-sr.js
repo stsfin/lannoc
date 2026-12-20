@@ -5659,3 +5659,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Порука кориснику…",
   "v2516ChatSend": "Пошаљи"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+  "v2517AutoSched": "Аутоматски распоред",
+  "v2517BloatGrade": "Препуњеност бафера",
+  "v2517ColLatency": "Мировање / Оптерећење / Подрхтавање",
+  "v2517ColTime": "Време",
+  "v2517ContractDown": "Уговорено преузимање (Mbps)",
+  "v2517ContractUp": "Уговорено слање (Mbps)",
+  "v2517DoneToast": "Тест брзине WAN везе је завршен.",
+  "v2517DownMbps": "Преузимање Mbps",
+  "v2517Empty": "Још увек нема забележених тестова брзине WAN везе. Кликните на „Покрени тест брзине одмах“ да измерите пропусност и препуњеност бафера.",
+  "v2517IntervalH": "Распоред (сати)",
+  "v2517IspName": "Оператер / Назив везе",
+  "v2517RunNow": "Покрени тест брзине одмах",
+  "v2517RunningToast": "Покренуто је тестирање брзине WAN везе и провера препуњености бафера (10–15 с)…",
+  "v2517SaveCfg": "Сачувај SLA конфигурацију",
+  "v2517SavedToast": "Конфигурација теста брзине WAN везе и SLA оператера је сачувана.",
+  "v2517SlaBreach": "Кршење",
+  "v2517SlaMin": "Мин. SLA %",
+  "v2517SlaPass": "Испуњено",
+  "v2517SlaTarget": "SLA циљ",
+  "v2517TabWan": "Тест брзине WAN везе и SLA",
+  "v2517UpMbps": "Слање Mbps",
+  "v2517WanTitle": "Планирани тест брзине WAN везе, праћење препуњености бафера и SLA оператера"
+});

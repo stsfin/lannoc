@@ -5659,3 +5659,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Mesazh përdoruesit…",
   "v2516ChatSend": "Dërgo"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v2517AutoSched": "Planifikim automatik",
+  "v2517BloatGrade": "Mbingarkesa e buferit",
+  "v2517ColLatency": "Qetësi / Ngarkesë / Luhatje",
+  "v2517ColTime": "Koha",
+  "v2517ContractDown": "Shkarkimi sipas kontratës (Mbps)",
+  "v2517ContractUp": "Ngarkimi sipas kontratës (Mbps)",
+  "v2517DoneToast": "Testi i shpejtësisë WAN përfundoi.",
+  "v2517DownMbps": "Shkarkimi Mbps",
+  "v2517Empty": "Ende nuk është regjistruar asnjë test i shpejtësisë WAN. Klikoni «Ekzekuto testin e shpejtësisë tani» për të matur kapacitetin dhe mbingarkesën e buferit.",
+  "v2517IntervalH": "Orari (orë)",
+  "v2517IspName": "Ofruesi / Emri i lidhjes",
+  "v2517RunNow": "Ekzekuto testin e shpejtësisë tani",
+  "v2517RunningToast": "Po kryhet testi i shpejtësisë WAN dhe kontrolli i mbingarkesës së buferit (10–15 sek.)…",
+  "v2517SaveCfg": "Ruaj konfigurimin SLA",
+  "v2517SavedToast": "Konfigurimi i testit të shpejtësisë WAN dhe SLA i ofruesit u ruajt.",
+  "v2517SlaBreach": "Shkelje",
+  "v2517SlaMin": "SLA min. %",
+  "v2517SlaPass": "Kalon",
+  "v2517SlaTarget": "Objektivi SLA",
+  "v2517TabWan": "Testi i shpejtësisë WAN dhe SLA",
+  "v2517UpMbps": "Ngarkimi Mbps",
+  "v2517WanTitle": "Testi i planifikuar i shpejtësisë WAN, gjurmimi i mbingarkesës së buferit dhe SLA i ofruesit"
+});

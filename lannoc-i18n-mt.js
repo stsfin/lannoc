@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Messaġġ lill-utent…",
   "v2516ChatSend": "Ibgħat"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v2517AutoSched": "Skedar Awtomatiku",
+  "v2517BloatGrade": "Tnefħa tal-Buffer",
+  "v2517ColLatency": "Wieqaf / Taħt Tagħbija / Tħawwid",
+  "v2517ColTime": "Ħin",
+  "v2517ContractDown": "Tniżżil Kuntrattat (Mbps)",
+  "v2517ContractUp": "Tlugħ Kuntrattat (Mbps)",
+  "v2517DoneToast": "It-test tal-veloċità WAN tlesta.",
+  "v2517DownMbps": "Tniżżil Mbps",
+  "v2517Empty": "Għad ma ġie rreġistrat l-ebda test tal-veloċità WAN. Ikklikkja Mexxi t-Test tal-Veloċità Issa biex tkejjel ir-rata tat-trażmissjoni u t-tnefħa tal-buffer.",
+  "v2517IntervalH": "Skeda (sigħat)",
+  "v2517IspName": "Isem tal-ISP / Konnessjoni",
+  "v2517RunNow": "Mexxi t-Test tal-Veloċità Issa",
+  "v2517RunningToast": "Qed imexxi t-test tal-veloċità WAN u l-verifika tat-tnefħa tal-buffer (10–15s)…",
+  "v2517SaveCfg": "Issejvja l-Konfigurazzjoni SLA",
+  "v2517SavedToast": "Il-konfigurazzjoni tat-Test tal-Veloċità WAN u l-ISP SLA ġiet issejvjata.",
+  "v2517SlaBreach": "Ksur",
+  "v2517SlaMin": "SLA Minimu %",
+  "v2517SlaPass": "Għadda",
+  "v2517SlaTarget": "Mira tal-SLA",
+  "v2517TabWan": "Test tal-Veloċità WAN u SLA",
+  "v2517UpMbps": "Tlugħ Mbps",
+  "v2517WanTitle": "Test tal-Veloċità WAN Skedat, Tnefħa tal-Buffer u Traċċatur tal-ISP SLA"
+});

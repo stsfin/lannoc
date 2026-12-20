@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "ข้อความถึงผู้ใช้…",
   "v2516ChatSend": "ส่ง"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v2517AutoSched": "ตั้งเวลาอัตโนมัติ",
+  "v2517BloatGrade": "ภาวะบัฟเฟอร์บวม",
+  "v2517ColLatency": "ว่าง / มีโหลด / จิตเตอร์",
+  "v2517ColTime": "เวลา",
+  "v2517ContractDown": "ความเร็วดาวน์โหลดตามสัญญา (Mbps)",
+  "v2517ContractUp": "ความเร็วอัปโหลดตามสัญญา (Mbps)",
+  "v2517DoneToast": "ทดสอบความเร็ว WAN เสร็จสมบูรณ์",
+  "v2517DownMbps": "ดาวน์โหลด Mbps",
+  "v2517Empty": "ยังไม่มีบันทึกการทดสอบความเร็ว WAN คลิก เรียกใช้ทดสอบความเร็วทันที เพื่อวัดปริมาณงานและภาวะบัฟเฟอร์บวม",
+  "v2517IntervalH": "กำหนดการ (ชั่วโมง)",
+  "v2517IspName": "ชื่อ ISP / ลิงก์",
+  "v2517RunNow": "เรียกใช้ทดสอบความเร็วทันที",
+  "v2517RunningToast": "กำลังทดสอบความเร็ว WAN และตรวจสอบภาวะบัฟเฟอร์บวม (10–15 วินาที)…",
+  "v2517SaveCfg": "บันทึกการตั้งค่า SLA",
+  "v2517SavedToast": "บันทึกการตั้งค่าทดสอบความเร็ว WAN และ ISP SLA แล้ว",
+  "v2517SlaBreach": "ละเมิด",
+  "v2517SlaMin": "SLA ขั้นต่ำ %",
+  "v2517SlaPass": "ผ่าน",
+  "v2517SlaTarget": "เป้าหมาย SLA",
+  "v2517TabWan": "ทดสอบความเร็ว WAN & SLA",
+  "v2517UpMbps": "อัปโหลด Mbps",
+  "v2517WanTitle": "ตัวติดตามการทดสอบความเร็ว WAN ตามกำหนดเวลา ภาวะบัฟเฟอร์บวม และ ISP SLA"
+});

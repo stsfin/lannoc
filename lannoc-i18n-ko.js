@@ -5665,3 +5665,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "사용자에게 메시지…",
   "v2516ChatSend": "보내기"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v2517AutoSched": "자동 예약",
+  "v2517BloatGrade": "버퍼블로트",
+  "v2517ColLatency": "유휴 / 부하 / 지터",
+  "v2517ColTime": "시간",
+  "v2517ContractDown": "계약 다운로드 속도 (Mbps)",
+  "v2517ContractUp": "계약 업로드 속도 (Mbps)",
+  "v2517DoneToast": "WAN 속도 테스트가 완료되었습니다.",
+  "v2517DownMbps": "다운로드 Mbps",
+  "v2517Empty": "아직 기록된 WAN 속도 테스트가 없습니다. 지금 속도 테스트 실행을 클릭하여 처리량과 버퍼블로트를 측정하세요.",
+  "v2517IntervalH": "예약 주기 (시간)",
+  "v2517IspName": "ISP / 회선 이름",
+  "v2517RunNow": "지금 속도 테스트 실행",
+  "v2517RunningToast": "WAN 속도 테스트 및 버퍼블로트 검사 실행 중 (10–15초)…",
+  "v2517SaveCfg": "SLA 설정 저장",
+  "v2517SavedToast": "WAN 속도 테스트 및 ISP SLA 구성이 저장되었습니다.",
+  "v2517SlaBreach": "위반",
+  "v2517SlaMin": "SLA 최소 %",
+  "v2517SlaPass": "통과",
+  "v2517SlaTarget": "SLA 목표",
+  "v2517TabWan": "WAN 속도 테스트 및 SLA",
+  "v2517UpMbps": "업로드 Mbps",
+  "v2517WanTitle": "예약된 WAN 속도 테스트, 버퍼블로트 및 ISP SLA 추적기"
+});

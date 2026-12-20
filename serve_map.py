@@ -1473,6 +1473,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/tls-radar/scan",
     "/api/v56/rmm-agent/ops/containers",
     "/api/v56/rmm-agent/rd/chat",
+    "/api/v56/wan-speedtest/config",
+    "/api/v56/wan-speedtest/run",
+    "/api/v56/wan-speedtest/clear",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -8064,6 +8067,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _tls.list_targets_and_results(DATA_DIR))
             return
 
+        if path == "/api/v56/wan-speedtest":
+            import lannoc_wan_speedtest as _wan
+            self._send_json(HTTPStatus.OK, _wan.get_status(DATA_DIR))
+            return
+
         if path == "/api/v56/rmm-agent/fleet/containers":
             import lannoc_rmm_fleet as _flt
             ags = {a.get("agent_id"): a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id")}
@@ -12743,6 +12751,33 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 import lannoc_tls_radar as _tls
                 res = _tls.scan_all_targets(DATA_DIR)
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/wan-speedtest/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                import lannoc_wan_speedtest as _wan
+                res = _wan.save_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/wan-speedtest/run":
+            try:
+                import lannoc_wan_speedtest as _wan
+                res = _wan.run_speedtest(DATA_DIR, source="manual")
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_GATEWAY, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/wan-speedtest/clear":
+            try:
+                import lannoc_wan_speedtest as _wan
+                self._send_json(HTTPStatus.OK, _wan.clear_history(DATA_DIR))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

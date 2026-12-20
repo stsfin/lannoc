@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Üzenet a felhasználónak…",
   "v2516ChatSend": "Küldés"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v2517AutoSched": "Automatikus ütemezés",
+  "v2517BloatGrade": "Puffertorlódás",
+  "v2517ColLatency": "Üresjárat / Terhelve / Ingadozás",
+  "v2517ColTime": "Idő",
+  "v2517ContractDown": "Szerződött letöltés (Mbps)",
+  "v2517ContractUp": "Szerződött feltöltés (Mbps)",
+  "v2517DoneToast": "A WAN sebességteszt befejeződött.",
+  "v2517DownMbps": "Letöltés Mbps",
+  "v2517Empty": "Még nincs rögzített WAN sebességteszt. Kattintson a Sebességteszt futtatása most gombra az átviteli sebesség és a puffertorlódás méréséhez.",
+  "v2517IntervalH": "Ütemezés (óra)",
+  "v2517IspName": "Szolgáltató / Kapcsolat neve",
+  "v2517RunNow": "Sebességteszt futtatása most",
+  "v2517RunningToast": "WAN sebességteszt és puffertorlódás-ellenőrzés futtatása (10–15 mp)…",
+  "v2517SaveCfg": "SLA-beállítások mentése",
+  "v2517SavedToast": "A WAN sebességteszt és a szolgáltatói SLA konfigurációja mentve.",
+  "v2517SlaBreach": "Sértés",
+  "v2517SlaMin": "SLA min. %",
+  "v2517SlaPass": "Megfelel",
+  "v2517SlaTarget": "SLA-cél",
+  "v2517TabWan": "WAN sebességteszt és SLA",
+  "v2517UpMbps": "Feltöltés Mbps",
+  "v2517WanTitle": "Ütemezett WAN sebességteszt, puffertorlódás- és szolgáltatói SLA-követő"
+});

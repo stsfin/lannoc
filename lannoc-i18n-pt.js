@@ -5659,3 +5659,27 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Mensagem ao utilizador…",
   "v2516ChatSend": "Enviar"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v2517AutoSched": "Agendamento automático",
+  "v2517BloatGrade": "Saturação de buffer",
+  "v2517ColLatency": "Repouso / Carga / Variação",
+  "v2517ColTime": "Hora",
+  "v2517ContractDown": "Receção contratada (Mbps)",
+  "v2517ContractUp": "Envio contratado (Mbps)",
+  "v2517DoneToast": "Teste de velocidade WAN concluído.",
+  "v2517DownMbps": "Receção (Mbps)",
+  "v2517Empty": "Ainda não existem testes de velocidade WAN registados. Clique em Executar teste agora para medir o débito e a saturação de buffer.",
+  "v2517IntervalH": "Intervalo (horas)",
+  "v2517IspName": "Operadora / Nome da ligação",
+  "v2517RunNow": "Executar teste agora",
+  "v2517RunningToast": "A executar teste de velocidade WAN e verificação de saturação de buffer (10–15 s)…",
+  "v2517SaveCfg": "Guardar configuração SLA",
+  "v2517SavedToast": "Configuração do teste WAN e SLA da operadora guardada.",
+  "v2517SlaBreach": "Incumprimento",
+  "v2517SlaMin": "SLA mín. %",
+  "v2517SlaPass": "Conforme",
+  "v2517SlaTarget": "Meta SLA",
+  "v2517TabWan": "Teste WAN e SLA",
+  "v2517UpMbps": "Envio (Mbps)",
+  "v2517WanTitle": "Teste WAN agendado, saturação de buffer e monitorização SLA da operadora"
+});

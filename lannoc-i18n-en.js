@@ -4879,3 +4879,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Message user…",
   "v2516ChatSend": "Send"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v2517AutoSched": "Auto-Schedule",
+  "v2517BloatGrade": "Bufferbloat",
+  "v2517ColLatency": "Idle / Loaded / Jitter",
+  "v2517ColTime": "Time",
+  "v2517ContractDown": "Contracted Down (Mbps)",
+  "v2517ContractUp": "Contracted Up (Mbps)",
+  "v2517DoneToast": "WAN speedtest complete.",
+  "v2517DownMbps": "Download Mbps",
+  "v2517Empty": "No WAN speedtests recorded yet. Click Run Speedtest Now to measure throughput and bufferbloat.",
+  "v2517IntervalH": "Schedule (hours)",
+  "v2517IspName": "ISP / Link Name",
+  "v2517RunNow": "Run Speedtest Now",
+  "v2517RunningToast": "Running WAN speedtest & bufferbloat check (10–15s)…",
+  "v2517SaveCfg": "Save SLA Config",
+  "v2517SavedToast": "WAN Speedtest & ISP SLA configuration saved.",
+  "v2517SlaBreach": "Breach",
+  "v2517SlaMin": "SLA Min %",
+  "v2517SlaPass": "Pass",
+  "v2517SlaTarget": "SLA Target",
+  "v2517TabWan": "WAN Speedtest & SLA",
+  "v2517UpMbps": "Upload Mbps",
+  "v2517WanTitle": "Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker"
+});

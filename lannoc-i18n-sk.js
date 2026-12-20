@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Správa používateľovi…",
   "v2516ChatSend": "Odoslať"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v2517AutoSched": "Automatický plán",
+  "v2517BloatGrade": "Zahltenie vyrovnávacej pamäte",
+  "v2517ColLatency": "V pokoji / Pri záťaži / Kolísanie",
+  "v2517ColTime": "Čas",
+  "v2517ContractDown": "Zmluvné sťahovanie (Mbps)",
+  "v2517ContractUp": "Zmluvné nahrávanie (Mbps)",
+  "v2517DoneToast": "Test rýchlosti WAN dokončený.",
+  "v2517DownMbps": "Sťahovanie Mbps",
+  "v2517Empty": "Zatiaľ nie sú zaznamenané žiadne testy rýchlosti WAN. Kliknutím na Spustiť test rýchlosti zmerajte priepustnosť a zahltenie vyrovnávacej pamäte.",
+  "v2517IntervalH": "Plán (hodiny)",
+  "v2517IspName": "Poskytovateľ / Názov linky",
+  "v2517RunNow": "Spustiť test rýchlosti",
+  "v2517RunningToast": "Prebieha test rýchlosti WAN a kontrola zahltenia vyrovnávacej pamäte (10–15 s)…",
+  "v2517SaveCfg": "Uložiť konfiguráciu SLA",
+  "v2517SavedToast": "Konfigurácia testu rýchlosti WAN a SLA poskytovateľa bola uložená.",
+  "v2517SlaBreach": "Porušenie",
+  "v2517SlaMin": "Min. SLA %",
+  "v2517SlaPass": "Splnené",
+  "v2517SlaTarget": "Cieľ SLA",
+  "v2517TabWan": "Test rýchlosti WAN a SLA",
+  "v2517UpMbps": "Nahrávanie Mbps",
+  "v2517WanTitle": "Plánovaný test rýchlosti WAN, sledovanie zahltenia vyrovnávacej pamäte a SLA poskytovateľa"
+});

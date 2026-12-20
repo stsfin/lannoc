@@ -5991,3 +5991,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Ziņojums lietotājam…",
   "v2516ChatSend": "Nosūtīt"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v2517AutoSched": "Automātiskais grafiks",
+  "v2517BloatGrade": "Bufera pārslodze",
+  "v2517ColLatency": "Dīkstāvē / Slodzē / Svārstības",
+  "v2517ColTime": "Laiks",
+  "v2517ContractDown": "Līguma lejupielāde (Mbps)",
+  "v2517ContractUp": "Līguma augšupielāde (Mbps)",
+  "v2517DoneToast": "WAN ātruma tests pabeigts.",
+  "v2517DownMbps": "Lejupielāde Mbps",
+  "v2517Empty": "Vēl nav reģistrēts neviens WAN ātruma tests. Noklikšķiniet uz Palaist ātruma testu tūlīt, lai izmērītu caurlaidspēju un bufera pārslodzi.",
+  "v2517IntervalH": "Grafiks (stundas)",
+  "v2517IspName": "Pakalpojumu sniedzējs / Savienojuma nosaukums",
+  "v2517RunNow": "Palaist ātruma testu tūlīt",
+  "v2517RunningToast": "Notiek WAN ātruma tests un bufera pārslodzes pārbaude (10–15 s)…",
+  "v2517SaveCfg": "Saglabāt SLA konfigurāciju",
+  "v2517SavedToast": "WAN ātruma testa un pakalpojumu sniedzēja SLA konfigurācija saglabāta.",
+  "v2517SlaBreach": "Pārkāpums",
+  "v2517SlaMin": "SLA min. %",
+  "v2517SlaPass": "Atbilst",
+  "v2517SlaTarget": "SLA mērķis",
+  "v2517TabWan": "WAN ātruma tests un SLA",
+  "v2517UpMbps": "Augšupielāde Mbps",
+  "v2517WanTitle": "Ieplānotais WAN ātruma tests, bufera pārslodzes un pakalpojumu sniedzēja SLA izsekotājs"
+});

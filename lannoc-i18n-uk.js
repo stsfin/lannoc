@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Повідомлення користувачу…",
   "v2516ChatSend": "Надіслати"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v2517AutoSched": "Автоматичний розклад",
+  "v2517BloatGrade": "Переповнення буфера",
+  "v2517ColLatency": "Простій / Навантаження / Джитер",
+  "v2517ColTime": "Час",
+  "v2517ContractDown": "Договірне завантаження (Mbps)",
+  "v2517ContractUp": "Договірне вивантаження (Mbps)",
+  "v2517DoneToast": "Тест швидкості WAN завершено.",
+  "v2517DownMbps": "Завантаження Mbps",
+  "v2517Empty": "Ще не зафіксовано жодного тесту швидкості WAN. Натисніть «Запустити тест швидкості зараз», щоб виміряти пропускну здатність і переповнення буфера.",
+  "v2517IntervalH": "Розклад (години)",
+  "v2517IspName": "Провайдер / Назва каналу",
+  "v2517RunNow": "Запустити тест швидкості зараз",
+  "v2517RunningToast": "Виконується тест швидкості WAN та перевірка переповнення буфера (10–15 с)…",
+  "v2517SaveCfg": "Зберегти конфігурацію SLA",
+  "v2517SavedToast": "Конфігурацію тесту швидкості WAN та SLA провайдера збережено.",
+  "v2517SlaBreach": "Порушення",
+  "v2517SlaMin": "Мін. SLA %",
+  "v2517SlaPass": "Відповідає",
+  "v2517SlaTarget": "Ціль SLA",
+  "v2517TabWan": "Тест швидкості WAN та SLA",
+  "v2517UpMbps": "Вивантаження Mbps",
+  "v2517WanTitle": "Запланований тест швидкості WAN, відстеження переповнення буфера та SLA провайдера"
+});

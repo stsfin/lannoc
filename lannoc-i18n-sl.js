@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Sporočilo uporabniku…",
   "v2516ChatSend": "Pošlji"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v2517AutoSched": "Samodejni urnik",
+  "v2517BloatGrade": "Preobremenitev medpomnilnika",
+  "v2517ColLatency": "V mirovanju / Pod obremenitvijo / Trepetanje",
+  "v2517ColTime": "Čas",
+  "v2517ContractDown": "Pogodbeni prenos dol (Mbps)",
+  "v2517ContractUp": "Pogodbeno pošiljanje (Mbps)",
+  "v2517DoneToast": "Preizkus hitrosti WAN je končan.",
+  "v2517DownMbps": "Prenos dol Mbps",
+  "v2517Empty": "Noben preizkus hitrosti WAN še ni zabeležen. Kliknite Zaženi preizkus hitrosti za merjenje prepustnosti in preobremenitve medpomnilnika.",
+  "v2517IntervalH": "Urnik (ure)",
+  "v2517IspName": "Ponudnik / Ime povezave",
+  "v2517RunNow": "Zaženi preizkus hitrosti",
+  "v2517RunningToast": "Izvajanje preizkusa hitrosti WAN in preverjanja preobremenitve medpomnilnika (10–15 s)…",
+  "v2517SaveCfg": "Shrani nastavitve SLA",
+  "v2517SavedToast": "Nastavitve preizkusa hitrosti WAN in SLA ponudnika so shranjene.",
+  "v2517SlaBreach": "Kršitev",
+  "v2517SlaMin": "Najmanjši SLA %",
+  "v2517SlaPass": "Ustreza",
+  "v2517SlaTarget": "Cilj SLA",
+  "v2517TabWan": "Preizkus hitrosti WAN in SLA",
+  "v2517UpMbps": "Pošiljanje Mbps",
+  "v2517WanTitle": "Načrtovani preizkus hitrosti WAN, sledilnik preobremenitve medpomnilnika in SLA ponudnika"
+});

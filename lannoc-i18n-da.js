@@ -5694,3 +5694,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Besked til bruger…",
   "v2516ChatSend": "Afsend"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v2517AutoSched": "Automatisk planlægning",
+  "v2517BloatGrade": "Bufferophobning",
+  "v2517ColLatency": "Ubelastet / Belastet / Variation",
+  "v2517ColTime": "Tid",
+  "v2517ContractDown": "Aftalt download (Mbps)",
+  "v2517ContractUp": "Aftalt upload (Mbps)",
+  "v2517DoneToast": "WAN-hastighedstest fuldført.",
+  "v2517DownMbps": "Downloadhastighed (Mbps)",
+  "v2517Empty": "Ingen WAN-hastighedstests registreret endnu. Klik på Kør hastighedstest nu for at måle gennemstrømning og bufferophobning.",
+  "v2517IntervalH": "Tidsplan (timer)",
+  "v2517IspName": "Udbyder- / forbindelsesnavn",
+  "v2517RunNow": "Kør hastighedstest nu",
+  "v2517RunningToast": "Kører WAN-hastighedstest og kontrol af bufferophobning (10–15s)…",
+  "v2517SaveCfg": "Gem SLA-konfiguration",
+  "v2517SavedToast": "Konfiguration af WAN-hastighedstest og udbyder-SLA gemt.",
+  "v2517SlaBreach": "Brud",
+  "v2517SlaMin": "SLA min. %",
+  "v2517SlaPass": "Bestået",
+  "v2517SlaTarget": "SLA-mål",
+  "v2517TabWan": "WAN-hastighedstest & SLA",
+  "v2517UpMbps": "Uploadhastighed (Mbps)",
+  "v2517WanTitle": "Planlagt WAN-hastighedstest, bufferophobning og udbyder-SLA-sporing"
+});

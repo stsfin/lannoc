@@ -5664,3 +5664,27 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Viesti käyttäjälle…",
   "v2516ChatSend": "Lähetä"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v2517AutoSched": "Automaattinen ajastus",
+  "v2517BloatGrade": "Puskuriviive",
+  "v2517ColLatency": "Vapaa / Kuorma / Huojunta",
+  "v2517ColTime": "Aika",
+  "v2517ContractDown": "Sopimuslataus (Mbit/s)",
+  "v2517ContractUp": "Sopimuslähetys (Mbit/s)",
+  "v2517DoneToast": "WAN-nopeustesti valmis.",
+  "v2517DownMbps": "Lataus (Mbit/s)",
+  "v2517Empty": "WAN-nopeustestejä ei ole vielä tallennettu. Mittaa siirtonopeus ja puskuriviive napsauttamalla Suorita nopeustesti nyt.",
+  "v2517IntervalH": "Ajastus (tuntia)",
+  "v2517IspName": "Operaattori / Yhteyden nimi",
+  "v2517RunNow": "Suorita nopeustesti nyt",
+  "v2517RunningToast": "Suoritetaan WAN-nopeustestiä ja puskuriviivetarkistusta (10–15 s)…",
+  "v2517SaveCfg": "Tallenna SLA-asetukset",
+  "v2517SavedToast": "WAN-nopeustestin ja operaattorin SLA-asetukset tallennettu.",
+  "v2517SlaBreach": "Rikkomus",
+  "v2517SlaMin": "SLA-vähimmäis-%",
+  "v2517SlaPass": "Hyväksytty",
+  "v2517SlaTarget": "SLA-tavoite",
+  "v2517TabWan": "WAN-nopeustesti ja SLA",
+  "v2517UpMbps": "Lähetys (Mbit/s)",
+  "v2517WanTitle": "Ajastettu WAN-nopeustesti, puskuriviive ja operaattorin SLA-seuranta"
+});

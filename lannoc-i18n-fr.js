@@ -5995,3 +5995,27 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Message à l'utilisateur…",
   "v2516ChatSend": "Envoyer"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v2517AutoSched": "Planification auto",
+  "v2517BloatGrade": "Saturation tampon",
+  "v2517ColLatency": "Repos / Charge / Gigue",
+  "v2517ColTime": "Heure",
+  "v2517ContractDown": "Débit descendant contrat (Mbit/s)",
+  "v2517ContractUp": "Débit montant contrat (Mbit/s)",
+  "v2517DoneToast": "Test de débit WAN terminé.",
+  "v2517DownMbps": "Descendant (Mbit/s)",
+  "v2517Empty": "Aucun test de débit WAN enregistré pour le moment. Cliquez sur Lancer le test maintenant pour mesurer le débit et la saturation tampon.",
+  "v2517IntervalH": "Fréquence (heures)",
+  "v2517IspName": "FAI / Nom de la liaison",
+  "v2517RunNow": "Lancer le test maintenant",
+  "v2517RunningToast": "Test de débit WAN et contrôle de saturation tampon en cours (10–15 s)…",
+  "v2517SaveCfg": "Enregistrer la config SLA",
+  "v2517SavedToast": "Configuration du test de débit WAN et SLA FAI enregistrée.",
+  "v2517SlaBreach": "Non-respect",
+  "v2517SlaMin": "SLA min. %",
+  "v2517SlaPass": "Conforme",
+  "v2517SlaTarget": "Objectif SLA",
+  "v2517TabWan": "Test de débit WAN & SLA",
+  "v2517UpMbps": "Montant (Mbit/s)",
+  "v2517WanTitle": "Test de débit WAN planifié, saturation tampon et suivi SLA FAI"
+});

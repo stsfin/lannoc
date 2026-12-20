@@ -6000,3 +6000,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Wiadomość do użytkownika…",
   "v2516ChatSend": "Wyślij"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v2517AutoSched": "Automatyczny harmonogram",
+  "v2517BloatGrade": "Przepełnienie bufora",
+  "v2517ColLatency": "Spoczynek / Obciążenie / Wahania",
+  "v2517ColTime": "Czas",
+  "v2517ContractDown": "Zakontraktowane pobieranie (Mbps)",
+  "v2517ContractUp": "Zakontraktowane wysyłanie (Mbps)",
+  "v2517DoneToast": "Test prędkości WAN zakończony.",
+  "v2517DownMbps": "Pobieranie (Mbps)",
+  "v2517Empty": "Nie zarejestrowano jeszcze żadnych testów prędkości WAN. Kliknij Uruchom test prędkości teraz, aby zmierzyć przepustowość i przepełnienie bufora.",
+  "v2517IntervalH": "Harmonogram (godziny)",
+  "v2517IspName": "Nazwa dostawcy / łącza",
+  "v2517RunNow": "Uruchom test prędkości teraz",
+  "v2517RunningToast": "Wykonywanie testu prędkości WAN i sprawdzanie przepełnienia bufora (10–15 s)…",
+  "v2517SaveCfg": "Zapisz konfigurację SLA",
+  "v2517SavedToast": "Zapisano konfigurację testu prędkości WAN i SLA dostawcy.",
+  "v2517SlaBreach": "Naruszenie",
+  "v2517SlaMin": "Min. SLA %",
+  "v2517SlaPass": "Zaliczono",
+  "v2517SlaTarget": "Cel SLA",
+  "v2517TabWan": "Test prędkości WAN i SLA",
+  "v2517UpMbps": "Wysyłanie (Mbps)",
+  "v2517WanTitle": "Zaplanowany test prędkości WAN, przepełnienie bufora i monitorowanie SLA dostawcy"
+});

@@ -5995,3 +5995,27 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Nachricht an Benutzer…",
   "v2516ChatSend": "Senden"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v2517AutoSched": "Automatischer Zeitplan",
+  "v2517BloatGrade": "Pufferstau",
+  "v2517ColLatency": "Leerlauf / Last / Jitter",
+  "v2517ColTime": "Zeit",
+  "v2517ContractDown": "Vertrags-Download (Mbit/s)",
+  "v2517ContractUp": "Vertrags-Upload (Mbit/s)",
+  "v2517DoneToast": "WAN-Geschwindigkeitstest abgeschlossen.",
+  "v2517DownMbps": "Download (Mbit/s)",
+  "v2517Empty": "Noch keine WAN-Geschwindigkeitstests erfasst. Klicken Sie auf Geschwindigkeitstest jetzt starten, um Durchsatz und Pufferstau zu messen.",
+  "v2517IntervalH": "Intervall (Stunden)",
+  "v2517IspName": "Anbieter / Verbindungsname",
+  "v2517RunNow": "Geschwindigkeitstest jetzt starten",
+  "v2517RunningToast": "WAN-Geschwindigkeitstest & Pufferstau-Prüfung läuft (10–15 s)…",
+  "v2517SaveCfg": "SLA-Konfiguration speichern",
+  "v2517SavedToast": "Konfiguration für WAN-Geschwindigkeitstest & Anbieter-SLA gespeichert.",
+  "v2517SlaBreach": "Verstoß",
+  "v2517SlaMin": "SLA-Minimum %",
+  "v2517SlaPass": "Bestanden",
+  "v2517SlaTarget": "SLA-Ziel",
+  "v2517TabWan": "WAN-Geschwindigkeitstest & SLA",
+  "v2517UpMbps": "Upload (Mbit/s)",
+  "v2517WanTitle": "Geplanter WAN-Geschwindigkeitstest, Pufferstau & Anbieter-SLA-Tracker"
+});

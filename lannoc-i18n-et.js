@@ -5991,3 +5991,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Sõnum kasutajale…",
   "v2516ChatSend": "Saada"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v2517AutoSched": "Automaatne ajakava",
+  "v2517BloatGrade": "Puhvri ülekoormus",
+  "v2517ColLatency": "Jõude / Koormusel / Kõikumine",
+  "v2517ColTime": "Aeg",
+  "v2517ContractDown": "Lepinguline allalaadimine (Mbps)",
+  "v2517ContractUp": "Lepinguline üleslaadimine (Mbps)",
+  "v2517DoneToast": "WAN-i kiirustest on lõppenud.",
+  "v2517DownMbps": "Allalaadimine Mbps",
+  "v2517Empty": "Ühtegi WAN-i kiirustesti pole veel salvestatud. Läbilaskevõime ja puhvri ülekoormuse mõõtmiseks klõpsake Käivita kiirustest kohe.",
+  "v2517IntervalH": "Ajakava (tunnid)",
+  "v2517IspName": "Teenusepakkuja / Lingi nimi",
+  "v2517RunNow": "Käivita kiirustest kohe",
+  "v2517RunningToast": "WAN-i kiirustesti ja puhvri ülekoormuse kontrolli käivitamine (10–15 s)…",
+  "v2517SaveCfg": "Salvesta SLA seadistus",
+  "v2517SavedToast": "WAN-i kiirustesti ja teenusepakkuja SLA seadistus on salvestatud.",
+  "v2517SlaBreach": "Rikkumine",
+  "v2517SlaMin": "SLA miinimum %",
+  "v2517SlaPass": "Läbitud",
+  "v2517SlaTarget": "SLA siht",
+  "v2517TabWan": "WAN kiirustest ja SLA",
+  "v2517UpMbps": "Üleslaadimine Mbps",
+  "v2517WanTitle": "Ajastatud WAN-i kiirustest, puhvri ülekoormuse ja teenusepakkuja SLA jälgija"
+});

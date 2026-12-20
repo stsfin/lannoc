@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "उपयोगकर्ता को संदेश…",
   "v2516ChatSend": "भेजें"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v2517AutoSched": "स्वतः शेड्यूल",
+  "v2517BloatGrade": "बफ़रब्लोट",
+  "v2517ColLatency": "निष्क्रिय / लोड / जिटर",
+  "v2517ColTime": "समय",
+  "v2517ContractDown": "अनुबंधित डाउनलोड (Mbps)",
+  "v2517ContractUp": "अनुबंधित अपलोड (Mbps)",
+  "v2517DoneToast": "WAN गति परीक्षण पूर्ण हुआ।",
+  "v2517DownMbps": "डाउनलोड Mbps",
+  "v2517Empty": "अभी तक कोई WAN गति परीक्षण दर्ज नहीं हुआ है। थ्रूपुट और बफ़रब्लोट मापने के लिए अभी गति परीक्षण चलाएँ पर क्लिक करें।",
+  "v2517IntervalH": "शेड्यूल (घंटे)",
+  "v2517IspName": "ISP / लिंक नाम",
+  "v2517RunNow": "अभी गति परीक्षण चलाएँ",
+  "v2517RunningToast": "WAN गति परीक्षण और बफ़रब्लोट जाँच चल रही है (10–15 सेकंड)…",
+  "v2517SaveCfg": "SLA कॉन्फ़िग सहेजें",
+  "v2517SavedToast": "WAN गति परीक्षण और ISP SLA कॉन्फ़िगरेशन सहेजा गया।",
+  "v2517SlaBreach": "उल्लंघन",
+  "v2517SlaMin": "SLA न्यूनतम %",
+  "v2517SlaPass": "उत्तीर्ण",
+  "v2517SlaTarget": "SLA लक्ष्य",
+  "v2517TabWan": "WAN गति परीक्षण और SLA",
+  "v2517UpMbps": "अपलोड Mbps",
+  "v2517WanTitle": "अनुसूचित WAN गति परीक्षण, बफ़रब्लोट और ISP SLA ट्रैकर"
+});

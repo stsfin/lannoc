@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Teachtaireacht don úsáideoir…",
   "v2516ChatSend": "Seol"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v2517AutoSched": "Uath-Sceidealú",
+  "v2517BloatGrade": "At Maoláin",
+  "v2517ColLatency": "Díomhaoin / Faoi Lód / Crith",
+  "v2517ColTime": "Am",
+  "v2517ContractDown": "Íoslódáil Chonartha (Mbps)",
+  "v2517ContractUp": "Uaslódáil Chonartha (Mbps)",
+  "v2517DoneToast": "Tástáil luais WAN críochnaithe.",
+  "v2517DownMbps": "Íoslódáil (Mbps)",
+  "v2517Empty": "Níor taifeadadh aon tástálacha luais WAN fós. Cliceáil Rith Tástáil Luais Anois chun tréchur agus at maoláin a thomhas.",
+  "v2517IntervalH": "Sceideal (uaireanta)",
+  "v2517IspName": "Ainm ISP / Nasc",
+  "v2517RunNow": "Rith Tástáil Luais Anois",
+  "v2517RunningToast": "Tástáil luais WAN & seiceáil at maoláin á rith (10–15s)…",
+  "v2517SaveCfg": "Sábháil Cumraíocht SLA",
+  "v2517SavedToast": "Cumraíocht Tástála Luais WAN & SLA an ISP sábháilte.",
+  "v2517SlaBreach": "Sárú",
+  "v2517SlaMin": "Íosmhéid SLA %",
+  "v2517SlaPass": "Pas",
+  "v2517SlaTarget": "Sprioc SLA",
+  "v2517TabWan": "Tástáil Luais WAN & SLA",
+  "v2517UpMbps": "Uaslódáil (Mbps)",
+  "v2517WanTitle": "Rianaire Tástála Luais WAN Sceidealaithe, At Maoláin & SLA an ISP"
+});

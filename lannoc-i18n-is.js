@@ -5666,3 +5666,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Skilaboð til notanda…",
   "v2516ChatSend": "Senda"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v2517AutoSched": "Sjálfvirk áætlun",
+  "v2517BloatGrade": "Biðminnisstífla",
+  "v2517ColLatency": "Aðgerðalaust / Undir álagi / Flökt",
+  "v2517ColTime": "Tími",
+  "v2517ContractDown": "Samningsbundið niðurhal (Mbps)",
+  "v2517ContractUp": "Samningsbundið upphal (Mbps)",
+  "v2517DoneToast": "WAN-hraðaprófi lokið.",
+  "v2517DownMbps": "Niðurhal (Mbps)",
+  "v2517Empty": "Engin WAN-hraðapróf skráð ennþá. Smelltu á Keyra hraðapróf núna til að mæla afköst og biðminnisstíflu.",
+  "v2517IntervalH": "Áætlun (klukkustundir)",
+  "v2517IspName": "Heiti netveitu / tengingar",
+  "v2517RunNow": "Keyra hraðapróf núna",
+  "v2517RunningToast": "Keyri WAN-hraðapróf og athugun á biðminnisstíflu (10–15 sek.)…",
+  "v2517SaveCfg": "Vista SLA-stillingar",
+  "v2517SavedToast": "Stillingar fyrir WAN-hraðapróf og SLA netveitu vistaðar.",
+  "v2517SlaBreach": "Brot",
+  "v2517SlaMin": "Lágmark SLA %",
+  "v2517SlaPass": "Stóðst",
+  "v2517SlaTarget": "SLA-markmið",
+  "v2517TabWan": "WAN-hraðapróf og SLA",
+  "v2517UpMbps": "Upphal (Mbps)",
+  "v2517WanTitle": "Áætlað WAN-hraðapróf, biðminnisstífla og SLA-eftirlit netveitu"
+});

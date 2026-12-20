@@ -5687,3 +5687,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Съобщение до потребителя…",
   "v2516ChatSend": "Изпрати"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v2517AutoSched": "Автоматичен график",
+  "v2517BloatGrade": "Препълване на буфера",
+  "v2517ColLatency": "Покой / Натоварване / Колебание",
+  "v2517ColTime": "Време",
+  "v2517ContractDown": "Договорено изтегляне (Mbps)",
+  "v2517ContractUp": "Договорено качване (Mbps)",
+  "v2517DoneToast": "Тестът на скоростта на WAN завърши.",
+  "v2517DownMbps": "Изтегляне Mbps",
+  "v2517Empty": "Все още няма записани тестове на скоростта на WAN. Щракнете върху „Изпълни тест на скоростта сега“, за да измерите пропускателната способност и препълването на буфера.",
+  "v2517IntervalH": "График (часове)",
+  "v2517IspName": "Доставчик / Име на връзката",
+  "v2517RunNow": "Изпълни тест на скоростта сега",
+  "v2517RunningToast": "Изпълнява се тест на скоростта на WAN и проверка за препълване на буфера (10–15 сек.)…",
+  "v2517SaveCfg": "Запази SLA конфигурацията",
+  "v2517SavedToast": "Конфигурацията за тест на скоростта на WAN и SLA на доставчика е запазена.",
+  "v2517SlaBreach": "Нарушение",
+  "v2517SlaMin": "Мин. SLA %",
+  "v2517SlaPass": "Съответства",
+  "v2517SlaTarget": "Цел по SLA",
+  "v2517TabWan": "Тест на скоростта на WAN и SLA",
+  "v2517UpMbps": "Качване Mbps",
+  "v2517WanTitle": "Планиран тест на скоростта на WAN, проследяване на препълването на буфера и SLA на доставчика"
+});

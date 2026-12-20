@@ -6000,3 +6000,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Zpráva uživateli…",
   "v2516ChatSend": "Odeslat"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v2517AutoSched": "Automatický plán",
+  "v2517BloatGrade": "Zahlcení vyrovnávací paměti",
+  "v2517ColLatency": "V klidu / Při zátěži / Kolísání",
+  "v2517ColTime": "Čas",
+  "v2517ContractDown": "Smluvní stahování (Mbps)",
+  "v2517ContractUp": "Smluvní nahrávání (Mbps)",
+  "v2517DoneToast": "Test rychlosti WAN dokončen.",
+  "v2517DownMbps": "Stahování Mbps",
+  "v2517Empty": "Zatím nebyly zaznamenány žádné testy rychlosti WAN. Kliknutím na Spustit test rychlosti změřte propustnost a zahlcení vyrovnávací paměti.",
+  "v2517IntervalH": "Plán (hodiny)",
+  "v2517IspName": "Poskytovatel / Název linky",
+  "v2517RunNow": "Spustit test rychlosti",
+  "v2517RunningToast": "Spouštění testu rychlosti WAN a kontroly zahlcení vyrovnávací paměti (10–15 s)…",
+  "v2517SaveCfg": "Uložit konfiguraci SLA",
+  "v2517SavedToast": "Konfigurace testu rychlosti WAN a SLA poskytovatele byla uložena.",
+  "v2517SlaBreach": "Porušení",
+  "v2517SlaMin": "Min. SLA %",
+  "v2517SlaPass": "Splněno",
+  "v2517SlaTarget": "Cíl SLA",
+  "v2517TabWan": "Test rychlosti WAN a SLA",
+  "v2517UpMbps": "Nahrávání Mbps",
+  "v2517WanTitle": "Plánovaný test rychlosti WAN, sledování zahlcení vyrovnávací paměti a SLA poskytovatele"
+});

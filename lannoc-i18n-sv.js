@@ -5995,3 +5995,27 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Meddelande till användaren…",
   "v2516ChatSend": "Skicka"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v2517AutoSched": "Automatiskt schema",
+  "v2517BloatGrade": "Buffertfördröjning",
+  "v2517ColLatency": "Vila / Belastning / Jitter",
+  "v2517ColTime": "Tid",
+  "v2517ContractDown": "Avtalad nedladdning (Mbit/s)",
+  "v2517ContractUp": "Avtalad uppladdning (Mbit/s)",
+  "v2517DoneToast": "WAN-hastighetstest slutfört.",
+  "v2517DownMbps": "Nedladdning (Mbit/s)",
+  "v2517Empty": "Inga WAN-hastighetstester har registrerats ännu. Klicka på Kör hastighetstest nu för att mäta genomströmning och buffertfördröjning.",
+  "v2517IntervalH": "Schema (timmar)",
+  "v2517IspName": "Operatör / Länknamn",
+  "v2517RunNow": "Kör hastighetstest nu",
+  "v2517RunningToast": "Kör WAN-hastighetstest och kontroll av buffertfördröjning (10–15 s)…",
+  "v2517SaveCfg": "Spara SLA-inställningar",
+  "v2517SavedToast": "Inställningar för WAN-hastighetstest och operatörens SLA sparade.",
+  "v2517SlaBreach": "Överträdelse",
+  "v2517SlaMin": "SLA lägsta %",
+  "v2517SlaPass": "Godkänd",
+  "v2517SlaTarget": "SLA-mål",
+  "v2517TabWan": "WAN-hastighetstest & SLA",
+  "v2517UpMbps": "Uppladdning (Mbit/s)",
+  "v2517WanTitle": "Schemalagt WAN-hastighetstest, buffertfördröjning och SLA-spårning"
+});

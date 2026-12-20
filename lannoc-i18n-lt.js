@@ -5991,3 +5991,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Žinutė naudotojui…",
   "v2516ChatSend": "Siųsti"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v2517AutoSched": "Automatinis planavimas",
+  "v2517BloatGrade": "Buferio perkrova",
+  "v2517ColLatency": "Laisva / Apkrauta / Virpėjimas",
+  "v2517ColTime": "Laikas",
+  "v2517ContractDown": "Sutartinis atsisiuntimas (Mbps)",
+  "v2517ContractUp": "Sutartinis išsiuntimas (Mbps)",
+  "v2517DoneToast": "WAN greičio testas baigtas.",
+  "v2517DownMbps": "Atsisiuntimas Mbps",
+  "v2517Empty": "Dar neįrašytas nė vienas WAN greičio testas. Spustelėkite „Paleisti greičio testą dabar“, kad išmatuotumėte pralaidumą ir buferio perkrovą.",
+  "v2517IntervalH": "Grafikas (valandos)",
+  "v2517IspName": "Tiekėjas / Ryšio pavadinimas",
+  "v2517RunNow": "Paleisti greičio testą dabar",
+  "v2517RunningToast": "Vykdomas WAN greičio ir buferio perkrovos testas (10–15 s)…",
+  "v2517SaveCfg": "Įrašyti SLA konfigūraciją",
+  "v2517SavedToast": "WAN greičio testo ir tiekėjo SLA konfigūracija įrašyta.",
+  "v2517SlaBreach": "Pažeidimas",
+  "v2517SlaMin": "SLA min. %",
+  "v2517SlaPass": "Atitinka",
+  "v2517SlaTarget": "SLA tikslas",
+  "v2517TabWan": "WAN greičio testas ir SLA",
+  "v2517UpMbps": "Išsiuntimas Mbps",
+  "v2517WanTitle": "Planuojamas WAN greičio testo, buferio perkrovos ir tiekėjo SLA stebėjimas"
+});

@@ -5660,3 +5660,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "ユーザーへメッセージ…",
   "v2516ChatSend": "送信"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v2517AutoSched": "自動スケジュール",
+  "v2517BloatGrade": "バッファ膨張",
+  "v2517ColLatency": "アイドル / 負荷時 / ジッター",
+  "v2517ColTime": "時刻",
+  "v2517ContractDown": "契約下り速度 (Mbps)",
+  "v2517ContractUp": "契約上り速度 (Mbps)",
+  "v2517DoneToast": "WAN 速度テストが完了しました。",
+  "v2517DownMbps": "下り Mbps",
+  "v2517Empty": "WAN 速度テストの記録がまだありません。「今すぐ速度テストを実行」をクリックしてスループットとバッファ膨張を測定してください。",
+  "v2517IntervalH": "スケジュール (時間)",
+  "v2517IspName": "ISP / 回線名",
+  "v2517RunNow": "今すぐ速度テストを実行",
+  "v2517RunningToast": "WAN 速度テストとバッファ膨張チェックを実行中 (10〜15秒)…",
+  "v2517SaveCfg": "SLA 設定を保存",
+  "v2517SavedToast": "WAN 速度テストと ISP SLA 設定を保存しました。",
+  "v2517SlaBreach": "違反",
+  "v2517SlaMin": "SLA 最小 %",
+  "v2517SlaPass": "合格",
+  "v2517SlaTarget": "SLA 目標",
+  "v2517TabWan": "WAN 速度テスト & SLA",
+  "v2517UpMbps": "上り Mbps",
+  "v2517WanTitle": "定期 WAN 速度テスト・バッファ膨張 & ISP SLA トラッカー"
+});

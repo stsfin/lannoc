@@ -5687,3 +5687,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Μήνυμα στον χρήστη…",
   "v2516ChatSend": "Αποστολή"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v2517AutoSched": "Αυτόματος προγραμματισμός",
+  "v2517BloatGrade": "Συμφόρηση ενδιάμεσης μνήμης",
+  "v2517ColLatency": "Αδράνεια / Φόρτος / Διακύμανση",
+  "v2517ColTime": "Ώρα",
+  "v2517ContractDown": "Συμβατική λήψη (Mbps)",
+  "v2517ContractUp": "Συμβατική αποστολή (Mbps)",
+  "v2517DoneToast": "Η δοκιμή ταχύτητας WAN ολοκληρώθηκε.",
+  "v2517DownMbps": "Λήψη Mbps",
+  "v2517Empty": "Δεν έχουν καταγραφεί ακόμη δοκιμές ταχύτητας WAN. Κάντε κλικ στο «Εκτέλεση δοκιμής τώρα» για να μετρήσετε την απόδοση και τη συμφόρηση ενδιάμεσης μνήμης.",
+  "v2517IntervalH": "Πρόγραμμα (ώρες)",
+  "v2517IspName": "Πάροχος / Όνομα σύνδεσης",
+  "v2517RunNow": "Εκτέλεση δοκιμής τώρα",
+  "v2517RunningToast": "Εκτέλεση δοκιμής ταχύτητας WAN και ελέγχου συμφόρησης ενδιάμεσης μνήμης (10–15 δευτ.)…",
+  "v2517SaveCfg": "Αποθήκευση ρυθμίσεων SLA",
+  "v2517SavedToast": "Οι ρυθμίσεις δοκιμής ταχύτητας WAN και SLA παρόχου αποθηκεύτηκαν.",
+  "v2517SlaBreach": "Παραβίαση",
+  "v2517SlaMin": "Ελάχ. SLA %",
+  "v2517SlaPass": "Επιτυχία",
+  "v2517SlaTarget": "Στόχος SLA",
+  "v2517TabWan": "Δοκιμή ταχύτητας WAN & SLA",
+  "v2517UpMbps": "Αποστολή Mbps",
+  "v2517WanTitle": "Προγραμματισμένη δοκιμή ταχύτητας WAN, παρακολούθηση συμφόρησης ενδιάμεσης μνήμης και SLA παρόχου"
+});

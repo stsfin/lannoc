@@ -5667,3 +5667,28 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatPh": "Bericht aan gebruiker…",
   "v2516ChatSend": "Verzenden"
 });
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v2517AutoSched": "Automatisch plannen",
+  "v2517BloatGrade": "Bufferverstopping",
+  "v2517ColLatency": "Onbelast / Belast / Variatie",
+  "v2517ColTime": "Tijd",
+  "v2517ContractDown": "Gecontracteerde downloadsnelheid (Mbps)",
+  "v2517ContractUp": "Gecontracteerde uploadsnelheid (Mbps)",
+  "v2517DoneToast": "WAN-snelheidstest voltooid.",
+  "v2517DownMbps": "Downloadsnelheid (Mbps)",
+  "v2517Empty": "Nog geen WAN-snelheidstests vastgelegd. Klik op Snelheidstest nu uitvoeren om doorvoersnelheid en bufferverstopping te meten.",
+  "v2517IntervalH": "Schema (uren)",
+  "v2517IspName": "Provider- / verbindingsnaam",
+  "v2517RunNow": "Snelheidstest nu uitvoeren",
+  "v2517RunningToast": "WAN-snelheidstest en controle op bufferverstopping worden uitgevoerd (10–15s)…",
+  "v2517SaveCfg": "SLA-configuratie opslaan",
+  "v2517SavedToast": "Configuratie voor WAN-snelheidstest en ISP-SLA opgeslagen.",
+  "v2517SlaBreach": "Schending",
+  "v2517SlaMin": "Min. SLA %",
+  "v2517SlaPass": "Geslaagd",
+  "v2517SlaTarget": "SLA-doel",
+  "v2517TabWan": "WAN-snelheidstest & SLA",
+  "v2517UpMbps": "Uploadsnelheid (Mbps)",
+  "v2517WanTitle": "Geplande WAN-snelheidstest, bufferverstopping en ISP-SLA-tracker"
+});

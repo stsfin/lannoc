@@ -13,6 +13,7 @@ import lannoc_patch_rings as pr
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_fleet as flt
 import lannoc_tls_radar as tls
+import lannoc_wan_speedtest as wan
 
 
 class TestPhase25Wave2(unittest.TestCase):
@@ -227,6 +228,33 @@ class TestPhase25Wave2(unittest.TestCase):
         finally:
             with rmm._RD_LOCK:
                 rmm._RD_SESSIONS.pop(sid, None)
+
+    # 25.17 — Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker
+    def test_2517_wan_speedtest_and_sla(self):
+        self.assertEqual(wan.grade_bufferbloat(3.0), "A+")
+        self.assertEqual(wan.grade_bufferbloat(12.0), "A")
+        self.assertEqual(wan.grade_bufferbloat(25.0), "B")
+        self.assertEqual(wan.grade_bufferbloat(55.0), "C")
+        self.assertEqual(wan.grade_bufferbloat(120.0), "D")
+        self.assertEqual(wan.grade_bufferbloat(220.0), "F")
+        wan.save_config(self.data_dir, {
+            "enabled": True, "interval_hours": 6, "isp_name": "Fiber 1G",
+            "contracted_down_mbps": 1000.0, "contracted_up_mbps": 500.0, "sla_min_pct": 80.0,
+        })
+        r1 = wan.run_speedtest(self.data_dir, probe_fn=lambda: {
+            "ok": True, "down_mbps": 920.0, "up_mbps": 460.0, "idle_ms": 8.0, "loaded_ms": 14.0, "jitter_ms": 1.2,
+        })
+        self.assertTrue(r1["ok"])
+        self.assertTrue(r1["result"]["sla_ok"])
+        self.assertEqual(r1["result"]["grade"], "A")
+        r2 = wan.run_speedtest(self.data_dir, probe_fn=lambda: {
+            "ok": True, "down_mbps": 400.0, "up_mbps": 120.0, "idle_ms": 10.0, "loaded_ms": 95.0, "jitter_ms": 9.5,
+        })
+        self.assertFalse(r2["result"]["sla_ok"])
+        self.assertEqual(r2["result"]["grade"], "D")
+        st = wan.get_status(self.data_dir)
+        self.assertEqual(st["summary"]["count"], 2)
+        self.assertEqual(st["summary"]["sla_compliance_pct"], 50.0)
 
 
 if __name__ == "__main__":
