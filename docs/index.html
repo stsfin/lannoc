@@ -463,11 +463,12 @@
           </div>
         </div>
         <div class="card">
-          <h3>Linux Packages</h3>
-          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; tarball.</p>
+          <h3>Linux &amp; Helm Packages</h3>
+          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; Kubernetes Helm chart (<code>.tgz</code>).</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn sm" id="dl-deb" href="https://github.com/stsfin/lannoc/releases/latest">.deb</a>
             <a class="btn sm" id="dl-rpm" href="https://github.com/stsfin/lannoc/releases/latest">.rpm</a>
+            <a class="btn sm" id="dl-helm" href="https://github.com/stsfin/lannoc/releases/latest">Helm .tgz</a>
           </div>
         </div>
         <div class="card">
@@ -650,6 +651,7 @@ docker run -d --name z9-cc \
         const win = assets.find((a) => /^LAN-NOC-Setup-.*\.exe$/i.test(a.name));
         const deb = assets.find((a) => /\.deb$/i.test(a.name));
         const rpm = assets.find((a) => /\.rpm$/i.test(a.name));
+        const helm = assets.find((a) => /\.tgz$/i.test(a.name));
         if (win) {
           document.getElementById("z9-dl-win").href = win.browser_download_url;
           document.getElementById("dl-win-exe").href = win.browser_download_url;
@@ -657,6 +659,7 @@ docker run -d --name z9-cc \
         }
         if (deb) document.getElementById("dl-deb").href = deb.browser_download_url;
         if (rpm) document.getElementById("dl-rpm").href = rpm.browser_download_url;
+        if (helm) document.getElementById("dl-helm").href = helm.browser_download_url;
       })
       .catch(() => {});
   </script>
