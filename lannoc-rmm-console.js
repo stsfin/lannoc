@@ -1454,6 +1454,55 @@
           <label class="check-row"><input type="checkbox" id="v56-rmm-win-tray" ${autoUpd.win_show_tray_icon !== false ? "checked" : ""} /> ${esc(t("v56RmmWinTray", "Show Windows System Tray Icon (next to clock, synced to HKLM\\SOFTWARE\\LAN-NOC\\Agent)"))}</label>
           <input id="v56-rmm-win-ico" type="text" value="${esc(autoUpd.win_tray_icon_path || "C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico")}" placeholder="C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico" style="flex:1;min-width:240px;font-family:monospace;font-size:11.5px" />
         </div>
+        <details id="v257-tray-designer" style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--panel)">
+          <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none">
+            <span style="display:inline-flex;align-items:center;gap:6px">${ico("sliders", 14)} ${esc(t("v257TrayDesignerTitle", "White-Label Windows Tray Popup & Live Designer"))}</span>
+            <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+          </summary>
+          <div style="margin-top:10px;display:grid;grid-template-columns:minmax(260px,1.25fr) minmax(240px,0.95fr);gap:14px;align-items:start">
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <span style="font-weight:600">${esc(t("v257Palette", "Palette"))}:</span>
+                <button type="button" class="btn xs v257-pal" data-pal="midnight">Midnight NOC</button>
+                <button type="button" class="btn xs v257-pal" data-pal="arctic">Arctic Light</button>
+                <button type="button" class="btn xs v257-pal" data-pal="emerald">Emerald MSP</button>
+                <button type="button" class="btn xs v257-pal" data-pal="amber">Amber Ops</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v257BrandName", "Brand / Company Title"))}</span><input id="v257-brand" type="text" maxlength="64" /></label>
+                <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v257Subtitle", "Subtitle / Tagline"))}</span><input id="v257-sub" type="text" maxlength="96" /></label>
+              </div>
+              <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v257LogoUrl", "Logo URL (optional HTTPS or data:image)"))}</span><input id="v257-logo" type="text" placeholder="https://example.com/logo.png" /></label>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>BG</span><input id="v257-bg" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>Card</span><input id="v257-card" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>Accent</span><input id="v257-acc" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>Text</span><input id="v257-txt" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px">
+                <label class="check-row"><input type="checkbox" id="v257-show-ip" /> ${esc(t("v257ShowCopyIp", "Copy Hostname & IP"))}</label>
+                <label class="check-row"><input type="checkbox" id="v257-show-sup" /> ${esc(t("v257ShowSupport", "Request Remote Support"))}</label>
+                <label class="check-row"><input type="checkbox" id="v257-show-net" /> ${esc(t("v257ShowNet", "Quick Network Check"))}</label>
+                <label class="check-row"><input type="checkbox" id="v257-show-rb" /> ${esc(t("v257ShowReboot", "Reboot Snooze Banner"))}</label>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:6px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                  <span style="font-weight:600">${esc(t("v257CustomLinks", "Custom Links (Support Portal, Intranet, Status Page)"))}</span>
+                  <button type="button" class="btn xs" id="v257-add-link">+ ${esc(t("v257AddLink", "Add Link"))}</button>
+                </div>
+                <div id="v257-links-list" style="display:flex;flex-direction:column;gap:4px"></div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button type="button" class="btn xs primary" id="v257-save-theme">${ico("save", 12)} ${esc(t("v257SaveTrayTheme", "Save Tray Theme"))}</button>
+                <span class="hint" style="margin:0;font-size:11px">${esc(t("v257SyncHint", "Synced automatically to Windows endpoints on next check-in."))}</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div class="hint" style="margin:0;font-size:11px;font-weight:600">${esc(t("v257LivePreview", "Live Windows Tray Popup Preview"))}</div>
+              <div id="v257-preview" style="border-radius:12px;padding:14px;box-shadow:0 10px 28px rgba(0,0,0,.35);border:1px solid rgba(148,163,184,.25);min-height:220px"></div>
+            </div>
+          </div>
+        </details>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
           <span style="font-weight:600;font-size:12px">${esc(t("v56RmmWinPinLbl", "Windows Uninstall PIN (Tamper Protection)"))}</span>
           <span class="v24-pill ${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? "ok" : ""}" style="font-size:10.5px">${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? esc(t("v56RmmWinPinOn", "PIN Protected")) : esc(t("v56RmmWinPinOff", "Self-Removal Allowed"))}</span>
@@ -1496,6 +1545,122 @@
       } catch (e) { showToast(e.message, "err"); }
     });
 
+    // Phase 25.7: Interactive White-Label Windows Tray Designer
+    const _v257Palettes = {
+      midnight: { bg_color: "#0f172a", card_color: "#1e293b", accent_color: "#38bdf8", text_color: "#f8fafc" },
+      arctic:   { bg_color: "#f8fafc", card_color: "#ffffff", accent_color: "#2563eb", text_color: "#0f172a" },
+      emerald:  { bg_color: "#06201a", card_color: "#0b3329", accent_color: "#10b981", text_color: "#ecfdf5" },
+      amber:    { bg_color: "#1c1409", card_color: "#2e2110", accent_color: "#f59e0b", text_color: "#fffbeb" },
+    };
+    const _v257Theme = Object.assign({
+      brand_name: "LAN NOC IT Support",
+      subtitle: "Managed Endpoint & Helpdesk",
+      palette: "midnight",
+      bg_color: "#0f172a", card_color: "#1e293b", accent_color: "#38bdf8", text_color: "#f8fafc",
+      logo_url: "", show_copy_ip: true, show_support: true, show_netcheck: true, show_reboot_banner: true,
+      custom_links: [],
+    }, (autoUpd.win_tray_theme && typeof autoUpd.win_tray_theme === "object") ? autoUpd.win_tray_theme : {});
+    _v257Theme.custom_links = Array.isArray(_v257Theme.custom_links) ? _v257Theme.custom_links.map((x) => ({ label: x.label || "", url: x.url || "" })) : [];
+
+    const _v257SyncInputs = () => {
+      const setV = (id, v) => { const el = card.querySelector(id); if (el) el.value = v || ""; };
+      const setC = (id, v) => { const el = card.querySelector(id); if (el) el.checked = v !== false; };
+      setV("#v257-brand", _v257Theme.brand_name);
+      setV("#v257-sub", _v257Theme.subtitle);
+      setV("#v257-logo", _v257Theme.logo_url);
+      setV("#v257-bg", _v257Theme.bg_color);
+      setV("#v257-card", _v257Theme.card_color);
+      setV("#v257-acc", _v257Theme.accent_color);
+      setV("#v257-txt", _v257Theme.text_color);
+      setC("#v257-show-ip", _v257Theme.show_copy_ip);
+      setC("#v257-show-sup", _v257Theme.show_support);
+      setC("#v257-show-net", _v257Theme.show_netcheck);
+      setC("#v257-show-rb", _v257Theme.show_reboot_banner);
+    };
+    const _v257RenderLinks = () => {
+      const box = card.querySelector("#v257-links-list");
+      if (!box) return;
+      box.innerHTML = _v257Theme.custom_links.map((lk, i) => `
+        <div style="display:flex;gap:4px;align-items:center">
+          <input class="v257-lk-lbl" data-i="${i}" type="text" value="${esc(lk.label)}" placeholder="Support Portal" style="width:38%;font-size:11.5px" />
+          <input class="v257-lk-url" data-i="${i}" type="text" value="${esc(lk.url)}" placeholder="https://support.example.com" style="flex:1;font-size:11.5px;font-family:monospace" />
+          <button type="button" class="btn xs v257-lk-del" data-i="${i}">✕</button>
+        </div>`).join("") || `<div class="hint" style="margin:0;font-size:11px">${esc(t("v257NoLinks", "No custom links added yet."))}</div>`;
+      box.querySelectorAll(".v257-lk-lbl").forEach((el) => el.addEventListener("input", () => { _v257Theme.custom_links[Number(el.dataset.i)].label = el.value; _v257RenderPreview(); }));
+      box.querySelectorAll(".v257-lk-url").forEach((el) => el.addEventListener("input", () => { _v257Theme.custom_links[Number(el.dataset.i)].url = el.value; _v257RenderPreview(); }));
+      box.querySelectorAll(".v257-lk-del").forEach((el) => el.addEventListener("click", () => { _v257Theme.custom_links.splice(Number(el.dataset.i), 1); _v257RenderLinks(); _v257RenderPreview(); }));
+    };
+    const _v257RenderPreview = () => {
+      const prev = card.querySelector("#v257-preview");
+      if (!prev) return;
+      prev.style.background = _v257Theme.bg_color;
+      prev.style.color = _v257Theme.text_color;
+      const btnStyle = `display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 10px;border-radius:7px;background:${esc(_v257Theme.card_color)};color:${esc(_v257Theme.text_color)};border:1px solid ${esc(_v257Theme.accent_color)}55;font-size:12px;margin-top:6px;text-align:left`;
+      const logoHtml = _v257Theme.logo_url && /^(https?:\/\/|data:image\/)/i.test(_v257Theme.logo_url)
+        ? `<img src="${esc(_v257Theme.logo_url)}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:contain;background:rgba(255,255,255,.08)" />`
+        : `<span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;background:${esc(_v257Theme.accent_color)}22;color:${esc(_v257Theme.accent_color)};font-weight:700;font-size:12px">●</span>`;
+      const items = [];
+      if (_v257Theme.show_copy_ip) items.push(`<div style="${btnStyle}"><span>Copy Hostname &amp; IP</span><span style="opacity:.65;font-size:10.5px">PC-01 · 192.168.50.10</span></div>`);
+      if (_v257Theme.show_support) items.push(`<div style="${btnStyle}"><span>Request Remote Support...</span><span style="color:${esc(_v257Theme.accent_color)}">→</span></div>`);
+      if (_v257Theme.show_netcheck) items.push(`<div style="${btnStyle}"><span>Quick Network Check</span><span style="color:#22c55e;font-size:10.5px">Online</span></div>`);
+      for (const lk of _v257Theme.custom_links) {
+        if ((lk.label || "").trim()) items.push(`<div style="${btnStyle}"><span>${esc(lk.label)}</span><span style="color:${esc(_v257Theme.accent_color)};font-size:11px">↗</span></div>`);
+      }
+      const rbHtml = _v257Theme.show_reboot_banner
+        ? `<div style="margin-top:8px;padding:7px 9px;border-radius:7px;background:${esc(_v257Theme.accent_color)}1c;border:1px solid ${esc(_v257Theme.accent_color)}66;font-size:11px"><strong>Restart required</strong> · Updates installed <span style="float:right;opacity:.85">Snooze 1h / 4h</span></div>`
+        : "";
+      prev.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          ${logoHtml}
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:13px;color:${esc(_v257Theme.accent_color)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_v257Theme.brand_name || "LAN NOC IT Support")}</div>
+            <div style="font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_v257Theme.subtitle || "")}</div>
+          </div>
+        </div>
+        ${items.join("")}
+        ${rbHtml}`;
+    };
+    _v257SyncInputs();
+    _v257RenderLinks();
+    _v257RenderPreview();
+    card.querySelectorAll(".v257-pal").forEach((b) => b.addEventListener("click", () => {
+      const p = _v257Palettes[b.dataset.pal];
+      if (!p) return;
+      _v257Theme.palette = b.dataset.pal;
+      Object.assign(_v257Theme, p);
+      _v257SyncInputs();
+      _v257RenderPreview();
+    }));
+    [["#v257-brand", "brand_name"], ["#v257-sub", "subtitle"], ["#v257-logo", "logo_url"], ["#v257-bg", "bg_color"], ["#v257-card", "card_color"], ["#v257-acc", "accent_color"], ["#v257-txt", "text_color"]].forEach(([sel, key]) => {
+      card.querySelector(sel)?.addEventListener("input", (ev) => {
+        _v257Theme[key] = ev.target.value;
+        if (key.endsWith("_color")) _v257Theme.palette = "custom";
+        _v257RenderPreview();
+      });
+    });
+    [["#v257-show-ip", "show_copy_ip"], ["#v257-show-sup", "show_support"], ["#v257-show-net", "show_netcheck"], ["#v257-show-rb", "show_reboot_banner"]].forEach(([sel, key]) => {
+      card.querySelector(sel)?.addEventListener("change", (ev) => {
+        _v257Theme[key] = Boolean(ev.target.checked);
+        _v257RenderPreview();
+      });
+    });
+    card.querySelector("#v257-add-link")?.addEventListener("click", () => {
+      if (_v257Theme.custom_links.length >= 8) return;
+      _v257Theme.custom_links.push({ label: "", url: "https://" });
+      _v257RenderLinks();
+      _v257RenderPreview();
+    });
+    card.querySelector("#v257-save-theme")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v56/rmm-agent/update-policy", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ win_tray_theme: _v257Theme }),
+        });
+        showToast(t("v257TraySavedToast", "White-label Windows tray theme saved and queued for endpoint sync."));
+      } catch (e) { showToast(e.message, "err"); }
+    });
+
     card.querySelector("#v56-rmm-upd-save")?.addEventListener("click", async () => {
       try {
         const en = Boolean(card.querySelector("#v56-rmm-upd-en")?.checked);
@@ -1507,6 +1672,7 @@
             win_show_tray_icon: Boolean(card.querySelector("#v56-rmm-win-tray")?.checked),
             win_tray_icon_path: card.querySelector("#v56-rmm-win-ico")?.value || "",
             win_uninstall_pin: card.querySelector("#v56-rmm-win-pin")?.value || "",
+            win_tray_theme: _v257Theme,
           }),
         });
         if (en) {
@@ -2963,9 +3129,13 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
+          <label class="v69-rd-qlbl v258-rd-wts-wrap" hidden style="font-size:11.5px"><span>${esc(t("v258RdSession", "Session"))}</span>
+            <select class="v258-rd-wts"></select>
+          </label>
           <label class="v69-rd-qlbl v78-rd-mon-wrap" hidden style="font-size:11.5px"><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
             <select class="v56-rd-mon"></select>
           </label>
+          <button type="button" class="btn xs" id="v258-rd-privacy" ${isMacAgent(ag) ? 'style="display:none"' : ""} title="${esc(t("v258RdPrivacyTip", "Blank remote screen and lock user keyboard & mouse during sensitive admin work"))}">${ico("lock", 12)} ${esc(t("v258RdPrivacyOff", "Privacy: OFF"))}</button>
           <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."))}"><span>${esc(t("v65RdQuality", "Quality"))}</span>
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
@@ -2973,12 +3143,14 @@
           <button type="button" class="btn xs primary" id="v78-rd-clipsync" title="${esc(t("v78RdClipSyncTip", "Toggle automatic bidirectional clipboard sync"))}">${esc(t("v78RdClipSyncOn", "Clipboard: ON"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
           <button type="button" class="btn xs" id="v69-rd-files" ${(ag.features || []).includes("fs-helper") ? "" : "disabled"} title="${esc((ag.features || []).includes("fs-helper") ? t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
+          <button type="button" class="btn xs" id="v2516-rd-chat-btn" title="${esc(t("v2516ChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("v2516ChatBtn", "Chat"))} <span id="v2516-rd-chat-badge" class="v24-pill ok" style="display:none;font-size:9.5px;padding:0 5px;margin-left:3px">0</span></button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
-      <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
+      <div style="display:flex;gap:8px;align-items:stretch;min-height:360px">
+      <div id="v56-rd-stage" tabindex="0" style="flex:1;min-width:0;position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
         <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">
           <style>.v69-rd-qlbl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;padding:0;line-height:1;white-space:nowrap}.v78-rd-mon-wrap[hidden]{display:none!important}.v69-rd-qlbl span{margin:0}.v69-rd-qlbl select,#v56-rd-ovl .btn{margin:0!important;height:26px;box-sizing:border-box;font-size:12px;vertical-align:middle}.v69-rd-qlbl select{padding:0 6px;width:auto}</style>
           <label class="v69-rd-qlbl v78-rd-mon-wrap" hidden><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
@@ -2999,6 +3171,20 @@
           </div>
         </div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
+      </div>
+      <div id="v2516-rd-chat-drawer" style="display:none;width:290px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden">
+        <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600">
+          <span>${esc(t("v2516ChatTitle", "Live Support Chat"))}</span>
+          <button type="button" class="btn xs" id="v2516-rd-chat-close" style="padding:1px 6px">✕</button>
+        </div>
+        <div id="v2516-rd-chat-list" style="flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:56vh;font-size:12px">
+          <div class="hint" style="margin:0;font-size:11.5px">${esc(t("v2516ChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
+        </div>
+        <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px">
+          <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("v2516ChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
+          <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("v2516ChatSend", "Send"))}</button>
+        </div>
+      </div>
       </div>
       <div id="v56-rd-capnote" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
       <div id="v76-rd-macguide" style="display:none;padding:10px 12px;border:1px solid var(--warn,#f59e0b);border-radius:10px;background:var(--panel-2);font-size:12.5px;line-height:1.45"></div>
@@ -3208,6 +3394,119 @@
       sendInput({ type: "monitor", index: idx });
       stageEl()?.focus?.({ preventScroll: true });
     }));
+    // Phase 25.8: Privacy Curtain & Input Lock + WTS Multi-Session Picker
+    let rdPrivacyOn = false;
+    const privBtn = bodyEl.querySelector("#v258-rd-privacy");
+    const syncPrivacyBtn = (on) => {
+      rdPrivacyOn = Boolean(on);
+      if (!privBtn) return;
+      privBtn.classList.toggle("primary", rdPrivacyOn);
+      privBtn.innerHTML = `${ico("lock", 12)} ${esc(rdPrivacyOn ? t("v258RdPrivacyOn", "Privacy: ON") : t("v258RdPrivacyOff", "Privacy: OFF"))}`;
+    };
+    privBtn?.addEventListener("click", () => {
+      const next = !rdPrivacyOn;
+      syncPrivacyBtn(next);
+      sendInput({ type: "privacy", enabled: next });
+      showToast(next ? t("v258RdPrivacyEnabledToast", "Privacy curtain enabled — remote screen blanked and local input locked.") : t("v258RdPrivacyDisabledToast", "Privacy curtain disabled — local input restored."), "ok");
+      stageEl()?.focus?.({ preventScroll: true });
+    });
+    let rdWtsSig = "";
+    const syncRdWtsSessions = (list, activeId) => {
+      const arr = Array.isArray(list) ? list.filter((s) => s && (s.user || s.username)) : [];
+      const show = arr.length > 1;
+      bodyEl.querySelectorAll(".v258-rd-wts-wrap").forEach((el) => { el.hidden = !show; });
+      if (!show) return;
+      const sig = arr.map((s) => `${s.id ?? s.session_id}:${s.user || s.username}:${s.state || ""}`).join("|");
+      if (sig !== rdWtsSig) {
+        rdWtsSig = sig;
+        const opts = arr.map((s) => {
+          const id = Number(s.id ?? s.session_id ?? 0);
+          const u = s.user || s.username || `Session ${id}`;
+          const st = s.state ? ` (${s.state})` : "";
+          return `<option value="${id}">#${id} ${esc(u)}${esc(st)}</option>`;
+        }).join("");
+        bodyEl.querySelectorAll(".v258-rd-wts").forEach((sel) => { sel.innerHTML = opts; });
+      }
+      if (activeId !== undefined && activeId !== null) {
+        bodyEl.querySelectorAll(".v258-rd-wts").forEach((sel) => { sel.value = String(Number(activeId)); });
+      }
+    };
+    if (Array.isArray(ag.last_telemetry?.sessions) && ag.last_telemetry.sessions.length > 1) {
+      syncRdWtsSessions(ag.last_telemetry.sessions, null);
+    }
+    bodyEl.querySelectorAll(".v258-rd-wts").forEach((sel) => sel.addEventListener("change", () => {
+      const wtsId = Number(sel.value || 0);
+      sendInput({ type: "session", wts_session_id: wtsId });
+      showToast(t("v258RdSessionSwitchToast", "Switching to Windows session #{id}…").replace("{id}", String(wtsId)), "ok");
+      stageEl()?.focus?.({ preventScroll: true });
+    }));
+    // Phase 25.16: Technician <-> End-User Live Support Chat Drawer
+    const chatBtn = bodyEl.querySelector("#v2516-rd-chat-btn");
+    const chatBadge = bodyEl.querySelector("#v2516-rd-chat-badge");
+    const chatDrawer = bodyEl.querySelector("#v2516-rd-chat-drawer");
+    const chatList = bodyEl.querySelector("#v2516-rd-chat-list");
+    const chatInp = bodyEl.querySelector("#v2516-rd-chat-inp");
+    const chatSendBtn = bodyEl.querySelector("#v2516-rd-chat-send");
+    let rdChatOpen = false;
+    let rdChatSeenSeq = 0;
+    let rdChatLastSeq = 0;
+    const renderRdChat = (msgs) => {
+      if (!chatList || !Array.isArray(msgs)) return;
+      if (!msgs.length) return;
+      const latestSeq = Number(msgs[msgs.length - 1]?.seq || 0);
+      if (latestSeq === rdChatLastSeq) return;
+      rdChatLastSeq = latestSeq;
+      chatList.innerHTML = msgs.map((m) => {
+        const isTech = m.sender === "tech";
+        const ts = String(m.ts || "").replace("T", " ").slice(11, 16);
+        return `<div style="align-self:${isTech ? "flex-end" : "flex-start"};max-width:88%;padding:6px 9px;border-radius:8px;background:${isTech ? "rgba(56,189,248,0.18)" : "var(--panel)"};border:1px solid ${isTech ? "rgba(56,189,248,0.45)" : "var(--border)"}">
+          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (isTech ? "IT" : "User"))}</strong> · ${esc(ts)}</div>
+          <div style="word-break:break-word;white-space:pre-wrap">${esc(m.text)}</div>
+        </div>`;
+      }).join("");
+      chatList.scrollTop = chatList.scrollHeight;
+      if (rdChatOpen) {
+        rdChatSeenSeq = latestSeq;
+        if (chatBadge) chatBadge.style.display = "none";
+      } else {
+        const unread = msgs.filter((m) => Number(m.seq || 0) > rdChatSeenSeq && m.sender === "user").length;
+        if (chatBadge) {
+          chatBadge.textContent = String(unread);
+          chatBadge.style.display = unread > 0 ? "" : "none";
+        }
+      }
+    };
+    const toggleRdChat = (open) => {
+      rdChatOpen = open !== undefined ? Boolean(open) : !rdChatOpen;
+      if (chatDrawer) chatDrawer.style.display = rdChatOpen ? "flex" : "none";
+      chatBtn?.classList.toggle("primary", rdChatOpen);
+      if (rdChatOpen) {
+        rdChatSeenSeq = rdChatLastSeq;
+        if (chatBadge) chatBadge.style.display = "none";
+        chatInp?.focus();
+      }
+    };
+    chatBtn?.addEventListener("click", () => toggleRdChat());
+    bodyEl.querySelector("#v2516-rd-chat-close")?.addEventListener("click", () => toggleRdChat(false));
+    const sendRdChat = async () => {
+      const txt = (chatInp?.value || "").trim();
+      if (!txt) return;
+      chatInp.value = "";
+      try {
+        await fetchJson("/api/v56/rmm-agent/rd/chat", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ session_id: sid, text: txt }),
+        });
+        const r = await fetchJson(`/api/v56/rmm-agent/rd/chat?session_id=${encodeURIComponent(sid)}&since=0`);
+        if (Array.isArray(r.messages)) renderRdChat(r.messages);
+      } catch (e) { showToast(e.message, "err"); }
+    };
+    chatSendBtn?.addEventListener("click", sendRdChat);
+    chatInp?.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") { ev.preventDefault(); sendRdChat(); }
+    });
 
     // Picture quality: remembered in this browser and sent to the endpoint when the session starts.
     let rdQuality = "balanced";
@@ -3681,6 +3980,9 @@
             : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
       }
       if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
+      if (typeof p.privacy_curtain === "boolean") syncPrivacyBtn(p.privacy_curtain);
+      if (Array.isArray(p.wts_sessions) && p.wts_sessions.length) syncRdWtsSessions(p.wts_sessions, p.active_wts_session);
+      if (Array.isArray(p.chat_messages) && p.chat_messages.length) renderRdChat(p.chat_messages);
       const isStale = (p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12)
         || (p.status === "connecting" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 35);
       if (isStale) {
@@ -4683,7 +4985,8 @@
                 <strong style="color:#fbbf24;font-size:12px">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${driftList.length})</strong>
                 ${driftList.map((fe) => `<details style="margin-top:6px"><summary style="cursor:pointer;font-family:monospace;font-size:11.5px">${esc(fe.path)} <span class="hint">(${esc((fe.detected_at || "").slice(0, 19).replace("T", " "))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:160px;overflow:auto;font-size:10.5px">${esc(fe.diff || "Hash changed")}</pre></details>`).join("")}
               </div>` : ""}
-            </div>`;
+            </div>
+            <div id="v2512-admin-radar"></div>`;
           })()}</div>
 
           <div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}>${(() => {
@@ -4996,6 +5299,7 @@
           </div>
 
           <div class="ep-pane" data-ep-pane="activity" ${paneHid("activity")}>
+            <div id="v2511-log-tailer"></div>
             <div id="v68-cmd-hist" style="display:flex;flex-direction:column;gap:6px"></div>
           </div>
         </div>
@@ -5010,6 +5314,7 @@
         <button type="button" class="btn xs ${_rmmSub === "customers" ? "primary" : ""}" data-rmm-sub="customers">${ico("building", 13)} ${esc(t("v56MspSubTab", "Customers & Onboarding"))} (${_rmmCustomersCache.length} / ${_rmmOnboardingCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "logalerts" ? "primary" : ""}" data-rmm-sub="logalerts">${ico("fileText", 13)} ${esc(t("v56LogAlrtSubTab", "Log & Event Alerts"))} (${_rmmLogAlertsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("v56RbacSubTab", "User Groups (RBAC)"))} (${_rmmUserGroupsCache.length})</button>
+        <button type="button" class="btn xs ${_rmmSub === "ops25" ? "primary" : ""}" data-rmm-sub="ops25">${ico("sliders", 13)} ${esc(t("v25OpsHubSubTab", "Ops & Radars"))}</button>
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${_rmmMyRoles && !(_rmmMyRoles.allowed || []).length ? `<span class="v24-pill warn" style="font-size:10.5px" title="${esc(t("v68RoleNoneTip", "Your sign-in groups ({g}) are not mapped to an RMM role. An administrator can map them under RMM › User Groups.").replace("{g}", (_rmmMyRoles.signin_groups || []).join(", ") || "-"))}">${esc(t("v68RoleNone", "No RMM role"))}</span>` : ""}
           ${_rmmUserGroupsCache.length && !(_rmmMyRoles && (_rmmMyRoles.allowed || []).length < 2) ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
@@ -5357,6 +5662,8 @@
           </div>
         </div>
       `;
+    } else if (_rmmSub === "ops25") {
+      mainSectionHtml = `<div id="v25-ops-hub"></div>`;
     } else if (_rmmSub === "groups") {
       const grpCards = _rmmGroupsCache.length
         ? _rmmGroupsCache.map((g) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
@@ -5999,6 +6306,16 @@
           renderRmmTabView(false);
         });
       });
+    }
+
+    if (_rmmSub === "ops25") {
+      window.LanNocOps25?.mountOps25Hub(view.querySelector("#v25-ops-hub"));
+    }
+    if (sel) {
+      const logHost = view.querySelector("#v2511-log-tailer");
+      if (logHost) window.LanNocOps25?.mountLogTailer(logHost, sel);
+      const admHost = view.querySelector("#v2512-admin-radar");
+      if (admHost) window.LanNocOps25?.mountAdminRadar(admHost, sel);
     }
 
     if (_rmmSub === "groups") {

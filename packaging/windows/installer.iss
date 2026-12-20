@@ -11,11 +11,11 @@
 [Setup]
 ; Keep AppId stable forever: it is how upgrades find the existing install.
 AppId={{8F6C3B52-6B1E-4C1D-9F3A-5A7E2C1D9B40}
-AppName=LAN NOC
+AppName=Z9 Control Center
 AppVersion={#AppVersion}
-AppVerName=LAN NOC {#AppVersion}
-AppPublisher=LAN NOC
-AppPublisherURL=https://github.com/stsfin/lannoc
+AppVerName=Z9 Control Center {#AppVersion}
+AppPublisher=Z9 Control Center
+AppPublisherURL=https://z9.fi
 AppSupportURL=https://github.com/stsfin/lannoc/issues
 DefaultDirName={autopf}\LAN NOC
 DefaultGroupName=LAN NOC
@@ -37,7 +37,7 @@ CloseApplications=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "Start LAN NOC in the background when I sign in"; Flags: unchecked
+Name: "autostart"; Description: "Start Z9 Control Center in the background when I sign in"; Flags: unchecked
 
 [Files]
 Source: "{#SourceRoot}\dist\LAN-NOC\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -118,6 +118,8 @@ pub fn run_rd_helper(
         fn GetClipboardData(format: u32) -> isize;
         fn IsClipboardFormatAvailable(format: u32) -> i32;
         fn GetClipboardSequenceNumber() -> u32;
+        fn BlockInput(f_block_it: i32) -> i32;
+        fn PostMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> i32;
     }
 
     #[link(name = "advapi32")]
@@ -227,6 +229,93 @@ pub fn run_rd_helper(
     /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
     static RD_QUALITY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
     static RD_CODEC: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9
+    static RD_PRIVACY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static RD_CHAT_SPAWNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+    fn ensure_win_chat_popup(chat_url: &str, auth_hdr: &str, sid: &str) {
+        if RD_CHAT_SPAWNED.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let u_esc = chat_url.replace('\'', "''");
+        let a_esc = auth_hdr.replace('\'', "''");
+        let s_esc = sid.replace('\'', "''");
+        let ps = format!(
+            r#"Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$chatUrl = '{u_esc}'
+$authHdr = '{a_esc}'
+$sid = '{s_esc}'
+$script:lastSeq = 0
+$f = New-Object System.Windows.Forms.Form
+$f.Text = 'LAN NOC Live Support Chat'
+$f.Size = New-Object System.Drawing.Size(340, 380)
+$f.FormBorderStyle = 'FixedToolWindow'
+$f.StartPosition = 'Manual'
+$f.TopMost = $true
+$f.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+$f.ForeColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
+$wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$f.Location = New-Object System.Drawing.Point(($wa.Right - 354), ($wa.Bottom - 394))
+$log = New-Object System.Windows.Forms.TextBox
+$log.Multiline = $true; $log.ReadOnly = $true; $log.ScrollBars = 'Vertical'
+$log.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
+$log.ForeColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
+$log.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
+$log.Location = New-Object System.Drawing.Point(10, 10); $log.Size = New-Object System.Drawing.Size(304, 278)
+$inp = New-Object System.Windows.Forms.TextBox
+$inp.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
+$inp.ForeColor = [System.Drawing.Color]::FromArgb(248, 250, 252)
+$inp.Location = New-Object System.Drawing.Point(10, 298); $inp.Size = New-Object System.Drawing.Size(228, 26)
+$btn = New-Object System.Windows.Forms.Button
+$btn.Text = 'Send'; $btn.FlatStyle = 'Flat'
+$btn.BackColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
+$btn.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+$btn.Location = New-Object System.Drawing.Point(244, 297); $btn.Size = New-Object System.Drawing.Size(70, 26)
+$f.Controls.AddRange(@($log, $inp, $btn))
+$sendMsg = {{
+    $txt = $inp.Text.Trim()
+    if (-not $txt) {{ return }}
+    $inp.Text = ''
+    try {{
+        $b = [System.Text.Encoding]::UTF8.GetBytes((@{{ session_id=$sid; author=$env:USERNAME; text=$txt }} | ConvertTo-Json -Compress))
+        Invoke-RestMethod -Uri $chatUrl -Method Post -Headers @{{ Authorization=$authHdr }} -ContentType 'application/json; charset=utf-8' -Body $b -TimeoutSec 8 | Out-Null
+    }} catch {{}}
+}}
+$btn.Add_Click($sendMsg)
+$inp.Add_KeyDown({{ if ($_.KeyCode -eq 'Enter') {{ $_.SuppressKeyPress = $true; & $sendMsg }} }})
+$tm = New-Object System.Windows.Forms.Timer; $tm.Interval = 1500
+$tm.Add_Tick({{
+    try {{
+        $res = Invoke-RestMethod -Uri "$chatUrl?session_id=$sid&since=$($script:lastSeq)" -Headers @{{ Authorization=$authHdr }} -TimeoutSec 5
+        if ($res.stop) {{ $tm.Stop(); $f.Close(); return }}
+        foreach ($m in @($res.messages)) {{
+            $who = if ($m.sender -eq 'tech') {{ "[IT] $($m.author)" }} else {{ "[You] $($m.author)" }}
+            $log.AppendText("$who`: $($m.text)`r`n")
+            if ([int]$m.seq -gt $script:lastSeq) {{ $script:lastSeq = [int]$m.seq }}
+        }}
+    }} catch {{}}
+}})
+$tm.Start()
+[void]$f.ShowDialog()
+$tm.Stop()
+"#
+        );
+        use std::os::windows::process::CommandExt;
+        const DETACHED_NO_WIN: u32 = 0x0800_0008;
+        let _ = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(DETACHED_NO_WIN)
+            .spawn();
+    }
+
+    fn set_privacy_curtain(enable: bool) {
+        RD_PRIVACY.store(enable, Ordering::Relaxed);
+        unsafe {
+            let _ = BlockInput(if enable { 1 } else { 0 });
+            // HWND_BROADCAST = 0xFFFF, WM_SYSCOMMAND = 0x0112, SC_MONITORPOWER = 0xF170 (2=off, -1=on)
+            let _ = PostMessageW(0xFFFF, 0x0112, 0xF170, if enable { 2 } else { -1 });
+        }
+    }
 
     /// (largest width sent, JPEG quality) for the current quality level. 0 = native resolution.
     fn quality_profile() -> (i32, u8) {
@@ -626,6 +715,10 @@ pub fn run_rd_helper(
         index: usize,
         #[serde(default)]
         codec: String,
+        #[serde(default)]
+        enabled: bool,
+        #[serde(default)]
+        wts_session_id: u32,
     }
 
     #[derive(Debug, Deserialize)]
@@ -747,6 +840,15 @@ pub fn run_rd_helper(
                 "codec" => {
                     let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, _ => 0 };
                     RD_CODEC.store(c, Ordering::Relaxed);
+                }
+                "privacy" => {
+                    set_privacy_curtain(ev.enabled);
+                }
+                "session" => {
+                    let sid_str = ev.wts_session_id.to_string();
+                    let _ = std::process::Command::new("tscon")
+                        .args([&sid_str, "/dest:console"])
+                        .output();
                 }
                 "cad" => {
                     // Secure Attention Sequence via sas.dll!SendSAS(FALSE). Windows ignores it unless the
@@ -901,8 +1003,13 @@ pub fn run_rd_helper(
                         }
                         if !p.inputs.is_empty() {
                             let _ = attach_input_desktop();
+                            let chat_url = url.replace("/rd/agent-sync", "/rd/agent-chat");
                             for ev in &p.inputs {
-                                apply_input(ev, &clip_seen);
+                                if ev.kind == "chat" {
+                                    ensure_win_chat_popup(&chat_url, &auth, &sid);
+                                } else {
+                                    apply_input(ev, &clip_seen);
+                                }
                             }
                             last_input_ms.store(now_ms(), Ordering::SeqCst);
                         }
@@ -1130,6 +1237,7 @@ pub fn run_rd_helper(
             body["capture_error"] = serde_json::json!(capture_err());
             body["desktop"] = serde_json::json!(input_desktop_name());
             body["as_system"] = serde_json::json!(as_system);
+            body["privacy_curtain"] = serde_json::json!(RD_PRIVACY.load(Ordering::Relaxed));
             let resp = client.post(&sync_url).header("Authorization", &auth_hdr).json(&body).send();
             last_post = Instant::now();
             match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
@@ -1146,6 +1254,9 @@ pub fn run_rd_helper(
         }
     }
     stop.store(true, Ordering::SeqCst);
+    if RD_PRIVACY.load(Ordering::Relaxed) {
+        set_privacy_curtain(false);
+    }
     if handed_over {
         // The new helper owns the session now; don't wait for this one's input poll (it would swallow input).
         return;

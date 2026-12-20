@@ -1,13 +1,18 @@
-<p align="center"><img src="https://raw.githubusercontent.com/stsfin/lannoc/main/lannoc-icon.png" width="84" alt="LAN NOC" /></p>
+<p align="center"><img src="https://raw.githubusercontent.com/stsfin/lannoc/main/lannoc-icon.png" width="96" alt="Z9 Control Center" /></p>
 
-# LAN NOC
+# Z9 Control Center *(formerly LAN NOC)*
 
-**A self-hosted network map, monitoring dashboard and RMM in one place, for home labs, small offices and MSPs.**
+**Official Website:** **[https://z9.fi](https://z9.fi)**
 
-LAN NOC scans your network and draws it as an editable map. It shows which devices are online, how they are connected and how your routers, switches, access points and servers are doing. With its agents it also manages Windows, Linux and macOS computers: inventory, updates, scripts, Remote Desktop and a web terminal, without opening any ports on those computers.
+**A self-hosted network map, monitoring dashboard, RMM, and remote control platform in one place — for home labs, small offices, and MSPs.**
 
-It is free (MIT license) and has no runtime dependencies: the server is plain Python 3.12 and the web page is plain HTML and JavaScript.
+Z9 Control Center scans your network and draws it as an editable map. It shows which devices are online, how they are connected, and how your routers, switches, access points, and servers are doing. With its native Rust agents it also manages Windows, Linux, and macOS computers: inventory, updates, Canary Patch Rings, Services, WebSocket Remote Desktop, Live Support Chat, FileZilla-style File Manager, Web Terminal, and NOC radars (TLS Certs, Docker/Podman Fleet, Admin Drift, WAN Bufferbloat SLA) — without opening any inbound ports.
 
+It is free (MIT license) and has zero runtime dependencies: the server is plain Python 3.12 and the web UI is plain HTML and JavaScript in 31 native languages.
+
+> **Seamless Upgrade Compatibility:** Existing LAN NOC installs continue to upgrade with zero breakage — Docker (`ghcr.io/stsfin/lannoc`), WinGet (`stsfin.LANNOC`), Windows service (`LANNOCAgent`), and data/config paths remain unchanged.
+
+- **[z9.fi](https://z9.fi)**: official website & quick-start guide
 - **[FEATURES.md](FEATURES.md)**: the full feature list
 - **[CHANGELOG.md](CHANGELOG.md)**: what changed in each version
 - **[Releases](https://github.com/stsfin/lannoc/releases/latest)**: installers, packages and agents

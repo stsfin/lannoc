@@ -39,7 +39,7 @@ def _extract_brace_at(text: str, open_idx: int) -> str:
 
 def _extract_section_keys(text: str, section: str) -> set[str]:
     keys: set[str] = set()
-    for pat in (rf"\b{section}\s*:\s*\{{", rf"Object\.assign\([^,\n]*\.{section}\s*,\s*\{{"):
+    for pat in (rf"\b{section}\s*:\s*\{{", rf"Object\.assign\([^,\n]*\.{section}(?:\)\s*\|\|\s*\{{\}})?\s*,\s*\{{"):
         for m in re.finditer(pat, text):
             for a, b in _KEY_RE.findall(_extract_brace_at(text, m.end() - 1)):
                 keys.add(a or b)

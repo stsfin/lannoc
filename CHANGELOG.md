@@ -1,6 +1,23 @@
 # Changelog
 
-All notable changes to **LAN NOC** are documented in this file.
+All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
+
+## [5.19.0] — 2026-12-20
+
+### Added — Z9 Control Center Rebrand (`z9.fi`) & Phase 25 Wave 2 Complete (`25.7`–`25.17`, `26.1`–`26.3`)
+- **Z9 Control Center Brand & Official `z9.fi` Website (`26.1`–`26.3`)**: Introduced the dead-level geometric **Z9** Nordic Radar Ring logo (`z9-logo.svg`, `z9-favicon.svg`, `z9-wordmark.svg`, multi-res DIB+PNG `lannoc-agent.ico`, 512×512 `lannoc-icon.png`), 3 new built-in dark themes (**Z9 Nordic Midnight**, **Z9 Graphite & Ice**, **Z9 Fjord Slate**), in-app/installer/README rebrand, and the official **`https://z9.fi/`** GitHub Pages website (all Docker/WinGet/service/config names preserved for seamless upgrades).
+- **White-Label Themeable Windows Tray Popup & Live Web Designer (`25.7`)**: Interactive palette, logo, color, toggle, and custom-link designer in RMM Settings with live preview and automatic Windows agent registry/WinForms sync.
+- **RD Privacy Curtain & Input Lock + WTS Multi-Session Picker (`25.8`)**: Blank remote monitor + `BlockInput` keyboard/mouse lock (with guaranteed auto-restore on disconnect) and Windows Terminal/RDS multi-session switcher right in the Remote Desktop toolbar.
+- **Maintenance Windows & Alert Silencing Calendar (`25.9`)**: Recurring and one-off maintenance windows scoped to All, Customer, Site, Asset Group, or Endpoint, automatically silencing alerts and surfacing banners on public Status Pages.
+- **Canary / Patch-Ring Rollouts (`25.10`)**: Roll updates to a Pilot group first, evaluate Pilot health (stopped watched services, failed installs, crash events) over a configurable soak window, and auto-promote or halt Production rollout.
+- **Live Event Viewer & `journalctl` Log Tailer + Ollama AI Explain (`25.11`)**: Live-tail Windows Event Logs (`System`/`Application`/`Security`), Linux `journalctl`, and macOS logs inside the endpoint Activity tab with 1-click **Explain with AI (Ollama)** (plus offline heuristic fallback).
+- **Local Admin / `sudo` Drift & Account Security Radar (`25.12`)**: Real-time privileged account drift alerts on heartbeat plus Step-Up-PIN-gated **Unlock / Disable / Reset Password / Accept Baseline** controls in the endpoint Security tab.
+- **Internal & External TLS Certificate Expiry Radar (`25.13`)**: Auto-probes HTTPS/LDAPS/Proxmox/iDRAC/custom targets with 30/14/7-day expiry alerts and a 1-click certificate chain inspector.
+- **Unified Docker / Podman Fleet View (`25.14`)**: Cross-host searchable container inventory with restart-loop detection and 1-click **Logs / Restart / Pull & Update**.
+- **Zero-PowerShell Windows Software & Event Collectors (`25.15`)**: Pure Win32 Registry (`HKLM` + `WOW6432Node` + loaded `HKU`) software collector and native `OpenEventLogW`/`ReadEventLogW` reader in `agent-rust/src/win_native.rs`.
+- **Technician ↔ End-User Live Support Chat (`25.16`)**: Collapsible live chat drawer inside the Remote Desktop modal paired with native Windows WinForms and macOS `osascript` popups on the endpoint.
+- **Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker (`25.17`)**: Pure-stdlib throughput, idle/loaded latency, jitter, and Bufferbloat (`A+`–`F`) tracker with contracted ISP SLA compliance and SVG trend chart.
+- **31-Language i18n Parity & Synthetic Test Suite**: All 152 new UI keys natively translated across all 31 language packs (`0` missing, `0` English copies) with **138 / 138** passing automated tests.
 
 ## [5.18.0] — 2026-12-20
 

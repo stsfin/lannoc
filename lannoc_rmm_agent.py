@@ -53,6 +53,75 @@ def _audit_path(data_dir: Path) -> Path:
     return Path(data_dir) / "rmm_audit.jsonl"
 
 
+_TRAY_PALETTES: dict[str, dict[str, str]] = {
+    "midnight": {"bg_color": "#0f172a", "card_color": "#1e293b", "accent_color": "#38bdf8", "text_color": "#f8fafc"},
+    "arctic": {"bg_color": "#f8fafc", "card_color": "#ffffff", "accent_color": "#2563eb", "text_color": "#0f172a"},
+    "emerald": {"bg_color": "#06201a", "card_color": "#0b3329", "accent_color": "#10b981", "text_color": "#ecfdf5"},
+    "amber": {"bg_color": "#1c1409", "card_color": "#2e2110", "accent_color": "#f59e0b", "text_color": "#fffbeb"},
+}
+
+
+def _default_tray_theme() -> dict[str, Any]:
+    return {
+        "brand_name": "Z9 Control Center",
+        "subtitle": "Managed Endpoint & Helpdesk",
+        "palette": "midnight",
+        "bg_color": "#0f172a",
+        "card_color": "#1e293b",
+        "accent_color": "#38bdf8",
+        "text_color": "#f8fafc",
+        "logo_url": "",
+        "show_copy_ip": True,
+        "show_support": True,
+        "show_netcheck": True,
+        "show_reboot_banner": True,
+        "custom_links": [],
+    }
+
+
+def _sanitize_hex_color(val: Any, fallback: str) -> str:
+    s = str(val or "").strip()
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", s):
+        return s.lower()
+    return fallback
+
+
+def _sanitize_tray_theme(raw: Any) -> dict[str, Any]:
+    base = _default_tray_theme()
+    if not isinstance(raw, dict):
+        return base
+    pal = str(raw.get("palette") or base["palette"]).strip().lower()
+    if pal not in ("midnight", "arctic", "emerald", "amber", "custom"):
+        pal = "midnight"
+    base["palette"] = pal
+    pal_defaults = _TRAY_PALETTES.get(pal, _TRAY_PALETTES["midnight"])
+    base["brand_name"] = str(raw.get("brand_name") or base["brand_name"]).strip()[:64] or base["brand_name"]
+    base["subtitle"] = str(raw.get("subtitle") or base["subtitle"]).strip()[:96]
+    base["bg_color"] = _sanitize_hex_color(raw.get("bg_color"), pal_defaults["bg_color"])
+    base["card_color"] = _sanitize_hex_color(raw.get("card_color"), pal_defaults["card_color"])
+    base["accent_color"] = _sanitize_hex_color(raw.get("accent_color"), pal_defaults["accent_color"])
+    base["text_color"] = _sanitize_hex_color(raw.get("text_color"), pal_defaults["text_color"])
+    logo = str(raw.get("logo_url") or "").strip()[:512]
+    if logo and not re.match(r"^(https?://|data:image/(png|jpeg|svg\+xml|webp);base64,)", logo, re.I):
+        logo = ""
+    base["logo_url"] = logo
+    for k in ("show_copy_ip", "show_support", "show_netcheck", "show_reboot_banner"):
+        if k in raw:
+            base[k] = bool(raw.get(k))
+    links_in = raw.get("custom_links")
+    links_out: list[dict[str, str]] = []
+    if isinstance(links_in, list):
+        for item in links_in[:8]:
+            if not isinstance(item, dict):
+                continue
+            lbl = str(item.get("label") or "").strip()[:48]
+            url = str(item.get("url") or "").strip()[:512]
+            if lbl and re.match(r"^(https?://|mailto:)", url, re.I):
+                links_out.append({"label": lbl, "url": url})
+    base["custom_links"] = links_out
+    return base
+
+
 def _default_update_policy() -> dict[str, Any]:
     return {
         "enabled": True,
@@ -61,6 +130,7 @@ def _default_update_policy() -> dict[str, Any]:
         "last_checked_at": "",
         "win_show_tray_icon": True,
         "win_tray_icon_path": r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico",
+        "win_tray_theme": _default_tray_theme(),
         "win_uninstall_pin_hash": "",
         "win_uninstall_pin_set": False,
         "binaries": {
@@ -810,6 +880,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "windows_tray": {
                 "show_tray_icon": bool(upd_pol.get("win_show_tray_icon", True)),
                 "icon_path": str(upd_pol.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico"),
+                "theme": _sanitize_tray_theme(upd_pol.get("win_tray_theme")),
             },
             "windows_policy": {
                 "uninstall_pin_sha256": str(upd_pol.get("win_uninstall_pin_hash") or ""),
@@ -2365,6 +2436,10 @@ def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             pol["win_show_tray_icon"] = bool(body.get("win_show_tray_icon"))
         if "win_tray_icon_path" in body:
             pol["win_tray_icon_path"] = str(body.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico").strip()[:260]
+        if "win_tray_theme" in body and isinstance(body.get("win_tray_theme"), dict):
+            pol["win_tray_theme"] = _sanitize_tray_theme(body.get("win_tray_theme"))
+        else:
+            pol["win_tray_theme"] = _sanitize_tray_theme(pol.get("win_tray_theme"))
         if body.get("clear_win_uninstall_pin"):
             pol["win_uninstall_pin_hash"] = ""
         elif str(body.get("win_uninstall_pin") or "").strip():
@@ -4457,6 +4532,33 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                 s["active_monitor"] = max(0, min(15, int(body.get("active_monitor") or 0)))
             except (TypeError, ValueError):
                 pass
+        if isinstance(body.get("privacy_curtain"), bool):
+            if s.get("privacy_curtain") != body["privacy_curtain"]:
+                s["privacy_curtain"] = body["privacy_curtain"]
+                changed = True
+        if isinstance(body.get("wts_sessions"), list):
+            wlist = []
+            for ws in body["wts_sessions"][:32]:
+                if isinstance(ws, dict):
+                    try:
+                        ws_id = int(ws.get("id"))
+                    except (TypeError, ValueError):
+                        continue
+                    wlist.append({
+                        "id": ws_id,
+                        "user": str(ws.get("user") or "")[:64],
+                        "station": str(ws.get("station") or "")[:48],
+                        "state": str(ws.get("state") or "")[:24],
+                        "active": bool(ws.get("active")),
+                    })
+            if wlist != s.get("wts_sessions"):
+                s["wts_sessions"] = wlist
+                changed = True
+        if body.get("active_wts_session") is not None:
+            try:
+                s["active_wts_session"] = int(body.get("active_wts_session"))
+            except (TypeError, ValueError):
+                pass
         if isinstance(body.get("clipboard"), str):
             s["clipboard"] = body["clipboard"][:100_000]
             s["clip_seq"] = int(s.get("clip_seq") or 0) + 1
@@ -4525,13 +4627,95 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "capture_error": s.get("capture_error") or "",
             "monitors": s.get("monitors") or [],
             "active_monitor": int(s.get("active_monitor") or 0),
+            "privacy_curtain": bool(s.get("privacy_curtain")),
+            "wts_sessions": s.get("wts_sessions") or [],
+            "active_wts_session": s.get("active_wts_session"),
+            "chat_seq": int(s.get("chat_seq") or 0),
+            "chat_messages": list(s.get("chat_messages") or [])[-100:],
         }
         if since_clip >= 0 and out["clip_seq"] > since_clip:
             out["clipboard"] = s.get("clipboard") or ""
         return out
 
 
-_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor", "codec")
+def rd_send_chat(
+    data_dir: Path,
+    session_id: str,
+    sender: str,
+    author: str,
+    text: str,
+    agent_id: str = "",
+) -> dict[str, Any]:
+    """Phase 25.16: Append a Technician <-> End-User live support chat message to an active RD session."""
+    sid = str(session_id or "").strip()
+    snd = "user" if str(sender or "").strip().lower() == "user" else "tech"
+    msg_txt = str(text or "").strip()[:1000]
+    if not sid:
+        return {"ok": False, "error": "session_id is required"}
+    if not msg_txt:
+        return {"ok": False, "error": "Message text is required"}
+    auth_lbl = str(author or ("User" if snd == "user" else "Technician")).strip()[:64]
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
+            return {"ok": False, "error": "Session is not active"}
+        if snd == "user" and agent_id and s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Session does not belong to this agent"}
+        seq = int(s.get("chat_seq") or 0) + 1
+        s["chat_seq"] = seq
+        rec = {
+            "seq": seq,
+            "sender": snd,
+            "author": auth_lbl,
+            "text": msg_txt,
+            "ts": _now_iso(),
+        }
+        msgs = s.setdefault("chat_messages", [])
+        msgs.append(rec)
+        if len(msgs) > 200:
+            del msgs[:-200]
+        if snd == "tech":
+            s.setdefault("inputs", []).append({
+                "type": "chat",
+                "seq": seq,
+                "author": auth_lbl,
+                "text": msg_txt,
+                "ts": rec["ts"],
+            })
+        s["updated_ts"] = time.time()
+        _RD_COND.notify_all()
+        aid = str(s.get("agent_id") or "")
+    _append_audit(data_dir, {"action": "rd_chat", "session_id": sid, "agent_id": aid, "sender": snd, "author": auth_lbl})
+    return {"ok": True, "message": rec, "chat_seq": seq}
+
+
+def rd_get_chat(session_id: str, since_seq: int = 0, agent_id: str = "") -> dict[str, Any]:
+    """Phase 25.16: Fetch live support chat messages for an RD session (since `since_seq`)."""
+    sid = str(session_id or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id is required"}
+    try:
+        since = max(0, int(since_seq or 0))
+    except (TypeError, ValueError):
+        since = 0
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s:
+            return {"ok": False, "error": "Session not found", "stop": True}
+        if agent_id and s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Session does not belong to this agent", "stop": True}
+        msgs = [m for m in (s.get("chat_messages") or []) if int(m.get("seq") or 0) > since]
+        stop_flag = bool(s.get("stop")) or s.get("status") in ("denied", "ended")
+        return {
+            "ok": True,
+            "session_id": sid,
+            "chat_seq": int(s.get("chat_seq") or 0),
+            "messages": msgs,
+            "stop": stop_flag,
+        }
+
+
+_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor", "codec", "privacy", "session")
 
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -4564,6 +4748,17 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
                 return {"ok": False, "error": "codec must be tiles, h264, vp9, jpeg or auto"}
             ev["codec"] = c
             s["preferred_codec"] = c
+        elif ev_type == "privacy":
+            en = bool(body.get("enabled"))
+            ev["enabled"] = en
+            s["privacy_curtain"] = en
+        elif ev_type == "session":
+            try:
+                ws_id = max(0, min(65535, int(body.get("wts_session_id"))))
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "wts_session_id must be an integer"}
+            ev["wts_session_id"] = ws_id
+            s["active_wts_session"] = ws_id
         elif ev_type == "paste":
             ev["text"] = str(body.get("text") or "")[:100_000]
         elif ev_type == "key":
