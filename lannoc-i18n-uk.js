@@ -993,7 +993,7 @@
       "v46PoeTitle": "Планувальник PoE бюджету",
       "v46AddSwitchBtn": "Додати комутатор",
       "v46PoeEmpty": "Додайте вище PoE-комутатор, щоб спланувати споживання за 802.3af/at/bt і тепловий запас.",
-      "v45CatAiDesc": "100% локальний Ollama або сумісний з OpenAI NOC Copilot для запитів звичайною мовою до актуальної топології, подій, відкритих портів і сповіщень.",
+      "v45CatAiDesc": "100% локальний Ollama або сумісний з OpenAI Z9 Copilot для запитів звичайною мовою до актуальної топології, подій, відкритих портів і сповіщень.",
       "v45AiModalTitle": "Локальний AI та Copilot (Ollama)",
       "v45AiModalHint": "100% локальний AI-асистент на базі вашого Ollama або сумісного з OpenAI endpoint із контекстом актуальної топології, подій і моніторингу.",
       "v45AiChipOffline": "Офлайн і сповіщення",
@@ -1006,7 +1006,7 @@
       "v45AiCardTitle": "Локальний AI та Copilot (Ollama)",
       "v45AiOpenBtn": "Відкрити Copilot",
       "v45AiCardHint": "Підключіть Z9 Control Center до локального Ollama або сумісного з OpenAI сервера, щоб звичайною мовою запитувати актуальну топологію, офлайн-хости, відкриті порти та мережеві події. 100% приватно — жодних хмарних викликів, якщо ви не налаштуєте зовнішній endpoint.",
-      "v45AiEnableLbl": "Увімкнути локальний AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Увімкнути локальний AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Список моделей",
       "v45AiKeyPh": "API-ключ (необов'язково, або ${ENV:VAR})",
       "v45AiIncludeCtx": "Додати контекст актуальної топології, відкритих портів і останніх подій",
@@ -5802,4 +5802,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Масштабування та ліниве завантаження",
   "v82TabScorecard": "Картка показників",
   "v82TabTenancy": "Тенантність і спільне керування"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v82CatCustom": "Налаштування та модулі",
+  "v82CatCustomDesc": "Профілі розгортання (Home Lite / МСБ / Enterprise), модульні перемикачі функцій, власні панелі та брендування."
 });

@@ -50,6 +50,7 @@
     const card = document.createElement("div");
     card.className = "settings-card";
     card.id = "z9-modules-card";
+    card.dataset.v26Cat = "customization";
     card.style.order = "2";
     grid.appendChild(card);
 

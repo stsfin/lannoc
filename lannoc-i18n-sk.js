@@ -993,7 +993,7 @@
       "v46PoeTitle": "PoE rozpočet a teploty",
       "v46AddSwitchBtn": "Pridať switch",
       "v46PoeEmpty": "Pridajte vyššie PoE switch na plánovanie odberu 802.3af/at/bt a tepelnej rezervy.",
-      "v45CatAiDesc": "100 % lokálny Ollama alebo NOC Copilot kompatibilný s OpenAI na dopytovanie živej topológie, udalostí, otvorených portov a upozornení v prirodzenom jazyku.",
+      "v45CatAiDesc": "100 % lokálny Ollama alebo Z9 Copilot kompatibilný s OpenAI na dopytovanie živej topológie, udalostí, otvorených portov a upozornení v prirodzenom jazyku.",
       "v45AiModalTitle": "Lokálna AI & Copilot (Ollama)",
       "v45AiModalHint": "100 % lokálny AI asistent poháňaný vaším endpointom Ollama alebo kompatibilným s OpenAI so živým kontextom topológie, udalostí a monitorov.",
       "v45AiChipOffline": "Offline a upozornenia",
@@ -1006,7 +1006,7 @@
       "v45AiCardTitle": "Lokálna AI & Copilot (Ollama)",
       "v45AiOpenBtn": "Otvoriť Copilot",
       "v45AiCardHint": "Pripojte Z9 Control Center k lokálnemu serveru Ollama alebo kompatibilnému s OpenAI a dopytujte živú topológiu, offline hostiteľov, otvorené porty a sieťové udalosti v prirodzenom jazyku. 100 % súkromné — žiadne volania do cloudu, pokiaľ nenakonfigurujete externý endpoint.",
-      "v45AiEnableLbl": "Povoliť lokálnu AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Povoliť lokálnu AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Zobraziť modely",
       "v45AiKeyPh": "API kľúč (voliteľné, alebo ${ENV:VAR})",
       "v45AiIncludeCtx": "Pripojiť kontext živej topológie, otvorených portov a nedávnych udalostí",
@@ -5800,4 +5800,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Škálovanie a lenivé načítanie",
   "v82TabScorecard": "Karta hodnotenia",
   "v82TabTenancy": "Tenanti a spoluspráva"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+  "v82CatCustom": "Prispôsobenie a moduly",
+  "v82CatCustomDesc": "Profily nasadenia (Home Lite / SMB / Enterprise), modulárne prepínače funkcií, vlastné panely a white-label branding."
 });

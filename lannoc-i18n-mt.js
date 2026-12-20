@@ -993,7 +993,7 @@
       "v46PoeTitle": "Baġit PoE u Termali",
       "v46AddSwitchBtn": "Żid Switch",
       "v46PoeEmpty": "Żid PoE switch hawn fuq biex tippjana l-konsum tal-enerġija 802.3af/at/bt u l-marġni termali.",
-      "v45CatAiDesc": "NOC Copilot Ollama lokali 100% jew kompatibbli ma' OpenAI biex tistaqsi b'lingwa sempliċi dwar it-topoloġija ħajja, l-avvenimenti, il-portijiet miftuħa u t-twissijiet.",
+      "v45CatAiDesc": "Z9 Copilot Ollama lokali 100% jew kompatibbli ma' OpenAI biex tistaqsi b'lingwa sempliċi dwar it-topoloġija ħajja, l-avvenimenti, il-portijiet miftuħa u t-twissijiet.",
       "v45AiModalTitle": "AI Lokali u Copilot (Ollama)",
       "v45AiModalHint": "Assistent AI lokali 100% mħaddem mill-endpoint Ollama jew kompatibbli ma' OpenAI tiegħek b'kuntest ħaj tat-topoloġija, tal-avvenimenti u tal-monitors.",
       "v45AiChipOffline": "Offline u Twissijiet",
@@ -1006,7 +1006,7 @@
       "v45AiCardTitle": "AI Lokali u Copilot (Ollama)",
       "v45AiOpenBtn": "Iftaħ Copilot",
       "v45AiCardHint": "Għaqqad Z9 Control Center ma' server Ollama lokali jew kompatibbli ma' OpenAI biex tistaqsi b'lingwa sempliċi dwar it-topoloġija ħajja, hosts offline, portijiet miftuħa u avvenimenti tan-netwerk. Privat 100% — l-ebda sejħa lill-cloud sakemm ma tikkonfigurax endpoint estern.",
-      "v45AiEnableLbl": "Attiva Local AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Attiva Local AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Elenka l-Mudelli",
       "v45AiKeyPh": "API Key (mhux obbligatorja, jew ${ENV:VAR})",
       "v45AiIncludeCtx": "Waħħal il-kuntest tat-topoloġija ħajja, il-portijiet miftuħa u l-avvenimenti reċenti",
@@ -5801,4 +5801,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skala u Lazy Load",
   "v82TabScorecard": "Skeda tal-Punteġġ",
   "v82TabTenancy": "Tenancy u Ko-Ġestit"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v82CatCustom": "Personalizzazzjoni u Moduli",
+  "v82CatCustomDesc": "Profili ta' skjerament (Home Lite / SME / Enterprise), moduli ta' karatteristiċi, dashboards personalizzati, u branding."
 });

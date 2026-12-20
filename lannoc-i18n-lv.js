@@ -994,7 +994,7 @@
       "v46PoeTitle": "PoE budžeta plānotājs",
       "v46AddSwitchBtn": "Pievienot slēdzi",
       "v46PoeEmpty": "Pievienojiet PoE slēdzi augstāk, lai plānotu 802.3af/at/bt jaudas patēriņu un termisko rezervi.",
-      "v45CatAiDesc": "100% lokāls Ollama vai ar OpenAI saderīgs NOC Copilot, lai dabiskā valodā vaicātu par tiešraides topoloģiju, notikumiem, atvērtajiem portiem un brīdinājumiem.",
+      "v45CatAiDesc": "100% lokāls Ollama vai ar OpenAI saderīgs Z9 Copilot, lai dabiskā valodā vaicātu par tiešraides topoloģiju, notikumiem, atvērtajiem portiem un brīdinājumiem.",
       "v45AiModalTitle": "Lokālais AI un Copilot (Ollama)",
       "v45AiModalHint": "100% lokāls AI asistents, ko nodrošina jūsu Ollama vai ar OpenAI saderīgais galapunkts ar tiešraides topoloģijas, notikumu un monitoringa kontekstu.",
       "v45AiChipOffline": "Bezsaistē un brīdinājumi",
@@ -1007,7 +1007,7 @@
       "v45AiCardTitle": "Lokālais AI un Copilot (Ollama)",
       "v45AiOpenBtn": "Atvērt Copilot",
       "v45AiCardHint": "Savienojiet Z9 Control Center ar lokālu Ollama vai ar OpenAI saderīgu serveri, lai dabiskā valodā vaicātu par tiešraides topoloģiju, bezsaistes resursdatoriem, atvērtajiem portiem un tīkla notikumiem. 100% privāti — bez izsaukumiem uz mākoni, ja vien nekonfigurējat ārēju galapunktu.",
-      "v45AiEnableLbl": "Iespējot lokālo AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Iespējot lokālo AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Rādīt modeļus",
       "v45AiKeyPh": "API atslēga (neobligāta vai ${ENV:VAR})",
       "v45AiIncludeCtx": "Pievienot tiešraides topoloģijas, atvērto portu un nesenu notikumu kontekstu",
@@ -6131,4 +6131,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Mērogošana un slinkā ielāde",
   "v82TabScorecard": "Rezultātu karte",
   "v82TabTenancy": "Nomnieki un kopīga pārvaldība"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v82CatCustom": "Pielāgošana un moduļi",
+  "v82CatCustomDesc": "Izvietošanas profili (Home Lite / MVU / Enterprise), modulārie funkciju karogi, pielāgoti informācijas paneļi un zīmola noformējums."
 });

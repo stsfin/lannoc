@@ -995,7 +995,7 @@
       "v46AddSwitchBtn": "Switch hinzufügen",
       "v46PoeEmpty": "Fügen Sie oben einen PoE-Switch hinzu, um Leistungsaufnahme (802.3af/at/bt) und thermische Reserven zu planen.",
       "v45CatAiDesc": "100 % lokaler Ollama- oder OpenAI-kompatibler NOC-Copilot für Topologie, Ereignisse und offene Ports.",
-      "v45AiModalTitle": "Lokale KI / Ollama NOC Copilot",
+      "v45AiModalTitle": "Lokale KI / Ollama Z9 Copilot",
       "v45AiModalHint": "100 % lokaler KI-Assistent über Ollama oder OpenAI-kompatiblen Endpunkt mit Live-Netzwerkkontext.",
       "v45AiChipOffline": "Offline & Alarme",
       "v45AiChipPorts": "Offene Ports prüfen",
@@ -1004,10 +1004,10 @@
       "v45AiSendBtn": "Fragen",
       "v45AiEmpty": "Stellen Sie eine Frage oder wählen Sie oben eine Schnellfrage.",
       "v45AiThinking": "⏳ Denke lokal...",
-      "v45AiCardTitle": "Lokale KI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Lokale KI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Copilot öffnen",
       "v45AiCardHint": "Verbinden Sie Z9 Control Center mit einem lokalen Ollama- oder OpenAI-kompatiblen Server. 100 % privat ohne Cloud-Aufrufe.",
-      "v45AiEnableLbl": "Lokale KI / Ollama NOC Copilot aktivieren",
+      "v45AiEnableLbl": "Lokale KI / Ollama Z9 Copilot aktivieren",
       "v45AiListModelsBtn": "Modelle laden",
       "v45AiKeyPh": "API-Schlüssel (optional oder ${ENV:VAR})",
       "v45AiIncludeCtx": "Live-Topologie, offene Ports & Ereignisse anhängen",
@@ -6133,4 +6133,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skalierung & Bedarfs-Laden",
   "v82TabScorecard": "Bewertungsbogen",
   "v82TabTenancy": "Mandanten & Co-Management"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v82CatCustom": "Anpassung & Module",
+  "v82CatCustomDesc": "Bereitstellungsprofile (Home Lite / KMU / Enterprise), modulare Funktionsschalter, benutzerdefinierte Dashboards und White-Label-Branding."
 });

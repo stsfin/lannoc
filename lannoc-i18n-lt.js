@@ -994,7 +994,7 @@
       "v46PoeTitle": "PoE biudžeto planuoklė",
       "v46AddSwitchBtn": "Pridėti komutatorių",
       "v46PoeEmpty": "Pridėkite PoE komutatorių aukščiau, kad suplanuotumėte 802.3af/at/bt galios sąnaudas ir šilumos atsargą.",
-      "v45CatAiDesc": "100% vietinis Ollama arba su OpenAI suderinamas NOC Copilot užklausoms apie gyvą topologiją, įvykius, atvirus prievadus ir įspėjimus natūralia kalba.",
+      "v45CatAiDesc": "100% vietinis Ollama arba su OpenAI suderinamas Z9 Copilot užklausoms apie gyvą topologiją, įvykius, atvirus prievadus ir įspėjimus natūralia kalba.",
       "v45AiModalTitle": "Vietinis AI ir Copilot (Ollama)",
       "v45AiModalHint": "100% vietinis AI asistentas, veikiantis su jūsų Ollama ar su OpenAI suderinamu endpoint, naudojantis gyvos topologijos, įvykių ir stebėsenos kontekstą.",
       "v45AiChipOffline": "Neprisijungę ir įspėjimai",
@@ -1007,7 +1007,7 @@
       "v45AiCardTitle": "Vietinis AI ir Copilot (Ollama)",
       "v45AiOpenBtn": "Atidaryti Copilot",
       "v45AiCardHint": "Prijunkite Z9 Control Center prie vietinio Ollama ar su OpenAI suderinamo serverio, kad natūralia kalba užklausinėtumėte gyvą topologiją, neprisijungusius kompiuterius, atvirus prievadus ir tinklo įvykius. 100% privatu — jokių debesies iškvietimų, nebent sukonfigūruosite išorinį endpoint.",
-      "v45AiEnableLbl": "Įjungti vietinį AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Įjungti vietinį AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Rodyti modelius",
       "v45AiKeyPh": "API raktas (neprivaloma arba ${ENV:VAR})",
       "v45AiIncludeCtx": "Pridėti gyvos topologijos, atvirų prievadų ir naujausių įvykių kontekstą",
@@ -6133,4 +6133,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Mastelis ir dinaminis įkėlimas",
   "v82TabScorecard": "Rezultatų suvestinė",
   "v82TabTenancy": "Nuoma ir bendras valdymas"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v82CatCustom": "Tinkinimas ir moduliai",
+  "v82CatCustomDesc": "Diegimo profiliai (Home Lite / SVV / Enterprise), modulinės funkcijų vėliavėlės, pasirinktiniai skydeliai ir prekės ženklo pritaikymas."
 });

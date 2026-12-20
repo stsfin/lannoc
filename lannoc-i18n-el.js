@@ -993,7 +993,7 @@
       "v46PoeTitle": "Προϋπολογισμός PoE",
       "v46AddSwitchBtn": "Προσθήκη switch",
       "v46PoeEmpty": "Προσθέστε ένα switch PoE παραπάνω για να σχεδιάσετε την κατανάλωση 802.3af/at/bt και το θερμικό περιθώριο.",
-      "v45CatAiDesc": "NOC Copilot 100% τοπικό με Ollama ή συμβατό με OpenAI για ερωτήματα σε ζωντανή τοπολογία, συμβάντα, ανοιχτές θύρες και ειδοποιήσεις σε φυσική γλώσσα.",
+      "v45CatAiDesc": "Z9 Copilot 100% τοπικό με Ollama ή συμβατό με OpenAI για ερωτήματα σε ζωντανή τοπολογία, συμβάντα, ανοιχτές θύρες και ειδοποιήσεις σε φυσική γλώσσα.",
       "v45AiModalTitle": "Τοπικό AI & Copilot (Ollama)",
       "v45AiModalHint": "Τοπικός βοηθός AI 100% που τροφοδοτείται από το endpoint Ollama ή συμβατό με OpenAI με ζωντανό πλαίσιο τοπολογίας, συμβάντων και παρακολούθησης.",
       "v45AiChipOffline": "Offline και ειδοποιήσεις",
@@ -1006,7 +1006,7 @@
       "v45AiCardTitle": "Τοπικό AI & Copilot (Ollama)",
       "v45AiOpenBtn": "Άνοιγμα Copilot",
       "v45AiCardHint": "Συνδέστε το Z9 Control Center σε τοπικό διακομιστή Ollama ή συμβατό με OpenAI για ερωτήματα σε ζωντανή τοπολογία, hosts εκτός σύνδεσης, ανοιχτές θύρες και συμβάντα δικτύου σε φυσική γλώσσα. 100% ιδιωτικό — χωρίς κλήσεις στο cloud εκτός αν ρυθμίσετε εξωτερικό endpoint.",
-      "v45AiEnableLbl": "Ενεργοποίηση τοπικού AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Ενεργοποίηση τοπικού AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Λίστα μοντέλων",
       "v45AiKeyPh": "Κλειδί API (προαιρετικό ή ${ENV:VAR})",
       "v45AiIncludeCtx": "Επισύναψη πλαισίου ζωντανής τοπολογίας, ανοιχτών θυρών και πρόσφατων συμβάντων",
@@ -5829,4 +5829,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Κλιμάκωση και δυναμική φόρτωση",
   "v82TabScorecard": "Κάρτα αξιολόγησης",
   "v82TabTenancy": "Μίσθωση και συνδιαχείριση"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v82CatCustom": "Προσαρμογή & Μονάδες",
+  "v82CatCustomDesc": "Προφίλ ανάπτυξης (Home Lite / ΜΜΕ / Enterprise), αρθρωτές λειτουργίες, προσαρμοσμένοι πίνακες και white-label branding."
 });

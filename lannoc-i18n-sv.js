@@ -994,8 +994,8 @@
       "v46PoeTitle": "PoE-budget & termisk planering",
       "v46AddSwitchBtn": "Lägg till switch",
       "v46PoeEmpty": "Lägg till en PoE-switch ovan för att planera 802.3af/at/bt-strömförbrukning och termiskt utrymme.",
-      "v45CatAiDesc": "100 % lokal Ollama- eller OpenAI-kompatibel NOC Copilot för topologi, händelser och öppna portar.",
-      "v45AiModalTitle": "Lokal AI / Ollama NOC Copilot",
+      "v45CatAiDesc": "100 % lokal Ollama- eller OpenAI-kompatibel Z9 Copilot för topologi, händelser och öppna portar.",
+      "v45AiModalTitle": "Lokal AI / Ollama Z9 Copilot",
       "v45AiModalHint": "100 % lokal AI-assistent via din Ollama- eller OpenAI-kompatibla slutpunkt med live-kontext.",
       "v45AiChipOffline": "Offline & larm",
       "v45AiChipPorts": "Öppna portar",
@@ -1004,10 +1004,10 @@
       "v45AiSendBtn": "Fråga",
       "v45AiEmpty": "Ställ en fråga eller klicka på ett förslag ovan.",
       "v45AiThinking": "⏳ Tänker lokalt...",
-      "v45AiCardTitle": "Lokal AI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Lokal AI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Öppna Copilot",
       "v45AiCardHint": "Anslut Z9 Control Center till en lokal Ollama- eller OpenAI-kompatibel server för att fråga om nätverket i klartext. 100 % privat.",
-      "v45AiEnableLbl": "Aktivera Lokal AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Aktivera Lokal AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Lista modeller",
       "v45AiKeyPh": "API-nyckel (valfri eller ${ENV:VAR})",
       "v45AiIncludeCtx": "Bifoga live-topologi, portar och händelser",
@@ -6133,4 +6133,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skalning och fördröjd inläsning",
   "v82TabScorecard": "Styrkort",
   "v82TabTenancy": "Klientorganisation och samhantering"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v82CatCustom": "Anpassning och moduler",
+  "v82CatCustomDesc": "Distributionsprofiler (Home Lite / SMB / Enterprise), modulära funktionsflaggor, anpassade instrumentpaneler och varumärkesanpassning."
 });

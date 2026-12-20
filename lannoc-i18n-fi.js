@@ -995,8 +995,8 @@
       "v46PoeTitle": "PoE-budjetti & lämpösuunnittelu",
       "v46AddSwitchBtn": "Lisää kytkin",
       "v46PoeEmpty": "Lisää PoE-kytkin yllä suunnitellaksesi 802.3af/at/bt-tehonkulutusta ja lämpövaraa.",
-      "v45CatAiDesc": "100 % paikallinen Ollama- tai OpenAI-yhteensopiva NOC Copilot topologian, tapahtumien ja porttien kyselyyn.",
-      "v45AiModalTitle": "Paikallinen AI / Ollama NOC Copilot",
+      "v45CatAiDesc": "100 % paikallinen Ollama- tai OpenAI-yhteensopiva Z9 Copilot topologian, tapahtumien ja porttien kyselyyn.",
+      "v45AiModalTitle": "Paikallinen AI / Ollama Z9 Copilot",
       "v45AiModalHint": "100 % paikallinen tekoälyavustaja Ollama- tai OpenAI-yhteensopivalla rajapinnalla sekä reaaliaikaisella topologiakontekstilla.",
       "v45AiChipOffline": "Offline & hälytykset",
       "v45AiChipPorts": "Avoimien porttien tarkistus",
@@ -1005,10 +1005,10 @@
       "v45AiSendBtn": "Kysy",
       "v45AiEmpty": "Esitä kysymys tai valitse pikakysymys yltä tutkiaksesi verkon tilaa.",
       "v45AiThinking": "⏳ Ajatellaan paikallisesti...",
-      "v45AiCardTitle": "Paikallinen AI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Paikallinen AI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Avaa Copilot",
       "v45AiCardHint": "Yhdistä Z9 Control Center paikalliseen Ollama- tai OpenAI-yhteensopivaan palvelimeen kysyäksesi topologiasta ja tapahtumista luonnollisella kielellä. 100 % yksityinen.",
-      "v45AiEnableLbl": "Ota paikallinen AI / Ollama NOC Copilot käyttöön",
+      "v45AiEnableLbl": "Ota paikallinen AI / Ollama Z9 Copilot käyttöön",
       "v45AiListModelsBtn": "Hae mallit",
       "v45AiKeyPh": "API-avain (valinnainen tai ${ENV:VAR})",
       "v45AiIncludeCtx": "Liitä reaaliaikainen topologia-, portti- ja tapahtumakonteksti",
@@ -5802,4 +5802,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skaalaus ja laiska lataus",
   "v82TabScorecard": "Tuloskortti",
   "v82TabTenancy": "Vuokraus ja yhteishallinta"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v82CatCustom": "Mukautus ja moduulit",
+  "v82CatCustomDesc": "Käyttöönottoprofiilit (Home Lite / PK / Enterprise), modulaariset ominaisuusliput, mukautetut hallintapaneelit ja brändäys."
 });

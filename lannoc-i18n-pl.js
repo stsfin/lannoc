@@ -994,8 +994,8 @@
       "v46PoeTitle": "Budżet PoE i termika",
       "v46AddSwitchBtn": "Dodaj switch",
       "v46PoeEmpty": "Dodaj powyżej przełącznik PoE, aby zaplanować pobór mocy 802.3af/at/bt i zapas termiczny.",
-      "v45CatAiDesc": "W 100% lokalny NOC Copilot (Ollama lub OpenAI) do zapytań o topologię, zdarzenia i porty.",
-      "v45AiModalTitle": "Lokalne AI / Ollama NOC Copilot",
+      "v45CatAiDesc": "W 100% lokalny Z9 Copilot (Ollama lub OpenAI) do zapytań o topologię, zdarzenia i porty.",
+      "v45AiModalTitle": "Lokalne AI / Ollama Z9 Copilot",
       "v45AiModalHint": "W 100% lokalny asystent AI z bieżącym kontekstem topologii i zdarzeń.",
       "v45AiChipOffline": "Offline i alerty",
       "v45AiChipPorts": "Audyt otwartych portów",
@@ -1004,10 +1004,10 @@
       "v45AiSendBtn": "Zapytaj",
       "v45AiEmpty": "Zadaj pytanie lub kliknij szybki podgląd powyżej.",
       "v45AiThinking": "⏳ Przetwarzanie lokalne...",
-      "v45AiCardTitle": "Lokalne AI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Lokalne AI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Otwórz Copilot",
       "v45AiCardHint": "Połącz Z9 Control Center z lokalnym serwerem Ollama lub zgodnym z OpenAI. 100% prywatności.",
-      "v45AiEnableLbl": "Włącz lokalne AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Włącz lokalne AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Lista modeli",
       "v45AiKeyPh": "Klucz API (opcjonalny lub ${ENV:VAR})",
       "v45AiIncludeCtx": "Dołącz kontekst topologii, portów i zdarzeń",
@@ -6142,4 +6142,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skalowanie i leniwe ładowanie",
   "v82TabScorecard": "Karta wyników",
   "v82TabTenancy": "Dzierżawa i współzarządzanie"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v82CatCustom": "Personalizacja i moduły",
+  "v82CatCustomDesc": "Profile wdrożeniowe (Home Lite / MŚP / Enterprise), modułowe przełączniki funkcji, własne pulpity i branding white-label."
 });

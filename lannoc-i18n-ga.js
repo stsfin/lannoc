@@ -993,7 +993,7 @@
       "v46PoeTitle": "Buiséad PoE & Teirmeach",
       "v46AddSwitchBtn": "Cuir Lasc Leis",
       "v46PoeEmpty": "Cuir lasc PoE leis thuas chun tarraingt cumhachta 802.3af/at/bt agus spás teirmeach a phleanáil.",
-      "v45CatAiDesc": "NOC Copilot 100% áitiúil Ollama nó atá comhoiriúnach le OpenAI chun topeolaíocht bheo, imeachtaí, poirt oscailte agus foláirimh a cheistiú i dteanga shimplí.",
+      "v45CatAiDesc": "Z9 Copilot 100% áitiúil Ollama nó atá comhoiriúnach le OpenAI chun topeolaíocht bheo, imeachtaí, poirt oscailte agus foláirimh a cheistiú i dteanga shimplí.",
       "v45AiModalTitle": "AI Áitiúil & Copilot (Ollama)",
       "v45AiModalHint": "Cúntóir AI 100% áitiúil faoi thiomáint ag do chríochphointe Ollama nó atá comhoiriúnach le OpenAI le comhthéacs topeolaíochta beo, imeachtaí agus monatóra.",
       "v45AiChipOffline": "As Líne agus Foláirimh",
@@ -1006,7 +1006,7 @@
       "v45AiCardTitle": "AI Áitiúil & Copilot (Ollama)",
       "v45AiOpenBtn": "Oscail Copilot",
       "v45AiCardHint": "Nasc Z9 Control Center le freastalaí áitiúil Ollama nó freastalaí atá comhoiriúnach le OpenAI chun topeolaíocht bheo, óstaigh as líne, poirt oscailte agus imeachtaí líonra a cheistiú i dteanga shimplí. 100% príobháideach — gan glaonna scamall mura gcumraíonn tú críochphointe seachtrach.",
-      "v45AiEnableLbl": "Cumasaigh Local AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Cumasaigh Local AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Liostáil Múnlaí",
       "v45AiKeyPh": "Eochair API (roghnach, nó ${ENV:VAR})",
       "v45AiIncludeCtx": "Ceangail comhthéacs topeolaíochta beo, poirt oscailte agus imeachtaí le déanaí",
@@ -5801,4 +5801,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Scálú & Lódáil Leisciúil",
   "v82TabScorecard": "Cárta Scóir",
   "v82TabTenancy": "Tionóntacht & Comhbhainistithe"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v82CatCustom": "Saincheapadh & Modúil",
+  "v82CatCustomDesc": "Próifílí imscartha (Home Lite / FBM / Enterprise), bratacha gné modúlacha, deais shaincheaptha, agus brandáil."
 });

@@ -994,8 +994,8 @@
       "v46PoeTitle": "PoE eelarve & soojusplaan",
       "v46AddSwitchBtn": "Lisa lüliti",
       "v46PoeEmpty": "Lisa ülal PoE-switch, et planeerida 802.3af/at/bt võimsustarvet ja termilist varu.",
-      "v45CatAiDesc": "100% kohalik Ollama või OpenAI-ühilduv NOC Copilot topoloogia, sündmuste ja portide jaoks.",
-      "v45AiModalTitle": "Kohalik AI / Ollama NOC Copilot",
+      "v45CatAiDesc": "100% kohalik Ollama või OpenAI-ühilduv Z9 Copilot topoloogia, sündmuste ja portide jaoks.",
+      "v45AiModalTitle": "Kohalik AI / Ollama Z9 Copilot",
       "v45AiModalHint": "100% kohalik AI-abiline reaalajas topoloogia ja sündmuste kontekstiga.",
       "v45AiChipOffline": "Võrguühenduseta & hoiatused",
       "v45AiChipPorts": "Avatud portide audit",
@@ -1004,10 +1004,10 @@
       "v45AiSendBtn": "Küsi",
       "v45AiEmpty": "Esita küsimus või klõpsa ülal kiirvalikul.",
       "v45AiThinking": "⏳ Mõtlen kohalikult...",
-      "v45AiCardTitle": "Kohalik AI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Kohalik AI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Ava Copilot",
       "v45AiCardHint": "Ühenda Z9 Control Center kohaliku Ollama või OpenAI-ühilduva serveriga. 100% privaatne.",
-      "v45AiEnableLbl": "Luba kohalik AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Luba kohalik AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Kuva mudelid",
       "v45AiKeyPh": "API võti (valikuline või ${ENV:VAR})",
       "v45AiIncludeCtx": "Lisa reaalajas topoloogia ja sündmuste kontekst",
@@ -6131,4 +6131,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skaleerimine ja laisk laadimine",
   "v82TabScorecard": "Tulemuskaart",
   "v82TabTenancy": "Rentnikud ja kaashaldus"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v82CatCustom": "Kohandamine ja moodulid",
+  "v82CatCustomDesc": "Juurutusprofiilid (Home Lite / VKE / Enterprise), modulaarsed funktsioonilipud, kohandatud töölauad ja valge sildi bränding."
 });

@@ -993,7 +993,7 @@
       "v46PoeTitle": "PoE proračun in toplota",
       "v46AddSwitchBtn": "Dodaj stikalo",
       "v46PoeEmpty": "Zgoraj dodajte stikalo PoE za načrtovanje porabe 802.3af/at/bt in toplotne rezerve.",
-      "v45CatAiDesc": "100-odstotno lokalni Ollama ali NOC Copilot, združljiv z OpenAI, za poizvedbe o živi topologiji, dogodkih, odprtih vratih in opozorilih v naravnem jeziku.",
+      "v45CatAiDesc": "100-odstotno lokalni Ollama ali Z9 Copilot, združljiv z OpenAI, za poizvedbe o živi topologiji, dogodkih, odprtih vratih in opozorilih v naravnem jeziku.",
       "v45AiModalTitle": "Lokalni AI & Copilot (Ollama)",
       "v45AiModalHint": "100-odstotno lokalni AI pomočnik, ki temelji na vašem Ollama ali končni točki, združljivi z OpenAI, z živo topologijo, dogodki in kontekstom nadzora.",
       "v45AiChipOffline": "Brez povezave in opozorila",
@@ -1006,7 +1006,7 @@
       "v45AiCardTitle": "Lokalni AI & Copilot (Ollama)",
       "v45AiOpenBtn": "Odpri Copilot",
       "v45AiCardHint": "Povežite Z9 Control Center z lokalnim strežnikom Ollama ali strežnikom, združljivim z OpenAI, za poizvedbe o živi topologiji, gostiteljih brez povezave, odprtih vratih in omrežnih dogodkih v naravnem jeziku. 100-odstotno zasebno – brez klicev v oblak, razen če nastavite zunanjo končno točko.",
-      "v45AiEnableLbl": "Omogoči lokalni AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Omogoči lokalni AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Prikaži modele",
       "v45AiKeyPh": "Ključ API (neobvezno ali ${ENV:VAR})",
       "v45AiIncludeCtx": "Priloži kontekst žive topologije, odprtih vrat in nedavnih dogodkov",
@@ -5800,4 +5800,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skaliranje in leno nalaganje",
   "v82TabScorecard": "Kartica rezultatov",
   "v82TabTenancy": "Najemništvo in soupravljanje"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v82CatCustom": "Prilagoditev in moduli",
+  "v82CatCustomDesc": "Profili namestitve (Home Lite / MSP / Enterprise), modularne funkcije, nadzorne plošče po meri in blagovna znamka."
 });

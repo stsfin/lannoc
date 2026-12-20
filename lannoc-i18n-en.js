@@ -994,8 +994,8 @@
       "v46PoeTitle": "PoE Budget & Switch Thermal Planner",
       "v46AddSwitchBtn": "Add Switch",
       "v46PoeEmpty": "Add a PoE switch above to plan 802.3af/at/bt power draw and thermal headroom.",
-      "v45CatAiDesc": "100% local Ollama or OpenAI-compatible NOC Copilot for querying live topology, events, open ports, and alerts in plain language.",
-      "v45AiModalTitle": "Local AI / Ollama NOC Copilot",
+      "v45CatAiDesc": "100% local Ollama or OpenAI-compatible Z9 Copilot for querying live topology, events, open ports, and alerts in plain language.",
+      "v45AiModalTitle": "Local AI / Ollama Z9 Copilot",
       "v45AiModalHint": "100% local AI assistant powered by your Ollama or OpenAI-compatible endpoint with live topology, events, and monitor context.",
       "v45AiChipOffline": "Offline & Alerts",
       "v45AiChipPorts": "Open Ports Audit",
@@ -1004,10 +1004,10 @@
       "v45AiSendBtn": "Ask",
       "v45AiEmpty": "Ask a question or click a quick prompt above to query your live NOC state.",
       "v45AiThinking": "⏳ Thinking locally...",
-      "v45AiCardTitle": "Local AI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Local AI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Open Copilot",
       "v45AiCardHint": "Connect Z9 Control Center to a local Ollama or OpenAI-compatible server to query live topology, offline hosts, open ports, and network events in plain language. 100% private — no cloud calls unless you configure an external endpoint.",
-      "v45AiEnableLbl": "Enable Local AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Enable Local AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "List Models",
       "v45AiKeyPh": "API Key (optional, or ${ENV:VAR})",
       "v45AiIncludeCtx": "Attach live topology, open ports & recent events context",
@@ -5021,4 +5021,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Scale & Lazy Load",
   "v82TabScorecard": "Scorecard",
   "v82TabTenancy": "Tenancy & Co-Managed"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v82CatCustom": "Customization & Modules",
+  "v82CatCustomDesc": "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding."
 });

@@ -994,8 +994,8 @@
       "v46PoeTitle": "PoE rozpočet a teploty",
       "v46AddSwitchBtn": "Přidat switch",
       "v46PoeEmpty": "Přidejte výše PoE přepínač a naplánujte odběr 802.3af/at/bt a tepelnou rezervu.",
-      "v45CatAiDesc": "100% lokální Ollama nebo OpenAI NOC Copilot pro topologii, události a otevřené porty.",
-      "v45AiModalTitle": "Lokální AI / Ollama NOC Copilot",
+      "v45CatAiDesc": "100% lokální Ollama nebo OpenAI Z9 Copilot pro topologii, události a otevřené porty.",
+      "v45AiModalTitle": "Lokální AI / Ollama Z9 Copilot",
       "v45AiModalHint": "100% lokální AI asistent s živým kontextem topologie a událostí.",
       "v45AiChipOffline": "Offline a upozornění",
       "v45AiChipPorts": "Audit otevřených portů",
@@ -1004,10 +1004,10 @@
       "v45AiSendBtn": "Zeptat se",
       "v45AiEmpty": "Položte dotaz nebo klikněte na rychlou volbu výše.",
       "v45AiThinking": "⏳ Přemýšlím lokálně...",
-      "v45AiCardTitle": "Lokální AI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Lokální AI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Otevřít Copilot",
       "v45AiCardHint": "Připojte Z9 Control Center k lokálnímu serveru Ollama nebo OpenAI. 100% soukromé.",
-      "v45AiEnableLbl": "Povolit lokální AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Povolit lokální AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Načíst modely",
       "v45AiKeyPh": "API klíč (volitelný nebo ${ENV:VAR})",
       "v45AiIncludeCtx": "Přiložit živý kontext topologie a událostí",
@@ -6140,4 +6140,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Škálování a líné načítání",
   "v82TabScorecard": "Karta hodnocení",
   "v82TabTenancy": "Tenanti a spoluspráva"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v82CatCustom": "Přizpůsobení a moduly",
+  "v82CatCustomDesc": "Profily nasazení (Home Lite / SMB / Enterprise), modulární přepínače funkcí, vlastní panely a white-label branding."
 });

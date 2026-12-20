@@ -993,8 +993,8 @@
       "v46PoeTitle": "PoE-budsjett & termisk plan",
       "v46AddSwitchBtn": "Legg til switch",
       "v46PoeEmpty": "Legg til en PoE-svitsj ovenfor for å planlegge 802.3af/at/bt-strømforbruk og termisk margin.",
-      "v45CatAiDesc": "100% lokal Ollama eller OpenAI-kompatibel NOC Copilot for topologi, hendelser og åpne porter.",
-      "v45AiModalTitle": "Lokal AI / Ollama NOC Copilot",
+      "v45CatAiDesc": "100% lokal Ollama eller OpenAI-kompatibel Z9 Copilot for topologi, hendelser og åpne porter.",
+      "v45AiModalTitle": "Lokal AI / Ollama Z9 Copilot",
       "v45AiModalHint": "100% lokal AI-assistent med live topologi- og hendelseskontekst.",
       "v45AiChipOffline": "Offline & varsler",
       "v45AiChipPorts": "Åpne porter audit",
@@ -1003,10 +1003,10 @@
       "v45AiSendBtn": "Spør",
       "v45AiEmpty": "Still et spørsmål eller klikk på et forslag over.",
       "v45AiThinking": "⏳ Tenker lokalt...",
-      "v45AiCardTitle": "Lokal AI / Ollama NOC Copilot",
+      "v45AiCardTitle": "Lokal AI / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Åpne Copilot",
       "v45AiCardHint": "Koble Z9 Control Center til en lokal Ollama- eller OpenAI-kompatibel server. 100% privat.",
-      "v45AiEnableLbl": "Aktiver Lokal AI / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Aktiver Lokal AI / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "List modeller",
       "v45AiKeyPh": "API-nøkkel (valgfri eller ${ENV:VAR})",
       "v45AiIncludeCtx": "Legg ved live topologi, porter og hendelser",
@@ -5809,4 +5809,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Skalering og utsatt lasting",
   "v82TabScorecard": "Målkort",
   "v82TabTenancy": "Leietakere og samadministrasjon"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+  "v82CatCustom": "Tilpasning og moduler",
+  "v82CatCustomDesc": "Utrullingsprofiler (Home Lite / SMB / Enterprise), modulære funksjonsflagg, egendefinerte dashbord og white-label-profilering."
 });

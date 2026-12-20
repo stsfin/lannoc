@@ -994,7 +994,7 @@
       "v46PoeTitle": "PoE 예산 및 열 계획",
       "v46AddSwitchBtn": "스위치 추가",
       "v46PoeEmpty": "위에서 PoE 스위치를 추가하여 802.3af/at/bt 전력 소모와 열 여유를 계획하세요.",
-      "v45CatAiDesc": "실시간 토폴로지, 이벤트, 열린 포트, 알림을 일상 언어로 질의하는 100% 로컬 Ollama 또는 OpenAI 호환 NOC Copilot입니다.",
+      "v45CatAiDesc": "실시간 토폴로지, 이벤트, 열린 포트, 알림을 일상 언어로 질의하는 100% 로컬 Ollama 또는 OpenAI 호환 Z9 Copilot입니다.",
       "v45AiModalTitle": "로컬 AI & Copilot (Ollama)",
       "v45AiModalHint": "Ollama 또는 OpenAI 호환 엔드포인트로 구동되며 실시간 토폴로지, 이벤트, 모니터 컨텍스트를 갖춘 100% 로컬 AI 어시스턴트입니다.",
       "v45AiChipOffline": "오프라인 및 알림",
@@ -1007,7 +1007,7 @@
       "v45AiCardTitle": "로컬 AI & Copilot (Ollama)",
       "v45AiOpenBtn": "Copilot 열기",
       "v45AiCardHint": "Z9 Control Center를 로컬 Ollama 또는 OpenAI 호환 서버에 연결하여 실시간 토폴로지, 오프라인 호스트, 열린 포트, 네트워크 이벤트를 일상 언어로 질의하세요. 100% 비공개이며 외부 엔드포인트를 구성하지 않는 한 클라우드 호출이 없습니다.",
-      "v45AiEnableLbl": "로컬 AI / Ollama NOC Copilot 사용",
+      "v45AiEnableLbl": "로컬 AI / Ollama Z9 Copilot 사용",
       "v45AiListModelsBtn": "모델 목록",
       "v45AiKeyPh": "API 키 (선택 사항, 또는 ${ENV:VAR})",
       "v45AiIncludeCtx": "실시간 토폴로지, 열린 포트 및 최근 이벤트 컨텍스트 첨부",
@@ -5806,4 +5806,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "확장 및 지연 로드",
   "v82TabScorecard": "스코어카드",
   "v82TabTenancy": "테넌시 및 공동 관리"
+});
+
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v82CatCustom": "사용자 지정 및 모듈",
+  "v82CatCustomDesc": "배포 프로필(Home Lite / SMB / Enterprise), 모듈식 기능 플래그, 사용자 지정 대시보드 및 화이트라벨 브랜딩."
 });

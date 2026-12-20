@@ -994,7 +994,7 @@
       "v46AddSwitchBtn": "Adicionar switch",
       "v46PoeEmpty": "Adicione um switch PoE acima para planear o consumo (802.3af/at/bt) e a margem térmica.",
       "v45CatAiDesc": "Copilot NOC 100% local (Ollama ou compatível com OpenAI) para topologia, eventos e portas.",
-      "v45AiModalTitle": "IA local / Ollama NOC Copilot",
+      "v45AiModalTitle": "IA local / Ollama Z9 Copilot",
       "v45AiModalHint": "Assistente de IA 100% local com contexto em tempo real de topologia e eventos.",
       "v45AiChipOffline": "Offline e alertas",
       "v45AiChipPorts": "Auditoria de portas",
@@ -1003,10 +1003,10 @@
       "v45AiSendBtn": "Perguntar",
       "v45AiEmpty": "Faça uma pergunta ou clique em um atalho acima.",
       "v45AiThinking": "⏳ Processando localmente...",
-      "v45AiCardTitle": "IA local / Ollama NOC Copilot",
+      "v45AiCardTitle": "IA local / Ollama Z9 Copilot",
       "v45AiOpenBtn": "Abrir Copilot",
       "v45AiCardHint": "Conecte o Z9 Control Center a um servidor Ollama local ou compatível com OpenAI. 100% privado.",
-      "v45AiEnableLbl": "Ativar IA local / Ollama NOC Copilot",
+      "v45AiEnableLbl": "Ativar IA local / Ollama Z9 Copilot",
       "v45AiListModelsBtn": "Listar modelos",
       "v45AiKeyPh": "Chave API (opcional ou ${ENV:VAR})",
       "v45AiIncludeCtx": "Anexar contexto ao vivo de topologia e eventos",
@@ -5797,4 +5797,9 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v82TabScale": "Escala e carregamento diferido",
   "v82TabScorecard": "Quadro de avaliação",
   "v82TabTenancy": "Inquilinos e cogestão"
+});
+
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+  "v82CatCustom": "Personalização e módulos",
+  "v82CatCustomDesc": "Perfis de implantação (Home Lite / PME / Enterprise), módulos configuráveis, painéis personalizados e marca branca."
 });
