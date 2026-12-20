@@ -24,14 +24,14 @@ jobs:
           node-version: "20"
 
       - name: Python syntax check (py_compile)
-        run: python3 -m py_compile *.py packaging/windows/*.py
+        run: python3 -m py_compile serve_map.py core/*.py map/*.py iot/*.py integrations/*.py automation/*.py security/*.py rmm/*.py packaging/windows/*.py
 
       - name: Python undefined names (pyflakes)
         # Catches names used but never defined or imported (the kind of bug that broke router sync and the
         # NAT audit for months). Unused imports/variables are only warnings and don't fail the build.
         run: |
           python3 -m pip install --quiet pyflakes
-          python3 -m pyflakes *.py packaging/windows/*.py tests/*.py > pyflakes.txt || true
+          python3 -m pyflakes serve_map.py core/*.py map/*.py iot/*.py integrations/*.py automation/*.py security/*.py rmm/*.py packaging/windows/*.py tests/*.py > pyflakes.txt || true
           if grep -E "undefined name|undefined local|referenced before assignment|syntax error|invalid syntax" pyflakes.txt; then
             echo "::error::pyflakes found undefined names (listed above)"
             exit 1
@@ -70,7 +70,7 @@ jobs:
 
       - name: JavaScript syntax check (node --check)
         run: |
-          for f in *.js lang/*.js; do
+          for f in sw.js lang/*.js core/*.js map/*.js iot/*.js integrations/*.js automation/*.js security/*.js rmm/*.js; do
             node --check "$f" || exit 1
           done
 

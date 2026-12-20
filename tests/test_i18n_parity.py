@@ -1,6 +1,7 @@
 """Unified 31-language i18n parity validator (zero external dependencies, runs on Windows & Linux)."""
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import pathlib
 import re
 import unittest

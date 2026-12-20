@@ -5,6 +5,7 @@ script placeholders, endpoint alerts open deduplicated PSA tickets, and empty in
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import pathlib
 import sys
 import tempfile

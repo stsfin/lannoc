@@ -10,17 +10,19 @@ ARG BUILD_SHA=""
 ENV LANNOC_BUILD_BRANCH=${BUILD_BRANCH}
 ENV LANNOC_BUILD_SHA=${BUILD_SHA}
 
-# Copy daemon, vendor clients, backend modules, and interactive web UI
-COPY serve_map.py business_mode.py cert_domain_tracker.py report_mailer.py nokia_sros_mib.py /app/
-COPY *_client.py /app/
-COPY lannoc_*.py /app/
-# Agents handed out by the server: the network probe (/api/v52/probe/script) and the Python RMM agent.
-COPY lannoc-agent.py lannoc-rmm-agent.py /app/
+# Copy entrypoint, modular backend/frontend directories, language packs, and static web assets
+COPY serve_map.py /app/
+COPY core/ /app/core/
+COPY map/ /app/map/
+COPY iot/ /app/iot/
+COPY integrations/ /app/integrations/
+COPY automation/ /app/automation/
+COPY security/ /app/security/
+COPY rmm/ /app/rmm/
+COPY lang/ /app/lang/
 # Tray icon the Windows agent installer downloads from the server.
 COPY lannoc-agent.ico /app/lannoc-agent.ico
-COPY network-map.html setup.html mobile.html /app/
-COPY lannoc-*.js sw.js /app/
-COPY lang/ /app/lang/
+COPY network-map.html setup.html mobile.html sw.js /app/
 COPY demo-topology.json manifest.json lannoc-extras.css favicon.ico z9-logo.svg z9-favicon.svg z9-wordmark.svg /app/
 # Seed for new installs (copied into /data/topology.json on first boot if absent): the demo map,
 # never a real network.

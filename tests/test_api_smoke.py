@@ -8,6 +8,7 @@ CMDB, Spot-Price, Post-Mortem, Flow Pipelines, Approvals, Quarantine, DR Drill, 
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import base64
 import json
 import os

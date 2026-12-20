@@ -460,19 +460,19 @@ def update_rd_recording_config(data_dir: Path, patch: dict[str, Any]) -> dict[st
 # ─────────────────────────────────────────────────────────────────────────────
 
 FRONTEND_BUNDLE_MANIFEST: list[dict[str, Any]] = [
-    {"bundle": "lannoc-rack.js", "module": "rack_ipam", "size_kb": 68, "lazy_eligible": True},
-    {"bundle": "lannoc-ha.js", "module": "iot", "size_kb": 42, "lazy_eligible": True},
-    {"bundle": "lannoc-hue.js", "module": "iot", "size_kb": 28, "lazy_eligible": True},
-    {"bundle": "lannoc-dirigera.js", "module": "iot", "size_kb": 24, "lazy_eligible": True},
-    {"bundle": "lannoc-automation.js", "module": "flows", "size_kb": 185, "lazy_eligible": True},
-    {"bundle": "lannoc-rmm-console.js", "module": "rmm", "size_kb": 340, "lazy_eligible": True},
-    {"bundle": "lannoc-rmm-ops25.js", "module": "ops_radars", "size_kb": 74, "lazy_eligible": True},
-    {"bundle": "lannoc-rmm-phase27.js", "module": "psa_billing", "size_kb": 56, "lazy_eligible": True},
-    {"bundle": "lannoc-rmm-phase28.js", "module": "rmm", "size_kb": 48, "lazy_eligible": True},
-    {"bundle": "lannoc-rmm-phase29.js", "module": "rmm", "size_kb": 52, "lazy_eligible": True},
-    {"bundle": "lannoc-azure.js", "module": "integrations", "size_kb": 36, "lazy_eligible": True},
-    {"bundle": "lannoc-gcp.js", "module": "integrations", "size_kb": 32, "lazy_eligible": True},
-    {"bundle": "lannoc-ansible.js", "module": "integrations", "size_kb": 44, "lazy_eligible": True},
+    {"bundle": "map/lannoc-rack.js", "module": "rack_ipam", "size_kb": 68, "lazy_eligible": True},
+    {"bundle": "iot/lannoc-ha.js", "module": "iot", "size_kb": 42, "lazy_eligible": True},
+    {"bundle": "iot/lannoc-hue.js", "module": "iot", "size_kb": 28, "lazy_eligible": True},
+    {"bundle": "iot/lannoc-dirigera.js", "module": "iot", "size_kb": 24, "lazy_eligible": True},
+    {"bundle": "automation/lannoc-automation.js", "module": "flows", "size_kb": 185, "lazy_eligible": True},
+    {"bundle": "rmm/lannoc-rmm-console.js", "module": "rmm", "size_kb": 340, "lazy_eligible": True},
+    {"bundle": "rmm/lannoc-rmm-ops25.js", "module": "ops_radars", "size_kb": 74, "lazy_eligible": True},
+    {"bundle": "rmm/lannoc-rmm-phase27.js", "module": "psa_billing", "size_kb": 56, "lazy_eligible": True},
+    {"bundle": "rmm/lannoc-rmm-phase28.js", "module": "rmm", "size_kb": 48, "lazy_eligible": True},
+    {"bundle": "rmm/lannoc-rmm-phase29.js", "module": "rmm", "size_kb": 52, "lazy_eligible": True},
+    {"bundle": "integrations/lannoc-azure.js", "module": "integrations", "size_kb": 36, "lazy_eligible": True},
+    {"bundle": "integrations/lannoc-gcp.js", "module": "integrations", "size_kb": 32, "lazy_eligible": True},
+    {"bundle": "automation/lannoc-ansible.js", "module": "integrations", "size_kb": 44, "lazy_eligible": True},
 ]
 
 

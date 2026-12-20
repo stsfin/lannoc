@@ -56,6 +56,13 @@ from typing import Any
 import urllib.parse
 from urllib.parse import parse_qs, unquote, urlparse
 
+MODULE_DIRS = ("core", "map", "iot", "integrations", "automation", "security", "rmm")
+_BOOT_APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
+for _mod_dir in MODULE_DIRS:
+    _mod_path = str(_BOOT_APP_DIR / _mod_dir)
+    if _mod_path not in sys.path:
+        sys.path.insert(0, _mod_path)
+
 try:
     from asus_client import AsusClient, AsusConfig
 except ImportError:
@@ -861,7 +868,7 @@ def _get_tls_manager() -> TlsServerManager:
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
-_rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
+_rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "rmm" / "lannoc-rmm-agent.py"
 APP_VERSION = "5.23.0"
 
 
@@ -1677,62 +1684,9 @@ SETTINGS_RBAC_POST_PATHS = frozenset({
 STATIC_ASSET_ALLOWLIST = frozenset({
     "network-map.html",
     "setup.html",
-    "lannoc-core.js",
-    "lannoc-ui.js",
-    "lannoc-viz.js",
-    "lannoc-live.js",
-    "lannoc-pro.js",
-    "lannoc-noc-plus.js",
-    "lannoc-ansible.js",
-    "lannoc-rmm.js",
-    "lannoc-azure.js",
-    "lannoc-fiber.js",
-    "lannoc-business.js",
-    "lannoc-gcp.js",
     "mobile.html",
     "sw.js",
-    "lannoc-media.js",
-    "lannoc-dirigera.js",
-    "lannoc-hue.js",
-    "lannoc-ha.js",
-    "lannoc-rack.js",
-    "lannoc-merge.js",
-    "lannoc-flyby.js",
-    "lannoc-replay.js",
-    "lannoc-onboarding.js",
     "lannoc-extras.css",
-    "lannoc-i18n.js",
-    "lang/lannoc-i18n-en.js",
-    "lang/lannoc-i18n-fi.js",
-    "lang/lannoc-i18n-sv.js",
-    "lang/lannoc-i18n-de.js",
-    "lang/lannoc-i18n-fr.js",
-    "lang/lannoc-i18n-cs.js",
-    "lang/lannoc-i18n-it.js",
-    "lang/lannoc-i18n-pl.js",
-    "lang/lannoc-i18n-et.js",
-    "lang/lannoc-i18n-lv.js",
-    "lang/lannoc-i18n-lt.js",
-    "lang/lannoc-i18n-nb.js",
-    "lang/lannoc-i18n-da.js",
-    "lang/lannoc-i18n-nl.js",
-    "lang/lannoc-i18n-el.js",
-    "lang/lannoc-i18n-bg.js",
-    "lang/lannoc-i18n-hu.js",
-    "lang/lannoc-i18n-sk.js",
-    "lang/lannoc-i18n-sl.js",
-    "lang/lannoc-i18n-ga.js",
-    "lang/lannoc-i18n-mt.js",
-    "lang/lannoc-i18n-uk.js",
-    "lang/lannoc-i18n-sq.js",
-    "lang/lannoc-i18n-is.js",
-    "lang/lannoc-i18n-sr.js",
-    "lang/lannoc-i18n-es.js",
-    "lang/lannoc-i18n-pt.js",
-    "lang/lannoc-i18n-hi.js",
-    "lang/lannoc-i18n-th.js",
-    "lang/lannoc-i18n-ko.js",
-    "lang/lannoc-i18n-ja.js",
     "manifest.json",
     "topology-data.js",
     "topology.json",
@@ -1742,6 +1696,11 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "z9-logo.svg",
     "z9-favicon.svg",
     "z9-wordmark.svg",
+} | {
+    f"{_d}/{p.name}"
+    for _d in ("lang", *MODULE_DIRS)
+    if (APP_DIR / _d).is_dir()
+    for p in (APP_DIR / _d).glob("lannoc-*.js")
 } | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
@@ -8433,7 +8392,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v52/probe/script":
-            sp = APP_DIR / "lannoc-agent.py"
+            sp = APP_DIR / "rmm" / "lannoc-agent.py"
             if not sp.exists():
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "lannoc-agent.py not found"})
                 return
@@ -8735,7 +8694,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
         raw_bytes = target.read_bytes()
         if rel == "network-map.html":
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
-            raw_bytes = re.sub(rb'(<script\s+src="(?:lang/)?lannoc-[^"?]+\.js)(")', rf'\1?v={bust}\2'.encode("ascii"), raw_bytes)
+            raw_bytes = re.sub(
+                rb'(<script\s+src="(?:(?:lang|core|map|iot|integrations|automation|security|rmm)/)?lannoc-[^"?]+\.js)(")',
+                rf'\1?v={bust}\2'.encode("ascii"),
+                raw_bytes,
+            )
         self._send_bytes(HTTPStatus.OK, ctype, raw_bytes)
 
     def do_POST(self) -> None:
@@ -14082,7 +14045,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         meta["version"] = int(meta.get("version") or 1) + 1
                         save_topology(topo)
                 try:
-                    ag_file = APP_DIR / "lannoc-agent.py"
+                    ag_file = APP_DIR / "rmm" / "lannoc-agent.py"
                     if ag_file.exists():
                         import hashlib as _hl
                         res["latestAgentSha256"] = _hl.sha256(ag_file.read_bytes()).hexdigest()

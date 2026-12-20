@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import importlib.util
 import sys
 import unittest
@@ -49,7 +50,7 @@ class PythonAgentDiskTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        spec = importlib.util.spec_from_file_location("lannoc_py_agent", ROOT / "lannoc-rmm-agent.py")
+        spec = importlib.util.spec_from_file_location("lannoc_py_agent", ROOT / "rmm" / "lannoc-rmm-agent.py")
         cls.A = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.A)
 

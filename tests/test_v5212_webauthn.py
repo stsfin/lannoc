@@ -5,6 +5,7 @@ cross-site and wrong-purpose ceremonies must all be refused."""
 
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import hashlib
 import json
 import pathlib

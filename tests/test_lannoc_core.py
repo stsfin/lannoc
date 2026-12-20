@@ -5,6 +5,7 @@ Run with:
 """
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import base64
 import json
 import pathlib
@@ -565,9 +566,9 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_frontend_names_are_all_defined(self):
         # Several buttons silently died on a ReferenceError (t, authFetch, ...). Guard the ones that bit us.
-        live = (ROOT / "lannoc-live.js").read_text(encoding="utf-8")
+        live = (ROOT / "map" / "lannoc-live.js").read_text(encoding="utf-8")
         self.assertIn("async function authFetch(", live)
-        self.assertNotIn("authFetch(apiUrl(", (ROOT / "lannoc-pro.js").read_text(encoding="utf-8"))
+        self.assertNotIn("authFetch(apiUrl(", (ROOT / "map" / "lannoc-pro.js").read_text(encoding="utf-8"))
         html = (ROOT / "network-map.html").read_text(encoding="utf-8")
         for handler in ('btnSaveSettings.addEventListener("click", async () => {', 'saveServerBtn.addEventListener("click", async () => {'):
             body = html[html.index(handler):][:200]
@@ -786,7 +787,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         err = ra._agent_outdated_error(old, "Remote Desktop")
         self.assertEqual(err["error_code"], "agent_outdated")
         self.assertIn("5.10.7", err["error"])
-        js = (pathlib.Path(__file__).resolve().parent.parent / "lannoc-rmm-console.js").read_text(encoding="utf-8")
+        js = (pathlib.Path(__file__).resolve().parent.parent / "rmm" / "lannoc-rmm-console.js").read_text(encoding="utf-8")
         self.assertIn(f'const MIN_INTERACTIVE_AGENT = "{ra.MIN_INTERACTIVE_AGENT_VERSION}";', js)
 
     def test_tray_icon_small_sizes_are_bitmaps(self):
@@ -825,7 +826,7 @@ class TestAgentVersionMatchesApp(unittest.TestCase):
         self.assertEqual(agent_ver, app_ver, "bump agent-rust/Cargo.toml together with APP_VERSION")
 
     def test_python_agent_version_equals_app_version(self):
-        py = (ROOT / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
+        py = (ROOT / "rmm" / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
         py_ver = re.search(r'^AGENT_VERSION = "([^"]+)"', py, re.M).group(1)
         app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
         self.assertEqual(py_ver, app_ver + "-py", "bump AGENT_VERSION in lannoc-rmm-agent.py together with APP_VERSION")
@@ -833,7 +834,12 @@ class TestAgentVersionMatchesApp(unittest.TestCase):
 
 class TestSyntaxAndI18nParity(unittest.TestCase):
     def test_py_compile_all_modules(self) -> None:
-        py_files = sorted(ROOT.glob("*.py"))
+        module_dirs = ("core", "map", "iot", "integrations", "automation", "security", "rmm")
+        root_py = sorted(ROOT.glob("*.py"))
+        self.assertEqual([p.name for p in root_py], ["serve_map.py"], "Only serve_map.py should live at repo root; place modules in a module subfolder")
+        py_files = list(root_py)
+        for d in module_dirs:
+            py_files.extend(sorted((ROOT / d).glob("*.py")))
         names = {p.name for p in py_files}
         for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
                     "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py", "lannoc_telemetry.py",
@@ -1038,7 +1044,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             # Settings cards are searched in the browser; the server only lists cards outside Settings.
             r_set = v61.omni_search(d, topo, "dnsbl")
             self.assertEqual([x["action"] for x in r_set["groups"]["settings"]], ["open_audit_card"])
-            js = (pathlib.Path(__file__).resolve().parents[1] / "lannoc-shell.js").read_text(encoding="utf-8")
+            js = (pathlib.Path(__file__).resolve().parents[1] / "core" / "lannoc-shell.js").read_text(encoding="utf-8")
             self.assertIn("function searchSettingsCards", js)
 
             # 20.4 MSP Command Dashboard + Home View persistence

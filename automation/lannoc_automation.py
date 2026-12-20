@@ -2769,7 +2769,7 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 </div>
 <button type="button" id="st-gear" title="Status page settings (Admin PIN)" aria-label="Status page settings">⚙</button>
 <div id="st-ov" role="dialog" aria-modal="true"><div class="st-ov-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="st-ov-title">Status page settings</b><button type="button" id="st-ov-close" aria-label="Close">✕</button></div><div class="st-ov-body"></div></div></div>
-<script src="/lannoc-i18n.js"></script>
+<script src="/core/lannoc-i18n.js"></script>
 <script src="/lang/lannoc-i18n-en.js"></script>
 <script>
 (function(){{
@@ -3016,7 +3016,7 @@ def set_v51_data_dir(data_dir: Path) -> None:
 def _resolve_v51_data_dir() -> Path | None:
     if _V51_DATA_DIR is not None:
         return _V51_DATA_DIR
-    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parent / "data")):
+    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parent.parent / "data")):
         if cand and (Path(cand) / "v45_ai_copilot.json").is_file():
             return Path(cand)
     return None
