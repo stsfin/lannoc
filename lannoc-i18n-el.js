@@ -6039,6 +6039,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Οι ειδοποιήσεις ενεργοποιούνται 30, 14 και 7 ημέρες πριν από τη λήξη, ώστε τα πιστοποιητικά να ανανεώνονται πριν διακοπούν οι υπηρεσίες.",
   "v85HelpWan1": "Εκτελέστε κατ' απαίτηση ή προγραμματισμένες δοκιμές απόδοσης WAN και καθυστέρησης υπό φόρτο για να παρακολουθείτε τα Mbps λήψης/αποστολής, τη διακύμανση (jitter) και τη βαθμολογία συμφόρησης ενδιάμεσης μνήμης (Bufferbloat, από A+ έως F).",
   "v85HelpWan2": "Συγκρίνετε τις μετρούμενες ταχύτητες με το συμβατικό SLA του ISP σας για να εντοπίζετε επιβραδύνσεις με την πάροδο του χρόνου."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].textMap) || {}, {
   "HTTPS client": "πρόγραμμα-πελάτης HTTPS",

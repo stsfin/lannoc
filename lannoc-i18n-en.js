@@ -5232,6 +5232,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Alerts trigger at 30, 14, and 7 days before expiry so certificates can be renewed before services break.",
   "v85HelpWan1": "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F).",
   "v85HelpWan2": "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."
+});
 // 5.20.5: custom field values, policy folder note, invoice check
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
   "v85EnterCustomerId": "Enter a Customer ID first.",

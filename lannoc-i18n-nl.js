@@ -6020,6 +6020,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Waarschuwingen worden 30, 14 en 7 dagen vóór het verlopen geactiveerd, zodat u certificaten kunt vernieuwen voordat services uitvallen.",
   "v85HelpWan1": "Voer handmatige of geplande WAN-doorvoer- en belaste latentietests uit om download-/upload-Mbps, jitter en Bufferverstopping-score (A+ t/m F) te volgen.",
   "v85HelpWan2": "Vergelijk gemeten snelheden met uw gecontracteerde ISP-SLA om vertragingen in de loop van de tijd op te sporen."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].textMap) || {}, {
   "HTTPS client": "HTTPS-client",

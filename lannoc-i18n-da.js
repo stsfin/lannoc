@@ -6047,6 +6047,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Advarsler udløses 30, 14 og 7 dage før udløb, så certifikater kan fornyes, før tjenester afbrydes.",
   "v85HelpWan1": "Kør WAN-gennemstrømnings- og belastede latenstests efter behov eller efter tidsplan for at spore download-/upload-Mbps, jitter og Bufferophobning-karakter (A+ til F).",
   "v85HelpWan2": "Sammenlign målte hastigheder med din aftalte udbyder-SLA for at opdage faldende hastighed over tid."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].textMap) || {}, {
   "HTTPS client": "HTTPS-klient",

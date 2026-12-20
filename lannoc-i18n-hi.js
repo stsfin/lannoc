@@ -6011,6 +6011,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "समाप्ति से 30, 14 और 7 दिन पहले अलर्ट ट्रिगर होते हैं ताकि सेवाओं के बाधित होने से पहले प्रमाणपत्र नवीनीकृत किए जा सकें।",
   "v85HelpWan1": "डाउनलोड/अपलोड Mbps, जिटर और बफ़रब्लोट ग्रेड (A+ से F) ट्रैक करने के लिए मांग पर या अनुसूचित WAN थ्रूपुट और लोडेड-लेटेंसी परीक्षण चलाएँ।",
   "v85HelpWan2": "समय के साथ धीमेपन का पता लगाने के लिए मापी गई गति की तुलना अपने अनुबंधित ISP SLA से करें।"
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].textMap) || {}, {
   "HTTPS client": "HTTPS क्लाइंट",

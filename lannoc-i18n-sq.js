@@ -6011,6 +6011,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Alarmet aktivizohen 30, 14 dhe 7 ditë para skadimit në mënyrë që certifikatat të rinovohen para se shërbimet të ndërpriten.",
   "v85HelpWan1": "Ekzekutoni teste sipas kërkesës ose të planifikuara të kapacitetit WAN dhe vonesës nën ngarkesë për të ndjekur Mbps e shkarkimit/ngarkimit, luhatjen (jitter) dhe vlerësimin e mbingarkesës së buferit (Bufferbloat, nga A+ në F).",
   "v85HelpWan2": "Krahasoni shpejtësitë e matura me SLA-në e kontraktuar të ISP-së suaj për të dalluar ngadalësimet me kalimin e kohës."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].textMap) || {}, {
   "HTTPS client": "klient HTTPS",

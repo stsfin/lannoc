@@ -6011,6 +6011,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "It-twissijiet jiskattaw 30, 14, u 7 ijiem qabel l-iskadenza sabiex iċ-ċertifikati jkunu jistgħu jiġġeddu qabel ma jieqfu s-servizzi.",
   "v85HelpWan1": "Ħaddem testijiet ta' throughput WAN u latenza taħt tagħbija fuq talba jew skedati biex ittraċċa l-Mbps ta' download/upload, il-jitter, u l-grad ta' Tnefħa tal-Buffer (A+ sa F).",
   "v85HelpWan2": "Qabbel il-veloċitajiet imkejla mal-ISP SLA kuntrattwali tiegħek biex tinduna bit-tnaqqis fil-veloċità maż-żmien."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].textMap) || {}, {
   "HTTPS client": "klijent HTTPS",

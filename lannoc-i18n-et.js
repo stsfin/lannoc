@@ -6340,6 +6340,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Hoiatused käivituvad 30, 14 ja 7 päeva enne aegumist, et sertifikaate saaks uuendada enne teenuste katkemist.",
   "v85HelpWan1": "Käivitage nõudmisel või ajastatud WAN-läbilaskevõime ja koormatud latentsuse teste, et jälgida allalaadimis-/üleslaadimiskiirust (Mbps), värinat ja puhvri ülekoormuse hinnet (A+ kuni F).",
   "v85HelpWan2": "Võrrelge mõõdetud kiirusi oma internetiteenuse pakkuja (ISP) lepingulise SLA-ga, et märgata aeglustumisi aja jooksul."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].textMap) || {}, {
   "HTTPS client": "HTTPS-klient",

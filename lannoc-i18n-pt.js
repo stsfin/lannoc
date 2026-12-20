@@ -6007,6 +6007,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Os alertas são acionados 30, 14 e 7 dias antes da expiração para que os certificados possam ser renovados antes de os serviços falharem.",
   "v85HelpWan1": "Execute testes WAN a pedido ou agendados de débito e latência sob carga para acompanhar os Mbps de transferência/envio, jitter e classificação de saturação de buffer (A+ a F).",
   "v85HelpWan2": "Compare as velocidades medidas com o SLA contratado com a sua operadora para detetar abrandamentos ao longo do tempo."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].textMap) || {}, {
   "HTTPS client": "cliente HTTPS",

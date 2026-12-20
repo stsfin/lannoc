@@ -6011,6 +6011,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "サービスが停止する前に証明書を更新できるよう、有効期限の 30 日前、14 日前、7 日前にアラートがトリガーされます。",
   "v85HelpWan1": "オンデマンドまたは定期的な WAN スループットと負荷時遅延テストを実行し、ダウンロード/アップロード速度 (Mbps)、ジッター、バッファ膨張グレード（A+〜F）を追跡します。",
   "v85HelpWan2": "計測された速度を契約中の ISP SLA と比較し、経時的な速度低下を把握します。"
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].textMap) || {}, {
   "HTTPS client": "HTTPS クライアント",

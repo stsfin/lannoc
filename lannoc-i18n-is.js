@@ -6019,6 +6019,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpTls2": "Viðvaranir fara í gang 30, 14 og 7 dögum fyrir fyrningu svo þú getir endurnýjað skilríki áður en þjónustur rofna.",
   "v85HelpWan1": "Keyrðu WAN-afkastagetu- og álags-svartímapróf eftir þörfum eða samkvæmt áætlun til að fylgjast með niðurhals-/upphals-Mbps, flökti og einkunn fyrir Biðminnisstíflu (A+ niður í F).",
   "v85HelpWan2": "Berðu mældan hraða saman við samningsbundið SLA-markmið þitt hjá netveitu til að greina hægagang yfir tíma."
+});
 // About card: credit descriptions that had no entry
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].textMap) || {}, {
   "HTTPS client": "HTTPS-biðlari",
