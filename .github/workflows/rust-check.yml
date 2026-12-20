@@ -1,0 +1,46 @@
+name: Rust Agent Check (dev & PRs)
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - "agent-rust/**"
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - "agent-rust/**"
+
+jobs:
+  check-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo check (Linux)
+        working-directory: agent-rust
+        run: cargo check --all-targets
+
+  check-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+      - name: cargo check (Windows x86_64 & ARM64)
+        working-directory: agent-rust
+        run: |
+          cargo check --target x86_64-pc-windows-msvc
+          cargo check --target aarch64-pc-windows-msvc
+
+  check-macos:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo check (macOS)
+        working-directory: agent-rust
+        run: cargo check

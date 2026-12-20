@@ -1,0 +1,286 @@
+name: Build Native Rust RMM Agent
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build and attach agents for (e.g. v5.10.1). Leave empty for a test build."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  # A manual run with a tag builds that tag's code; otherwise the pushed ref.
+  BUILD_REF: ${{ inputs.tag || github.ref }}
+
+jobs:
+  build-linux-x86_64:
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build static Linux x86_64 binary
+        working-directory: agent-rust
+        run: cargo build --release --target x86_64-unknown-linux-musl
+      - name: Rename artifact
+        run: cp agent-rust/target/x86_64-unknown-linux-musl/release/lannoc-agent lannoc-agent-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-linux-x86_64
+          path: lannoc-agent-linux-x86_64
+
+  build-linux-aarch64:
+    timeout-minutes: 40
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build static Linux aarch64 binary
+        working-directory: agent-rust
+        run: cargo build --release --target aarch64-unknown-linux-musl
+      - name: Rename artifact
+        run: cp agent-rust/target/aarch64-unknown-linux-musl/release/lannoc-agent lannoc-agent-linux-aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-linux-aarch64
+          path: lannoc-agent-linux-aarch64
+
+  # 32-bit Raspberry Pi OS (Pi Zero/Zero W/1/2/3/4 with a 32-bit system). Built for ARMv6 so it also runs
+  # on the Pi Zero/1; the C parts of the TLS library need the same flags or they would use ARMv7 code.
+  build-linux-armv6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - name: Build static Linux ARMv6 binary
+        run: |
+          docker run --rm -v "$PWD/agent-rust:/a" -w /a \
+            -e CFLAGS_arm_unknown_linux_musleabihf="-march=armv6zk -mfpu=vfp -mfloat-abi=hard" \
+            -e CARGO_TARGET_ARM_UNKNOWN_LINUX_MUSLEABIHF_RUSTFLAGS="-C target-cpu=arm1176jzf-s" \
+            ghcr.io/rust-cross/rust-musl-cross:arm-musleabihf@sha256:90fc4876d17c21346e55dfd4a344924b72c3bb38380749647461cd9595174789 \
+            cargo build --release --target arm-unknown-linux-musleabihf
+          sudo cp agent-rust/target/arm-unknown-linux-musleabihf/release/lannoc-agent lannoc-agent-linux-armv6
+          sudo chown "$(id -u)" lannoc-agent-linux-armv6
+      - name: Run it on an emulated Pi Zero CPU (ARM1176)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user
+          qemu-arm -cpu arm1176 ./lannoc-agent-linux-armv6 --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-linux-armv6
+          path: lannoc-agent-linux-armv6
+
+  build-windows-x86_64:
+    timeout-minutes: 40
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Build Windows x86_64 binary
+        working-directory: agent-rust
+        run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Rename artifact
+        shell: pwsh
+        run: Copy-Item agent-rust/target/x86_64-pc-windows-msvc/release/lannoc-agent.exe lannoc-agent-windows-x86_64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-windows-x86_64.exe
+          path: lannoc-agent-windows-x86_64.exe
+
+  build-windows-aarch64:
+    timeout-minutes: 40
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+      - name: Build Windows ARM64 (aarch64) binary
+        working-directory: agent-rust
+        run: cargo build --release --target aarch64-pc-windows-msvc
+      - name: Rename artifact
+        shell: pwsh
+        run: Copy-Item agent-rust/target/aarch64-pc-windows-msvc/release/lannoc-agent.exe lannoc-agent-windows-aarch64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-windows-aarch64.exe
+          path: lannoc-agent-windows-aarch64.exe
+
+  # Both macOS binaries come from one Apple Silicon runner: Xcode cross-compiles the Intel build, so the
+  # release no longer waits on a second macOS runner (the Intel job sat queued until it was cancelled).
+  build-macos:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build macOS Apple Silicon (aarch64) and Intel (x86_64) binaries
+        working-directory: agent-rust
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+      - name: Rename and ad-hoc sign artifacts
+        run: |
+          cp agent-rust/target/aarch64-apple-darwin/release/lannoc-agent lannoc-agent-macos-aarch64
+          cp agent-rust/target/x86_64-apple-darwin/release/lannoc-agent lannoc-agent-macos-x86_64
+          codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-aarch64
+          codesign --force --sign - --identifier com.stsfin.lannoc-agent lannoc-agent-macos-x86_64
+          codesign --verify --strict lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
+          codesign -dv lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 2>&1
+          file lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-macos-aarch64
+          path: lannoc-agent-macos-aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-macos-x86_64
+          path: lannoc-agent-macos-x86_64
+
+  attach-to-release:
+    # Linux and Windows agents go to the release as soon as they are built: they must not wait for the
+    # macOS job, which can sit in GitHub's queue for hours when no Mac build machine is free (the
+    # Windows installer downloads the Windows agent from the release, so a missing one breaks installs).
+    # The job fails to flag a missing binary (re-run the failed job, or run this workflow by hand with the tag).
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    needs: [build-linux-x86_64, build-linux-aarch64, build-linux-armv6, build-windows-x86_64, build-windows-aarch64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate SHA256SUMS and upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          ls lannoc-agent-macos-* >/dev/null 2>&1 || gh release download "$TAG" --repo "$REPO" --pattern 'lannoc-agent-macos-*' 2>/dev/null || true
+          sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
+          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "LAN NOC $TAG" --generate-notes
+          gh release upload "$TAG" --repo "$REPO" lannoc-agent-* --clobber
+          missing=""
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
+            [ -f "$f" ] || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
+
+  attach-macos-to-release:
+    # Adds the macOS agents whenever the macOS job gets a machine, and rewrites SHA256SUMS to cover them.
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    needs: [build-macos, attach-to-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Upload macOS agents and update SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          missing=""
+          for f in lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64; do
+            [ -f "$f" ] || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
+            [ -f "$f" ] || gh release download "$TAG" --repo "$REPO" --pattern "$f" || true
+          done
+          sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
+          gh release upload "$TAG" --repo "$REPO" lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 lannoc-agent-SHA256SUMS.txt --clobber
