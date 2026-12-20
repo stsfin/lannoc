@@ -2171,7 +2171,11 @@
     let methods = { pin: true, sso: false, required: true };
     try { methods = await fetchJson("/api/v56/rmm-agent/step-up/methods", { headers: rmmHeaders() }); } catch (_) {}
     if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
-    if (methods.passkey && !methods.pin) return stepUpViaPasskey(actionLabel);
+    if (methods.passkey && !methods.pin) {
+      if (await stepUpViaPasskey(actionLabel)) return true;
+      if (methods.sso) return stepUpViaSso(actionLabel);
+      return false;
+    }
     if (methods.sso && !methods.pin) return stepUpViaSso(actionLabel);
     const orOther = methods.passkey
       ? ` ${t("v87StepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")}`
@@ -2184,7 +2188,11 @@
         )
       : Promise.resolve(window.prompt(t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + orOther) ?? null));
     if (pin === null) return false;
-    if (methods.passkey && !String(pin).trim()) return stepUpViaPasskey(actionLabel);
+    if (methods.passkey && !String(pin).trim()) {
+      if (await stepUpViaPasskey(actionLabel)) return true;
+      if (methods.sso) return stepUpViaSso(actionLabel);
+      return false;
+    }
     if (methods.sso && !String(pin).trim()) return stepUpViaSso(actionLabel);
     try {
       const res = await fetchJson("/api/v56/rmm-agent/step-up", {
@@ -3544,7 +3552,9 @@
           openDropInFileManager(files);
           return;
         }
+        if (!(await ensureRmmStepUp(t("v86RdDropTitle", "Drop file to upload to remote endpoint")))) return;
         const isWinHost = /win/i.test(String(ag.os || ag.os_name || ""));
+        const remoteDesktopDir = resolveRemoteDesktopDir();
         for (const f of files) {
           try {
             const buf = await f.arrayBuffer();
@@ -3554,9 +3564,10 @@
             const b64 = btoa(bin);
             const safeName = f.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 120) || "upload.bin";
             const shell = isWinHost ? "powershell" : "bash";
+            const dirSafe = remoteDesktopDir.replace(/['"`$]/g, "");
             const script = isWinHost
               ? `$dst = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) '${safeName}'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String('${b64}')); Write-Output "UPLOADED=$dst"`
-              : `DST="\${HOME:-/tmp}/Desktop/${safeName}"; mkdir -p "$(dirname "$DST")" 2>/dev/null || DST="/tmp/${safeName}"; printf '%s' '${b64}' | base64 -d > "$DST" && echo "UPLOADED=$DST"`;
+              : `DST='${dirSafe}/${safeName}'; mkdir -p '${dirSafe}' 2>/dev/null || DST='/tmp/${safeName}'; printf '%s' '${b64}' | base64 -d > "$DST" && echo "UPLOADED=$DST"`;
             await fetchJson("/api/v56/rmm-agent/command", {
               method: "POST",
               headers: rmmHeaders(),
@@ -3739,15 +3750,7 @@
         cb.textContent = rdClipSyncOn ? t("v78RdClipSyncOn", "Clipboard: ON") : t("v78RdClipSyncOff", "Clipboard: OFF");
       }
     });
-    // Files over 12 KB (or several at once) open the file manager with the files picked on this
-    // computer's side and the remote user's Desktop as the destination.
-    function openDropInFileManager(files) {
-      if (!(ag.features || []).includes("fs-helper")) {
-        showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
-        return;
-      }
-      if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
-      showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.map((x) => x.name).join(", ")), "ok");
+    function resolveRemoteDesktopDir() {
       const _tel = ag.telemetry || {};
       const _logged = Array.isArray(_tel.logged_in_users) ? _tel.logged_in_users : [];
       const _accts = Array.isArray(_tel.user_accounts) ? _tel.user_accounts : [];
@@ -3760,12 +3763,22 @@
         || (typeof _accts[0] === "string" ? _accts[0] : (_accts[0]?.name || ""));
       const _user = String(_rawUser || "").replace(/^.*\\/, "").trim();
       const _os = String(ag.os || "").toLowerCase();
-      const _desktopDir = _os === "windows"
+      return _os === "windows"
         ? (_user ? `C:\\Users\\${_user}\\Desktop` : "C:\\Users\\Public\\Desktop")
         : (_os === "darwin" || _os === "macos"
           ? (_user ? `/Users/${_user}/Desktop` : "/Users")
           : (_user === "root" ? "/root/Desktop" : (_user ? `/home/${_user}/Desktop` : "/home")));
-      openRemoteFileManager(ag, files, _desktopDir);
+    }
+    // Files over 12 KB (or several at once) open the file manager with the files picked on this
+    // computer's side and the remote user's Desktop as the destination.
+    function openDropInFileManager(files) {
+      if (!(ag.features || []).includes("fs-helper")) {
+        showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
+        return;
+      }
+      if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
+      showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.map((x) => x.name).join(", ")), "ok");
+      openRemoteFileManager(ag, files, resolveRemoteDesktopDir());
     }
     const ovl = bodyEl.querySelector("#v56-rd-ovl");
     let ovlTmr = 0;

@@ -12000,7 +12000,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/step-up/passkey-start":
             try:
                 from lannoc_rmm_features import issue_webauthn_stepup_challenge
-                host_hdr = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+                host_hdr = (urllib.parse.urlsplit("//" + str(self.headers.get("Host") or "").strip()).hostname or "")
                 res = issue_webauthn_stepup_challenge(DATA_DIR, rp_id=host_hdr)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12011,7 +12011,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 from lannoc_rmm_features import verify_webauthn_stepup_assertion
                 body = self._read_json_body(allow_empty=False) or {}
-                host_hdr = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+                host_hdr = (urllib.parse.urlsplit("//" + str(self.headers.get("Host") or "").strip()).hostname or "")
                 res = verify_webauthn_stepup_assertion(DATA_DIR, body, expected_rp_id=host_hdr)
                 if not res.get("ok"):
                     self._send_json(HTTPStatus.FORBIDDEN, res)
