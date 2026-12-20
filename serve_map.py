@@ -1447,6 +1447,16 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/commands/cancel",
     "/api/v56/rmm-agent/reboot",
     "/api/v56/rmm-agent/step-up/sso-start",
+    "/api/v56/rmm-agent/step-up/passkey-start",
+    "/api/v56/rmm-agent/step-up/passkey-verify",
+    "/api/v81/noc-pro/probes/poll-now",
+    "/api/v82/patch-enterprise/evaluate-now",
+    "/api/v82/config-compliance/run-scheduled",
+    "/api/v86/cve/scan",
+    "/api/v86/cve/patch",
+    "/api/v86/laps/policy",
+    "/api/v86/laps/rotate",
+    "/api/v86/laps/reveal",
     "/api/v56/rmm-agent/force-update",
     "/api/v56/rmm-agent/bulk-action",
     "/api/v56/rmm-agent/rolling-runs/abort",
@@ -7733,11 +7743,42 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "restricted": False, "allowed": None, "active": self._rmm_group()})
             return
 
+        if path == "/api/v86/cve/report":
+            try:
+                import lannoc_phase30 as _p30
+                self._send_json(HTTPStatus.OK, _p30.get_cve_scan_report(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v86/laps/state":
+            try:
+                import lannoc_phase30 as _p30
+                self._send_json(HTTPStatus.OK, _p30.get_laps_state(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/signing-key":
+            try:
+                from lannoc_ed25519 import get_ed25519_public_info
+                self._send_json(HTTPStatus.OK, get_ed25519_public_info(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/step-up/methods":
             with _settings_lock:
                 saved = _read_settings_file()
             sso_user = bm_get_session_user(saved, self.headers.get("X-LanMap-Token")) if _oidc_enabled() else None
-            self._send_json(HTTPStatus.OK, {"ok": True, "pin": _is_pin_enabled(), "sso": bool(sso_user), "required": _step_up_available()})
+            pk_avail = False
+            try:
+                from lannoc_rmm_features import get_stepup_policy
+                _sup = get_stepup_policy(DATA_DIR).get("policy") or {}
+                pk_avail = bool(_sup.get("allow_passkey", True) and (_sup.get("passkeys") or []))
+            except Exception:
+                pk_avail = False
+            self._send_json(HTTPStatus.OK, {"ok": True, "pin": _is_pin_enabled(), "sso": bool(sso_user), "passkey": pk_avail, "required": _step_up_available()})
             return
 
         if path == "/api/v56/rmm-agent/step-up/sso-result":
@@ -11951,6 +11992,33 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/step-up/passkey-start":
+            try:
+                from lannoc_rmm_features import issue_webauthn_stepup_challenge
+                host_hdr = (self.headers.get("Host") or "localhost").split(":")[0]
+                res = issue_webauthn_stepup_challenge(DATA_DIR, rp_id=host_hdr)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/step-up/passkey-verify":
+            try:
+                from lannoc_rmm_features import verify_webauthn_stepup_assertion
+                body = self._read_json_body(allow_empty=False) or {}
+                host_hdr = (self.headers.get("Host") or "").split(":")[0]
+                res = verify_webauthn_stepup_assertion(DATA_DIR, body, expected_rp_id=str(body.get("rp_id") or host_hdr))
+                if not res.get("ok"):
+                    self._send_json(HTTPStatus.FORBIDDEN, res)
+                    return
+                gid = self._rmm_group(str(body.get("group_id") or "") or None)
+                tok = issue_step_up_token(DATA_DIR, operator=f"Passkey:{res.get('label') or res.get('user')}", group_id=gid)
+                tok["passkey"] = {"id": res.get("passkey_id"), "label": res.get("label")}
+                self._send_json(HTTPStatus.OK, tok)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/step-up/sso-start":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
@@ -13352,6 +13420,108 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 ok = _eops.delete_compliance_rule(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v86/cve/scan":
+            try:
+                import lannoc_phase30 as _p30
+                self._send_json(HTTPStatus.OK, _p30.scan_fleet_cves(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v86/cve/patch":
+            try:
+                import lannoc_phase30 as _p30
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _p30.patch_vulnerable_app(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    str(body.get("cve") or ""),
+                    actor=self._rmm_actor(),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v86/laps/policy":
+            try:
+                import lannoc_phase30 as _p30
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _p30.save_laps_policy(DATA_DIR, body, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v86/laps/rotate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                stp = None
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to rotate LAPS credentials."})
+                        return
+                import lannoc_phase30 as _p30
+                res = _p30.rotate_laps_password(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    actor=self._rmm_actor(stp),
+                    account_override=str(body.get("account") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v86/laps/reveal":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                stp = None
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to reveal escrowed LAPS passwords."})
+                        return
+                import lannoc_phase30 as _p30
+                res = _p30.reveal_laps_password(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    actor=self._rmm_actor(stp),
+                    reason=str(body.get("reason") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v81/noc-pro/probes/poll-now":
+            try:
+                import lannoc_noc_pro as _np
+                res = _np.poll_all_custom_probes(DATA_DIR)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/patch-enterprise/evaluate-now":
+            try:
+                import lannoc_enterprise_ops as _eops
+                res = _eops.run_auto_patch_approval(DATA_DIR, actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v82/config-compliance/run-scheduled":
+            try:
+                import lannoc_enterprise_ops as _eops
+                res = _eops.run_scheduled_config_compliance(DATA_DIR)
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -17135,6 +17305,26 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     run_due_canary_checks()
                 except Exception as can_exc:
                     log(f"Ransomware canary check error: {can_exc}")
+                # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
+                try:
+                    import lannoc_noc_pro as _np30
+                    if int(time.time()) % 60 < 30:
+                        _np30.poll_all_custom_probes(DATA_DIR)
+                except Exception as prb_exc:
+                    log(f"Custom probe poll error: {prb_exc}")
+                try:
+                    import lannoc_enterprise_ops as _eops30
+                    _eops30.run_scheduled_config_compliance(DATA_DIR)
+                    if int(time.time()) % 900 < 30:
+                        _eops30.run_auto_patch_approval(DATA_DIR)
+                except Exception as eops_exc:
+                    log(f"Enterprise ops scheduler error: {eops_exc}")
+                try:
+                    import lannoc_phase30 as _p30bg
+                    if int(time.time()) % 3600 < 30:
+                        _p30bg.rotate_due_laps_passwords(DATA_DIR)
+                except Exception as laps_exc:
+                    log(f"LAPS auto-rotate error: {laps_exc}")
                 # Rack environment sensors: polled only from the button before.
                 global _rack_env_last_poll
                 if time.time() - _rack_env_last_poll >= 300:

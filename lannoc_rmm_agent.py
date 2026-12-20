@@ -201,6 +201,26 @@ def sign_command_payload(signing_key: str, cmd_body: dict[str, Any]) -> str:
     return hmac.new(signing_key.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
 
 
+def _attach_ed25519_sig(data_dir: Path, payload: dict[str, Any], env: dict[str, Any]) -> dict[str, Any]:
+    """Attach asymmetric Ed25519 signature alongside HMAC-SHA256 for zero-trust verification."""
+    try:
+        from lannoc_ed25519 import sign_canonical_json_ed25519
+        ed_sig, _ = sign_canonical_json_ed25519(data_dir, payload)
+        env["ed25519_sig"] = ed_sig
+        env["alg"] = "Ed25519+HMAC-SHA256"
+    except Exception:
+        pass
+    return env
+
+
+def _server_ed25519_pubkey(data_dir: Path) -> str:
+    try:
+        from lannoc_ed25519 import get_or_create_ed25519_keypair
+        return get_or_create_ed25519_keypair(data_dir)["public_hex"]
+    except Exception:
+        return ""
+
+
 def verify_command_signature(signing_key: str, cmd_body: dict[str, Any], signature: str, now_ts: float | None = None) -> tuple[bool, str]:
     """Verify HMAC-SHA256 signature and anti-replay TTL (<= 60s)."""
     now = float(now_ts if now_ts is not None else time.time())
@@ -467,6 +487,7 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
         "agent_id": agent_id,
         "agent_token": agent_token,
         "signing_key": signing_key,
+        "ed25519_pubkey": _server_ed25519_pubkey(data_dir),
         "capabilities": agent_rec["capabilities"],
         "device_role": device_role,
         "onboarded_count": int(onboard_res.get("dispatched_count") or 0),
@@ -774,7 +795,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     cmd["status"] = "dispatched"
                     cmd["dispatched_at"] = _now_iso()
                     cmd["nonce"] = nonce
-                    pending_signed.append({"payload": payload, "signature": sig, "alg": "HMAC-SHA256"})
+                    pending_signed.append(_attach_ed25519_sig(data_dir, payload, {"payload": payload, "signature": sig, "alg": "HMAC-SHA256"}))
 
         # Signed Zero-Trust Uninstall envelope (triggered by Delete & Uninstall)
         signed_uninstall: dict[str, Any] | None = None
@@ -787,11 +808,11 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 "issued_at": issued_at,
                 "nonce": secrets.token_hex(16),
             }
-            signed_uninstall = {
+            signed_uninstall = _attach_ed25519_sig(data_dir, un_payload, {
                 "payload": un_payload,
                 "signature": sign_command_payload(ag["signing_key"], un_payload),
                 "alg": "HMAC-SHA256",
-            }
+            })
             st["agents"].pop(agent_id, None)
             _append_audit(data_dir, {
                 "action": "agent_uninstall_delivered",
@@ -866,11 +887,11 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     "sha256": dl_sha,
                     "version": tgt_ver,
                 }
-                signed_update = {
+                signed_update = _attach_ed25519_sig(data_dir, upd_payload, {
                     "payload": upd_payload,
                     "signature": sign_command_payload(ag["signing_key"], upd_payload),
                     "alg": "HMAC-SHA256",
-                }
+                })
                 if force_req:
                     ag["force_update_requested"] = False
                     ag["force_update_dispatched_at"] = _now_iso()
@@ -882,6 +903,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         resp_out = {
             "ok": True,
             "agent_id": agent_id,
+            "ed25519_pubkey": _server_ed25519_pubkey(data_dir),
             "capabilities": ag["capabilities"],
             "commands": pending_signed,
             "report_now": report_now,

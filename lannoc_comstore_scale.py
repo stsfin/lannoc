@@ -210,11 +210,100 @@ def upsert_comstore_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any
         return entry
 
 
-def record_comstore_deployment(data_dir: Path, item_id: str, target_agents: list[str], actor: str = "admin") -> dict[str, Any]:
+def build_comstore_install_script(item: dict[str, Any], target_os: str = "windows") -> tuple[str, str]:
+    """Build (shell, script) for installing a ComStore app or running a component/monitor."""
+    os_low = str(target_os or "windows").strip().lower()
+    is_win = os_low.startswith("win")
+    is_mac = "darwin" in os_low or "mac" in os_low
+    kind = str(item.get("kind") or "app").lower()
+    if kind in ("component", "monitor"):
+        scr = str(item.get("script") or "").strip()
+        if not scr:
+            raise ValueError(f"ComStore item {item.get('id')} has no script")
+        return ("powershell" if is_win else "bash"), scr
+
+    if is_win:
+        pkg = str(item.get("winget") or "").strip()
+        if not pkg:
+            raise ValueError(f"{item.get('name')} has no winget package ID")
+        pkg_safe = pkg.replace("'", "").replace(";", "").replace("&", "")
+        scr = (
+            f"winget install --id '{pkg_safe}' --exact --silent "
+            "--accept-package-agreements --accept-source-agreements"
+        )
+        return "powershell", scr
+    if is_mac:
+        pkg = str(item.get("brew") or "").strip()
+        if not pkg:
+            raise ValueError(f"{item.get('name')} has no Homebrew package ID")
+        pkg_safe = pkg.replace("'", "").replace(";", "").replace("&", "")
+        return "bash", f"brew install '{pkg_safe}' || brew upgrade '{pkg_safe}'"
+    pkg = str(item.get("apt") or "").strip()
+    if not pkg:
+        raise ValueError(f"{item.get('name')} has no apt package ID")
+    pkg_safe = pkg.replace("'", "").replace(";", "").replace("&", "")
+    return "bash", f"DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install -y '{pkg_safe}'"
+
+
+def record_comstore_deployment(
+    data_dir: Path,
+    item_id: str,
+    target_agents: list[str],
+    actor: str = "admin",
+    dispatch_fn: Any = None,
+    agents_lookup_fn: Any = None,
+) -> dict[str, Any]:
+    """Phase 30.1: Record AND dispatch real signed RMM commands for ComStore installs/components."""
     with _LOCK:
         item = next((c for c in COMSTORE_CATALOG if c["id"] == item_id), None)
         if not item:
             raise ValueError(f"Unknown ComStore item: {item_id}")
+        targets = [str(a).strip() for a in (target_agents or []) if str(a).strip()]
+        if agents_lookup_fn is None:
+            try:
+                from lannoc_rmm_agent import list_rmm_agents
+                agents_list = list_rmm_agents(data_dir).get("agents") or []
+            except Exception:
+                agents_list = []
+        else:
+            agents_list = list(agents_lookup_fn() or [])
+        agent_map = {str(a.get("agent_id") or ""): a for a in agents_list if isinstance(a, dict)}
+
+        if dispatch_fn is None:
+            try:
+                from lannoc_rmm_agent import dispatch_signed_command
+                dispatch_fn = dispatch_signed_command
+            except Exception:
+                dispatch_fn = None
+
+        command_ids: dict[str, str] = {}
+        errors: dict[str, str] = {}
+        for aid in targets:
+            ag = agent_map.get(aid)
+            if not ag or dispatch_fn is None:
+                continue
+            try:
+                shell, script = build_comstore_install_script(item, str(ag.get("os") or "windows"))
+                res = dispatch_fn(
+                    data_dir,
+                    aid,
+                    script,
+                    shell=shell,
+                    script_name=f"[ComStore] {item['name']}",
+                    timeout_sec=300,
+                    actor=actor,
+                )
+                if res.get("ok"):
+                    cmd = res.get("command") if isinstance(res.get("command"), dict) else {}
+                    cid = str(cmd.get("cmd_id") or res.get("cmd_id") or "")
+                    if cid:
+                        command_ids[aid] = cid
+                else:
+                    errors[aid] = str(res.get("error") or "dispatch_failed")
+            except Exception as exc:
+                errors[aid] = str(exc)
+
+        status = "dispatched" if command_ids else ("failed" if errors and not command_ids else "queued")
         p = Path(data_dir) / "comstore_v29.json"
         st = _load_json(p, {"policies": [], "deployments": []})
         rec = {
@@ -222,9 +311,12 @@ def record_comstore_deployment(data_dir: Path, item_id: str, target_agents: list
             "item_id": item_id,
             "item_name": item["name"],
             "kind": item["kind"],
-            "targets": list(target_agents or []),
+            "targets": targets,
+            "command_ids": command_ids,
+            "dispatched_count": len(command_ids),
+            "errors": errors,
             "actor": actor,
-            "status": "queued",
+            "status": status,
             "ts": int(time.time()),
         }
         st["deployments"] = ([rec] + st.get("deployments", []))[:200]

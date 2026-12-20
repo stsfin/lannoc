@@ -1,0 +1,591 @@
+"""Z9 Control Center — Phase 30 Wave 1 Backend:
+- 30.3 Automated CVE & Software Vulnerability Scanner (Offline OSV/NVD Feed + 1-Click Patch)
+- 30.5 Zero-Trust Break-Glass Ephemeral Local Admin (Built-In LAPS Encrypted Escrow)
+
+Zero external dependencies (Python 3.12 stdlib only).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+_LOCK = threading.RLock()
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _load_json(path: Path, default: Any) -> Any:
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return json.loads(json.dumps(default))
+
+
+def _save_json(path: Path, payload: Any, mode: int | None = None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    if mode is not None:
+        try:
+            os.chmod(tmp, mode)
+        except OSError:
+            pass
+    os.replace(tmp, path)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 30.3 Automated CVE & Software Vulnerability Scanner (Offline OSV / NVD Feed)
+# ─────────────────────────────────────────────────────────────────────────────
+
+BUILTIN_CVE_FEED: list[dict[str, Any]] = [
+    {"cve": "CVE-2024-11477", "product": "7-zip", "aliases": ["7-zip", "7zip", "p7zip"], "fixed_version": "24.07", "cvss": 7.8, "severity": "high", "summary": "7-Zip Zstandard decompression integer underflow RCE", "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip"},
+    {"cve": "CVE-2025-0994", "product": "7-zip", "aliases": ["7-zip", "7zip"], "fixed_version": "24.09", "cvss": 7.0, "severity": "high", "summary": "7-Zip Mark-of-the-Web (MotW) bypass on nested archives", "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip"},
+    {"cve": "CVE-2024-7971", "product": "google chrome", "aliases": ["google chrome", "chrome", "chromium"], "fixed_version": "128.0.6613.84", "cvss": 8.8, "severity": "critical", "summary": "V8 type confusion remote code execution (actively exploited)", "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome"},
+    {"cve": "CVE-2025-2783", "product": "google chrome", "aliases": ["google chrome", "chrome"], "fixed_version": "134.0.6998.177", "cvss": 8.3, "severity": "critical", "summary": "Mojo sandbox escape on Windows", "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome"},
+    {"cve": "CVE-2024-9680", "product": "mozilla firefox", "aliases": ["mozilla firefox", "firefox"], "fixed_version": "131.0.2", "cvss": 9.8, "severity": "critical", "summary": "Animation timeline use-after-free RCE", "winget": "Mozilla.Firefox", "apt": "firefox", "brew": "firefox"},
+    {"cve": "CVE-2024-6387", "product": "openssh", "aliases": ["openssh", "openssh-server", "openssh server"], "fixed_version": "9.8", "cvss": 8.1, "severity": "high", "summary": "regreSSHion signal handler race condition RCE in sshd", "winget": "Microsoft.OpenSSH.Beta", "apt": "openssh-server", "brew": "openssh"},
+    {"cve": "CVE-2024-5535", "product": "openssl", "aliases": ["openssl"], "fixed_version": "3.0.14", "cvss": 7.5, "severity": "high", "summary": "SSL_select_next_proto buffer overread", "winget": "ShiningLight.OpenSSL", "apt": "openssl", "brew": "openssl@3"},
+    {"cve": "CVE-2023-38545", "product": "curl", "aliases": ["curl", "libcurl"], "fixed_version": "8.4.0", "cvss": 9.8, "severity": "critical", "summary": "SOCKS5 heap buffer overflow in curl/libcurl", "winget": "cURL.cURL", "apt": "curl", "brew": "curl"},
+    {"cve": "CVE-2024-32002", "product": "git", "aliases": ["git", "git for windows"], "fixed_version": "2.45.1", "cvss": 9.0, "severity": "critical", "summary": "Recursive clone symlink RCE on case-insensitive filesystems", "winget": "Git.Git", "apt": "git", "brew": "git"},
+    {"cve": "CVE-2024-41869", "product": "adobe acrobat reader", "aliases": ["adobe acrobat", "adobe reader", "acrobat reader"], "fixed_version": "24.003.20112", "cvss": 7.8, "severity": "high", "summary": "Use-after-free arbitrary code execution in PDF parser", "winget": "Adobe.Acrobat.Reader.64-bit", "apt": "", "brew": "adobe-acrobat-reader"},
+    {"cve": "CVE-2024-46461", "product": "vlc media player", "aliases": ["vlc", "vlc media player"], "fixed_version": "3.0.21", "cvss": 7.5, "severity": "high", "summary": "MMS integer overflow in VLC demuxer", "winget": "VideoLAN.VLC", "apt": "vlc", "brew": "vlc"},
+    {"cve": "CVE-2023-40031", "product": "notepad++", "aliases": ["notepad++", "notepadplusplus"], "fixed_version": "8.5.7", "cvss": 7.8, "severity": "high", "summary": "Heap buffer write overflow in Utf8_16_Read::convert", "winget": "Notepad++.Notepad++", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-31497", "product": "putty", "aliases": ["putty"], "fixed_version": "0.81", "cvss": 8.6, "severity": "high", "summary": "Biased ECDSA nonce generation enables NIST P-521 private key recovery", "winget": "PuTTY.PuTTY", "apt": "putty", "brew": "putty"},
+    {"cve": "CVE-2023-38831", "product": "winrar", "aliases": ["winrar"], "fixed_version": "6.23", "cvss": 7.8, "severity": "high", "summary": "ZIP archive double-extension arbitrary code execution", "winget": "RARLab.WinRAR", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-22025", "product": "node.js", "aliases": ["node.js", "nodejs"], "fixed_version": "20.11.1", "cvss": 6.5, "severity": "medium", "summary": "Denial of service in Brotli decompression", "winget": "OpenJS.NodeJS.LTS", "apt": "nodejs", "brew": "node"},
+    {"cve": "CVE-2024-6232", "product": "python", "aliases": ["python", "python 3"], "fixed_version": "3.12.6", "cvss": 7.5, "severity": "high", "summary": "tarfile regular expression denial of service", "winget": "Python.Python.3.12", "apt": "python3", "brew": "python@3.12"},
+    {"cve": "CVE-2024-38077", "product": "filezilla", "aliases": ["filezilla"], "fixed_version": "3.67.1", "cvss": 7.5, "severity": "high", "summary": "Terrapin SSH prefix truncation vulnerability", "winget": "TimKosse.FileZilla.Client", "apt": "filezilla", "brew": "filezilla"},
+    {"cve": "CVE-2024-45421", "product": "tailscale", "aliases": ["tailscale"], "fixed_version": "1.74.0", "cvss": 6.8, "severity": "medium", "summary": "ACL bypass on shared subnet router tags", "winget": "tailscale.tailscale", "apt": "tailscale", "brew": "tailscale"},
+]
+
+
+def _parse_ver_tuple(ver_str: str) -> tuple[int, ...]:
+    """Extract numeric version segments from arbitrary vendor version strings."""
+    cleaned = str(ver_str or "").strip()
+    if not cleaned:
+        return ()
+    # Strip epoch prefix like "1:" or distro suffix after "-"/"+"
+    if ":" in cleaned:
+        cleaned = cleaned.split(":", 1)[1]
+    cleaned = re.split(r"[-+~ ]", cleaned, maxsplit=1)[0]
+    nums = [int(x) for x in re.findall(r"\d+", cleaned)[:6]]
+    return tuple(nums)
+
+
+def _version_lt(installed: str, fixed: str) -> bool:
+    a = _parse_ver_tuple(installed)
+    b = _parse_ver_tuple(fixed)
+    if not a or not b:
+        return False
+    n = max(len(a), len(b))
+    ap = a + (0,) * (n - len(a))
+    bp = b + (0,) * (n - len(b))
+    return ap < bp
+
+
+def get_cve_feed(data_dir: Path) -> list[dict[str, Any]]:
+    cache = _load_json(Path(data_dir) / "cve_feed_cache_v30.json", {})
+    extra = cache.get("advisories") if isinstance(cache.get("advisories"), list) else []
+    by_cve = {c["cve"]: dict(c) for c in BUILTIN_CVE_FEED}
+    for e in extra:
+        if isinstance(e, dict) and e.get("cve"):
+            by_cve[str(e["cve"])] = dict(e)
+    return list(by_cve.values())
+
+
+def scan_fleet_cves(
+    data_dir: Path,
+    agents: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Cross-reference installed RMM endpoint software against the offline CVE feed."""
+    if agents is None:
+        try:
+            from lannoc_rmm_agent import list_rmm_agents
+            agents = list_rmm_agents(data_dir).get("agents") or []
+        except Exception:
+            agents = []
+
+    feed = get_cve_feed(data_dir)
+    findings: list[dict[str, Any]] = []
+    affected_agents: set[str] = set()
+    sev_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+
+    for ag in (agents or []):
+        if not isinstance(ag, dict) or ag.get("revoked"):
+            continue
+        aid = str(ag.get("agent_id") or "").strip()
+        host = str(ag.get("hostname") or aid)
+        os_name = str(ag.get("os") or "windows").lower()
+        inv = ag.get("inventory") if isinstance(ag.get("inventory"), dict) else {}
+        tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
+        sw_list = inv.get("software") or tel.get("software") or ag.get("installed_software") or []
+        if not isinstance(sw_list, list):
+            continue
+
+        seen_agent_cve: set[str] = set()
+        for sw in sw_list:
+            if isinstance(sw, dict):
+                sw_name = str(sw.get("name") or sw.get("display_name") or "").strip()
+                sw_ver = str(sw.get("version") or "").strip()
+            else:
+                sw_name, sw_ver = str(sw or "").strip(), ""
+            if not sw_name or not sw_ver:
+                continue
+            sw_low = sw_name.lower()
+            for adv in feed:
+                aliases = [str(a).lower() for a in (adv.get("aliases") or [adv.get("product") or ""])]
+                if not any(a and a in sw_low for a in aliases):
+                    continue
+                if not _version_lt(sw_ver, str(adv.get("fixed_version") or "")):
+                    continue
+                key = f"{aid}:{adv['cve']}"
+                if key in seen_agent_cve:
+                    continue
+                seen_agent_cve.add(key)
+                sev = str(adv.get("severity") or "medium").lower()
+                sev_counts[sev] = sev_counts.get(sev, 0) + 1
+                affected_agents.add(aid)
+                findings.append({
+                    "cve": adv["cve"],
+                    "severity": sev,
+                    "cvss": float(adv.get("cvss") or 0.0),
+                    "agent_id": aid,
+                    "hostname": host,
+                    "os": os_name,
+                    "software": sw_name,
+                    "installed_version": sw_ver,
+                    "fixed_version": adv["fixed_version"],
+                    "summary": adv.get("summary") or "",
+                    "winget": adv.get("winget") or "",
+                    "apt": adv.get("apt") or "",
+                    "brew": adv.get("brew") or "",
+                    "patchable": bool(
+                        (os_name.startswith("win") and adv.get("winget"))
+                        or ("mac" in os_name and adv.get("brew"))
+                        or (not os_name.startswith("win") and "mac" not in os_name and adv.get("apt"))
+                    ),
+                })
+
+    sev_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    findings.sort(key=lambda x: (sev_rank.get(x["severity"], 9), -x["cvss"], x["hostname"]))
+    report = {
+        "ok": True,
+        "scanned_at": _now_iso(),
+        "feed_size": len(feed),
+        "endpoints_scanned": len(agents or []),
+        "affected_endpoints": len(affected_agents),
+        "total_findings": len(findings),
+        "severity_counts": sev_counts,
+        "findings": findings[:500],
+    }
+    with _LOCK:
+        _save_json(Path(data_dir) / "cve_scan_v30.json", report)
+    return report
+
+
+def get_cve_scan_report(data_dir: Path) -> dict[str, Any]:
+    rep = _load_json(Path(data_dir) / "cve_scan_v30.json", {})
+    if rep and isinstance(rep.get("findings"), list):
+        return rep
+    return scan_fleet_cves(data_dir)
+
+
+def patch_vulnerable_app(
+    data_dir: Path,
+    agent_id: str,
+    cve_id: str,
+    actor: str = "admin",
+    agents: list[dict[str, Any]] | None = None,
+    dispatch_fn: Callable[..., dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """1-click Patch Vulnerable App: dispatch signed winget/apt/brew upgrade command."""
+    aid = str(agent_id or "").strip()
+    cid = str(cve_id or "").strip().upper()
+    if not aid or not cid:
+        return {"ok": False, "error": "agent_id and cve are required"}
+    adv = next((a for a in get_cve_feed(data_dir) if str(a.get("cve") or "").upper() == cid), None)
+    if not adv:
+        return {"ok": False, "error": f"Unknown CVE advisory: {cid}"}
+    if agents is None:
+        from lannoc_rmm_agent import list_rmm_agents
+        agents = list_rmm_agents(data_dir).get("agents") or []
+    ag = next((a for a in (agents or []) if str(a.get("agent_id") or "") == aid), None)
+    if not ag:
+        return {"ok": False, "error": "Agent not found"}
+    os_low = str(ag.get("os") or "windows").lower()
+    if os_low.startswith("win"):
+        pkg = str(adv.get("winget") or "").strip()
+        if not pkg:
+            return {"ok": False, "error": f"No winget package mapped for {adv['product']}"}
+        pkg_s = pkg.replace("'", "").replace(";", "").replace("&", "")
+        shell, script = (
+            "powershell",
+            f"winget upgrade --id '{pkg_s}' --exact --silent --accept-package-agreements --accept-source-agreements",
+        )
+    elif "mac" in os_low or "darwin" in os_low:
+        pkg = str(adv.get("brew") or "").strip()
+        if not pkg:
+            return {"ok": False, "error": f"No Homebrew package mapped for {adv['product']}"}
+        pkg_s = pkg.replace("'", "").replace(";", "").replace("&", "")
+        shell, script = "bash", f"brew upgrade '{pkg_s}'"
+    else:
+        pkg = str(adv.get("apt") or "").strip()
+        if not pkg:
+            return {"ok": False, "error": f"No apt package mapped for {adv['product']}"}
+        pkg_s = pkg.replace("'", "").replace(";", "").replace("&", "")
+        shell, script = "bash", f"DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install --only-upgrade -y '{pkg_s}'"
+
+    if dispatch_fn is None:
+        from lannoc_rmm_agent import dispatch_signed_command
+        dispatch_fn = dispatch_signed_command
+    res = dispatch_fn(
+        data_dir,
+        aid,
+        script,
+        shell=shell,
+        script_name=f"[CVE Patch] {cid} ({adv['product']})",
+        timeout_sec=300,
+        actor=actor,
+    )
+    if res.get("ok"):
+        try:
+            import lannoc_comstore_scale as _csc
+            _csc.append_compliance_audit(data_dir, actor, "cve.patch_dispatched", f"{aid}:{cid} ({adv['product']})")
+        except Exception:
+            pass
+    return res
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 30.5 Zero-Trust Break-Glass Ephemeral Local Admin (Built-In LAPS)
+# ─────────────────────────────────────────────────────────────────────────────
+
+_LAPS_ALPHABET_UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+_LAPS_ALPHABET_LOWER = "abcdefghijkmnopqrstuvwxyz"
+_LAPS_ALPHABET_DIGIT = "23456789"
+_LAPS_ALPHABET_SYM = "!@#%^&*()-_=+"
+
+
+def _laps_master_key(data_dir: Path) -> bytes:
+    kp = Path(data_dir) / "laps_master.key"
+    with _LOCK:
+        if kp.exists():
+            raw = kp.read_bytes().strip()
+            if len(raw) == 64:
+                return bytes.fromhex(raw.decode("ascii"))
+        key = secrets.token_bytes(32)
+        kp.parent.mkdir(parents=True, exist_ok=True)
+        tmp = kp.with_suffix(".tmp")
+        tmp.write_bytes(key.hex().encode("ascii"))
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, kp)
+        return key
+
+
+def _laps_encrypt(key: bytes, plaintext: str) -> str:
+    """Authenticated stream encryption (SHA-256 CTR + HMAC-SHA256) using Python stdlib."""
+    nonce = secrets.token_bytes(16)
+    pt = plaintext.encode("utf-8")
+    ct = bytearray(len(pt))
+    blk = 0
+    pos = 0
+    while pos < len(pt):
+        ks = hashlib.sha256(key + nonce + blk.to_bytes(4, "big")).digest()
+        for b in ks:
+            if pos >= len(pt):
+                break
+            ct[pos] = pt[pos] ^ b
+            pos += 1
+        blk += 1
+    mac = hmac.new(key, b"laps-v1:" + nonce + bytes(ct), hashlib.sha256).hexdigest()
+    return f"v1:{nonce.hex()}:{bytes(ct).hex()}:{mac}"
+
+
+def _laps_decrypt(key: bytes, token: str) -> str:
+    parts = str(token or "").split(":")
+    if len(parts) != 4 or parts[0] != "v1":
+        raise ValueError("Invalid LAPS escrow ciphertext format")
+    nonce = bytes.fromhex(parts[1])
+    ct = bytes.fromhex(parts[2])
+    expected = hmac.new(key, b"laps-v1:" + nonce + ct, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, parts[3]):
+        raise ValueError("LAPS escrow integrity check failed")
+    pt = bytearray(len(ct))
+    blk = 0
+    pos = 0
+    while pos < len(ct):
+        ks = hashlib.sha256(key + nonce + blk.to_bytes(4, "big")).digest()
+        for b in ks:
+            if pos >= len(ct):
+                break
+            pt[pos] = ct[pos] ^ b
+            pos += 1
+        blk += 1
+    return pt.decode("utf-8")
+
+
+def _generate_laps_password(length: int = 20) -> str:
+    length = max(14, min(32, int(length or 20)))
+    all_chars = _LAPS_ALPHABET_UPPER + _LAPS_ALPHABET_LOWER + _LAPS_ALPHABET_DIGIT + _LAPS_ALPHABET_SYM
+    chars = [
+        secrets.choice(_LAPS_ALPHABET_UPPER),
+        secrets.choice(_LAPS_ALPHABET_LOWER),
+        secrets.choice(_LAPS_ALPHABET_DIGIT),
+        secrets.choice(_LAPS_ALPHABET_SYM),
+    ] + [secrets.choice(all_chars) for _ in range(length - 4)]
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
+
+
+def _laps_store_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "laps_escrow_v30.json"
+
+
+def _default_laps_store() -> dict[str, Any]:
+    return {
+        "policy": {
+            "enabled": True,
+            "rotation_days": 14,
+            "password_length": 20,
+            "win_account": "Administrator",
+            "linux_account": "root",
+            "auto_rotate": True,
+        },
+        "escrow": {},
+    }
+
+
+def get_laps_state(data_dir: Path) -> dict[str, Any]:
+    """Return LAPS policy + redacted per-endpoint escrow metadata (NEVER returns passwords or ciphertext)."""
+    with _LOCK:
+        st = _load_json(_laps_store_path(data_dir), _default_laps_store())
+        pol = dict(_default_laps_store()["policy"])
+        if isinstance(st.get("policy"), dict):
+            pol.update(st["policy"])
+        now = time.time()
+        items: list[dict[str, Any]] = []
+        for aid, rec in (st.get("escrow") or {}).items():
+            if not isinstance(rec, dict):
+                continue
+            exp = float(rec.get("expires_epoch") or 0)
+            items.append({
+                "agent_id": aid,
+                "hostname": rec.get("hostname") or aid,
+                "os": rec.get("os") or "",
+                "account": rec.get("account") or "",
+                "rotated_at": rec.get("rotated_at") or "",
+                "expires_at": rec.get("expires_at") or "",
+                "expired": bool(exp and now >= exp),
+                "days_left": max(0, int((exp - now) / 86400)) if exp else 0,
+                "rotated_by": rec.get("rotated_by") or "",
+                "rotation_count": int(rec.get("rotation_count") or 1),
+                "has_escrow": bool(rec.get("ciphertext")),
+            })
+        items.sort(key=lambda x: x["hostname"].lower())
+        return {"ok": True, "policy": pol, "endpoints": items}
+
+
+def save_laps_policy(data_dir: Path, patch: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    with _LOCK:
+        p = _laps_store_path(data_dir)
+        st = _load_json(p, _default_laps_store())
+        pol = dict(_default_laps_store()["policy"])
+        if isinstance(st.get("policy"), dict):
+            pol.update(st["policy"])
+        if "enabled" in patch:
+            pol["enabled"] = bool(patch["enabled"])
+        if "auto_rotate" in patch:
+            pol["auto_rotate"] = bool(patch["auto_rotate"])
+        if "rotation_days" in patch:
+            pol["rotation_days"] = max(7, min(90, int(patch["rotation_days"] or 14)))
+        if "password_length" in patch:
+            pol["password_length"] = max(14, min(32, int(patch["password_length"] or 20)))
+        if "win_account" in patch and str(patch["win_account"]).strip():
+            pol["win_account"] = re.sub(r"[^A-Za-z0-9._-]", "", str(patch["win_account"]).strip())[:48] or "Administrator"
+        if "linux_account" in patch and str(patch["linux_account"]).strip():
+            pol["linux_account"] = re.sub(r"[^A-Za-z0-9._-]", "", str(patch["linux_account"]).strip())[:48] or "root"
+        st["policy"] = pol
+        _save_json(p, st, mode=0o600)
+    try:
+        import lannoc_comstore_scale as _csc
+        _csc.append_compliance_audit(data_dir, actor, "laps.policy_save", f"rotation_days={pol['rotation_days']}")
+    except Exception:
+        pass
+    return {"ok": True, "policy": pol}
+
+
+def rotate_laps_password(
+    data_dir: Path,
+    agent_id: str,
+    actor: str = "admin",
+    account_override: str = "",
+    agents: list[dict[str, Any]] | None = None,
+    dispatch_fn: Callable[..., dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Generate ephemeral local admin password, dispatch signed rotation command, and escrow encrypted."""
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return {"ok": False, "error": "agent_id is required"}
+    if agents is None:
+        from lannoc_rmm_agent import list_rmm_agents
+        agents = list_rmm_agents(data_dir).get("agents") or []
+    ag = next((a for a in (agents or []) if str(a.get("agent_id") or "") == aid), None)
+    if not ag:
+        return {"ok": False, "error": "Agent not found"}
+
+    st_meta = get_laps_state(data_dir)
+    pol = st_meta["policy"]
+    os_low = str(ag.get("os") or "windows").lower()
+    is_win = os_low.startswith("win")
+    is_mac = "mac" in os_low or "darwin" in os_low
+    default_acct = pol["win_account"] if is_win else pol["linux_account"]
+    acct = re.sub(r"[^A-Za-z0-9._-]", "", str(account_override or default_acct).strip())[:48] or default_acct
+    pw = _generate_laps_password(int(pol.get("password_length") or 20))
+
+    if is_win:
+        shell = "powershell"
+        script = (
+            f"$pw = ConvertTo-SecureString '{pw}' -AsPlainText -Force; "
+            f"Set-LocalUser -Name '{acct}' -Password $pw -ErrorAction Stop; "
+            f"Write-Output 'LAPS_ROTATED_OK'"
+        )
+    elif is_mac:
+        shell = "bash"
+        script = f"dscl . -passwd '/Users/{acct}' '{pw}' && echo 'LAPS_ROTATED_OK'"
+    else:
+        shell = "bash"
+        script = f"printf '%s:%s\\n' '{acct}' '{pw}' | chpasswd && echo 'LAPS_ROTATED_OK'"
+
+    if dispatch_fn is None:
+        from lannoc_rmm_agent import dispatch_signed_command
+        dispatch_fn = dispatch_signed_command
+    cmd_res = dispatch_fn(
+        data_dir,
+        aid,
+        script,
+        shell=shell,
+        script_name=f"[LAPS] Rotate Local Admin ({acct})",
+        timeout_sec=60,
+        actor=actor,
+    )
+    if not cmd_res.get("ok"):
+        return cmd_res
+
+    key = _laps_master_key(data_dir)
+    ct = _laps_encrypt(key, pw)
+    now = time.time()
+    rot_days = max(7, min(90, int(pol.get("rotation_days") or 14)))
+    exp_epoch = now + rot_days * 86400
+    exp_iso = datetime.fromtimestamp(exp_epoch, timezone.utc).isoformat().replace("+00:00", "Z")
+    with _LOCK:
+        p = _laps_store_path(data_dir)
+        st = _load_json(p, _default_laps_store())
+        prev = (st.get("escrow") or {}).get(aid) or {}
+        st.setdefault("escrow", {})[aid] = {
+            "agent_id": aid,
+            "hostname": str(ag.get("hostname") or aid),
+            "os": os_low,
+            "account": acct,
+            "ciphertext": ct,
+            "rotated_at": _now_iso(),
+            "expires_at": exp_iso,
+            "expires_epoch": exp_epoch,
+            "rotated_by": actor,
+            "rotation_count": int(prev.get("rotation_count") or 0) + 1,
+        }
+        _save_json(p, st, mode=0o600)
+
+    try:
+        import lannoc_comstore_scale as _csc
+        _csc.append_compliance_audit(data_dir, actor, "laps.rotate", f"{ag.get('hostname') or aid} ({acct})")
+    except Exception:
+        pass
+    return {
+        "ok": True,
+        "agent_id": aid,
+        "hostname": str(ag.get("hostname") or aid),
+        "account": acct,
+        "expires_at": exp_iso,
+        "command": cmd_res.get("command"),
+    }
+
+
+def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", reason: str = "") -> dict[str, Any]:
+    """Decrypt and return escrowed LAPS password (caller MUST enforce Step-Up Auth first)."""
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return {"ok": False, "error": "agent_id is required"}
+    with _LOCK:
+        st = _load_json(_laps_store_path(data_dir), _default_laps_store())
+        rec = (st.get("escrow") or {}).get(aid)
+    if not isinstance(rec, dict) or not rec.get("ciphertext"):
+        return {"ok": False, "error": "No LAPS password escrowed for this endpoint yet"}
+    key = _laps_master_key(data_dir)
+    pw = _laps_decrypt(key, str(rec["ciphertext"]))
+    try:
+        import lannoc_comstore_scale as _csc
+        _csc.append_compliance_audit(
+            data_dir,
+            actor,
+            "laps.reveal",
+            f"{rec.get('hostname') or aid} ({rec.get('account')})",
+            details={"reason": str(reason or "")[:160]},
+        )
+    except Exception:
+        pass
+    return {
+        "ok": True,
+        "agent_id": aid,
+        "hostname": rec.get("hostname") or aid,
+        "account": rec.get("account") or "",
+        "password": pw,
+        "rotated_at": rec.get("rotated_at") or "",
+        "expires_at": rec.get("expires_at") or "",
+    }
+
+
+def rotate_due_laps_passwords(
+    data_dir: Path,
+    agents: list[dict[str, Any]] | None = None,
+    dispatch_fn: Callable[..., dict[str, Any]] | None = None,
+    now_epoch: float | None = None,
+) -> dict[str, Any]:
+    """Automatically rotate expired LAPS passwords for online agents when auto_rotate is enabled."""
+    now = float(now_epoch if now_epoch is not None else time.time())
+    st = _load_json(_laps_store_path(data_dir), _default_laps_store())
+    pol = st.get("policy") or {}
+    if not pol.get("enabled", True) or not pol.get("auto_rotate", True):
+        return {"ok": True, "rotated": 0}
+    if agents is None:
+        try:
+            from lannoc_rmm_agent import list_rmm_agents
+            agents = list_rmm_agents(data_dir).get("agents") or []
+        except Exception:
+            agents = []
+    online_ids = {str(a.get("agent_id")) for a in (agents or []) if a.get("online") and not a.get("revoked")}
+    rotated = 0
+    for aid, rec in list((st.get("escrow") or {}).items()):
+        if aid not in online_ids:
+            continue
+        if now >= float(rec.get("expires_epoch") or 0):
+            r = rotate_laps_password(data_dir, aid, actor="z9-laps-auto", agents=agents, dispatch_fn=dispatch_fn)
+            if r.get("ok"):
+                rotated += 1
+    return {"ok": True, "rotated": rotated}

@@ -271,6 +271,190 @@ def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float, now_ep
     return {"ok": True, "probe": out}
 
 
+def _ber_len(n: int) -> bytes:
+    if n < 0x80:
+        return bytes([n])
+    out = bytearray()
+    while n > 0:
+        out.append(n & 0xFF)
+        n >>= 8
+    out.reverse()
+    return bytes([0x80 | len(out)]) + bytes(out)
+
+
+def _ber_tlv(tag: int, val: bytes) -> bytes:
+    return bytes([tag]) + _ber_len(len(val)) + val
+
+
+def _encode_oid(oid_str: str) -> bytes:
+    parts = [int(p) for p in oid_str.strip().lstrip(".").split(".") if p.strip()]
+    if len(parts) < 2:
+        raise ValueError("Invalid OID")
+    out = bytearray([40 * parts[0] + parts[1]])
+    for p in parts[2:]:
+        if p == 0:
+            out.append(0)
+            continue
+        chunks = []
+        while p > 0:
+            chunks.append(p & 0x7F)
+            p >>= 7
+        chunks.reverse()
+        for i, c in enumerate(chunks):
+            out.append(c | (0x80 if i < len(chunks) - 1 else 0))
+    return _ber_tlv(0x06, bytes(out))
+
+
+def _decode_snmp_numeric_response(pkt: bytes) -> float | None:
+    """Extract the first numeric varbind value (INTEGER/Counter32/Gauge32/TimeTicks/Counter64) from SNMPv2c response."""
+    def _read_len(buf: bytes, idx: int) -> tuple[int, int]:
+        b = buf[idx]
+        idx += 1
+        if b < 0x80:
+            return b, idx
+        nbytes = b & 0x7F
+        val = int.from_bytes(buf[idx:idx + nbytes], "big")
+        return val, idx + nbytes
+
+    try:
+        # Walk SEQUENCE -> version, community, GetResponse-PDU -> reqId, errStat, errIdx, varbindList -> varbind -> (oid, val)
+        idx = 0
+        if pkt[idx] != 0x30:
+            return None
+        _, idx = _read_len(pkt, idx + 1)
+        # skip version (0x02) + community (0x04)
+        for _ in range(2):
+            l, idx = _read_len(pkt, idx + 1)
+            idx += l
+        # PDU (0xA2 = GetResponse)
+        if pkt[idx] != 0xA2:
+            return None
+        _, idx = _read_len(pkt, idx + 1)
+        # skip request-id, error-status, error-index
+        for _ in range(3):
+            l, idx = _read_len(pkt, idx + 1)
+            idx += l
+        # varbind list (0x30) -> first varbind (0x30)
+        for _ in range(2):
+            if pkt[idx] != 0x30:
+                return None
+            _, idx = _read_len(pkt, idx + 1)
+        # skip OID (0x06)
+        if pkt[idx] != 0x06:
+            return None
+        l, idx = _read_len(pkt, idx + 1)
+        idx += l
+        vtag = pkt[idx]
+        vl, idx = _read_len(pkt, idx + 1)
+        vbytes = pkt[idx:idx + vl]
+        if vtag == 0x02:  # INTEGER (signed)
+            return float(int.from_bytes(vbytes, "big", signed=True))
+        if vtag in (0x41, 0x42, 0x43, 0x46):  # Counter32, Gauge32, TimeTicks, Counter64
+            return float(int.from_bytes(vbytes, "big", signed=False))
+        if vtag == 0x04:  # OCTET STRING numeric fallback
+            return float(vbytes.decode("ascii", errors="ignore").strip())
+    except Exception:
+        return None
+    return None
+
+
+def _snmpv2c_get_numeric(host: str, community: str, oid: str, port: int = 161, timeout: float = 2.0) -> float | None:
+    """Zero-dependency SNMPv2c UDP GetRequest returning a numeric value or None."""
+    import socket
+    req_id = int(time.time() * 1000) & 0x7FFF_FFFF
+    varbind = _ber_tlv(0x30, _encode_oid(oid) + _ber_tlv(0x05, b""))
+    vblist = _ber_tlv(0x30, varbind)
+    pdu = _ber_tlv(
+        0xA0,
+        _ber_tlv(0x02, req_id.to_bytes(4, "big"))
+        + _ber_tlv(0x02, b"\x00")
+        + _ber_tlv(0x02, b"\x00")
+        + vblist,
+    )
+    msg = _ber_tlv(0x30, _ber_tlv(0x02, b"\x01") + _ber_tlv(0x04, community.encode("utf-8")) + pdu)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(timeout)
+    try:
+        sock.sendto(msg, (host, port))
+        data, _ = sock.recvfrom(4096)
+        return _decode_snmp_numeric_response(data)
+    except Exception:
+        return None
+    finally:
+        sock.close()
+
+
+def _probe_tcp_ms(host: str, timeout: float = 2.0) -> float | None:
+    import socket
+    h = host.strip()
+    port = 80
+    if ":" in h and not h.startswith("["):
+        h, p_str = h.rsplit(":", 1)
+        try:
+            port = int(p_str)
+        except ValueError:
+            port = 80
+    t0 = time.perf_counter()
+    try:
+        with socket.create_connection((h, port), timeout=timeout):
+            return round((time.perf_counter() - t0) * 1000.0, 2)
+    except Exception:
+        return None
+
+
+def _probe_http_ms(url_or_host: str, timeout: float = 3.0) -> float | None:
+    import urllib.request
+    u = url_or_host.strip()
+    if not u.startswith(("http://", "https://")):
+        u = "http://" + u
+    t0 = time.perf_counter()
+    try:
+        req = urllib.request.Request(u, headers={"User-Agent": "Z9-Probe/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status < 500:
+                return round((time.perf_counter() - t0) * 1000.0, 2)
+    except Exception:
+        return None
+    return None
+
+
+def poll_all_custom_probes(
+    data_dir: Path,
+    snmp_fn: Callable[[str, str, str], float | None] | None = None,
+    tcp_fn: Callable[[str], float | None] | None = None,
+    http_fn: Callable[[str], float | None] | None = None,
+    now_epoch: float | None = None,
+) -> dict[str, Any]:
+    """Phase 30.1: Actively poll all configured Custom SNMP OID / TCP / HTTP probes."""
+    with _LOCK:
+        probes = list(_load(data_dir).get("custom_probes", []))
+    polled = 0
+    updated: list[dict[str, Any]] = []
+    for p in probes:
+        kind = str(p.get("kind") or "snmp_oid").lower()
+        host = str(p.get("host") or "").strip()
+        if not host:
+            continue
+        val: float | None = None
+        if kind == "snmp_oid" and p.get("oid"):
+            fn = snmp_fn or (lambda h, c, o: _snmpv2c_get_numeric(h, c, o))
+            val = fn(host, str(p.get("community") or "public"), str(p.get("oid")))
+        elif kind == "tcp":
+            fn_t = tcp_fn or _probe_tcp_ms
+            val = fn_t(host)
+        elif kind == "http":
+            fn_h = http_fn or _probe_http_ms
+            val = fn_h(host)
+        else:
+            continue
+        polled += 1
+        if val is not None:
+            res = evaluate_sustained_probe(data_dir, str(p["id"]), val, now_epoch=now_epoch)
+            if res.get("ok"):
+                updated.append(res["probe"])
+    return {"ok": True, "polled": polled, "updated": len(updated), "probes": updated}
+
+
 # ── 28.5 Ad-Hoc Quick Jobs with Offline Queueing & Live Status Matrix ────────
 # A command id whose command has left the RMM command history can no longer be followed.
 _UNTRACKABLE_AFTER_SEC = 24 * 3600

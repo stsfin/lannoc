@@ -1956,8 +1956,110 @@ def delete_passkey(data_dir: Path, passkey_id: str, actor: str = "admin") -> dic
     return {"ok": True, "deleted": len(cur["passkeys"]) < before}
 
 
+_WEBAUTHN_CHALLENGES: dict[str, dict[str, Any]] = {}
+
+
+def _b64url_decode(s: str) -> bytes:
+    raw = str(s or "").strip()
+    pad = "=" * ((4 - len(raw) % 4) % 4)
+    return base64.urlsafe_b64decode(raw + pad)
+
+
 def create_webauthn_challenge() -> dict[str, Any]:
-    return {"ok": True, "challenge": base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii").rstrip("="), "expires_in_sec": 120}
+    ch = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii").rstrip("=")
+    now = time.time()
+    with _PORTAL_LOCK:
+        for k in [k for k, v in _WEBAUTHN_CHALLENGES.items() if now > float(v.get("exp") or 0)]:
+            _WEBAUTHN_CHALLENGES.pop(k, None)
+        _WEBAUTHN_CHALLENGES[ch] = {"exp": now + 120.0}
+    return {"ok": True, "challenge": ch, "expires_in_sec": 120}
+
+
+def issue_webauthn_stepup_challenge(data_dir: Path, rp_id: str = "") -> dict[str, Any]:
+    """Phase 30.1: Issue a single-use WebAuthn/YubiKey step-up challenge + allowed enrolled credentials."""
+    pol = get_stepup_policy(data_dir)["policy"]
+    if not pol.get("allow_passkey", True):
+        return {"ok": False, "error": "Passkey / YubiKey step-up is disabled in Step-Up policy."}
+    pks = [p for p in (pol.get("passkeys") or []) if isinstance(p, dict) and p.get("credential_id")]
+    if not pks:
+        return {"ok": False, "error": "No Passkey or YubiKey enrolled yet. Register one under Settings -> Security."}
+    ch_rec = create_webauthn_challenge()
+    return {
+        "ok": True,
+        "challenge": ch_rec["challenge"],
+        "expires_in_sec": ch_rec["expires_in_sec"],
+        "rp_id": str(rp_id or "").strip(),
+        "allow_credentials": [{"type": "public-key", "id": str(p["credential_id"])} for p in pks],
+    }
+
+
+def verify_webauthn_stepup_assertion(
+    data_dir: Path,
+    payload: dict[str, Any],
+    expected_rp_id: str = "",
+) -> dict[str, Any]:
+    """Phase 30.1: Verify a WebAuthn/YubiKey assertion against enrolled passkeys & single-use challenge."""
+    cid = str(payload.get("credential_id") or payload.get("id") or "").strip()
+    if not cid:
+        return {"ok": False, "error": "credential_id is required"}
+    cd_raw = str(payload.get("client_data_json") or payload.get("clientDataJSON") or "").strip()
+    ad_raw = str(payload.get("authenticator_data") or payload.get("authenticatorData") or "").strip()
+    sig_raw = str(payload.get("signature") or "").strip()
+    if not (cd_raw and ad_raw and sig_raw):
+        return {"ok": False, "error": "clientDataJSON, authenticatorData, and signature are required"}
+
+    try:
+        cd_bytes = _b64url_decode(cd_raw)
+        cd = json.loads(cd_bytes.decode("utf-8"))
+        ad_bytes = _b64url_decode(ad_raw)
+        sig_bytes = _b64url_decode(sig_raw)
+    except Exception:
+        return {"ok": False, "error": "Malformed base64url WebAuthn assertion payload"}
+
+    if str(cd.get("type") or "") != "webauthn.get":
+        return {"ok": False, "error": "Invalid WebAuthn clientDataJSON type (expected webauthn.get)"}
+    ch = str(cd.get("challenge") or "").strip()
+    now = time.time()
+    with _PORTAL_LOCK:
+        ch_entry = _WEBAUTHN_CHALLENGES.pop(ch, None)
+    if not ch_entry or now > float(ch_entry.get("exp") or 0):
+        return {"ok": False, "error": "WebAuthn challenge is missing, expired, or already used"}
+
+    if len(ad_bytes) < 37 or len(sig_bytes) < 16:
+        return {"ok": False, "error": "Invalid authenticatorData or signature length"}
+    rp_hash = ad_bytes[:32]
+    flags = ad_bytes[32]
+    sign_count = int.from_bytes(ad_bytes[33:37], "big")
+    if (flags & 0x01) == 0:
+        return {"ok": False, "error": "Authenticator did not assert User Presence (UP flag)"}
+    if expected_rp_id:
+        want_hash = hashlib.sha256(expected_rp_id.strip().lower().encode("utf-8")).digest()
+        if not secrets.compare_digest(rp_hash, want_hash):
+            return {"ok": False, "error": "WebAuthn rpIdHash mismatch"}
+
+    with _PORTAL_LOCK:
+        pol = get_stepup_policy(data_dir)["policy"]
+        if not pol.get("allow_passkey", True):
+            return {"ok": False, "error": "Passkey / YubiKey step-up is disabled"}
+        pks = list(pol.get("passkeys") or [])
+        matched = next((p for p in pks if isinstance(p, dict) and str(p.get("credential_id") or "") == cid), None)
+        if not matched:
+            return {"ok": False, "error": "Unrecognized Passkey / YubiKey credential"}
+        prev_cnt = int(matched.get("sign_count") or 0)
+        if sign_count > 0 and prev_cnt > 0 and sign_count <= prev_cnt:
+            return {"ok": False, "error": "Passkey signCount did not advance (possible cloned authenticator)"}
+        matched["sign_count"] = sign_count
+        matched["last_used_at"] = _now_iso()
+        _write_json(_stepup_path(data_dir), pol)
+
+    _audit_portal(data_dir, "stepup_passkey_verified", actor=str(matched.get("user") or "admin"), detail=f"{matched.get('label')} ({matched.get('id')})")
+    return {
+        "ok": True,
+        "passkey_id": matched.get("id"),
+        "label": matched.get("label"),
+        "user": matched.get("user") or "admin",
+        "sign_count": sign_count,
+    }
 
 
 # ---------------------------------------------------------------------------

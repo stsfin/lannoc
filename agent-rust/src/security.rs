@@ -1,8 +1,10 @@
-//! Zero-Trust security primitives for LAN NOC Rust RMM Agent:
-//! - Canonical HMAC-SHA256 command signature verification
+//! Zero-Trust security primitives for Z9 Control Center Rust RMM Agent:
+//! - Asymmetric Ed25519 command/update/uninstall verification (ed25519-dalek)
+//! - Canonical HMAC-SHA256 fallback verification
 //! - Strict <= 60s anti-replay TTL & nonce cache
 //! - Constant-time digest comparison
 
+use ed25519_dalek::{Signature, VerifyingKey};
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
@@ -18,6 +20,8 @@ pub struct SignedCommandEnvelope {
     pub payload: CommandPayload,
     pub signature: String,
     pub alg: String,
+    #[serde(default)]
+    pub ed25519_sig: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,6 +41,8 @@ pub struct SignedUpdateEnvelope {
     pub payload: UpdatePayload,
     pub signature: String,
     pub alg: String,
+    #[serde(default)]
+    pub ed25519_sig: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -55,6 +61,8 @@ pub struct SignedUninstallEnvelope {
     pub payload: UninstallPayload,
     pub signature: String,
     pub alg: String,
+    #[serde(default)]
+    pub ed25519_sig: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,6 +88,7 @@ impl ReplayGuard {
     pub fn verify_and_record(
         &mut self,
         signing_key: &str,
+        ed25519_pubkey: &str,
         expected_agent_id: &str,
         env: &SignedCommandEnvelope,
     ) -> Result<(), String> {
@@ -107,6 +116,7 @@ impl ReplayGuard {
 
         // Canonical sorted-key JSON matching Python's json.dumps(..., sort_keys=True, separators=(",", ":"))
         let canonical = serde_json::to_string(p).map_err(|e| e.to_string())?;
+        verify_ed25519_if_present(ed25519_pubkey, &canonical, &env.ed25519_sig)?;
         let mut mac =
             HmacSha256::new_from_slice(signing_key.as_bytes()).map_err(|e| e.to_string())?;
         mac.update(canonical.as_bytes());
@@ -123,6 +133,7 @@ impl ReplayGuard {
     pub fn verify_update(
         &mut self,
         signing_key: &str,
+        ed25519_pubkey: &str,
         expected_agent_id: &str,
         env: &SignedUpdateEnvelope,
     ) -> Result<(), String> {
@@ -142,6 +153,7 @@ impl ReplayGuard {
             return Err("Duplicate update nonce rejected".into());
         }
         let canonical = serde_json::to_string(p).map_err(|e| e.to_string())?;
+        verify_ed25519_if_present(ed25519_pubkey, &canonical, &env.ed25519_sig)?;
         let mut mac =
             HmacSha256::new_from_slice(signing_key.as_bytes()).map_err(|e| e.to_string())?;
         mac.update(canonical.as_bytes());
@@ -156,6 +168,7 @@ impl ReplayGuard {
     pub fn verify_uninstall(
         &mut self,
         signing_key: &str,
+        ed25519_pubkey: &str,
         expected_agent_id: &str,
         env: &SignedUninstallEnvelope,
     ) -> Result<(), String> {
@@ -175,6 +188,7 @@ impl ReplayGuard {
             return Err("Duplicate uninstall nonce rejected".into());
         }
         let canonical = serde_json::to_string(p).map_err(|e| e.to_string())?;
+        verify_ed25519_if_present(ed25519_pubkey, &canonical, &env.ed25519_sig)?;
         let mut mac =
             HmacSha256::new_from_slice(signing_key.as_bytes()).map_err(|e| e.to_string())?;
         mac.update(canonical.as_bytes());
@@ -185,6 +199,30 @@ impl ReplayGuard {
         self.seen_nonces.insert(p.nonce.clone(), p.expires_at + 10);
         Ok(())
     }
+}
+
+/// Strictly verify an Ed25519 signature when the server's public key is pinned and `ed25519_sig` is present.
+/// Never falls back to HMAC if an invalid Ed25519 signature is supplied.
+fn verify_ed25519_if_present(pinned_pubkey_hex: &str, canonical: &str, sig_hex: &str) -> Result<(), String> {
+    let pk_hex = pinned_pubkey_hex.trim();
+    let sg_hex = sig_hex.trim();
+    if pk_hex.is_empty() || sg_hex.is_empty() {
+        return Ok(());
+    }
+    let pk_bytes = hex::decode(pk_hex).map_err(|_| "Invalid pinned Ed25519 public key hex".to_string())?;
+    let pk_arr: [u8; 32] = pk_bytes
+        .try_into()
+        .map_err(|_| "Pinned Ed25519 public key must be 32 bytes".to_string())?;
+    let vk = VerifyingKey::from_bytes(&pk_arr)
+        .map_err(|_| "Invalid Ed25519 verifying key".to_string())?;
+
+    let sig_bytes = hex::decode(sg_hex).map_err(|_| "Invalid Ed25519 signature hex".to_string())?;
+    let sig_arr: [u8; 64] = sig_bytes
+        .try_into()
+        .map_err(|_| "Ed25519 signature must be 64 bytes".to_string())?;
+    let sig = Signature::from_bytes(&sig_arr);
+    vk.verify_strict(canonical.as_bytes(), &sig)
+        .map_err(|_| "Invalid Ed25519 command signature".to_string())
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
