@@ -6473,6 +6473,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Zuerst WebRTC versuchen",
   "v88RdRtcDesc": "Standardmäßig aus. Wenn aktiviert, versucht jede Remotedesktop-Sitzung zuerst eine direkte WebRTC-Verbindung zwischen Ihrem Browser und dem Endpunkt, bevor die normale Verbindung über diesen Server genutzt wird.",
   "v88RdRtcPrivacy": "Um einen direkten Weg zu finden, kontaktiert Ihr Browser STUN-Server (Cloudflare und Google, sofern Sie keine eigenen festlegen), die Ihre öffentliche IP-Adresse sehen. Eine direkte Verbindung kann Ihre IP-Adresse auch dem Netzwerk des Endpunkts zeigen.",
-  "v88RdRtcAgentNote": "Noch kann kein Agent auf WebRTC antworten, daher fällt jede Sitzung nach etwa 4 Sekunden auf die normale Verbindung zurück. Lassen Sie dies aus, bis ein Agent-Update es hinzufügt.",
+  "v88RdRtcAgentNote": "Nur Agenten, die WebRTC-Unterstützung melden, können antworten. Bei anderen Agenten oder wenn innerhalb von etwa 4 Sekunden keine direkte Verbindung entsteht, nutzt die Sitzung die normale Verbindung.",
   "v88RdRtcSaved": "WebRTC-Einstellung für Remotedesktop gespeichert."
 });

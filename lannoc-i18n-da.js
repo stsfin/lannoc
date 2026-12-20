@@ -6177,6 +6177,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Prøv WebRTC først",
   "v88RdRtcDesc": "Slået fra som standard. Når den er slået til, prøver hver fjernskrivebordssession først en direkte WebRTC-forbindelse mellem din browser og enheden, før den normale forbindelse via denne server bruges.",
   "v88RdRtcPrivacy": "For at finde en direkte vej kontakter din browser STUN-servere (Cloudflare og Google, medmindre du angiver dine egne), som ser din offentlige IP-adresse. En direkte forbindelse kan også afsløre din IP-adresse for enhedens netværk.",
-  "v88RdRtcAgentNote": "Ingen agent kan svare på WebRTC endnu, så hver session falder tilbage til den normale forbindelse efter ca. 4 sekunder. Lad den være slået fra, indtil en agentopdatering tilføjer det.",
+  "v88RdRtcAgentNote": "Kun agenter, der melder WebRTC-understøttelse, kan svare. Med andre agenter, eller hvis der ikke oprettes en direkte forbindelse inden for ca. 4 sekunder, bruger sessionen den normale forbindelse.",
   "v88RdRtcSaved": "WebRTC-indstilling for fjernskrivebord gemt."
 });

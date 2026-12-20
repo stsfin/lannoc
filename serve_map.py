@@ -1452,6 +1452,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v81/noc-pro/probes/poll-now",
     "/api/v82/patch-enterprise/evaluate-now",
     "/api/v82/patch-enterprise/auto-install",
+    "/api/v82/patch-policies/reorder",
     "/api/v82/config-compliance/run-scheduled",
     "/api/v86/cve/scan",
     "/api/v86/cve/patch",
@@ -7756,7 +7757,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v86/cve/report":
             try:
-                import lannoc_phase30 as _p30
+                import lannoc_cve_laps as _p30
                 self._send_json(HTTPStatus.OK, _p30.get_cve_scan_report(DATA_DIR))
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
@@ -7764,7 +7765,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v86/laps/state":
             try:
-                import lannoc_phase30 as _p30
+                import lannoc_cve_laps as _p30
                 self._send_json(HTTPStatus.OK, _p30.get_laps_state(DATA_DIR))
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
@@ -13512,6 +13513,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v82/patch-policies/reorder":
+            try:
+                import lannoc_enterprise_ops as _eops
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _eops.reorder_patch_policies(DATA_DIR, list(body.get("ordered_ids") or []))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v82/patch-policies/delete":
             try:
                 import lannoc_enterprise_ops as _eops
@@ -13561,7 +13572,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v86/cve/scan":
             try:
-                import lannoc_phase30 as _p30
+                import lannoc_cve_laps as _p30
                 self._send_json(HTTPStatus.OK, _p30.scan_fleet_cves(DATA_DIR))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -13569,7 +13580,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v86/cve/patch":
             try:
-                import lannoc_phase30 as _p30
+                import lannoc_cve_laps as _p30
                 body = self._read_json_body(allow_empty=False) or {}
                 res = _p30.patch_vulnerable_app(
                     DATA_DIR,
@@ -13584,7 +13595,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v86/laps/policy":
             try:
-                import lannoc_phase30 as _p30
+                import lannoc_cve_laps as _p30
                 body = self._read_json_body(allow_empty=False) or {}
                 res = _p30.save_laps_policy(DATA_DIR, body, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK, res)
@@ -13601,7 +13612,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to rotate LAPS credentials."})
                         return
-                import lannoc_phase30 as _p30
+                import lannoc_cve_laps as _p30
                 res = _p30.rotate_laps_password(
                     DATA_DIR,
                     str(body.get("agent_id") or ""),
@@ -13622,7 +13633,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to reveal escrowed LAPS passwords."})
                         return
-                import lannoc_phase30 as _p30
+                import lannoc_cve_laps as _p30
                 res = _p30.reveal_laps_password(
                     DATA_DIR,
                     str(body.get("agent_id") or ""),
@@ -17467,7 +17478,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as eops_exc:
                     log(f"Enterprise ops scheduler error: {eops_exc}")
                 try:
-                    import lannoc_phase30 as _p30bg
+                    import lannoc_cve_laps as _p30bg
                     if int(time.time()) % 3600 < 30:
                         _p30bg.rotate_due_laps_passwords(DATA_DIR)
                 except Exception as laps_exc:

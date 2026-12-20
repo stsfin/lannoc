@@ -10,7 +10,9 @@
 
 use std::io::{Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
+use std::sync::Arc;
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +110,8 @@ pub struct PersistentVideoEncoder {
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     rx: Option<Receiver<(Vec<u8>, bool)>>,
+    /// Set by the reader thread when a frame had to be dropped (queue full).
+    lost: Arc<AtomicBool>,
 }
 
 impl PersistentVideoEncoder {
@@ -122,6 +126,7 @@ impl PersistentVideoEncoder {
             child: None,
             stdin: None,
             rx: None,
+            lost: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -202,8 +207,10 @@ impl PersistentVideoEncoder {
                 return false;
             }
         };
-        let (tx, rx) = mpsc::sync_channel::<(Vec<u8>, bool)>(4);
+        let (tx, rx) = mpsc::sync_channel::<(Vec<u8>, bool)>(120);
         let codec = self.codec;
+        self.lost.store(false, Ordering::SeqCst);
+        let lost = self.lost.clone();
         std::thread::spawn(move || {
             if codec == VideoCodec::H264 {
                 // Stream Annex-B H.264 access units split at SPS/IDR/non-IDR boundaries.
@@ -219,8 +226,9 @@ impl PersistentVideoEncoder {
                         let unit: Vec<u8> = buf.drain(..pos).collect();
                         if !unit.is_empty() {
                             let is_key = h264_has_idr(&unit);
+                            // A full queue drops the frame; encode_all() then sees the gap and restarts the encoder.
                             if tx.try_send((unit, is_key)).is_err() {
-                                // Drop stale frame when consumer lags rather than blocking encoder.
+                                lost.store(true, Ordering::SeqCst);
                             }
                         }
                     }
@@ -228,7 +236,9 @@ impl PersistentVideoEncoder {
                     if buf.len() >= 128 && h264_has_vcl(&buf) && n < tmp.len() {
                         let unit = std::mem::take(&mut buf);
                         let is_key = h264_has_idr(&unit);
-                        let _ = tx.try_send((unit, is_key));
+                        if tx.try_send((unit, is_key)).is_err() {
+                            lost.store(true, Ordering::SeqCst);
+                        }
                     }
                 }
             } else {
@@ -250,7 +260,9 @@ impl PersistentVideoEncoder {
                     }
                     let is_key = idx == 0 || (codec == VideoCodec::Vp8 && (frame[0] & 0x01) == 0);
                     idx = idx.saturating_add(1);
-                    let _ = tx.try_send((frame, is_key));
+                    if tx.try_send((frame, is_key)).is_err() {
+                        lost.store(true, Ordering::SeqCst);
+                    }
                 }
             }
         });
@@ -297,6 +309,49 @@ impl PersistentVideoEncoder {
             return latest;
         }
         None
+    }
+}
+
+impl PersistentVideoEncoder {
+    /// Push one RGB24 frame and return every encoded frame that is ready, in order. For an ordered
+    /// stream (WebRTC) no frame may be skipped: each delta frame depends on the one before it.
+    pub fn encode_all(
+        &mut self,
+        rgb: &[u8],
+        w: usize,
+        h: usize,
+        fps: u8,
+        bitrate_kbps: u32,
+    ) -> Vec<(Vec<u8>, bool)> {
+        let mut out = Vec::new();
+        if w == 0 || h == 0 || rgb.len() != w * h * 3 {
+            return out;
+        }
+        if self.lost.swap(false, Ordering::SeqCst) {
+            // A frame was dropped: restart so the stream continues from a fresh keyframe.
+            self.stop();
+        }
+        let fps_c = fps.clamp(8, 60);
+        if self.stdin.is_none() || self.width != w || self.height != h || self.fps != fps_c {
+            if !self.start(w, h, fps_c, bitrate_kbps) {
+                return out;
+            }
+        }
+        if let Some(ref mut sin) = self.stdin {
+            if sin.write_all(rgb).is_err() || sin.flush().is_err() {
+                self.stop();
+                return out;
+            }
+        }
+        if let Some(ref rx) = self.rx {
+            if let Ok(first) = rx.recv_timeout(Duration::from_millis(80)) {
+                out.push(first);
+                while let Ok(more) = rx.try_recv() {
+                    out.push(more);
+                }
+            }
+        }
+        out
     }
 }
 

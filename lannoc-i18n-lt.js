@@ -6473,6 +6473,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Pirmiausia bandyti WebRTC",
   "v88RdRtcDesc": "Pagal numatytuosius nustatymus išjungta. Įjungus kiekviena nuotolinio darbalaukio sesija pirmiausia bando tiesioginį WebRTC ryšį tarp jūsų naršyklės ir įrenginio, prieš naudodama įprastą ryšį per šį serverį.",
   "v88RdRtcPrivacy": "Kad rastų tiesioginį kelią, naršyklė susisiekia su STUN serveriais (Cloudflare ir Google, nebent nurodysite savo), kurie mato jūsų viešąjį IP adresą. Tiesioginis ryšys taip pat gali atskleisti jūsų IP adresą įrenginio tinklui.",
-  "v88RdRtcAgentNote": "Nė vienas agentas dar negali atsakyti į WebRTC, todėl kiekviena sesija maždaug po 4 sekundžių grįžta prie įprasto ryšio. Palikite išjungtą, kol agento atnaujinimas tai pridės.",
+  "v88RdRtcAgentNote": "Atsakyti gali tik agentai, pranešantys apie WebRTC palaikymą. Su kitais agentais arba jei tiesioginis ryšys neužmezgamas per maždaug 4 sekundes, sesija naudoja įprastą ryšį.",
   "v88RdRtcSaved": "Nuotolinio darbalaukio WebRTC nustatymas išsaugotas."
 });

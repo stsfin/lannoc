@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import lannoc_enterprise_ops as EOPS  # noqa: E402
-import lannoc_phase30 as P30  # noqa: E402
+import lannoc_cve_laps as P30  # noqa: E402
 import lannoc_rmm_agent as R  # noqa: E402
 
 

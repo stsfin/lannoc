@@ -6470,6 +6470,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Proovi esmalt WebRTC-d",
   "v88RdRtcDesc": "Vaikimisi väljas. Kui see on sees, proovib iga kaugtöölaua seanss esmalt otsest WebRTC-ühendust brauseri ja seadme vahel, enne kui kasutatakse tavalist ühendust selle serveri kaudu.",
   "v88RdRtcPrivacy": "Otsetee leidmiseks võtab brauser ühendust STUN-serveritega (Cloudflare ja Google, kui te ei määra oma), mis näevad teie avalikku IP-aadressi. Otseühendus võib teie IP-aadressi näidata ka seadme võrgule.",
-  "v88RdRtcAgentNote": "Ükski agent ei oska veel WebRTC-le vastata, seega läheb iga seanss umbes 4 sekundi pärast tagasi tavalisele ühendusele. Jätke see välja, kuni agendi uuendus selle lisab.",
+  "v88RdRtcAgentNote": "Vastata saavad ainult agendid, kes teatavad WebRTC toest. Teiste agentidega või kui otseühendust ei teki umbes 4 sekundi jooksul, kasutab seanss tavalist ühendust.",
   "v88RdRtcSaved": "Kaugtöölaua WebRTC seade salvestatud."
 });

@@ -6150,6 +6150,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Prøv WebRTC først",
   "v88RdRtcDesc": "Av som standard. Når den er på, prøver hver økt med eksternt skrivebord først en direkte WebRTC-tilkobling mellom nettleseren din og enheten før den vanlige tilkoblingen via denne serveren brukes.",
   "v88RdRtcPrivacy": "For å finne en direkte vei kontakter nettleseren STUN-servere (Cloudflare og Google med mindre du angir egne), som ser den offentlige IP-adressen din. En direkte tilkobling kan også avsløre IP-adressen din for enhetens nettverk.",
-  "v88RdRtcAgentNote": "Ingen agent kan svare på WebRTC ennå, så hver økt faller tilbake til den vanlige tilkoblingen etter omtrent 4 sekunder. La den være av til en agentoppdatering legger det til.",
+  "v88RdRtcAgentNote": "Bare agenter som melder WebRTC-støtte kan svare. Med andre agenter, eller hvis ingen direkte tilkobling opprettes innen omtrent 4 sekunder, bruker økten den vanlige tilkoblingen.",
   "v88RdRtcSaved": "WebRTC-innstilling for eksternt skrivebord lagret."
 });

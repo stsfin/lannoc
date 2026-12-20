@@ -14,7 +14,7 @@ import lannoc_comstore_scale as csc
 import lannoc_ed25519 as ed
 import lannoc_enterprise_ops as eops
 import lannoc_noc_pro as npro
-import lannoc_phase30 as p30
+import lannoc_cve_laps as p30
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_features as rfeat
 
@@ -109,6 +109,33 @@ class Phase30Wave1Tests(unittest.TestCase):
         # Re-run immediately should deduplicate (0 new dispatches)
         r2 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r2["dispatched_endpoints"], 0)
+
+        # User-created rule must win over built-in Auto-Approve Security fallback
+        eops.upsert_patch_policy(self.data_dir, {
+            "id": "pol-user-hold-sec",
+            "name": "Manual review for Security",
+            "categories": ["security"],
+            "action": "manual",
+            "delay_days": 0,
+            "enabled": True,
+        })
+        dec_user = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        self.assertEqual(dec_user["decision"], "manual")
+        self.assertEqual(dec_user["policy_id"], "pol-user-hold-sec")
+        # Reordering built-in above user rule makes built-in win (first match wins)
+        eops.reorder_patch_policies(self.data_dir, ["pol-security-auto", "pol-user-hold-sec"])
+        dec_reord = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        self.assertEqual(dec_reord["decision"], "approve")
+        self.assertEqual(dec_reord["policy_id"], "pol-security-auto")
+        # After a manual reorder, a newly added user rule still lands above the built-in rules,
+        # and editing a rule keeps its place.
+        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-new", "name": "Decline drivers", "categories": ["driver"], "action": "decline", "enabled": True})
+        ids = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        self.assertLess(ids.index("pol-user-new"), ids.index("pol-feature-hold"))
+        self.assertLess(ids.index("pol-security-auto"), ids.index("pol-user-hold-sec"))
+        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-hold-sec", "name": "Manual review for Security (edited)", "categories": ["security"], "action": "manual", "enabled": True})
+        ids2 = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        self.assertEqual(ids.index("pol-user-hold-sec"), ids2.index("pol-user-hold-sec"))
 
     # ── 30.1 Custom SNMP OID / TCP Polling ───────────────────────────────────
     def test_301_custom_probes_snmp_decoder_and_poll(self) -> None:

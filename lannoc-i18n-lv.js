@@ -6470,6 +6470,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Vispirms mēģināt WebRTC",
   "v88RdRtcDesc": "Pēc noklusējuma izslēgts. Ja ieslēgts, katra attālās darbvirsmas sesija vispirms mēģina tiešu WebRTC savienojumu starp jūsu pārlūku un ierīci, pirms tiek izmantots parastais savienojums caur šo serveri.",
   "v88RdRtcPrivacy": "Lai atrastu tiešu ceļu, pārlūks sazinās ar STUN serveriem (Cloudflare un Google, ja vien nenorādāt savus), kas redz jūsu publisko IP adresi. Tiešs savienojums var atklāt jūsu IP adresi arī ierīces tīklam.",
-  "v88RdRtcAgentNote": "Neviens aģents vēl nevar atbildēt uz WebRTC, tāpēc katra sesija pēc aptuveni 4 sekundēm atgriežas pie parastā savienojuma. Atstājiet to izslēgtu, līdz aģenta atjauninājums to pievieno.",
+  "v88RdRtcAgentNote": "Atbildēt var tikai aģenti, kas ziņo par WebRTC atbalstu. Ar citiem aģentiem vai ja tiešs savienojums neizveidojas aptuveni 4 sekundēs, sesija izmanto parasto savienojumu.",
   "v88RdRtcSaved": "Attālās darbvirsmas WebRTC iestatījums saglabāts."
 });

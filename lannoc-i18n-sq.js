@@ -6141,6 +6141,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Provo fillimisht WebRTC",
   "v88RdRtcDesc": "Joaktiv si parazgjedhje. Kur është aktiv, çdo seancë desktopi në distancë provon fillimisht një lidhje të drejtpërdrejtë WebRTC mes shfletuesit tuaj dhe pajisjes, para se të përdorë lidhjen e zakonshme përmes këtij serveri.",
   "v88RdRtcPrivacy": "Për të gjetur një rrugë të drejtpërdrejtë, shfletuesi kontakton serverë STUN (Cloudflare dhe Google, përveç nëse vendosni tuajat), të cilët shohin adresën tuaj publike IP. Një lidhje e drejtpërdrejtë mund ta zbulojë adresën tuaj IP edhe për rrjetin e pajisjes.",
-  "v88RdRtcAgentNote": "Asnjë agjent nuk mund t'i përgjigjet ende WebRTC, ndaj çdo seancë kthehet te lidhja e zakonshme pas rreth 4 sekondash. Lëreni joaktiv derisa një përditësim i agjentit ta shtojë.",
+  "v88RdRtcAgentNote": "Mund të përgjigjen vetëm agjentët që raportojnë mbështetje për WebRTC. Me agjentë të tjerë, ose kur nuk krijohet lidhje e drejtpërdrejtë brenda rreth 4 sekondave, seanca përdor lidhjen e zakonshme.",
   "v88RdRtcSaved": "Cilësimi WebRTC i desktopit në distancë u ruajt."
 });

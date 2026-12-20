@@ -138,10 +138,15 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:5px">${scopesHtml}</div>`;
       } else if (activeTab === "patch") {
-        const polRows = (pe.policies || []).map((p) =>
-          `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-            <span><b>${esc(p.name)}</b> · ${esc((p.categories || []).join(","))} → <code>${esc(({ approve: t("v83PpApprove", "Auto-approve"), manual: t("v83PpManual", "Manual review"), decline: t("v83PpDecline", "Decline") })[p.action] || p.action)}</code> (${esc(tf("v83DelayDays", "delay {n} d", { n: p.delay_days }))})</span>
-            <button type="button" class="btn xs" data-del-ppol="${esc(p.id)}">✕</button>
+        const polList = pe.policies || [];
+        const polRows = polList.map((p, idx) =>
+          `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+            <span><span class="badge" style="font-size:10px;margin-right:4px">#${idx + 1}</span><b>${esc(p.name)}</b> · ${esc((p.categories || []).join(","))} → <code>${esc(({ approve: t("v83PpApprove", "Auto-approve"), manual: t("v83PpManual", "Manual review"), decline: t("v83PpDecline", "Decline") })[p.action] || p.action)}</code> (${esc(tf("v83DelayDays", "delay {n} d", { n: p.delay_days }))})</span>
+            <span style="display:inline-flex;gap:3px;flex-shrink:0">
+              <button type="button" class="btn xs" data-move-ppol="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""} title="▲">▲</button>
+              <button type="button" class="btn xs" data-move-ppol="${idx}" data-dir="1" ${idx === polList.length - 1 ? "disabled" : ""} title="▼">▼</button>
+              <button type="button" class="btn xs" data-del-ppol="${esc(p.id)}">✕</button>
+            </span>
           </div>`
         ).join("");
         body = `
@@ -246,6 +251,14 @@
           toast(tf("v86PatchesEvaluated", "Evaluated {n} pending patches ({d} endpoints dispatched).", { n: r.evaluated || 0, d: r.dispatched_endpoints || 0 }));
         } catch (e) { toast(e.message, "err"); }
       });
+      card.querySelectorAll("[data-move-ppol]").forEach((b) => b.addEventListener("click", async () => {
+        const ids = (pe.policies || []).map((p) => p.id);
+        const i = Number(b.dataset.movePpol);
+        const j = i + Number(b.dataset.dir);
+        if (j < 0 || j >= ids.length) return;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        try { await api("/api/v82/patch-policies/reorder", { method: "POST", headers: hdrs(), body: JSON.stringify({ ordered_ids: ids }) }); render(); } catch (e) { toast(e.message, "err"); }
+      }));
       card.querySelectorAll("[data-del-ppol]").forEach((b) => b.addEventListener("click", async () => {
         try { await api("/api/v82/patch-policies/delete", { method: "POST", headers: hdrs(), body: JSON.stringify({ id: b.dataset.delPpol }) }); render(); } catch (e) { toast(e.message, "err"); }
       }));

@@ -6483,6 +6483,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Najpierw próbuj WebRTC",
   "v88RdRtcDesc": "Domyślnie wyłączone. Po włączeniu każda sesja pulpitu zdalnego najpierw próbuje bezpośredniego połączenia WebRTC między przeglądarką a urządzeniem, zanim użyje zwykłego połączenia przez ten serwer.",
   "v88RdRtcPrivacy": "Aby znaleźć bezpośrednią ścieżkę, przeglądarka łączy się z serwerami STUN (Cloudflare i Google, chyba że ustawisz własne), które widzą Twój publiczny adres IP. Połączenie bezpośrednie może też ujawnić Twój adres IP sieci urządzenia.",
-  "v88RdRtcAgentNote": "Żaden agent nie obsługuje jeszcze WebRTC, więc każda sesja po około 4 sekundach wraca do zwykłego połączenia. Pozostaw wyłączone, dopóki aktualizacja agenta tego nie doda.",
+  "v88RdRtcAgentNote": "Odpowiedzieć mogą tylko agenci zgłaszający obsługę WebRTC. W przypadku innych agentów lub gdy w ciągu około 4 sekund nie powstanie połączenie bezpośrednie, sesja używa zwykłego połączenia.",
   "v88RdRtcSaved": "Zapisano ustawienie WebRTC pulpitu zdalnego."
 });

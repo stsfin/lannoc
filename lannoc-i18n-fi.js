@@ -6142,6 +6142,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Kokeile ensin WebRTC:tä",
   "v88RdRtcDesc": "Oletuksena pois päältä. Kun asetus on päällä, jokainen etätyöpöytäistunto yrittää ensin suoraa WebRTC-yhteyttä selaimesi ja päätelaitteen välillä ennen tavallista yhteyttä tämän palvelimen kautta.",
   "v88RdRtcPrivacy": "Suoran reitin löytämiseksi selaimesi ottaa yhteyttä STUN-palvelimiin (Cloudflare ja Google, ellet määritä omiasi), jotka näkevät julkisen IP-osoitteesi. Suora yhteys voi myös paljastaa IP-osoitteesi päätelaitteen verkolle.",
-  "v88RdRtcAgentNote": "Mikään agentti ei vielä osaa vastata WebRTC:hen, joten jokainen istunto palaa tavalliseen yhteyteen noin 4 sekunnin jälkeen. Pidä asetus pois päältä, kunnes agenttipäivitys lisää tuen.",
+  "v88RdRtcAgentNote": "Vain agentit, jotka ilmoittavat WebRTC-tuesta, voivat vastata. Muilla agenteilla, tai jos suoraa yhteyttä ei synny noin 4 sekunnissa, istunto käyttää tavallista yhteyttä.",
   "v88RdRtcSaved": "Etätyöpöydän WebRTC-asetus tallennettu."
 });

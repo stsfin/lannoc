@@ -241,6 +241,8 @@ pub fn collect_telemetry() -> TelemetryReport {
         reboot_reasons,
         features: {
             let mut f: Vec<String> = vec!["fs-helper".into(), "rd-session-handover".into(), "reboot-pending".into(), "report-now".into()];
+            #[cfg(feature = "rd-webrtc")]
+            f.push("rd-webrtc".into());
             // Remote Desktop on a Mac (mac_rd.rs); the server only offers it to agents that report this.
             if cfg!(target_os = "macos") {
                 f.push("mac-rd".into());

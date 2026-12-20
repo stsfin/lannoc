@@ -1085,7 +1085,7 @@
       </div>
       <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("v88RdRtcDesc", "Off by default. When on, each Remote Desktop session first tries a direct WebRTC connection between your browser and the endpoint before using the normal connection through this server."))}</div>
       <div class="hint" style="font-size:11.5px;margin-bottom:6px">${esc(t("v88RdRtcPrivacy", "To find a direct path, your browser contacts STUN servers (Cloudflare and Google unless you set your own), which see your public IP address. A direct connection can also reveal your IP address to the endpoint's network."))}</div>
-      <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v88RdRtcAgentNote", "No agent can answer WebRTC yet, so every session still falls back to the normal connection after about 4 seconds. Leave this off until an agent update adds it."))}</div>
+      <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v88RdRtcAgentNote", "Only agents that report WebRTC support can answer. With other agents, or when no direct connection is made within about 4 seconds, the session uses the normal connection."))}</div>
       <button type="button" class="btn xs primary" id="v88-rtc-save">${esc(t("v82SaveBtn", "Save"))}</button>
     `;
     card.querySelector("#v88-rtc-save")?.addEventListener("click", async () => {

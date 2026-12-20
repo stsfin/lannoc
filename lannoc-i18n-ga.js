@@ -6141,6 +6141,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Bain triail as WebRTC ar dtús",
   "v88RdRtcDesc": "As de réir réamhshocraithe. Nuair atá sé air, déanann gach seisiún deisce cianda iarracht ar dtús ar nasc díreach WebRTC idir do bhrabhsálaí agus an gléas sula n-úsáidtear an gnáthnasc tríd an bhfreastalaí seo.",
   "v88RdRtcPrivacy": "Chun bealach díreach a aimsiú, déanann do bhrabhsálaí teagmháil le freastalaithe STUN (Cloudflare agus Google mura socraíonn tú do chuid féin), a fheiceann do sheoladh IP poiblí. Is féidir le nasc díreach do sheoladh IP a nochtadh do líonra an ghléis freisin.",
-  "v88RdRtcAgentNote": "Ní féidir le haon ghníomhaire WebRTC a fhreagairt fós, mar sin filleann gach seisiún ar an ngnáthnasc tar éis thart ar 4 soicind. Fág as é go dtí go gcuirfidh nuashonrú gníomhaire leis.",
+  "v88RdRtcAgentNote": "Ní féidir ach le gníomhairí a thuairiscíonn tacaíocht WebRTC freagra a thabhairt. Le gníomhairí eile, nó mura ndéantar nasc díreach laistigh de thart ar 4 soicind, úsáideann an seisiún an gnáthnasc.",
   "v88RdRtcSaved": "Socrú WebRTC na deisce cianda sábháilte."
 });

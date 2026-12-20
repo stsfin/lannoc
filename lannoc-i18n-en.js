@@ -5352,6 +5352,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88RdRtcEnable": "Try WebRTC first",
   "v88RdRtcDesc": "Off by default. When on, each Remote Desktop session first tries a direct WebRTC connection between your browser and the endpoint before using the normal connection through this server.",
   "v88RdRtcPrivacy": "To find a direct path, your browser contacts STUN servers (Cloudflare and Google unless you set your own), which see your public IP address. A direct connection can also reveal your IP address to the endpoint's network.",
-  "v88RdRtcAgentNote": "No agent can answer WebRTC yet, so every session still falls back to the normal connection after about 4 seconds. Leave this off until an agent update adds it.",
+  "v88RdRtcAgentNote": "Only agents that report WebRTC support can answer. With other agents, or when no direct connection is made within about 4 seconds, the session uses the normal connection.",
   "v88RdRtcSaved": "Remote Desktop WebRTC setting saved."
 });

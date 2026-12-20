@@ -4,6 +4,7 @@ mod collectors;
 mod companion;
 mod fs_helper;
 mod mac_rd;
+mod rd_webrtc;
 mod security;
 mod tls_pin;
 mod video_enc;
