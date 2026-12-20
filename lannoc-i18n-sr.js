@@ -6111,5 +6111,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Lista radnji, prekidači administratorskog PIN-a i SSO-a i SSO polja iznad se samo čuvaju: Step-Up i dalje koristi administratorski PIN i SSO prijavu servera kada su podešeni.",
   "v87SuPolicySaved": "Politika potvrde Step-Up je sačuvana",
   "v87StepUpOrPasskey": "(ostavite prazno da biste koristili pristupni ključ / YubiKey)",
-  "v87StepUpPkTouch": "Dodirnite pristupni ključ / YubiKey da biste odobrili: {a}."
+  "v87StepUpPkTouch": "Dodirnite pristupni ključ / YubiKey da biste odobrili: {a}.",
+  "v87RdDropSub": "Datoteke do 12 KB idu pravo na udaljenu radnu površinu; veće otvaraju menadžer datoteka.",
+  "v87RdDropMax": "Najveća veličina datoteke za prevlačenje je 25 MB"
 });

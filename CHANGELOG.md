@@ -11,9 +11,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Added & Changed
 - **Passkey in the Step-Up Prompt**: When a passkey or YubiKey is registered for the address in use, the Step-Up prompt offers it: leave the PIN empty and touch the key. With no Admin PIN or SSO set up, the key alone confirms Step-Up, and a registered key now turns Step-Up on (`lannoc-rmm-console.js`, `serve_map.py`).
 - **LAPS Rotate and Reveal Ask for Step-Up**: Their buttons called a Step-Up prompt the console never exposed, so they failed with "Fresh Step-Up verification is required". They now use the same prompt as the rest of the RMM console (`lannoc-rmm-console.js`, `lannoc-phase30.js`).
+- **Remote Desktop Drop Opens the File Manager for Larger Files**: Two drop handlers sat on the Remote Desktop screen, so every drop ran both: a small file was uploaded twice, and a large one opened the file manager next to a "too big" error. One handler now does it all: files up to 12 KB go straight to the remote Desktop, and larger files (up to 25 MB), or more than 5 at once, open the file manager with the files picked on this computer's side and the remote user's Desktop chosen as the destination, as before 5.21.0 (`lannoc-rmm-console.js`).
 - **Passkeys Registered Before 5.21.2**: They have no stored public key, so the Settings card marks them "remove and register again" and Step-Up does not offer them.
 - **Honest Step-Up Settings Card**: The passkey switch is live again. The note that the action list, the Admin PIN and SSO switches and the SSO fields are saved only now sits next to those settings, and the card's toasts and server errors are translated.
-- **31-Language i18n Parity**: The 13 new strings are translated in all 31 packs.
+- **31-Language i18n Parity**: The 15 new strings are translated in all 31 packs.
 
 ## [5.21.1] — 2026-12-20
 

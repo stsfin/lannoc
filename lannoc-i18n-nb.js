@@ -6120,5 +6120,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Handlingslisten, admin-PIN- og SSO-valgene og SSO-feltene over lagres bare: Step-Up bruker fortsatt admin-PIN og serverens SSO-pålogging når de er satt opp.",
   "v87SuPolicySaved": "Step-Up-bekreftelsespolicy lagret",
   "v87StepUpOrPasskey": "(la feltet stå tomt for å bruke passnøkkelen / YubiKey i stedet)",
-  "v87StepUpPkTouch": "Berør passnøkkelen / YubiKey for å godkjenne {a}."
+  "v87StepUpPkTouch": "Berør passnøkkelen / YubiKey for å godkjenne {a}.",
+  "v87RdDropSub": "Filer opptil 12 KB havner rett på det eksterne skrivebordet; større filer åpner filbehandleren.",
+  "v87RdDropMax": "Maks filstørrelse for dra og slipp er 25 MB"
 });

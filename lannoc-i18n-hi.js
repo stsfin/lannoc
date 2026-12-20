@@ -6111,5 +6111,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "ऊपर की कार्रवाई सूची, एडमिन PIN और SSO स्विच तथा SSO फ़ील्ड केवल सहेजे जाते हैं: स्टेप-अप सेट होने पर अब भी एडमिन PIN और सर्वर के SSO साइन-इन का उपयोग करता है।",
   "v87SuPolicySaved": "स्टेप-अप पुष्टि नीति सहेजी गई",
   "v87StepUpOrPasskey": "(पासकी / YubiKey का उपयोग करने के लिए खाली छोड़ें)",
-  "v87StepUpPkTouch": "{a} को अधिकृत करने के लिए अपनी पासकी / YubiKey को छुएँ।"
+  "v87StepUpPkTouch": "{a} को अधिकृत करने के लिए अपनी पासकी / YubiKey को छुएँ।",
+  "v87RdDropSub": "12 KB तक की फ़ाइलें सीधे रिमोट डेस्कटॉप पर जाती हैं; बड़ी फ़ाइलें फ़ाइल प्रबंधक खोलती हैं।",
+  "v87RdDropMax": "ड्रैग-एंड-ड्रॉप की अधिकतम फ़ाइल आकार 25 MB है"
 });

@@ -6111,5 +6111,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "上のアクション一覧、管理者 PIN と SSO のスイッチ、SSO 欄は保存されるだけです。ステップアップは、設定されていれば引き続き管理者 PIN とサーバーの SSO サインインを使用します。",
   "v87SuPolicySaved": "ステップアップ確認ポリシーを保存しました",
   "v87StepUpOrPasskey": "（空欄にするとパスキー / YubiKey を使用します）",
-  "v87StepUpPkTouch": "{a} を承認するにはパスキー / YubiKey に触れてください。"
+  "v87StepUpPkTouch": "{a} を承認するにはパスキー / YubiKey に触れてください。",
+  "v87RdDropSub": "12 KB までのファイルはリモートのデスクトップに直接送られ、それより大きいファイルはファイル マネージャーが開きます。",
+  "v87RdDropMax": "ドラッグ＆ドロップできるファイルの最大サイズは 25 MB です"
 });

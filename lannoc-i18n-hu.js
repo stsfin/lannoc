@@ -6109,5 +6109,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "A fenti műveletlista, az admin PIN és SSO kapcsolók és az SSO mezők csak mentésre kerülnek: a Step-Up továbbra is az admin PIN-t és a szerver SSO-bejelentkezését használja, ha be vannak állítva.",
   "v87SuPolicySaved": "Step-Up megerősítési szabályzat mentve",
   "v87StepUpOrPasskey": "(hagyja üresen a hozzáférési kulcs / YubiKey használatához)",
-  "v87StepUpPkTouch": "Érintse meg a hozzáférési kulcsot / YubiKeyt a következő engedélyezéséhez: {a}."
+  "v87StepUpPkTouch": "Érintse meg a hozzáférési kulcsot / YubiKeyt a következő engedélyezéséhez: {a}.",
+  "v87RdDropSub": "A legfeljebb 12 KB-os fájlok egyenesen a távoli asztalra kerülnek; a nagyobbak megnyitják a fájlkezelőt.",
+  "v87RdDropMax": "A húzással feltölthető fájl legnagyobb mérete 25 MB"
 });

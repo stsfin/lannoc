@@ -6119,5 +6119,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Aðgerðalistinn, Admin PIN- og SSO-rofarnir og SSO-reitirnir hér að ofan eru aðeins vistaðir: Step-Up notar áfram Admin PIN og SSO-innskráningu þjónsins þegar þau eru uppsett.",
   "v87SuPolicySaved": "Step-Up-staðfestingarstefna vistuð",
   "v87StepUpOrPasskey": "(skildu eftir autt til að nota aðgangslykilinn / YubiKey í staðinn)",
-  "v87StepUpPkTouch": "Snertu aðgangslykilinn / YubiKey til að heimila {a}."
+  "v87StepUpPkTouch": "Snertu aðgangslykilinn / YubiKey til að heimila {a}.",
+  "v87RdDropSub": "Skrár allt að 12 KB fara beint á fjarskjáborðið; stærri skrár opna skráastjórann.",
+  "v87RdDropMax": "Hámarksstærð skráar við draga og sleppa er 25 MB"
 });

@@ -6440,5 +6440,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Darbību saraksts, Admin PIN un SSO slēdži un SSO lauki augstāk tiek tikai saglabāti: Step-Up joprojām izmanto Admin PIN un servera SSO pieteikšanos, kad tie ir iestatīti.",
   "v87SuPolicySaved": "Step-Up apstiprinājuma politika saglabāta",
   "v87StepUpOrPasskey": "(atstājiet tukšu, lai izmantotu piekļuves atslēgu / YubiKey)",
-  "v87StepUpPkTouch": "Pieskarieties piekļuves atslēgai / YubiKey, lai autorizētu: {a}."
+  "v87StepUpPkTouch": "Pieskarieties piekļuves atslēgai / YubiKey, lai autorizētu: {a}.",
+  "v87RdDropSub": "Faili līdz 12 KB nonāk tieši attālajā darbvirsmā; lielāki faili atver failu pārvaldnieku.",
+  "v87RdDropMax": "Maksimālais vilkšanas un nomešanas faila izmērs ir 25 MB"
 });

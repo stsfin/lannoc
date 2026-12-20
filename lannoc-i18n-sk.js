@@ -6109,5 +6109,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Zoznam akcií, prepínače PIN správcu a SSO a polia SSO vyššie sa iba ukladajú: Step-Up stále používa PIN správcu a prihlásenie SSO servera, keď sú nastavené.",
   "v87SuPolicySaved": "Zásady potvrdenia Step-Up uložené",
   "v87StepUpOrPasskey": "(nechajte prázdne a použite prístupový kľúč / YubiKey)",
-  "v87StepUpPkTouch": "Dotknite sa prístupového kľúča / YubiKey a autorizujte {a}."
+  "v87StepUpPkTouch": "Dotknite sa prístupového kľúča / YubiKey a autorizujte {a}.",
+  "v87RdDropSub": "Súbory do 12 KB idú priamo na vzdialenú plochu; väčšie otvoria správcu súborov.",
+  "v87RdDropMax": "Maximálna veľkosť súboru pri presúvaní je 25 MB"
 });

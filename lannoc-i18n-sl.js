@@ -6109,5 +6109,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87SuOthersNotActive": "Seznam dejanj, stikali za skrbniško kodo PIN in SSO ter polja SSO zgoraj se samo shranijo: Step-Up še vedno uporablja skrbniško kodo PIN in prijavo SSO strežnika, ko sta nastavljeni.",
   "v87SuPolicySaved": "Pravilnik potrjevanja Step-Up shranjen",
   "v87StepUpOrPasskey": "(pustite prazno, da uporabite ključ za dostop / YubiKey)",
-  "v87StepUpPkTouch": "Dotaknite se ključa za dostop / YubiKey, da odobrite {a}."
+  "v87StepUpPkTouch": "Dotaknite se ključa za dostop / YubiKey, da odobrite {a}.",
+  "v87RdDropSub": "Datoteke do 12 KB gredo neposredno na oddaljeno namizje; večje odprejo upravitelja datotek.",
+  "v87RdDropMax": "Največja velikost datoteke za vleko in spust je 25 MB"
 });
