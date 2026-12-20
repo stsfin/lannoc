@@ -63,7 +63,7 @@ _TRAY_PALETTES: dict[str, dict[str, str]] = {
 
 def _default_tray_theme() -> dict[str, Any]:
     return {
-        "brand_name": "LAN NOC IT Support",
+        "brand_name": "Z9 Control Center",
         "subtitle": "Managed Endpoint & Helpdesk",
         "palette": "midnight",
         "bg_color": "#0f172a",

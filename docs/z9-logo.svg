@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="z9bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1524"/>
+      <stop offset="100%" stop-color="#080d18"/>
+    </linearGradient>
+    <filter id="z9dotglow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- Matte Midnight Navy Squircle Base -->
+  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#z9bg)" stroke="#1e293b" stroke-width="4"/>
+  <!-- Two Bold Sweeping Ice-Cyan Arcs (matching Original B) -->
+  <g fill="none" stroke="#22d3ee" stroke-width="22" stroke-linecap="round">
+    <!-- Upper-left arc (~7:45 to ~12:45) -->
+    <path d="M 98 328 A 174 174 0 0 1 324 96"/>
+    <!-- Lower-right arc (~2:15 to ~6:35) -->
+    <path d="M 416 188 A 174 174 0 0 1 184 414"/>
+  </g>
+  <!-- Vivid Emerald Live-Status Dot at 1:30 -->
+  <circle cx="378" cy="134" r="20" fill="#10b981" filter="url(#z9dotglow)"/>
+  <circle cx="378" cy="134" r="17" fill="#1ec987"/>
+  <!-- Bold Pure-White Rounded-Geometric Z9 — EXACT Dead-Level Cap (y=186) & Base (y=326) -->
+  <g fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Z: top edge = 186-14=172, bottom edge = 326+14=340 -->
+    <path d="M 142 186 H 236 L 142 326 H 236"/>
+    <!-- 9: top edge = 186-14=172, bottom edge = 326+14=340 (EXACTLY level with Z!) -->
+    <path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/>
+  </g>
+</svg>

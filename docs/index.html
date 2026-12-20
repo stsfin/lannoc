@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="charcoal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Z9 Control Center — Self-Hosted Network Map, RMM &amp; Remote Control (z9.fi)</title>
+  <meta name="description" content="Z9 Control Center (formerly LAN NOC) is a fast, self-hosted Network Topology Map, Native Rust RMM, WebSocket Remote Desktop, Patching, and NOC Operations platform. Zero cloud lock-in, 31 languages." />
+  <meta name="theme-color" content="#121214" />
+  <link rel="icon" type="image/svg+xml" href="z9-favicon.svg" />
+  <style>
+    :root, [data-theme="charcoal"] {
+      --bg: #121214; --panel: #1a1a1e; --panel2: #24242a; --border: #2e2e36;
+      --text: #eceef2; --muted: #989aa6; --accent: #22d3ee; --green: #10b981;
+      --amber: #fbbf24; --code: #0e0e11;
+    }
+    [data-theme="nordic"] {
+      --bg: #070c17; --panel: #0b1220; --panel2: #131d31; --border: #1e293b;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #22d3ee; --green: #10b981;
+      --amber: #f59e0b; --code: #050911;
+    }
+    [data-theme="fjord"] {
+      --bg: #0f172a; --panel: #162033; --panel2: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --green: #34d399;
+      --amber: #fbbf24; --code: #0b1220;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+    nav {
+      position: sticky; top: 0; z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--text); letter-spacing: -0.3px; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13.5px; color: var(--muted); }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 9px; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      cursor: pointer; transition: transform .12s, border-color .15s, background .15s;
+    }
+    .btn:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-1px); }
+    .btn.primary { background: var(--accent); color: #070c17; border-color: var(--accent); }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.sm { padding: 6px 12px; font-size: 12.5px; border-radius: 7px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .hero h1 {
+      margin: 18px auto 16px; max-width: 820px;
+      font-size: clamp(32px, 5vw, 54px); line-height: 1.08; letter-spacing: -1.2px; font-weight: 800;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p { margin: 0 auto 28px; max-width: 680px; color: var(--muted); font-size: 17px; }
+    .hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+    .hero-meta { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    section { padding: 56px 0; border-top: 1px solid var(--border); }
+    h2 { font-size: 28px; letter-spacing: -0.6px; margin: 0 0 10px; }
+    .sub { color: var(--muted); margin: 0 0 28px; font-size: 15px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .tab.active { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--accent); border-color: var(--accent); }
+    .shot-frame {
+      border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+      background: var(--panel); box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .shot-frame img { width: 100%; display: block; max-height: 580px; object-fit: cover; object-position: top; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .card h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--panel2); color: var(--accent); font-weight: 600; }
+    pre {
+      margin: 0; padding: 14px 16px; border-radius: 10px; background: var(--code);
+      border: 1px solid var(--border); overflow-x: auto; font-size: 12.5px; color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .theme-sel {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px 8px; font-size: 12px; cursor: pointer;
+    }
+    footer { padding: 36px 0 48px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+    .foot-in { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    @media (max-width: 720px) { .nav-links { display: none; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap nav-in">
+      <a class="brand" href="#top">
+        <img src="z9-logo.svg" alt="Z9 Control Center" />
+        <span>Z9 Control Center</span>
+      </a>
+      <div class="nav-links">
+        <a href="#showcase">Screenshots</a>
+        <a href="#features">Features</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#security">Zero-Trust</a>
+        <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <select class="theme-sel" id="z9-theme" aria-label="Color theme">
+          <option value="charcoal">Charcoal</option>
+          <option value="nordic">Nordic Midnight</option>
+          <option value="fjord">Fjord Slate</option>
+        </select>
+        <a class="btn primary sm" href="#downloads">Download</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="wrap">
+      <div class="pill"><span class="dot"></span> <span id="z9-ver-pill">Latest Release · Self-Hosted &amp; Open</span></div>
+      <h1>Network Map, RMM &amp; Remote Control — <span>Zero Cloud Lock-In.</span></h1>
+      <p>
+        <strong>Z9 Control Center</strong> <em>(formerly LAN NOC)</em> unifies live L2/L3 network topology,
+        a native Rust cross-platform RMM agent, WebSocket Remote Desktop, patching, and NOC radars
+        in a single self-hosted container or Windows installer.
+      </p>
+      <div class="hero-cta">
+        <a class="btn primary" id="z9-dl-win" href="https://github.com/stsfin/lannoc/releases/latest">Download Windows Installer</a>
+        <a class="btn" href="#quickstart">Deploy with Docker</a>
+        <a class="btn" href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+      <div class="hero-meta">
+        <span class="pill">Native Rust Agent (Win / macOS / Linux)</span>
+        <span class="pill">Zero Inbound Ports · Ed25519 Signed</span>
+        <span class="pill">31 Native Languages</span>
+        <span class="pill">Local AI (Ollama)</span>
+      </div>
+    </div>
+  </header>
+
+  <section id="showcase">
+    <div class="wrap">
+      <h2>One Console for Every Switch, Server &amp; Workstation</h2>
+      <p class="sub">Switch between the live interactive topology map, RMM fleet console, endpoint deep-dive, and software patching.</p>
+      <div class="tabs" id="z9-shot-tabs">
+        <button class="tab active" data-src="screenshot-map.jpg">Live Network Map</button>
+        <button class="tab" data-src="screenshot-rmm.jpg">RMM Fleet Console</button>
+        <button class="tab" data-src="screenshot-rmm-endpoint.jpg">Endpoint Deep-Dive</button>
+        <button class="tab" data-src="screenshot-rmm-software.jpg">Patching &amp; Software</button>
+        <button class="tab" data-src="screenshot-table.jpg">Device Inventory</button>
+        <button class="tab" data-src="screenshot-settings.jpg">Settings &amp; Integrations</button>
+      </div>
+      <div class="shot-frame">
+        <img id="z9-shot-img" src="screenshot-map.jpg" alt="Z9 Control Center Screenshot" />
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Built for Real MSP &amp; Sysadmin Workflows</h2>
+      <p class="sub">No heavyweight enterprise appliances, no per-seat cloud contracts, no third-party remote desktop licenses.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Interactive L2/L3 Topology Map <span class="tag">NOC</span></h3>
+          <p>Auto-discover devices via ARP/ICMP/SNMP plus direct UniFi, Zyxel Nebula, Aruba, MikroTik RouterOS, Proxmox, and Home Assistant sync with 1-click Map ↔ RMM navigation.</p>
+        </div>
+        <div class="card">
+          <h3>WebSocket Remote Desktop &amp; Live Chat <span class="tag">Remote</span></h3>
+          <p>Low-latency WebSocket streaming with HW H.264/VP9 &amp; 64×64 dirty tiles, Privacy Curtain &amp; Input Lock, WTS Session Picker, Safe Mode with Networking, and Technician ↔ End-User Live Chat.</p>
+        </div>
+        <div class="card">
+          <h3>FileZilla File Manager &amp; Tech Companion <span class="tag">Files</span></h3>
+          <p>Dual-pane local &amp; remote file transfer with full local drive tree over plain HTTP via the lightweight non-enrolled Tech Companion helper (Windows, macOS, Linux).</p>
+        </div>
+        <div class="card">
+          <h3>Native Rust Agent &amp; Services Manager <span class="tag">RMM</span></h3>
+          <p>Tiny zero-PowerShell Win32 collectors, macOS <code>.app</code> bundle with custom icon, systemd/launchd/Windows Services control, custom watchlists, and Flow auto-remediation.</p>
+        </div>
+        <div class="card">
+          <h3>Canary Patch Rings &amp; Maintenance Windows <span class="tag">Ops</span></h3>
+          <p>Roll OS &amp; 3rd-party patches to Pilot groups first with 24–72h health checks before auto-promoting to Production, plus recurring alert-silencing maintenance windows &amp; Status Pages.</p>
+        </div>
+        <div class="card">
+          <h3>TLS, Docker, Admin Drift &amp; WAN SLA Radars <span class="tag">Radar</span></h3>
+          <p>Internal/external TLS expiry radar (30/14/7d), unified Docker/Podman fleet view, Local Admin/<code>sudo</code> drift alerts, live Event Viewer / <code>journalctl</code> + Ollama AI Explain, and WAN Bufferbloat SLA tracker.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="downloads">
+    <div class="wrap">
+      <h2>Downloads <span id="z9-rel-tag" class="tag" style="vertical-align:middle;margin-left:8px">Latest</span></h2>
+      <p class="sub">
+        All installers and binaries are built and checksummed automatically via GitHub Actions.
+        <em>Existing LAN NOC installs upgrade seamlessly — Docker repo, WinGet ID, and Windows service names remain unchanged.</em>
+      </p>
+      <div class="dl-grid" id="z9-dl-cards">
+        <div class="card">
+          <h3>Windows Server / Desktop</h3>
+          <p>All-in-one GUI installer with system tray &amp; auto-start.</p>
+          <a class="btn primary sm" id="dl-win-exe" href="https://github.com/stsfin/lannoc/releases/latest">Download Setup .exe</a>
+        </div>
+        <div class="card">
+          <h3>Docker / Kubernetes</h3>
+          <p>Multi-arch container image (<code>amd64</code> / <code>arm64</code>).</p>
+          <pre style="font-size:11.5px;padding:8px 10px">docker pull ghcr.io/stsfin/lannoc:latest</pre>
+        </div>
+        <div class="card">
+          <h3>Linux Packages</h3>
+          <p>Debian/Ubuntu <code>.deb</code>, RHEL/Fedora <code>.rpm</code> &amp; tarball.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn sm" id="dl-deb" href="https://github.com/stsfin/lannoc/releases/latest">.deb</a>
+            <a class="btn sm" id="dl-rpm" href="https://github.com/stsfin/lannoc/releases/latest">.rpm</a>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Native Rust RMM Agents</h3>
+          <p>Standalone binaries for Windows, macOS (<code>arm64</code>/<code>x64</code>) &amp; Linux.</p>
+          <a class="btn sm" href="https://github.com/stsfin/lannoc/releases/latest" target="_blank" rel="noopener">All Agent Binaries &amp; SHA-256</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <div class="wrap">
+      <h2>Quick Start (60 Seconds)</h2>
+      <p class="sub">Run Z9 Control Center on Docker, Windows, or Linux with zero external database dependencies.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Docker Compose</h3>
+          <pre>services:
+  z9-cc:
+    image: ghcr.io/stsfin/lannoc:latest
+    container_name: z9-control-center
+    network_mode: host
+    volumes:
+      - ./data:/data
+    restart: unless-stopped</pre>
+        </div>
+        <div class="card">
+          <h3>Windows (WinGet)</h3>
+          <pre>winget install stsfin.LANNOC</pre>
+          <p style="margin-top:8px">Then open <code>http://localhost:8080</code>, enter the one-time setup token shown in the console, and set your Admin PIN.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="wrap">
+      <h2>Zero-Trust Security Architecture</h2>
+      <p class="sub">Designed from day one so managed endpoints never open a single inbound firewall port.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Outbound-Only HTTPS Relay</h3>
+          <p>Every RMM agent connects outbound-only to your Z9 Control Center instance. No WinRM, no exposed RDP, no inbound SSH required after enrollment.</p>
+        </div>
+        <div class="card">
+          <h3>Ed25519 / HMAC-Signed Commands</h3>
+          <p>Agents default to Read-Only Telemetry. Opt-in Remote Exec validates per-agent cryptographic signatures with a 60-second anti-replay window and Step-Up Admin PIN / OIDC SSO.</p>
+        </div>
+        <div class="card">
+          <h3>SHA-256 Verified Auto-Updates</h3>
+          <p>Agent self-updates verify binary SHA-256 checksums before atomic replacement, with tamper-protected Windows Uninstall PINs and full audit logging.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap foot-in">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img src="z9-logo.svg" width="24" height="24" alt="" style="border-radius:6px" />
+        <span><strong>Z9 Control Center</strong> · <code>z9.fi</code> · Formerly LAN NOC</span>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">Repository</a>
+        <a href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">Changelog &amp; Releases</a>
+        <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Theme switcher matching the NOC app palettes
+    const sel = document.getElementById("z9-theme");
+    const saved = localStorage.getItem("z9_site_theme") || "charcoal";
+    document.documentElement.setAttribute("data-theme", saved);
+    if (sel) {
+      sel.value = saved;
+      sel.addEventListener("change", () => {
+        document.documentElement.setAttribute("data-theme", sel.value);
+        localStorage.setItem("z9_site_theme", sel.value);
+      });
+    }
+    // Interactive screenshot tabs
+    const shotImg = document.getElementById("z9-shot-img");
+    document.querySelectorAll("#z9-shot-tabs .tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#z9-shot-tabs .tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (shotImg) shotImg.src = btn.dataset.src;
+      });
+    });
+    // Live GitHub Releases auto-population
+    fetch("https://api.github.com/repos/stsfin/lannoc/releases/latest")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((rel) => {
+        if (!rel || !rel.tag_name) return;
+        const tag = rel.tag_name;
+        const pill = document.getElementById("z9-ver-pill");
+        if (pill) pill.textContent = `${tag} Released · Self-Hosted & Open`;
+        const rt = document.getElementById("z9-rel-tag");
+        if (rt) rt.textContent = tag;
+        const assets = rel.assets || [];
+        const pick = (re) => (assets.find((a) => re.test(a.name)) || {}).browser_download_url;
+        const winUrl = pick(/^LAN-NOC-Setup-.*\.exe$/i);
+        const debUrl = pick(/\.deb$/i);
+        const rpmUrl = pick(/\.rpm$/i);
+        if (winUrl) {
+          document.getElementById("z9-dl-win").href = winUrl;
+          document.getElementById("dl-win-exe").href = winUrl;
+        }
+        if (debUrl) document.getElementById("dl-deb").href = debUrl;
+        if (rpmUrl) document.getElementById("dl-rpm").href = rpmUrl;
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

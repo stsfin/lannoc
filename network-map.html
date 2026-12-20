@@ -4,12 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#121214" />
-<script>(function(){try{var t=localStorage.getItem("lanmap_theme_v1");if(t&&["charcoal","navy","slate","paper","light"].indexOf(t)!==-1){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=({charcoal:"#121214",navy:"#0b101b",slate:"#d9e0ea",paper:"#e8e2d5",light:"#f4f6fa"})[t]||"#121214";}}catch(_){}})();</script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect x='12' y='12' width='232' height='232' rx='52' fill='%230f172a' stroke='%2338bdf8' stroke-width='10'/%3E%3Cpolygon points='76,88 180,88 128,178' fill='none' stroke='%2338bdf8' stroke-width='10' stroke-linejoin='round'/%3E%3Ccircle cx='76' cy='88' r='24' fill='%2334d399' stroke='%230f172a' stroke-width='4'/%3E%3Ccircle cx='180' cy='88' r='24' fill='%2338bdf8' stroke='%230f172a' stroke-width='4'/%3E%3Ccircle cx='128' cy='178' r='24' fill='%23c084fc' stroke='%230f172a' stroke-width='4'/%3E%3C/svg%3E" />
+<script>(function(){try{var t=localStorage.getItem("lanmap_theme_v1");if(t&&["charcoal","navy","nordic","graphite","fjord","slate","paper","light"].indexOf(t)!==-1){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=({charcoal:"#121214",navy:"#0b101b",nordic:"#070c17",graphite:"#090a0d",fjord:"#0f172a",slate:"#d9e0ea",paper:"#e8e2d5",light:"#f4f6fa"})[t]||"#121214";}}catch(_){}})();</script>
+<link rel="icon" type="image/svg+xml" href="z9-favicon.svg" />
 <link rel="manifest" href="manifest.json" />
 <script src="lannoc-icons.js"></script>
 <script src="lannoc-ui.js"></script>
-<title>LAN NOC — Interactive Network Operations &amp; Topology</title>
+<title>Z9 Control Center — Network Operations, RMM &amp; Topology</title>
 <style>
   :root,
   [data-theme="charcoal"] {
@@ -73,6 +73,105 @@
     --badge-border: #2b3b55;
     --hover-bg: #1e2a42;
     --hover-border: #3b4f73;
+    --danger-bg: #3b1720;
+    --danger-border: #7f1d1d;
+    --danger-text: #fca5a5;
+    --danger-hover: #4c1d28;
+  }
+  [data-theme="nordic"] {
+    color-scheme: dark;
+    --bg: #070c17;
+    --panel: #0b1220;
+    --panel-2: #131d31;
+    --surface: #090f1d;
+    --border: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #22d3ee;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --red: #ef4444;
+    --teal: #14b8a6;
+    --dot: #182338;
+    --card-fill: #0f172a;
+    --card-manual-fill: #1b170e;
+    --card-title: #f8fafc;
+    --card-sub: #94a3b8;
+    --card-shadow: rgba(0, 0, 0, 0.5);
+    --sel-stroke: #22d3ee;
+    --overlay-bg: rgba(11, 18, 32, 0.94);
+    --badge-bg: #131d31;
+    --badge-border: #25344f;
+    --hover-bg: #17243b;
+    --hover-border: #2f4366;
+    --danger-bg: #3b121c;
+    --danger-border: #7f1d1d;
+    --danger-text: #fca5a5;
+    --danger-hover: #4c1724;
+  }
+  [data-theme="graphite"] {
+    color-scheme: dark;
+    --bg: #090a0d;
+    --panel: #111318;
+    --panel-2: #191c24;
+    --surface: #0d0f14;
+    --border: #262a36;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --accent: #22d3ee;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --red: #f43f5e;
+    --teal: #14b8a6;
+    --dot: #20242e;
+    --card-fill: #151820;
+    --card-manual-fill: #1f1b12;
+    --card-title: #f4f4f5;
+    --card-sub: #a1a1aa;
+    --card-shadow: rgba(0, 0, 0, 0.52);
+    --sel-stroke: #22d3ee;
+    --overlay-bg: rgba(17, 19, 24, 0.94);
+    --badge-bg: #191c24;
+    --badge-border: #2e3342;
+    --hover-bg: #202430;
+    --hover-border: #3a4054;
+    --danger-bg: #3b131e;
+    --danger-border: #881337;
+    --danger-text: #fda4af;
+    --danger-hover: #4c1826;
+  }
+  [data-theme="fjord"] {
+    color-scheme: dark;
+    --bg: #0f172a;
+    --panel: #162033;
+    --panel-2: #1e293b;
+    --surface: #131c2e;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --red: #fb7185;
+    --teal: #2dd4bf;
+    --dot: #233047;
+    --card-fill: #1a253a;
+    --card-manual-fill: #241f14;
+    --card-title: #f1f5f9;
+    --card-sub: #cbd5e1;
+    --card-shadow: rgba(0, 0, 0, 0.38);
+    --sel-stroke: #38bdf8;
+    --overlay-bg: rgba(22, 32, 51, 0.94);
+    --badge-bg: #1e293b;
+    --badge-border: #3b4d68;
+    --hover-bg: #26354d;
+    --hover-border: #475d7d;
     --danger-bg: #3b1720;
     --danger-border: #7f1d1d;
     --danger-text: #fca5a5;
@@ -839,7 +938,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg><span>LAN NOC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v5.18.0</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><img src="z9-logo.svg" width="24" height="24" alt="" style="flex-shrink:0;border-radius:5px" /><span>Z9 Control Center</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.18.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -980,7 +1079,10 @@
           <label class="tb-drop-row"><span>Theme</span>
             <select class="btn" id="theme-select" title="Color Theme">
               <option value="charcoal">🌑 Charcoal</option>
-              <option value="navy">🌌 Navy</option>
+              <option value="nordic">🌌 Z9 Nordic Midnight</option>
+              <option value="graphite">🪨 Z9 Graphite &amp; Ice</option>
+              <option value="fjord">🧊 Z9 Fjord Slate</option>
+              <option value="navy">🌃 Navy</option>
               <option value="slate">🌫️ Soft Light (Slate)</option>
               <option value="paper">📜 Soft Light (Paper)</option>
               <option value="light">☀️ Light</option>
@@ -1608,7 +1710,10 @@
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <select id="set-theme" style="flex:1;min-width:160px">
               <option value="charcoal">🌑 Dark (Charcoal)</option>
-              <option value="navy">🌌 Dark (Navy)</option>
+              <option value="nordic">🌌 Z9 Nordic Midnight</option>
+              <option value="graphite">🪨 Z9 Graphite &amp; Ice</option>
+              <option value="fjord">🧊 Z9 Fjord Slate</option>
+              <option value="navy">🌃 Dark (Navy)</option>
               <option value="slate">🌫️ Soft Light (Slate)</option>
               <option value="paper">📜 Soft Light (Paper)</option>
               <option value="light">☀️ Light</option>
@@ -6939,7 +7044,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   const themeSel = document.getElementById("theme-select");
   const setThemeSel = document.getElementById("set-theme");
   function applyTheme(theme) {
-    const valid = ["charcoal", "navy", "slate", "paper", "light"].includes(theme) ? theme : "charcoal";
+    const valid = ["charcoal", "nordic", "graphite", "fjord", "navy", "slate", "paper", "light"].includes(theme) ? theme : "charcoal";
     document.documentElement.setAttribute("data-theme", valid);
     if (themeSel) themeSel.value = valid;
     if (setThemeSel) setThemeSel.value = valid;
