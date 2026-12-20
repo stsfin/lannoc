@@ -4,7 +4,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Passkey Step-Up, LAPS & Patch Safety (v5.22.0)
+## Latest: Passkey Step-Up, LAPS, Patch Safety & Probe Alerts (v5.22.0 – v5.22.1)
 
 ### Step-up verification
 - **Passkey / YubiKey step-up**: register a passkey or YubiKey under *Settings → Security & API* (Step-Up card), then confirm step-up by touching the key: leave the PIN empty when asked. With no Admin PIN or SSO set up, the key alone confirms step-up, and registering a key turns step-up on.
@@ -14,6 +14,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ### RMM
 - **LAPS escrow waits for the endpoint**: a rotated password replaces the escrowed one only after the endpoint ran the change without error; a failed rotation keeps the old password, and *Reveal* shows both while a rotation is in flight. The new password appears as `********` in command lists, logs and the API answer. Rotate and Reveal need step-up.
 - **Patch auto-approval installs only what it approved**: it reads the agent's own update scan, skips blocked updates and counts delay windows from when Z9 first saw an update. Automatic installs run only after an admin ticks *Install approved updates automatically* in Patch Policies (checked every 15 minutes).
+- **Custom probes that alert** (v5.22.1): SNMP OID, TCP port and HTTP(S) URL probes with Warning and Critical thresholds (above or below) and a sustained time. A probe that stays past a threshold, or gets no answer, opens one PSA ticket that closes when it is OK again.
 - **ComStore asks first** before *Queue* installs an app on every online endpoint.
 - **Remote Desktop file drop**: files up to 12 KB go straight to the remote user's Desktop; larger files (up to 25 MB) open the file manager with the files and the Desktop folder already chosen. Scripts over the server's 24,000-character limit are refused instead of cut off.
 

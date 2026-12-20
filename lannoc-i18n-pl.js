@@ -6457,3 +6457,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Pliki do 12 KB trafiają prosto na zdalny pulpit; większe otwierają menedżer plików.",
   "v87RdDropMax": "Maksymalny rozmiar pliku przy przeciąganiu to 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Port TCP (odpowiedź ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (odpowiedź ms)",
+  "v88ProbeAbove": "Alarmuj powyżej",
+  "v88ProbeBelow": "Alarmuj poniżej",
+  "v88ProbeCommunityPh": "Społeczność SNMP",
+  "v88ProbeWarnPh": "Ostrzeżenie od",
+  "v88ProbeCritPh": "Krytyczny od",
+  "v88ProbeHint": "TCP: host:port. HTTP: pełny adres URL. Sonda, która przez podane minuty przekracza próg lub nie dostaje odpowiedzi, otwiera zgłoszenie zamykane, gdy znów jest OK.",
+  "v88ProbeNoAnswer": "brak odpowiedzi",
+  "v88ProbeAlertWarn": "Sonda {name} przekroczyła próg ostrzeżenia ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} przekroczyła próg krytyczny ({value})",
+  "v88ProbeAlertDown": "Sonda {name} nie dostała odpowiedzi od {host}"
+});

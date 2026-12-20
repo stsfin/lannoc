@@ -6444,3 +6444,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Kuni 12 KB failid lähevad otse kaugtöölauale; suuremad avavad failihalduri.",
   "v87RdDropMax": "Lohistatava faili maksimaalne suurus on 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-port (vastus ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (vastus ms)",
+  "v88ProbeAbove": "Hoiata, kui üle",
+  "v88ProbeBelow": "Hoiata, kui alla",
+  "v88ProbeCommunityPh": "SNMP kogukond",
+  "v88ProbeWarnPh": "Hoiatus alates",
+  "v88ProbeCritPh": "Kriitiline alates",
+  "v88ProbeHint": "TCP: host:port. HTTP: täielik URL. Sond, mis püsib määratud minutid üle läve või ei saa vastust, avab pileti, mis suletakse, kui see on taas korras.",
+  "v88ProbeNoAnswer": "vastus puudub",
+  "v88ProbeAlertWarn": "Sond {name} ületas hoiatusläve ({value})",
+  "v88ProbeAlertCrit": "Sond {name} ületas kriitilise läve ({value})",
+  "v88ProbeAlertDown": "Sond {name} ei saanud vastust hostilt {host}"
+});

@@ -6116,3 +6116,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Enintään 12 kt:n tiedostot siirtyvät suoraan etälaitteen työpöydälle; suuremmat avaavat tiedostonhallinnan.",
   "v87RdDropMax": "Vedä ja pudota -tiedoston enimmäiskoko on 25 Mt"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-portti (vasteaika ms)",
+  "v88ProbeKindHttp": "HTTP(S)-osoite (vasteaika ms)",
+  "v88ProbeAbove": "Hälytä, kun yli",
+  "v88ProbeBelow": "Hälytä, kun alle",
+  "v88ProbeCommunityPh": "SNMP-yhteisö",
+  "v88ProbeWarnPh": "Varoitus kun",
+  "v88ProbeCritPh": "Kriittinen kun",
+  "v88ProbeHint": "TCP: palvelin:portti. HTTP: koko osoite. Mittari, joka pysyy raja-arvon yli kestoajan verran tai ei saa vastausta, avaa tiketin, joka sulkeutuu, kun tila on taas OK.",
+  "v88ProbeNoAnswer": "ei vastausta",
+  "v88ProbeAlertWarn": "Mittari {name} ylitti varoitusrajan ({value})",
+  "v88ProbeAlertCrit": "Mittari {name} ylitti kriittisen rajan ({value})",
+  "v88ProbeAlertDown": "Mittari {name} ei saanut vastausta kohteesta {host}"
+});

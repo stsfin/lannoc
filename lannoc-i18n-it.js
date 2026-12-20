@@ -6448,3 +6448,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "I file fino a 12 KB vanno direttamente sul Desktop remoto; quelli più grandi aprono il gestore file.",
   "v87RdDropMax": "La dimensione massima per il trascinamento è 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Porta TCP (risposta in ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (risposta in ms)",
+  "v88ProbeAbove": "Avvisa se sopra",
+  "v88ProbeBelow": "Avvisa se sotto",
+  "v88ProbeCommunityPh": "Community SNMP",
+  "v88ProbeWarnPh": "Avviso a",
+  "v88ProbeCritPh": "Critico a",
+  "v88ProbeHint": "TCP: host:porta. HTTP: l'URL completo. Una sonda che resta oltre una soglia per i minuti indicati, o non riceve risposta, apre un ticket che si chiude quando torna OK.",
+  "v88ProbeNoAnswer": "nessuna risposta",
+  "v88ProbeAlertWarn": "La sonda {name} ha superato la soglia di avviso ({value})",
+  "v88ProbeAlertCrit": "La sonda {name} ha superato la soglia critica ({value})",
+  "v88ProbeAlertDown": "La sonda {name} non ha ricevuto risposta da {host}"
+});

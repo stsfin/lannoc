@@ -6453,3 +6453,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Soubory do 12 KB jdou přímo na vzdálenou plochu; větší otevřou správce souborů.",
   "v87RdDropMax": "Maximální velikost souboru pro přetažení je 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP port (odezva ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (odezva ms)",
+  "v88ProbeAbove": "Upozornit nad",
+  "v88ProbeBelow": "Upozornit pod",
+  "v88ProbeCommunityPh": "SNMP komunita",
+  "v88ProbeWarnPh": "Varování od",
+  "v88ProbeCritPh": "Kritické od",
+  "v88ProbeHint": "TCP: hostitel:port. HTTP: celá adresa URL. Sonda, která zadané minuty překračuje práh nebo nedostane odpověď, otevře tiket, který se zavře, až bude opět OK.",
+  "v88ProbeNoAnswer": "bez odpovědi",
+  "v88ProbeAlertWarn": "Sonda {name} překročila práh varování ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} překročila kritický práh ({value})",
+  "v88ProbeAlertDown": "Sonda {name} nedostala odpověď od {host}"
+});

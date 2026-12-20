@@ -6113,3 +6113,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "A legfeljebb 12 KB-os fájlok egyenesen a távoli asztalra kerülnek; a nagyobbak megnyitják a fájlkezelőt.",
   "v87RdDropMax": "A húzással feltölthető fájl legnagyobb mérete 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-port (válaszidő ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (válaszidő ms)",
+  "v88ProbeAbove": "Riasztás felette",
+  "v88ProbeBelow": "Riasztás alatta",
+  "v88ProbeCommunityPh": "SNMP community",
+  "v88ProbeWarnPh": "Figyelmeztetés ennél",
+  "v88ProbeCritPh": "Kritikus ennél",
+  "v88ProbeHint": "TCP: gazdagép:port. HTTP: a teljes URL. Az a szonda, amely a megadott percekig küszöb felett marad, vagy nem kap választ, jegyet nyit, amely lezárul, ha ismét rendben van.",
+  "v88ProbeNoAnswer": "nincs válasz",
+  "v88ProbeAlertWarn": "A(z) {name} szonda átlépte a figyelmeztetési küszöböt ({value})",
+  "v88ProbeAlertCrit": "A(z) {name} szonda átlépte a kritikus küszöböt ({value})",
+  "v88ProbeAlertDown": "A(z) {name} szonda nem kapott választ innen: {host}"
+});

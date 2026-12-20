@@ -5326,3 +5326,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Files up to 12 KB go straight to the remote Desktop; larger files open the file manager.",
   "v87RdDropMax": "Max drag-and-drop file size is 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP port (response ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (response ms)",
+  "v88ProbeAbove": "Alert when above",
+  "v88ProbeBelow": "Alert when below",
+  "v88ProbeCommunityPh": "SNMP community",
+  "v88ProbeWarnPh": "Warning at",
+  "v88ProbeCritPh": "Critical at",
+  "v88ProbeHint": "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again.",
+  "v88ProbeNoAnswer": "no answer",
+  "v88ProbeAlertWarn": "Probe {name} passed its warning threshold ({value})",
+  "v88ProbeAlertCrit": "Probe {name} passed its critical threshold ({value})",
+  "v88ProbeAlertDown": "Probe {name} got no answer from {host}"
+});

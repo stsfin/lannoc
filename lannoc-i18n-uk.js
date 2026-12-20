@@ -6116,3 +6116,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Файли до 12 КБ потрапляють одразу на віддалений робочий стіл; більші відкривають файловий менеджер.",
   "v87RdDropMax": "Максимальний розмір файлу для перетягування — 25 МБ"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-порт (відгук мс)",
+  "v88ProbeKindHttp": "HTTP(S) URL (відгук мс)",
+  "v88ProbeAbove": "Сповіщати, якщо більше",
+  "v88ProbeBelow": "Сповіщати, якщо менше",
+  "v88ProbeCommunityPh": "SNMP-спільнота",
+  "v88ProbeWarnPh": "Попередження від",
+  "v88ProbeCritPh": "Критично від",
+  "v88ProbeHint": "TCP: хост:порт. HTTP: повна URL-адреса. Зонд, який задані хвилини перевищує поріг або не отримує відповіді, відкриває заявку, що закривається, коли він знову в нормі.",
+  "v88ProbeNoAnswer": "немає відповіді",
+  "v88ProbeAlertWarn": "Зонд {name} перевищив поріг попередження ({value})",
+  "v88ProbeAlertCrit": "Зонд {name} перевищив критичний поріг ({value})",
+  "v88ProbeAlertDown": "Зонд {name} не отримав відповіді від {host}"
+});

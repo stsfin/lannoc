@@ -6115,3 +6115,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "12 KB तक की फ़ाइलें सीधे रिमोट डेस्कटॉप पर जाती हैं; बड़ी फ़ाइलें फ़ाइल प्रबंधक खोलती हैं।",
   "v87RdDropMax": "ड्रैग-एंड-ड्रॉप की अधिकतम फ़ाइल आकार 25 MB है"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP पोर्ट (प्रतिक्रिया ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (प्रतिक्रिया ms)",
+  "v88ProbeAbove": "इससे ऊपर होने पर अलर्ट",
+  "v88ProbeBelow": "इससे नीचे होने पर अलर्ट",
+  "v88ProbeCommunityPh": "SNMP कम्युनिटी",
+  "v88ProbeWarnPh": "चेतावनी पर",
+  "v88ProbeCritPh": "गंभीर पर",
+  "v88ProbeHint": "TCP: होस्ट:पोर्ट। HTTP: पूरा URL। जो प्रोब तय मिनटों तक सीमा से आगे रहे या जिसे कोई जवाब न मिले, वह एक टिकट खोलता है जो फिर से ठीक होने पर बंद हो जाता है।",
+  "v88ProbeNoAnswer": "कोई जवाब नहीं",
+  "v88ProbeAlertWarn": "प्रोब {name} ने अपनी चेतावनी सीमा पार की ({value})",
+  "v88ProbeAlertCrit": "प्रोब {name} ने अपनी गंभीर सीमा पार की ({value})",
+  "v88ProbeAlertDown": "प्रोब {name} को {host} से कोई जवाब नहीं मिला"
+});

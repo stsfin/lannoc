@@ -6444,3 +6444,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Faili līdz 12 KB nonāk tieši attālajā darbvirsmā; lielāki faili atver failu pārvaldnieku.",
   "v87RdDropMax": "Maksimālais vilkšanas un nomešanas faila izmērs ir 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP ports (atbilde ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (atbilde ms)",
+  "v88ProbeAbove": "Brīdināt, ja virs",
+  "v88ProbeBelow": "Brīdināt, ja zem",
+  "v88ProbeCommunityPh": "SNMP kopiena",
+  "v88ProbeWarnPh": "Brīdinājums pie",
+  "v88ProbeCritPh": "Kritisks pie",
+  "v88ProbeHint": "TCP: resursdators:ports. HTTP: pilns URL. Zonde, kas norādītās minūtes paliek pāri slieksnim vai nesaņem atbildi, atver pieteikumu, kas tiek slēgts, kad tā atkal ir kārtībā.",
+  "v88ProbeNoAnswer": "nav atbildes",
+  "v88ProbeAlertWarn": "Zonde {name} pārsniedza brīdinājuma slieksni ({value})",
+  "v88ProbeAlertCrit": "Zonde {name} pārsniedza kritisko slieksni ({value})",
+  "v88ProbeAlertDown": "Zonde {name} nesaņēma atbildi no {host}"
+});

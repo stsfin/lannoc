@@ -6447,3 +6447,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Les fichiers jusqu’à 12 Ko vont directement sur le Bureau distant ; les plus gros ouvrent le gestionnaire de fichiers.",
   "v87RdDropMax": "Taille maximale par glisser-déposer : 25 Mo"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Port TCP (réponse en ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (réponse en ms)",
+  "v88ProbeAbove": "Alerter au-dessus de",
+  "v88ProbeBelow": "Alerter en dessous de",
+  "v88ProbeCommunityPh": "Communauté SNMP",
+  "v88ProbeWarnPh": "Avertissement à",
+  "v88ProbeCritPh": "Critique à",
+  "v88ProbeHint": "TCP : hôte:port. HTTP : l’URL complète. Une sonde qui reste au-delà d’un seuil pendant les minutes définies, ou qui ne reçoit pas de réponse, ouvre un ticket qui se ferme quand elle redevient OK.",
+  "v88ProbeNoAnswer": "pas de réponse",
+  "v88ProbeAlertWarn": "La sonde {name} a dépassé son seuil d’avertissement ({value})",
+  "v88ProbeAlertCrit": "La sonde {name} a dépassé son seuil critique ({value})",
+  "v88ProbeAlertDown": "La sonde {name} n’a reçu aucune réponse de {host}"
+});

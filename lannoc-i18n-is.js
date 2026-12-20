@@ -6123,3 +6123,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Skrár allt að 12 KB fara beint á fjarskjáborðið; stærri skrár opna skráastjórann.",
   "v87RdDropMax": "Hámarksstærð skráar við draga og sleppa er 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-gátt (svartími ms)",
+  "v88ProbeKindHttp": "HTTP(S)-slóð (svartími ms)",
+  "v88ProbeAbove": "Vara við yfir",
+  "v88ProbeBelow": "Vara við undir",
+  "v88ProbeCommunityPh": "SNMP-samfélag",
+  "v88ProbeWarnPh": "Viðvörun við",
+  "v88ProbeCritPh": "Alvarlegt við",
+  "v88ProbeHint": "TCP: hýsill:gátt. HTTP: öll slóðin. Mælir sem er yfir mörkum í tilgreindar mínútur, eða fær ekkert svar, opnar beiðni sem lokast þegar hann er aftur í lagi.",
+  "v88ProbeNoAnswer": "ekkert svar",
+  "v88ProbeAlertWarn": "Mælirinn {name} fór yfir viðvörunarmörk ({value})",
+  "v88ProbeAlertCrit": "Mælirinn {name} fór yfir alvarleg mörk ({value})",
+  "v88ProbeAlertDown": "Mælirinn {name} fékk ekkert svar frá {host}"
+});

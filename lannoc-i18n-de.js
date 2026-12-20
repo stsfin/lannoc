@@ -6447,3 +6447,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Dateien bis 12 KB landen direkt auf dem Remote-Desktop; größere Dateien öffnen den Dateimanager.",
   "v87RdDropMax": "Maximale Dateigröße für Drag & Drop ist 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP-OID",
+  "v88ProbeKindTcp": "TCP-Port (Antwortzeit ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (Antwortzeit ms)",
+  "v88ProbeAbove": "Alarm bei über",
+  "v88ProbeBelow": "Alarm bei unter",
+  "v88ProbeCommunityPh": "SNMP-Community",
+  "v88ProbeWarnPh": "Warnung ab",
+  "v88ProbeCritPh": "Kritisch ab",
+  "v88ProbeHint": "TCP: Host:Port. HTTP: die vollständige URL. Eine Sonde, die für die festgelegten Minuten über einem Schwellenwert bleibt oder keine Antwort erhält, öffnet ein Ticket, das sich schließt, sobald sie wieder OK ist.",
+  "v88ProbeNoAnswer": "keine Antwort",
+  "v88ProbeAlertWarn": "Sonde {name} hat ihren Warnschwellenwert überschritten ({value})",
+  "v88ProbeAlertCrit": "Sonde {name} hat ihren kritischen Schwellenwert überschritten ({value})",
+  "v88ProbeAlertDown": "Sonde {name} hat keine Antwort von {host} erhalten"
+});

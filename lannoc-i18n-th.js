@@ -6115,3 +6115,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "ไฟล์ขนาดไม่เกิน 12 KB จะไปที่เดสก์ท็อประยะไกลโดยตรง ไฟล์ที่ใหญ่กว่าจะเปิดตัวจัดการไฟล์",
   "v87RdDropMax": "ขนาดไฟล์สูงสุดสำหรับลากและวางคือ 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "พอร์ต TCP (เวลาตอบสนอง ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (เวลาตอบสนอง ms)",
+  "v88ProbeAbove": "แจ้งเตือนเมื่อสูงกว่า",
+  "v88ProbeBelow": "แจ้งเตือนเมื่อต่ำกว่า",
+  "v88ProbeCommunityPh": "คอมมูนิตี SNMP",
+  "v88ProbeWarnPh": "เตือนที่",
+  "v88ProbeCritPh": "วิกฤตที่",
+  "v88ProbeHint": "TCP: โฮสต์:พอร์ต HTTP: URL แบบเต็ม โพรบที่เกินเกณฑ์ตามจำนวนนาทีที่กำหนด หรือไม่ได้รับการตอบกลับ จะเปิดตั๋วซึ่งจะปิดเมื่อกลับมาปกติ",
+  "v88ProbeNoAnswer": "ไม่มีการตอบกลับ",
+  "v88ProbeAlertWarn": "โพรบ {name} เกินเกณฑ์เตือน ({value})",
+  "v88ProbeAlertCrit": "โพรบ {name} เกินเกณฑ์วิกฤต ({value})",
+  "v88ProbeAlertDown": "โพรบ {name} ไม่ได้รับการตอบกลับจาก {host}"
+});

@@ -6143,3 +6143,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Файлове до 12 KB отиват директно на отдалечения работен плот; по-големите отварят файловия мениджър.",
   "v87RdDropMax": "Максималният размер на файл при плъзгане и пускане е 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP порт (отговор ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (отговор ms)",
+  "v88ProbeAbove": "Сигнал над",
+  "v88ProbeBelow": "Сигнал под",
+  "v88ProbeCommunityPh": "SNMP общност",
+  "v88ProbeWarnPh": "Предупреждение при",
+  "v88ProbeCritPh": "Критично при",
+  "v88ProbeHint": "TCP: хост:порт. HTTP: пълният URL. Сонда, която остава над праг за зададените минути или не получава отговор, отваря тикет, който се затваря, когато отново е наред.",
+  "v88ProbeNoAnswer": "няма отговор",
+  "v88ProbeAlertWarn": "Сонда {name} премина прага за предупреждение ({value})",
+  "v88ProbeAlertCrit": "Сонда {name} премина критичния праг ({value})",
+  "v88ProbeAlertDown": "Сонда {name} не получи отговор от {host}"
+});

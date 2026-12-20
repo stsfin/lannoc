@@ -6122,3 +6122,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Los archivos de hasta 12 KB van directamente al Escritorio remoto; los más grandes abren el administrador de archivos.",
   "v87RdDropMax": "El tamaño máximo para arrastrar y soltar es 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Puerto TCP (respuesta en ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (respuesta en ms)",
+  "v88ProbeAbove": "Alertar si es mayor que",
+  "v88ProbeBelow": "Alertar si es menor que",
+  "v88ProbeCommunityPh": "Comunidad SNMP",
+  "v88ProbeWarnPh": "Advertencia en",
+  "v88ProbeCritPh": "Crítico en",
+  "v88ProbeHint": "TCP: host:puerto. HTTP: la URL completa. Una sonda que supera un umbral durante los minutos indicados, o no recibe respuesta, abre un ticket que se cierra cuando vuelve a estar OK.",
+  "v88ProbeNoAnswer": "sin respuesta",
+  "v88ProbeAlertWarn": "La sonda {name} superó su umbral de advertencia ({value})",
+  "v88ProbeAlertCrit": "La sonda {name} superó su umbral crítico ({value})",
+  "v88ProbeAlertDown": "La sonda {name} no recibió respuesta de {host}"
+});

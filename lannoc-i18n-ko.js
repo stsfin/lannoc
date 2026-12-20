@@ -6120,3 +6120,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "12KB 이하 파일은 원격 바탕 화면으로 바로 전송되고, 더 큰 파일은 파일 관리자가 열립니다.",
   "v87RdDropMax": "끌어서 놓기 최대 파일 크기는 25MB입니다"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP 포트(응답 ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL(응답 ms)",
+  "v88ProbeAbove": "초과 시 알림",
+  "v88ProbeBelow": "미만 시 알림",
+  "v88ProbeCommunityPh": "SNMP 커뮤니티",
+  "v88ProbeWarnPh": "경고 기준",
+  "v88ProbeCritPh": "위험 기준",
+  "v88ProbeHint": "TCP: 호스트:포트. HTTP: 전체 URL. 지정한 시간(분) 동안 임계값을 넘거나 응답이 없는 프로브는 티켓을 열고, 다시 정상이 되면 닫습니다.",
+  "v88ProbeNoAnswer": "응답 없음",
+  "v88ProbeAlertWarn": "프로브 {name}이(가) 경고 임계값을 넘었습니다({value})",
+  "v88ProbeAlertCrit": "프로브 {name}이(가) 위험 임계값을 넘었습니다({value})",
+  "v88ProbeAlertDown": "프로브 {name}이(가) {host}에서 응답을 받지 못했습니다"
+});

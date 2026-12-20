@@ -6115,3 +6115,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Skedarët deri në 12 KB shkojnë drejt në Desktopin në distancë; më të mëdhenjtë hapin menaxherin e skedarëve.",
   "v87RdDropMax": "Madhësia maksimale e skedarit për tërheqje dhe lëshim është 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "Porta TCP (përgjigja ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (përgjigja ms)",
+  "v88ProbeAbove": "Njofto kur mbi",
+  "v88ProbeBelow": "Njofto kur nën",
+  "v88ProbeCommunityPh": "Komuniteti SNMP",
+  "v88ProbeWarnPh": "Paralajmërim në",
+  "v88ProbeCritPh": "Kritike në",
+  "v88ProbeHint": "TCP: host:porta. HTTP: URL-ja e plotë. Një sondë që qëndron përtej një pragu për minutat e caktuara, ose nuk merr përgjigje, hap një biletë që mbyllet kur është sërish në rregull.",
+  "v88ProbeNoAnswer": "pa përgjigje",
+  "v88ProbeAlertWarn": "Sonda {name} kaloi pragun e paralajmërimit ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} kaloi pragun kritik ({value})",
+  "v88ProbeAlertDown": "Sonda {name} nuk mori përgjigje nga {host}"
+});

@@ -6115,3 +6115,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Fajls sa 12 KB imorru dritt fuq id-Desktop remot; dawk akbar jiftħu l-maniġer tal-fajls.",
   "v87RdDropMax": "Id-daqs massimu tal-fajl għal drag-and-drop huwa 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "Port TCP (rispons ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (rispons ms)",
+  "v88ProbeAbove": "Avża meta jkun 'il fuq minn",
+  "v88ProbeBelow": "Avża meta jkun 'l isfel minn",
+  "v88ProbeCommunityPh": "Komunità SNMP",
+  "v88ProbeWarnPh": "Twissija fi",
+  "v88ProbeCritPh": "Kritiku fi",
+  "v88ProbeHint": "TCP: host:port. HTTP: l-URL sħiħ. Probe li jibqa' lil hinn minn limitu għall-minuti stabbiliti, jew ma jiħux tweġiba, jiftaħ biljett li jingħalaq meta jerġa' jkun OK.",
+  "v88ProbeNoAnswer": "l-ebda tweġiba",
+  "v88ProbeAlertWarn": "Il-probe {name} qabeż il-limitu tat-twissija ({value})",
+  "v88ProbeAlertCrit": "Il-probe {name} qabeż il-limitu kritiku ({value})",
+  "v88ProbeAlertDown": "Il-probe {name} ma ħa l-ebda tweġiba minn {host}"
+});

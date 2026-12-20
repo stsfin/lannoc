@@ -6151,3 +6151,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Filer op til 12 KB lander direkte på fjernskrivebordet; større filer åbner filhåndteringen.",
   "v87RdDropMax": "Maksimal filstørrelse ved træk og slip er 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP-OID",
+  "v88ProbeKindTcp": "TCP-port (svartid ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (svartid ms)",
+  "v88ProbeAbove": "Alarmér over",
+  "v88ProbeBelow": "Alarmér under",
+  "v88ProbeCommunityPh": "SNMP-community",
+  "v88ProbeWarnPh": "Advarsel ved",
+  "v88ProbeCritPh": "Kritisk ved",
+  "v88ProbeHint": "TCP: vært:port. HTTP: hele URL'en. En probe, der ligger over en grænse i de angivne minutter eller ikke får svar, åbner en sag, der lukkes, når den er OK igen.",
+  "v88ProbeNoAnswer": "intet svar",
+  "v88ProbeAlertWarn": "Proben {name} passerede advarselsgrænsen ({value})",
+  "v88ProbeAlertCrit": "Proben {name} passerede den kritiske grænse ({value})",
+  "v88ProbeAlertDown": "Proben {name} fik intet svar fra {host}"
+});

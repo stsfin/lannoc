@@ -235,24 +235,35 @@ def delete_custom_probe(data_dir: Path, probe_id: str) -> dict[str, Any]:
             return {"ok": False, "error": "Probe not found"}
         st["custom_probes"] = kept
         _save(data_dir, st)
+    _close_probe_tickets(data_dir, pid, "Probe deleted")
     return {"ok": True, "deleted": pid}
 
 
-def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float, now_epoch: float | None = None) -> dict[str, Any]:
-    """Evaluate a probe reading with sustained-duration anti-flapping window."""
+def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float | None, now_epoch: float | None = None) -> dict[str, Any]:
+    """Evaluate a probe reading with sustained-duration anti-flapping window.
+
+    value None means the probe got no answer (host down, port closed, no SNMP reply): that counts as critical.
+    A probe that has passed a threshold for its sustained minutes opens a PSA ticket, which closes once it is OK.
+    """
     now = float(now_epoch if now_epoch is not None else time.time())
     with _LOCK:
         st = _load(data_dir)
         p = next((x for x in st.get("custom_probes", []) if x.get("id") == probe_id), None)
         if not p:
             return {"ok": False, "error": "Probe not found"}
-        v = float(value)
+        prev_state = str(p.get("state") or "ok")
         comp = p.get("comparator", "gt")
         w_t = float(p.get("warn_threshold", 80.0))
         c_t = float(p.get("crit_threshold", 95.0))
-        is_crit = (v >= c_t) if comp == "gt" else (v <= c_t)
-        is_warn = (v >= w_t) if comp == "gt" else (v <= w_t)
+        if value is None:
+            v = None
+            is_crit, is_warn = True, False
+        else:
+            v = float(value)
+            is_crit = (v >= c_t) if comp == "gt" else (v <= c_t)
+            is_warn = (v >= w_t) if comp == "gt" else (v <= w_t)
         p["last_value"] = v
+        p["unreachable"] = v is None
         p["last_checked_at"] = _now_iso()
 
         if not is_warn and not is_crit:
@@ -268,7 +279,54 @@ def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float, now_ep
                 p["state"] = "pending_breach"
         _save(data_dir, st)
         out = dict(p)
-    return {"ok": True, "probe": out}
+    if out["state"] != prev_state:
+        _probe_alert_transition(data_dir, out, prev_state)
+    return {"ok": True, "probe": out, "prev_state": prev_state}
+
+
+def _fmt_probe_value(v: Any) -> str:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return ""
+    return str(int(f)) if f == int(f) else f"{f:.2f}".rstrip("0").rstrip(".")
+
+
+def _close_probe_tickets(data_dir: Path, probe_id: str, reason: str) -> None:
+    try:
+        import lannoc_psa_ext as _psa
+        for st_name in ("warning", "critical"):
+            _psa.resolve_alert_autoclose(data_dir, f"probe:{probe_id}:{st_name}", reason=reason)
+    except Exception:
+        pass
+
+
+def _probe_alert_transition(data_dir: Path, probe: dict[str, Any], prev_state: str) -> None:
+    """Open a deduplicated PSA ticket when a probe turns warning / critical; close it when the probe is OK again."""
+    pid = str(probe.get("id") or "")
+    new = str(probe.get("state") or "ok")
+    if new == "ok":
+        if prev_state in ("warning", "critical", "pending_breach"):
+            _close_probe_tickets(data_dir, pid, "Probe back to OK")
+        return
+    if new not in ("warning", "critical"):
+        return
+    try:
+        import lannoc_psa_ext as _psa
+        other = "warning" if new == "critical" else "critical"
+        _psa.resolve_alert_autoclose(data_dir, f"probe:{pid}:{other}", reason=f"Probe is now {new}")
+        name = str(probe.get("name") or pid)
+        if probe.get("unreachable"):
+            key, params = "v88ProbeAlertDown", {"name": name, "host": str(probe.get("host") or "")}
+            title = f"Probe {params['name']} got no answer from {params['host']}"
+        else:
+            params = {"name": name, "value": _fmt_probe_value(probe.get("last_value"))}
+            key = "v88ProbeAlertCrit" if new == "critical" else "v88ProbeAlertWarn"
+            title = f"Probe {name} passed its {new} threshold ({params['value']})"
+        _psa.ingest_alert_dedup(data_dir, f"probe:{pid}:{new}", title, "critical" if new == "critical" else "normal",
+                                i18n={"title_key": key, "title_params": params})
+    except Exception:
+        pass
 
 
 def _ber_len(n: int) -> bytes:
@@ -448,10 +506,9 @@ def poll_all_custom_probes(
         else:
             continue
         polled += 1
-        if val is not None:
-            res = evaluate_sustained_probe(data_dir, str(p["id"]), val, now_epoch=now_epoch)
-            if res.get("ok"):
-                updated.append(res["probe"])
+        res = evaluate_sustained_probe(data_dir, str(p["id"]), val, now_epoch=now_epoch)
+        if res.get("ok"):
+            updated.append(res["probe"])
     return {"ok": True, "polled": polled, "updated": len(updated), "probes": updated}
 
 

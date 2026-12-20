@@ -6447,3 +6447,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Filer upp till 12 KB hamnar direkt på fjärrdatorns skrivbord; större filer öppnar filhanteraren.",
   "v87RdDropMax": "Största filstorlek för dra och släpp är 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP-port (svarstid ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (svarstid ms)",
+  "v88ProbeAbove": "Larma när över",
+  "v88ProbeBelow": "Larma när under",
+  "v88ProbeCommunityPh": "SNMP-community",
+  "v88ProbeWarnPh": "Varning vid",
+  "v88ProbeCritPh": "Kritiskt vid",
+  "v88ProbeHint": "TCP: värd:port. HTTP: hela URL:en. En sond som ligger över ett tröskelvärde under de angivna minuterna, eller inte får svar, öppnar ett ärende som stängs när den är OK igen.",
+  "v88ProbeNoAnswer": "inget svar",
+  "v88ProbeAlertWarn": "Sonden {name} passerade varningsgränsen ({value})",
+  "v88ProbeAlertCrit": "Sonden {name} passerade den kritiska gränsen ({value})",
+  "v88ProbeAlertDown": "Sonden {name} fick inget svar från {host}"
+});

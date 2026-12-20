@@ -6113,3 +6113,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Datoteke do 12 KB gredo neposredno na oddaljeno namizje; večje odprejo upravitelja datotek.",
   "v87RdDropMax": "Največja velikost datoteke za vleko in spust je 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "Vrata TCP (odziv ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (odziv ms)",
+  "v88ProbeAbove": "Opozori nad",
+  "v88ProbeBelow": "Opozori pod",
+  "v88ProbeCommunityPh": "Skupnost SNMP",
+  "v88ProbeWarnPh": "Opozorilo pri",
+  "v88ProbeCritPh": "Kritično pri",
+  "v88ProbeHint": "TCP: gostitelj:vrata. HTTP: celoten URL. Sonda, ki je nastavljene minute čez prag ali ne dobi odgovora, odpre zahtevek, ki se zapre, ko je spet v redu.",
+  "v88ProbeNoAnswer": "ni odgovora",
+  "v88ProbeAlertWarn": "Sonda {name} je presegla prag opozorila ({value})",
+  "v88ProbeAlertCrit": "Sonda {name} je presegla kritični prag ({value})",
+  "v88ProbeAlertDown": "Sonda {name} ni dobila odgovora od {host}"
+});

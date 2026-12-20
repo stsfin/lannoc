@@ -6143,3 +6143,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Αρχεία έως 12 KB πηγαίνουν απευθείας στην απομακρυσμένη επιφάνεια εργασίας· τα μεγαλύτερα ανοίγουν τη διαχείριση αρχείων.",
   "v87RdDropMax": "Το μέγιστο μέγεθος αρχείου για μεταφορά και απόθεση είναι 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "Θύρα TCP (απόκριση ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (απόκριση ms)",
+  "v88ProbeAbove": "Ειδοποίηση πάνω από",
+  "v88ProbeBelow": "Ειδοποίηση κάτω από",
+  "v88ProbeCommunityPh": "Κοινότητα SNMP",
+  "v88ProbeWarnPh": "Προειδοποίηση στο",
+  "v88ProbeCritPh": "Κρίσιμο στο",
+  "v88ProbeHint": "TCP: κεντρικός υπολογιστής:θύρα. HTTP: πλήρες URL. Ένας αισθητήρας που μένει πέρα από ένα όριο για τα ορισμένα λεπτά, ή δεν λαμβάνει απάντηση, ανοίγει αίτημα που κλείνει όταν είναι ξανά OK.",
+  "v88ProbeNoAnswer": "καμία απάντηση",
+  "v88ProbeAlertWarn": "Ο αισθητήρας {name} ξεπέρασε το όριο προειδοποίησης ({value})",
+  "v88ProbeAlertCrit": "Ο αισθητήρας {name} ξεπέρασε το κρίσιμο όριο ({value})",
+  "v88ProbeAlertDown": "Ο αισθητήρας {name} δεν έλαβε απάντηση από {host}"
+});

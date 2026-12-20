@@ -6124,3 +6124,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Bestanden tot 12 KB gaan direct naar het externe bureaublad; grotere bestanden openen het bestandsbeheer.",
   "v87RdDropMax": "Maximale bestandsgrootte voor slepen en neerzetten is 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP-OID",
+  "v88ProbeKindTcp": "TCP-poort (reactietijd ms)",
+  "v88ProbeKindHttp": "HTTP(S)-URL (reactietijd ms)",
+  "v88ProbeAbove": "Waarschuwen boven",
+  "v88ProbeBelow": "Waarschuwen onder",
+  "v88ProbeCommunityPh": "SNMP-community",
+  "v88ProbeWarnPh": "Waarschuwing bij",
+  "v88ProbeCritPh": "Kritiek bij",
+  "v88ProbeHint": "TCP: host:poort. HTTP: de volledige URL. Een probe die de ingestelde minuten over een drempel blijft, of geen antwoord krijgt, opent een ticket dat sluit zodra hij weer OK is.",
+  "v88ProbeNoAnswer": "geen antwoord",
+  "v88ProbeAlertWarn": "Probe {name} is over de waarschuwingsdrempel ({value})",
+  "v88ProbeAlertCrit": "Probe {name} is over de kritieke drempel ({value})",
+  "v88ProbeAlertDown": "Probe {name} kreeg geen antwoord van {host}"
+});

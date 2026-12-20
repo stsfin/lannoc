@@ -6115,3 +6115,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Téann comhaid suas le 12 KB díreach chuig an deasc chianda; osclaíonn comhaid níos mó an bainisteoir comhad.",
   "v87RdDropMax": "Is é 25 MB an t-uasmhéid comhaid le tarraingt agus scaoileadh"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+  "v88ProbeKindSnmp": "OID SNMP",
+  "v88ProbeKindTcp": "Port TCP (freagra ms)",
+  "v88ProbeKindHttp": "URL HTTP(S) (freagra ms)",
+  "v88ProbeAbove": "Foláireamh os cionn",
+  "v88ProbeBelow": "Foláireamh faoi",
+  "v88ProbeCommunityPh": "Pobal SNMP",
+  "v88ProbeWarnPh": "Rabhadh ag",
+  "v88ProbeCritPh": "Criticiúil ag",
+  "v88ProbeHint": "TCP: óstach:port. HTTP: an URL iomlán. Osclaíonn tóireadóir a fhanann thar thairseach ar feadh na nóiméad socraithe, nó nach bhfaigheann freagra, ticéad a dhúnann nuair atá sé ceart arís.",
+  "v88ProbeNoAnswer": "gan freagra",
+  "v88ProbeAlertWarn": "Chuaigh an tóireadóir {name} thar a thairseach rabhaidh ({value})",
+  "v88ProbeAlertCrit": "Chuaigh an tóireadóir {name} thar a thairseach chriticiúil ({value})",
+  "v88ProbeAlertDown": "Ní bhfuair an tóireadóir {name} freagra ó {host}"
+});

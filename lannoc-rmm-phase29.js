@@ -154,7 +154,7 @@
           </div>
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-bottom:8px"><input type="checkbox" id="p29-pp-auto" ${pe.auto_install ? "checked" : ""} /> ${esc(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"))}</label>
           <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">${polRows}</div>
-          <div class="hint" style="font-size:11.5px">${esc(t("v82PatchCacheLbl", "LAN Probe Patch Cache Nodes"))}: ${(pe.cache_nodes || []).length}</div>`;
+          <div class="hint" style="font-size:11.5px">${esc(t("v82PatchCacheLbl", "LAN Probe Patch Cache Nodes"))}: ${(pe.cache_nodes || []).length} (${esc(t("v83NotActiveShort", "not active yet"))})</div>`;
       } else if (activeTab === "comstore") {
         const items = (cs.catalog || []).slice(0, 8).map((c) =>
           `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">

@@ -6115,3 +6115,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "12 KB までのファイルはリモートのデスクトップに直接送られ、それより大きいファイルはファイル マネージャーが開きます。",
   "v87RdDropMax": "ドラッグ＆ドロップできるファイルの最大サイズは 25 MB です"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP ポート（応答 ms）",
+  "v88ProbeKindHttp": "HTTP(S) URL（応答 ms）",
+  "v88ProbeAbove": "上回ったら通知",
+  "v88ProbeBelow": "下回ったら通知",
+  "v88ProbeCommunityPh": "SNMP コミュニティ",
+  "v88ProbeWarnPh": "警告値",
+  "v88ProbeCritPh": "重大値",
+  "v88ProbeHint": "TCP: ホスト:ポート。HTTP: 完全な URL。しきい値を超えた状態が指定の分数続くか応答がないプローブはチケットを作成し、OK に戻ると閉じます。",
+  "v88ProbeNoAnswer": "応答なし",
+  "v88ProbeAlertWarn": "プローブ {name} が警告しきい値を超えました（{value}）",
+  "v88ProbeAlertCrit": "プローブ {name} が重大しきい値を超えました（{value}）",
+  "v88ProbeAlertDown": "プローブ {name} は {host} から応答がありません"
+});

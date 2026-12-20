@@ -6447,3 +6447,20 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87RdDropSub": "Failai iki 12 KB keliauja tiesiai į nuotolinį darbalaukį; didesni atidaro failų tvarkyklę.",
   "v87RdDropMax": "Didžiausias tempiamo failo dydis yra 25 MB"
 });
+
+// 5.22.1: custom probes (type, thresholds, tickets)
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+  "v88ProbeKindSnmp": "SNMP OID",
+  "v88ProbeKindTcp": "TCP prievadas (atsakas ms)",
+  "v88ProbeKindHttp": "HTTP(S) URL (atsakas ms)",
+  "v88ProbeAbove": "Įspėti, kai daugiau",
+  "v88ProbeBelow": "Įspėti, kai mažiau",
+  "v88ProbeCommunityPh": "SNMP bendruomenė",
+  "v88ProbeWarnPh": "Įspėjimas nuo",
+  "v88ProbeCritPh": "Kritinis nuo",
+  "v88ProbeHint": "TCP: mazgas:prievadas. HTTP: visas URL. Zondas, kuris nurodytas minutes viršija ribą arba negauna atsako, atidaro užklausą, kuri uždaroma, kai jis vėl tvarkingas.",
+  "v88ProbeNoAnswer": "nėra atsako",
+  "v88ProbeAlertWarn": "Zondas {name} viršijo įspėjimo ribą ({value})",
+  "v88ProbeAlertCrit": "Zondas {name} viršijo kritinę ribą ({value})",
+  "v88ProbeAlertDown": "Zondas {name} negavo atsako iš {host}"
+});
