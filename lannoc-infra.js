@@ -4861,7 +4861,7 @@
  * 2. Smart Power-Off / Graceful Shutdown Sequencer (UPS Low-Battery Playbook)
  * 3. Synthetic Endpoint & API Watchdog (HTTP + JSON + Keyword Assertions)
  * 4. Interactive Physical Patch-Panel & Wall-Jack Cable Book (+ Printable Labels)
- * 5. Local AI / Ollama NOC Copilot (100% Local + Dedicated Settings Box)
+ * 5. Local AI / Ollama Z9 Copilot (100% Local + Dedicated Settings Box)
  * 6. Firewall Rule & VLAN Matrix Visualizer
  */
 (() => {
@@ -4909,11 +4909,11 @@
     return m;
   }
 
-  // ── 1. Local AI / Ollama NOC Copilot — Settings Box & Chat Modal ──────────
+  // ── 1. Local AI / Ollama Z9 Copilot — Settings Box & Chat Modal ──────────
   let _aiChatHistory = [];
 
   async function openAiCopilotModal() {
-    const m = openModal("v45-ai-modal", `🤖 ${esc(t("v45AiModalTitle", "Local AI / Ollama NOC Copilot"))}`, `
+    const m = openModal("v45-ai-modal", `🤖 ${esc(t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"))}`, `
       <div class="hint" style="margin-bottom:8px">${esc(t("v45AiModalHint", "100% local AI assistant powered by your Ollama or OpenAI-compatible endpoint with live topology, events, and monitor context."))}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <button type="button" class="btn xs v45-ai-chip" data-q="Which devices are currently offline or have failing watchdogs/dangling routes?">🔴 ${esc(t("v45AiChipOffline", "Offline & Alerts"))}</button>
@@ -4939,7 +4939,7 @@
       }
       logEl.innerHTML = _aiChatHistory.map((msg) => {
         const isUser = msg.role === "user";
-        const botBadge = `<span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7.5" y1="9" x2="16.5" y2="9"/><line x1="6.8" y1="10.8" x2="11" y2="17.2"/><line x1="17.2" y1="10.8" x2="13" y2="17.2"/><circle cx="6" cy="9" r="2.3"/><circle cx="18" cy="9" r="2.3"/><circle cx="12" cy="18.5" r="2.3"/></svg>NOC Copilot</span>`;
+        const botBadge = `<span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7.5" y1="9" x2="16.5" y2="9"/><line x1="6.8" y1="10.8" x2="11" y2="17.2"/><line x1="17.2" y1="10.8" x2="13" y2="17.2"/><circle cx="6" cy="9" r="2.3"/><circle cx="18" cy="9" r="2.3"/><circle cx="12" cy="18.5" r="2.3"/></svg>Z9 Copilot</span>`;
         return `<div style="align-self:${isUser ? "flex-end" : "flex-start"};max-width:88%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;background:${isUser ? "rgba(56,189,248,.18)" : "var(--panel)"};border:1px solid ${isUser ? "rgba(56,189,248,.4)" : "var(--border)"}"><div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px">${isUser ? esc(t("v45AiYou", "You")) : botBadge}</div><div style="white-space:pre-wrap">${esc(msg.content)}</div></div>`;
       }).join("");
       logEl.scrollTop = logEl.scrollHeight;
@@ -5018,7 +5018,7 @@
     const curAiLang = cfg.responseLanguage || "auto";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🤖 ${esc(t("v45AiCardTitle", "Local AI / Ollama NOC Copilot"))}</h2>
+        <h2>🤖 ${esc(t("v45AiCardTitle", "Local AI / Ollama Z9 Copilot"))}</h2>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v45-ai-open-btn">💬 ${esc(t("v45AiOpenBtn", "Open Copilot"))}</button>
           <button type="button" class="btn xs primary" id="v45-ai-save-btn">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -5027,7 +5027,7 @@
       <p class="hint">${esc(t("v45AiCardHint", "Connect Z9 Control Center to a local Ollama or OpenAI-compatible server to query live topology, offline hosts, open ports, and network events in plain language. 100% private — no cloud calls unless you configure an external endpoint."))}</p>
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v45-ai-enabled" ${cfg.enabled ? "checked" : ""} />
-        <span>${esc(t("v45AiEnableLbl", "Enable Local AI / Ollama NOC Copilot"))}</span>
+        <span>${esc(t("v45AiEnableLbl", "Enable Local AI / Ollama Z9 Copilot"))}</span>
       </label>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <select id="v45-ai-provider" class="btn xs" style="min-width:190px">

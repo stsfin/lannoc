@@ -832,7 +832,7 @@ def run_config_drift_check(saved: dict[str, Any], topology: dict[str, Any], data
 #   2. Smart Power-Off / Graceful Shutdown Sequencer (UPS Low-Battery Playbook)
 #   3. Synthetic Endpoint & API Watchdog (HTTP + JSON + Keyword Assertions)
 #   4. Interactive Physical Patch-Panel & Wall-Jack Cable Book (+ Printable Labels)
-#   5. Local AI / Ollama NOC Copilot (100% Local Ollama / OpenAI-Compatible)
+#   5. Local AI / Ollama Z9 Copilot (100% Local Ollama / OpenAI-Compatible)
 #   6. Firewall Rule & VLAN Matrix Visualizer (Inter-VLAN Matrix & ANY->ANY Warnings)
 # ============================================================================
 
@@ -1490,7 +1490,7 @@ body{{font-family:system-ui,Segoe UI,sans-serif;margin:18px;color:#0f172a}}
 
 
 # =============================================================================
-# 5. Local AI / Ollama NOC Copilot (Optional, 100% Local)
+# 5. Local AI / Ollama Z9 Copilot (Optional, 100% Local)
 # =============================================================================
 
 def _ai_file(data_dir: Path) -> Path:
