@@ -1,5 +1,5 @@
-/* LAN NOC v5.14 PWA Service Worker — lightweight network-first shell cache + Web Push */
-const CACHE_NAME = "lan-noc-v514-shell";
+/* Z9 Control Center v5.19 PWA Service Worker — lightweight network-first shell cache + Web Push */
+const CACHE_NAME = "z9-cc-v519-shell";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -40,15 +40,16 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "LAN NOC Alert", body: "New network event" };
+  let data = { title: "Z9 Control Center Alert", body: "New network event" };
   try {
     if (event.data) data = Object.assign(data, event.data.json());
   } catch (_) {
     try { if (event.data) data.body = event.data.text(); } catch (__) {}
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "LAN NOC Alert", {
+    self.registration.showNotification(data.title || "Z9 Control Center Alert", {
       body: data.body || data.message || "",
+      icon: "/z9-logo.svg",
       tag: data.tag || "lannoc-alert",
       data: { url: data.url || "/mobile" },
     })
