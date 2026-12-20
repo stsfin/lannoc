@@ -2,6 +2,13 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [5.20.1] — 2026-12-20
+
+### Added & Changed
+- **Dedicated Settings → Customization & Modules Category**: Grouped Deployment Profiles, Top-Bar/Sidebar Visibility, Default Home View, Campus/Collapsible Sidebar, Customize Stats & Audit Cards, Custom Drag-and-Drop Dashboard Builder (moved out of Stats), Company White-Label Branding, and Translation/String Overrides under one modular **Customization & Modules** category across all 31 languages.
+- **Branding Polish**: Renamed **Ollama NOC Copilot** → **Ollama Z9 Copilot** across all 31 language packs, HTML, JS, and Python.
+- **Expanded `https://z9.fi/` Website**: Added **"Your Server. Your Data."** hero & security messaging, dedicated **€0 Forever / Zero Licensing Fees** pricing section, modular scaling tiers (`Home Lite` → `SMB IT` → `Enterprise MSP`), filterable 12-card feature matrix, comparison table vs. Syncro/Datto/N-central, 18-vendor integrations grid, copy-to-clipboard commands, and FAQ.
+
 ## [5.20.0] — 2026-12-20
 
 ### Added — Phases 27, 28 & 29 Complete: Full MSP Parity, Modular Profiles, Ransomware Isolation, ComStore & Enterprise Scale
