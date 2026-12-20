@@ -2,7 +2,7 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
-## [Unreleased]
+## [5.23.0] — 2026-12-21
 
 ### Added & Changed
 - **WebRTC Remote Desktop in the Agent**: The Rust agent now answers a WebRTC offer and streams H.264 over a direct WebRTC video track (`rd_webrtc.rs`, built with the default `rd-webrtc` feature). It reports `rd-webrtc` in its features, and the console only tries WebRTC with such agents. It still needs the *Remote Desktop: WebRTC* setting to be on, and falls back to the normal connection when no direct connection is made. Not yet tested on a real endpoint.
