@@ -5855,7 +5855,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79CompActive": "Abiline",
     "v79CompTitle": "Z9 Control Center Tehniku abiline",
     "v79CompDesc": "Paigalda kerge abiline oma tehniku arvutisse, et sirvida kohalikke kettaid üle HTTP ilma arvutit RMM-i lisamata. Kui Z9 Control Center agent on juba paigaldatud, pole eraldi paigaldust vaja.",
-    "v80CompDesc": "Paigaldage oma tehniku arvutisse kerge abiline Tech Companion, et sirvida selle kohalikke kettaid HTTP kaudu ilma seda RMM-i registreerimata. Käivitage see oma kasutajana, mitte root'i ega SYSTEM-ina: see saab avada faile, mida teie konto avada saab, ja vastab ainult sellele Control Centerile."
+    "v80CompDesc": "Paigalda oma tehniku arvutisse kerge abiline, et sirvida selle kohalikke kettaid üle HTTP ilma seda RMM-i lisamata. Käivita see oma kasutajana, mitte root'i ega SYSTEM-ina: see saab avada faile, mida sinu konto avada saab, ja vastab ainult sellele Control Centerile."
 });
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
     "v2510ColActions": "Toimingud",

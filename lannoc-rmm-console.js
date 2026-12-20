@@ -2473,7 +2473,7 @@
           const box = document.createElement("div");
           box.style.cssText = "display:flex;flex-direction:column;gap:10px;font-size:12.5px";
           box.innerHTML = `
-            <p style="margin:0">${esc(t("v80CompDesc", "Install the lightweight Tech Companion helper on your technician PC to unlock full local This PC drive browsing over HTTP without enrolling this PC in RMM Assets. Run it as your own user (not as root or SYSTEM): it can open the files your account can open, and it only answers this Control Center."))}</p>
+            <p style="margin:0">${esc(t("v80CompDesc", "Install the lightweight Tech Companion helper on your technician PC to browse its local drives over HTTP without enrolling it in RMM. Run it as your own user, not as root or SYSTEM: it can open the files your account can open, and it only answers this Control Center."))}</p>
             <div><strong>Windows (PowerShell):</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(winCmd)}</pre></div>
             <div><strong>macOS / Linux:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(unixCmd)}</pre></div>`;
           window.LanMapUI?.openModal?.({ title: t("v79CompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px", content: box });
