@@ -20,10 +20,11 @@ COPY automation/ /app/automation/
 COPY security/ /app/security/
 COPY rmm/ /app/rmm/
 COPY lang/ /app/lang/
-# Tray icon the Windows agent installer downloads from the server.
-COPY lannoc-agent.ico /app/lannoc-agent.ico
+COPY svg/ /app/svg/
+# Tray / desktop icons the Windows and macOS agent installers download from the server.
+COPY lannoc-agent.ico lannoc-icon.png /app/
 COPY network-map.html setup.html mobile.html sw.js /app/
-COPY demo-topology.json manifest.json lannoc-extras.css favicon.ico z9-logo.svg z9-favicon.svg z9-wordmark.svg /app/
+COPY demo-topology.json manifest.json lannoc-extras.css favicon.ico /app/
 # Seed for new installs (copied into /data/topology.json on first boot if absent): the demo map,
 # never a real network.
 COPY demo-topology.json /app/topology.seed.json

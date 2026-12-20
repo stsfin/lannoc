@@ -10,8 +10,8 @@ OUT_DEB="lannoc_${VERSION}_${ARCH}.deb"
 mkdir -p "${PKG_ROOT}/DEBIAN" "${PKG_ROOT}/opt/lannoc" "${PKG_ROOT}/lib/systemd/system" "${PKG_ROOT}/var/lib/lannoc"
 
 # Copy application files (zero external pip dependencies)
-cp -a serve_map.py sw.js *.html *.css core map iot integrations automation security rmm lang "${PKG_ROOT}/opt/lannoc/"
-for extra in demo-topology.json manifest.json favicon.ico lannoc-agent.ico z9-logo.svg z9-favicon.svg z9-wordmark.svg; do
+cp -a serve_map.py sw.js *.html *.css core map iot integrations automation security rmm lang svg "${PKG_ROOT}/opt/lannoc/"
+for extra in demo-topology.json manifest.json favicon.ico lannoc-agent.ico lannoc-icon.png; do
   [ -f "$extra" ] && cp -a "$extra" "${PKG_ROOT}/opt/lannoc/"
 done
 # Topology is user data, generated at runtime from DATA_DIR; never package a sample network.

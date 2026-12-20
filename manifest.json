@@ -28,7 +28,7 @@
   ],
   "icons": [
     {
-      "src": "z9-logo.svg",
+      "src": "svg/z9-logo.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"

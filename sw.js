@@ -49,7 +49,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "Z9 Control Center Alert", {
       body: data.body || data.message || "",
-      icon: "/z9-logo.svg",
+      icon: "/svg/z9-logo.svg",
       tag: data.tag || "lannoc-alert",
       data: { url: data.url || "/mobile" },
     })

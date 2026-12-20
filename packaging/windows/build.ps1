@@ -57,6 +57,7 @@ try {
     $pyiArgs += @("--add-data", "$(Join-Path $root 'rmm\lannoc-agent.py');rmm")       # served by /api/v52/probe/script
     $pyiArgs += @("--add-data", "$(Join-Path $root 'rmm\lannoc-rmm-agent.py');rmm")   # served by /api/v56/rmm-agent/python-agent.py
     $pyiArgs += @("--add-data", "$(Join-Path $root 'lang');lang")   # the 31 language packs
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'svg');svg")     # SVG brand & UI assets
 if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Join-Path $root 'playbooks');playbooks") }
 
     Write-Host "PyInstaller: $($modules.Count) modules, $($assets.Count) asset files"
