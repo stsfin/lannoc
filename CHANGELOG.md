@@ -6,6 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Context-Aware Help for Phase 25–29**: the **?** button now covers every Phase 25–29 RMM sub-tab and Customization Settings, in all 31 languages (`lannoc-infra.js`).
+- **Sub-Flow Depth Limit**: nested sub-flow calls stop at depth 5, and cycles (A → B → A) are blocked; the flow editor shows the limit (`lannoc_automation.py`).
 
 ### Fixed
 - **Policy Folders Reach Endpoints (`27.1`)**: inheritance resolved correctly, but nothing read the result. Watched and ignored services from an endpoint's folder chain now join its effective service watch list (`lannoc_rmm_services.py`), so a stopped service from the folder raises the usual watched-service alert. The Policy Tree tab now says that alert thresholds, the patch schedule and the tray name are only saved for now.
