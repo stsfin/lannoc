@@ -1,4 +1,4 @@
-/* LAN NOC Phase 15 — Unified Themed Dialog, Toast, Modal Manager & Collapsible Left Sidebar (`window.LanMapUI`)
+/* Z9 Control Center Phase 15 — Unified Themed Dialog, Toast, Modal Manager & Collapsible Left Sidebar (`window.LanMapUI`)
  * Zero external dependencies. Respects all 5 built-in themes via CSS variables.
  */
 (() => {

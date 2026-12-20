@@ -1,4 +1,4 @@
-/* LAN NOC v3.0.0 RMM / MSP Integrations (Syncro MSP + Datto RMM API v2) */
+/* Z9 Control Center v3.0.0 RMM / MSP Integrations (Syncro MSP + Datto RMM API v2) */
 (() => {
   "use strict";
 

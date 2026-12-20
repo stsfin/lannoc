@@ -1,5 +1,5 @@
 /**
- * LAN NOC — small VT100/xterm terminal emulator for the RMM web terminal.
+ * Z9 Control Center — small VT100/xterm terminal emulator for the RMM web terminal.
  *
  * No dependencies. Handles what shells and the usual full-screen tools (top, htop, less, nano, vim,
  * tmux, systemctl) need: cursor movement, erase, scroll regions, insert/delete, 16/256/true colour,

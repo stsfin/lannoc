@@ -365,7 +365,7 @@
         onSettingsLoadedAll(res);
       }
     } catch {
-      setLiveState("offline", window.LanMapI18n?.t?.("ui.serverOfflineHint", "Server offline — start LAN NOC (the Windows service, Docker or serve_map.py)") || "Server offline — start LAN NOC (the Windows service, Docker or serve_map.py)");
+      setLiveState("offline", window.LanMapI18n?.t?.("ui.serverOfflineHint", "Server offline — start Z9 Control Center (the Windows service, Docker or serve_map.py)") || "Server offline — start Z9 Control Center (the Windows service, Docker or serve_map.py)");
       scheduleSlowRetry(45000);
       return;
     }

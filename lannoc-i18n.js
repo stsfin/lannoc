@@ -1,4 +1,4 @@
-/* LAN NOC — Centralized Translation & Localization Module (`window.LanMapI18n`)
+/* Z9 Control Center — Centralized Translation & Localization Module (`window.LanMapI18n`)
  * Add new languages or extend translation keys here so all UI text lives in one file.
  */
 (() => {

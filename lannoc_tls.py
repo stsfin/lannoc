@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC — Domain, HTTPS Listener, Automatic Let's Encrypt (ACME v2) & Custom SSL/TLS Manager.
+"""Z9 Control Center — Domain, HTTPS Listener, Automatic Let's Encrypt (ACME v2) & Custom SSL/TLS Manager.
 
 Zero external pip dependencies: uses pure-Python NIST P-256 ECDSA + ASN.1 DER + JWS (ES256)
 + PKCS#10 CSR + RFC 8555 ACME v2 HTTP-01 client + Python stdlib ssl.SSLContext.
@@ -525,7 +525,7 @@ class _TempPort80ChallengeServer:
     """Best-effort ephemeral HTTP-01 server on port 80 during ACME issuance.
 
     If port 80 is already in use or requires elevated privileges, silently skips
-    and relies on the main LAN NOC HTTP server (e.g. port 80 -> 8765 NAT/proxy).
+    and relies on the main Z9 Control Center HTTP server (e.g. port 80 -> 8765 NAT/proxy).
     """
 
     def __init__(self, store: AcmeChallengeStore, bind_host: str = "0.0.0.0", port: int = 80) -> None:
@@ -775,7 +775,7 @@ class AcmeV2Client:
                                     break
                             raise AcmeError(
                                 f"HTTP-01 validation failed ({ast}) for {cur.get('identifier', {}).get('value', '')}: "
-                                f"{err_detail or 'Ensure TCP port 80 reaches LAN NOC /.well-known/acme-challenge/'}"
+                                f"{err_detail or 'Ensure TCP port 80 reaches Z9 Control Center /.well-known/acme-challenge/'}"
                             )
                         if time.monotonic() > deadline:
                             raise AcmeError("Timed out waiting for ACME HTTP-01 validation")
@@ -888,7 +888,7 @@ def run_tls_preflight(domain: str, https_port: int = DEFAULT_HTTPS_PORT, http_po
         "detail": (
             "Local TCP port 80 is available for automatic temporary HTTP-01 binding."
             if p80_free
-            else f"Local TCP port 80 is in use or privileged. Forward router/proxy TCP 80 → LAN NOC HTTP port {http_port} (path /.well-known/acme-challenge/)."
+            else f"Local TCP port 80 is in use or privileged. Forward router/proxy TCP 80 → Z9 Control Center HTTP port {http_port} (path /.well-known/acme-challenge/)."
         ),
     })
 
@@ -1025,7 +1025,7 @@ class TlsServerManager:
                     srv.server_close()
                 except Exception:
                     pass
-                self.log("LAN NOC HTTPS listener stopped.")
+                self.log("Z9 Control Center HTTPS listener stopped.")
 
     def reload_https(self) -> dict[str, Any]:
         """Start, reload, or stop the live HTTPS listener according to current config & cert files."""
@@ -1069,7 +1069,7 @@ class TlsServerManager:
                 self._running_port = port
                 self._https_thread = threading.Thread(target=srv.serve_forever, daemon=True)
                 self._https_thread.start()
-                self.log(f"LAN NOC HTTPS server listening on https://{self.bind_host}:{port}/")
+                self.log(f"Z9 Control Center HTTPS server listening on https://{self.bind_host}:{port}/")
             except Exception as exc:
                 self._last_error = f"Failed to start HTTPS listener on port {port}: {exc}"
                 self.log(self._last_error)

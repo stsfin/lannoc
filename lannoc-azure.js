@@ -1,4 +1,4 @@
-/* LAN NOC v3.1.0 — Microsoft Azure Hybrid Cloud & Network Integration */
+/* Z9 Control Center v3.1.0 — Microsoft Azure Hybrid Cloud & Network Integration */
 (() => {
   "use strict";
 

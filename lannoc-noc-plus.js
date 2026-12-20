@@ -541,7 +541,7 @@
       bd.innerHTML = `
         <div class="nocp-modal">
           <div class="nocp-head">
-            <strong style="display:inline-flex;align-items:center;gap:6px">${ico("wrench", 16)} ${esc(t("ui.nocSuiteTitle", "LAN NOC Operations Suite"))}</strong>
+            <strong style="display:inline-flex;align-items:center;gap:6px">${ico("wrench", 16)} ${esc(t("ui.nocSuiteTitle", "Z9 Control Center Operations Suite"))}</strong>
             <button type="button" class="btn xs" id="nocp-suite-close">✕</button>
           </div>
           <div class="nocp-tabs" id="nocp-suite-tabs">
@@ -565,7 +565,7 @@
       });
     } else {
       const h = bd.querySelector(".nocp-head strong");
-      if (h) h.innerHTML = `${ico("wrench", 16)} ${esc(t("ui.nocSuiteTitle", "LAN NOC Operations Suite"))}`;
+      if (h) h.innerHTML = `${ico("wrench", 16)} ${esc(t("ui.nocSuiteTitle", "Z9 Control Center Operations Suite"))}`;
       const tabMap = {
         ports: `${ico("search", 13)} ${esc(t("ui.nocTabPortsLatency", "Deep Scan & Latency"))}`,
         rogue: `${ico("shield", 13)} ${esc(t("ui.nocTabRogue", "Rogue MAC Watchdog"))}`,
@@ -916,7 +916,7 @@
       <div class="nocp-card">
         <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("plug", 14)} ${esc(t("ui.upsMonitorTitle", "UPS / Power Monitor (NUT, SNMP, apcupsd, APC Smart Protocol)"))}</div>
         <div class="hint" style="margin-bottom:6px;font-size:11.5px">${esc(t("ui.upsMonitorDesc", "Query battery charge, runtime, load %, and input voltage from network-attached UPS units over NUT, SNMP, apcupsd, or APC Smart Protocol."))}</div>
-        <div class="nocp-disclaimer">⚠️ ${esc(t("ui.apcUpsDisclaimer", "APC Smart Protocol (kirbah/apc-ups) Disclaimer: Be very careful with APC UPS commands as write/EEPROM commands may erase all configuration and render the UPS unusable. LAN NOC issues strictly read-only query commands."))}</div>
+        <div class="nocp-disclaimer">⚠️ ${esc(t("ui.apcUpsDisclaimer", "APC Smart Protocol (kirbah/apc-ups) Disclaimer: Be very careful with APC UPS commands as write/EEPROM commands may erase all configuration and render the UPS unusable. Z9 Control Center issues strictly read-only query commands."))}</div>
         <div class="nocp-row">
           <select id="nocp-ups-proto">
             <option value="nut">NUT (TCP 3493)</option>
@@ -1092,7 +1092,7 @@
     body.innerHTML = `
       <div class="nocp-card">
         <div style="font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("plug", 14)} ${esc(t("ui.vendorsTitle", "Router, Cellular Modem & IoT Vendor APIs"))}</div>
-        <div class="hint" style="margin-bottom:8px">${esc(t("ui.homekitNote", "Note: Apple HMHomeManager is iOS/macOS-only; LAN NOC probes HomeKit Accessory Protocol (HAP) directly over IP/TCP."))}</div>
+        <div class="hint" style="margin-bottom:8px">${esc(t("ui.homekitNote", "Note: Apple HMHomeManager is iOS/macOS-only; Z9 Control Center probes HomeKit Accessory Protocol (HAP) directly over IP/TCP."))}</div>
         <div class="nocp-row">
           <select id="nocp-vnd-type">
             <option value="zte_goform">${esc(t("ui.optVndZte", "ZTE LTE/5G Modem (Goform / MF286 / CPE)"))}</option>
@@ -1327,7 +1327,7 @@
       </div>
       <div class="nocp-card">
         <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("fileText", 14)} ${esc(t("ui.stringOverridesTitle", "Custom UI String Overrides"))}</div>
-        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.stringOverridesDesc", "Rename any LAN NOC heading, button, or label without editing code by entering its translation key (e.g. ui.nocSuiteTitle) and your custom text — great for white-labeling."))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.stringOverridesDesc", "Rename any Z9 Control Center heading, button, or label without editing code by entering its translation key (e.g. ui.nocSuiteTitle) and your custom text — great for white-labeling."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-ov-key" placeholder="ui.nocSuiteTitle" style="width:180px" />
           <input type="text" id="nocp-ov-val" placeholder="${esc(t("ui.customLabelPh", "Custom label text"))}" style="width:220px" />

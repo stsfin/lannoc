@@ -1,9 +1,9 @@
-/* LAN NOC — First-Run Onboarding Wizard (reads strings from window.LanMapI18n) */
+/* Z9 Control Center — First-Run Onboarding Wizard (reads strings from window.LanMapI18n) */
 (function () {
   "use strict";
 
   const FALLBACK = {
-    obBadge: "WELCOME TO LAN NOC",
+    obBadge: "__PROT_WELCOME___0__",
     obTitle: "Set Up Your Network Map",
     obSubtitle: "Choose your language, theme, and how you want to start exploring your network.",
     obLangEn: "🇬🇧 English",

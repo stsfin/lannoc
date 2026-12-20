@@ -1724,6 +1724,9 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "demo-topology.json",
     "favicon.ico",
     "lannoc-agent.ico",
+    "z9-logo.svg",
+    "z9-favicon.svg",
+    "z9-wordmark.svg",
 } | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
@@ -1810,7 +1813,7 @@ def _is_pin_enabled() -> bool:
         return bool(_security_settings.get("pinHash"))
 
 
-# SSO step-up results, picked up by the LAN NOC window through /step-up/sso-result (ticket -> result).
+# SSO step-up results, picked up by the Z9 Control Center window through /step-up/sso-result (ticket -> result).
 _SSO_STEP_UP_RESULTS: dict[str, dict[str, Any]] = {}
 _SSO_STEP_UP_LOCK = threading.Lock()
 
@@ -1932,7 +1935,7 @@ def _get_or_create_setup_token() -> str:
             log(f"Could not write setup token file: {exc}")
         bar = "=" * 72
         log(bar)
-        log("ADMIN PIN SETUP REQUIRED - LAN NOC is locked until an Admin PIN is set.")
+        log("ADMIN PIN SETUP REQUIRED - Z9 Control Center is locked until an Admin PIN is set.")
         log(f"Open the web UI and enter this one-time setup token: {_setup_token}")
         log(f"(also saved to {_setup_token_path()})")
         log(bar)
@@ -5614,7 +5617,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return False
 
     def _known_sites(self) -> dict[str, Any]:
-        """Every site name LAN NOC knows, for the site pickers: map devices and networks, sites created
+        """Every site name Z9 Control Center knows, for the site pickers: map devices and networks, sites created
         from a picker (topology meta.sites), RMM customers and endpoints (within the role's customer
         scope) and network probes. Nothing is invented: no site means an empty list."""
         found: dict[str, dict[str, Any]] = {}
@@ -5668,14 +5671,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return "Admin PIN"
 
     def _send_step_up_result(self, info: dict[str, Any]) -> None:
-        """End of an SSO step-up popup: hand the step-up token to the LAN NOC window that opened it."""
+        """End of an SSO step-up popup: hand the step-up token to the Z9 Control Center window that opened it."""
         same_user = str(info.get("username") or "").strip().lower() == str(info.get("stepUpUser") or "").strip().lower()
         auth_t = info.get("authTime")
         fresh = auth_t is None or float(auth_t) >= float(info.get("stepUpStartedAt") or 0) - 120
         if same_user and fresh:
             res = issue_step_up_token(DATA_DIR, operator=str(info.get("username") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
             result = {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
-            text = "Verified. You can close this window and return to LAN NOC."
+            text = "Verified. You can close this window and return to Z9 Control Center."
         else:
             result = {"ok": False, "error": "You signed in as a different user." if not same_user else "The sign-in was not fresh. Try again."}
             text = "Not verified: " + result["error"]
@@ -5685,7 +5688,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 _SSO_STEP_UP_RESULTS[ticket] = {"user": str(info.get("stepUpUser") or ""), "result": result, "expires_at": time.time() + 300}
         nonce = secrets.token_urlsafe(16)
         page = (
-            "<!DOCTYPE html><meta charset=utf-8><title>LAN NOC</title>"
+            "<!DOCTYPE html><meta charset=utf-8><title>Z9 Control Center</title>"
             f"<p style=\"font-family:sans-serif\">{html.escape(text)}</p>"
             f"<script nonce=\"{nonce}\">setTimeout(function(){{window.close()}},800)</script>"
         )
@@ -6010,7 +6013,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _REPORT_OAUTH_LOCK:
                 gd_rec = _REPORT_OAUTH_STATES.pop(gd_state, None) if gd_state.startswith("gdrive_") else None
             if not gd_rec or gd_rec[2] < time.time():
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"This sign-in was not started from LAN NOC Settings (or it expired). Start it again there.")
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"This sign-in was not started from Z9 Control Center Settings (or it expired). Start it again there.")
                 return
             try:
                 cfg = _get_gdrive_cfg()
@@ -6241,7 +6244,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _REPORT_OAUTH_LOCK:
                 st_rec = _REPORT_OAUTH_STATES.pop(state, None)
             if not st_rec or st_rec[2] < time.time():
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from LAN NOC (Settings, Automated Reports).</p>")
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from Z9 Control Center (Settings, Automated Reports).</p>")
                 return
             prov, started_redirect = st_rec[0], st_rec[1]
             if err:
@@ -6265,7 +6268,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         rep["accessToken"] = toks["access_token"]
                     saved["reports"] = rep
                     _write_settings_file(saved)
-                html = "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to LAN NOC.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>"
+                html = "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to Z9 Control Center.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>"
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
             except Exception as exc:
                 self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/html; charset=utf-8", f"<h3>OAuth Error</h3><pre>{_html_escape(str(exc)[:500])}</pre>".encode("utf-8"))
@@ -7927,12 +7930,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/companion-install.ps1":
             ps_script = (
-                "# LAN NOC Tech Companion Helper — Windows Per-User Installer (Zero RMM Enrollment)\r\n"
+                "# Z9 Control Center Tech Companion Helper — Windows Per-User Installer (Zero RMM Enrollment)\r\n"
                 "$ErrorActionPreference = 'Stop'\r\n"
                 "$AgentExe = 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe'\r\n"
                 "if (Test-Path $AgentExe) {\r\n"
-                "  Write-Host 'LAN NOC Agent already detected - no separate Tech Companion install needed!' -ForegroundColor Green\r\n"
-                "  Write-Host 'The installed LAN NOC Agent already provides the local companion bridge on 127.0.0.1:17945.'\r\n"
+                "  Write-Host 'Z9 Control Center Agent already detected - no separate Tech Companion install needed!' -ForegroundColor Green\r\n"
+                "  Write-Host 'The installed Z9 Control Center Agent already provides the local companion bridge on 127.0.0.1:17945.'\r\n"
                 "  return\r\n"
                 "}\r\n"
                 "$Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }\r\n"
@@ -7946,7 +7949,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "Set-ItemProperty -Path $RunKey -Name 'LANNOCCompanion' -Value \"`\"$Exe`\" companion\" -Type String\r\n"
                 "Get-Process -Name 'lannoc-companion' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n"
                 "Start-Process -FilePath $Exe -ArgumentList 'companion' -WindowStyle Hidden\r\n"
-                "Write-Host 'LAN NOC Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).' -ForegroundColor Green\r\n"
+                "Write-Host 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).' -ForegroundColor Green\r\n"
             )
             self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", ps_script.encode("utf-8"))
             return
@@ -7956,8 +7959,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "#!/usr/bin/env bash\n"
                 "set -euo pipefail\n"
                 "if [ -x '/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent' ] || [ -x /usr/local/bin/lannoc-agent ]; then\n"
-                "  echo 'LAN NOC Agent already detected — no separate Tech Companion install needed!'\n"
-                "  echo 'The installed LAN NOC Agent already provides the local companion bridge on 127.0.0.1:17945.'\n"
+                "  echo 'Z9 Control Center Agent already detected — no separate Tech Companion install needed!'\n"
+                "  echo 'The installed Z9 Control Center Agent already provides the local companion bridge on 127.0.0.1:17945.'\n"
                 "  exit 0\n"
                 "fi\n"
                 "OS=$(uname -s | tr '[:upper:]' '[:lower:]')\n"
@@ -7974,7 +7977,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "chmod 0755 \"$HOME/.local/bin/lannoc-companion\"\n"
                 "pkill -f 'lannoc-companion companion' 2>/dev/null || true\n"
                 "nohup \"$HOME/.local/bin/lannoc-companion\" companion >/dev/null 2>&1 &\n"
-                "echo 'LAN NOC Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).'\n"
+                "echo 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).'\n"
             )
             self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", sh_script.encode("utf-8"))
             return
@@ -9626,8 +9629,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                 res = send_routed_alert(
                     cur,
-                    "LAN NOC Test Alert",
-                    "Test notification from LAN NOC v3.8 Alert Routing.",
+                    "Z9 Control Center Test Alert",
+                    "Test notification from Z9 Control Center v3.8 Alert Routing.",
                     severity="info",
                     override=body if isinstance(body, dict) else None,
                 )
@@ -10220,7 +10223,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                     ev = push_alert_event(
                         cur,
-                        str(body.get("title") or "LAN NOC Test Alert"),
+                        str(body.get("title") or "Z9 Control Center Test Alert"),
                         str(body.get("message") or "Push notification pipeline is active."),
                         str(body.get("severity") or "info"),
                     )
@@ -10664,7 +10667,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                 res = _v48f.create_psa_ticket(
                     cur, DATA_DIR,
-                    subject=str(body.get("subject") or "LAN NOC Alert"),
+                    subject=str(body.get("subject") or "Z9 Control Center Alert"),
                     description=str(body.get("description") or ""),
                     node_id=str(body.get("nodeId") or ""),
                     node_ip=str(body.get("nodeIp") or ""),
@@ -10681,7 +10684,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body() or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, resolve_ticket(cur, DATA_DIR, str(body.get("id") or ""), str(body.get("note") or "Resolved by LAN NOC")))
+                self._send_json(HTTPStatus.OK, resolve_ticket(cur, DATA_DIR, str(body.get("id") or ""), str(body.get("note") or "Resolved by Z9 Control Center")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -12464,7 +12467,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     saved_cmk,
                     str(body.get("host_name") or ""),
                     service_description=str(body.get("service") or ""),
-                    comment=str(body.get("comment") or "Acknowledged via LAN NOC"),
+                    comment=str(body.get("comment") or "Acknowledged via Z9 Control Center"),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12481,7 +12484,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     str(body.get("host_name") or ""),
                     service_description=str(body.get("service") or ""),
                     duration_min=int(body.get("duration_min") or 60),
-                    comment=str(body.get("comment") or "Scheduled via LAN NOC"),
+                    comment=str(body.get("comment") or "Scheduled via Z9 Control Center"),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -14024,8 +14027,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
                 if fmt in ("xml", "both"):
                     atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-                subj = f"[LAN NOC] {mode.title()} Network Report"
-                res = send_report_email(rep, subj, f"Attached is your automated LAN NOC {mode} report.", atts)
+                subj = f"[Z9 Control Center] {mode.title()} Network Report"
+                res = send_report_email(rep, subj, f"Attached is your automated Z9 Control Center {mode} report.", atts)
                 with _settings_lock:
                     s2 = _read_settings_file()
                     r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
@@ -16549,11 +16552,11 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
         if not atts:
             res = {"ok": False, "error": "None of the reports could be generated: " + " ".join(lines)}
         else:
-            body = (f"{sc.get('name') or 'LAN NOC reports'} ({sc.get('frequency')}"
+            body = (f"{sc.get('name') or 'Z9 Control Center reports'} ({sc.get('frequency')}"
                     + (f", customer {sc.get('customer_id')}" if sc.get("customer_id") else "") + ")\n\n"
                     + "\n".join(lines) + "\n\nThe reports are attached.")
             try:
-                res = send_report_email(rep, f"[LAN NOC] {sc.get('name') or 'Scheduled reports'}", body, atts)
+                res = send_report_email(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
             except Exception as exc:
                 res = {"ok": False, "error": str(exc)}
     mark_report_schedule_run(DATA_DIR, str(sc.get("id") or ""), bool(res.get("ok")), str(res.get("error") or ""), manual=manual)
@@ -16594,7 +16597,7 @@ def _maybe_run_scheduled_report_locked() -> None:
             atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
         if fmt in ("xml", "both"):
             atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-        res = send_report_email(rep, f"[LAN NOC] Scheduled {mode.title()} Report", f"Attached is your scheduled LAN NOC {mode} report.", atts)
+        res = send_report_email(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
         if not res.get("ok"):
             # Try again in an hour instead of waiting a whole day / week after a failed send.
             _last_sched_report_ts = now - hours * 3600 + 3600
@@ -16915,7 +16918,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log_fn=log,
     )
     _tls_manager.start_background_services()
-    log(f"LAN NOC HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
+    log(f"Z9 Control Center HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
     return server
 
 

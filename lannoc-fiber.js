@@ -1,4 +1,4 @@
-/* LAN NOC v3.2.0 — Fiber ONT, Inteno IOPSYS & Google/Nest Wifi Integration */
+/* Z9 Control Center v3.2.0 — Fiber ONT, Inteno IOPSYS & Google/Nest Wifi Integration */
 (() => {
   "use strict";
 

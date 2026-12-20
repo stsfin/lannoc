@@ -20,7 +20,7 @@ COPY lannoc-agent.py lannoc-rmm-agent.py /app/
 COPY lannoc-agent.ico /app/lannoc-agent.ico
 COPY network-map.html setup.html mobile.html /app/
 COPY lannoc-*.js sw.js /app/
-COPY demo-topology.json manifest.json lannoc-extras.css /app/
+COPY demo-topology.json manifest.json lannoc-extras.css z9-logo.svg z9-favicon.svg z9-wordmark.svg /app/
 # Seed for new installs (copied into /data/topology.json on first boot if absent): the demo map,
 # never a real network.
 COPY demo-topology.json /app/topology.seed.json

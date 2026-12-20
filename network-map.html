@@ -938,7 +938,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><img src="z9-logo.svg" width="24" height="24" alt="" style="flex-shrink:0;border-radius:5px" /><span>Z9 Control Center</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.19.0</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.19.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -6336,7 +6336,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         showSettingsMsg(
           "set-asus-msg",
           "info",
-          (window.LanMapI18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start LAN NOC (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start LAN NOC (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.")
+          (window.LanMapI18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start Z9 Control Center (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.")
         );
       }
     }
@@ -7428,14 +7428,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "switches",   icon: "🔌", titleKey: "v26CatSwitches",   titleFb: "Switches & Wi-Fi APs", descKey: "v26CatSwitchesDesc", descFb: "Nokia NSP / SR Linux, MikroTik SwOS, HPE ArubaOS-Switch, HPE Aruba Central, and Zyxel Nebula + EE3110/EE4600." },
       { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
       { id: "cloud",      icon: "☁️", titleKey: "v33CatCloud",      titleFb: "Cloud & Hybrid", descKey: "v33CatCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
-      { id: "rmm",        icon: "🏢", titleKey: "v33CatRmm",        titleFb: "MSP & RMM", descKey: "v33CatRmmDesc", descFb: "Built-in LAN NOC RMM, Microsoft Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro MSP, Datto RMM, patch policies & auto-patching." },
+      { id: "rmm",        icon: "🏢", titleKey: "v33CatRmm",        titleFb: "MSP & RMM", descKey: "v33CatRmmDesc", descFb: "Built-in Z9 Control Center RMM, Microsoft Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro MSP, Datto RMM, patch policies & auto-patching." },
       { id: "automation", icon: "🤖", titleKey: "v33CatAutomation", titleFb: "Automation & Power", descKey: "v33CatAutomationDesc", descFb: "Ansible playbooks & Semaphore/AWX bridge, Smart Plug power-cycle automation, and Wi-Fi / Asset QR codes." },
       { id: "ai",         icon: "🧠", titleKey: "v45CatAi",         titleFb: "Local AI & Copilot", descKey: "v45CatAiDesc", descFb: "100% local Ollama or OpenAI-compatible NOC Copilot for querying live topology, events, open ports, and alerts in plain language." },
       { id: "smarthome",  icon: "🏠", titleKey: "v26CatSmarthome",  titleFb: "Smart Home & IoT", descKey: "v26CatSmarthomeDesc", descFb: "IKEA DIRIGERA, Philips Hue Bridge, Athom Homey Pro, and Home Assistant / Matter & Thread." },
       { id: "backups",    icon: "🔔", titleKey: "v26CatBackups",    titleFb: "Alerts, Backups & Reports", descKey: "v26CatBackupsDesc", descFb: "Discord / Telegram / HA webhooks, local & scheduled backups, Google Drive cloud backup, email reports, and migration bundles." },
       { id: "security",   icon: "🔐", titleKey: "v26CatSecurity",   titleFb: "Security & API", descKey: "v26CatSecurityDesc", descFb: "Admin PIN & access control, shareable read-only profiles, REST API keys, and Prometheus/Grafana metrics." },
       { id: "business",   icon: "🏢", titleKey: "v34CatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "v34CatBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
-      { id: "about",      icon: "ℹ️", titleKey: "v33CatAbout",      titleFb: "About & Updates", descKey: "v33CatAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About LAN NOC." },
+      { id: "about",      icon: "ℹ️", titleKey: "v33CatAbout",      titleFb: "About & Updates", descKey: "v33CatAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About Z9 Control Center." },
     ];
     const classifyCard = (c) => {
       const id = c.id || "";

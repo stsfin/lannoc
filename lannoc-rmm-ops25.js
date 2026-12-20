@@ -1,4 +1,4 @@
-/* LAN NOC Phase 25 Wave 2 UI Module (25.9 Maintenance Windows, 25.10 Canary Patch-Rings,
+/* Z9 Control Center Phase 25 Wave 2 UI Module (25.9 Maintenance Windows, 25.10 Canary Patch-Rings,
  * 25.11 Live Event/journalctl Log Tailer + Ollama Explain, 25.12 Admin/sudo Drift Radar,
  * 25.13 TLS Certificate Expiry Radar, 25.14 Unified Docker/Podman Fleet View).
  */

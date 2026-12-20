@@ -1,5 +1,5 @@
 /* ═══ formerly lannoc-v59.js ═══ */
-/* LAN NOC v5.9 — Phase 19.2-19.8 UI + Dynamic Stats/Audit Header & Card Visibility
+/* Z9 Control Center v5.9 — Phase 19.2-19.8 UI + Dynamic Stats/Audit Header & Card Visibility
  * - Dynamic Stats & Audit Card Visibility (Header button + Settings -> Appearance card)
  * - Matching Audit Header Bar (Columns, Customize Cards, Reset Layout)
  * - 19.2 Server RMM Agent Probe Mode + Probe vs. Agent Guide
@@ -973,7 +973,7 @@
 })();;
 
 /* ═══ formerly lannoc-v62.js ═══ */
-/* LAN NOC Phase 20 (v62) UI Module (20.10–20.15):
+/* Z9 Control Center Phase 20 (v62) UI Module (20.10–20.15):
  * - 20.10 Agent-Assisted Live Packet Capture (Tools tab)
  * - 20.11 Internal Private CA & LAN SSL/TLS Auto-Cert Manager (Settings -> Security)
  * - 20.12 Third-Party App Auto-Patching Policy (Settings -> MSP & RMM)
@@ -1021,7 +1021,7 @@
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71CaDesc", "Mint and track internal HTTPS certificates for switches, iLO, Proxmox, NAS, and printers alongside Let's Encrypt ACME."))}</div>
       ${!st.initialized ? `
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input id="v62-ca-cn" type="text" value="LAN NOC Internal Root CA" style="flex:1;min-width:200px" />
+          <input id="v62-ca-cn" type="text" value="Z9 Control Center Internal Root CA" style="flex:1;min-width:200px" />
           <button type="button" class="btn xs primary" id="v62-ca-init">${esc(t("v71CaInit", "Initialize Root CA"))}</button>
         </div>
       ` : `
@@ -1084,7 +1084,7 @@
         <label class="check-row" style="font-size:12px"><input type="checkbox" id="v62-ap-en" ${pol.enabled ? "checked" : ""} /> ${esc(t("v74ApEnabled", "Run on schedule"))}</label>
       </div>
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71ApDesc", "Automatically keep common third-party apps updated across endpoints with per-app Allow/Block rules and CVE urgency badges."))}</div>
-      <div class="hint" style="font-size:11.5px;margin:0 0 6px">${esc(t("v74ApPerAppHint", "Per app: ticked = updated automatically, unticked = never updated by LAN NOC. A single endpoint can also be left out from its endpoint page (Installed apps)."))}</div>
+      <div class="hint" style="font-size:11.5px;margin:0 0 6px">${esc(t("v74ApPerAppHint", "Per app: ticked = updated automatically, unticked = never updated by Z9 Control Center. A single endpoint can also be left out from its endpoint page (Installed apps)."))}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-bottom:8px">
         ${(pol.apps || []).map((a) => `
           <label class="check-row" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px;justify-content:space-between;${a.rule === "block" ? "opacity:.7" : ""}">
@@ -1264,7 +1264,7 @@
 })();;
 
 /* ═══ formerly lannoc-v63.js ═══ */
-/* LAN NOC Phase 20.16–20.28 UI Module (lannoc-rmm-console.js)
+/* Z9 Control Center Phase 20.16–20.28 UI Module (lannoc-rmm-console.js)
  * Covers:
  *   20.16 RMM Session Replay & Audit Playback
  *   20.17 Golden Device Templates & Config Drift Auto-Remediation
@@ -1432,13 +1432,13 @@
         <div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.08);font-size:11.5px;line-height:1.45">
           <strong style="color:#f59e0b">Warnings &amp; Caveats (Admin Opt-In Only):</strong>
           <ul style="margin:4px 0 6px 16px;padding:0">
-            <li><strong>False Positives:</strong> Authorized vulnerability scanners (Nmap, Nessus, OpenVAS, LAN NOC port scans) will trigger critical alerts unless allowlisted.</li>
+            <li><strong>False Positives:</strong> Authorized vulnerability scanners (Nmap, Nessus, OpenVAS, Z9 Control Center port scans) will trigger critical alerts unless allowlisted.</li>
             <li><strong>Port Conflicts:</strong> Decoy listeners (:2222 SSH, :2323 Telnet, :8088 Admin Trap) must not overlap real services on the selected Probe/Server Agent.</li>
             <li><strong>Isolation Risk:</strong> Keep switch port isolation <em>Approval-Gated</em> so a scanner or admin workstation is never automatically cut off.</li>
             <li><strong>Servers &amp; Dedicated Probes ONLY:</strong> Strictly blocked on Workstations (enforced server-side); deploy only on explicitly chosen Server RMM Agents or dedicated Probes.</li>
             <li><strong>Low-Interaction Only:</strong> Decoys only log connection probes and never emulate a full OS.</li>
           </ul>
-          <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-ack" /> <span>I am a LAN NOC Admin and understand the false-positive, port-conflict, and isolation caveats above.</span></label>
+          <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-ack" /> <span>I am a Z9 Control Center Admin and understand the false-positive, port-conflict, and isolation caveats above.</span></label>
         </div>
         <div id="v63-hp-out" class="hint" style="font-size:11.5px">Loading honeypot sensor telemetry...</div>
       `;

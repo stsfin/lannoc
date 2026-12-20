@@ -1,10 +1,10 @@
-/* LAN NOC — Security & access: OIDC/SSO, presence & live sync, VPN mesh, TLS watchtower, rogue DHCP/ARP guard, map tools (time travel, path tracer, inbox), chaos simulator, compliance pack, honeypot & CVE radar.
+/* Z9 Control Center — Security & access: OIDC/SSO, presence & live sync, VPN mesh, TLS watchtower, rogue DHCP/ARP guard, map tools (time travel, path tracer, inbox), chaos simulator, compliance pack, honeypot & CVE radar.
  *
  * Merged from the release-numbered modules lannoc-v35.js, lannoc-v42.js, lannoc-v44.js, lannoc-v46.js.
  * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
 /* ═══ formerly lannoc-v35.js ═══ */
-/* LAN NOC v3.5.0 — OIDC/SSO, Multi-User Presence & SSE Sync,
+/* Z9 Control Center v3.5.0 — OIDC/SSO, Multi-User Presence & SSE Sync,
  * Tailscale/Headscale/NetBird VPN Mesh, and Speedtest/Fiber/Audit Digest
  */
 (() => {
@@ -104,7 +104,7 @@
         <input id="v35-oidc-dom" type="text" placeholder="${esc(t("v37OidcDomainPh", "Allowed domain (e.g. company.com)"))}" value="${esc(c.allowedDomain || "")}" style="flex:1;min-width:160px" />
         <input id="v35-oidc-aem" type="text" placeholder="${esc(t("v37OidcAdminEmailsPh", "Admin emails (comma-separated)"))}" value="${esc(c.adminEmails || "")}" style="flex:1.3;min-width:180px" />
       </div>
-      <p class="hint" style="margin:8px 0 4px">${esc(t("v37OidcGroupsHint", "IdP Group Mapping (optional): Enter the group names from your identity provider (Authentik, Keycloak, Entra ID, etc.) that grant Administrators, Network Engineers, or Operators access in LAN NOC. Leave blank to use defaults or Admin emails above."))}</p>
+      <p class="hint" style="margin:8px 0 4px">${esc(t("v37OidcGroupsHint", "IdP Group Mapping (optional): Enter the group names from your identity provider (Authentik, Keycloak, Entra ID, etc.) that grant Administrators, Network Engineers, or Operators access in Z9 Control Center. Leave blank to use defaults or Admin emails above."))}</p>
       <div class="v24-row">
         <input id="v35-oidc-ga" type="text" placeholder="${esc(t("v37OidcAdminGrpPh", "Admin group (default: Administrators)"))}" value="${esc(c.adminGroup || "")}" style="flex:1;min-width:130px" />
         <input id="v35-oidc-ge" type="text" placeholder="${esc(t("v37OidcEngGrpPh", "Engineer group (default: Network Engineers)"))}" value="${esc(c.engineerGroup || "")}" style="flex:1;min-width:130px" />
@@ -522,7 +522,7 @@
       <div class="settings-card-head">
         <h2>⚡ ${esc(t("v37QaTitle", "Docker & Proxmox VE Quick-Actions"))}</h2>
       </div>
-      <p class="hint">${esc(t("v37QaHint", "Start, stop, or restart Docker containers (local socket or TCP :2375) and Proxmox VE QEMU VMs / LXC containers directly from LAN NOC (Admin / Engineer only)."))}</p>
+      <p class="hint">${esc(t("v37QaHint", "Start, stop, or restart Docker containers (local socket or TCP :2375) and Proxmox VE QEMU VMs / LXC containers directly from Z9 Control Center (Admin / Engineer only)."))}</p>
       <div class="v24-row">
         <select id="v37-qa-target" style="width:140px">
           <option value="docker">🐳 Docker</option>
@@ -633,7 +633,7 @@
 })();;
 
 /* ═══ formerly lannoc-v42.js ═══ */
-/* LAN NOC v4.2 — Phase 2 Visibility, Security & Operations UI:
+/* Z9 Control Center v4.2 — Phase 2 Visibility, Security & Operations UI:
  * 1. SSL/TLS Certificate Watchtower (Stats)
  * 2. Rogue DHCP & ARP Spoof Guard (Stats)
  * 3. WAN Speedtest Tracker w/ SVG Sparkline (Stats)
@@ -1612,7 +1612,7 @@
 })();;
 
 /* ═══ formerly lannoc-v44.js ═══ */
-/* LAN NOC v4.4 — Phase 3 Completion UI:
+/* Z9 Control Center v4.4 — Phase 3 Completion UI:
  * 1. Chaos / Failover Simulator ("Click to Cut Cable" — NOC Tools modal)
  * 2. One-Click Compliance & MSP Audit Pack (ISO 27001 / NIS2 ZIP — Report Center & NOC Tools)
  * 3. Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Monitor (Stats tab)
@@ -1879,7 +1879,7 @@
 })();;
 
 /* ═══ formerly lannoc-v46.js ═══ */
-/* LAN NOC v4.6 — Phase 5 Detection, Fleet & Multi-Site Intelligence UI
+/* Z9 Control Center v4.6 — Phase 5 Detection, Fleet & Multi-Site Intelligence UI
  * 1. Canary / Honeypot Port Trap (Audit)
  * 2. Firmware & CVE Vulnerability Radar (Audit)
  * 3. Change-Request / Maintenance Ticket Log (Audit)
@@ -2067,7 +2067,7 @@
         <input id="v46-fed-key" type="password" placeholder="API Key (opt)" style="width:110px" />
         <button type="button" class="btn xs primary" id="v46-fed-add">＋</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46FedEmpty", "No remote LAN NOC sites linked yet."))}</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46FedEmpty", "No remote Z9 Control Center sites linked yet."))}</div>`}</div>
     `;
     card.querySelector("#v46-fed-add")?.addEventListener("click", async () => {
       try {

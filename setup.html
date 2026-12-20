@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'" />
 <meta name="referrer" content="no-referrer" />
-<title>LAN NOC</title>
+<title>Z9 Control Center</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -192,7 +192,7 @@
     main.classList.remove("loading");
   };
 
-  // Language: the one already chosen in LAN NOC, else the browser's, else English.
+  // Language: the one already chosen in Z9 Control Center, else the browser's, else English.
   // Saving it first makes the pack register as the current language once it loads,
   // and the main app then opens in the same language after setup.
   const available = (I18N?.AVAILABLE_LANGS) || ["en"];

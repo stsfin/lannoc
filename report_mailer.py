@@ -44,12 +44,12 @@ def build_report_lines(
     crit_down = [n for n in nodes if n.get("critical") and n.get("online") is False]
 
     title_map = {
-        "executive": "LAN NOC Executive Summary Report",
-        "full": "LAN NOC Full Network Report",
-        "inventory": "LAN NOC Device Inventory Report",
-        "changes": "LAN NOC Changes & Drift Report",
+        "executive": "Z9 Control Center Executive Summary Report",
+        "full": "Z9 Control Center Full Network Report",
+        "inventory": "Z9 Control Center Device Inventory Report",
+        "changes": "Z9 Control Center Changes & Drift Report",
     }
-    title = title_map.get(m, "LAN NOC Network Report")
+    title = title_map.get(m, "Z9 Control Center Network Report")
     lines: list[str] = [
         title,
         f"Generated: {now_str}",
