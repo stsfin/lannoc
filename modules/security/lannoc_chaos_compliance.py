@@ -170,7 +170,7 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
     backup = v41.build_backup_audit(saved, data_dir)
     ssl_rep = scan_ssl_watchtower(saved)
     arp_rep = check_arp_dhcp_guard(saved, topology)
-    runbooks = list_runbooks_and_incidents(saved)
+    runbooks = list_runbooks_and_incidents(saved, data_dir)
     assets_csv = v40.export_assets_csv(topology)
     drift = get_config_drift_status(saved, topology, data_dir)
 

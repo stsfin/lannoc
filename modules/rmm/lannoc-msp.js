@@ -1587,36 +1587,15 @@
           renderBody();
         }));
       } else if (tab === "timemachine") {
-        const tm = await fetchJson("/api/v60/timemachine/snapshots").catch(() => ({ snapshots: [] }));
-        const opts = (tm.snapshots || []).map((s) => `<option value="${esc(s.id)}">${esc(s.label)} (${s.node_count} nodes)</option>`).join("");
+        // Same time-travel view as Tools → Topology Time-Travel (modules/security/lannoc-security.js).
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("clock", 14)} Time-Machine Topology Diff & Cable QR Labels (19.18 & 19.19)</h4>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn primary xs" id="v60-tm-snap">Capture Snapshot Now</button>
-              <a class="btn xs" href="/api/v60/cable-qr-labels" target="_blank" rel="noopener">Print Cable & Rack QR Labels ↗</a>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <select id="v60-tm-a">${opts || '<option value="">No snapshots</option>'}</select>
-              <span>→</span>
-              <select id="v60-tm-b">${opts || '<option value="">No snapshots</option>'}</select>
-              <button type="button" class="btn xs" id="v60-tm-diff">Compare Diff</button>
-            </div>
-            <div id="v60-tm-out" class="hint" style="font-size:12px"></div>
+            <h4 style="margin:0">${ico("clock", 14)} ${esc(t("timeTravelTitle", "Topology time travel"))}</h4>
+            <div id="v60-tm-view"></div>
+            <div><a class="btn xs" href="/api/v60/cable-qr-labels" target="_blank" rel="noopener">${esc(t("timeTravelQrLabels", "Print cable & rack QR labels"))} ↗</a></div>
           </div>
         `;
-        box.querySelector("#v60-tm-snap")?.addEventListener("click", async () => {
-          await fetchJson("/api/v60/timemachine/snapshot", { method: "POST", headers: authHeaders(), body: "{}" });
-          toast("Topology snapshot captured", "ok");
-          renderBody();
-        });
-        box.querySelector("#v60-tm-diff")?.addEventListener("click", async () => {
-          const a = box.querySelector("#v60-tm-a")?.value;
-          const b = box.querySelector("#v60-tm-b")?.value;
-          if (!a || !b) return;
-          const r = await fetchJson(`/api/v60/timemachine/diff?from=${encodeURIComponent(a)}&to=${encodeURIComponent(b)}`);
-          box.querySelector("#v60-tm-out").innerHTML = `Added: <b>${(r.added || []).length}</b> · Removed: <b>${(r.removed || []).length}</b> · Went Offline: <b>${(r.went_offline || []).length}</b> · Came Online: <b>${(r.came_online || []).length}</b> · Links +${(r.links_added || []).length}/-${(r.links_removed || []).length}`;
-        });
+        if (window.LanMapV42?.renderTimeTravel) await window.LanMapV42.renderTimeTravel(box.querySelector("#v60-tm-view"));
       } else if (tab === "storm") {
         const evs = await fetchJson("/api/v60/packet-storm/events").catch(() => ({ events: [] }));
         box.innerHTML = `
@@ -1652,7 +1631,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
           <button type="button" class="btn xs" data-v60-tab="ask">Ask My Network</button>
           <button type="button" class="btn xs" data-v60-tab="wiki">Runbook Wiki</button>
-          <button type="button" class="btn xs" data-v60-tab="timemachine">Time-Machine & QR</button>
+          <button type="button" class="btn xs" data-v60-tab="timemachine">${esc(t("timeTravelTabBtn", "Time travel & QR labels"))}</button>
           <button type="button" class="btn xs" data-v60-tab="storm">Packet Storm & Exposure</button>
         </div>
         <div id="v60-ent-body" style="padding:14px;overflow:auto"></div>

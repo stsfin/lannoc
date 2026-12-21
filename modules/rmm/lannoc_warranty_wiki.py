@@ -715,69 +715,12 @@ def run_port_exposure_audit(
 # 19.18 Time-Machine Topology Diff & Historical Replay
 # ---------------------------------------------------------------------------
 
-def _tm_path(data_dir: Path) -> Path:
-    return data_dir / "timemachine_snapshots.json"
-
-
-def save_topology_snapshot(data_dir: Path, topology: dict[str, Any], label: str = "") -> dict[str, Any]:
-    nodes = (topology.get("nodes") or []) if isinstance(topology, dict) else []
-    links = (topology.get("links") or []) if isinstance(topology, dict) else []
-    snap = {
-        "id": "snap_" + secrets.token_hex(4),
-        "ts": _now_iso(),
-        "label": str(label or _now_iso()),
-        "nodes": [
-            {
-                "id": str(n.get("id") or ""),
-                "label": str(n.get("label") or n.get("id") or ""),
-                "ip": str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or ""),
-                "online": bool(n.get("online")) or str(n.get("status") or "").lower() == "online",
-            }
-            for n in nodes if isinstance(n, dict) and n.get("id")
-        ],
-        "links": [
-            f"{lk.get('source') or lk.get('from')}->{lk.get('target') or lk.get('to')}"
-            for lk in links if isinstance(lk, dict)
-        ],
-    }
-    with _PORTAL_LOCK:
-        rows = _read_json(_tm_path(data_dir), [])
-        if not isinstance(rows, list):
-            rows = []
-        rows.append(snap)
-        _write_json(_tm_path(data_dir), rows[-120:])
-    return {"ok": True, "snapshot": {"id": snap["id"], "ts": snap["ts"], "label": snap["label"], "node_count": len(snap["nodes"])}}
-
-
-def list_topology_snapshots(data_dir: Path) -> dict[str, Any]:
-    rows = _read_json(_tm_path(data_dir), [])
-    summary = [{"id": r["id"], "ts": r["ts"], "label": r.get("label") or r["ts"], "node_count": len(r.get("nodes") or [])} for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict)]
-    return {"ok": True, "snapshots": list(reversed(summary))}
-
-
-def diff_topology_snapshots(data_dir: Path, from_id: str, to_id: str) -> dict[str, Any]:
-    rows = _read_json(_tm_path(data_dir), [])
-    a = next((r for r in rows if isinstance(r, dict) and r.get("id") == from_id), None)
-    b = next((r for r in rows if isinstance(r, dict) and r.get("id") == to_id), None)
-    if not a or not b:
-        return {"ok": False, "error": "Snapshot ID not found"}
-    na = {n["id"]: n for n in (a.get("nodes") or [])}
-    nb = {n["id"]: n for n in (b.get("nodes") or [])}
-    added = [nb[k] for k in nb if k not in na]
-    removed = [na[k] for k in na if k not in nb]
-    went_offline = [nb[k] for k in nb if k in na and na[k].get("online") and not nb[k].get("online")]
-    came_online = [nb[k] for k in nb if k in na and not na[k].get("online") and nb[k].get("online")]
-    la, lb = set(a.get("links") or []), set(b.get("links") or [])
-    return {
-        "ok": True,
-        "from": {"id": a["id"], "ts": a["ts"]},
-        "to": {"id": b["id"], "ts": b["ts"]},
-        "added": added,
-        "removed": removed,
-        "went_offline": went_offline,
-        "came_online": came_online,
-        "links_added": sorted(lb - la),
-        "links_removed": sorted(la - lb),
-    }
+# Moved to modules/map/lannoc_time_travel.py (one diff for snapshots, Git backup commits and the live map).
+from lannoc_time_travel import (  # noqa: E402,F401
+    _snapshots_path as _tm_path,
+    diff_topology_snapshots,
+    list_topology_snapshots,
+    save_topology_snapshot,
+)
 
 

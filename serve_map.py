@@ -926,6 +926,7 @@ import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
 import lannoc_netflow_switch as _netflow_switch  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
+import lannoc_time_travel as _time_travel  # noqa: E402
 import lannoc_mesh_actions as _mesh_actions  # noqa: E402
 import lannoc_rack_env_power as _rack_env_power  # noqa: E402
 import lannoc_isp_multiwan as _isp_multiwan  # noqa: E402
@@ -963,6 +964,7 @@ _automation_secrets.set_settings_reader(lambda: _read_settings_file())
 
 ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
+    _time_travel,
     _guest_wifi,
     _config_backup,
     _wan_speedtest,
@@ -7104,17 +7106,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, build_docker_port_map(load_topology()))
             return
 
-        if path == "/api/v42/timetravel":
-            sha = (qs.get("sha") or [""])[0].strip()
-            if sha:
-                try:
-                    self._send_json(HTTPStatus.OK, diff_timetravel_snapshot(DATA_DIR, load_topology(), sha))
-                except Exception as exc:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            else:
-                self._send_json(HTTPStatus.OK, list_timetravel_snapshots(DATA_DIR))
-            return
-
         if path == "/api/v42/inbox":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -7124,7 +7115,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v42/runbooks":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, list_runbooks_and_incidents(saved))
+            self._send_json(HTTPStatus.OK, list_runbooks_and_incidents(saved, DATA_DIR))
             return
 
         if path == "/mobile" or path == "/mobile/":
@@ -9444,11 +9435,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v42/incidents/add":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = add_incident_entry(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
+                self._send_json(HTTPStatus.OK, add_incident_entry(DATA_DIR, body))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -9456,10 +9443,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v42/incidents/resolve":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    incs = resolve_incident_entry(cur, str(body.get("id") or ""))
-                    _write_settings_file(cur)
+                incs = resolve_incident_entry(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK, {"ok": True, "incidents": incs})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -14905,6 +14889,16 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 log("VPN overlay Tailscale key moved to the shared VPN Mesh settings")
     except Exception as exc_vpn:
         log(f"VPN overlay key move failed: {exc_vpn}")
+    try:  # the runbook card's incidents (settings "v42Incidents") join the incident log once
+        from lannoc_incident_log import migrate_runbook_incidents as _migrate_rb_inc
+        with _settings_lock:
+            _inc_saved = _read_settings_file()
+            _inc_moved = _migrate_rb_inc(DATA_DIR, _inc_saved)
+            if _inc_moved is not None:
+                _write_settings_file(_inc_saved)
+                log(f"Runbook card incidents moved to the incident log: {_inc_moved}")
+    except Exception as exc_inc:
+        log(f"Runbook incident move failed: {exc_inc}")
     global _tls_manager
     _tls_manager = TlsServerManager(
         data_dir=DATA_DIR,

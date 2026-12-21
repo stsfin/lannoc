@@ -8,6 +8,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Incident timeline & post-mortem log](incident-log.md) | Audit → Incident Timeline & Post-Mortem Log |
 | [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |
 | [VPN overlay & VPN mesh](vpn.md) | Stats → WireGuard & Tailscale VPN Overlay, and Settings → VPN Mesh |
+| [Topology time travel](time-travel.md) | Tools → Topology Time-Travel & Visual Diff, and RMM → Enterprise Ops → Time travel & QR labels |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
 

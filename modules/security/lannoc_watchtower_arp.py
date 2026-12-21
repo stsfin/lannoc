@@ -224,45 +224,15 @@ def build_docker_port_map(topology: dict[str, Any]) -> dict[str, Any]:
 # ── 5. Topology Time-Travel / Visual Diff ────────────────────────────────────
 
 def list_timetravel_snapshots(data_dir: Path) -> dict[str, Any]:
-    repo = Path(data_dir) / "git-backup"
-    if not (repo / ".git").is_dir() or not shutil.which("git"):
-        return {"ok": True, "available": False, "snapshots": []}
-    try:
-        cp = subprocess.run(
-            ["git", "-C", str(repo), "log", "-n", "25", "--pretty=format:%H|%ci|%s"],
-            capture_output=True, text=True, timeout=5,
-        )
-        snaps = []
-        for ln in (cp.stdout or "").splitlines():
-            parts = ln.split("|", 2)
-            if len(parts) == 3:
-                snaps.append({"sha": parts[0][:10], "fullSha": parts[0], "date": parts[1][:19], "msg": parts[2]})
-        return {"ok": True, "available": True, "snapshots": snaps}
-    except Exception as exc:
-        return {"ok": False, "available": False, "error": str(exc), "snapshots": []}
+    """Git topology backup commits; moved to modules/map/lannoc_time_travel.py."""
+    from lannoc_time_travel import list_git_snapshots
+    return list_git_snapshots(data_dir)
 
 
 def diff_timetravel_snapshot(data_dir: Path, current_topo: dict[str, Any], sha: str) -> dict[str, Any]:
-    safe_sha = re.sub(r"[^0-9a-fA-F]", "", str(sha or ""))
-    repo = Path(data_dir) / "git-backup"
-    if not safe_sha or not (repo / ".git").is_dir():
-        raise ValueError("Valid snapshot SHA and Git backup repo required")
-    cp = subprocess.run(
-        ["git", "-C", str(repo), "show", f"{safe_sha}:topology.json"],
-        capture_output=True, text=True, timeout=5,
-    )
-    if cp.returncode != 0:
-        raise RuntimeError("Snapshot topology.json not found in commit")
-    old_topo = json.loads(cp.stdout)
-    old_nodes = {str(n.get("id")): n for n in (old_topo.get("nodes") or [])}
-    cur_nodes = {str(n.get("id")): n for n in ((current_topo or {}).get("nodes") or [])}
-    added = [{"id": k, "label": str(v.get("label") or k)} for k, v in cur_nodes.items() if k not in old_nodes]
-    removed = [{"id": k, "label": str(v.get("label") or k)} for k, v in old_nodes.items() if k not in cur_nodes]
-    changed = []
-    for k in set(old_nodes) & set(cur_nodes):
-        if old_nodes[k].get("ip") != cur_nodes[k].get("ip") or old_nodes[k].get("room") != cur_nodes[k].get("room"):
-            changed.append({"id": k, "label": str(cur_nodes[k].get("label") or k), "oldIp": old_nodes[k].get("ip"), "newIp": cur_nodes[k].get("ip")})
-    return {"ok": True, "sha": safe_sha[:10], "added": added, "removed": removed, "changed": changed}
+    """A Git commit against the live map; moved to modules/map/lannoc_time_travel.py."""
+    from lannoc_time_travel import diff_git_against_live
+    return diff_git_against_live(data_dir, current_topo, sha)
 
 
 # ── 6. Visual Path & Hop Tracer ──────────────────────────────────────────────
@@ -340,13 +310,20 @@ def ignore_discovery_item(saved: dict[str, Any], key: str) -> dict[str, Any]:
 
 # ── 8. Incident Timeline & Device Runbooks ───────────────────────────────────
 
-def list_runbooks_and_incidents(saved: dict[str, Any]) -> dict[str, Any]:
+def list_runbooks_and_incidents(saved: dict[str, Any], data_dir: Path | None = None) -> dict[str, Any]:
+    """Runbooks from settings; incidents from the incident log (incidents.json) when data_dir is given.
+    Without data_dir only a not-yet-moved settings["v42Incidents"] list can be shown."""
     rbs = (saved or {}).get("v42Runbooks")
-    incs = (saved or {}).get("v42Incidents")
+    if data_dir is not None:
+        from lannoc_incident_log import runbook_incidents
+        incidents = runbook_incidents(Path(data_dir))
+    else:
+        incs = (saved or {}).get("v42Incidents")
+        incidents = list(incs) if isinstance(incs, list) else []
     return {
         "ok": True,
         "runbooks": dict(rbs) if isinstance(rbs, dict) else {},
-        "incidents": list(incs) if isinstance(incs, list) else [],
+        "incidents": incidents,
     }
 
 
@@ -360,31 +337,15 @@ def save_device_runbook(saved: dict[str, Any], node_id: str, markdown: str) -> d
     return {"ok": True, "nodeId": nid, "runbooks": rbs}
 
 
-def add_incident_entry(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    title = str(body.get("title") or "").strip()[:120]
-    if not title:
-        raise ValueError("Incident title is required")
-    item = {
-        "id": "inc_" + secrets.token_hex(5),
-        "ts": time.strftime("%Y-%m-%d %H:%M", time.localtime()),
-        "title": title,
-        "severity": str(body.get("severity") or "warn"),
-        "node": str(body.get("node") or "").strip(),
-        "notes": str(body.get("notes") or "").strip()[:600],
-        "resolved": bool(body.get("resolved", False)),
-    }
-    arr = list((saved or {}).get("v42Incidents") or [])
-    arr.insert(0, item)
-    saved["v42Incidents"] = arr[:50]
-    return {"ok": True, "incident": item, "incidents": saved["v42Incidents"]}
+def add_incident_entry(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    """Runbook card's add: the incident goes into the incident log (incidents.json)."""
+    from lannoc_incident_log import add_runbook_incident
+    return add_runbook_incident(Path(data_dir), body)
 
 
-def resolve_incident_entry(saved: dict[str, Any], inc_id: str) -> list[dict[str, Any]]:
-    arr = list((saved or {}).get("v42Incidents") or [])
-    for it in arr:
-        if str(it.get("id")) == str(inc_id):
-            it["resolved"] = not bool(it.get("resolved"))
-    saved["v42Incidents"] = arr
-    return arr
+def resolve_incident_entry(data_dir: Path, inc_id: str) -> list[dict[str, Any]]:
+    """Runbook card's resolve button: flips open <-> resolved in the incident log."""
+    from lannoc_incident_log import toggle_runbook_incident
+    return toggle_runbook_incident(Path(data_dir), inc_id)
 
 
