@@ -6372,5 +6372,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Тип DNSControl доставчик",
   "v87FLegoCode": "lego DNS код",
   "v87FCredsJson": "Идентификационни данни (JSON обект)",
-  "moduleDisabled": "Този модул е изключен в Настройки."
+  "moduleDisabled": "Този модул е изключен в Настройки.",
+  "rmmErrSignInRequired": "Отключете Z9 Control Center с администраторския ПИН (или влезте), за да използвате RMM.",
+  "rmmErrNoRole": "Акаунтът ви не е свързан с RMM роля. Помолете администратор да свърже групата ви за вход с роля в RMM › Потребителски групи.",
+  "rmmErrUnknownGroup": "Непозната потребителска група „{group}“.",
+  "rmmErrNoPermission": "Потребителската група „{group}“ няма правото „{perm}“.",
+  "rmmErrNotCustomer": "Потребителската група „{group}“ не е присвоена на този клиент.",
+  "rmmErrMacRdAgentOutdated": "Отдалеченият работен плот на Mac изисква родния агент на Z9 Control Center v5.13.1 или по-нов. Първо обновете агента.",
+  "rmmErrAppNotRemovable": "Това приложение не може да бъде премахнато от Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Идентифициране на хоста (мигане на LED) работи само на Linux устройства, например Raspberry Pi."
 });

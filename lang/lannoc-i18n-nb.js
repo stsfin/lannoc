@@ -6353,5 +6353,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl-leverandørtype",
   "v87FLegoCode": "lego DNS-kode",
   "v87FCredsJson": "Påloggingsdata (JSON-objekt)",
-  "moduleDisabled": "Denne modulen er slått av i Innstillinger."
+  "moduleDisabled": "Denne modulen er slått av i Innstillinger.",
+  "rmmErrSignInRequired": "Lås opp Z9 Control Center med Admin-PIN (eller logg på) for å bruke RMM.",
+  "rmmErrNoRole": "Kontoen din er ikke knyttet til en RMM-rolle. Be en administrator om å tilordne påloggingsgruppen din til en rolle under RMM › Brukergrupper.",
+  "rmmErrUnknownGroup": "Ukjent brukergruppe '{group}'.",
+  "rmmErrNoPermission": "Brukergruppen '{group}' har ikke tillatelsen '{perm}'.",
+  "rmmErrNotCustomer": "Brukergruppen '{group}' er ikke tilordnet denne kunden.",
+  "rmmErrMacRdAgentOutdated": "Eksternt skrivebord på en Mac krever den native Z9 Control Center-agenten v5.13.1 eller nyere. Oppdater agenten først.",
+  "rmmErrAppNotRemovable": "Denne appen kan ikke fjernes fra Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifiser vert (LED-blinking) fungerer bare på Linux-endepunkter, for eksempel en Raspberry Pi."
 });

@@ -6676,5 +6676,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl-Anbietertyp",
   "v87FLegoCode": "lego-DNS-Code",
   "v87FCredsJson": "Zugangsdaten (JSON-Objekt)",
-  "moduleDisabled": "Dieses Modul ist in den Einstellungen deaktiviert."
+  "moduleDisabled": "Dieses Modul ist in den Einstellungen deaktiviert.",
+  "rmmErrSignInRequired": "Entsperren Sie Z9 Control Center mit der Admin-PIN (oder melden Sie sich an), um RMM zu nutzen.",
+  "rmmErrNoRole": "Ihr Konto ist keiner RMM-Rolle zugeordnet. Bitten Sie einen Administrator, Ihre Anmeldegruppe unter RMM › Benutzergruppen einer Rolle zuzuordnen.",
+  "rmmErrUnknownGroup": "Unbekannte Benutzergruppe '{group}'.",
+  "rmmErrNoPermission": "Die Benutzergruppe '{group}' hat die Berechtigung '{perm}' nicht.",
+  "rmmErrNotCustomer": "Die Benutzergruppe '{group}' ist diesem Kunden nicht zugeordnet.",
+  "rmmErrMacRdAgentOutdated": "Remotedesktop auf einem Mac erfordert den nativen Z9 Control Center-Agenten v5.13.1 oder neuer. Aktualisieren Sie zuerst den Agenten.",
+  "rmmErrAppNotRemovable": "Diese App kann nicht über Z9 Control Center entfernt werden.",
+  "rmmErrIdentifyLinuxOnly": "Host identifizieren (LED-Blinken) funktioniert nur auf Linux-Endpunkten, etwa einem Raspberry Pi."
 });

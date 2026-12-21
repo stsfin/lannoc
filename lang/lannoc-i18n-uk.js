@@ -6345,5 +6345,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Тип DNSControl-постачальника",
   "v87FLegoCode": "Код lego DNS",
   "v87FCredsJson": "Облікові дані (об'єкт JSON)",
-  "moduleDisabled": "Цей модуль вимкнено в Налаштуваннях."
+  "moduleDisabled": "Цей модуль вимкнено в Налаштуваннях.",
+  "rmmErrSignInRequired": "Розблокуйте Z9 Control Center PIN-кодом адміністратора (або увійдіть), щоб користуватися RMM.",
+  "rmmErrNoRole": "Ваш обліковий запис не пов'язано з жодною роллю RMM. Попросіть адміністратора зіставити вашу групу входу з роллю в RMM › Групи користувачів.",
+  "rmmErrUnknownGroup": "Невідома група користувачів «{group}».",
+  "rmmErrNoPermission": "Група користувачів «{group}» не має дозволу «{perm}».",
+  "rmmErrNotCustomer": "Групу користувачів «{group}» не призначено цьому клієнту.",
+  "rmmErrMacRdAgentOutdated": "Віддалений робочий стіл на Mac потребує нативного агента Z9 Control Center v5.13.1 або новішого. Спершу оновіть агента.",
+  "rmmErrAppNotRemovable": "Цю програму не можна видалити із Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Ідентифікація хоста (блимання LED) працює лише на пристроях з Linux, наприклад Raspberry Pi."
 });

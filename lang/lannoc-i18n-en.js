@@ -5555,5 +5555,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl provider type",
   "v87FLegoCode": "lego DNS code",
   "v87FCredsJson": "Credentials (JSON object)",
-  "moduleDisabled": "This module is turned off in Settings."
+  "moduleDisabled": "This module is turned off in Settings.",
+  "rmmErrSignInRequired": "Unlock Z9 Control Center with the Admin PIN (or sign in) to use RMM.",
+  "rmmErrNoRole": "Your account is not linked to an RMM role. Ask an administrator to map your sign-in group to one under RMM › User Groups.",
+  "rmmErrUnknownGroup": "Unknown user group '{group}'.",
+  "rmmErrNoPermission": "User group '{group}' does not have the '{perm}' permission.",
+  "rmmErrNotCustomer": "User group '{group}' is not assigned to this customer.",
+  "rmmErrMacRdAgentOutdated": "Remote Desktop on a Mac needs the native Z9 Control Center agent v5.13.1 or newer. Update the agent first.",
+  "rmmErrAppNotRemovable": "This app cannot be removed from Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identify Host (LED blink) works only on Linux endpoints, such as a Raspberry Pi."
 });

@@ -6676,5 +6676,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl teikėjo tipas",
   "v87FLegoCode": "lego DNS kodas",
   "v87FCredsJson": "Prisijungimo duomenys (JSON objektas)",
-  "moduleDisabled": "Šis modulis išjungtas nustatymuose."
+  "moduleDisabled": "Šis modulis išjungtas nustatymuose.",
+  "rmmErrSignInRequired": "Norėdami naudoti RMM, atrakinkite Z9 Control Center administratoriaus PIN kodu (arba prisijunkite).",
+  "rmmErrNoRole": "Jūsų paskyra nesusieta su jokiu RMM vaidmeniu. Paprašykite administratoriaus priskirti jūsų prisijungimo grupę vaidmeniui skiltyje RMM › Naudotojų grupės.",
+  "rmmErrUnknownGroup": "Nežinoma naudotojų grupė „{group}“.",
+  "rmmErrNoPermission": "Naudotojų grupė „{group}“ neturi teisės „{perm}“.",
+  "rmmErrNotCustomer": "Naudotojų grupė „{group}“ nepriskirta šiam klientui.",
+  "rmmErrMacRdAgentOutdated": "Nuotoliniam darbalaukiui Mac kompiuteryje reikia vietinio Z9 Control Center agento v5.13.1 ar naujesnio. Pirmiausia atnaujinkite agentą.",
+  "rmmErrAppNotRemovable": "Šios programos negalima pašalinti per Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Pagrindinio kompiuterio identifikavimas (LED mirksėjimas) veikia tik Linux įrenginiuose, pvz., Raspberry Pi."
 });

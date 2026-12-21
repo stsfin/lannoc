@@ -6344,5 +6344,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Tip DNSControl dobavljača",
   "v87FLegoCode": "lego DNS kod",
   "v87FCredsJson": "Pristupni podaci (JSON objekat)",
-  "moduleDisabled": "Ovaj modul je isključen u Podešavanjima."
+  "moduleDisabled": "Ovaj modul je isključen u Podešavanjima.",
+  "rmmErrSignInRequired": "Otključajte Z9 Control Center administratorskim PIN-om (ili se prijavite) da biste koristili RMM.",
+  "rmmErrNoRole": "Vaš nalog nije povezan ni sa jednom RMM ulogom. Zamolite administratora da vašu grupu za prijavu mapira na ulogu u RMM › Korisničke grupe.",
+  "rmmErrUnknownGroup": "Nepoznata korisnička grupa '{group}'.",
+  "rmmErrNoPermission": "Korisnička grupa '{group}' nema dozvolu '{perm}'.",
+  "rmmErrNotCustomer": "Korisnička grupa '{group}' nije dodeljena ovom klijentu.",
+  "rmmErrMacRdAgentOutdated": "Udaljena radna površina na Mac-u zahteva izvornog Z9 Control Center agenta v5.13.1 ili noviji. Prvo ažurirajte agenta.",
+  "rmmErrAppNotRemovable": "Ova aplikacija ne može da se ukloni iz Z9 Control Center-a.",
+  "rmmErrIdentifyLinuxOnly": "Identifikacija hosta (treptanje LED) radi samo na Linux uređajima, kao što je Raspberry Pi."
 });

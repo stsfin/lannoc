@@ -6342,5 +6342,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl-szolgáltató típusa",
   "v87FLegoCode": "lego DNS-kód",
   "v87FCredsJson": "Hitelesítő adatok (JSON-objektum)",
-  "moduleDisabled": "Ez a modul ki van kapcsolva a Beállításokban."
+  "moduleDisabled": "Ez a modul ki van kapcsolva a Beállításokban.",
+  "rmmErrSignInRequired": "Az RMM használatához oldja fel a Z9 Control Centert a rendszergazdai PIN-kóddal (vagy jelentkezzen be).",
+  "rmmErrNoRole": "A fiókja nincs RMM-szerepkörhöz rendelve. Kérje meg a rendszergazdát, hogy rendelje a bejelentkezési csoportját egy szerepkörhöz az RMM › Felhasználói csoportok alatt.",
+  "rmmErrUnknownGroup": "Ismeretlen felhasználói csoport: '{group}'.",
+  "rmmErrNoPermission": "A(z) '{group}' felhasználói csoport nem rendelkezik a(z) '{perm}' jogosultsággal.",
+  "rmmErrNotCustomer": "A(z) '{group}' felhasználói csoport nincs ehhez az ügyfélhez rendelve.",
+  "rmmErrMacRdAgentOutdated": "A Mac gépen futó távoli asztalhoz a natív Z9 Control Center ügynök v5.13.1-es vagy újabb verziója kell. Először frissítse az ügynököt.",
+  "rmmErrAppNotRemovable": "Ez az alkalmazás nem távolítható el a Z9 Control Centerből.",
+  "rmmErrIdentifyLinuxOnly": "A gazdagép azonosítása (LED-villogtatás) csak Linuxos végpontokon működik, például Raspberry Pi-n."
 });

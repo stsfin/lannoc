@@ -192,10 +192,22 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
                 continue
             st, res, _ = self._req(r.method, r.path, {} if r.method == "POST" else None, token=None)
             if st not in (401, 403):
-                problems.append(f"{r.method} {r.path} answered {st} without a token")
+                if r.method == "POST" and r.path in self.sm.LOGIN_GATE_EXEMPT_POST_PATHS:
+                    exempt_seen.append(f"{r.method} {r.path}")
+                else:
+                    problems.append(f"{r.method} {r.path} answered {st} without a token")
         self.assertEqual(problems, [])
-        # routed paths that answer without sign-in on purpose (the probe agent download); a new one must be added here
-        self.assertEqual(exempt_seen, ["GET /api/v52/probe/script"])
+        # routed paths that answer without sign-in on purpose (the probe agent download, the customer portal view, which
+        # checks its own portal token, the Remote Desktop agent's chat and signalling, which check the agent's Bearer
+        # token, the RMM agent and Tech Companion installers, and the support request from the endpoint's tray icon);
+        # a new one must be added here
+        _R = "/api/v56/rmm-agent/"
+        self.assertEqual(sorted(exempt_seen), sorted(["GET /api/v52/probe/script", "GET /api/v56/portal/view",
+                                                      "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/rtc/agent-signal",
+                                                      "GET " + _R + "install.sh", "GET " + _R + "install.ps1",
+                                                      "GET " + _R + "install-mac.sh", "GET " + _R + "install-py.sh",
+                                                      "GET " + _R + "python-agent.py", "GET " + _R + "companion-install.ps1",
+                                                      "GET " + _R + "companion-install.sh", "POST " + _R + "support-request"]))
         # the gate refuses for the right reason, not because the route broke
         st, res, _ = self._req("GET", "/api/v47/guest-wifi", token=None)
         self.assertEqual(st, 401)

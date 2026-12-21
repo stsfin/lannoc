@@ -1,0 +1,279 @@
+"""Z9 Control Center: RMM settings and fleet admin API routes (/api/v56/rmm-agent/*).
+
+Scripts, asset groups, customers, onboarding rules, schedules, user groups, log alert rules, maintenance windows, the
+agent update policy, per-endpoint settings and updates, command history, rolling runs, topology links, mass enrollment
+tokens, the audit log and database stats. The functions behind them live in lannoc_rmm_agent.py, the RMM server core;
+when that file is split (last, on its own, with a security review: docs/MODULE-SPLIT-PLAN.md), these routes move into
+the pieces they belong to.
+
+Sign-in, endpoint scope (agent_id / agent_ids in the request) and the RMM role checks of RMM_PERMISSION_POST_PATHS run in
+serve_map before the router. The handlers that check a role themselves do it here, as they did there.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+import lannoc_rmm_agent as _rmm
+
+
+def _allowed(req: Any, permission: str) -> bool:
+    """Answers 403 and returns False when the caller's RMM user group lacks the permission."""
+    ok, err = _rmm.check_rmm_permission(req.data_dir, req.group(), permission)
+    if not ok:
+        req.send(403, _rmm.rmm_permission_error(err))
+    return ok
+
+
+def _id(req: Any, key: str = "id") -> str:
+    return str(req.body().get(key) or "")
+
+
+def _list(fn: Any) -> Any:
+    return lambda req: req.send(200, fn(req.data_dir))
+
+
+def _save(fn: Any) -> Any:
+    """POST {...} -> fn(data_dir, body); 200 when ok, else 400."""
+    return lambda req: req.send_result(fn(req.data_dir, req.body()))
+
+
+def _delete(fn: Any) -> Any:
+    """POST {"id"} -> fn(data_dir, id); 200 when ok, else 400."""
+    return lambda req: req.send_result(fn(req.data_dir, _id(req)))
+
+
+def _delete_always_ok(fn: Any) -> Any:
+    """POST {"id"} -> fn(data_dir, id); always 200 (the answer says whether something was deleted)."""
+    return lambda req: req.send(200, fn(req.data_dir, _id(req)))
+
+
+# --- read -------------------------------------------------------------------------------------------------------
+
+def _route_audit(req: Any) -> None:
+    req.send(200, {"ok": True, "events": _rmm.read_rmm_audit(req.data_dir)})
+
+
+def _route_compliance_csv(req: Any) -> None:
+    req.send_bytes(200, "text/csv; charset=utf-8", _rmm.export_fleet_compliance_csv(req.data_dir).encode("utf-8"))
+
+
+def _route_topology_links(req: Any) -> None:
+    req.send(200, _rmm.get_rmm_topology_links(req.data_dir, req.topology_path()))
+
+
+def _route_warranty_digest(req: Any) -> None:
+    days = int(req.query("days", "90") or 90)
+    req.send(200, _rmm.get_warranty_expiry_digest(req.data_dir, within_days=max(1, min(365, days))))
+
+
+def _route_db_stats(req: Any) -> None:
+    import lannoc_rmm_db as _rmm_db
+    req.send(200, _rmm_db.get_db_stats(req.data_dir))
+
+
+def _route_signing_key(req: Any) -> None:
+    from lannoc_ed25519 import get_ed25519_public_info
+    req.send(200, get_ed25519_public_info(req.data_dir))
+
+
+def _route_command_history(req: Any) -> None:
+    req.send(200, _rmm.list_agent_command_history(
+        req.data_dir,
+        req.query("agent_id").strip(),
+        page=int(req.query("page", "1") or 1),
+        per_page=int(req.query("per_page", "10") or 10),
+    ))
+
+
+def _route_virtual_display_block(req: Any) -> None:
+    # PowerShell that installs the Virtual Display Driver (Fix Headless Display in the RD window).
+    from lannoc_virtual_display import virtual_display_install_block
+    req.send(200, {"ok": True, "script": virtual_display_install_block()})
+
+
+def _route_fleet_containers(req: Any) -> None:
+    import lannoc_rmm_fleet as _flt
+    ags = {a.get("agent_id"): a for a in (_rmm.list_rmm_agents(req.data_dir).get("agents") or []) if a.get("agent_id")}
+    req.send(200, _flt.get_fleet_containers(req.data_dir, ags))
+
+
+# --- endpoint settings and updates --------------------------------------------------------------------------------
+
+def _route_enroll_tokens_list(req: Any) -> None:
+    req.send(200, _rmm.list_mass_enrollment_tokens(req.data_dir))
+
+
+def _route_enroll_tokens_revoke(req: Any) -> None:
+    res = _rmm.revoke_mass_enrollment_token(req.data_dir, str(req.body(allow_empty=True).get("token_id") or ""))
+    req.send_result(res, 404)
+
+
+def _route_capabilities(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.set_agent_capabilities(req.data_dir, str(body.get("agent_id") or ""), bool(body.get("remote_exec", False))))
+
+
+def _route_disk_config(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.set_agent_disk_config(
+        req.data_dir,
+        str(body.get("agent_id") or ""),
+        win_drives=body.get("win_drives") if "win_drives" in body else None,
+        extra_mounts=body.get("extra_mounts") if "extra_mounts" in body else None,
+        exclude_mounts=body.get("exclude_mounts") if "exclude_mounts" in body else None,
+    ))
+
+
+def _route_revoke(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.revoke_rmm_agent(
+        req.data_dir,
+        str(body.get("agent_id") or ""),
+        delete=bool(body.get("delete", False)),
+        uninstall=bool(body.get("uninstall", False)),
+        force_delete=bool(body.get("force_delete", False)),
+    ))
+
+
+def _route_alerts_clear(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.clear_agent_alert(req.data_dir, str(body.get("agent_id") or ""), str(body.get("alert_id") or "")))
+
+
+def _route_updates_block(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.set_agent_blocked_update(
+        req.data_dir, str(body.get("agent_id") or ""), str(body.get("update_id") or ""), blocked=bool(body.get("blocked", True))))
+
+
+def _route_updates_scan(req: Any) -> None:
+    req.send_result(_rmm.scan_agent_updates(req.data_dir, _id(req, "agent_id")))
+
+
+def _route_updates_install(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.install_agent_updates(
+        req.data_dir,
+        str(body.get("agent_id") or ""),
+        update_ids=body.get("update_ids") if isinstance(body.get("update_ids"), list) else None,
+        install_all_unblocked=bool(body.get("install_all_unblocked", False)),
+    ))
+
+
+def _route_update_policy_save(req: Any) -> None:
+    req.send(200, _rmm.save_update_policy(req.data_dir, req.body()))
+
+
+def _route_update_check_github(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, _rmm.fetch_github_agent_release(req.data_dir, repo=str(body.get("repo") or "stsfin/lannoc")))
+
+
+# --- user groups, log alerts, commands, runs ----------------------------------------------------------------------
+
+def _route_user_groups_signin_map(req: Any) -> None:
+    body = req.body()
+    if not _allowed(req, "settings_access"):
+        return
+    req.send_result(_rmm.set_group_signin_groups(req.data_dir, str(body.get("id") or ""), body.get("signin_groups")))
+
+
+def _route_log_alerts_scan(req: Any) -> None:
+    body = req.body()
+    if not _allowed(req, "rmm_scripting"):
+        return
+    req.send_result(_rmm.run_custom_log_scan_all(req.data_dir, str(body.get("rule_id") or ""), agent_id=str(body.get("agent_id") or "")))
+
+
+def _route_commands_cancel(req: Any) -> None:
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body(allow_empty=True)
+    res = _rmm.cancel_queued_command(req.data_dir, cmd_id=str(body.get("cmd_id") or ""), agent_id=str(body.get("agent_id") or ""))
+    req.send_result(res, 409)
+
+
+def _route_commands_clear(req: Any) -> None:
+    if not _allowed(req, "rmm_agent_admin"):
+        return
+    body = req.body(allow_empty=True)
+    req.send(200, _rmm.clear_command_history(req.data_dir, agent_id=str(body.get("agent_id") or "")))
+
+
+def _route_topology_links_confirm(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.confirm_rmm_topology_links(req.data_dir, body.get("links") or [], actor=req.actor()))
+
+
+def _route_rolling_runs_abort(req: Any) -> None:
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    req.send_result(_rmm.abort_rolling_run(req.data_dir, str(body.get("run_id") or ""), actor=req.actor(None)))
+
+
+def _route_schedules_run_now(req: Any) -> None:
+    from lannoc_automation import execute_flow
+    body = req.body()
+
+    def _run_fl(fid: str) -> dict[str, Any]:
+        return execute_flow(req.settings(), req.topology(), req.data_dir, fid, dry_run=False)
+    req.send_result(_rmm.run_rmm_schedule_now(req.data_dir, str(body.get("id") or ""), run_flow_fn=_run_fl))
+
+
+_A = "/api/v56/rmm-agent/"
+ROUTES = [
+    ("GET",  _A + "scripts",               _list(lambda d: _rmm.list_script_library(d)),      "rmm"),
+    ("GET",  _A + "audit",                 _route_audit,                                       "rmm"),
+    ("GET",  _A + "update-policy",         _list(lambda d: _rmm.get_update_policy(d)),        "rmm"),
+    ("GET",  _A + "groups",                _list(lambda d: _rmm.list_asset_groups(d)),        "rmm"),
+    ("GET",  _A + "schedules",             _list(lambda d: _rmm.list_rmm_schedules(d)),       "rmm"),
+    ("GET",  _A + "customers",             _list(lambda d: _rmm.list_customers(d)),           "rmm"),
+    ("GET",  _A + "onboarding",            _list(lambda d: _rmm.list_onboarding_rules(d)),    "rmm"),
+    ("GET",  _A + "user-groups",           _list(lambda d: _rmm.list_user_groups(d)),         "rmm"),
+    ("GET",  _A + "log-alerts",            _list(lambda d: _rmm.list_log_alert_rules(d)),     "rmm"),
+    ("GET",  _A + "maintenance-windows",   _list(lambda d: _rmm.list_maintenance_windows(d)), "rmm"),
+    ("GET",  _A + "compliance.csv",        _route_compliance_csv,                              "rmm"),
+    ("GET",  _A + "rolling-runs",          _list(lambda d: _rmm.list_rolling_runs(d)),        "rmm"),
+    ("GET",  _A + "topology-links",        _route_topology_links,                              "rmm"),
+    ("GET",  _A + "warranty-digest",       _route_warranty_digest,                             "rmm"),
+    ("GET",  _A + "db-stats",              _route_db_stats,                                    "rmm"),
+    ("GET",  _A + "signing-key",           _route_signing_key,                                 "rmm"),
+    ("GET",  _A + "commands/history",      _route_command_history,                             "rmm"),
+    ("GET",  _A + "virtual-display-block", _route_virtual_display_block,                       "remote_desktop"),
+    ("GET",  _A + "fleet/containers",      _route_fleet_containers,                            "rmm"),
+    ("POST", _A + "enroll-tokens/list",    _route_enroll_tokens_list,                          "rmm"),
+    ("POST", _A + "enroll-tokens/revoke",  _route_enroll_tokens_revoke,                        "rmm"),
+    ("POST", _A + "capabilities",          _route_capabilities,                                "rmm"),
+    ("POST", _A + "disk-config",           _route_disk_config,                                 "rmm"),
+    ("POST", _A + "revoke",                _route_revoke,                                      "rmm"),
+    ("POST", _A + "alerts/clear",          _route_alerts_clear,                                "rmm"),
+    ("POST", _A + "updates/block",         _route_updates_block,                               "patching"),
+    ("POST", _A + "updates/scan",          _route_updates_scan,                                "patching"),
+    ("POST", _A + "updates/install",       _route_updates_install,                             "patching"),
+    ("POST", _A + "customers/save",        _save(lambda d, b: _rmm.save_customer(d, b)),       "rmm"),
+    ("POST", _A + "customers/delete",      _delete(lambda d, i: _rmm.delete_customer(d, i)),   "rmm"),
+    ("POST", _A + "onboarding/save",       _save(lambda d, b: _rmm.save_onboarding_rule(d, b)), "rmm"),
+    ("POST", _A + "onboarding/delete",     _delete(lambda d, i: _rmm.delete_onboarding_rule(d, i)), "rmm"),
+    ("POST", _A + "user-groups/signin-map", _route_user_groups_signin_map,                     "rmm"),
+    ("POST", _A + "user-groups/save",      _save(lambda d, b: _rmm.save_user_group(d, b)),     "rmm"),
+    ("POST", _A + "user-groups/delete",    _delete(lambda d, i: _rmm.delete_user_group(d, i)), "rmm"),
+    ("POST", _A + "log-alerts/save",       _save(lambda d, b: _rmm.save_log_alert_rule(d, b)), "rmm"),
+    ("POST", _A + "log-alerts/delete",     _delete(lambda d, i: _rmm.delete_log_alert_rule(d, i)), "rmm"),
+    ("POST", _A + "log-alerts/scan",       _route_log_alerts_scan,                             "rmm"),
+    ("POST", _A + "maintenance-windows/save",   _save(lambda d, b: _rmm.save_maintenance_window(d, b)),   "rmm"),
+    ("POST", _A + "maintenance-windows/delete", _delete(lambda d, i: _rmm.delete_maintenance_window(d, i)), "rmm"),
+    ("POST", _A + "scripts/save",          _save(lambda d, b: _rmm.save_custom_script(d, b)),  "rmm"),
+    ("POST", _A + "scripts/delete",        _delete_always_ok(lambda d, i: _rmm.delete_custom_script(d, i)), "rmm"),
+    ("POST", _A + "update-policy",         _route_update_policy_save,                          "rmm"),
+    ("POST", _A + "update-check-github",   _route_update_check_github,                         "rmm"),
+    ("POST", _A + "commands/cancel",       _route_commands_cancel,                             "rmm"),
+    ("POST", _A + "commands/clear",        _route_commands_clear,                              "rmm"),
+    ("POST", _A + "topology-links/confirm", _route_topology_links_confirm,                     "rmm"),
+    ("POST", _A + "rolling-runs/abort",    _route_rolling_runs_abort,                          "rmm"),
+    ("POST", _A + "groups/save",           _save(lambda d, b: _rmm.save_asset_group(d, b)),    "rmm"),
+    ("POST", _A + "groups/delete",         _delete_always_ok(lambda d, i: _rmm.delete_asset_group(d, i)), "rmm"),
+    ("POST", _A + "schedules/save",        _save(lambda d, b: _rmm.save_rmm_schedule(d, b)),   "rmm"),
+    ("POST", _A + "schedules/delete",      _delete_always_ok(lambda d, i: _rmm.delete_rmm_schedule(d, i)), "rmm"),
+    ("POST", _A + "schedules/run-now",     _route_schedules_run_now,                           "rmm"),
+]

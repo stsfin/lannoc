@@ -4270,13 +4270,71 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
     return cids or None
 
 
+# The refusals of check_rmm_permission, by error_key. rmm_permission_error() turns one back into an answer with its
+# error_key and error_params, so the screens show it in the user's language (lang/*: same keys).
+RMM_PERMISSION_ERRORS: dict[str, str] = {
+    "rmmErrSignInRequired": "Unlock Z9 Control Center with the Admin PIN (or sign in) to use RMM.",
+    "rmmErrNoRole": "Your account is not linked to an RMM role. Ask an administrator to map your sign-in group to one under RMM > User Groups.",
+    "rmmErrUnknownGroup": "Unknown user group '{group}'",
+    "rmmErrNoPermission": "User group '{group}' does not have '{perm}' permission.",
+    "rmmErrNotCustomer": "User group '{group}' is not assigned to this customer.",
+}
+
+
+def _rmm_refusal(key: str, **params: str) -> str:
+    return RMM_PERMISSION_ERRORS[key].format(**params)
+
+
+def rmm_scope_agent_ids(data_dir: Path, group_id: str) -> set[str] | None:
+    """The agent ids a role limited to some customers may see, or None when the role sees every customer."""
+    scope = rmm_group_customer_scope(data_dir, group_id)
+    if scope is None:
+        return None
+    allowed = set(scope)
+    return {str(a.get("agent_id") or "") for a in (list_rmm_agents(data_dir).get("agents") or [])
+            if str(a.get("customer_id") or "") in allowed}
+
+
+def rmm_scope_refusal(data_dir: Path, group_id: str, agent_ids: list[str]) -> str:
+    """A role limited to some customers may only act on those customers' agents: the refusal text, or "" to go on.
+    Unknown agent ids pass (the action itself then fails)."""
+    ids = [str(a).strip() for a in agent_ids if str(a or "").strip()]
+    if not ids:
+        return ""
+    scope = rmm_group_customer_scope(data_dir, group_id)
+    if scope is None:
+        return ""
+    allowed = set(scope)
+    agents = {str(a.get("agent_id") or ""): a for a in (list_rmm_agents(data_dir).get("agents") or [])}
+    for aid in ids:
+        ag = agents.get(aid)
+        if ag is not None and str(ag.get("customer_id") or "") not in allowed:
+            return "Your role cannot manage this customer's endpoints."
+    return ""
+
+
+def rmm_permission_error(err: str) -> dict[str, Any]:
+    """{"ok": False, "error": err}, plus error_key / error_params when err is one of RMM_PERMISSION_ERRORS."""
+    out: dict[str, Any] = {"ok": False, "error": err}
+    for key, tpl in RMM_PERMISSION_ERRORS.items():
+        parts = re.split(r"\{(\w+)\}", tpl)
+        rx = "".join(re.escape(x) if i % 2 == 0 else f"(?P<{x}>.*)" for i, x in enumerate(parts))
+        m = re.fullmatch(rx, str(err or ""), re.S)
+        if m:
+            out["error_key"] = key
+            if m.groupdict():
+                out["error_params"] = m.groupdict()
+            break
+    return out
+
+
 def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: str = "") -> tuple[bool, str]:
     """Verify whether the active User Group is permitted to execute `perm` (optionally scoped to `customer_id`)."""
     gid = str(group_id or "").strip()
     if gid == RMM_UNAUTHENTICATED:
-        return False, "Unlock LAN NOC with the Admin PIN (or sign in) to use RMM."
+        return False, _rmm_refusal("rmmErrSignInRequired")
     if gid == RMM_NO_ROLE:
-        return False, "Your account is not linked to an RMM role. Ask an administrator to map your sign-in group to one under RMM > User Groups."
+        return False, _rmm_refusal("rmmErrNoRole")
     if not gid or gid == "ugrp_admins":
         return True, ""
     with _STATE_LOCK:
@@ -4284,12 +4342,12 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
         groups = _ensure_user_groups(st)
         grp = next((g for g in groups if g.get("id") == gid), None)
     if not grp:
-        return False, f"Unknown user group '{gid}'"
+        return False, _rmm_refusal("rmmErrUnknownGroup", group=gid)
     if not bool((grp.get("permissions") or {}).get(perm, False)):
-        return False, f"User group '{grp.get('name', gid)}' does not have '{perm}' permission."
+        return False, _rmm_refusal("rmmErrNoPermission", group=str(grp.get("name", gid)), perm=perm)
     allowed_c = grp.get("customer_ids") or []
     if allowed_c and customer_id and customer_id not in allowed_c:
-        return False, f"User group '{grp.get('name', gid)}' is not assigned to this customer."
+        return False, _rmm_refusal("rmmErrNotCustomer", group=str(grp.get("name", gid)))
     return True, ""
 
 
@@ -4335,7 +4393,7 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
     if not require_consent:
         ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_remote_unattended")
         if not ok_p:
-            return {"ok": False, "error": err_p}
+            return rmm_permission_error(err_p)
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
@@ -4510,8 +4568,8 @@ def start_rd_session(
         os_k = os_kind(str(ag.get("os") or ""))
         if os_k == "macos":
             if "mac-rd" not in (ag.get("features") or []):
-                return {"ok": False, "error_code": "agent_outdated",
-                        "error": "Remote Desktop on a Mac needs the native LAN NOC agent v5.13.1 or newer. Update the agent first."}
+                return {"ok": False, "error_code": "agent_outdated", "error_key": "rmmErrMacRdAgentOutdated",
+                        "error": "Remote Desktop on a Mac needs the native Z9 Control Center agent v5.13.1 or newer. Update the agent first."}
         elif os_k not in ("windows", "linux"):
             return {"ok": False, "error": "Remote Desktop is available for Windows, macOS, and Linux desktop endpoints."}
         if agent_too_old_for_interactive(ag):
@@ -4525,11 +4583,11 @@ def start_rd_session(
 
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_remote_desktop", customer_id=cust_id)
     if not ok_p:
-        return {"ok": False, "error": err_p}
+        return rmm_permission_error(err_p)
     if not require_consent:
         ok_u, err_u = check_rmm_permission(data_dir, group_id, "rmm_remote_unattended", customer_id=cust_id)
         if not ok_u:
-            return {"ok": False, "error": err_u}
+            return rmm_permission_error(err_u)
 
     sid = "rd_" + secrets.token_hex(8)
     now = time.time()
@@ -5957,7 +6015,7 @@ def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str
 def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "admin", group_id: str = "ugrp_admins") -> dict[str, Any]:
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
     if not ok_p:
-        return {"ok": False, "error": err_p}
+        return rmm_permission_error(err_p)
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
@@ -5975,7 +6033,7 @@ def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "a
         name = str(app.get("name") or uid)
     built = build_app_uninstall_script(kind, uid, name)
     if not built:
-        return {"ok": False, "error": "This app cannot be removed from LAN NOC."}
+        return {"ok": False, "error_key": "rmmErrAppNotRemovable", "error": "This app cannot be removed from Z9 Control Center."}
     shell, script = built
     res = dispatch_signed_command(data_dir, agent_id, script, shell=shell, script_name=f"[Apps] Uninstall {name}"[:100],
                                   timeout_sec=900, actor=actor, inject_sdk=False)
@@ -7047,7 +7105,7 @@ def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin"
     """For a Mac enrolled before the installer set up python3: install Apple's Command Line Tools through the agent."""
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
     if not ok_p:
-        return {"ok": False, "error": err_p}
+        return rmm_permission_error(err_p)
     with _STATE_LOCK:
         ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
@@ -7084,7 +7142,7 @@ def start_pty_session(
 ) -> dict[str, Any]:
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
     if not ok_p:
-        return {"ok": False, "error": err_p}
+        return rmm_permission_error(err_p)
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
@@ -7533,11 +7591,12 @@ def identify_rmm_host(data_dir: Path, agent_id: str, duration_sec: int = 30, act
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error": "Unknown or revoked agent", "error_key": "v84ErrAgentNotFound"}
         if os_kind(str(ag.get("os") or "")) != "linux":
-            return {"ok": False, "error": "Identify Host (LED blink) is supported on Linux / Raspberry Pi endpoints"}
+            return {"ok": False, "error": "Identify Host (LED blink) works only on Linux endpoints, such as a Raspberry Pi.",
+                    "error_key": "rmmErrIdentifyLinuxOnly"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error": "Remote execution must be enabled on this endpoint"}
+            return {"ok": False, "error": "Remote execution must be enabled on this endpoint", "error_key": "v84ErrRemoteExecDisabled"}
     script = (
         f"DUR={dur}\n"
         "BLINKED=''\n"

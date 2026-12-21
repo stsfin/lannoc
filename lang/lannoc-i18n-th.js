@@ -6344,5 +6344,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "ประเภทผู้ให้บริการ DNSControl",
   "v87FLegoCode": "รหัส DNS ของ lego",
   "v87FCredsJson": "ข้อมูลรับรอง (ออบเจกต์ JSON)",
-  "moduleDisabled": "โมดูลนี้ถูกปิดอยู่ในการตั้งค่า"
+  "moduleDisabled": "โมดูลนี้ถูกปิดอยู่ในการตั้งค่า",
+  "rmmErrSignInRequired": "ปลดล็อก Z9 Control Center ด้วย PIN ผู้ดูแลระบบ (หรือลงชื่อเข้าใช้) เพื่อใช้ RMM",
+  "rmmErrNoRole": "บัญชีของคุณยังไม่ได้เชื่อมกับบทบาท RMM ใดๆ โปรดขอให้ผู้ดูแลระบบแมปกลุ่มลงชื่อเข้าใช้ของคุณกับบทบาทที่ RMM › กลุ่มผู้ใช้",
+  "rmmErrUnknownGroup": "ไม่รู้จักกลุ่มผู้ใช้ '{group}'",
+  "rmmErrNoPermission": "กลุ่มผู้ใช้ '{group}' ไม่มีสิทธิ์ '{perm}'",
+  "rmmErrNotCustomer": "กลุ่มผู้ใช้ '{group}' ไม่ได้ถูกกำหนดให้กับลูกค้ารายนี้",
+  "rmmErrMacRdAgentOutdated": "เดสก์ท็อประยะไกลบน Mac ต้องใช้เอเจนต์ Z9 Control Center แบบเนทีฟ v5.13.1 ขึ้นไป โปรดอัปเดตเอเจนต์ก่อน",
+  "rmmErrAppNotRemovable": "ไม่สามารถลบแอปนี้ผ่าน Z9 Control Center ได้",
+  "rmmErrIdentifyLinuxOnly": "ระบุโฮสต์ (กะพริบไฟ LED) ใช้ได้เฉพาะกับอุปกรณ์ปลายทาง Linux เช่น Raspberry Pi"
 });

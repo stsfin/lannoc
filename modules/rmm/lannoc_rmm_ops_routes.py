@@ -1,0 +1,462 @@
+"""Z9 Control Center: RMM endpoint operations API routes (/api/v56/rmm-agent/*).
+
+The agent list, process snapshots and actions, service and app operations, reports and inventory, location, Wake-on-LAN
+relay, forced updates, live logs and their AI explanation, local accounts, the Windows Registry, host isolation, the
+ransomware canary, containers, Safe Mode, Identify, file integrity checks, the BitLocker escrow key and the session log.
+The functions behind them live in lannoc_rmm_agent.py (the RMM server core), lannoc_rmm_fleet.py, lannoc_rmm_services.py,
+lannoc_reg_portal.py, lannoc_security_ops.py and lannoc_session_log.py.
+
+Sign-in, endpoint scope (agent_id / agent_ids in the request) and the RMM role checks of RMM_PERMISSION_POST_PATHS run in
+serve_map before the router. The handlers that check a role or ask for step-up themselves do it here, as they did there.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import lannoc_rmm_agent as _rmm
+import lannoc_session_log
+
+
+def _allowed(req: Any, permission: str) -> bool:
+    """Answers 403 and returns False when the caller's RMM user group lacks the permission."""
+    ok, err = _rmm.check_rmm_permission(req.data_dir, req.group(), permission)
+    if not ok:
+        req.send(403, _rmm.rmm_permission_error(err))
+    return ok
+
+
+def _agent(req: Any, aid: str) -> dict[str, Any] | None:
+    return next((a for a in (_rmm.list_rmm_agents(req.data_dir).get("agents") or []) if a.get("agent_id") == aid), None)
+
+
+def _aid(body: dict[str, Any]) -> str:
+    return str(body.get("agent_id") or "").strip()
+
+
+def _step_up_refused(req: Any, body: dict[str, Any], message: str) -> bool:
+    """When step-up is set up and the request has no fresh token, answers 403 and returns True."""
+    if req.step_up_available() and not req.check_step_up(body):
+        req.send(403, {"ok": False, "step_up_required": True, "error": message})
+        return True
+    return False
+
+
+def _step_up_or_pin_refused(req: Any, body: dict[str, Any], message: str, error_key: str = "") -> bool:
+    """As _step_up_refused, but the Admin PIN in the body also passes."""
+    if req.step_up_available() and not req.check_step_up(body, allow_pin=True):
+        res: dict[str, Any] = {"ok": False, "error": message, "step_up_required": True}
+        if error_key:
+            res["error_key"] = error_key
+        req.send(403, res)
+        return True
+    return False
+
+
+# --- read -------------------------------------------------------------------------------------------------------
+
+def _route_list(req: Any) -> None:
+    # The signed-in user's RMM role decides what is listed: it needs rmm_view, and a role limited to some customers only
+    # sees those customers' agents and their commands.
+    gid = req.group()
+    if not _allowed(req, "rmm_view"):
+        return
+    res = _rmm.list_rmm_agents(req.data_dir)
+    scope = _rmm.rmm_group_customer_scope(req.data_dir, gid)
+    if scope is not None:
+        allowed = set(scope)
+        res["agents"] = [a for a in res.get("agents") or [] if str(a.get("customer_id") or "") in allowed]
+        ids = {str(a.get("agent_id") or "") for a in res["agents"]}
+        res["commands"] = [c for c in res.get("commands") or [] if str(c.get("agent_id") or "") in ids]
+    req.send(200, res)
+
+
+def _route_processes(req: Any) -> None:
+    # Latest process snapshot of one agent (task-manager / top panel next to Remote Desktop and the terminal).
+    if not _allowed(req, "rmm_view"):
+        return
+    aid = str(req.query("agent_id"))
+    ag = _agent(req, aid)
+    if not ag:
+        req.send(404, {"ok": False, "error": "Unknown agent"})
+        return
+    req.send(200, {"ok": True, "agent_id": aid, "os": ag.get("os"), "online": ag.get("online"),
+                   "processes": ag.get("live_processes") or [], "summary": ag.get("live_process_summary") or {},
+                   "at": ag.get("processes_at") or ""})
+
+
+def _route_session_log(req: Any) -> None:
+    # Recordings and script output can contain anything that was on screen: agent admins only.
+    if not _allowed(req, "rmm_agent_admin"):
+        return
+    q1 = lambda k, d="": str(req.query(k, d)).strip()  # noqa: E731
+    req.send(200, lannoc_session_log.list_entries(
+        req.data_dir, kind=q1("kind"), agent_id=q1("agent_id"), query=q1("q"),
+        page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25)))
+
+
+def _route_session_log_entry(req: Any) -> None:
+    if not _allowed(req, "rmm_agent_admin"):
+        return
+    res = lannoc_session_log.get_entry(req.data_dir, str(req.query("id")).strip())
+    req.send(200 if res.get("ok") else 404, res)
+
+
+def _route_log_snapshot(req: Any) -> None:
+    import lannoc_rmm_fleet as _flt
+    if not _allowed(req, "rmm_view"):
+        return
+    req.send(200, _flt.get_log_snapshot(req.data_dir, str(req.query("agent_id")).strip()))
+
+
+def _route_admin_drift(req: Any) -> None:
+    import lannoc_rmm_fleet as _flt
+    if not _allowed(req, "rmm_view"):
+        return
+    aid = str(req.query("agent_id")).strip()
+    req.send(200, _flt.get_admin_drift_status(req.data_dir, _agent(req, aid) if aid else None))
+
+
+def _route_registry_snapshot(req: Any) -> None:
+    import lannoc_reg_portal as _rp
+    if not _allowed(req, "rmm_view"):
+        return
+    req.send(200, _rp.get_registry_snapshot(req.data_dir, str(req.query("agent_id")).strip()))
+
+
+def _route_security_ops(req: Any) -> None:
+    import lannoc_security_ops as _sec
+    if not _allowed(req, "rmm_view"):
+        return
+    req.send(200, _sec.get_security_ops_status(req.data_dir, str(req.query("agent_id")).strip()))
+
+
+# --- agent callback -------------------------------------------------------------------------------------------
+
+def _route_services_callback(req: Any) -> None:
+    import lannoc_rmm_services as _rmm_svc
+    ag = _rmm.authenticate_rmm_agent(req.data_dir, str(req.headers.get("Authorization") or ""))
+    if not ag:
+        req.send(401, {"ok": False, "error": "Invalid or revoked agent token"})
+        return
+    req.send_result(_rmm_svc.ingest_service_inventory(req.data_dir, str(ag.get("agent_id") or ""), req.body()))
+
+
+# --- actions --------------------------------------------------------------------------------------------------
+
+def _route_location(req: Any) -> None:
+    body = req.body()
+    if "customer_id" in body:
+        # A role limited to some customers may not move an endpoint to a customer outside them.
+        scope = _rmm.rmm_group_customer_scope(req.data_dir, req.group())
+        if scope is not None and str(body.get("customer_id") or "") not in set(scope):
+            req.send(403, {"ok": False, "error": "Your role cannot manage this customer's endpoints."})
+            return
+    req.send_result(_rmm.set_agent_location(req.data_dir, str(body.get("agent_id") or ""), body, actor=req.actor()))
+
+
+def _route_session_summarize(req: Any) -> None:
+    body = req.body()
+    if not _allowed(req, "rmm_agent_admin"):
+        return
+    req.send_result(lannoc_session_log.summarize_entry(req.data_dir, str(body.get("id") or ""), req.service("session_summary_ai"),
+                                                       requested_by=req.actor()))
+
+
+def _route_collect_processes(req: Any) -> None:
+    body = req.body()
+    if not _allowed(req, "rmm_view"):
+        return
+    req.send_result(_rmm.collect_agent_processes(req.data_dir, str(body.get("agent_id") or "")))
+
+
+def _route_process_action(req: Any) -> None:
+    body = req.body()
+    if not _allowed(req, "rmm_scripting"):
+        return
+    req.send_result(_rmm.run_agent_service_or_kill(req.data_dir, str(body.get("agent_id") or ""), str(body.get("action") or ""),
+                                                   str(body.get("target") or "")))
+
+
+def _route_report_now(req: Any) -> None:
+    body = req.body()
+    what = body.get("what") if isinstance(body.get("what"), list) else None
+    req.send_result(_rmm.request_agent_report(req.data_dir, str(body.get("agent_id") or ""), what, actor=req.actor()))
+
+
+def _route_inventory(req: Any) -> None:
+    req.send_result(_rmm.collect_agent_inventory_and_health(req.data_dir, str(req.body().get("agent_id") or "")))
+
+
+def _route_app_auto_update(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.set_agent_app_patch_skip(req.data_dir, str(body.get("agent_id") or ""), bool(body.get("skip")), actor=req.actor()))
+
+
+def _route_app_uninstall(req: Any) -> None:
+    body = req.body()
+    stp = None
+    if req.step_up_available():
+        stp = req.check_step_up(body)
+        if not stp:
+            req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
+            return
+    req.send_result(_rmm.uninstall_agent_app(req.data_dir, str(body.get("agent_id") or ""), str(body.get("uid") or ""),
+                                             actor=req.actor(stp), group_id=req.group()))
+
+
+def _route_escrow_key(req: Any) -> None:
+    body = req.body()
+    if _step_up_refused(req, body, "Fresh Admin PIN step-up verification required to reveal BitLocker recovery key."):
+        return
+    req.send_result(_rmm.reveal_escrow_recovery_key(req.data_dir, str(body.get("agent_id") or "")))
+
+
+def _route_wol(req: Any) -> None:
+    body = req.body()
+    req.send_result(_rmm.relay_wol_via_agent(req.data_dir, str(body.get("relay_agent_id") or ""), str(body.get("mac") or "")))
+
+
+def _route_force_update(req: Any) -> None:
+    if not _allowed(req, "rmm_agent_admin"):
+        return
+    req.send_result(_rmm.request_force_agent_update(req.data_dir, str(req.body().get("agent_id") or "")))
+
+
+def _route_service_op(req: Any) -> None:
+    import lannoc_rmm_services as _rmm_svc
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    req.send_result(_rmm_svc.queue_service_operation(
+        req.data_dir, _aid(body), str(body.get("action") or "").strip(),
+        service_name=str(body.get("service_name") or "").strip(), startup=str(body.get("startup") or "").strip(), actor=req.actor()))
+
+
+def _route_service_watchlist(req: Any) -> None:
+    import lannoc_rmm_services as _rmm_svc
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    req.send_result(_rmm_svc.save_service_watchlist(
+        req.data_dir, str(body.get("target_type") or "agent").strip(), str(body.get("target_id") or body.get("agent_id") or "").strip(),
+        body.get("watched") if "watched" in body else body.get("watched_services"),
+        body.get("ignored") if "ignored" in body else body.get("ignored_services"), actor=req.actor()))
+
+
+def _route_log_tail(req: Any) -> None:
+    import lannoc_rmm_fleet as _flt
+    body = req.body()
+    aid = _aid(body)
+    ag = _agent(req, aid)
+    if not ag:
+        req.send(404, {"ok": False, "error": "Agent not found"})
+        return
+    interp, script = _flt.build_log_tail_script(str(ag.get("os") or "linux"), channel=str(body.get("channel") or "System"),
+                                                level=str(body.get("level") or "all"), lines=int(body.get("lines") or 50),
+                                                unit=str(body.get("unit") or ""))
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script, shell=interp, script_name="[Logs] Live Log Tail",
+                                                 timeout_sec=45, actor=req.actor()))
+
+
+def _route_log_explain(req: Any) -> None:
+    import lannoc_rmm_fleet as _flt
+    body = req.body()
+    ai_cfg: dict[str, Any] = {}
+    try:
+        p_ai = req.data_dir / "ai_config.json"
+        if p_ai.exists():
+            ai_cfg = json.loads(p_ai.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    req.send_result(_flt.explain_log_entry_ai(body.get("entry") if isinstance(body.get("entry"), dict) else body,
+                                              ollama_url=str(ai_cfg.get("ollama_url") or ""),
+                                              ollama_model=str(ai_cfg.get("ollama_model") or "llama3.2"),
+                                              os_kind=str(body.get("os") or "")))
+
+
+def _route_account_action(req: Any) -> None:
+    import lannoc_rmm_fleet as _flt
+    body = req.body()
+    aid = _aid(body)
+    action = str(body.get("action") or "").strip().lower()
+    ag = _agent(req, aid)
+    if not ag:
+        req.send(404, {"ok": False, "error": "Agent not found"})
+        return
+    if action == "accept_baseline":
+        req.send(200, _flt.accept_admin_baseline(req.data_dir, ag))
+        return
+    if req.step_up_available() and not req.check_step_up(body, allow_pin=True):
+        req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required for account actions."})
+        return
+    interp, script_or_err = _flt.build_account_action_script(str(ag.get("os") or "linux"), action, str(body.get("username") or ""),
+                                                             str(body.get("new_password") or ""))
+    if not interp:
+        req.send(400, {"ok": False, "error": script_or_err})
+        return
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp,
+                                                 script_name=f"[Account] {action}: {body.get('username', '')}", timeout_sec=30, actor=req.actor()))
+
+
+def _route_registry(req: Any) -> None:
+    import lannoc_reg_portal as _rp
+    body = req.body()
+    act = str(body.get("action") or "list").strip().lower()
+    if act in ("set", "delete_value") and _step_up_or_pin_refused(
+            req, body, "Step-Up Admin PIN required to edit Windows Registry.", "v84ErrAdminPinReq"):
+        return
+    interp, script_or_err = _rp.build_registry_op_script(act, str(body.get("hive") or "HKLM"), str(body.get("subkey") or ""),
+                                                         str(body.get("name") or ""), str(body.get("value") or ""),
+                                                         str(body.get("reg_type") or "String"))
+    if not interp:
+        req.send(400, {"ok": False, "error": script_or_err})
+        return
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, str(body.get("agent_id") or ""), script_or_err, shell=interp,
+                                                 script_name=f"[Registry] {act} {body.get('hive', 'HKLM')}\\{body.get('subkey', '')}",
+                                                 timeout_sec=30, actor=req.actor()))
+
+
+def _route_isolate(req: Any) -> None:
+    import lannoc_security_ops as _sec
+    body = req.body()
+    if _step_up_or_pin_refused(req, body, "Step-Up Admin PIN required to isolate/un-isolate a host.", "v84ErrAdminPinReq"):
+        return
+    aid = _aid(body)
+    ag = _agent(req, aid)
+    if not ag:
+        req.send(404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"})
+        return
+    isolate = bool(body.get("isolate", True))
+    host_hdr = str(req.headers.get("Host") or "127.0.0.1:8080")
+    srv_host = str(body.get("server_host") or host_hdr.split(":")[0]).strip()
+    srv_port = int(body.get("server_port") or (host_hdr.split(":")[1] if ":" in host_hdr and host_hdr.split(":")[1].isdigit() else 8080))
+    interp, script_or_err = _sec.build_isolate_host_script(str(ag.get("os") or "linux"), isolate, srv_host, srv_port)
+    if not interp:
+        req.send(400, {"ok": False, "error": script_or_err})
+        return
+    res = _rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp,
+                                       script_name=f"[Security] {'Isolate' if isolate else 'Restore'} Host", timeout_sec=30, actor=req.actor())
+    if res.get("ok"):
+        _sec.set_isolation_state(req.data_dir, aid, isolate, str(body.get("reason") or ""), actor=req.actor())
+    req.send_result(res)
+
+
+def _route_canary_deploy(req: Any) -> None:
+    import lannoc_security_ops as _sec
+    aid = _aid(req.body())
+    ag = _agent(req, aid)
+    if not ag:
+        req.send(404, {"ok": False, "error": "Agent not found"})
+        return
+    interp, scr = _sec.build_canary_deploy_script(str(ag.get("os") or "linux"))
+    res = _rmm.dispatch_signed_command(req.data_dir, aid, scr, shell=interp, script_name="[Security] Deploy Ransomware Canary",
+                                       timeout_sec=30, actor=req.actor())
+    if res.get("ok"):
+        _sec.mark_canary_deployed(req.data_dir, aid, str(ag.get("os") or "linux"))
+    req.send_result(res)
+
+
+def _route_containers(req: Any) -> None:
+    import lannoc_rmm_fleet as _flt
+    body = req.body()
+    aid = _aid(body)
+    act = str(body.get("action") or "list").strip().lower()
+    ag = _agent(req, aid)
+    if not ag:
+        req.send(404, {"ok": False, "error": "Agent not found"})
+        return
+    interp, script_or_err = _flt.build_container_op_script(str(ag.get("os") or "linux"), action=act,
+                                                           container_id=str(body.get("container_id") or ""),
+                                                           image=str(body.get("image") or ""))
+    if not interp:
+        req.send(400, {"ok": False, "error": script_or_err})
+        return
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp, script_name=f"[Containers] {act}",
+                                                 timeout_sec=60, actor=req.actor()))
+
+
+def _route_safe_mode(req: Any) -> None:
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    act = str(body.get("action") or "").strip().lower()
+    actor = req.actor()
+    if act in ("enter", "exit"):
+        if not req.step_up_available():
+            req.send(403, {"ok": False, "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+            return
+        stp = req.check_step_up(body)
+        if not stp:
+            req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
+            return
+        actor = req.actor(stp)
+    req.send_result(_rmm.queue_agent_safe_mode(req.data_dir, _aid(body), act, delay_sec=int(body.get("delay_sec") or 15), actor=actor))
+
+
+def _route_identify(req: Any) -> None:
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    req.send_result(_rmm.identify_rmm_host(req.data_dir, _aid(body), int(body.get("duration_sec") or 30), actor=req.actor()))
+
+
+def _route_fim_scan(req: Any) -> None:
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    req.send_result(_rmm.run_fim_check(req.data_dir, _aid(body), body.get("paths"), actor=req.actor()))
+
+
+def _route_fim_paths(req: Any) -> None:
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    req.send_result(_rmm.save_fim_paths(req.data_dir, agent_id=_aid(body), paths=body.get("paths"), actor=req.actor(),
+                                        group_id=str(body.get("group_id") or "").strip()))
+
+
+def _route_fim_accept(req: Any) -> None:
+    if not _allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    req.send_result(_rmm.accept_fim_baseline(req.data_dir, _aid(body), str(body.get("path") or "").strip(), actor=req.actor()))
+
+
+_R = "/api/v56/rmm-agent/"
+ROUTES = [
+    ("GET", _R + "list", _route_list, "rmm"),
+    ("GET", _R + "ops/processes", _route_processes, "rmm"),
+    ("GET", _R + "session-log", _route_session_log, "rmm"),
+    ("GET", _R + "session-log/entry", _route_session_log_entry, "rmm"),
+    ("GET", _R + "ops/logs", _route_log_snapshot, "rmm"),
+    ("GET", _R + "ops/admin-drift", _route_admin_drift, "rmm"),
+    ("GET", _R + "ops/registry", _route_registry_snapshot, "rmm"),
+    ("GET", _R + "ops/security-ops", _route_security_ops, "rmm"),
+    ("POST", _R + "services/callback", _route_services_callback, "rmm"),
+    ("POST", _R + "location", _route_location, "rmm"),
+    ("POST", _R + "session-log/summarize", _route_session_summarize, "rmm"),
+    ("POST", _R + "ops/processes", _route_collect_processes, "rmm"),
+    ("POST", _R + "ops/action", _route_process_action, "rmm"),
+    ("POST", _R + "ops/report-now", _route_report_now, "rmm"),
+    ("POST", _R + "ops/inventory", _route_inventory, "rmm"),
+    ("POST", _R + "apps/auto-update", _route_app_auto_update, "patching"),
+    ("POST", _R + "apps/uninstall", _route_app_uninstall, "rmm"),
+    ("POST", _R + "ops/escrow-key", _route_escrow_key, "rmm"),
+    ("POST", _R + "ops/wol", _route_wol, "rmm"),
+    ("POST", _R + "force-update", _route_force_update, "rmm"),
+    ("POST", _R + "ops/services", _route_service_op, "rmm"),
+    ("POST", _R + "services/watchlist", _route_service_watchlist, "rmm"),
+    ("POST", _R + "ops/logs", _route_log_tail, "rmm"),
+    ("POST", _R + "ops/logs/explain", _route_log_explain, "rmm"),
+    ("POST", _R + "ops/account-action", _route_account_action, "rmm"),
+    ("POST", _R + "ops/registry", _route_registry, "rmm"),
+    ("POST", _R + "ops/isolate", _route_isolate, "rmm"),
+    ("POST", _R + "ops/canary-deploy", _route_canary_deploy, "rmm"),
+    ("POST", _R + "ops/containers", _route_containers, "rmm"),
+    ("POST", _R + "ops/safe-mode", _route_safe_mode, "rmm"),
+    ("POST", _R + "ops/identify", _route_identify, "rmm"),
+    ("POST", _R + "ops/fim-scan", _route_fim_scan, "rmm"),
+    ("POST", _R + "ops/fim-paths", _route_fim_paths, "rmm"),
+    ("POST", _R + "ops/fim-accept", _route_fim_accept, "rmm"),
+]

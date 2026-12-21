@@ -119,6 +119,30 @@ class Request:
     def actor(self, step_up: dict[str, Any] | None = None) -> str:
         return self.http._rmm_actor(step_up)
 
+    def group(self, requested: str | None = None) -> str:
+        """The RMM user group of the caller (serve_map._rmm_group), for features that check RMM roles. requested
+        picks a role instead of the X-LanMap-Rmm-Group header; the server still decides whether the caller may."""
+        return self.http._rmm_group() if requested is None else self.http._rmm_group(requested)
+
+    def step_up_available(self) -> bool:
+        """True when an Admin PIN or SSO step-up is set up."""
+        return bool(self._services["step_up_available"]())
+
+    def admin_pin_ok(self, pin: str) -> bool:
+        """True when pin is the Admin PIN."""
+        return bool(self._services["verify_admin_pin"](str(pin or "")))
+
+    def check_step_up(self, body: dict[str, Any], allow_pin: bool = False) -> dict[str, Any] | None:
+        """The fresh step-up token of the request (header or body), or None. With allow_pin, the Admin PIN in the
+        body's "pin" also passes and gives {"pin": True}. Answers nothing: the caller decides what a refusal says."""
+        token = str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or "")
+        stp = self._services["verify_step_up"](token)
+        if stp:
+            return stp
+        if allow_pin and body.get("pin") and self._services["verify_admin_pin"](str(body.get("pin") or "")):
+            return {"pin": True}
+        return None
+
     def require_step_up(self, body: dict[str, Any], message: str, error_key: str) -> tuple[bool, dict[str, Any] | None]:
         """Checks the step-up token when step-up is set up.
 

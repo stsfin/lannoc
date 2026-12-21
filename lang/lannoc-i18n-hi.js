@@ -6344,5 +6344,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl प्रदाता प्रकार",
   "v87FLegoCode": "lego DNS कोड",
   "v87FCredsJson": "क्रेडेंशियल (JSON ऑब्जेक्ट)",
-  "moduleDisabled": "यह मॉड्यूल सेटिंग्स में बंद है।"
+  "moduleDisabled": "यह मॉड्यूल सेटिंग्स में बंद है।",
+  "rmmErrSignInRequired": "RMM का उपयोग करने के लिए Z9 Control Center को व्यवस्थापक PIN से अनलॉक करें (या साइन इन करें)।",
+  "rmmErrNoRole": "आपका खाता किसी RMM भूमिका से जुड़ा नहीं है। किसी व्यवस्थापक से कहें कि वह आपके साइन-इन समूह को RMM › उपयोगकर्ता समूह में किसी भूमिका से मैप करे।",
+  "rmmErrUnknownGroup": "अज्ञात उपयोगकर्ता समूह '{group}'।",
+  "rmmErrNoPermission": "उपयोगकर्ता समूह '{group}' के पास '{perm}' अनुमति नहीं है।",
+  "rmmErrNotCustomer": "उपयोगकर्ता समूह '{group}' इस ग्राहक को असाइन नहीं है।",
+  "rmmErrMacRdAgentOutdated": "Mac पर रिमोट डेस्कटॉप के लिए नेटिव Z9 Control Center एजेंट v5.13.1 या नया चाहिए। पहले एजेंट अपडेट करें।",
+  "rmmErrAppNotRemovable": "इस ऐप को Z9 Control Center से हटाया नहीं जा सकता।",
+  "rmmErrIdentifyLinuxOnly": "होस्ट पहचानें (LED ब्लिंक) केवल Linux एंडपॉइंट पर काम करता है, जैसे Raspberry Pi।"
 });

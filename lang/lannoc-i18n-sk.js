@@ -6342,5 +6342,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Typ poskytovateľa DNSControl",
   "v87FLegoCode": "Kód DNS pre lego",
   "v87FCredsJson": "Prihlasovacie údaje (objekt JSON)",
-  "moduleDisabled": "Tento modul je vypnutý v Nastaveniach."
+  "moduleDisabled": "Tento modul je vypnutý v Nastaveniach.",
+  "rmmErrSignInRequired": "Odomknite Z9 Control Center PIN-om správcu (alebo sa prihláste), aby ste mohli používať RMM.",
+  "rmmErrNoRole": "Váš účet nie je priradený k žiadnej role RMM. Požiadajte správcu, aby vašu prihlasovaciu skupinu priradil k role v RMM › Používateľské skupiny.",
+  "rmmErrUnknownGroup": "Neznáma používateľská skupina „{group}“.",
+  "rmmErrNoPermission": "Používateľská skupina „{group}“ nemá oprávnenie „{perm}“.",
+  "rmmErrNotCustomer": "Používateľská skupina „{group}“ nie je priradená k tomuto zákazníkovi.",
+  "rmmErrMacRdAgentOutdated": "Vzdialená plocha na Macu vyžaduje natívneho agenta Z9 Control Center v5.13.1 alebo novšieho. Najprv agenta aktualizujte.",
+  "rmmErrAppNotRemovable": "Túto aplikáciu nie je možné odstrániť zo Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifikácia hostiteľa (blikanie LED) funguje len na koncových zariadeniach s Linuxom, napríklad Raspberry Pi."
 });

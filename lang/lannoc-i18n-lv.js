@@ -6673,5 +6673,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl pakalpojumu sniedzēja tips",
   "v87FLegoCode": "lego DNS kods",
   "v87FCredsJson": "Akreditācijas dati (JSON objekts)",
-  "moduleDisabled": "Šis modulis ir izslēgts iestatījumos."
+  "moduleDisabled": "Šis modulis ir izslēgts iestatījumos.",
+  "rmmErrSignInRequired": "Lai lietotu RMM, atbloķējiet Z9 Control Center ar administratora PIN (vai pierakstieties).",
+  "rmmErrNoRole": "Jūsu konts nav saistīts ar nevienu RMM lomu. Lūdziet administratoram piesaistīt jūsu pierakstīšanās grupu lomai sadaļā RMM › Lietotāju grupas.",
+  "rmmErrUnknownGroup": "Nezināma lietotāju grupa '{group}'.",
+  "rmmErrNoPermission": "Lietotāju grupai '{group}' nav atļaujas '{perm}'.",
+  "rmmErrNotCustomer": "Lietotāju grupa '{group}' nav piešķirta šim klientam.",
+  "rmmErrMacRdAgentOutdated": "Attālajai darbvirsmai Mac datorā nepieciešams vietējais Z9 Control Center aģents v5.13.1 vai jaunāks. Vispirms atjauniniet aģentu.",
+  "rmmErrAppNotRemovable": "Šo lietotni nevar noņemt no Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Resursdatora identificēšana (LED mirgošana) darbojas tikai Linux galapunktos, piemēram, Raspberry Pi."
 });

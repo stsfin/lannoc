@@ -1342,3 +1342,83 @@ class TlsServerManager:
     def shutdown(self) -> None:
         self._stop_event.set()
         self.stop_https()
+
+
+# ---------------------------------------------------------------------------
+# API routes (served by modules/core/lannoc_router.py). The server's one TlsServerManager is the tls_manager service.
+# ---------------------------------------------------------------------------
+
+def _mgr(req: Any) -> "TlsServerManager":
+    return req.service("tls_manager")
+
+
+def _route_status(req: Any) -> None:
+    tm = _mgr(req)
+    req.send(200, {"ok": True, **tm.get_status(), "pins": tm.pin_info()})
+
+
+def _route_config(req: Any) -> None:
+    req.send(200, {"ok": True, **_mgr(req).update_config(req.body())})
+
+
+def _route_preflight(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    mgr = _mgr(req)
+    cfg = mgr.load_config()
+    dom = str(body.get("domain") if "domain" in body else cfg.get("domain") or "").strip()
+    hport = int(body.get("https_port") or cfg.get("https_port") or DEFAULT_HTTPS_PORT)
+    req.send(200, run_tls_preflight(dom, https_port=hport, http_port=mgr.http_port))
+
+
+def _route_letsencrypt_issue(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send_result(_mgr(req).issue_letsencrypt(
+        domain=body.get("domain"),
+        san_domains=body.get("san_domains"),
+        email=body.get("email"),
+        staging=body.get("staging"),
+    ))
+
+
+def _route_import(req: Any) -> None:
+    body = req.body()
+    req.send_result(_mgr(req).import_custom_certificate(
+        cert_pem=str(body.get("cert_pem") or ""),
+        key_pem=str(body.get("key_pem") or ""),
+        chain_pem=str(body.get("chain_pem") or ""),
+        passphrase=str(body.get("passphrase") or ""),
+        enable_https=bool(body.get("enable_https", True)),
+    ))
+
+
+def _route_self_signed(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    names = [str(n) for n in (body.get("names") or []) if str(n).strip()]
+    # The address the browser used (in Docker the container cannot see the host's LAN IP itself).
+    host_hdr = str(req.headers.get("Host") or "").strip()
+    if host_hdr.startswith("["):
+        host_hdr = host_hdr[1:].split("]", 1)[0]
+    elif host_hdr.count(":") == 1:
+        host_hdr = host_hdr.split(":", 1)[0]
+    if host_hdr and re.fullmatch(r"[A-Za-z0-9.:_-]{1,253}", host_hdr):
+        names.append(host_hdr)
+    req.send_result(_mgr(req).create_self_signed(
+        extra_names=names,
+        enable_https=bool(body.get("enable_https", True)),
+        redirect_http=(bool(body["redirect_http"]) if "redirect_http" in body else None),
+    ))
+
+
+def _route_clear(req: Any) -> None:
+    req.send(200, _mgr(req).clear_certificate())
+
+
+ROUTES = [
+    ("GET",  "/api/tls/status",            _route_status,            None),
+    ("POST", "/api/tls/config",            _route_config,            None),
+    ("POST", "/api/tls/preflight",         _route_preflight,         None),
+    ("POST", "/api/tls/letsencrypt/issue", _route_letsencrypt_issue, None),
+    ("POST", "/api/tls/import",            _route_import,            None),
+    ("POST", "/api/tls/self-signed",       _route_self_signed,       None),
+    ("POST", "/api/tls/clear",             _route_clear,             None),
+]

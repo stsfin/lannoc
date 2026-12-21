@@ -672,3 +672,66 @@ def get_noc_pro_summary(
         "custom_probes": st.get("custom_probes", []),
         "quick_jobs": [_summarize_job(j) for j in st.get("quick_jobs", [])[:30]],
     }
+
+
+# ---------------------------------------------------------------------------
+# API routes (served by modules/core/lannoc_router.py)
+# ---------------------------------------------------------------------------
+
+def _agents(req: Any) -> list[dict[str, Any]]:
+    from lannoc_rmm_agent import list_rmm_agents
+    return list_rmm_agents(req.data_dir).get("agents") or []
+
+
+def _route_pro_summary(req: Any) -> None:
+    from lannoc_rmm_agent import get_command_statuses
+    req.send(200, get_noc_pro_summary(req.data_dir, command_lookup=lambda ids: get_command_statuses(req.data_dir, ids)))
+
+
+def _route_rules_save(req: Any) -> None:
+    req.send_result(save_auto_rule(req.data_dir, req.body()))
+
+
+def _route_rules_delete(req: Any) -> None:
+    req.send_result(delete_auto_rule(req.data_dir, str(req.body().get("id") or "")), 404)
+
+
+def _route_rules_evaluate(req: Any) -> None:
+    results = [evaluate_auto_rules_for_agent(req.data_dir, a) for a in _agents(req)]
+    req.send(200, {"ok": True, "evaluated": len(results), "matched": sum(1 for r in results if r.get("matched_rules"))})
+
+
+def _route_probes_save(req: Any) -> None:
+    req.send_result(save_custom_probe(req.data_dir, req.body()))
+
+
+def _route_probes_delete(req: Any) -> None:
+    req.send_result(delete_custom_probe(req.data_dir, str(req.body().get("id") or "")), 404)
+
+
+def _route_quick_jobs_create(req: Any) -> None:
+    from lannoc_rmm_agent import dispatch_signed_command
+    body = req.body()
+    ags = {a.get("agent_id"): a for a in _agents(req) if a.get("agent_id")}
+    res = create_quick_job(
+        req.data_dir,
+        str(body.get("name") or ""),
+        str(body.get("script") or ""),
+        str(body.get("shell") or "bash"),
+        body.get("target_agent_ids") or [],
+        ags,
+        queue_offline=bool(body.get("queue_offline", True)),
+        dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(req.data_dir, a_id, scr, shell=sh, script_name=f"[QuickJob] {body.get('name','')}", timeout_sec=60, actor=req.actor()),
+    )
+    req.send_result(res)
+
+
+ROUTES = [
+    ("GET",  "/api/v56/noc/pro-summary",       _route_pro_summary,       "rmm"),
+    ("POST", "/api/v56/noc/rules/save",        _route_rules_save,        "rmm"),
+    ("POST", "/api/v56/noc/rules/delete",      _route_rules_delete,      "rmm"),
+    ("POST", "/api/v56/noc/rules/evaluate",    _route_rules_evaluate,    "rmm"),
+    ("POST", "/api/v56/noc/probes/save",       _route_probes_save,       "rmm"),
+    ("POST", "/api/v56/noc/probes/delete",     _route_probes_delete,     "rmm"),
+    ("POST", "/api/v56/noc/quick-jobs/create", _route_quick_jobs_create, "rmm"),
+]

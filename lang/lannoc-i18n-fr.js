@@ -6676,5 +6676,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Type de fournisseur DNSControl",
   "v87FLegoCode": "Code DNS lego",
   "v87FCredsJson": "Identifiants (objet JSON)",
-  "moduleDisabled": "Ce module est désactivé dans les Paramètres."
+  "moduleDisabled": "Ce module est désactivé dans les Paramètres.",
+  "rmmErrSignInRequired": "Déverrouillez Z9 Control Center avec le PIN administrateur (ou connectez-vous) pour utiliser le RMM.",
+  "rmmErrNoRole": "Votre compte n'est associé à aucun rôle RMM. Demandez à un administrateur d'associer votre groupe de connexion à un rôle dans RMM › Groupes d'utilisateurs.",
+  "rmmErrUnknownGroup": "Groupe d'utilisateurs inconnu « {group} ».",
+  "rmmErrNoPermission": "Le groupe d'utilisateurs « {group} » n'a pas l'autorisation « {perm} ».",
+  "rmmErrNotCustomer": "Le groupe d'utilisateurs « {group} » n'est pas affecté à ce client.",
+  "rmmErrMacRdAgentOutdated": "Le Bureau à distance sur Mac nécessite l'agent natif Z9 Control Center v5.13.1 ou plus récent. Mettez d'abord l'agent à jour.",
+  "rmmErrAppNotRemovable": "Cette application ne peut pas être supprimée depuis Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifier l'hôte (clignotement des LED) ne fonctionne que sur les terminaux Linux, comme un Raspberry Pi."
 });

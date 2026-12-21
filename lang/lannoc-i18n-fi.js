@@ -6345,5 +6345,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl-palveluntarjoajan tyyppi",
   "v87FLegoCode": "legon DNS-koodi",
   "v87FCredsJson": "Tunnistetiedot (JSON-objekti)",
-  "moduleDisabled": "Tämä moduuli on poistettu käytöstä asetuksissa."
+  "moduleDisabled": "Tämä moduuli on poistettu käytöstä asetuksissa.",
+  "rmmErrSignInRequired": "Avaa Z9 Control Center Admin-PIN-koodilla (tai kirjaudu sisään) käyttääksesi RMM:ää.",
+  "rmmErrNoRole": "Tiliäsi ei ole liitetty RMM-rooliin. Pyydä järjestelmänvalvojaa yhdistämään kirjautumisryhmäsi rooliin kohdassa RMM › Käyttäjäryhmät.",
+  "rmmErrUnknownGroup": "Tuntematon käyttäjäryhmä '{group}'.",
+  "rmmErrNoPermission": "Käyttäjäryhmällä '{group}' ei ole oikeutta '{perm}'.",
+  "rmmErrNotCustomer": "Käyttäjäryhmää '{group}' ei ole liitetty tähän asiakkaaseen.",
+  "rmmErrMacRdAgentOutdated": "Etätyöpöytä Macilla vaatii natiivin Z9 Control Center -agentin v5.13.1 tai uudemman. Päivitä agentti ensin.",
+  "rmmErrAppNotRemovable": "Tätä sovellusta ei voi poistaa Z9 Control Centeristä.",
+  "rmmErrIdentifyLinuxOnly": "Tunnista laite (LED-vilkutus) toimii vain Linux-päätelaitteissa, kuten Raspberry Pi:ssä."
 });

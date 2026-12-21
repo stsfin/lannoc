@@ -6344,5 +6344,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Lloji i ofruesit DNSControl",
   "v87FLegoCode": "Kodi DNS i lego",
   "v87FCredsJson": "Kredencialet (objekt JSON)",
-  "moduleDisabled": "Ky modul është i çaktivizuar te Cilësimet."
+  "moduleDisabled": "Ky modul është i çaktivizuar te Cilësimet.",
+  "rmmErrSignInRequired": "Shkyçni Z9 Control Center me PIN-in e administratorit (ose identifikohuni) për të përdorur RMM.",
+  "rmmErrNoRole": "Llogaria juaj nuk është e lidhur me asnjë rol RMM. Kërkojini një administratori të lidhë grupin tuaj të hyrjes me një rol te RMM › Grupet e përdoruesve.",
+  "rmmErrUnknownGroup": "Grup përdoruesish i panjohur '{group}'.",
+  "rmmErrNoPermission": "Grupi i përdoruesve '{group}' nuk ka lejen '{perm}'.",
+  "rmmErrNotCustomer": "Grupi i përdoruesve '{group}' nuk është caktuar për këtë klient.",
+  "rmmErrMacRdAgentOutdated": "Desktopi në distancë në Mac kërkon agjentin vendas të Z9 Control Center v5.13.1 ose më të ri. Përditësoni fillimisht agjentin.",
+  "rmmErrAppNotRemovable": "Ky aplikacion nuk mund të hiqet nga Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifikimi i hostit (pulsimi i LED) funksionon vetëm në pajisjet Linux, si një Raspberry Pi."
 });

@@ -6380,5 +6380,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl-udbydertype",
   "v87FLegoCode": "lego DNS-kode",
   "v87FCredsJson": "Legitimationsoplysninger (JSON-objekt)",
-  "moduleDisabled": "Dette modul er slået fra i Indstillinger."
+  "moduleDisabled": "Dette modul er slået fra i Indstillinger.",
+  "rmmErrSignInRequired": "Lås Z9 Control Center op med Admin-PIN (eller log ind) for at bruge RMM.",
+  "rmmErrNoRole": "Din konto er ikke knyttet til en RMM-rolle. Bed en administrator om at knytte din loginsgruppe til en rolle under RMM › Brugergrupper.",
+  "rmmErrUnknownGroup": "Ukendt brugergruppe '{group}'.",
+  "rmmErrNoPermission": "Brugergruppen '{group}' har ikke tilladelsen '{perm}'.",
+  "rmmErrNotCustomer": "Brugergruppen '{group}' er ikke tildelt denne kunde.",
+  "rmmErrMacRdAgentOutdated": "Fjernskrivebord på en Mac kræver den native Z9 Control Center-agent v5.13.1 eller nyere. Opdater agenten først.",
+  "rmmErrAppNotRemovable": "Denne app kan ikke fjernes fra Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identificer vært (LED-blink) virker kun på Linux-endepunkter, f.eks. en Raspberry Pi."
 });
