@@ -114,7 +114,7 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual(st, 200)
         for path, fn, body, check in (
             ("/api/v51/ai/build-flow", "generate_flow_from_prompt", {"prompt": "wake the NAS", "lang": "fi"}, lambda c: (c.args[1], c.kwargs["lang"]) == ("wake the NAS", "fi")),
-            ("/api/v51/ai/exec-summary", "generate_ai_exec_summary", None, lambda c: c.args[1] is self.topo and c.kwargs["lang"] == "en"),
+            ("/api/v51/ai/exec-summary", "generate_ai_exec_summary", None, lambda c: c.args[1] is self.topo and c.kwargs["lang"] == ""),
             ("/api/v51/ai/incident-report", "draft_ai_incident_report", {"incidentId": "i1"}, lambda c: c.args[3] == {"incidentId": "i1"}),
             ("/api/v51/ai/fuzzy-match", "ai_fuzzy_match_import", {"rawText": "nas 10.95.0.5"}, lambda c: c.args[2] == "nas 10.95.0.5"),
             ("/api/v51/ai/explain", "ai_explain_diff_or_cve", {"content": "CVE-0000-0000", "kind": "cve"}, lambda c: c.kwargs["kind"] == "cve"),

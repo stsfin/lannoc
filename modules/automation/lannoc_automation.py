@@ -2158,30 +2158,73 @@ def record_circuit_run(flow_id: str) -> None:
         _SCHED_STATE["runTimestamps"][flow_id] = arr
 
 
-def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
+def normalize_cron(expr: Any) -> str:
+    """A 5-field cron (minute hour day month weekday), or "" if it cannot be one. Quartz-style 6/7-field forms that AI
+    models often write ("0 0 7 * * *", "0 0 7 ? * MON-FRI 2027") lose their seconds (and year) field, "?" becomes "*"."""
     parts = str(expr or "").strip().split()
+    if len(parts) == 7:
+        parts = parts[1:6]
+    elif len(parts) == 6:
+        parts = parts[1:]
+    parts = ["*" if t == "?" else t for t in parts]
+    if len(parts) != 5 or not all(re.fullmatch(r"[0-9A-Za-z*/,\-]+", t) for t in parts):
+        return ""
+    return " ".join(parts)
+
+
+def _cron_expr(cfg: Any) -> str:
+    """The schedule of a cron trigger node: its "cron" setting, or the names models use for it."""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    return normalize_cron(next((cfg.get(k) for k in ("cron", "schedule", "cronExpression", "expression") if cfg.get(k)), ""))
+
+
+_CRON_NAMES = {**{d: i for i, d in enumerate(("sun", "mon", "tue", "wed", "thu", "fri", "sat"))},
+               **{m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}}
+
+
+def _cron_field_matches(tok: str, val: int, lo: int, hi: int, weekday: bool = False) -> bool:
+    """One cron field: *, */n, n, a-b, a-b/n, comma lists of those, and day/month names. Weekday 7 is Sunday too."""
+    def num(t: str) -> int:
+        t = t.strip().lower()
+        n = _CRON_NAMES[t] if t in _CRON_NAMES else int(t)
+        return 0 if weekday and n == 7 else n
+    for part in tok.split(","):
+        rng, _, step_s = part.partition("/")
+        step = int(step_s) if step_s else 1
+        if step < 1:
+            raise ValueError("cron step")
+        if rng == "*":
+            a, b = lo, hi
+        elif "-" in rng:
+            a_s, b_s = rng.split("-", 1)
+            a, b = num(a_s), num(b_s)
+            if weekday and b_s.strip() == "7":
+                b = 7
+        else:
+            a = num(rng)
+            b = hi if step_s else a
+        if weekday and val == 0 and b == 7 and (7 - a) % step == 0:
+            return True
+        if a <= val <= b and (val - a) % step == 0:
+            return True
+    return False
+
+
+def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
+    parts = normalize_cron(expr).split()
     if len(parts) != 5:
         return False
     checks = [
-        (parts[0], now_dt.minute),
-        (parts[1], now_dt.hour),
-        (parts[2], now_dt.day),
-        (parts[3], now_dt.month),
-        (parts[4], (now_dt.weekday() + 1) % 7),
+        (parts[0], now_dt.minute, 0, 59, False),
+        (parts[1], now_dt.hour, 0, 23, False),
+        (parts[2], now_dt.day, 1, 31, False),
+        (parts[3], now_dt.month, 1, 12, False),
+        (parts[4], (now_dt.weekday() + 1) % 7, 0, 6, True),
     ]
-    for tok, val in checks:
-        if tok == "*":
-            continue
-        if tok.startswith("*/") and tok[2:].isdigit():
-            step = max(1, int(tok[2:]))
-            if val % step != 0:
-                return False
-        elif tok.isdigit():
-            if int(tok) != val:
-                return False
-        else:
-            return False
-    return True
+    try:
+        return all(_cron_field_matches(tok, val, lo, hi, wd) for tok, val, lo, hi, wd in checks)
+    except (ValueError, KeyError):
+        return False
 
 
 # Per-trigger memory between scheduler ticks, so a trigger fires once when its condition starts
@@ -2215,7 +2258,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
     key = f"{fid}:{nid}"
     tgt = str(nc.get("target") or "").strip()
     if nt == "trigger_cron":
-        expr = str(nc.get("cron") or "")
+        expr = _cron_expr(nc)
         cur_min = now_dt.replace(second=0, microsecond=0)
         last = _TRIG_STATE["cronLast"].get(key)
         minutes = [cur_min] if last is None else []
@@ -3099,16 +3142,24 @@ def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     return get_v51_ai_options(saved)
 
 
-def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120) -> tuple[str, str]:
-    """Call local Ollama or OpenAI-compatible endpoint. Returns (text, source)."""
+def _ai_effective_lang(saved: dict[str, Any], lang: str = "") -> str:
+    """The language an AI answer is written in, by the same rule as the Copilot chat: a fixed AI Response Language
+    in Settings wins; on Auto, the language the request sent (the screen's current language), then the saved one."""
+    fixed = _ai_cfg(saved)["responseLanguage"]
+    if fixed not in ("", "auto"):
+        return fixed
+    ui = ((saved or {}).get("uiPreferences") or {}) if isinstance(saved, dict) else {}
+    return str(lang or (ui.get("lang") if isinstance(ui, dict) else "") or "en").strip().lower()[:8]
+
+
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120, lang: str = "") -> tuple[str, str]:
+    """Call local Ollama or OpenAI-compatible endpoint. Returns (text, source). lang: the language the request asked for."""
     cfg = _ai_cfg(saved)
     if not cfg["enabled"] or not cfg["endpoint"]:
         return "", "fallback_disabled"
     try:
         from lannoc_visibility import resolve_ai_language_instruction
-        ui_lang = str(((saved.get("uiPreferences") or {}) if isinstance(saved, dict) else {}).get("lang") or "en")
-        resp_lang = str(cfg.get("responseLanguage") or "auto")
-        li = resolve_ai_language_instruction(resp_lang, ui_lang=ui_lang)
+        li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
         if li and li not in system_prompt:
             system_prompt = f"{system_prompt}\n{li}"
     except Exception:
@@ -3311,25 +3362,37 @@ def _layout_flow_nodes(nodes: list[dict[str, Any]], edges: list[dict[str, Any]])
     return clean_nodes, clean_edges
 
 
+def _cron_from_prompt(prompt: str) -> str:
+    """A daily cron from a time of day in the prompt ("at 7", "7:30", "7pm", "klo 6.15"); 08:00 if none is given."""
+    low = str(prompt or "").lower()
+    m = (re.search(r"\b(?:at|klo|kello)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b", low)
+         or re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", low)
+         or re.search(r"\b(\d{1,2}):(\d{2})()\b", low))
+    if not m:
+        return "0 8 * * *"
+    hour, minute = int(m.group(1)), int(m.group(2) or 0)
+    if m.group(3) == "pm" and hour < 12:
+        hour += 12
+    elif m.group(3) == "am" and hour == 12:
+        hour = 0
+    if hour > 23 or minute > 59:
+        return "0 8 * * *"
+    return f"{minute} {hour} * * *"
+
+
 def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = "") -> dict[str, Any]:
     p = str(prompt or "").strip()
     if not p:
         raise ValueError("Describe the automation flow you want to build")
-    if lang:
-        saved = dict(saved or {})
-        up = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
-        up["lang"] = lang
-        saved["uiPreferences"] = up
-
     sys_p = (
         "You build Z9 Control Center visual automation flows as strict JSON ONLY: "
         '{"name":"...","nodes":[{"id":"n1","type":"...","label":"...","x":40,"y":120,"cfg":{}}],"edges":[{"from":"n1","to":"n2","branch":"ok"}]}. '
-        "Allowed types: trigger_offline, trigger_latency, trigger_cron, trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
+        "Allowed types: trigger_offline, trigger_latency, trigger_cron (cfg:{cron} with a 5-field cron: minute hour day month weekday, no seconds, e.g. \"30 7 * * 1-5\"), trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
         "pull_itglue, pull_cmdb, pull_rmm, pull_tickets, logic_maint, logic_time_window, logic_delay, logic_ping, logic_http_check, logic_map_fields, logic_circuit_breaker, logic_approval, "
         "act_ai_analyze, act_bash_ssh, act_powershell, act_ansible (cfg:{playbook,limit}), act_semaphore (cfg:{templateId}), act_subflow (cfg:{flowId}), act_plugin_block (cfg:{plugin,action}), "
         "act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
     )
-    ans, src = _call_local_llm(saved, sys_p, f"Build a Z9 Control Center flow for: {p}", timeout=30)
+    ans, src = _call_local_llm(saved, sys_p, f"Build a Z9 Control Center flow for: {p}", timeout=30, lang=lang)
     flow_obj = None
     if ans:
         m = re.search(r"\{.*\}", ans, re.S)
@@ -3359,7 +3422,7 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
         if any(k in low for k in ("spot", "price", "sähkö", "electric")):
             _add("trigger_spot_price", "Spot-Price Spike", {"centsKwh": 25})
         elif any(k in low for k in ("cron", "daily", "nightly", "every", "morning", "päivittäin")):
-            _add("trigger_cron", "Scheduled Trigger", {"cron": "0 8 * * *"})
+            _add("trigger_cron", "Scheduled Trigger", {"cron": _cron_from_prompt(p)})
         elif any(k in low for k in ("ups", "battery", "akku")):
             _add("trigger_ups_battery", "UPS Low Battery", {"thresholdPct": 20})
         elif any(k in low for k in ("ssl", "cert", "cipher")):
@@ -3397,6 +3460,11 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
         flow_obj = {"name": p[:60], "nodes": nodes, "edges": edges}
 
+    for node in flow_obj.get("nodes") or []:
+        if isinstance(node, dict) and node.get("type") == "trigger_cron":
+            cfg = node.get("cfg") if isinstance(node.get("cfg"), dict) else {}
+            expr = _cron_expr(cfg) or _cron_from_prompt(p)
+            node["cfg"] = {**{k: v for k, v in cfg.items() if k not in ("schedule", "cronExpression", "expression")}, "cron": expr}
     norm_nodes, norm_edges = _layout_flow_nodes(flow_obj.get("nodes") or [], flow_obj.get("edges") or [])
     flow_obj["nodes"] = norm_nodes
     flow_obj["edges"] = norm_edges
@@ -3407,7 +3475,8 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
 # ── 3. AI-Enhanced Executive NOC Report Narrative ────────────────────────────
 
-def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, lang: str = "en") -> dict[str, Any]:
+def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, lang: str = "") -> dict[str, Any]:
+    lang = _ai_effective_lang(saved, lang)
     nodes = (topology or {}).get("nodes") or []
     online = sum(1 for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online")
     offline = [str(n.get("label") or n.get("ip") or n.get("id")) for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
@@ -3420,7 +3489,7 @@ def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], da
         pass
     facts = f"Total devices: {len(nodes)}, Online: {online}, Offline ({len(offline)}): {', '.join(offline[:8]) or 'none'}, Estimated Rack Load: {watts}W."
     sys_p = f"You are a senior Network Operations Director. Write a concise executive NOC summary in language '{lang}' with 3 short sections: Health Overview, Top Risks, and Recommended Actions."
-    ans, src = _call_local_llm(saved, sys_p, facts, timeout=30)
+    ans, src = _call_local_llm(saved, sys_p, facts, timeout=30, lang=lang)
     if not ans:
         ans = (
             f"### Health Overview\n"
@@ -3443,7 +3512,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
     device = str(body.get("device") or body.get("nodeId") or "Core Gateway").strip()[:80]
     duration_min = max(1, int(body.get("durationMin") or 15))
     notes = str(body.get("notes") or "").strip()[:1500]
-    lang = str(body.get("lang") or "en").strip()[:8]
+    lang = _ai_effective_lang(saved, str(body.get("lang") or "").strip()[:8])
 
     nodes = (topology or {}).get("nodes") or []
     edges = (topology or {}).get("edges") or []
@@ -3468,7 +3537,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
         "4) Root-Cause Hypothesis & Preventive Follow-Ups, 5) Customer / Management Update Email Draft."
     )
     user_p = f"Title: {title}\nPrimary Device: {dev_lbl} ({dev_ip})\nDuration: {duration_min} min (30-day SLA impact: {sla_pct}%)\nAdjacent/Downstream: {', '.join(blast) or 'none mapped'}\nOperator Notes: {notes or 'None provided'}"
-    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=35)
+    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=35, lang=lang)
     now_iso = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
     if not ans:
@@ -3612,12 +3681,13 @@ def ai_fuzzy_match_import(saved: dict[str, Any], topology: dict[str, Any], raw_t
 
 # ── 6. AI Config-Drift Diff & CVE Remediation Explainer ──────────────────────
 
-def ai_explain_diff_or_cve(saved: dict[str, Any], content: str, kind: str = "diff", lang: str = "en") -> dict[str, Any]:
+def ai_explain_diff_or_cve(saved: dict[str, Any], content: str, kind: str = "diff", lang: str = "") -> dict[str, Any]:
     raw = str(content or "").strip()[:4000]
     if not raw:
         raise ValueError("Paste a config diff or CVE finding to explain")
+    lang = _ai_effective_lang(saved, lang)
     sys_p = f"You are a network security engineer writing in '{lang}'. Explain the security/operational impact of this {kind} in 3 bullets and provide a concise remediation checklist or Ansible/CLI fix."
-    ans, src = _call_local_llm(saved, sys_p, raw, timeout=30)
+    ans, src = _call_local_llm(saved, sys_p, raw, timeout=30, lang=lang)
     if not ans:
         ans = (
             f"### Security & Operational Impact ({kind.upper()})\n"
@@ -4069,7 +4139,7 @@ def _route_ai_exec_summary(req: Any) -> None:
     set_v51_data_dir(req.data_dir)
     body = req.body(allow_empty=True)
     cur = req.settings()
-    req.send(200, generate_ai_exec_summary(cur, req.topology(), req.data_dir, lang=str(body.get("lang") or "en")))
+    req.send(200, generate_ai_exec_summary(cur, req.topology(), req.data_dir, lang=str(body.get("lang") or "")))
 
 
 def _route_ai_incident_report(req: Any) -> None:
@@ -4086,7 +4156,7 @@ def _route_ai_fuzzy_match(req: Any) -> None:
 
 def _route_ai_explain(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, ai_explain_diff_or_cve(req.settings(), str(body.get("content") or ""), kind=str(body.get("kind") or "diff"), lang=str(body.get("lang") or "en")))
+    req.send(200, ai_explain_diff_or_cve(req.settings(), str(body.get("content") or ""), kind=str(body.get("kind") or "diff"), lang=str(body.get("lang") or "")))
 
 
 def _route_ai_map_query(req: Any) -> None:
