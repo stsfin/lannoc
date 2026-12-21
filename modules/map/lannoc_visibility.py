@@ -858,17 +858,16 @@ def _write_json(path: Path, obj: Any) -> None:
 
 
 def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if s.startswith("${ENV:") and s.endswith("}"):
-        return os.environ.get(s[6:-1].strip(), "")
-    return s
+    # One resolver for every provider and the Settings -> Secrets rules (lannoc_automation).
+    from lannoc_automation import resolve_secret
+    return resolve_secret(val)
 
 
 def _mask_secret(val: str) -> str:
     s = str(val or "").strip()
     if not s:
         return ""
-    if s.startswith("${ENV:"):
+    if s.startswith("${") and s.endswith("}"):  # a reference names a secret, it is not one
         return s
     if len(s) <= 6:
         return "••••••"
