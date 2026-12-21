@@ -941,6 +941,8 @@ import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
+import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
+import lannoc_rack_wol as _rack_wol  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
@@ -1008,6 +1010,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _prusa_mod,
     _vpn_peers,
     _business_mode,
+    _watchtower_arp,
+    _rack_wol,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1032,6 +1036,8 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "local_ai": lambda: _local_ai_for_features(),
         "run_report_schedule": lambda: _run_report_schedule,
         "raw_integrations": lambda: _get_raw_integrations_settings(),
+        "send_wol": lambda: send_wol,
+        "wol_subnet_override": lambda: SUBNET_OVERRIDE,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -6597,14 +6603,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             })
             return
 
-        if path == "/api/v24/racks":
-            self._send_json(HTTPStatus.OK, {"ok": True, "cabinets": load_rack_cabinets(DATA_DIR)})
-            return
-
-        if path == "/api/v24/wol-automation":
-            self._send_json(HTTPStatus.OK, {"ok": True, **load_wol_config(DATA_DIR)})
-            return
-
         if path == "/api/v24/expiry-calendar":
             topo = load_topology()
             events = build_expiry_calendar(DATA_DIR, topo)
@@ -6968,34 +6966,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             self._send_json(HTTPStatus.OK, {"ok": True, "config": get_update_config(saved)})
-            return
-
-        if path == "/api/v42/ssl":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, scan_ssl_watchtower(saved))
-            return
-
-        if path == "/api/v42/arp-guard":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, check_arp_dhcp_guard(saved, load_topology()))
-            return
-
-        if path == "/api/v42/docker-map":
-            self._send_json(HTTPStatus.OK, build_docker_port_map(load_topology()))
-            return
-
-        if path == "/api/v42/inbox":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, list_discovery_inbox(saved, load_topology()))
-            return
-
-        if path == "/api/v42/runbooks":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, list_runbooks_and_incidents(saved, DATA_DIR))
             return
 
         if path == "/mobile" or path == "/mobile/":
@@ -8140,58 +8110,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v24/racks":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                cabs = save_rack_cabinets(DATA_DIR, body.get("cabinets") or [])
-                self._send_json(HTTPStatus.OK, {"ok": True, "cabinets": cabs})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v24/wol-automation":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                saved_wol = save_wol_config(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK, {"ok": True, **saved_wol})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v24/wol-automation/wake-group":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                gid = str(body.get("groupId") or "").strip()
-                cfg = load_wol_config(DATA_DIR)
-                grp = next((g for g in (cfg.get("groups") or []) if str(g.get("id") or "") == gid), None)
-                if not grp:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Power group not found"})
-                    return
-                topo = load_topology()
-                subnet_str = str((topo.get("meta") or {}).get("subnet") or SUBNET_OVERRIDE or "192.168.0.0/24")
-                nodes_by_id = {str(n.get("id") or ""): n for n in (topo.get("nodes") or [])}
-                macs: list[str] = []
-                for m in (grp.get("macs") or []):
-                    if m and str(m) not in macs:
-                        macs.append(str(m))
-                for nid in (grp.get("nodeIds") or []):
-                    nd = nodes_by_id.get(str(nid))
-                    if nd:
-                        for m in (nd.get("macs") or ([nd.get("mac")] if nd.get("mac") else [])):
-                            if m and str(m) not in macs:
-                                macs.append(str(m))
-                sent = 0
-                for m in macs:
-                    try:
-                        send_wol(m, subnet_str)
-                        sent += 1
-                    except Exception:
-                        pass
-                self._send_json(HTTPStatus.OK, {"ok": True, "groupId": gid, "sent": sent, "macs": macs})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v24/perf/mesh-ping":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
@@ -8930,79 +8848,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     _backups.create_backup(load_topology(), label=f"pre-self-update-{APP_VERSION}")
                 res = perform_self_update(cur, APP_DIR, APP_VERSION, backup_fn=_safety_bak)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/ssl/targets":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    save_ssl_watch_targets(cur, body.get("targets") or [])
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, scan_ssl_watchtower(cur))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/arp-guard/approve":
-            try:
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = approve_arp_baseline(cur, load_topology())
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/path-trace":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = trace_visual_path(load_topology(), str(body.get("fromId") or ""), str(body.get("toId") or ""), str(body.get("externalHost") or ""))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/inbox/ignore":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = ignore_discovery_item(cur, str(body.get("key") or ""))
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/runbooks/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_device_runbook(cur, str(body.get("nodeId") or ""), str(body.get("markdown") or ""))
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/incidents/add":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                self._send_json(HTTPStatus.OK, add_incident_entry(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/incidents/resolve":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                incs = resolve_incident_entry(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK, {"ok": True, "incidents": incs})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

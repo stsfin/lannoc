@@ -193,7 +193,7 @@ class TestServeMapRouter(unittest.TestCase):
         """Services are looked up per request, so a wrong name only fails when a route uses it. Call each one."""
         import serve_map
         svc = serve_map.ROUTER._services
-        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations"})
+        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations", "send_wol", "wol_subnet_override"})
         self.assertIsInstance(svc["step_up_available"](), bool)
         self.assertIsInstance(svc["read_settings"](), dict)
         self.assertTrue(callable(svc["update_settings"]))
@@ -204,6 +204,8 @@ class TestServeMapRouter(unittest.TestCase):
         self.assertIsInstance(svc["local_ai"](), dict)
         self.assertTrue(callable(svc["run_report_schedule"]()))
         self.assertIsInstance(svc["raw_integrations"](), dict)
+        self.assertIs(svc["send_wol"](), serve_map.send_wol)
+        self.assertIsInstance(svc["wol_subnet_override"](), str)
         from unittest import mock
         with mock.patch.object(serve_map._alerts, "notify") as notify:
             svc["notify_alert"]("baseline_drift", "sw1", "Config Drift: 192.168.50.2", "changed", "2026-12-21T00:00:00Z")
