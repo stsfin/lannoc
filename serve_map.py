@@ -926,6 +926,7 @@ import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
 import lannoc_netflow_switch as _netflow_switch  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
+import lannoc_mesh_actions as _mesh_actions  # noqa: E402
 import lannoc_rack_env_power as _rack_env_power  # noqa: E402
 import lannoc_isp_multiwan as _isp_multiwan  # noqa: E402
 import lannoc_cloud_backup as _cloud_backup  # noqa: E402
@@ -8404,11 +8405,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 with _settings_lock:
                     saved = _read_settings_file()
-                    cur = saved.get("vpnOverlay") if isinstance(saved.get("vpnOverlay"), dict) else {}
-                    cur["tailscaleTailnet"] = str(body.get("tailscaleTailnet") or cur.get("tailscaleTailnet") or "").strip()
-                    if str(body.get("tailscaleApiKey") or "").strip():
-                        cur["tailscaleApiKey"] = str(body.get("tailscaleApiKey")).strip()
-                    saved["vpnOverlay"] = cur
+                    _mesh_actions.save_vpn_overlay_config(saved, body)
                     _write_settings_file(saved)
                 self._send_json(HTTPStatus.OK, {"ok": True})
             except Exception as exc:
@@ -14900,6 +14897,14 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
             log("NetFlow collector started from saved settings" if _nf_res["ok"] else f"NetFlow collector autostart failed: {_nf_res['error']}")
     except Exception as exc_nf:
         log(f"NetFlow collector autostart failed: {exc_nf}")
+    try:  # one Tailscale key for the VPN overlay and VPN Mesh cards: move the overlay card's old copy once
+        with _settings_lock:
+            _vpn_saved = _read_settings_file()
+            if _mesh_actions.migrate_vpn_overlay_key(_vpn_saved):
+                _write_settings_file(_vpn_saved)
+                log("VPN overlay Tailscale key moved to the shared VPN Mesh settings")
+    except Exception as exc_vpn:
+        log(f"VPN overlay key move failed: {exc_vpn}")
     global _tls_manager
     _tls_manager = TlsServerManager(
         data_dir=DATA_DIR,
