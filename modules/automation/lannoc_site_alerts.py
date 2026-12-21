@@ -308,3 +308,55 @@ def send_routed_alert(saved: dict[str, Any], title: str, message: str, *, severi
         return {"ok": True, "preset": preset, "status": resp.status}
 
 
+# ── Feature router handlers (/api/v38/agent/* & /api/v38/alerts/*) ───────────
+
+def _route_agent_download(req: Any) -> None:
+    proto = str(req.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+    host_hdr = str(req.headers.get("Host") or "localhost:8765").strip()
+    site_q = req.query("site", "Branch-Office").strip()
+    script_bytes = generate_agent_script(f"{proto}://{host_hdr}", site_q).encode("utf-8")
+    req.send_bytes(200, "text/x-python; charset=utf-8", script_bytes,
+                   {"Content-Disposition": 'attachment; filename="lannoc-agent.py"'})
+
+
+def _route_agents_list(req: Any) -> None:
+    req.send(200, {"ok": True, "agents": list_remote_agents()})
+
+
+def _route_alert_routing_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_alert_routing_config(req.settings())})
+
+
+def _route_alert_routing_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        pub = req.update_settings(lambda cur: save_alert_routing_config(cur, body))
+        req.send(200, {"ok": True, "config": pub})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_alert_test_channel(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=True)
+        res = send_routed_alert(
+            req.settings(),
+            "Z9 Control Center Test Alert",
+            "Test notification from Z9 Control Center v3.8 Alert Routing.",
+            severity="info",
+            override=body if isinstance(body, dict) and body else None,
+        )
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET",  "/api/v38/agent/download",      _route_agent_download,     None),
+    ("GET",  "/api/v38/agents",              _route_agents_list,        None),
+    ("GET",  "/api/v38/alerts/routing",      _route_alert_routing_get,  None),
+    ("POST", "/api/v38/alerts/routing",      _route_alert_routing_post, None),
+    ("POST", "/api/v38/alerts/test-channel", _route_alert_test_channel, None),
+]
+
+

@@ -586,3 +586,139 @@ def execute_self_heal_rule(
     rule["lastRun"] = now_iso
     saved["v40SelfHeal"] = rules
     return result
+
+
+# ── Feature router handlers (/api/v40/*) ─────────────────────────────────────
+
+def _route_advisor(req: Any) -> None:
+    req.send(200, build_health_advisor(req.settings(), req.topology()))
+
+
+def _route_exec_report(req: Any) -> None:
+    html_bytes = render_executive_report_html(req.settings(), req.topology()).encode("utf-8")
+    req.send_bytes(200, "text/html; charset=utf-8", html_bytes)
+
+
+def _route_maintenance_get(req: Any) -> None:
+    req.send(200, {"ok": True, "windows": list_maintenance_windows(req.settings())})
+
+
+def _route_power_sim(req: Any) -> None:
+    wh = float(req.query("wh", "450") or 450)
+    req.send(200, simulate_power_outage(req.settings(), req.topology(), battery_wh=wh))
+
+
+def _route_assets_get(req: Any) -> None:
+    req.send(200, list_assets(req.topology()))
+
+
+def _route_assets_csv(req: Any) -> None:
+    csv_bytes = export_assets_csv(req.topology()).encode("utf-8")
+    req.send_bytes(200, "text/csv; charset=utf-8", csv_bytes,
+                   {"Content-Disposition": 'attachment; filename="lannoc-assets.csv"'})
+
+
+def _route_self_heal_get(req: Any) -> None:
+    req.send(200, {"ok": True, "rules": list_self_heal_rules(req.settings())})
+
+
+def _route_cidr_plan(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        res = plan_cidr_subnets(str(body.get("supernet") or "10.10.0.0/22"), int(body.get("newPrefix") or 24))
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_dns_studio(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        req.send(200, run_split_dns_check(str(body.get("domain") or "")))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_maintenance_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        def _mut(cur: dict[str, Any]) -> tuple[Any, list[dict[str, Any]]]:
+            item = add_maintenance_window(cur, body)
+            return item, list_maintenance_windows(cur)
+        item, windows = req.update_settings(_mut)
+        req.send(200, {"ok": True, "item": item, "windows": windows})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_maintenance_delete(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        wins = req.update_settings(lambda cur: delete_maintenance_window(cur, str(body.get("id") or "")))
+        req.send(200, {"ok": True, "windows": wins})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_assets_save(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        topo = req.topology()
+        res = update_node_asset(topo, body)
+        req.service("save_topology")(topo)
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_self_heal_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        def _mut(cur: dict[str, Any]) -> tuple[Any, list[dict[str, Any]]]:
+            rule = save_self_heal_rule(cur, body)
+            return rule, list_self_heal_rules(cur)
+        rule, rules = req.update_settings(_mut)
+        req.send(200, {"ok": True, "rule": rule, "rules": rules})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_self_heal_delete(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        rules = req.update_settings(lambda cur: delete_self_heal_rule(cur, str(body.get("id") or "")))
+        req.send(200, {"ok": True, "rules": rules})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_self_heal_run(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        rid = str(body.get("id") or "")
+        def _mut(cur: dict[str, Any]) -> dict[str, Any]:
+            topo = req.topology()
+            res = execute_self_heal_rule(cur, topo, req.data_dir, rid)
+            return {**res, "rules": list_self_heal_rules(cur)}
+        req.send(200, req.update_settings(_mut))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET",  "/api/v40/advisor",            _route_advisor,            None),
+    ("GET",  "/api/v40/exec-report",        _route_exec_report,        None),
+    ("GET",  "/api/v40/maintenance",        _route_maintenance_get,    None),
+    ("GET",  "/api/v40/power-sim",          _route_power_sim,          None),
+    ("GET",  "/api/v40/assets",             _route_assets_get,         None),
+    ("GET",  "/api/v40/assets.csv",         _route_assets_csv,         None),
+    ("GET",  "/api/v40/self-heal",          _route_self_heal_get,      None),
+    ("POST", "/api/v40/cidr/plan",          _route_cidr_plan,          None),
+    ("POST", "/api/v40/dns-studio",         _route_dns_studio,         None),
+    ("POST", "/api/v40/maintenance",        _route_maintenance_post,   None),
+    ("POST", "/api/v40/maintenance/delete", _route_maintenance_delete, None),
+    ("POST", "/api/v40/assets/save",        _route_assets_save,        None),
+    ("POST", "/api/v40/self-heal",          _route_self_heal_post,     None),
+    ("POST", "/api/v40/self-heal/delete",   _route_self_heal_delete,   None),
+    ("POST", "/api/v40/self-heal/run",      _route_self_heal_run,      None),
+]

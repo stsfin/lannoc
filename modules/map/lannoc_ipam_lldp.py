@@ -583,4 +583,50 @@ def qr_svg(text: str, px: int = 84) -> str:
             f'<rect width="{n}" height="{n}" fill="#fff"/><g fill="#000">{cells}</g></svg>')
 
 
+# ── Feature router handlers (/api/v38/ipam/*, ping-matrix, changes) ──────────
+
+def _route_ipam_summary(req: Any) -> None:
+    req.send(200, build_ipam_pro_summary(req.topology()))
+
+
+def _route_ipam_netbox_csv(req: Any) -> None:
+    csv_bytes = export_netbox_csv(req.topology()).encode("utf-8")
+    req.send_bytes(200, "text/csv; charset=utf-8", csv_bytes,
+                   {"Content-Disposition": 'attachment; filename="lannoc-netbox-ipam.csv"'})
+
+
+def _route_ping_matrix(req: Any) -> None:
+    req.send(200, run_ping_matrix(req.settings(), req.topology()))
+
+
+def _route_changes(req: Any) -> None:
+    days_q = int(req.query("days", "30") or 30)
+    q_txt = req.query("q", "")
+    req.send(200, build_network_change_feed(req.data_dir, days=days_q, query=q_txt))
+
+
+def _route_ipam_import_csv(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        topo = req.topology()
+        res = import_netbox_csv(str(body.get("csv") or ""), topo)
+        if not res.get("ok"):
+            req.send(400, res)
+            return
+        if res.get("added") or res.get("updated"):
+            req.service("save_topology")(topo)
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET",  "/api/v38/ipam/summary",    _route_ipam_summary,    None),
+    ("GET",  "/api/v38/ipam/netbox.csv", _route_ipam_netbox_csv, None),
+    ("GET",  "/api/v38/ping-matrix",     _route_ping_matrix,     None),
+    ("GET",  "/api/v38/changes",         _route_changes,         None),
+    ("POST", "/api/v38/ipam/import-csv", _route_ipam_import_csv, None),
+]
+
+
 # ============================================================================
