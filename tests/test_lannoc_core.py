@@ -749,7 +749,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         admin = ps.index("WindowsBuiltInRole]::Administrator")
         self.assertLess(admin, ps.index("New-Item -ItemType Directory"))
         self.assertLess(admin, ps.index("Invoke-WebRequest"))
-        self.assertIn("throw 'LAN NOC agent not installed: PowerShell is not running as administrator.'", ps)
+        self.assertIn("throw 'Z9 Control Center agent not installed: PowerShell is not running as administrator.'", ps)
         # The data folder (agent token) is locked down by SID before enrollment writes config.json.
         acl = ps.index("& icacls.exe $DataDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'")
         self.assertLess(acl, ps.index(" enroll --server "))
