@@ -106,9 +106,15 @@ class RmmAdminRouteTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "schedules/delete", {"id": sid}), (200, {"ok": True, "deleted": True}))
 
     def test_maintenance_windows_round_trip(self):
-        st, res = self.call("POST", "maintenance-windows/save", {"name": "Synthetic patch night", "scope": "all", "recurrence": "weekly",
-                                                                  "days": [2], "start_time": "22:00", "duration_min": 120})
+        # the old agent format: day names and whole hours; wrong fields are refused instead of saving a Sunday window
+        for bad in ({"name": "Synthetic patch night", "days": [2], "start_time": "22:00"}, {"name": "Synthetic patch night"},
+                    {"name": "Synthetic patch night", "days": ["Tue"], "start_hour": "ten"}):
+            st, res = self.call("POST", "maintenance-windows/save", bad)
+            self.assertEqual(st, 400, (bad, res))
+        self.assertEqual(self.call("GET", "maintenance-windows")[1].get("windows"), [])
+        st, res = self.call("POST", "maintenance-windows/save", {"name": "Synthetic patch night", "days": ["Tue"], "start_hour": 22, "end_hour": 0})
         self.assertEqual(st, 200, res)
+        self.assertEqual((res["window"]["days"], res["window"]["start_hour"], res["window"]["end_hour"]), (["Tue"], 22, 0))
         wins = self.call("GET", "maintenance-windows")[1]
         found = [w for w in (wins.get("windows") or []) if w.get("name") == "Synthetic patch night"]
         self.assertEqual(len(found), 1, wins)

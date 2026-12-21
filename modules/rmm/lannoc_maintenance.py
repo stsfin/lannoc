@@ -446,6 +446,19 @@ def save_agent_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     if not name:
         return {"ok": False, "error": "Maintenance window name is required"}
+    # The hours keep their old defaults (02-05), but days must be given: a missing or misspelled day list used to
+    # save a Sunday window without a word, and hours that are not numbers quietly became 02-05.
+    days = body.get("days")
+    if not isinstance(days, list) or not days or any(str(d)[:3].capitalize() not in _DAYS for d in days):
+        return {"ok": False, "error": "days must be a list of day names (Mon, Tue, Wed, Thu, Fri, Sat, Sun)"}
+    for key in ("start_hour", "end_hour"):
+        if key in body:
+            try:
+                hour = int(body[key])
+            except (TypeError, ValueError):
+                hour = -1
+            if not 0 <= hour <= 23 or isinstance(body[key], bool):
+                return {"ok": False, "error": f"{key} must be a whole hour from 0 to 23"}
     row = _from_agent_row({**body, "start_hour": body.get("start_hour", 2), "end_hour": body.get("end_hour", 5),
                           "name": name, "id": str(body.get("id") or ("mw_" + secrets.token_hex(5))).strip()})
     row.pop("converted_from", None)
