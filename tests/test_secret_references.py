@@ -16,6 +16,7 @@ import lannoc_msp
 import lannoc_visibility
 
 HELPERS = {
+    "lannoc_visibility._resolve_secret": lambda v: lannoc_visibility._resolve_secret(v),
     "lannoc_automation._resolve_secret": lambda v: lannoc_automation._resolve_secret(v),
     "lannoc_visibility._resolve_secret_cfg": lambda v: lannoc_visibility._resolve_secret_cfg(v),
     "lannoc_msp._resolve_secret": lambda v: lannoc_msp._resolve_secret(v),
@@ -75,6 +76,30 @@ class SecretReferenceTests(unittest.TestCase):
             raise OSError("settings file unreadable")
         lannoc_automation.set_settings_reader(broken)
         self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+
+    def test_ai_copilot_sends_the_resolved_key(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(prefix="z9_ai_secret_") as tmp:
+            data = Path(tmp)
+            seen = []
+
+            def fake_ai(prov, url, model, key, msgs, timeout=180):
+                seen.append(key)
+                return "ok"
+
+            with mock.patch.object(lannoc_visibility, "_ai_request", fake_ai):
+                for ref in ("${ENV:LANNOC_TEST_TOKEN}", "${ENV:OTHER_TEST_TOKEN}"):
+                    lannoc_visibility.save_ai_config(data, {"enabled": True, "provider": "openai", "apiKey": ref})
+                    with redirect_stdout(io.StringIO()):
+                        self.assertTrue(lannoc_visibility.chat_ai_copilot(data, None, None, "hi")["ok"])
+            # resolved reference -> the value; refused one (prefix rule) -> never another variable's value
+            self.assertEqual(seen, ["tok-from-env-123", "${ENV:OTHER_TEST_TOKEN}"])
+
+    def test_references_are_shown_not_masked(self):
+        for ref in ("${ENV:LANNOC_X}", "${VAULT:lan/ai#key}", "${OP:op://v/i/f}"):
+            self.assertEqual(lannoc_visibility._mask_secret(ref), ref)
+        self.assertEqual(lannoc_visibility._mask_secret("sk-plainsecretvalue"), "sk-••••lue")
 
     def test_serve_map_installs_a_reader(self):
         import serve_map  # noqa: F401  (importing installs it)
