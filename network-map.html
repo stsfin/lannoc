@@ -540,8 +540,11 @@
     gap: 5px;
   }
   .kv-row { display: flex; justify-content: space-between; gap: 8px; }
-  .kv-row span:first-child { color: var(--muted); }
-  .kv-row span:last-child { font-family: ui-monospace, Consolas, monospace; text-align: right; word-break: break-all; }
+  .kv-row > span:first-child { color: var(--muted); }
+  .kv-row > span:last-child { font-family: ui-monospace, Consolas, monospace; text-align: right; word-break: break-all; }
+  #settings-about-card .kv-row { align-items: flex-start; gap: 16px; }
+  #settings-about-card .kv-row > span:first-child { flex: 1; min-width: 0; word-break: normal; overflow-wrap: break-word; }
+  #settings-about-card .kv-row > span:last-child { flex-shrink: 0; white-space: nowrap; word-break: normal; }
   .check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
   body.readonly-mode #settings-view input[type="checkbox"],
   body.readonly-mode #settings-view label:has(input[type="checkbox"]) {
