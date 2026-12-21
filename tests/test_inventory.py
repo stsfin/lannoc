@@ -29,11 +29,6 @@ OPTIONAL_PACKAGES = {"paramiko", "pymssql", "pyodbc"}
 # inside a try/except today. Remove a line when it is fixed; the test fails if a listed one starts working
 # or a new one breaks.
 KNOWN_BROKEN_IMPORTS = {
-    ("modules/automation/lannoc_automation.py", "lannoc_visibility", "resolve_secret"),
-    ("modules/map/lannoc_visibility.py", "lannoc_visibility", "resolve_secret"),
-    ("modules/rmm/lannoc_msp.py", "lannoc_visibility", "resolve_secret"),
-    ("modules/map/lannoc_telemetry.py", "lannoc_visibility", "add_change_request"),
-    ("modules/map/lannoc_visibility.py", "lannoc_visibility", "query_ollama_copilot"),
     ("modules/map/lannoc_visibility.py", "lannoc_automation", "run_remote_console"),
 }
 

@@ -40,11 +40,8 @@ def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
     if not s:
         return ""
-    try:
-        from lannoc_visibility import resolve_secret
-        return resolve_secret(s)
-    except Exception:
-        return s
+    from lannoc_automation import resolve_secret
+    return resolve_secret(s)
 
 
 def _mask(val: str) -> str:

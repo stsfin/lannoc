@@ -1,0 +1,87 @@
+"""Secret references (${ENV:...}, ${VAULT:...}, ${BW:...}, ${OP:...}) in integration settings.
+
+The helpers in lannoc_automation, lannoc_visibility and lannoc_msp used to import a resolve_secret
+that never existed, so a reference was sent to the integration as the literal password.
+"""
+import _paths  # noqa: F401
+
+import io
+import os
+import unittest
+from contextlib import redirect_stdout
+from unittest import mock
+
+import lannoc_automation
+import lannoc_msp
+import lannoc_visibility
+
+HELPERS = {
+    "lannoc_automation._resolve_secret": lambda v: lannoc_automation._resolve_secret(v),
+    "lannoc_visibility._resolve_secret_cfg": lambda v: lannoc_visibility._resolve_secret_cfg(v),
+    "lannoc_msp._resolve_secret": lambda v: lannoc_msp._resolve_secret(v),
+}
+
+
+class SecretReferenceTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = {"v43Secrets": {"envEnabled": True, "envPrefix": "LANNOC_"}}
+        lannoc_automation.set_settings_reader(lambda: self.settings)
+        self.addCleanup(lannoc_automation.set_settings_reader, None)
+        env = mock.patch.dict(os.environ, {"LANNOC_TEST_TOKEN": "tok-from-env-123", "OTHER_TEST_TOKEN": "not-allowed"})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_env_reference_resolves_in_every_helper(self):
+        for name, fn in HELPERS.items():
+            with self.subTest(name):
+                self.assertEqual(fn("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+
+    def test_plain_values_pass_through(self):
+        for name, fn in HELPERS.items():
+            with self.subTest(name):
+                self.assertEqual(fn("plain-api-key"), "plain-api-key")
+                self.assertEqual(fn("  spaced  "), "spaced")
+                self.assertEqual(fn(""), "")
+                self.assertEqual(fn("$ENV:LANNOC_TEST_TOKEN"), "$ENV:LANNOC_TEST_TOKEN")  # not a ${...} reference
+
+    def test_unresolvable_reference_is_kept_and_logged_without_values(self):
+        cases = {
+            "${ENV:LANNOC_MISSING}": "is not set",
+            "${ENV:OTHER_TEST_TOKEN}": "allowed prefix",  # the prefix rule from Settings holds
+            "${VAULT:lan/router#password}": "disabled",
+        }
+        for ref, reason in cases.items():
+            with self.subTest(ref):
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(lannoc_msp._resolve_secret(ref), ref)
+                self.assertIn(reason, out.getvalue())
+                self.assertNotIn("not-allowed", out.getvalue())
+
+    def test_settings_are_read_each_time(self):
+        self.assertEqual(lannoc_msp._resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+        self.settings = {"v43Secrets": {"envEnabled": False}}  # turned off in Settings
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(lannoc_msp._resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "${ENV:LANNOC_TEST_TOKEN}")
+
+    def test_no_reader_falls_back_to_defaults(self):
+        lannoc_automation.set_settings_reader(None)
+        self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(lannoc_automation.resolve_secret("${ENV:OTHER_TEST_TOKEN}"), "${ENV:OTHER_TEST_TOKEN}")
+
+    def test_a_failing_reader_does_not_break_resolution(self):
+        def broken():
+            raise OSError("settings file unreadable")
+        lannoc_automation.set_settings_reader(broken)
+        self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+
+    def test_serve_map_installs_a_reader(self):
+        import serve_map  # noqa: F401  (importing installs it)
+        self.addCleanup(lannoc_automation.set_settings_reader, None)
+        self.assertIsNotNone(lannoc_automation._settings_reader)
+        self.assertIsInstance(lannoc_automation._settings_reader(), dict)
+
+
+if __name__ == "__main__":
+    unittest.main()
