@@ -31,8 +31,8 @@ class TestRmmStateCache(unittest.TestCase):
                 r2 = lannoc_rmm_agent.list_script_library(d)
                 r3 = lannoc_rmm_agent.list_rmm_schedules(d)
                 r4 = lannoc_rmm_agent.list_user_groups(d)
-                r5 = lannoc_rmm_agent.list_rmm_agents(d)
-                self.assertEqual(m_loads.call_count, 0, "Read-only endpoints must hit the in-memory cache after save")
+                self.assertEqual(m_loads.call_count, 1, "The first read after a save parses the file once, the rest hit the cache")
+                r5 = lannoc_rmm_agent.list_rmm_agents(d)  # reads its own copy
                 self.assertEqual(len(r1["customers"]), 1)
                 self.assertTrue(r2["ok"] and r3["ok"] and r4["ok"] and r5["ok"])
 
@@ -44,6 +44,61 @@ class TestRmmStateCache(unittest.TestCase):
             os.utime(p, (p.stat().st_atime + 2, p.stat().st_mtime + 2))
             r_after = lannoc_rmm_agent.list_customers(d)
             self.assertEqual([c["id"] for c in r_after["customers"]], ["c1", "c2"])
+
+    def test_callers_cannot_change_what_later_reads_see(self):
+        r = lannoc_rmm_agent
+
+        def spoil(v):
+            """Changes everything a caller got back, at every depth."""
+            if isinstance(v, dict):
+                for k in list(v):
+                    spoil(v[k])
+                    if not isinstance(v[k], (dict, list)):
+                        v[k] = "spoiled"
+                v["spoiled"] = True
+            elif isinstance(v, list):
+                for i in v:
+                    spoil(i)
+                v.append("spoiled")
+
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(r, "_maybe_auto_refresh_release"):
+            d = Path(td)
+            st = r._load_state(d)
+            st["agents"]["syn1"] = {"agent_id": "syn1", "hostname": "SYN-1", "customer_id": "c1", "telemetry": {"cpu_pct": 5, "disks": [{"mount": "C:"}]}}
+            st["commands"]["x1"] = {"cmd_id": "x1", "agent_id": "syn1", "status": "done", "stdout": "ok"}
+            st["customers"] = [{"id": "c1", "name": "Synthetic", "tags": ["a"]}]
+            st["custom_scripts"] = [{"id": "s1", "name": "Synthetic script", "params": ["p"]}]
+            st["asset_groups"] = [{"id": "g1", "name": "Synthetic group", "agent_ids": ["syn1"]}]
+            st["schedules"] = [{"id": "sch1", "name": "Synthetic run", "days": [1]}]
+            st["onboarding_rules"] = [{"id": "o1", "steps": ["one"]}]
+            st["log_alert_rules"] = [{"id": "l1", "match": {"id": "7"}}]
+            st["rolling_runs"] = [{"id": "rr1", "state": "done", "steps": [{"status": "ok"}]}]
+            st["user_groups"] = [{"id": "ugrp_syn", "name": "Synthetic techs", "customer_ids": ["c1"], "permissions": {"rmm_scripting": True}}]
+            r._save_state(d, st)
+
+            # a caller goes on using its dict after saving it
+            st["agents"]["syn1"]["hostname"] = "CHANGED-AFTER-SAVE"
+            st["commands"]["x1"]["status"] = "changed"
+            seen = r.list_rmm_agents(d)
+            self.assertEqual((seen["agents"][0]["hostname"], seen["commands"][0]["status"]), ("SYN-1", "done"))
+
+            on_disk = r._state_path(d).read_text(encoding="utf-8")
+            for name, key in (("list_rmm_agents", None), ("get_update_policy", None), ("list_script_library", "scripts"), ("list_asset_groups", None),
+                              ("list_rmm_schedules", None), ("list_customers", None), ("list_onboarding_rules", None),
+                              ("list_log_alert_rules", None), ("list_rolling_runs", None), ("list_user_groups", None)):
+                with self.subTest(name):
+                    read = getattr(r, name)
+                    first = read(d)
+                    want = json.dumps(first, sort_keys=True)
+                    # the built-in scripts are module constants, not cached state: only spoil the custom one
+                    spoil(first if key is None else first[key][-1])
+                    self.assertEqual(json.dumps(read(d), sort_keys=True), want)
+            # the role checks read the same cache and fill in defaults: the cached state stays what is on disk
+            self.assertEqual(r.rmm_group_customer_scope(d, "ugrp_syn"), ["c1"])
+            self.assertTrue(r.check_rmm_permission(d, "ugrp_syn", "rmm_scripting")[0])
+            with r._STATE_LOCK:
+                self.assertEqual(r._load_state_ro(d), {**r._base_state(), **json.loads(on_disk)})
+            self.assertEqual(r._state_path(d).read_text(encoding="utf-8"), on_disk)
 
     def test_policies_load_uses_cache_and_invalidates_on_save(self):
         with tempfile.TemporaryDirectory() as td:

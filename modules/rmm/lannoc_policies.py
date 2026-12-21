@@ -52,7 +52,7 @@ _POL_CACHE: dict[str, tuple[int, int, dict[str, Any]]] = {}
 
 def _load(data_dir: Path) -> dict[str, Any]:
     p = _store_path(data_dir)
-    key = str(p.resolve())
+    key = str(p)  # not resolve(): it costs more than the cache saves, and this runs once per agent
     try:
         st_stat = p.stat()
         sig = (st_stat.st_mtime_ns, st_stat.st_size)
@@ -83,9 +83,9 @@ def _save(data_dir: Path, st: dict[str, Any]) -> None:
     tmp.replace(p)
     try:
         st_stat = p.stat()
-        _POL_CACHE[str(p.resolve())] = (st_stat.st_mtime_ns, st_stat.st_size, copy.deepcopy(st))
+        _POL_CACHE[str(p)] = (st_stat.st_mtime_ns, st_stat.st_size, copy.deepcopy(st))
     except OSError:
-        _POL_CACHE.pop(str(p.resolve()), None)
+        _POL_CACHE.pop(str(p), None)
 
 
 def _sanitize_overrides(raw: Any) -> dict[str, Any]:

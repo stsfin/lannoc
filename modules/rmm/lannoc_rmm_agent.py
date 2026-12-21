@@ -17,6 +17,7 @@ import datetime
 import hashlib
 import hmac
 import json
+import pickle
 import re
 import secrets
 import threading
@@ -160,11 +161,12 @@ def _base_state() -> dict[str, Any]:
 def _load_state_ro(data_dir: Path) -> dict[str, Any]:
     """Read-only cached loader for rmm_agents.json (must be called under _STATE_LOCK).
 
-    Keyed by (resolved path, mtime_ns, size) so any write — internal or external — invalidates it.
-    Callers MUST NOT mutate the returned dict; use _load_state() for write paths.
+    Keyed by (path, mtime_ns, size) so any write — internal or external — invalidates it.
+    Callers MUST NOT mutate the returned dict; use _load_state() for write paths. What a caller hands out goes
+    through _private_copy(), so nobody outside can change what later reads see.
     """
     p = _state_path(data_dir)
-    key = str(p.resolve())
+    key = str(p)
     try:
         st_stat = p.stat()
         sig = (st_stat.st_mtime_ns, st_stat.st_size)
@@ -185,6 +187,11 @@ def _load_state_ro(data_dir: Path) -> dict[str, Any]:
         base["auto_update"] = _default_update_policy()
     _STATE_CACHE[key] = (sig[0], sig[1], base)
     return base
+
+
+def _private_copy(value: Any) -> Any:
+    """A deep copy of plain JSON-like data from the cached state (pickle: several times faster than copy.deepcopy)."""
+    return pickle.loads(pickle.dumps(value, pickle.HIGHEST_PROTOCOL))
 
 
 def _load_state(data_dir: Path) -> dict[str, Any]:
@@ -208,11 +215,9 @@ def _save_state(data_dir: Path, state: dict[str, Any]) -> None:
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(state, separators=(",", ":")), encoding="utf-8")
     tmp.replace(p)
-    try:
-        st_stat = p.stat()
-        _STATE_CACHE[str(p.resolve())] = (st_stat.st_mtime_ns, st_stat.st_size, state)
-    except OSError:
-        _STATE_CACHE.pop(str(p.resolve()), None)
+    # Not cached here: the caller goes on using its dict, and agents save far more often than anyone reads.
+    # The next read parses the file once and caches exactly what is on disk.
+    _STATE_CACHE.pop(str(p), None)
 
 
 def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
@@ -2418,7 +2423,8 @@ def known_rmm_sites(data_dir: Path, allowed_customers: set[str] | None = None) -
 
 def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state_ro(data_dir)
+        # Its own copy, not the cache: the answer holds most of the state, and copying that out costs more than parsing it.
+        st = _load_state(data_dir)
         now = time.time()
         # Auto-expire stale 'dispatched' commands (their own time limit + 5 min, at least 10 min, with no agent callback)
         stale_ids: list[tuple[str, int]] = []
@@ -2434,7 +2440,6 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     stale_ids.append((cid, limit))
         timed_out_ids: list[str] = []
         if stale_ids:
-            st = _load_state(data_dir)
             for cid, limit in stale_ids:
                 c = (st.get("commands") or {}).get(cid)
                 if c and c.get("status") == "dispatched":
@@ -2610,7 +2615,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
 def get_update_policy(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
-        return {"ok": True, "policy": st.get("auto_update") or _default_update_policy()}
+        return {"ok": True, "policy": _private_copy(st.get("auto_update") or _default_update_policy())}
 
 
 def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -2711,7 +2716,7 @@ def list_script_library(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
         custom = st.get("custom_scripts") or []
-        return {"ok": True, "scripts": BUILTIN_RMM_SCRIPTS + custom}
+        return {"ok": True, "scripts": BUILTIN_RMM_SCRIPTS + _private_copy(custom)}
 
 
 def save_custom_script(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -2890,7 +2895,7 @@ def list_asset_groups(data_dir: Path) -> dict[str, Any]:
             g_copy["resolved_agent_ids"] = resolve_group_agent_ids(st, g)
             g_copy["member_count"] = len(g_copy["resolved_agent_ids"])
             groups.append(g_copy)
-        return {"ok": True, "groups": groups}
+        return {"ok": True, "groups": _private_copy(groups)}
 
 
 def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -3274,7 +3279,7 @@ def dispatch_patch_policy_to_target(
 def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
-        return {"ok": True, "schedules": st.get("schedules") or []}
+        return {"ok": True, "schedules": _private_copy(st.get("schedules") or [])}
 
 
 def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -3520,7 +3525,7 @@ def list_customers(data_dir: Path) -> dict[str, Any]:
             rec["online_count"] = c_on
             out.append(rec)
         out.sort(key=lambda x: str(x.get("name") or "").lower())
-        return {"ok": True, "customers": out}
+        return {"ok": True, "customers": _private_copy(out)}
 
 
 def save_customer(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -3585,7 +3590,7 @@ def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
 def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
-        return {"ok": True, "rules": st.get("onboarding_rules") or []}
+        return {"ok": True, "rules": _private_copy(st.get("onboarding_rules") or [])}
 
 
 # Install-list package IDs (winget/choco/apt/brew) may contain "@" and "/" (brew taps, scoped names),
@@ -4201,10 +4206,14 @@ def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
     return groups
 
 
+def _read_user_groups(data_dir: Path) -> list[dict[str, Any]]:
+    """The user groups with their defaults filled in, as a private copy (call under _STATE_LOCK)."""
+    return _ensure_user_groups({"user_groups": _private_copy(_load_state_ro(data_dir).get("user_groups"))})
+
+
 def list_user_groups(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state_ro(data_dir)
-        groups = _ensure_user_groups(st)
+        groups = _read_user_groups(data_dir)
         return {
             "ok": True,
             "groups": groups,
@@ -4307,8 +4316,7 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
     if gid in (RMM_NO_ROLE, RMM_UNAUTHENTICATED):
         return []
     with _STATE_LOCK:
-        st = _load_state_ro(data_dir)
-        grp = next((g for g in _ensure_user_groups(st) if g.get("id") == gid), None)
+        grp = next((g for g in _read_user_groups(data_dir) if g.get("id") == gid), None)
     if grp is None:
         # An unknown (e.g. deleted) role sees no customer, not every customer.
         return []
@@ -4384,8 +4392,7 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
     if not gid or gid == "ugrp_admins":
         return True, ""
     with _STATE_LOCK:
-        st = _load_state_ro(data_dir)
-        groups = _ensure_user_groups(st)
+        groups = _read_user_groups(data_dir)
         grp = next((g for g in groups if g.get("id") == gid), None)
     if not grp:
         return False, _rmm_refusal("rmmErrUnknownGroup", group=gid)
@@ -5220,7 +5227,7 @@ def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> di
 def list_log_alert_rules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
-        return {"ok": True, "rules": st.get("log_alert_rules") or []}
+        return {"ok": True, "rules": _private_copy(st.get("log_alert_rules") or [])}
 
 
 def save_log_alert_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -6443,7 +6450,7 @@ def list_rolling_runs(data_dir: Path) -> dict[str, Any]:
     tick_rolling_runs(data_dir)
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
-        return {"ok": True, "runs": st.get("rolling_runs") or []}
+        return {"ok": True, "runs": _private_copy(st.get("rolling_runs") or [])}
 
 
 def abort_rolling_run(data_dir: Path, run_id: str, actor: str = "admin") -> dict[str, Any]:
