@@ -6573,7 +6573,7 @@ def generate_linux_python_installer_sh(
     insecure_curl = " -k" if srv.startswith("https://") and cert_sha256 else ""
     insecure_wget = " --no-check-certificate" if srv.startswith("https://") and cert_sha256 else ""
     return f"""#!/bin/sh
-# LAN NOC RMM Agent (Python edition) - 1-line installer for Linux devices without a native agent build
+# Z9 Control Center RMM Agent (Python edition) - 1-line installer for Linux devices without a native agent build
 set -eu
 [ "$(id -u)" = "0" ] || {{ echo "Run as root (sudo)."; exit 1; }}
 PY="$(command -v python3 || true)"
@@ -6586,13 +6586,13 @@ AGENT="$BIN_DIR/lannoc-agent.py"
 CFG_DIR=/etc/lannoc-rmm
 TMP="$(mktemp)"
 URL='{srv}{PY_AGENT_URL_PATH}'
-echo "[LAN NOC] Downloading the Python agent from $URL"
+echo "[Z9] Downloading the Python agent from $URL"
 if command -v curl >/dev/null 2>&1; then curl -fsSL{insecure_curl} "$URL" -o "$TMP"
 elif command -v wget >/dev/null 2>&1; then wget -q{insecure_wget} -O "$TMP" "$URL"
 else "$PY" -c 'import sys,urllib.request,ssl; c=ssl._create_unverified_context() if sys.argv[3]=="1" else None; open(sys.argv[2],"wb").write(urllib.request.urlopen(sys.argv[1],context=c).read())' "$URL" "$TMP" "{'1' if insecure_curl else '0'}"
 fi
 GOT="$("$PY" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$TMP")"
-if [ "$GOT" != "{sha}" ]; then echo "[LAN NOC] Download check failed (SHA-256 mismatch)."; rm -f "$TMP"; exit 1; fi
+if [ "$GOT" != "{sha}" ]; then echo "[Z9] Download check failed (SHA-256 mismatch)."; rm -f "$TMP"; exit 1; fi
 
 # Stop an existing agent of either kind so the device does not run two.
 if command -v systemctl >/dev/null 2>&1; then
@@ -6609,7 +6609,7 @@ RUN="$PY $AGENT run --config $CFG_DIR/config.json"
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   cat > /etc/systemd/system/lannoc-rmm.service <<UNIT
 [Unit]
-Description=LAN NOC RMM Agent (Python edition)
+Description=Z9 Control Center RMM Agent (Python edition)
 After=network-online.target
 Wants=network-online.target
 
@@ -6623,7 +6623,7 @@ WantedBy=multi-user.target
 UNIT
   systemctl daemon-reload
   systemctl enable --now lannoc-rmm.service
-  echo "[LAN NOC] Python agent enrolled and running (systemd: lannoc-rmm.service)."
+  echo "[Z9] Python agent enrolled and running (systemd: lannoc-rmm.service)."
 elif [ -f /etc/rc.common ] && command -v procd >/dev/null 2>&1 || [ -x /sbin/procd ]; then
   cat > /etc/init.d/lannoc-rmm <<INIT
 #!/bin/sh /etc/rc.common
@@ -6639,11 +6639,11 @@ INIT
   chmod 755 /etc/init.d/lannoc-rmm
   /etc/init.d/lannoc-rmm enable
   /etc/init.d/lannoc-rmm start
-  echo "[LAN NOC] Python agent enrolled and running (procd: /etc/init.d/lannoc-rmm)."
+  echo "[Z9] Python agent enrolled and running (procd: /etc/init.d/lannoc-rmm)."
 else
   (crontab -l 2>/dev/null | grep -v lannoc-agent.py; echo "@reboot $RUN >/dev/null 2>&1") | crontab -
   nohup $RUN >/dev/null 2>&1 &
-  echo "[LAN NOC] Python agent enrolled and running (started now and from cron @reboot)."
+  echo "[Z9] Python agent enrolled and running (started now and from cron @reboot)."
 fi
 """
 
@@ -6664,7 +6664,7 @@ def generate_linux_installer_sh(
     )
     return f"""#!/usr/bin/env bash
 set -euo pipefail
-# LAN NOC Native Rust RMM Agent — 1-Line Linux systemd Installer
+# Z9 Control Center Native Rust RMM Agent — 1-Line Linux systemd Installer
 ARCH="$(uname -m)"
 case "$ARCH" in
   x86_64|amd64) BIN="lannoc-agent-linux-x86_64" ;;
@@ -6680,7 +6680,7 @@ if systemctl list-unit-files lannoc-rmm.service >/dev/null 2>&1; then
   systemctl daemon-reload 2>/dev/null || true
 fi
 
-echo "[LAN NOC] Downloading $BIN from GitHub Releases..."
+echo "[Z9] Downloading $BIN from GitHub Releases..."
 curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /usr/local/bin/lannoc-agent
 chmod 0755 /usr/local/bin/lannoc-agent
 
@@ -6691,7 +6691,7 @@ chmod 0600 /etc/lannoc-agent/config.json
 
 cat >/etc/systemd/system/lannoc-agent.service <<'UNIT'
 [Unit]
-Description=LAN NOC Zero-Trust Rust RMM Agent
+Description=Z9 Control Center RMM Agent
 After=network-online.target
 Wants=network-online.target
 
@@ -6708,7 +6708,7 @@ UNIT
 
 systemctl daemon-reload
 systemctl enable --now lannoc-agent.service
-echo "[LAN NOC] Agent enrolled and running via systemd."
+echo "[Z9] Agent enrolled and running via systemd."
 """
 
 
@@ -6728,7 +6728,7 @@ def generate_windows_installer_ps1(
 
         vdd_block = (
             "\n# Option: virtual screen for computers without a monitor (Virtual Display Driver)\n"
-            "Write-Host '[LAN NOC] Installing the virtual display (option)...'\n"
+            "Write-Host '[Z9] Installing the virtual display (option)...'\n"
             + virtual_display_install_block().replace("Write-Output", "Write-Host")
         )
     exec_arg = " --allow-remote-exec" if allow_remote_exec else ""
@@ -6737,15 +6737,15 @@ def generate_windows_installer_ps1(
         if uninstall_pin_hash
         else "Remove-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -ErrorAction SilentlyContinue"
     )
-    return f"""# LAN NOC Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
+    return f"""# Z9 Control Center Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
 $ErrorActionPreference = 'Stop'
 # Installing a service needs administrator rights (GPO, Intune and RMM runs are SYSTEM, which passes).
 # Stop with a clear message instead of failing later on a confusing download or access error.
 # `throw`, not `exit`: the script usually runs through `irm ... | iex`, where exit would close the window.
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {{
-    Write-Host '[LAN NOC] This installer needs an administrator PowerShell.' -ForegroundColor Red
-    Write-Host '[LAN NOC] Right-click PowerShell (or Windows Terminal), choose "Run as administrator", and run the command again.' -ForegroundColor Yellow
-    throw 'LAN NOC agent not installed: PowerShell is not running as administrator.'
+    Write-Host '[Z9] This installer needs an administrator PowerShell.' -ForegroundColor Red
+    Write-Host '[Z9] Right-click PowerShell (or Windows Terminal), choose "Run as administrator", and run the command again.' -ForegroundColor Yellow
+    throw 'Z9 Control Center agent not installed: PowerShell is not running as administrator.'
 }}
 $InstallDir = 'C:\\Program Files\\LAN-NOC-Agent'
 $DataDir    = 'C:\\ProgramData\\LAN-NOC-Agent'
@@ -6764,7 +6764,7 @@ Remove-Item -Path (Join-Path $InstallDir 'lannoc-rmm-agent.ps1') -Force -ErrorAc
 Start-Sleep -Milliseconds 600
 $WinArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') {{ 'aarch64' }} else {{ 'x86_64' }}
 $BinName = "lannoc-agent-windows-$WinArch.exe"
-Write-Host "[LAN NOC] Downloading $BinName..."
+Write-Host "[Z9] Downloading $BinName..."
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
 Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/stsfin/lannoc/releases/latest/download/$BinName" -OutFile $ExePath
 $IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
@@ -6821,7 +6821,7 @@ Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyCon
 Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'LANNOCAgentTray' -EA SilentlyContinue
 Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent','HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
-Write-Host '[LAN NOC] Agent uninstalled.'
+Write-Host '[Z9] Agent uninstalled.'
 '@ | Set-Content -Path $UninstPath -Encoding UTF8
 
 # Register in Windows Add/Remove Programs
@@ -6863,9 +6863,9 @@ if ([System.Diagnostics.Process]::GetCurrentProcess().SessionId -gt 0) {{
 Start-Sleep -Seconds 2
 $svc = Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue
 if ($svc -and $svc.Status -eq 'Running') {{
-    Write-Host '[LAN NOC] Windows RMM Agent enrolled and running as the LANNOCAgent Windows service.'
+    Write-Host '[Z9] Windows RMM Agent enrolled and running as the Z9 Control Center RMM Agent service.'
 }} else {{
-    Write-Host "[LAN NOC] Agent enrolled, but the LANNOCAgent service is $($svc.Status). Check: Get-Service LANNOCAgent"
+    Write-Host "[Z9] Agent enrolled, but the Z9 Control Center RMM Agent service (LANNOCAgent) is $($svc.Status). Check: Get-Service LANNOCAgent"
 }}
 """
 
@@ -6901,7 +6901,7 @@ else
   CHOICE="$LANNOC_PYTHON"
   if [ -z "$CHOICE" ] && (: </dev/tty >/dev/tty) 2>/dev/null; then   # a real terminal, not MDM / Jamf
     {
-      echo "    python3 is not installed. LAN NOC's Web Terminal and file manager need it on this Mac."
+      echo "    python3 is not installed. Z9 Control Center's Web Terminal and file manager need it on this Mac."
       echo "      1) Install Apple Command Line Tools (recommended)"
       [ -n "$BREW" ] && echo "      2) Install Python with Homebrew ($BREW)"
       echo "      3) Skip (the Web Terminal and file manager will not work until python3 is installed)"
@@ -6939,7 +6939,7 @@ def generate_macos_installer_sh(
     ha_flag = f" --failover-urls '{ha_csv}'" if ha_csv else ""
     return f"""#!/usr/bin/env bash
 set -euo pipefail
-# LAN NOC Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)
+# Z9 Control Center Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)
 ARCH="$(uname -m)"
 case "$ARCH" in
   arm64|aarch64) BIN="lannoc-agent-macos-aarch64" ;;
@@ -6994,7 +6994,7 @@ INFOEOF
 sudo codesign --force --deep --sign - --identifier com.stsfin.lannoc-agent "$APP_BUNDLE" >/dev/null 2>&1 || true
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP_BUNDLE" >/dev/null 2>&1 || true
 {_MACOS_PYTHON_SH}
-echo "[3/4] Enrolling endpoint with LAN NOC ({srv})..."
+echo "[3/4] Enrolling endpoint with Z9 Control Center ({srv})..."
 sudo "$APP_BIN" enroll \\
   --server '{srv}' \\
   --token '{enroll_token}' \\
@@ -7025,7 +7025,7 @@ sudo chown root:wheel "$PLIST"
 sudo chmod 0644 "$PLIST"
 sudo launchctl bootout system "$PLIST" 2>/dev/null || true
 sudo launchctl bootstrap system "$PLIST"
-echo "LAN NOC macOS RMM Agent installed and running!"
+echo "Z9 Control Center macOS RMM Agent installed and running!"
 """
 
 
