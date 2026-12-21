@@ -1475,7 +1475,7 @@
     }
     const rows = (_maintList || []).map((w) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(w.start ? (window.LanMapI18n?.formatDateTime?.(w.start) || w.start.replace("T", " ")) : t("v40MaintNow", "now"))} → ${esc(w.end ? (window.LanMapI18n?.formatDateTime?.(w.end) || w.end.replace("T", " ")) : t("v40MaintOpen", "open"))})</span>${w.active ? ` <span class="badge ok">${esc(t("v40MaintRunning", "running"))}</span>` : ""}</span>
+        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(w.start ? w.start.replace("T", " ") : t("v40MaintNow", "now"))} → ${esc(w.end ? w.end.replace("T", " ") : t("v40MaintOpen", "open"))})</span>${w.active ? ` <span class="badge ok">${esc(t("v40MaintRunning", "running"))}</span>` : ""}</span>
         <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}" aria-label="${esc(t("v40MaintDel", "Delete window"))}" title="${esc(t("v40MaintDel", "Delete window"))}">✕</button>
       </div>
     `).join("");
