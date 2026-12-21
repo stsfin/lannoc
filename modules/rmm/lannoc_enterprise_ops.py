@@ -965,3 +965,152 @@ def run_auto_patch_approval(
         "dispatched_endpoints": len(approved_dispatches),
         "dispatches": approved_dispatches,
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v82_overview(req: Any) -> None:
+    import lannoc_comstore_scale as _csc
+    import lannoc_modules as _mods
+    from lannoc_rmm_agent import list_rmm_agents
+    ags = list_rmm_agents(req.data_dir).get("agents") or []
+    active_mods = _mods.get_modules_config(req.data_dir).get("modules") or {}
+    req.send(200, {
+        "ok": True,
+        "tenancy": get_tenancy_config(req.data_dir),
+        "patch_enterprise": get_patch_enterprise_state(req.data_dir),
+        "config_compliance": get_config_compliance_state(req.data_dir),
+        "scorecard": compute_executive_scorecard(ags),
+        "comstore": _csc.get_comstore_state(req.data_dir),
+        "compliance_audit": _csc.query_compliance_audit(req.data_dir, limit=25),
+        "rd_recording": _csc.get_rd_recording_config(req.data_dir),
+        "scale": _csc.get_scale_config(req.data_dir, active_mods),
+        "flow_blocks": _csc.get_endpoint_flow_blocks(),
+    })
+
+
+def route_v82_scorecard(req: Any) -> None:
+    import secrets as _secrets
+    from lannoc_rmm_agent import list_rmm_agents
+    ags = list_rmm_agents(req.data_dir).get("agents") or []
+    cid = req.query("customer_id", "").strip()
+    site = req.query("site", "").strip()
+    fmt = req.query("format", "json").lower()
+    sc = compute_executive_scorecard(ags, customer_id=cid, site=site)
+    if fmt == "html":
+        nonce = _secrets.token_urlsafe(16)
+        req.send_bytes(
+            200,
+            "text/html; charset=utf-8",
+            render_scorecard_html(sc, nonce=nonce).encode("utf-8"),
+            {"Content-Security-Policy": f"default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'nonce-{nonce}'; connect-src 'self'"},
+        )
+    else:
+        req.send(200, {"ok": True, "scorecard": sc})
+
+
+def route_v82_tenancy_so(req: Any) -> None:
+    import lannoc_comstore_scale as _csc
+    res = update_service_org(req.data_dir, req.body(allow_empty=False))
+    _csc.append_compliance_audit(req.data_dir, req.actor(), "tenancy.update_so", res["service_org"]["name"])
+    req.send(200, {"ok": True, "tenancy": res})
+
+
+def route_v82_tenancy_scope_save(req: Any) -> None:
+    import lannoc_comstore_scale as _csc
+    entry = upsert_comanaged_scope(req.data_dir, req.body(allow_empty=False))
+    _csc.append_compliance_audit(req.data_dir, req.actor(), "tenancy.upsert_scope", entry["principal"])
+    req.send(200, {"ok": True, "scope": entry})
+
+
+def route_v82_tenancy_scope_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    ok = delete_comanaged_scope(req.data_dir, str(body.get("id") or ""))
+    req.send(200 if ok else 404, {"ok": ok})
+
+
+def route_v82_patch_policies_save(req: Any) -> None:
+    import lannoc_comstore_scale as _csc
+    entry = upsert_patch_policy(req.data_dir, req.body(allow_empty=False))
+    _csc.append_compliance_audit(req.data_dir, req.actor(), "patch.upsert_policy", entry["name"])
+    req.send(200, {"ok": True, "policy": entry})
+
+
+def route_v82_patch_policies_reorder(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, reorder_patch_policies(req.data_dir, list(body.get("ordered_ids") or [])))
+
+
+def route_v82_patch_policies_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    ok = delete_patch_policy(req.data_dir, str(body.get("id") or ""))
+    req.send(200 if ok else 404, {"ok": ok})
+
+
+def route_v82_patch_policies_evaluate(req: Any) -> None:
+    res = evaluate_patch_item(req.data_dir, req.body(allow_empty=False))
+    req.send(200, {"ok": True, **res})
+
+
+def route_v82_patch_cache_save(req: Any) -> None:
+    entry = upsert_patch_cache_node(req.data_dir, req.body(allow_empty=False))
+    req.send(200, {"ok": True, "cache_node": entry})
+
+
+def route_v82_config_compliance_save(req: Any) -> None:
+    entry = upsert_compliance_rule(req.data_dir, req.body(allow_empty=False))
+    req.send(200, {"ok": True, "rule": entry})
+
+
+def route_v82_config_compliance_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    ok = delete_compliance_rule(req.data_dir, str(body.get("id") or ""))
+    req.send(200 if ok else 404, {"ok": ok})
+
+
+def route_v82_patch_evaluate_now(req: Any) -> None:
+    req.send(200, run_auto_patch_approval(req.data_dir, actor=req.actor()))
+
+
+def route_v82_patch_auto_install(req: Any) -> None:
+    import lannoc_comstore_scale as _csc
+    body = req.body(allow_empty=False)
+    res = set_patch_auto_install(req.data_dir, bool(body.get("enabled")))
+    _csc.append_compliance_audit(req.data_dir, req.actor(), "patch.auto_install", "on" if res["auto_install"] else "off")
+    req.send(200, res)
+
+
+def route_v82_config_compliance_run_scheduled(req: Any) -> None:
+    req.send(200, run_scheduled_config_compliance(req.data_dir))
+
+
+def route_v82_config_compliance_check(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    res = evaluate_config_compliance(
+        req.data_dir,
+        str(body.get("device_id") or "dev-1"),
+        str(body.get("device_name") or ""),
+        str(body.get("device_type") or "switch"),
+        str(body.get("config_text") or ""),
+        set_as_golden=bool(body.get("set_as_golden", False)),
+    )
+    req.send(200, res)
+
+
+ROUTES = [
+    ("GET", "/api/v82/overview", route_v82_overview, "rmm"),
+    ("GET", "/api/v82/scorecard", route_v82_scorecard, "rmm"),
+    ("POST", "/api/v82/tenancy/so", route_v82_tenancy_so, "rmm"),
+    ("POST", "/api/v82/tenancy/scope/save", route_v82_tenancy_scope_save, "rmm"),
+    ("POST", "/api/v82/tenancy/scope/delete", route_v82_tenancy_scope_delete, "rmm"),
+    ("POST", "/api/v82/patch-policies/save", route_v82_patch_policies_save, "patching"),
+    ("POST", "/api/v82/patch-policies/reorder", route_v82_patch_policies_reorder, "patching"),
+    ("POST", "/api/v82/patch-policies/delete", route_v82_patch_policies_delete, "patching"),
+    ("POST", "/api/v82/patch-policies/evaluate", route_v82_patch_policies_evaluate, "patching"),
+    ("POST", "/api/v82/patch-cache/save", route_v82_patch_cache_save, "patching"),
+    ("POST", "/api/v82/patch-enterprise/evaluate-now", route_v82_patch_evaluate_now, "patching"),
+    ("POST", "/api/v82/patch-enterprise/auto-install", route_v82_patch_auto_install, "patching"),
+    ("POST", "/api/v82/config-compliance/save", route_v82_config_compliance_save, "audit"),
+    ("POST", "/api/v82/config-compliance/delete", route_v82_config_compliance_delete, "audit"),
+    ("POST", "/api/v82/config-compliance/run-scheduled", route_v82_config_compliance_run_scheduled, "audit"),
+    ("POST", "/api/v82/config-compliance/check", route_v82_config_compliance_check, "audit"),
+]

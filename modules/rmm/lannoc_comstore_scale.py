@@ -553,3 +553,78 @@ def update_scale_config(data_dir: Path, patch: dict[str, Any], active_modules: d
         out = dict(cfg)
         out["bundle_plan"] = get_lazy_bundle_plan(active_modules)
         return out
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v82_compliance_audit_get(req: Any) -> None:
+    q = req.query("q", "")
+    try:
+        lim = int(req.query("limit", "100") or 100)
+    except ValueError:
+        lim = 100
+    res = query_compliance_audit(req.data_dir, query=q, limit=lim)
+    req.send(200, {"ok": True, **res})
+
+
+def route_v82_flow_blocks_get(req: Any) -> None:
+    req.send(200, {"ok": True, "blocks": get_endpoint_flow_blocks()})
+
+
+def route_v82_comstore_install(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    rec = record_comstore_deployment(
+        req.data_dir,
+        str(body.get("item_id") or ""),
+        body.get("target_agent_ids") or [],
+        actor=req.actor(),
+    )
+    append_compliance_audit(req.data_dir, req.actor(), "comstore.deploy", rec["item_name"])
+    req.send(200, {"ok": True, "deployment": rec})
+
+
+def route_v82_comstore_policies_save(req: Any) -> None:
+    entry = upsert_comstore_policy(req.data_dir, req.body(allow_empty=False))
+    req.send(200, {"ok": True, "policy": entry})
+
+
+def route_v82_compliance_audit_append(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    rec = append_compliance_audit(
+        req.data_dir,
+        req.actor(),
+        str(body.get("action") or "manual.note"),
+        str(body.get("target") or ""),
+        framework=str(body.get("framework") or "NIS2/ISO27001"),
+        details=body.get("details") if isinstance(body.get("details"), dict) else {},
+    )
+    req.send(200, {"ok": True, "record": rec})
+
+
+def route_v82_rd_recording_save(req: Any) -> None:
+    cfg = update_rd_recording_config(req.data_dir, req.body(allow_empty=False))
+    append_compliance_audit(req.data_dir, req.actor(), "rd_recording.update", f"enabled={cfg['enabled']}")
+    req.send(200, {"ok": True, "rd_recording": cfg})
+
+
+def route_v82_scale_save(req: Any) -> None:
+    import lannoc_modules as _mods
+    active_mods = _mods.get_modules_config(req.data_dir).get("modules") or {}
+    cfg = update_scale_config(req.data_dir, req.body(allow_empty=False), active_mods)
+    req.send(200, {"ok": True, "scale": cfg})
+
+
+def route_v82_flow_blocks_test(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, simulate_endpoint_chain(body.get("blocks") or [], body.get("context") or {}))
+
+
+ROUTES = [
+    ("GET", "/api/v82/compliance-audit", route_v82_compliance_audit_get, "audit"),
+    ("POST", "/api/v82/compliance-audit/append", route_v82_compliance_audit_append, "audit"),
+    ("GET", "/api/v82/flow-blocks", route_v82_flow_blocks_get, "flows"),
+    ("POST", "/api/v82/flow-blocks/test", route_v82_flow_blocks_test, "flows"),
+    ("POST", "/api/v82/comstore/install", route_v82_comstore_install, "rmm"),
+    ("POST", "/api/v82/comstore/policies/save", route_v82_comstore_policies_save, "rmm"),
+    ("POST", "/api/v82/rd-recording/save", route_v82_rd_recording_save, "remote_desktop"),
+    ("POST", "/api/v82/scale/save", route_v82_scale_save, None),
+]
