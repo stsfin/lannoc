@@ -941,6 +941,7 @@ import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
+import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -1006,6 +1007,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _automation_secrets,
     _prusa_mod,
     _vpn_peers,
+    _business_mode,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -5498,29 +5500,7 @@ class _CountingReader:
 
 
 
-USER_PREF_LANGS = frozenset("en fi sv de fr it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja cs".split())
-_TZ_RE = re.compile(r"^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+\-]+){1,2})$")
-
-
-def clean_user_prefs(body: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """Per-user display preferences (language, date style, clock, time zone): known keys are checked, other
-    keys (map view, panels) pass through as before. Returns (prefs to save, names of invalid keys)."""
-    out: dict[str, Any] = {}
-    bad: list[str] = []
-    checks = {
-        "lang": lambda v: v in USER_PREF_LANGS,
-        "dateFormat": lambda v: v in ("dmy", "mdy", "ymd"),
-        "timeFormat": lambda v: v in ("12h", "24h"),
-        "timeZone": lambda v: v == "" or (len(v) <= 64 and bool(_TZ_RE.match(v))),
-    }
-    for k, v in (body or {}).items():
-        if k in checks:
-            v = str(v if v is not None else "").strip()
-            if not checks[k](v):
-                bad.append(k)
-                continue
-        out[str(k)[:64]] = v
-    return out, bad
+from business_mode import USER_PREF_LANGS, clean_user_prefs  # noqa: E402,F401  (moved; tests import it from here)
 
 
 class LanMapHandler(BaseHTTPRequestHandler):
@@ -6813,62 +6793,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v33/public-ip":
             self._send_json(HTTPStatus.OK, check_public_ip(DATA_DIR))
-            return
-
-        if path == "/api/v34/business/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_business_public_config(saved)})
-            return
-
-        if path == "/api/v34/business/me":
-            with _settings_lock:
-                saved = _read_settings_file()
-            tok = self.headers.get("X-LanMap-Token")
-            usr = bm_get_session_user(saved, tok)
-            prefs: dict[str, Any] = {}
-            if usr:
-                try:
-                    prefs = bm_get_user_prefs(saved, usr["id"])  # language, date style, clock, time zone
-                except Exception:
-                    prefs = {}
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "enabled": bool((saved.get("businessMode") or {}).get("enabled", False)),
-                "user": usr,
-                "prefs": prefs,
-            })
-            return
-
-        if path == "/api/v34/business/users":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, bm_list_users_and_groups(saved))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/sessions":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, bm_list_sessions_and_audit(saved))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/prefs":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
-                if not usr:
-                    self._send_json(HTTPStatus.OK, {"ok": True, "prefs": {}})
-                    return
-                self._send_json(HTTPStatus.OK, {"ok": True, "prefs": bm_get_user_prefs(saved, usr["id"])})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/v35/oidc/config":
@@ -8715,41 +8639,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v34/business/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_business_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                dsn = str(body.get("dsn") or (cur.get("businessMode") or {}).get("dsn") or "").strip()
-                self._send_json(HTTPStatus.OK, bm_test_pg(dsn))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/migrate":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                topo = load_topology()
-                res = bm_migrate_json_to_pg(cur, topo, override_dsn=str(body.get("dsn") or ""))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v34/business/login":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8784,71 +8673,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                 bm_logout_session(cur, self.headers.get("X-LanMap-Token"))
                 self._send_json(HTTPStatus.OK, {"ok": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/users":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                self._send_json(HTTPStatus.OK, bm_upsert_user(cur, body, actor=(usr or {}).get("username", "admin")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/users/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                bm_delete_user(cur, int(body.get("id") or 0), actor=(usr or {}).get("username", "admin"))
-                self._send_json(HTTPStatus.OK, {"ok": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/groups":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                self._send_json(HTTPStatus.OK, bm_upsert_group(cur, body, actor=(usr or {}).get("username", "admin")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/sessions/revoke":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                bm_revoke_session_prefix(cur, str(body.get("tokenPrefix") or ""), actor=(usr or {}).get("username", "admin"))
-                self._send_json(HTTPStatus.OK, {"ok": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v34/business/prefs":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                if not usr:
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Business Mode login required"})
-                    return
-                clean, bad = clean_user_prefs(body)
-                if bad:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid value for: " + ", ".join(bad)})
-                    return
-                bm_save_user_prefs(cur, usr["id"], clean)
-                self._send_json(HTTPStatus.OK, {"ok": True, "prefs": clean})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

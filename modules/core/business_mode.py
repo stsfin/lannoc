@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 from typing import Any
@@ -517,3 +518,152 @@ def save_user_prefs(saved: dict[str, Any], user_id: int, prefs: dict[str, Any]) 
                 f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(prefs)}, NOW()) "
                 f"ON CONFLICT (user_id) DO UPDATE SET prefs = lanmap_user_prefs.prefs || EXCLUDED.prefs, updated_at = NOW();"
             )
+
+
+# ── Per-user display preferences ─────────────────────────────────────────────
+
+USER_PREF_LANGS = frozenset("en fi sv de fr it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja cs".split())
+_TZ_RE = re.compile(r"^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+\-]+){1,2})$")
+
+
+def clean_user_prefs(body: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Per-user display preferences (language, date style, clock, time zone): known keys are checked, other
+    keys (map view, panels) pass through as before. Returns (prefs to save, names of invalid keys)."""
+    out: dict[str, Any] = {}
+    bad: list[str] = []
+    checks = {
+        "lang": lambda v: v in USER_PREF_LANGS,
+        "dateFormat": lambda v: v in ("dmy", "mdy", "ymd"),
+        "timeFormat": lambda v: v in ("12h", "24h"),
+        "timeZone": lambda v: v == "" or (len(v) <= 64 and bool(_TZ_RE.match(v))),
+    }
+    for k, v in (body or {}).items():
+        if k in checks:
+            v = str(v if v is not None else "").strip()
+            if not checks[k](v):
+                bad.append(k)
+                continue
+        out[str(k)[:64]] = v
+    return out, bad
+
+
+# ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
+# Login and logout stay in serve_map.py with the other auth routes (they need the client address and
+# are exempt from the login gate). serve_map's Business Mode permission gate runs before these.
+
+def _actor(req: Any, saved: dict[str, Any]) -> str:
+    return str((get_session_user(saved, req.headers.get("X-LanMap-Token")) or {}).get("username", "admin"))
+
+
+def _route_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_business_public_config(req.settings())})
+
+
+def _route_me(req: Any) -> None:
+    saved = req.settings()
+    usr = get_session_user(saved, req.headers.get("X-LanMap-Token"))
+    prefs: dict[str, Any] = {}
+    if usr:
+        try:
+            prefs = get_user_prefs(saved, usr["id"])  # language, date style, clock, time zone
+        except Exception:
+            prefs = {}
+    req.send(200, {"ok": True, "enabled": bool((saved.get("businessMode") or {}).get("enabled", False)), "user": usr, "prefs": prefs})
+
+
+def _route_users_get(req: Any) -> None:
+    try:
+        req.send(200, list_users_and_groups(req.settings()))
+    except Exception as exc:  # these GETs always answered 400 on errors, not 500
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_sessions_get(req: Any) -> None:
+    try:
+        req.send(200, list_sessions_and_audit(req.settings()))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_prefs_get(req: Any) -> None:
+    try:
+        saved = req.settings()
+        usr = get_session_user(saved, req.headers.get("X-LanMap-Token"))
+        req.send(200, {"ok": True, "prefs": get_user_prefs(saved, usr["id"]) if usr else {}})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_business_config(cur, body))})
+
+
+def _route_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    dsn = str(body.get("dsn") or (req.settings().get("businessMode") or {}).get("dsn") or "").strip()
+    req.send(200, test_pg_connection(dsn))
+
+
+def _route_migrate(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, migrate_json_to_pg(cur, req.topology(), override_dsn=str(body.get("dsn") or "")))
+
+
+def _route_users_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    req.send(200, upsert_user(cur, body, actor=_actor(req, cur)))
+
+
+def _route_users_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    delete_user(cur, int(body.get("id") or 0), actor=_actor(req, cur))
+    req.send(200, {"ok": True})
+
+
+def _route_groups_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    req.send(200, upsert_group(cur, body, actor=_actor(req, cur)))
+
+
+def _route_sessions_revoke(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    revoke_session_prefix(cur, str(body.get("tokenPrefix") or ""), actor=_actor(req, cur))
+    req.send(200, {"ok": True})
+
+
+def _route_prefs_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    usr = get_session_user(cur, req.headers.get("X-LanMap-Token"))
+    if not usr:
+        req.send(401, {"ok": False, "error": "Business Mode login required"})
+        return
+    clean, bad = clean_user_prefs(body)
+    if bad:
+        req.send(400, {"ok": False, "error": "Invalid value for: " + ", ".join(bad)})
+        return
+    save_user_prefs(cur, usr["id"], clean)
+    req.send(200, {"ok": True, "prefs": clean})
+
+
+ROUTES = [
+    ("GET",  "/api/v34/business/config",          _route_config_get,     None),
+    ("GET",  "/api/v34/business/me",              _route_me,             None),
+    ("GET",  "/api/v34/business/users",           _route_users_get,      None),
+    ("GET",  "/api/v34/business/sessions",        _route_sessions_get,   None),
+    ("GET",  "/api/v34/business/prefs",           _route_prefs_get,      None),
+    ("POST", "/api/v34/business/config",          _route_config_post,    None),
+    ("POST", "/api/v34/business/test",            _route_test,           None),
+    ("POST", "/api/v34/business/migrate",         _route_migrate,        None),
+    ("POST", "/api/v34/business/users",           _route_users_post,     None),
+    ("POST", "/api/v34/business/users/delete",    _route_users_delete,   None),
+    ("POST", "/api/v34/business/groups",          _route_groups_post,    None),
+    ("POST", "/api/v34/business/sessions/revoke", _route_sessions_revoke, None),
+    ("POST", "/api/v34/business/prefs",           _route_prefs_post,     None),
+]
