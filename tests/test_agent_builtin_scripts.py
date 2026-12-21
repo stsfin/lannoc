@@ -38,7 +38,7 @@ class AgentCopiesTests(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), body, f"{name} is out of date: run packaging/gen_agent_scripts.py")
 
     def test_python_agent_block_is_current(self) -> None:
-        text = (ROOT / "rmm" / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
+        text = (ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
         tree = ast.parse(text)
         found = {}
         for node in tree.body:

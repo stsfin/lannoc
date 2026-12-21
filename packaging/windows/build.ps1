@@ -17,7 +17,7 @@ try {
     $excluded = @("topology.json", "topology-data.js", "public-ip-history.json", "settings.json", "history.json", "mac-cache.json", "scan-results*.json")
     $allowedJson = @("manifest.json")
     $assetExt = @(".html", ".js", ".css", ".ico", ".png", ".svg")
-    $moduleDirs = @("core", "map", "iot", "integrations", "automation", "security", "rmm")
+    $moduleDirs = @("modules\core", "modules\map", "modules\iot", "modules\integrations", "modules\automation", "modules\security", "modules\rmm")
     $assets = Get-ChildItem -LiteralPath $root -File | Where-Object {
         ($_.Extension -in $assetExt -and $_.Name -notin $excluded) -or ($_.Name -in $allowedJson)
     }
@@ -54,11 +54,11 @@ try {
             }
         }
     }
-    $pyiArgs += @("--add-data", "$(Join-Path $root 'rmm\lannoc-agent.py');rmm")       # served by /api/v52/probe/script
-    $pyiArgs += @("--add-data", "$(Join-Path $root 'rmm\lannoc-rmm-agent.py');rmm")   # served by /api/v56/rmm-agent/python-agent.py
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\lannoc-agent.py');modules\rmm")       # served by /api/v52/probe/script
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\rmm\lannoc-rmm-agent.py');modules\rmm")   # served by /api/v56/rmm-agent/python-agent.py
     $pyiArgs += @("--add-data", "$(Join-Path $root 'lang');lang")   # the 31 language packs
     $pyiArgs += @("--add-data", "$(Join-Path $root 'svg');svg")     # SVG brand & UI assets
-    $pyiArgs += @("--add-data", "$(Join-Path $root 'demo');demo")   # synthetic demo data (demo map, future feature demos)
+    $pyiArgs += @("--add-data", "$(Join-Path $root 'modules\demo');modules\demo")   # synthetic demo data (demo map, future feature demos)
 if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Join-Path $root 'playbooks');playbooks") }
 
     Write-Host "PyInstaller: $($modules.Count) modules, $($assets.Count) asset files"

@@ -56,7 +56,8 @@ from typing import Any
 import urllib.parse
 from urllib.parse import parse_qs, unquote, urlparse
 
-MODULE_DIRS = ("core", "map", "iot", "integrations", "automation", "security", "rmm")
+# Feature modules live under modules/ (lang/ and svg/ stay at the root).
+MODULE_DIRS = ("modules/core", "modules/map", "modules/iot", "modules/integrations", "modules/automation", "modules/security", "modules/rmm")
 _BOOT_APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 for _mod_dir in MODULE_DIRS:
     _mod_path = str(_BOOT_APP_DIR / _mod_dir)
@@ -868,7 +869,7 @@ def _get_tls_manager() -> TlsServerManager:
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
-_rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "rmm" / "lannoc-rmm-agent.py"
+_rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
 APP_VERSION = "5.23.1"
 
 
@@ -900,7 +901,7 @@ TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json")
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
 SEED_TOPOLOGY_PATH = APP_DIR / "topology.seed.json"
 # Synthetic demo data (the demo map now, interactive feature demos later). Never real networks.
-DEMO_DIR = APP_DIR / "demo"
+DEMO_DIR = APP_DIR / "modules" / "demo"
 DEMO_TOPOLOGY_PATH = DEMO_DIR / "demo-topology.json"
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8765"))
@@ -1710,8 +1711,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     f"svg/{p.name}"
     for p in ((APP_DIR / "svg").glob("*.svg") if (APP_DIR / "svg").is_dir() else ())
 } | {
-    f"demo/{p.name}"
-    for p in ((APP_DIR / "demo").glob("*.json") if (APP_DIR / "demo").is_dir() else ())
+    f"modules/demo/{p.name}"
+    for p in (DEMO_DIR.glob("*.json") if DEMO_DIR.is_dir() else ())
 } | {
     f"{_d}/{p.name}"
     for _d in ("lang", *MODULE_DIRS)
@@ -8416,7 +8417,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v52/probe/script":
-            sp = APP_DIR / "rmm" / "lannoc-agent.py"
+            sp = APP_DIR / "modules" / "rmm" / "lannoc-agent.py"
             if not sp.exists():
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "lannoc-agent.py not found"})
                 return
@@ -8719,7 +8720,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if rel == "network-map.html":
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
             raw_bytes = re.sub(
-                rb'(<script\s+src="(?:(?:lang|core|map|iot|integrations|automation|security|rmm)/)?lannoc-[^"?]+\.js)(")',
+                rb'(<script\s+src="(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.js)(")',
                 rf'\1?v={bust}\2'.encode("ascii"),
                 raw_bytes,
             )
@@ -14196,7 +14197,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         meta["version"] = int(meta.get("version") or 1) + 1
                         save_topology(topo)
                 try:
-                    ag_file = APP_DIR / "rmm" / "lannoc-agent.py"
+                    ag_file = APP_DIR / "modules" / "rmm" / "lannoc-agent.py"
                     if ag_file.exists():
                         import hashlib as _hl
                         res["latestAgentSha256"] = _hl.sha256(ag_file.read_bytes()).hexdigest()
@@ -14314,7 +14315,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if action == "demo":
                     demo_path = DEMO_TOPOLOGY_PATH
                     if not demo_path.is_file():
-                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "demo/demo-topology.json not found"})
+                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "modules/demo/demo-topology.json not found"})
                         return
                     demo_topo = json.loads(demo_path.read_text(encoding="utf-8-sig"))
                     with _scan_lock:

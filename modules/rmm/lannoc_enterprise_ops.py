@@ -740,7 +740,7 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
     grade = str(sc.get("grade", ""))
     nonce_attr = f" nonce='{html.escape(nonce, quote=True)}'" if nonce else ""
     script = (
-        f"<script src='/core/lannoc-i18n.js'{nonce_attr}></script><script src='/lang/lannoc-i18n-en.js'{nonce_attr}></script>"
+        f"<script src='/modules/core/lannoc-i18n.js'{nonce_attr}></script><script src='/lang/lannoc-i18n-en.js'{nonce_attr}></script>"
         f"<script{nonce_attr}>(function(){{"
         "function apply(){var I=window.LanMapI18n;if(!I||!I.t)return;"
         "document.querySelectorAll('[data-i18n]').forEach(function(el){"

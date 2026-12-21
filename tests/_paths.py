@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-MODULE_DIRS = ("core", "map", "iot", "integrations", "automation", "security", "rmm")
+MODULE_DIRS = ("modules/core", "modules/map", "modules/iot", "modules/integrations", "modules/automation", "modules/security", "modules/rmm")
 
 for _sub in ("", *MODULE_DIRS):
     _p = str(ROOT / _sub if _sub else ROOT)

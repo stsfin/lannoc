@@ -209,7 +209,7 @@ other.example.net.  300 IN A   198.51.100.1
     # ── translations ────────────────────────────────────────────────────────
     def test_every_error_key_exists_in_english_with_matching_params(self) -> None:
         en = _en_ui()
-        src = (ROOT / "security" / "lannoc_dns_control.py").read_text(encoding="utf-8")
+        src = (ROOT / "modules" / "security" / "lannoc_dns_control.py").read_text(encoding="utf-8")
         found = re.findall(r'_err\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', src)
         self.assertGreater(len(found), 15)
         for key, english in found:
@@ -218,7 +218,7 @@ other.example.net.  300 IN A   198.51.100.1
         for f in (fld for spec in dc.DNS_PROVIDERS.values() for fld in spec["fields"]):
             self.assertIn(f["label_key"], en)
             self.assertEqual(en[f["label_key"]], f["label"])
-        js = (ROOT / "security" / "lannoc-dns-control.js").read_text(encoding="utf-8")
+        js = (ROOT / "modules" / "security" / "lannoc-dns-control.js").read_text(encoding="utf-8")
         for key, fb in re.findall(r'\bt[f]?\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
             self.assertIn(key, en, key)
             self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("v87AcmeRenew", "")), key)

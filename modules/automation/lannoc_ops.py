@@ -34,7 +34,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_auth import AuthManager  # noqa: F401  (moved to core/lannoc_auth.py; kept for old imports)
+from lannoc_auth import AuthManager  # noqa: F401  (moved to modules/core/lannoc_auth.py; kept for old imports)
 
 DIAG_PORTS: tuple[int, ...] = (
     21, 22, 23, 25, 53, 80, 111, 139, 443, 445, 515, 548, 631,
