@@ -5653,6 +5653,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Huoltoikkuna tallennettu.",
     "v259ScheduledBadge": "Ajastettu",
     "v259ScopeAgent": "Päätelaitteen tunnus",
+    "v259ScopeDevice": "Kartan laite (IP / ID / CIDR)",
+    "v259LocalTime": "paikallista aikaa",
     "v259ScopeAll": "Kaikki päätelaitteet",
     "v259ScopeCust": "Asiakas",
     "v259ScopeGroup": "Laiteryhmä",

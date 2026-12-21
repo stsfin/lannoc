@@ -4868,6 +4868,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v259SavedToast": "Maintenance window saved.",
   "v259ScheduledBadge": "Scheduled",
   "v259ScopeAgent": "Endpoint ID",
+  "v259ScopeDevice": "Map device (IP / ID / CIDR)",
+  "v259LocalTime": "local time",
   "v259ScopeAll": "All Endpoints",
   "v259ScopeCust": "Customer",
   "v259ScopeGroup": "Asset Group",

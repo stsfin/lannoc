@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "บันทึกช่วงเวลาบำรุงรักษาแล้ว",
     "v259ScheduledBadge": "กำหนดเวลาแล้ว",
     "v259ScopeAgent": "รหัสเอนด์พอยต์",
+    "v259ScopeDevice": "อุปกรณ์บนแผนที่ (IP / ID / CIDR)",
+    "v259LocalTime": "เวลาท้องถิ่น",
     "v259ScopeAll": "เอนด์พอยต์ทั้งหมด",
     "v259ScopeCust": "ลูกค้า",
     "v259ScopeGroup": "กลุ่มสินทรัพย์",

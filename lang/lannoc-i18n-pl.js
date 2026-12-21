@@ -5989,6 +5989,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v259SavedToast": "Zapisano okno serwisowe.",
   "v259ScheduledBadge": "Zaplanowano",
   "v259ScopeAgent": "ID punktu końcowego",
+  "v259ScopeDevice": "Urządzenie na mapie (IP / ID / CIDR)",
+  "v259LocalTime": "czas lokalny",
   "v259ScopeAll": "Wszystkie punkty końcowe",
   "v259ScopeCust": "Klient",
   "v259ScopeGroup": "Grupa zasobów",

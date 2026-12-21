@@ -5655,6 +5655,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v259SavedToast": "Viðhaldsgluggi vistaður.",
   "v259ScheduledBadge": "Áætlað",
   "v259ScopeAgent": "Auðkenni útstöðvar",
+  "v259ScopeDevice": "Tæki á korti (IP / auðkenni / CIDR)",
+  "v259LocalTime": "staðartími",
   "v259ScopeAll": "Allar útstöðvar",
   "v259ScopeCust": "Viðskiptavinur",
   "v259ScopeGroup": "Eignahópur",

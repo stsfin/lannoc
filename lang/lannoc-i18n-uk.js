@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Вікно обслуговування збережено.",
     "v259ScheduledBadge": "Заплановано",
     "v259ScopeAgent": "ID кінцевої точки",
+    "v259ScopeDevice": "Пристрій на мапі (IP / ID / CIDR)",
+    "v259LocalTime": "місцевий час",
     "v259ScopeAll": "Усі кінцеві точки",
     "v259ScopeCust": "Клієнт",
     "v259ScopeGroup": "Група активів",

@@ -5984,6 +5984,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Underhållsfönster sparat.",
     "v259ScheduledBadge": "Schemalagd",
     "v259ScopeAgent": "Slutpunkts-ID",
+    "v259ScopeDevice": "Kartenhet (IP / ID / CIDR)",
+    "v259LocalTime": "lokal tid",
     "v259ScopeAll": "Alla slutpunkter",
     "v259ScopeCust": "Kund",
     "v259ScopeGroup": "Tillgångsgrupp",

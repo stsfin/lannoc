@@ -5683,6 +5683,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v259SavedToast": "Vedligeholdelsesvindue gemt.",
   "v259ScheduledBadge": "Planlagt",
   "v259ScopeAgent": "Slutpunkt-ID",
+  "v259ScopeDevice": "Kortenhed (IP / ID / CIDR)",
+  "v259LocalTime": "lokal tid",
   "v259ScopeAll": "Alle slutpunkter",
   "v259ScopeCust": "Kunde",
   "v259ScopeGroup": "Aktivgruppe",

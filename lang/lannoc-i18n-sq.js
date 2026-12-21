@@ -5648,6 +5648,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Dritarja e mirëmbajtjes u ruajt.",
     "v259ScheduledBadge": "E planifikuar",
     "v259ScopeAgent": "ID-ja e pikës fundore",
+    "v259ScopeDevice": "Pajisje në hartë (IP / ID / CIDR)",
+    "v259LocalTime": "ora lokale",
     "v259ScopeAll": "Të gjitha pikat fundore",
     "v259ScopeCust": "Klienti",
     "v259ScopeGroup": "Grupi i aseteve",

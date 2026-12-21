@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "メンテナンスウィンドウを保存しました。",
     "v259ScheduledBadge": "スケジュール済み",
     "v259ScopeAgent": "エンドポイント ID",
+    "v259ScopeDevice": "マップのデバイス (IP / ID / CIDR)",
+    "v259LocalTime": "現地時間",
     "v259ScopeAll": "すべてのエンドポイント",
     "v259ScopeCust": "顧客",
     "v259ScopeGroup": "アセットグループ",

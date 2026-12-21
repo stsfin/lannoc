@@ -5980,6 +5980,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Apkopes logs saglabāts.",
     "v259ScheduledBadge": "Ieplānots",
     "v259ScopeAgent": "Galapunkta ID",
+    "v259ScopeDevice": "Kartes ierīce (IP / ID / CIDR)",
+    "v259LocalTime": "vietējais laiks",
     "v259ScopeAll": "Visi galapunkti",
     "v259ScopeCust": "Klients",
     "v259ScopeGroup": "Resursu grupa",

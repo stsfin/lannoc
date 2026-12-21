@@ -5656,6 +5656,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v259SavedToast": "Onderhoudsvenster opgeslagen.",
   "v259ScheduledBadge": "Gepland",
   "v259ScopeAgent": "Eindpunt-ID",
+  "v259ScopeDevice": "Kaartapparaat (IP / ID / CIDR)",
+  "v259LocalTime": "lokale tijd",
   "v259ScopeAll": "Alle eindpunten",
   "v259ScopeCust": "Klant",
   "v259ScopeGroup": "Assetgroep",

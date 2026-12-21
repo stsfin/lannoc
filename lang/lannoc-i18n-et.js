@@ -5980,6 +5980,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Hooldusaken salvestatud.",
     "v259ScheduledBadge": "Ajastatud",
     "v259ScopeAgent": "Lõpp-punkti ID",
+    "v259ScopeDevice": "Kaardi seade (IP / ID / CIDR)",
+    "v259LocalTime": "kohalik aeg",
     "v259ScopeAll": "Kõik lõpp-punktid",
     "v259ScopeCust": "Klient",
     "v259ScopeGroup": "Vararühm",

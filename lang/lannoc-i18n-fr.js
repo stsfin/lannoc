@@ -5984,6 +5984,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Fenêtre de maintenance enregistrée.",
     "v259ScheduledBadge": "Planifié",
     "v259ScopeAgent": "ID du terminal",
+    "v259ScopeDevice": "Appareil de la carte (IP / ID / CIDR)",
+    "v259LocalTime": "heure locale",
     "v259ScopeAll": "Tous les terminaux",
     "v259ScopeCust": "Client",
     "v259ScopeGroup": "Groupe d'actifs",

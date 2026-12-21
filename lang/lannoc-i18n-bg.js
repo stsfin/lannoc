@@ -5676,6 +5676,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Прозорецът за поддръжка е запазен.",
     "v259ScheduledBadge": "Планиран",
     "v259ScopeAgent": "ID на крайна точка",
+    "v259ScopeDevice": "Устройство от картата (IP / ID / CIDR)",
+    "v259LocalTime": "местно време",
     "v259ScopeAll": "Всички крайни точки",
     "v259ScopeCust": "Клиент",
     "v259ScopeGroup": "Група активи",

@@ -2,12 +2,17 @@
 """Z9 Control Center — Maintenance Windows & Alert Silencing Calendar.
 
 Supports one-off and recurring (daily/weekly/monthly) maintenance windows scoped
-to All, Customer, Site, Asset Group, or Individual Endpoint. Active windows mute
-outage/reboot alerts and can automatically display a "Scheduled Maintenance"
-banner on the public status page.
+to All, Customer, Site, Asset Group, Individual Endpoint, or a map device (IP, device ID
+or CIDR). Active windows mute outage/reboot alerts and can automatically display a
+"Scheduled Maintenance" banner on the public status page.
+
+This is the one store for maintenance windows: the RMM calendar (v56) and the NOC
+"Maintenance Windows / Mute Schedules" card both edit it. Rows the NOC card saved in its
+old format (target / mode / start / end) are converted the first time the file is read.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import secrets
 import threading
@@ -16,7 +21,8 @@ from pathlib import Path
 from typing import Any
 
 _LOCK = threading.RLock()
-_VALID_SCOPES = ("all", "customer", "site", "group", "agent")
+_VALID_SCOPES = ("all", "customer", "site", "group", "agent", "device")
+_VALID_TIME_ZONES = ("utc", "local")
 _VALID_RECURRENCES = ("once", "daily", "weekly", "monthly")
 
 
@@ -43,17 +49,69 @@ def _parse_iso(val: str) -> datetime | None:
         return None
 
 
+def _hhmm_minutes(val: str) -> int | None:
+    parts = str(val or "").strip().split(":")
+    try:
+        h, m = int(parts[0]), int(parts[1]) if len(parts) > 1 else 0
+    except (TypeError, ValueError):
+        return None
+    return h * 60 + m if 0 <= h <= 23 and 0 <= m <= 59 else None
+
+
+def _from_noc_row(w: dict[str, Any]) -> dict[str, Any]:
+    """A row in the NOC card's old format -> this format, same behaviour: daily windows in local time,
+    one-time windows as ISO (no zone = UTC), always muting, never a status-page banner."""
+    tgt = str(w.get("target") or "all").strip() or "all"
+    daily = str(w.get("mode") or "once") == "daily"
+    rec: dict[str, Any] = {
+        "id": "mw_" + (str(w.get("id") or "").strip()[:40] or secrets.token_hex(6)),
+        "name": str(w.get("name") or "Maintenance")[:96],
+        "scope_type": "all" if tgt.lower() == "all" else "device",
+        "scope_id": "" if tgt.lower() == "all" else tgt[:96],
+        "recurrence": "daily" if daily else "once",
+        "start_iso": "",
+        "end_iso": "",
+        "start_time": "02:00",
+        "duration_min": 60,
+        "weekdays": [6],
+        "day_of_month": 1,
+        "time_zone": "local" if daily else "utc",
+        "mute_alerts": True,
+        "show_status_banner": False,
+        "banner_message": "",
+        "enabled": bool(w.get("enabled", True)),
+        "updated_at": _now_utc().isoformat().replace("+00:00", "Z"),
+        "converted_from": "noc",
+    }
+    if daily:
+        s_min, e_min = _hhmm_minutes(w.get("start")), _hhmm_minutes(w.get("end"))
+        if s_min is None or e_min is None:
+            rec["enabled"] = False  # the old card never matched a window it could not read
+        else:
+            rec["start_time"] = f"{s_min // 60:02d}:{s_min % 60:02d}"
+            rec["duration_min"] = max(1, (e_min - s_min) % 1440 or 1)
+    else:
+        s_dt, e_dt = _parse_iso(w.get("start") or ""), _parse_iso(w.get("end") or "")
+        rec["start_iso"] = s_dt.isoformat().replace("+00:00", "Z") if s_dt else str(w.get("start") or "")
+        rec["end_iso"] = e_dt.isoformat().replace("+00:00", "Z") if e_dt else str(w.get("end") or "")
+    return rec
+
+
 def _load(data_dir: Path) -> list[dict[str, Any]]:
     p = _store_path(data_dir)
     if not p.exists():
         return []
     try:
         raw = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(raw, list):
-            return [x for x in raw if isinstance(x, dict)]
     except Exception:
-        pass
-    return []
+        return []
+    if not isinstance(raw, list):
+        return []
+    items = [x for x in raw if isinstance(x, dict)]
+    if any("recurrence" not in x and ("target" in x or "mode" in x) for x in items):
+        items = [_from_noc_row(x) if "recurrence" not in x and ("target" in x or "mode" in x) else x for x in items]
+        _save(data_dir, items)
+    return items
 
 
 def _save(data_dir: Path, items: list[dict[str, Any]]) -> None:
@@ -79,6 +137,11 @@ def is_window_active(win: dict[str, Any], now: datetime | None = None) -> bool:
         return False
     ref = (now or _now_utc()).astimezone(timezone.utc)
     rec = str(win.get("recurrence") or "once").lower()
+    # Recurring windows run on UTC clock times, or on the server's local clock when time_zone is "local".
+    zone = timezone.utc
+    if rec != "once" and str(win.get("time_zone") or "utc").lower() == "local":
+        ref = ref.astimezone()
+        zone = ref.tzinfo
     if rec == "once":
         s = _parse_iso(win.get("start_iso") or "")
         e = _parse_iso(win.get("end_iso") or "")
@@ -108,11 +171,35 @@ def is_window_active(win: dict[str, Any], now: datetime | None = None) -> bool:
                 dom = 1
             if cand_date.day != dom:
                 continue
-        start_dt = datetime(cand_date.year, cand_date.month, cand_date.day, hh, mm, tzinfo=timezone.utc)
+        start_dt = datetime(cand_date.year, cand_date.month, cand_date.day, hh, mm, tzinfo=zone)
         end_dt = start_dt + timedelta(minutes=dur)
         if start_dt <= ref <= end_dt:
             return True
     return False
+
+
+def _window_matches_device(win: dict[str, Any], ip: str = "", node_id: str = "") -> bool:
+    st = str(win.get("scope_type") or "all").lower()
+    if st == "all":
+        return True
+    if st != "device":
+        return False  # customer / site / group / agent scopes are RMM endpoints, not map devices
+    tgt = str(win.get("scope_id") or "").strip()
+    if not tgt or tgt.lower() == "all":
+        return True
+    if tgt in (ip, node_id):
+        return True
+    if "/" in tgt and ip:
+        try:
+            return ipaddress.ip_address(ip) in ipaddress.ip_network(tgt, strict=False)
+        except ValueError:
+            return False
+    return False
+
+
+def is_device_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "", now: datetime | None = None) -> bool:
+    """True when an active alert-muting window covers this map device (by IP, device ID or CIDR, or "all")."""
+    return any(w.get("mute_alerts", True) and _window_matches_device(w, ip, node_id) for w in get_active_windows(data_dir, now=now))
 
 
 def _window_matches_agent(win: dict[str, Any], agent: dict[str, Any]) -> bool:
@@ -120,6 +207,9 @@ def _window_matches_agent(win: dict[str, Any], agent: dict[str, Any]) -> bool:
     sid = str(win.get("scope_id") or "").strip().lower()
     if st == "all" or not sid:
         return True
+    if st == "device":
+        ips = {str(x) for x in (agent.get("ips") or [])} | {str(agent.get("ip") or agent.get("source_ip") or "")}
+        return any(_window_matches_device(win, ip, str(agent.get("agent_id") or agent.get("id") or "")) for ip in ips)
     if st == "agent":
         return str(agent.get("agent_id") or agent.get("id") or "").strip().lower() == sid
     if st == "customer":
@@ -180,9 +270,14 @@ def save_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     if scope_type not in _VALID_SCOPES:
         return {"ok": False, "error": f"Invalid scope_type '{scope_type}'"}
     scope_id = "" if scope_type == "all" else str(body.get("scope_id") or "").strip()[:96]
+    if scope_type == "device" and not scope_id:
+        return {"ok": False, "error": "A device IP, ID or CIDR is required for the device scope"}
     recurrence = str(body.get("recurrence") or "once").strip().lower()
     if recurrence not in _VALID_RECURRENCES:
         return {"ok": False, "error": f"Invalid recurrence '{recurrence}'"}
+    time_zone = str(body.get("time_zone") or "utc").strip().lower()
+    if time_zone not in _VALID_TIME_ZONES:
+        time_zone = "utc"
 
     start_iso = str(body.get("start_iso") or "").strip()[:40]
     end_iso = str(body.get("end_iso") or "").strip()[:40]
@@ -219,6 +314,7 @@ def save_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         "duration_min": dur,
         "weekdays": weekdays,
         "day_of_month": dom,
+        "time_zone": time_zone,
         "mute_alerts": bool(body.get("mute_alerts", True)),
         "show_status_banner": bool(body.get("show_status_banner", True)),
         "banner_message": str(body.get("banner_message") or "").strip()[:240],

@@ -842,7 +842,8 @@
   // --- Tab 3: Maintenance Windows & Uptime / Incident Timeline ---
   async function renderMaintUptimeTab(body) {
     const [mr, ir] = await Promise.all([
-      authFetch(`${apiBase()}/api/noc/maintenance`).then((r) => r.json()),
+      // One store with the RMM maintenance calendar: both cards list and edit the same windows.
+      authFetch(`${apiBase()}/api/v56/maintenance-windows`).then((r) => r.json()),
       authFetch(`${apiBase()}/api/noc/incidents?days=30`).then((r) => r.json()),
     ]);
     let windows = mr.windows || [];
@@ -882,31 +883,65 @@
       </div>
     `;
 
+    const scopeText = (w) => {
+      if (w.scope_type === "device") return w.scope_id;
+      if (w.scope_type === "all") return t("v259ScopeAll", "All Endpoints");
+      const lbl = { customer: t("v259ScopeCust", "Customer"), site: t("v259ScopeSite", "Site"), group: t("v259ScopeGroup", "Asset Group"), agent: t("v259ScopeAgent", "Endpoint ID") }[w.scope_type] || w.scope_type;
+      return w.scope_id ? `${lbl}: ${w.scope_id}` : lbl;
+    };
+    const schedText = (w) => {
+      if (w.recurrence === "once") return `${w.start_iso} → ${w.end_iso}`;
+      const rec = { daily: t("v259RecDaily", "Daily"), weekly: t("v259RecWeekly", "Weekly"), monthly: t("v259RecMonthly", "Monthly") }[w.recurrence] || w.recurrence;
+      const zone = w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC";
+      return `${rec} @ ${w.start_time} ${zone} (${t("v83MinutesShort", "{n} min", { n: Number(w.duration_min) })})`;
+    };
+    const hm = (v) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || "").trim()); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+    const reloadMw = async () => {
+      const j = await authFetch(`${apiBase()}/api/v56/maintenance-windows`).then((r) => r.json()).catch(() => ({}));
+      windows = j.windows || [];
+      drawMw();
+    };
     const drawMw = () => {
       const el = document.getElementById("nocp-mw-list");
       el.innerHTML = windows.length ? `<table class="nocp-table"><tbody>${
-        windows.map((w, idx) => `<tr><td>${esc(w.name)}</td><td><code>${esc(w.target)}</code></td><td>${esc(w.mode)} ${esc(w.start)} → ${esc(w.end)}</td><td><button type="button" class="btn xs nocp-mw-del" data-idx="${idx}">✕</button></td></tr>`).join("")
+        windows.map((w) => `<tr><td>${esc(w.name)}</td><td><code>${esc(scopeText(w))}</code></td><td>${esc(schedText(w))}</td><td><button type="button" class="btn xs nocp-mw-del" data-id="${esc(w.id)}">✕</button></td></tr>`).join("")
       }</tbody></table>` : `<span class="hint">${esc(t("ui.noMaintWindows", "No maintenance windows configured."))}</span>`;
       el.querySelectorAll(".nocp-mw-del").forEach((b) => {
         b.onclick = async () => {
-          windows.splice(Number(b.dataset.idx), 1);
-          await authFetch(`${apiBase()}/api/noc/maintenance`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ windows }) });
-          drawMw();
+          await authFetch(`${apiBase()}/api/v56/maintenance-windows/delete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.id }) });
+          reloadMw();
         };
       });
     };
     drawMw();
     document.getElementById("nocp-mw-add").onclick = async () => {
-      windows.push({
+      const target = document.getElementById("nocp-mw-target").value.trim() || "all";
+      const mode = document.getElementById("nocp-mw-mode").value;
+      const start = document.getElementById("nocp-mw-start").value.trim();
+      const end = document.getElementById("nocp-mw-end").value.trim();
+      // Same meaning as before: daily windows in the server's local time, one-time windows as ISO (no zone = UTC).
+      const payload = {
         name: document.getElementById("nocp-mw-name").value.trim() || "Maintenance",
-        target: document.getElementById("nocp-mw-target").value.trim() || "all",
-        mode: document.getElementById("nocp-mw-mode").value,
-        start: document.getElementById("nocp-mw-start").value.trim(),
-        end: document.getElementById("nocp-mw-end").value.trim(),
-        enabled: true,
-      });
-      await authFetch(`${apiBase()}/api/noc/maintenance`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ windows }) });
-      drawMw();
+        scope_type: target.toLowerCase() === "all" ? "all" : "device",
+        scope_id: target.toLowerCase() === "all" ? "" : target,
+        recurrence: mode === "daily" ? "daily" : "once",
+        time_zone: mode === "daily" ? "local" : "utc",
+        mute_alerts: true,
+        show_status_banner: false,
+      };
+      if (mode === "daily") {
+        const s0 = hm(start), e0 = hm(end);
+        if (s0 === null || e0 === null) { (window.LanMapUI ? window.LanMapUI.alert : alert)(t("ui.maintDaily", "Daily (HH:MM)")); return; }
+        payload.start_time = start;
+        payload.duration_min = Math.max(5, ((e0 - s0) % 1440 + 1440) % 1440 || 5);
+      } else {
+        payload.start_iso = start;
+        payload.end_iso = end;
+      }
+      const r = await authFetch(`${apiBase()}/api/v56/maintenance-windows/save`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.ok === false) { (window.LanMapUI ? window.LanMapUI.alert : alert)(trText(j.error || `HTTP ${r.status}`)); return; }
+      reloadMw();
     };
   }
 
