@@ -113,7 +113,7 @@ One grab bag at a time, one feature (or a small group under one switch) per comm
 
 1. ~~`automation/lannoc_noc_features.py` (1,017 lines, 7 features): practice run.~~ **Done** (8 single-feature modules + 18 routes on router; compatibility shim kept).
 2. ~~`map/lannoc_services.py`: four classes, split into `lannoc_backup.py`, `lannoc_history.py`, `lannoc_alerts.py`, `lannoc_mac_lookup.py`.~~ **Done** (4 dedicated modules + slim service prober & compatibility re-exports in `lannoc_services.py`).
-3. `automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.
+3. ~~`automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.~~ **Done** (`lannoc_image_store.py`, `lannoc_diagnostics.py`, `lannoc_wan_latency.py`, `lannoc_metrics_probes.py`, `lannoc_gdrive_backup.py`, `lannoc_alt_router.py` + shared HTTP/SSL helpers in `core/lannoc_common.py`; `lannoc_ops.py` slimmed from 2,439 → ~760 lines with full re-exports).
 4. `core/lannoc_core_features.py`
 5. `automation/lannoc_ops_features.py`
 6. `map/lannoc_telemetry.py`
