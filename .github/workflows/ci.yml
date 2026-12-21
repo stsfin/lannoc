@@ -47,7 +47,8 @@ jobs:
           allowed_private = ipaddress.ip_network("192.168.50.0/24")
           doc_nets = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")]
           bad = []
-          for name in ("topology.json", "topology-data.js", "public-ip-history.json"):
+          names = ["topology.json", "topology-data.js", "public-ip-history.json"] + sorted(str(p) for p in pathlib.Path("demo").glob("*.json"))
+          for name in names:
               p = pathlib.Path(name)
               if not p.exists():
                   continue

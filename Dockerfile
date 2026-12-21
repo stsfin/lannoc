@@ -21,13 +21,14 @@ COPY security/ /app/security/
 COPY rmm/ /app/rmm/
 COPY lang/ /app/lang/
 COPY svg/ /app/svg/
+COPY demo/ /app/demo/
 # Tray / desktop icons the Windows and macOS agent installers download from the server.
 COPY lannoc-agent.ico lannoc-icon.png /app/
 COPY network-map.html setup.html mobile.html sw.js /app/
-COPY demo-topology.json manifest.json lannoc-extras.css favicon.ico /app/
+COPY manifest.json lannoc-extras.css favicon.ico /app/
 # Seed for new installs (copied into /data/topology.json on first boot if absent): the demo map,
 # never a real network.
-COPY demo-topology.json /app/topology.seed.json
+COPY demo/demo-topology.json /app/topology.seed.json
 
 RUN mkdir -p /data && chmod +x /app/serve_map.py
 

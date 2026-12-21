@@ -1,21 +1,47 @@
 {
   "meta": {
     "version": 2,
-    "subnet": "192.168.1.0/24",
-    "gateway": "192.168.1.1",
+    "subnet": "192.168.50.0/24",
+    "gateway": "192.168.50.1",
     "demo": true,
-    "floors": ["Ground Floor", "Upper Floor"],
+    "floors": [
+      "Ground Floor",
+      "Upper Floor"
+    ],
     "networks": [
-      { "id": "net-main", "name": "Main LAN", "cidr": "192.168.1.0/24", "site": "Home", "vlan": "1", "gateway": "192.168.1.1" },
-      { "id": "net-iot", "name": "IoT / Smart Home", "cidr": "192.168.20.0/24", "site": "Home", "vlan": "20", "gateway": "192.168.20.1" },
-      { "id": "net-cloud", "name": "Cloud VPC", "cidr": "10.99.0.0/24", "site": "Cloud", "vlan": "99", "gateway": "10.99.0.1" }
+      {
+        "id": "net-main",
+        "name": "Main LAN",
+        "cidr": "192.168.50.0/25",
+        "site": "Home",
+        "vlan": "1",
+        "gateway": "192.168.50.1"
+      },
+      {
+        "id": "net-iot",
+        "name": "IoT / Smart Home",
+        "cidr": "192.168.50.128/26",
+        "site": "Home",
+        "vlan": "20",
+        "gateway": "192.168.50.129"
+      },
+      {
+        "id": "net-cloud",
+        "name": "Cloud VPC",
+        "cidr": "192.168.50.192/28",
+        "site": "Cloud",
+        "vlan": "99",
+        "gateway": "192.168.50.193"
+      }
     ]
   },
   "nodes": [
     {
       "id": "demo-wan",
       "label": "Fiber ISP (WAN)",
-      "ips": ["1.1.1.1"],
+      "ips": [
+        "1.1.1.1"
+      ],
       "category": "wan",
       "site": "Home",
       "room": "Utility Closet",
@@ -34,7 +60,9 @@
     {
       "id": "demo-modem",
       "label": "Fiber ONT / Modem",
-      "ips": ["192.168.100.1"],
+      "ips": [
+        "192.168.50.254"
+      ],
       "mac": "00:11:22:33:44:01",
       "category": "modem",
       "site": "Home",
@@ -53,7 +81,9 @@
     {
       "id": "demo-router",
       "label": "Core Gateway (AX6000)",
-      "ips": ["192.168.1.1"],
+      "ips": [
+        "192.168.50.1"
+      ],
       "mac": "00:11:22:33:44:02",
       "category": "router",
       "site": "Home",
@@ -72,13 +102,21 @@
       "confirmed": true,
       "dhcpStatic": true,
       "services": [
-        { "name": "HTTPS", "port": 8443, "ok": true, "ms": 4, "tlsDaysLeft": 120 }
+        {
+          "name": "HTTPS",
+          "port": 8443,
+          "ok": true,
+          "ms": 4,
+          "tlsDaysLeft": 120
+        }
       ]
     },
     {
       "id": "demo-switch",
       "label": "Core 10G PoE+ Switch",
-      "ips": ["192.168.1.10"],
+      "ips": [
+        "192.168.50.10"
+      ],
       "mac": "00:11:22:33:44:10",
       "category": "switch",
       "site": "Home",
@@ -91,10 +129,22 @@
       "portCapacity": 24,
       "poeBudgetW": 450,
       "portVlans": {
-        "1": { "mode": "trunk", "vlan": "1,10,20" },
-        "2": { "mode": "access", "vlan": "10" },
-        "5": { "mode": "trunk", "vlan": "1,20" },
-        "7": { "mode": "access", "vlan": "20" }
+        "1": {
+          "mode": "trunk",
+          "vlan": "1,10,20"
+        },
+        "2": {
+          "mode": "access",
+          "vlan": "10"
+        },
+        "5": {
+          "mode": "trunk",
+          "vlan": "1,20"
+        },
+        "7": {
+          "mode": "access",
+          "vlan": "20"
+        }
       },
       "x": 580,
       "y": 460,
@@ -107,7 +157,9 @@
     {
       "id": "demo-nas",
       "label": "TrueNAS SCALE",
-      "ips": ["192.168.1.50"],
+      "ips": [
+        "192.168.50.50"
+      ],
       "mac": "00:11:22:33:44:50",
       "category": "server",
       "site": "Home",
@@ -125,14 +177,27 @@
       "confirmed": true,
       "dhcpStatic": true,
       "services": [
-        { "name": "TrueNAS UI", "port": 443, "ok": true, "ms": 3, "tlsDaysLeft": 45 },
-        { "name": "SSH", "port": 22, "ok": true, "ms": 2 }
+        {
+          "name": "TrueNAS UI",
+          "port": 443,
+          "ok": true,
+          "ms": 3,
+          "tlsDaysLeft": 45
+        },
+        {
+          "name": "SSH",
+          "port": 22,
+          "ok": true,
+          "ms": 2
+        }
       ]
     },
     {
       "id": "demo-proxmox",
       "label": "Proxmox VE Node",
-      "ips": ["192.168.1.51"],
+      "ips": [
+        "192.168.50.51"
+      ],
       "mac": "00:11:22:33:44:51",
       "category": "cluster",
       "site": "Home",
@@ -150,13 +215,21 @@
       "confirmed": true,
       "dhcpStatic": true,
       "services": [
-        { "name": "Proxmox", "port": 8006, "ok": true, "ms": 5, "tlsDaysLeft": 11 }
+        {
+          "name": "Proxmox",
+          "port": 8006,
+          "ok": true,
+          "ms": 5,
+          "tlsDaysLeft": 11
+        }
       ]
     },
     {
       "id": "demo-pihole",
       "label": "Pi-hole DNS Guard",
-      "ips": ["192.168.1.53"],
+      "ips": [
+        "192.168.50.53"
+      ],
       "mac": "00:11:22:33:44:53",
       "category": "cluster",
       "site": "Home",
@@ -177,7 +250,9 @@
     {
       "id": "demo-ups",
       "label": "Rack UPS (NUT)",
-      "ips": ["192.168.1.55"],
+      "ips": [
+        "192.168.50.55"
+      ],
       "mac": "00:11:22:33:44:55",
       "category": "infra",
       "site": "Home",
@@ -197,7 +272,9 @@
     {
       "id": "demo-ap",
       "label": "Office Wi-Fi 6E AP",
-      "ips": ["192.168.1.12"],
+      "ips": [
+        "192.168.50.12"
+      ],
       "mac": "00:11:22:33:44:12",
       "category": "ap",
       "site": "Home",
@@ -217,7 +294,9 @@
     {
       "id": "demo-desktop",
       "label": "Workstation PC",
-      "ips": ["192.168.1.100"],
+      "ips": [
+        "192.168.50.100"
+      ],
       "mac": "00:11:22:33:44:64",
       "category": "pc",
       "site": "Home",
@@ -236,7 +315,9 @@
     {
       "id": "demo-laptop",
       "label": "MacBook Pro",
-      "ips": ["192.168.1.105"],
+      "ips": [
+        "192.168.50.105"
+      ],
       "mac": "00:11:22:33:44:69",
       "category": "pc",
       "site": "Home",
@@ -256,7 +337,9 @@
     {
       "id": "demo-printer",
       "label": "Prusa MK4 3D Printer",
-      "ips": ["192.168.1.80"],
+      "ips": [
+        "192.168.50.80"
+      ],
       "mac": "00:11:22:33:44:80",
       "category": "iot",
       "site": "Home",
@@ -275,7 +358,9 @@
     {
       "id": "demo-tv",
       "label": "Living Room TV",
-      "ips": ["192.168.20.120"],
+      "ips": [
+        "192.168.50.150"
+      ],
       "mac": "00:11:22:33:44:78",
       "category": "media",
       "site": "Home",
@@ -295,7 +380,9 @@
     {
       "id": "demo-hub",
       "label": "IKEA DIRIGERA Hub",
-      "ips": ["192.168.20.20"],
+      "ips": [
+        "192.168.50.140"
+      ],
       "mac": "00:11:22:33:44:20",
       "category": "smarthome",
       "site": "Home",
@@ -349,7 +436,9 @@
     {
       "id": "demo-vps",
       "label": "Cloud WireGuard VPS",
-      "ips": ["10.99.0.1"],
+      "ips": [
+        "192.168.50.193"
+      ],
       "category": "server",
       "site": "Cloud",
       "room": "Cloud VPC",
@@ -366,21 +455,144 @@
     }
   ],
   "links": [
-    { "id": "dl-1", "from": "demo-wan", "to": "demo-modem", "type": "wan", "confirmed": true, "label": "2.5G Fiber" },
-    { "id": "dl-2", "from": "demo-modem", "to": "demo-router", "type": "2.5gbe", "dstPort": 1, "confirmed": true, "label": "WAN 2.5GbE" },
-    { "id": "dl-3", "from": "demo-router", "to": "demo-switch", "type": "10gbe", "srcPort": 2, "dstPort": 1, "confirmed": true, "label": "SFP+ Trunk" },
-    { "id": "dl-4", "from": "demo-router", "to": "demo-vps", "type": "s2s-vpn", "confirmed": true, "label": "WireGuard S2S" },
-    { "id": "dl-5", "from": "demo-switch", "to": "demo-nas", "type": "optical", "srcPort": 2, "confirmed": true, "label": "10G SFP+" },
-    { "id": "dl-6", "from": "demo-switch", "to": "demo-proxmox", "type": "2.5gbe", "srcPort": 3, "confirmed": true, "label": "Port 3 (2.5G)" },
-    { "id": "dl-7", "from": "demo-switch", "to": "demo-desktop", "type": "ethernet", "srcPort": 4, "confirmed": true, "label": "Port 4" },
-    { "id": "dl-8", "from": "demo-switch", "to": "demo-ap", "type": "poe", "srcPort": 5, "dstPort": 1, "confirmed": true, "label": "PoE+ 24W" },
-    { "id": "dl-9", "from": "demo-switch", "to": "demo-printer", "type": "ethernet", "srcPort": 6, "confirmed": true, "label": "Port 6" },
-    { "id": "dl-10", "from": "demo-switch", "to": "demo-hub", "type": "poe", "srcPort": 7, "confirmed": true, "label": "Port 7 (PoE)" },
-    { "id": "dl-11", "from": "demo-switch", "to": "demo-ups", "type": "ethernet", "srcPort": 8, "confirmed": true, "label": "Port 8" },
-    { "id": "dl-12", "from": "demo-proxmox", "to": "demo-pihole", "type": "virtual", "confirmed": true, "label": "vmbr0" },
-    { "id": "dl-13", "from": "demo-ap", "to": "demo-laptop", "type": "wifi", "confirmed": true, "label": "5 GHz" },
-    { "id": "dl-14", "from": "demo-ap", "to": "demo-tv", "type": "wifi", "confirmed": true, "label": "5 GHz" },
-    { "id": "dl-15", "from": "demo-hub", "to": "demo-zb-1", "type": "zigbee", "confirmed": true, "label": "Zigbee" },
-    { "id": "dl-16", "from": "demo-hub", "to": "demo-zb-2", "type": "zigbee", "confirmed": true, "label": "Zigbee" }
+    {
+      "id": "dl-1",
+      "from": "demo-wan",
+      "to": "demo-modem",
+      "type": "wan",
+      "confirmed": true,
+      "label": "2.5G Fiber"
+    },
+    {
+      "id": "dl-2",
+      "from": "demo-modem",
+      "to": "demo-router",
+      "type": "2.5gbe",
+      "dstPort": 1,
+      "confirmed": true,
+      "label": "WAN 2.5GbE"
+    },
+    {
+      "id": "dl-3",
+      "from": "demo-router",
+      "to": "demo-switch",
+      "type": "10gbe",
+      "srcPort": 2,
+      "dstPort": 1,
+      "confirmed": true,
+      "label": "SFP+ Trunk"
+    },
+    {
+      "id": "dl-4",
+      "from": "demo-router",
+      "to": "demo-vps",
+      "type": "s2s-vpn",
+      "confirmed": true,
+      "label": "WireGuard S2S"
+    },
+    {
+      "id": "dl-5",
+      "from": "demo-switch",
+      "to": "demo-nas",
+      "type": "optical",
+      "srcPort": 2,
+      "confirmed": true,
+      "label": "10G SFP+"
+    },
+    {
+      "id": "dl-6",
+      "from": "demo-switch",
+      "to": "demo-proxmox",
+      "type": "2.5gbe",
+      "srcPort": 3,
+      "confirmed": true,
+      "label": "Port 3 (2.5G)"
+    },
+    {
+      "id": "dl-7",
+      "from": "demo-switch",
+      "to": "demo-desktop",
+      "type": "ethernet",
+      "srcPort": 4,
+      "confirmed": true,
+      "label": "Port 4"
+    },
+    {
+      "id": "dl-8",
+      "from": "demo-switch",
+      "to": "demo-ap",
+      "type": "poe",
+      "srcPort": 5,
+      "dstPort": 1,
+      "confirmed": true,
+      "label": "PoE+ 24W"
+    },
+    {
+      "id": "dl-9",
+      "from": "demo-switch",
+      "to": "demo-printer",
+      "type": "ethernet",
+      "srcPort": 6,
+      "confirmed": true,
+      "label": "Port 6"
+    },
+    {
+      "id": "dl-10",
+      "from": "demo-switch",
+      "to": "demo-hub",
+      "type": "poe",
+      "srcPort": 7,
+      "confirmed": true,
+      "label": "Port 7 (PoE)"
+    },
+    {
+      "id": "dl-11",
+      "from": "demo-switch",
+      "to": "demo-ups",
+      "type": "ethernet",
+      "srcPort": 8,
+      "confirmed": true,
+      "label": "Port 8"
+    },
+    {
+      "id": "dl-12",
+      "from": "demo-proxmox",
+      "to": "demo-pihole",
+      "type": "virtual",
+      "confirmed": true,
+      "label": "vmbr0"
+    },
+    {
+      "id": "dl-13",
+      "from": "demo-ap",
+      "to": "demo-laptop",
+      "type": "wifi",
+      "confirmed": true,
+      "label": "5 GHz"
+    },
+    {
+      "id": "dl-14",
+      "from": "demo-ap",
+      "to": "demo-tv",
+      "type": "wifi",
+      "confirmed": true,
+      "label": "5 GHz"
+    },
+    {
+      "id": "dl-15",
+      "from": "demo-hub",
+      "to": "demo-zb-1",
+      "type": "zigbee",
+      "confirmed": true,
+      "label": "Zigbee"
+    },
+    {
+      "id": "dl-16",
+      "from": "demo-hub",
+      "to": "demo-zb-2",
+      "type": "zigbee",
+      "confirmed": true,
+      "label": "Zigbee"
+    }
   ]
 }

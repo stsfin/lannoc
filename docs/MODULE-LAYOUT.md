@@ -11,7 +11,7 @@ Only **entrypoints, HTML/PWA/brand assets, sample data, and top-level project co
 - **Server entrypoint:** `serve_map.py` (the **only** `.py` file at root — enforced by `tests/test_lannoc_core.py`)
 - **Web entrypoints & PWA:** `network-map.html`, `mobile.html`, `setup.html`, `sw.js`, `manifest.json`, `lannoc-extras.css`
 - **Icons & brand assets:** `favicon.ico`, `lannoc-agent.ico`, `lannoc-icon.png` (SVG assets live under `svg/`)
-- **Synthetic demo data:** `demo-topology.json`, `topology.json` (RFC 5737 / `192.168.50.0/24` only)
+- **Sample map:** `topology.json` (RFC 5737 / `192.168.50.0/24` only). It stays at root because a checkout uses the repo root as its data folder.
 - **Project & deployment files:** `Dockerfile`, `docker-compose.yml`, `README.md`, `LICENSE`, `CHANGELOG.md`, `SECURITY.md`, etc.
 
 Do **not** drop new `.py` or `lannoc-*.js` files into the root directory.
@@ -41,6 +41,7 @@ Match the file to the main menu area or subsystem it serves:
 - `deploy/` — Linux `.deb`/`.rpm` build scripts, systemd service, Kubernetes/Helm manifests.
 - `docs/` — Public documentation (`z9.fi` site + developer guides like this file).
 - `release-notes/` — Per-release markdown notes (`vX.Y.Z.md`).
+- `demo/` — Synthetic demo data only: `demo-topology.json` (the demo map and the seed for new Docker installs), and later interactive feature demos. Served as `/demo/<name>.json`. Same rule as the sample map: `192.168.50.0/24` and RFC 5737 addresses only, checked by CI.
 - `playbooks/` — Example Ansible playbooks (`*.yml`) bundled with the Windows build for the Ansible runner. Data, not code.
 - `netbrain/` — `netbrain_sidecar.py`, a separate program that runs on an edge NPU box (Orange Pi / Rockchip) and that Z9 calls over HTTP. It is not imported by the server and is left out of the Docker image (`.dockerignore`).
 
