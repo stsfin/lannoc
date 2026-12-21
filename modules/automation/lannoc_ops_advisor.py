@@ -193,14 +193,13 @@ def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
 
 # ── 3. Executive NOC Report (Printable HTML) ─────────────────────────────────
 
-def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]) -> str:
+def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None = None) -> str:
     nodes = (topology or {}).get("nodes") or []
     online = sum(1 for n in nodes if n.get("online"))
     adv = build_health_advisor(saved, topology)
     now_local = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")
-    # Only windows running now (the KPI used to count every window ever added, past ones included).
-    maint = [w for w in list_maintenance_windows(saved)
-             if (not w.get("start") or str(w["start"])[:16] <= now_local) and (not w.get("end") or str(w["end"])[:16] >= now_local)]
+    # Only windows running now, from the one maintenance store (modules/rmm/lannoc_maintenance.py).
+    maint = [w for w in list_maintenance_windows(data_dir) if w.get("active")] if data_dir else []
     assets = list_assets(topology)
     now_s = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     f_rows = "".join(
@@ -264,35 +263,23 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
 
 
 # ── 4. Planned Maintenance Windows ───────────────────────────────────────────
+# The card edits the one maintenance store (modules/rmm/lannoc_maintenance.py), so its windows mute
+# outage alerts like the RMM calendar's. It shows the one-off windows that cover map devices.
 
-def list_maintenance_windows(saved: dict[str, Any]) -> list[dict[str, Any]]:
-    arr = (saved or {}).get("v40Maintenance")
-    return list(arr) if isinstance(arr, list) else []
-
-
-def add_maintenance_window(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    target = str(body.get("target") or "").strip()
-    if not target:
-        raise ValueError("Target device or room is required")
-    item = {
-        "id": secrets.token_hex(6),
-        "target": target,
-        "start": str(body.get("start") or "").strip(),
-        "end": str(body.get("end") or "").strip(),
-        "reason": str(body.get("reason") or "Planned maintenance").strip()[:120],
-        "suppressAlerts": bool(body.get("suppressAlerts", True)),
-        "excludeSla": bool(body.get("excludeSla", True)),
-    }
-    arr = list_maintenance_windows(saved)
-    arr.insert(0, item)
-    saved["v40Maintenance"] = arr[:40]
-    return item
+def list_maintenance_windows(data_dir: Path) -> list[dict[str, Any]]:
+    import lannoc_maintenance as _mw
+    return _mw.ops_advisor_view(Path(data_dir))
 
 
-def delete_maintenance_window(saved: dict[str, Any], win_id: str) -> list[dict[str, Any]]:
-    arr = [w for w in list_maintenance_windows(saved) if str(w.get("id")) != str(win_id)]
-    saved["v40Maintenance"] = arr
-    return arr
+def add_maintenance_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    import lannoc_maintenance as _mw
+    return _mw.add_ops_advisor_window(Path(data_dir), body)
+
+
+def delete_maintenance_window(data_dir: Path, win_id: str) -> list[dict[str, Any]]:
+    import lannoc_maintenance as _mw
+    _mw.delete_window(Path(data_dir), str(win_id or ""))
+    return _mw.ops_advisor_view(Path(data_dir))
 
 
 # ── 6. UPS / Power Outage Simulator ──────────────────────────────────────────
@@ -595,12 +582,12 @@ def _route_advisor(req: Any) -> None:
 
 
 def _route_exec_report(req: Any) -> None:
-    html_bytes = render_executive_report_html(req.settings(), req.topology()).encode("utf-8")
+    html_bytes = render_executive_report_html(req.settings(), req.topology(), req.data_dir).encode("utf-8")
     req.send_bytes(200, "text/html; charset=utf-8", html_bytes)
 
 
 def _route_maintenance_get(req: Any) -> None:
-    req.send(200, {"ok": True, "windows": list_maintenance_windows(req.settings())})
+    req.send(200, {"ok": True, "windows": list_maintenance_windows(req.data_dir)})
 
 
 def _route_power_sim(req: Any) -> None:
@@ -642,11 +629,8 @@ def _route_dns_studio(req: Any) -> None:
 def _route_maintenance_post(req: Any) -> None:
     try:
         body = req.body(allow_empty=False)
-        def _mut(cur: dict[str, Any]) -> tuple[Any, list[dict[str, Any]]]:
-            item = add_maintenance_window(cur, body)
-            return item, list_maintenance_windows(cur)
-        item, windows = req.update_settings(_mut)
-        req.send(200, {"ok": True, "item": item, "windows": windows})
+        item = add_maintenance_window(req.data_dir, body)
+        req.send(200, {"ok": True, "item": item, "windows": list_maintenance_windows(req.data_dir)})
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 
@@ -654,8 +638,7 @@ def _route_maintenance_post(req: Any) -> None:
 def _route_maintenance_delete(req: Any) -> None:
     try:
         body = req.body(allow_empty=False)
-        wins = req.update_settings(lambda cur: delete_maintenance_window(cur, str(body.get("id") or "")))
-        req.send(200, {"ok": True, "windows": wins})
+        req.send(200, {"ok": True, "windows": delete_maintenance_window(req.data_dir, str(body.get("id") or ""))})
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 

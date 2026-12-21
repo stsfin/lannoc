@@ -309,55 +309,7 @@ def diff_golden_baseline(baseline_path: str, topo: dict[str, Any]) -> dict[str, 
     }
 
 
-def fetch_vpn_peers() -> dict[str, Any]:
-    """Discover WireGuard or Tailscale VPN peers without external dependencies."""
-    peers: list[dict[str, Any]] = []
-    source = "none"
-    # 1. WireGuard
-    try:
-        proc = subprocess.run(["wg", "show", "all", "dump"], capture_output=True, text=True, timeout=2.5)
-        if proc.returncode == 0 and proc.stdout.strip():
-            source = "wireguard"
-            for line in proc.stdout.splitlines():
-                parts = line.split("\t")
-                if len(parts) >= 8:
-                    iface, pub, _, endpoint, allowed, hs, rx, tx = parts[:8]
-                    peers.append({
-                        "id": f"wg-{pub[:8]}",
-                        "name": f"WG {iface} ({pub[:6]}…)",
-                        "kind": "wireguard",
-                        "endpoint": "" if endpoint == "(none)" else endpoint,
-                        "ip": allowed.split(",")[0].split("/")[0].strip(),
-                        "lastHandshake": int(hs) if hs.isdigit() else 0,
-                        "rxBytes": int(rx) if rx.isdigit() else 0,
-                        "txBytes": int(tx) if tx.isdigit() else 0,
-                    })
-    except Exception:
-        pass
-    # 2. Tailscale
-    if not peers:
-        try:
-            proc = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=2.5)
-            if proc.returncode == 0 and proc.stdout.strip():
-                ts = json.loads(proc.stdout)
-                peer_map = ts.get("Peer") if isinstance(ts.get("Peer"), dict) else {}
-                if peer_map:
-                    source = "tailscale"
-                for k, p in peer_map.items():
-                    if not isinstance(p, dict):
-                        continue
-                    ips = p.get("TailscaleIPs") or []
-                    peers.append({
-                        "id": f"ts-{str(k)[:8]}",
-                        "name": str(p.get("HostName") or p.get("DNSName") or k)[:40],
-                        "kind": "tailscale",
-                        "endpoint": str(p.get("CurAddr") or ""),
-                        "ip": str(ips[0]) if ips else "",
-                        "online": bool(p.get("Online", False)),
-                    })
-        except Exception:
-            pass
-    return {"ok": True, "source": source, "peers": peers}
+from lannoc_vpn_peers import fetch_vpn_peers  # noqa: E402,F401  (one VPN peer lookup)
 
 
 def fetch_dns_guard_stats(cfg: dict[str, Any]) -> dict[str, Any]:

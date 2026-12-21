@@ -1462,18 +1462,15 @@ def execute_flow(
                 summary = f" {mode} ".join(x[1] for x in evals)
                 detail = f"{'NOT ' if neg else ''}({summary}) → {'TRUE (ok)' if res_b else 'FALSE (fail)'}"
         elif ntype == "logic_maint":
-            # Only windows that are running now count (it used to treat every window ever created as active).
-            tgt = str(cfg.get("target") or ctx.get("node.ip") or ctx.get("node.label") or "").lower()
-            now_l = time.strftime("%Y-%m-%dT%H:%M")
-            def _active(w: dict[str, Any]) -> bool:
-                st = str(w.get("start") or "")[:16].replace(" ", "T")
-                en = str(w.get("end") or "")[:16].replace(" ", "T")
-                return (not st or st <= now_l) and (not en or now_l <= en)
-            wins = [w for w in ((saved or {}).get("v40Maintenance") or []) if isinstance(w, dict) and _active(w)]
-            hit = next((w for w in wins if not str(w.get("target") or "").strip() or (tgt and tgt in str(w.get("target") or "").lower())), None)
+            # Running windows from the one maintenance store that cover the target (name, room, IP, ID, CIDR or all).
+            import lannoc_maintenance as _mw
+            tgt = str(cfg.get("target") or "").strip()
+            n_ip, n_label = str(ctx.get("node.ip") or ""), str(ctx.get("node.label") or "")
+            hit = _mw.active_window_for_device(Path(data_dir), ip=tgt or n_ip, node_id=tgt, label=tgt or n_label, room=tgt)
+            shown = tgt or n_ip or n_label
             branch = "fail" if hit else "ok"
-            detail = (f"Skipped: maintenance window '{hit.get('name') or hit.get('target') or 'all'}' is running" if hit
-                      else f"No maintenance window running{' for ' + tgt if tgt else ''}")
+            detail = (f"Skipped: maintenance window '{hit.get('name') or hit.get('scope_id') or 'all'}' is running" if hit
+                      else f"No maintenance window running{' for ' + shown if shown else ''}")
         elif ntype == "logic_time_window":
             now_hm = time.strftime("%H:%M")
             s_hm = str(cfg.get("startHHMM") or "07:00")[:5]
@@ -2730,9 +2727,10 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
     banner_col = "#16a34a" if all_ok else ("#d97706" if len(offline) <= 2 else "#dc2626")
     banner_txt = "All Systems Operational" if all_ok else f"{len(offline)} Device(s) Currently Offline"
 
-    # Maintenance: only windows running now or still to come (past ones used to stay listed for ever).
+    # Maintenance: one-off windows for map devices that are running or still to come, from the one store.
+    import lannoc_maintenance as _mw
     now_local = time.strftime("%Y-%m-%dT%H:%M")
-    maint = [m for m in ((saved or {}).get("v40Maintenance") or []) if isinstance(m, dict) and (not m.get("end") or str(m["end"])[:16] >= now_local)]
+    maint = [m for m in _mw.ops_advisor_view(Path(data_dir)) if not m.get("end") or str(m["end"])[:16] >= now_local]
     def _when(m: dict[str, Any]) -> str:
         st_, en_ = str(m.get("start") or "")[:16].replace("T", " "), str(m.get("end") or "")[:16].replace("T", " ")
         running = (not st_ or st_ <= now_local.replace("T", " "))

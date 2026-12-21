@@ -1475,8 +1475,8 @@
     }
     const rows = (_maintList || []).map((w) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(w.start || "now")} → ${esc(w.end || "open")})</span></span>
-        <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}">✕</button>
+        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(w.start ? w.start.replace("T", " ") : t("v40MaintNow", "now"))} → ${esc(w.end ? w.end.replace("T", " ") : t("v40MaintOpen", "open"))})</span>${w.active ? ` <span class="badge ok">${esc(t("v40MaintRunning", "running"))}</span>` : ""}</span>
+        <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}" aria-label="${esc(t("v40MaintDel", "Delete window"))}" title="${esc(t("v40MaintDel", "Delete window"))}">✕</button>
       </div>
     `).join("");
     card.innerHTML = `
@@ -1487,7 +1487,7 @@
         </div>
         <button type="button" class="btn xs primary" id="v40-m-add">＋ ${esc(t("v40MaintAddBtn", "Schedule"))}</button>
       </div>
-      <p class="hint">${esc(t("v40MaintHint", "Schedule maintenance per device or room so planned reboots suppress outage webhooks and don't penalize 30-day SLA uptime."))}</p>
+      <p class="hint">${esc(t("v40MaintHint", "Schedule maintenance for a device or room (its name, IP or room name). While a window runs, that device's outage alerts are muted. The time still counts toward SLA uptime."))}</p>
       <div class="v24-row">
         <input id="v40-m-tgt" type="text" placeholder="${esc(t("v40MaintTgtPh", "Device or Room name"))}" style="flex:1;min-width:140px" />
         <input id="v40-m-rsn" type="text" placeholder="${esc(t("v40MaintRsnPh", "Reason (e.g. Firmware upgrade)"))}" style="flex:1.2;min-width:160px" />
@@ -1496,8 +1496,10 @@
         <input id="v40-m-start" type="datetime-local" style="flex:1" />
         <input id="v40-m-end" type="datetime-local" style="flex:1" />
       </div>
+      <div id="v40-m-msg" class="hint" style="font-size:12px;margin-top:4px"></div>
       ${rows ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${rows}</div>` : ""}
     `;
+    const showErr = (e) => { const m = card.querySelector("#v40-m-msg"); if (m) m.textContent = "❌ " + trMsg(e.message); };
     card.querySelector("#v40-m-add")?.addEventListener("click", async () => {
       try {
         const res = await fetchJson("/api/v40/maintenance", {
@@ -1512,13 +1514,15 @@
         });
         _maintList = res.windows || [];
         mountMaintenanceCard();
-      } catch (_) {}
+      } catch (e) { showErr(e); }
     });
     card.querySelectorAll(".v40-m-del").forEach((b) => {
       b.addEventListener("click", async () => {
-        const res = await fetchJson("/api/v40/maintenance/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-        _maintList = res.windows || [];
-        mountMaintenanceCard();
+        try {
+          const res = await fetchJson("/api/v40/maintenance/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          _maintList = res.windows || [];
+          mountMaintenanceCard();
+        } catch (e) { showErr(e); }
       });
     });
   }

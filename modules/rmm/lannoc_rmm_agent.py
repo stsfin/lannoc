@@ -3328,19 +3328,21 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
             items.append({"kind": "log_scan", "name": str(r.get("name") or ""), "id": r.get("id"),
                           "next_ts": max(now, last + every), "interval_min": every // 60, "via": ""})
         cust = str(ag.get("customer_id") or "")
-        dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        for w in st.get("maintenance_windows") or []:
-            if not w.get("enabled", True) or (w.get("customer_id") and str(w["customer_id"]) != cust):
+        # Maintenance windows from the one store (modules/rmm/lannoc_maintenance.py) that cover this agent.
+        import lannoc_maintenance as _mw
+        for w in _mw.list_windows(data_dir).get("windows") or []:
+            if not w.get("enabled", True) or not _mw._window_matches_agent(w, {**ag, "customer_id": cust}):
                 continue
-            base = datetime.datetime.now()
-            for d in range(8):
-                day = base + datetime.timedelta(days=d)
-                if dow[day.weekday()] in (w.get("days") or []):
-                    start = day.replace(hour=int(w.get("start_hour") or 0), minute=0, second=0, microsecond=0).timestamp()
-                    if start > now - 3600:
-                        items.append({"kind": "maintenance", "name": str(w.get("name") or ""), "id": w.get("id"), "next_ts": start,
-                                      "interval_min": 0, "via": "", "until_hour": int(w.get("end_hour") or 0)})
-                        break
+            nxt = _mw.next_start(w, horizon_days=7)
+            if nxt is None:
+                continue
+            try:
+                dur_min = max(5, int(w.get("duration_min") or 60)) if str(w.get("recurrence") or "once") != "once" else 0
+            except (TypeError, ValueError):
+                dur_min = 60
+            end_dt = (nxt + datetime.timedelta(minutes=dur_min)) if dur_min else (_mw._parse_iso(w.get("end_iso") or "") or nxt)
+            items.append({"kind": "maintenance", "name": str(w.get("name") or ""), "id": w.get("id"), "next_ts": nxt.timestamp(),
+                          "interval_min": 0, "via": "", "until_hour": end_dt.astimezone().hour})
         skip = bool(ag.get("app_patch_skip"))
     pol = app_patch_policy or {}
     if pol.get("enabled") and exec_on and not skip:
@@ -6046,46 +6048,35 @@ def relay_wol_via_agent(data_dir: Path, relay_agent_id: str, target_mac: str, ac
     return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="bash", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
 
 
+# Weekly agent maintenance windows live in the one store (modules/rmm/lannoc_maintenance.py); this API keeps
+# its old shape (days / start_hour / end_hour / customer_id). No screen calls it.
+
 def list_maintenance_windows(data_dir: Path) -> dict[str, Any]:
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        return {"ok": True, "windows": st.get("maintenance_windows") or []}
+    import lannoc_maintenance as _mw
+    return {"ok": True, "windows": _mw.agent_view(data_dir)}
 
 
 def save_maintenance_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
-    name = str(body.get("name") or "").strip()[:100]
-    if not name:
-        return {"ok": False, "error": "Maintenance window name is required"}
-    days = [str(d)[:3].capitalize() for d in (body.get("days") or ["Sun"]) if str(d).strip()][:7]
-    sh = max(0, min(int(body.get("start_hour") or 2), 23))
-    eh = max(0, min(int(body.get("end_hour") or 5), 23))
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        wins = st.setdefault("maintenance_windows", [])
-        wid = str(body.get("id") or ("mw_" + secrets.token_hex(5))).strip()
-        rec = {
-            "id": wid,
-            "name": name,
-            "days": days or ["Sun"],
-            "start_hour": sh,
-            "end_hour": eh,
-            "customer_id": str(body.get("customer_id") or "").strip()[:64],
-            "enabled": bool(body.get("enabled", True)),
-            "updated_at": _now_iso(),
-        }
-        wins[:] = [w for w in wins if w.get("id") != wid]
-        wins.append(rec)
-        _save_state(data_dir, st)
-        return {"ok": True, "window": rec}
+    import lannoc_maintenance as _mw
+    return _mw.save_agent_window(data_dir, body)
 
 
 def delete_maintenance_window(data_dir: Path, win_id: str) -> dict[str, Any]:
+    import lannoc_maintenance as _mw
+    return {"ok": True, "deleted": bool(_mw.delete_window(data_dir, str(win_id or "")).get("ok"))}
+
+
+def migrate_agent_maintenance_windows(data_dir: Path) -> int | None:
+    """Move RMM state "maintenance_windows" into the one store once. None when there is nothing to move."""
+    import lannoc_maintenance as _mw
     with _STATE_LOCK:
         st = _load_state(data_dir)
-        before = len(st.get("maintenance_windows") or [])
-        st["maintenance_windows"] = [w for w in (st.get("maintenance_windows") or []) if w.get("id") != win_id]
+        if "maintenance_windows" not in st:
+            return None
+        rows = st.pop("maintenance_windows")
+        n = _mw.migrate_agent_windows(data_dir, rows if isinstance(rows, list) else [])
         _save_state(data_dir, st)
-        return {"ok": True, "deleted": len(st["maintenance_windows"]) < before}
+        return n
 
 
 def export_fleet_compliance_csv(data_dir: Path) -> str:

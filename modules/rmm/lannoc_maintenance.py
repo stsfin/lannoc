@@ -6,9 +6,11 @@ to All, Customer, Site, Asset Group, Individual Endpoint, or a map device (IP, d
 or CIDR). Active windows mute outage/reboot alerts and can automatically display a
 "Scheduled Maintenance" banner on the public status page.
 
-This is the one store for maintenance windows: the RMM calendar (v56) and the NOC
-"Maintenance Windows / Mute Schedules" card both edit it. Rows the NOC card saved in its
-old format (target / mode / start / end) are converted the first time the file is read.
+This is the one store for maintenance windows: the RMM calendar (v56), the NOC
+"Maintenance Windows / Mute Schedules" card and the Ops Advisor's "Planned Maintenance Windows"
+card all edit it. Rows the NOC card saved in its old format (target / mode / start / end) are
+converted the first time the file is read; the Ops Advisor windows (settings "v40Maintenance")
+and the RMM agent's weekly windows (RMM state "maintenance_windows") are moved in once at startup.
 """
 from __future__ import annotations
 
@@ -21,7 +23,11 @@ from pathlib import Path
 from typing import Any
 
 _LOCK = threading.RLock()
-_VALID_SCOPES = ("all", "customer", "site", "group", "agent", "device")
+_VALID_SCOPES = ("all", "customer", "site", "group", "agent", "device", "name")
+# One-off windows saved without a start or an end (the Ops Advisor card allows both) run from / until these.
+OPEN_START = "2000-01-01T00:00:00Z"
+OPEN_END = "2099-12-31T23:59:00Z"
+_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 _VALID_TIME_ZONES = ("utc", "local")
 _VALID_RECURRENCES = ("once", "daily", "weekly", "monthly")
 
@@ -178,10 +184,16 @@ def is_window_active(win: dict[str, Any], now: datetime | None = None) -> bool:
     return False
 
 
-def _window_matches_device(win: dict[str, Any], ip: str = "", node_id: str = "") -> bool:
+def _window_matches_device(win: dict[str, Any], ip: str = "", node_id: str = "", label: str = "", room: str = "") -> bool:
     st = str(win.get("scope_type") or "all").lower()
     if st == "all":
         return True
+    if st == "name":
+        # A device or room by name (the Ops Advisor card): label, room, IP or ID, case ignored.
+        tgt = str(win.get("scope_id") or "").strip().lower()
+        if not tgt or tgt in ("*", "all"):
+            return True
+        return tgt in {str(x).strip().lower() for x in (label, room, ip, node_id) if str(x or "").strip()}
     if st != "device":
         return False  # customer / site / group / agent scopes are RMM endpoints, not map devices
     tgt = str(win.get("scope_id") or "").strip()
@@ -197,9 +209,251 @@ def _window_matches_device(win: dict[str, Any], ip: str = "", node_id: str = "")
     return False
 
 
-def is_device_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "", now: datetime | None = None) -> bool:
-    """True when an active alert-muting window covers this map device (by IP, device ID or CIDR, or "all")."""
-    return any(w.get("mute_alerts", True) and _window_matches_device(w, ip, node_id) for w in get_active_windows(data_dir, now=now))
+def is_device_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "", now: datetime | None = None,
+                             label: str = "", room: str = "") -> bool:
+    """True when an active alert-muting window covers this map device (by IP, device ID, CIDR, name or room, or "all")."""
+    return any(w.get("mute_alerts", True) and _window_matches_device(w, ip, node_id, label, room) for w in get_active_windows(data_dir, now=now))
+
+
+def active_window_for_device(data_dir: Path, ip: str = "", node_id: str = "", label: str = "", room: str = "",
+                             now: datetime | None = None) -> dict[str, Any] | None:
+    """The first running window that covers this map device, muting or not (automation flows and config drift ask this)."""
+    for w in get_active_windows(data_dir, now=now):
+        if str(w.get("scope_type") or "all").lower() in ("all", "device", "name") and _window_matches_device(w, ip, node_id, label, room):
+            return w
+    return None
+
+
+def next_start(win: dict[str, Any], now: datetime | None = None, horizon_days: int = 8) -> datetime | None:
+    """When the window next starts (or started, if it is running now), within the horizon; None if not."""
+    if not isinstance(win, dict) or not win.get("enabled", True):
+        return None
+    ref = (now or _now_utc()).astimezone(timezone.utc)
+    rec = str(win.get("recurrence") or "once").lower()
+    if rec == "once":
+        s, e = _parse_iso(win.get("start_iso") or ""), _parse_iso(win.get("end_iso") or "")
+        if not s or not e or e < ref or s > ref + timedelta(days=horizon_days):
+            return None
+        return s
+    zone = timezone.utc
+    if str(win.get("time_zone") or "utc").lower() == "local":
+        ref = ref.astimezone()
+        zone = ref.tzinfo
+    hh, mm = _parse_hhmm(win.get("start_time") or "02:00")
+    try:
+        dur = max(5, min(10080, int(win.get("duration_min") or 60)))
+    except (TypeError, ValueError):
+        dur = 60
+    for d in range(-1, horizon_days + 1):
+        day = (ref + timedelta(days=d)).date()
+        if rec == "weekly":
+            wds = win.get("weekdays") if isinstance(win.get("weekdays"), list) and win.get("weekdays") else [6]
+            if day.weekday() not in [int(x) for x in wds if str(x).isdigit()]:
+                continue
+        elif rec == "monthly":
+            try:
+                if day.day != max(1, min(31, int(win.get("day_of_month") or 1))):
+                    continue
+            except (TypeError, ValueError):
+                continue
+        start = datetime(day.year, day.month, day.day, hh, mm, tzinfo=zone)
+        if start + timedelta(minutes=dur) >= ref:
+            return start.astimezone(timezone.utc)
+    return None
+
+
+def status_page_windows(data_dir: Path, now: datetime | None = None, days: int = 7) -> list[dict[str, Any]]:
+    """Windows shown on status pages: banner on, running now or starting within `days`, soonest first.
+    Each row gets start_iso (its next start) and customer_id (for customer-scoped windows)."""
+    with _LOCK:
+        items = _load(data_dir)
+    ref = now or _now_utc()
+    rows = []
+    for w in items:
+        if not w.get("show_status_banner", True):
+            continue
+        st = next_start(w, ref, horizon_days=days)
+        if st is None:
+            continue
+        r = dict(w)
+        r["start_iso"] = st.isoformat().replace("+00:00", "Z")
+        r["active_now"] = is_window_active(w, ref)
+        if str(w.get("scope_type") or "").lower() == "customer":
+            r["customer_id"] = str(w.get("scope_id") or "")
+        rows.append(r)
+    rows.sort(key=lambda r: r["start_iso"])
+    return rows
+
+
+def _local_to_utc_iso(val: str, fallback: str) -> str:
+    """A naive local "YYYY-MM-DDTHH:MM" (a datetime-local field) -> UTC ISO; empty -> fallback."""
+    s = str(val or "").strip().replace(" ", "T")[:16]
+    if not s:
+        return fallback
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return fallback
+    if dt.tzinfo is None:
+        dt = dt.astimezone()  # the server's local time, as the Ops Advisor card always meant
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _utc_iso_to_local(val: str, open_value: str) -> str:
+    if not val or val == open_value:
+        return ""
+    dt = _parse_iso(val)
+    return dt.astimezone().strftime("%Y-%m-%dT%H:%M") if dt else ""
+
+
+def _from_ops_advisor_row(w: dict[str, Any]) -> dict[str, Any]:
+    tgt = str(w.get("target") or "").strip()
+    reason = str(w.get("reason") or "Planned maintenance").strip()[:120]
+    return {
+        "id": "mw_" + (str(w.get("id") or "").strip()[:40] or secrets.token_hex(6)),
+        "name": reason[:96] or "Planned maintenance",
+        "scope_type": "all" if tgt.lower() in ("", "*", "all") else "name",
+        "scope_id": "" if tgt.lower() in ("", "*", "all") else tgt[:96],
+        "recurrence": "once",
+        "start_iso": _local_to_utc_iso(w.get("start") or "", OPEN_START),
+        "end_iso": _local_to_utc_iso(w.get("end") or "", OPEN_END),
+        "start_time": "02:00", "duration_min": 60, "weekdays": [6], "day_of_month": 1, "time_zone": "utc",
+        "mute_alerts": bool(w.get("suppressAlerts", True)),
+        "show_status_banner": True,
+        "banner_message": reason,
+        "enabled": True,
+        "updated_at": _now_utc().isoformat().replace("+00:00", "Z"),
+        "converted_from": "ops_advisor",
+    }
+
+
+def _from_agent_row(w: dict[str, Any]) -> dict[str, Any]:
+    days = [_DAYS.index(str(d)[:3].capitalize()) for d in (w.get("days") or ["Sun"]) if str(d)[:3].capitalize() in _DAYS] or [6]
+    try:
+        sh, eh = max(0, min(23, int(w.get("start_hour") or 0))), max(0, min(23, int(w.get("end_hour") or 0)))
+    except (TypeError, ValueError):
+        sh, eh = 2, 5
+    cust = str(w.get("customer_id") or "").strip()[:64]
+    return {
+        "id": str(w.get("id") or ("mw_" + secrets.token_hex(5)))[:48],
+        "name": str(w.get("name") or "Maintenance")[:96],
+        "scope_type": "customer" if cust else "all",
+        "scope_id": cust,
+        "recurrence": "weekly",
+        "start_iso": "", "end_iso": "",
+        "start_time": f"{sh:02d}:00",
+        "duration_min": (((eh - sh) % 24) or 24) * 60,
+        "weekdays": sorted(set(days)),
+        "day_of_month": 1,
+        "time_zone": "local",  # the agent schedule always read these hours on the server's clock
+        "mute_alerts": False,  # they never muted alerts
+        "show_status_banner": True,  # MSP status pages listed them
+        "banner_message": "",
+        "enabled": bool(w.get("enabled", True)),
+        "updated_at": _now_utc().isoformat().replace("+00:00", "Z"),
+        "converted_from": "rmm_agent",
+    }
+
+
+def import_windows(data_dir: Path, rows: list[dict[str, Any]]) -> int:
+    """Add converted windows whose id is not in the store yet; returns how many were added."""
+    with _LOCK:
+        items = _load(data_dir)
+        have = {x.get("id") for x in items}
+        new = [r for r in rows if r.get("id") not in have]
+        if new:
+            _save(data_dir, items + new)
+    return len(new)
+
+
+def migrate_ops_advisor_windows(data_dir: Path, saved: dict[str, Any]) -> int | None:
+    """Move settings "v40Maintenance" into the store once. None when there is nothing to move (no settings write)."""
+    if "v40Maintenance" not in (saved or {}):
+        return None
+    rows = saved.pop("v40Maintenance")
+    rows = [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+    return import_windows(data_dir, [_from_ops_advisor_row(r) for r in rows])
+
+
+def migrate_agent_windows(data_dir: Path, rows: list[dict[str, Any]]) -> int:
+    return import_windows(data_dir, [_from_agent_row(r) for r in rows if isinstance(r, dict)])
+
+
+# ── The Ops Advisor card's view: one-off windows for map devices ─────────────
+
+def ops_advisor_view(data_dir: Path) -> list[dict[str, Any]]:
+    """One-off windows that cover map devices, in the card's shape (target / reason / start / end, local time)."""
+    with _LOCK:
+        items = _load(data_dir)
+    out = []
+    for w in items:
+        st = str(w.get("scope_type") or "all").lower()
+        if str(w.get("recurrence") or "once") != "once" or st not in ("all", "device", "name"):
+            continue
+        out.append({
+            "id": w.get("id"),
+            "target": "*" if st == "all" else str(w.get("scope_id") or ""),
+            "reason": str(w.get("banner_message") or w.get("name") or ""),
+            "start": _utc_iso_to_local(w.get("start_iso") or "", OPEN_START),
+            "end": _utc_iso_to_local(w.get("end_iso") or "", OPEN_END),
+            "suppressAlerts": bool(w.get("mute_alerts", True)),
+            "active": is_window_active(w),
+        })
+    out.sort(key=lambda r: (r["start"] or "", r["id"] or ""), reverse=True)
+    return out
+
+
+def add_ops_advisor_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    target = str(body.get("target") or "").strip()
+    if not target:
+        raise ValueError("Target device or room is required")
+    row = _from_ops_advisor_row({"id": secrets.token_hex(6), **body, "target": target})
+    row.pop("converted_from", None)
+    if _parse_iso(row["end_iso"]) <= _parse_iso(row["start_iso"]):
+        raise ValueError("The end must be after the start")
+    with _LOCK:
+        items = _load(data_dir)
+        items.append(row)
+        _save(data_dir, items)
+    return next(r for r in ops_advisor_view(data_dir) if r["id"] == row["id"])
+
+
+# ── The RMM agent API's view: weekly windows (no screen uses it; kept for API clients) ──
+
+def agent_view(data_dir: Path) -> list[dict[str, Any]]:
+    with _LOCK:
+        items = _load(data_dir)
+    out = []
+    for w in items:
+        if str(w.get("recurrence") or "") != "weekly" or str(w.get("scope_type") or "all").lower() not in ("all", "customer"):
+            continue
+        sh, _ = _parse_hhmm(w.get("start_time") or "02:00")
+        try:
+            dur_h = max(1, int(w.get("duration_min") or 60) // 60)
+        except (TypeError, ValueError):
+            dur_h = 1
+        out.append({
+            "id": w.get("id"), "name": w.get("name"),
+            "days": [_DAYS[int(d)] for d in (w.get("weekdays") or [6]) if str(d).isdigit() and 0 <= int(d) <= 6],
+            "start_hour": sh, "end_hour": (sh + dur_h) % 24,
+            "customer_id": str(w.get("scope_id") or "") if str(w.get("scope_type")) == "customer" else "",
+            "enabled": bool(w.get("enabled", True)), "updated_at": w.get("updated_at"),
+        })
+    return out
+
+
+def save_agent_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    if not name:
+        return {"ok": False, "error": "Maintenance window name is required"}
+    row = _from_agent_row({**body, "start_hour": body.get("start_hour", 2), "end_hour": body.get("end_hour", 5),
+                          "name": name, "id": str(body.get("id") or ("mw_" + secrets.token_hex(5))).strip()})
+    row.pop("converted_from", None)
+    with _LOCK:
+        items = [x for x in _load(data_dir) if x.get("id") != row["id"]]
+        items.append(row)
+        _save(data_dir, items)
+    return {"ok": True, "window": next(r for r in agent_view(data_dir) if r["id"] == row["id"])}
 
 
 def _window_matches_agent(win: dict[str, Any], agent: dict[str, Any]) -> bool:

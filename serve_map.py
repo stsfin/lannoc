@@ -263,7 +263,6 @@ from lannoc_core_features import (
     check_github_update,
     compute_isp_sla,
     compute_vlan_and_nat_audit,
-    get_vpn_overlay,
 )
 from lannoc_core_features import (
     compute_health_score,
@@ -349,7 +348,6 @@ from lannoc_ops_features import (
     build_oidc_authorize_url,
     build_v35_digest_summary,
     complete_oidc_callback,
-    fetch_vpn_mesh_peers,
     get_oidc_public_config,
     get_vpn_mesh_public_config,
     save_oidc_config,
@@ -942,6 +940,7 @@ import lannoc_site_alerts as _site_alerts  # noqa: E402
 import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
+import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -1006,6 +1005,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _router_fw,
     _automation_secrets,
     _prusa_mod,
+    _vpn_peers,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -2429,7 +2429,13 @@ _orig_alerts_notify = _alerts.notify
 
 
 def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str, ts: str) -> None:
-    if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or "")):
+    room = ""
+    if kind != "test":
+        try:  # name / room windows (Ops Advisor card) need the device's room
+            room = str(next((n.get("room") for n in (load_topology().get("nodes") or []) if isinstance(n, dict) and n.get("id") == node_id), "") or "")
+        except Exception:
+            room = ""
+    if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or ""), label=str(label or ""), room=room):
         return
     _orig_alerts_notify(kind, node_id, label, message, ts)
 
@@ -6623,12 +6629,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "events": events})
             return
 
-        if path == "/api/v25/vpn":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_vpn_overlay(saved))
-            return
-
         if path == "/api/v25/isp-sla":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -6921,15 +6921,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             self._send_json(HTTPStatus.OK, {"ok": True, "config": get_vpn_mesh_public_config(saved)})
-            return
-
-        if path == "/api/v35/vpn-mesh":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, fetch_vpn_mesh_peers(saved))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
             return
 
         if path == "/api/v35/digest-preview":
@@ -7882,12 +7873,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             slug = path.split("/api/v57/status-pages/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
             ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
-            mw_list = (list_maintenance_windows(DATA_DIR).get("windows") or [])
-            try:
-                import lannoc_maintenance as _mw_mod
-                mw_list = list(mw_list) + _mw_mod.get_active_windows(DATA_DIR, banner_only=True)
-            except Exception:
-                pass
+            import lannoc_maintenance as _mw_mod  # one store: running or starting within 7 days, banner on
+            mw_list = _mw_mod.status_page_windows(DATA_DIR)
             res = build_status_page_payload(DATA_DIR, slug, password=pw, rmm_agents=ag_list, maint_windows=mw_list, topology=load_topology())
             code = int(res.pop("_status", 200 if res.get("ok") else 404))
             self._send_json(code, res)
@@ -7897,12 +7884,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             slug = path.split("/status/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
             ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
-            mw_list = (list_maintenance_windows(DATA_DIR).get("windows") or [])
-            try:
-                import lannoc_maintenance as _mw_mod
-                mw_list = list(mw_list) + _mw_mod.get_active_windows(DATA_DIR, banner_only=True)
-            except Exception:
-                pass
+            import lannoc_maintenance as _mw_mod  # one store: running or starting within 7 days, banner on
+            mw_list = _mw_mod.status_page_windows(DATA_DIR)
             res = build_status_page_payload(DATA_DIR, slug, password=pw, rmm_agents=ag_list, maint_windows=mw_list, topology=load_topology())
             code = int(res.pop("_status", 200 if res.get("ok") else 404))
             if code == 404:
@@ -12288,10 +12271,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/vpn-peers":
-            self._send_json(HTTPStatus.OK, fetch_vpn_peers())
-            return
-
         if path == "/api/dns-guard":
             try:
                 body = self._read_json_body(allow_empty=True)
@@ -14431,7 +14410,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
                              build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None)))
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             elif rt == "exec_report":
-                atts.append((f"lannoc-executive-health-{stamp}.html", "text/html", render_executive_report_html(saved, topo).encode("utf-8")))
+                atts.append((f"lannoc-executive-health-{stamp}.html", "text/html", render_executive_report_html(saved, topo, DATA_DIR).encode("utf-8")))
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             elif rt == "assets_csv":
                 atts.append((f"lannoc-assets-{stamp}.csv", "text/csv", export_assets_csv(topo).encode("utf-8")))
@@ -14899,6 +14878,20 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 log(f"Runbook card incidents moved to the incident log: {_inc_moved}")
     except Exception as exc_inc:
         log(f"Runbook incident move failed: {exc_inc}")
+    try:  # the Ops Advisor card's windows (settings "v40Maintenance") and the RMM agent's weekly windows join the one store
+        import lannoc_maintenance as _mw_boot
+        from lannoc_rmm_agent import migrate_agent_maintenance_windows as _migrate_agent_mw
+        with _settings_lock:
+            _mw_saved = _read_settings_file()
+            _mw_moved = _mw_boot.migrate_ops_advisor_windows(DATA_DIR, _mw_saved)
+            if _mw_moved is not None:
+                _write_settings_file(_mw_saved)
+                log(f"Ops Advisor maintenance windows moved to the maintenance store: {_mw_moved}")
+        _ag_moved = _migrate_agent_mw(DATA_DIR)
+        if _ag_moved is not None:
+            log(f"RMM agent maintenance windows moved to the maintenance store: {_ag_moved}")
+    except Exception as exc_mw:
+        log(f"Maintenance window move failed: {exc_mw}")
     global _tls_manager
     _tls_manager = TlsServerManager(
         data_dir=DATA_DIR,

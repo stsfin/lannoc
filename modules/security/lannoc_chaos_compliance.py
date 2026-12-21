@@ -368,13 +368,11 @@ def _compute_infra_fingerprints(topology: dict[str, Any], data_dir: Path) -> dic
     return fps
 
 
-def _in_maintenance(saved: dict[str, Any], label: str) -> bool:
-    lbl = (label or "").lower()
-    for w in (saved.get("v40Maintenance") or []):
-        tgt = str(w.get("target") or "").strip().lower()
-        if tgt and (tgt == "*" or tgt in lbl or lbl in tgt):
-            return True
-    return False
+def _in_maintenance(data_dir: Path, item: dict[str, Any]) -> bool:
+    """A maintenance window from the one store is running for this device (it used to ignore start and end)."""
+    import lannoc_maintenance as _mw
+    return _mw.active_window_for_device(Path(data_dir), ip=str(item.get("ip") or ""), node_id=str(item.get("id") or ""),
+                                         label=str(item.get("label") or ""), room=str(item.get("room") or "")) is not None
 
 
 def get_config_drift_status(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
@@ -392,6 +390,7 @@ def get_config_drift_status(saved: dict[str, Any], topology: dict[str, Any], dat
 
     items: list[dict[str, Any]] = []
     drifted = 0
+    by_id = {str(n.get("id")): n for n in (topology.get("nodes") or []) if isinstance(n, dict) and n.get("id")}
     for nid, cur in live.items():
         prev = base.get(nid)
         if not prev:
@@ -405,7 +404,7 @@ def get_config_drift_status(saved: dict[str, Any], topology: dict[str, Any], dat
             **cur,
             "baselineHash": (prev or {}).get("hash", ""),
             "status": st,
-            "suppressed": st == "drifted" and _in_maintenance(saved, cur["label"]),
+            "suppressed": st == "drifted" and _in_maintenance(data_dir, {**cur, "ip": str(by_id.get(nid, {}).get("ip") or (by_id.get(nid, {}).get("ips") or [""])[0]), "room": str(by_id.get(nid, {}).get("room") or "")}),
         })
     items.sort(key=lambda x: (x["status"] != "drifted", x["label"].lower()))
     return {
