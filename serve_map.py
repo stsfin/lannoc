@@ -14888,6 +14888,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log)
+    try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart
+        _nf_res = _netflow_feature.restore_from_settings(DATA_DIR, _read_settings_file())
+        if _nf_res is not None:
+            log("NetFlow collector started from saved settings" if _nf_res["ok"] else f"NetFlow collector autostart failed: {_nf_res['error']}")
+    except Exception as exc_nf:
+        log(f"NetFlow collector autostart failed: {exc_nf}")
     global _tls_manager
     _tls_manager = TlsServerManager(
         data_dir=DATA_DIR,
