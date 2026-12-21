@@ -1674,8 +1674,8 @@ def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", tim
 
 def chat_ai_copilot(
     data_dir: Path,
-    topology_path: Path,
-    history_path: Path,
+    topology_path: Optional[Path],
+    history_path: Optional[Path],
     prompt: str,
     messages: Optional[List[Dict[str, str]]] = None,
     ui_lang: str = "en",
@@ -1692,7 +1692,9 @@ def chat_ai_copilot(
     key = _resolve_secret(cfg.get("apiKey", ""))
     sys_prompt = cfg.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]
     lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
-    ctx_summary = _build_noc_context(data_dir, topology_path, history_path) if cfg.get("includeContext", True) else ""
+    # Callers that bring their own context (e.g. the post-mortem) pass no paths.
+    ctx_summary = (_build_noc_context(data_dir, topology_path, history_path)
+                   if cfg.get("includeContext", True) and topology_path and history_path else "")
     full_sys = "\n\n".join(p for p in (sys_prompt, lang_instr, ctx_summary) if p).strip()
 
     chat_msgs: List[Dict[str, str]] = [{"role": "system", "content": full_sys}]
@@ -2478,13 +2480,24 @@ def list_change_requests(data_dir: Path) -> Dict[str, Any]:
 
 
 def save_change_request(data_dir: Path, topology_path: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
+    return _store_change_request(data_dir, _load_nodes(topology_path), payload)
+
+
+def add_change_request(data_dir: Path, payload: Dict[str, Any], topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """For features that log a change they made themselves (e.g. switch-port actions).
+
+    Takes the topology already in memory instead of a path; the snapshot hash matches save_change_request."""
+    nodes = topology.get("nodes", []) if isinstance(topology, dict) else []
+    return _store_change_request(data_dir, nodes if isinstance(nodes, list) else [], payload)
+
+
+def _store_change_request(data_dir: Path, nodes: List[Dict[str, Any]], payload: Dict[str, Any]) -> Dict[str, Any]:
     title = str(payload.get("title") or "").strip()
     if not title:
         return {"ok": False, "error": "Change title is required"}
     items = _read_json(_changes_file(data_dir), [])
     if not isinstance(items, list):
         items = []
-    nodes = _load_nodes(topology_path)
     topo_hash = hashlib.sha256(json.dumps(nodes, sort_keys=True).encode("utf-8")).hexdigest()[:10]
     cid = str(payload.get("id") or "").strip() or f"CHG-{uuid.uuid4().hex[:6].upper()}"
     entry = {
@@ -2704,11 +2717,8 @@ def _resolve_secret_cfg(val: str) -> str:
     s = str(val or "").strip()
     if not s:
         return ""
-    try:
-        from lannoc_visibility import resolve_secret
-        return resolve_secret(s)
-    except Exception:
-        return s
+    from lannoc_automation import resolve_secret
+    return resolve_secret(s)
 
 
 def _mask(val: str) -> str:
@@ -3551,12 +3561,11 @@ def generate_postmortem(
     ai_note = ""
     if use_ollama:
         try:
-            from lannoc_visibility import query_ollama_copilot
             q = f"Write a concise 3-bullet root-cause and prevention post-mortem summary for an outage on {root_label} ({root_ip}) lasting {duration_min} minutes. Context: {summary}"
-            res = query_ollama_copilot(saved, topology, q)
-            ai_note = str(res.get("answer") or "").strip()
+            res = chat_ai_copilot(data_dir, None, None, q)
+            ai_note = str(res.get("reply") or "").strip() if res.get("ok") else f"(AI unavailable: {res.get('error')})"
         except Exception as exc:
-            ai_note = f"(Ollama unavailable: {exc})"
+            ai_note = f"(AI unavailable: {exc})"
 
     brand_name = "Z9 Control Center"
     brand_logo_html = ""

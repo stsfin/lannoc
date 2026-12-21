@@ -321,6 +321,37 @@ def resolve_secret_ref(ref_str: str, saved: dict[str, Any]) -> tuple[str | None,
     return None, provider, "Unsupported provider"
 
 
+# Settings reader for resolve_secret(); serve_map.py sets it at startup (modules cannot find the
+# settings file themselves). It must not take the settings lock: callers may already hold it.
+_settings_reader: Callable[[], dict[str, Any]] | None = None
+
+
+def set_settings_reader(reader: Callable[[], dict[str, Any]] | None) -> None:
+    global _settings_reader
+    _settings_reader = reader
+
+
+def resolve_secret(value: str, saved: dict[str, Any] | None = None) -> str:
+    """Resolves a ${ENV:...}, ${VAULT:...}, ${BW:...} or ${OP:...} reference to its value.
+
+    Anything that is not a reference is returned as it is. A reference that cannot be resolved is
+    also returned as it is (like resolve_secrets_in_dict), so the integration fails with its own
+    login error, and the reason is logged without the value."""
+    s = str(value or "").strip()
+    if not s or not SECRET_REF_RE.match(s):
+        return s
+    if saved is None:
+        try:
+            saved = _settings_reader() if _settings_reader else {}
+        except Exception:
+            saved = {}
+    val, provider, err = resolve_secret_ref(s, saved or {})
+    if err or val is None:
+        print(f"[secrets] could not resolve {provider} reference: {err or 'not resolved'}", flush=True)
+        return s
+    return val
+
+
 def test_secret_ref(saved: dict[str, Any], ref_str: str) -> dict[str, Any]:
     val, provider, err = resolve_secret_ref(ref_str, saved)
     if err or val is None:
@@ -2046,11 +2077,7 @@ def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
     if not s:
         return ""
-    try:
-        from lannoc_visibility import resolve_secret
-        return resolve_secret(s)
-    except Exception:
-        return s
+    return resolve_secret(s)
 
 
 def _mask(val: str) -> str:

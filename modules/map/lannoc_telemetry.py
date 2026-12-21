@@ -408,11 +408,11 @@ def execute_switch_port_action(
         from lannoc_visibility import add_change_request
         add_change_request(data_dir, {
             "title": f"Switch port documentation: {action} on {switch_name} Port {port}",
-            "target": switch_name,
-            "category": "switch_port",
-            "status": "completed" if topo_updated else "planned",
-            "notes": dispatch_status,
-        })
+            "device": switch_name,
+            "category": "Switch port",
+            "status": "Completed" if topo_updated else "Planned",
+            "note": dispatch_status,
+        }, topology)
     except Exception:
         pass
 

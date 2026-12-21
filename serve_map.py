@@ -918,6 +918,12 @@ def _read_settings_under_lock() -> dict[str, Any]:
         return _read_settings_file()
 
 
+# Secret references (${ENV:...}, ${VAULT:...}, ...) in integration settings are resolved by
+# lannoc_automation.resolve_secret(), which reads the settings through this. No lock: settings are
+# written atomically, and some callers already hold _settings_lock.
+import lannoc_automation as _automation_secrets  # noqa: E402
+_automation_secrets.set_settings_reader(lambda: _read_settings_file())
+
 ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
     _guest_wifi,

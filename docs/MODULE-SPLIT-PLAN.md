@@ -14,10 +14,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
 | 2–6 | Not started. |
 
-**Broken imports found by step 0** (each fails quietly inside a try/except; listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py` until fixed):
-- `resolve_secret` from `lannoc_visibility` (used in `lannoc_automation.py`, `lannoc_visibility.py`, `lannoc_msp.py`): never defined, so secret references are used as the literal password. The real resolver is `resolve_secret_ref(ref, saved)` in `lannoc_automation.py`, with a different signature.
-- `add_change_request` from `lannoc_visibility` (`lannoc_telemetry.py`): never defined, so switch-port actions are not written to the change log. `save_change_request(data_dir, topology_path, payload)` exists.
-- `query_ollama_copilot` from `lannoc_visibility` (`lannoc_visibility.py`): never defined, so the post-mortem AI note always says Ollama is unavailable. `chat_ai_copilot(...)` exists.
+**Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
 - `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined and nothing runs commands over SSH, so the shutdown sequencer's SSH steps always fail.
 
 ## 1. Where we are
