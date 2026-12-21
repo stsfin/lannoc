@@ -45,6 +45,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
+- **Support requests need the agent's token**: the route behind the tray icon's *Request Remote Support* (`/api/v56/rmm-agent/support-request`) has no authentication, so anyone who can reach the server can raise a support alert on any endpoint they name by agent id or host name. It can be used to spam alerts, but it cannot run anything. The fix needs the agent to send its token with the request, which means an agent update.
+- **Close the event live stream after each batch**: `/api/v56/rmm-agent/events?stream=1` keeps the connection open after it has sent its batch of events. Nothing in the UI uses it (the console uses the plain JSON search), but a client reading it waits until its own timeout.
 
 ## Packaging
 
