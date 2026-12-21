@@ -6683,5 +6683,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Die Benutzergruppe '{group}' hat die Berechtigung '{perm}' nicht.",
   "rmmErrNotCustomer": "Die Benutzergruppe '{group}' ist diesem Kunden nicht zugeordnet.",
   "rmmErrMacRdAgentOutdated": "Remotedesktop auf einem Mac erfordert den nativen Z9 Control Center-Agenten v5.13.1 oder neuer. Aktualisieren Sie zuerst den Agenten.",
-  "rmmErrAppNotRemovable": "Diese App kann nicht über Z9 Control Center entfernt werden."
+  "rmmErrAppNotRemovable": "Diese App kann nicht über Z9 Control Center entfernt werden.",
+  "rmmErrIdentifyLinuxOnly": "Host identifizieren (LED-Blinken) funktioniert nur auf Linux-Endpunkten, etwa einem Raspberry Pi."
 });

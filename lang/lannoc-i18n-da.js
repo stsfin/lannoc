@@ -6387,5 +6387,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Brugergruppen '{group}' har ikke tilladelsen '{perm}'.",
   "rmmErrNotCustomer": "Brugergruppen '{group}' er ikke tildelt denne kunde.",
   "rmmErrMacRdAgentOutdated": "Fjernskrivebord på en Mac kræver den native Z9 Control Center-agent v5.13.1 eller nyere. Opdater agenten først.",
-  "rmmErrAppNotRemovable": "Denne app kan ikke fjernes fra Z9 Control Center."
+  "rmmErrAppNotRemovable": "Denne app kan ikke fjernes fra Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identificer vært (LED-blink) virker kun på Linux-endepunkter, f.eks. en Raspberry Pi."
 });

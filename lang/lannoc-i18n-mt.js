@@ -6351,5 +6351,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Il-grupp ta' utenti '{group}' m'għandux il-permess '{perm}'.",
   "rmmErrNotCustomer": "Il-grupp ta' utenti '{group}' mhuwiex assenjat lil dan il-klijent.",
   "rmmErrMacRdAgentOutdated": "Remote Desktop fuq Mac jeħtieġ l-aġent nattiv ta' Z9 Control Center v5.13.1 jew aktar ġdid. L-ewwel aġġorna l-aġent.",
-  "rmmErrAppNotRemovable": "Din l-app ma tistax titneħħa minn Z9 Control Center."
+  "rmmErrAppNotRemovable": "Din l-app ma tistax titneħħa minn Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifika l-Host (teptip tal-LED) jaħdem biss fuq endpoints Linux, bħal Raspberry Pi."
 });

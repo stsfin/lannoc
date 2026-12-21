@@ -6359,5 +6359,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Notendahópurinn '{group}' hefur ekki heimildina '{perm}'.",
   "rmmErrNotCustomer": "Notendahópurinn '{group}' er ekki tengdur þessum viðskiptavini.",
   "rmmErrMacRdAgentOutdated": "Fjarskjáborð á Mac þarf innbyggða Z9 Control Center-umboðsmanninn v5.13.1 eða nýrri. Uppfærðu umboðsmanninn fyrst.",
-  "rmmErrAppNotRemovable": "Ekki er hægt að fjarlægja þetta forrit úr Z9 Control Center."
+  "rmmErrAppNotRemovable": "Ekki er hægt að fjarlægja þetta forrit úr Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Auðkenna hýsil (LED-blikk) virkar aðeins á Linux-endatækjum, t.d. Raspberry Pi."
 });

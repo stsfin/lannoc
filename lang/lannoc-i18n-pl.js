@@ -6693,5 +6693,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Grupa użytkowników „{group}” nie ma uprawnienia „{perm}”.",
   "rmmErrNotCustomer": "Grupa użytkowników „{group}” nie jest przypisana do tego klienta.",
   "rmmErrMacRdAgentOutdated": "Pulpit zdalny na Macu wymaga natywnego agenta Z9 Control Center w wersji 5.13.1 lub nowszej. Najpierw zaktualizuj agenta.",
-  "rmmErrAppNotRemovable": "Tej aplikacji nie można usunąć z poziomu Z9 Control Center."
+  "rmmErrAppNotRemovable": "Tej aplikacji nie można usunąć z poziomu Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identyfikacja hosta (miganie diodą LED) działa tylko na punktach końcowych z Linuksem, np. Raspberry Pi."
 });

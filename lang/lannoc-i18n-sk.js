@@ -6349,5 +6349,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Používateľská skupina „{group}“ nemá oprávnenie „{perm}“.",
   "rmmErrNotCustomer": "Používateľská skupina „{group}“ nie je priradená k tomuto zákazníkovi.",
   "rmmErrMacRdAgentOutdated": "Vzdialená plocha na Macu vyžaduje natívneho agenta Z9 Control Center v5.13.1 alebo novšieho. Najprv agenta aktualizujte.",
-  "rmmErrAppNotRemovable": "Túto aplikáciu nie je možné odstrániť zo Z9 Control Center."
+  "rmmErrAppNotRemovable": "Túto aplikáciu nie je možné odstrániť zo Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifikácia hostiteľa (blikanie LED) funguje len na koncových zariadeniach s Linuxom, napríklad Raspberry Pi."
 });

@@ -6358,5 +6358,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "El grupo de usuarios «{group}» no tiene el permiso «{perm}».",
   "rmmErrNotCustomer": "El grupo de usuarios «{group}» no está asignado a este cliente.",
   "rmmErrMacRdAgentOutdated": "El Escritorio remoto en un Mac requiere el agente nativo de Z9 Control Center v5.13.1 o posterior. Actualice primero el agente.",
-  "rmmErrAppNotRemovable": "Esta aplicación no se puede eliminar desde Z9 Control Center."
+  "rmmErrAppNotRemovable": "Esta aplicación no se puede eliminar desde Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identificar host (parpadeo de LED) solo funciona en equipos Linux, como una Raspberry Pi."
 });

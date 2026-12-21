@@ -6360,5 +6360,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Gebruikersgroep '{group}' heeft de machtiging '{perm}' niet.",
   "rmmErrNotCustomer": "Gebruikersgroep '{group}' is niet aan deze klant toegewezen.",
   "rmmErrMacRdAgentOutdated": "Extern bureaublad op een Mac vereist de native Z9 Control Center-agent v5.13.1 of nieuwer. Werk de agent eerst bij.",
-  "rmmErrAppNotRemovable": "Deze app kan niet worden verwijderd uit Z9 Control Center."
+  "rmmErrAppNotRemovable": "Deze app kan niet worden verwijderd uit Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Host identificeren (LED-knipperen) werkt alleen op Linux-endpoints, zoals een Raspberry Pi."
 });

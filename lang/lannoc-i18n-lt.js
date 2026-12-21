@@ -6683,5 +6683,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Naudotojų grupė „{group}“ neturi teisės „{perm}“.",
   "rmmErrNotCustomer": "Naudotojų grupė „{group}“ nepriskirta šiam klientui.",
   "rmmErrMacRdAgentOutdated": "Nuotoliniam darbalaukiui Mac kompiuteryje reikia vietinio Z9 Control Center agento v5.13.1 ar naujesnio. Pirmiausia atnaujinkite agentą.",
-  "rmmErrAppNotRemovable": "Šios programos negalima pašalinti per Z9 Control Center."
+  "rmmErrAppNotRemovable": "Šios programos negalima pašalinti per Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Pagrindinio kompiuterio identifikavimas (LED mirksėjimas) veikia tik Linux įrenginiuose, pvz., Raspberry Pi."
 });

@@ -6349,5 +6349,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Uporabniška skupina »{group}« nima dovoljenja »{perm}«.",
   "rmmErrNotCustomer": "Uporabniška skupina »{group}« ni dodeljena tej stranki.",
   "rmmErrMacRdAgentOutdated": "Oddaljeno namizje na Macu zahteva izvornega agenta Z9 Control Center v5.13.1 ali novejšega. Najprej posodobite agenta.",
-  "rmmErrAppNotRemovable": "Te aplikacije ni mogoče odstraniti iz Z9 Control Center."
+  "rmmErrAppNotRemovable": "Te aplikacije ni mogoče odstraniti iz Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Prepoznavanje gostitelja (utripanje LED) deluje samo na končnih točkah z Linuxom, na primer na Raspberry Pi."
 });

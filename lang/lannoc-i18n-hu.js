@@ -6349,5 +6349,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "A(z) '{group}' felhasználói csoport nem rendelkezik a(z) '{perm}' jogosultsággal.",
   "rmmErrNotCustomer": "A(z) '{group}' felhasználói csoport nincs ehhez az ügyfélhez rendelve.",
   "rmmErrMacRdAgentOutdated": "A Mac gépen futó távoli asztalhoz a natív Z9 Control Center ügynök v5.13.1-es vagy újabb verziója kell. Először frissítse az ügynököt.",
-  "rmmErrAppNotRemovable": "Ez az alkalmazás nem távolítható el a Z9 Control Centerből."
+  "rmmErrAppNotRemovable": "Ez az alkalmazás nem távolítható el a Z9 Control Centerből.",
+  "rmmErrIdentifyLinuxOnly": "A gazdagép azonosítása (LED-villogtatás) csak Linuxos végpontokon működik, például Raspberry Pi-n."
 });

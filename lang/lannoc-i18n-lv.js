@@ -6680,5 +6680,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Lietotāju grupai '{group}' nav atļaujas '{perm}'.",
   "rmmErrNotCustomer": "Lietotāju grupa '{group}' nav piešķirta šim klientam.",
   "rmmErrMacRdAgentOutdated": "Attālajai darbvirsmai Mac datorā nepieciešams vietējais Z9 Control Center aģents v5.13.1 vai jaunāks. Vispirms atjauniniet aģentu.",
-  "rmmErrAppNotRemovable": "Šo lietotni nevar noņemt no Z9 Control Center."
+  "rmmErrAppNotRemovable": "Šo lietotni nevar noņemt no Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Resursdatora identificēšana (LED mirgošana) darbojas tikai Linux galapunktos, piemēram, Raspberry Pi."
 });

@@ -6352,5 +6352,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Käyttäjäryhmällä '{group}' ei ole oikeutta '{perm}'.",
   "rmmErrNotCustomer": "Käyttäjäryhmää '{group}' ei ole liitetty tähän asiakkaaseen.",
   "rmmErrMacRdAgentOutdated": "Etätyöpöytä Macilla vaatii natiivin Z9 Control Center -agentin v5.13.1 tai uudemman. Päivitä agentti ensin.",
-  "rmmErrAppNotRemovable": "Tätä sovellusta ei voi poistaa Z9 Control Centeristä."
+  "rmmErrAppNotRemovable": "Tätä sovellusta ei voi poistaa Z9 Control Centeristä.",
+  "rmmErrIdentifyLinuxOnly": "Tunnista laite (LED-vilkutus) toimii vain Linux-päätelaitteissa, kuten Raspberry Pi:ssä."
 });

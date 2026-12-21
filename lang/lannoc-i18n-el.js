@@ -6379,5 +6379,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Η ομάδα χρηστών '{group}' δεν έχει το δικαίωμα '{perm}'.",
   "rmmErrNotCustomer": "Η ομάδα χρηστών '{group}' δεν έχει ανατεθεί σε αυτόν τον πελάτη.",
   "rmmErrMacRdAgentOutdated": "Η Απομακρυσμένη επιφάνεια εργασίας σε Mac απαιτεί τον εγγενή πράκτορα Z9 Control Center v5.13.1 ή νεότερο. Ενημερώστε πρώτα τον πράκτορα.",
-  "rmmErrAppNotRemovable": "Αυτή η εφαρμογή δεν μπορεί να καταργηθεί από το Z9 Control Center."
+  "rmmErrAppNotRemovable": "Αυτή η εφαρμογή δεν μπορεί να καταργηθεί από το Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Η αναγνώριση κεντρικού υπολογιστή (αναβόσβημα LED) λειτουργεί μόνο σε τελικά σημεία Linux, όπως ένα Raspberry Pi."
 });

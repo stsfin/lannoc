@@ -6680,5 +6680,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Kasutajagrupil '{group}' pole õigust '{perm}'.",
   "rmmErrNotCustomer": "Kasutajagrupp '{group}' pole sellele kliendile määratud.",
   "rmmErrMacRdAgentOutdated": "Maci kaugtöölaud vajab Z9 Control Centeri natiivset agenti v5.13.1 või uuemat. Uuendage kõigepealt agenti.",
-  "rmmErrAppNotRemovable": "Seda rakendust ei saa Z9 Control Centerist eemaldada."
+  "rmmErrAppNotRemovable": "Seda rakendust ei saa Z9 Control Centerist eemaldada.",
+  "rmmErrIdentifyLinuxOnly": "Hosti tuvastamine (LED-i vilgutamine) töötab ainult Linuxi lõppseadmetes, näiteks Raspberry Pi-l."
 });

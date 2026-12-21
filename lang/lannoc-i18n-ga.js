@@ -6351,5 +6351,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Níl an cead '{perm}' ag an ngrúpa úsáideoirí '{group}'.",
   "rmmErrNotCustomer": "Níl an grúpa úsáideoirí '{group}' sannta don chustaiméir seo.",
   "rmmErrMacRdAgentOutdated": "Teastaíonn gníomhaire dúchais Z9 Control Center v5.13.1 nó níos nuaí don Deasc Chianda ar Mac. Nuashonraigh an gníomhaire ar dtús.",
-  "rmmErrAppNotRemovable": "Ní féidir an aip seo a bhaint as Z9 Control Center."
+  "rmmErrAppNotRemovable": "Ní féidir an aip seo a bhaint as Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Ní oibríonn Aithin an tÓstach (LED ag caochadh) ach ar chríochphointí Linux, mar shampla Raspberry Pi."
 });

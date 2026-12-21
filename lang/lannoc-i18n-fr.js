@@ -6683,5 +6683,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Le groupe d'utilisateurs « {group} » n'a pas l'autorisation « {perm} ».",
   "rmmErrNotCustomer": "Le groupe d'utilisateurs « {group} » n'est pas affecté à ce client.",
   "rmmErrMacRdAgentOutdated": "Le Bureau à distance sur Mac nécessite l'agent natif Z9 Control Center v5.13.1 ou plus récent. Mettez d'abord l'agent à jour.",
-  "rmmErrAppNotRemovable": "Cette application ne peut pas être supprimée depuis Z9 Control Center."
+  "rmmErrAppNotRemovable": "Cette application ne peut pas être supprimée depuis Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifier l'hôte (clignotement des LED) ne fonctionne que sur les terminaux Linux, comme un Raspberry Pi."
 });

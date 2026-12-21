@@ -6356,5 +6356,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "사용자 그룹 '{group}'에 '{perm}' 권한이 없습니다.",
   "rmmErrNotCustomer": "사용자 그룹 '{group}'이(가) 이 고객에게 할당되어 있지 않습니다.",
   "rmmErrMacRdAgentOutdated": "Mac의 원격 데스크톱에는 네이티브 Z9 Control Center 에이전트 v5.13.1 이상이 필요합니다. 먼저 에이전트를 업데이트하세요.",
-  "rmmErrAppNotRemovable": "이 앱은 Z9 Control Center에서 제거할 수 없습니다."
+  "rmmErrAppNotRemovable": "이 앱은 Z9 Control Center에서 제거할 수 없습니다.",
+  "rmmErrIdentifyLinuxOnly": "호스트 식별(LED 깜박임)은 Raspberry Pi 같은 Linux 엔드포인트에서만 작동합니다."
 });

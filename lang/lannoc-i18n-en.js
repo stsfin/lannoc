@@ -5562,5 +5562,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "User group '{group}' does not have the '{perm}' permission.",
   "rmmErrNotCustomer": "User group '{group}' is not assigned to this customer.",
   "rmmErrMacRdAgentOutdated": "Remote Desktop on a Mac needs the native Z9 Control Center agent v5.13.1 or newer. Update the agent first.",
-  "rmmErrAppNotRemovable": "This app cannot be removed from Z9 Control Center."
+  "rmmErrAppNotRemovable": "This app cannot be removed from Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identify Host (LED blink) works only on Linux endpoints, such as a Raspberry Pi."
 });

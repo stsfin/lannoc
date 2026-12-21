@@ -6351,5 +6351,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "उपयोगकर्ता समूह '{group}' के पास '{perm}' अनुमति नहीं है।",
   "rmmErrNotCustomer": "उपयोगकर्ता समूह '{group}' इस ग्राहक को असाइन नहीं है।",
   "rmmErrMacRdAgentOutdated": "Mac पर रिमोट डेस्कटॉप के लिए नेटिव Z9 Control Center एजेंट v5.13.1 या नया चाहिए। पहले एजेंट अपडेट करें।",
-  "rmmErrAppNotRemovable": "इस ऐप को Z9 Control Center से हटाया नहीं जा सकता।"
+  "rmmErrAppNotRemovable": "इस ऐप को Z9 Control Center से हटाया नहीं जा सकता।",
+  "rmmErrIdentifyLinuxOnly": "होस्ट पहचानें (LED ब्लिंक) केवल Linux एंडपॉइंट पर काम करता है, जैसे Raspberry Pi।"
 });

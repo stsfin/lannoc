@@ -6351,5 +6351,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "ユーザーグループ「{group}」には「{perm}」の権限がありません。",
   "rmmErrNotCustomer": "ユーザーグループ「{group}」はこの顧客に割り当てられていません。",
   "rmmErrMacRdAgentOutdated": "Mac のリモートデスクトップには、ネイティブの Z9 Control Center エージェント v5.13.1 以降が必要です。先にエージェントを更新してください。",
-  "rmmErrAppNotRemovable": "このアプリは Z9 Control Center から削除できません。"
+  "rmmErrAppNotRemovable": "このアプリは Z9 Control Center から削除できません。",
+  "rmmErrIdentifyLinuxOnly": "ホストの識別 (LED 点滅) は Raspberry Pi などの Linux エンドポイントでのみ動作します。"
 });

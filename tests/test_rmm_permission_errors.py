@@ -9,7 +9,7 @@ from pathlib import Path
 import lannoc_rmm_agent as rmm
 
 ROOT = Path(__file__).resolve().parent.parent
-EXTRA_KEYS = ("rmmErrMacRdAgentOutdated", "rmmErrAppNotRemovable")
+EXTRA_KEYS = ("rmmErrMacRdAgentOutdated", "rmmErrAppNotRemovable", "rmmErrIdentifyLinuxOnly")
 
 
 class RmmPermissionErrorTests(unittest.TestCase):
@@ -58,6 +58,17 @@ class RmmPermissionErrorTests(unittest.TestCase):
                 for ph in re.findall(r"\{\w+\}", tpl):
                     self.assertIn(ph, val, (f.name, k))
                 self.assertNotIn("LAN NOC", val, (f.name, k))
+
+    def test_identify_refusals_have_keys(self):
+        st = rmm._load_state(self.d)
+        st["agents"] = {
+            "win": {"agent_id": "win", "os": "windows", "capabilities": {"remote_exec": True}},
+            "lnx": {"agent_id": "lnx", "os": "linux", "capabilities": {"remote_exec": False}},
+        }
+        rmm._save_state(self.d, st)
+        for aid, key in (("nope", "v84ErrAgentNotFound"), ("win", "rmmErrIdentifyLinuxOnly"), ("lnx", "v84ErrRemoteExecDisabled")):
+            res = rmm.identify_rmm_host(self.d, aid, 10)
+            self.assertEqual((res["ok"], res.get("error_key")), (False, key), aid)
 
     def test_mac_rd_and_app_uninstall_errors_use_the_z9_name(self):
         src = (ROOT / "modules/rmm/lannoc_rmm_agent.py").read_text(encoding="utf-8")

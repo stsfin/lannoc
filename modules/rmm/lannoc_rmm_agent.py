@@ -7563,11 +7563,12 @@ def identify_rmm_host(data_dir: Path, agent_id: str, duration_sec: int = 30, act
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error": "Unknown or revoked agent", "error_key": "v84ErrAgentNotFound"}
         if os_kind(str(ag.get("os") or "")) != "linux":
-            return {"ok": False, "error": "Identify Host (LED blink) is supported on Linux / Raspberry Pi endpoints"}
+            return {"ok": False, "error": "Identify Host (LED blink) works only on Linux endpoints, such as a Raspberry Pi.",
+                    "error_key": "rmmErrIdentifyLinuxOnly"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error": "Remote execution must be enabled on this endpoint"}
+            return {"ok": False, "error": "Remote execution must be enabled on this endpoint", "error_key": "v84ErrRemoteExecDisabled"}
     script = (
         f"DUR={dur}\n"
         "BLINKED=''\n"

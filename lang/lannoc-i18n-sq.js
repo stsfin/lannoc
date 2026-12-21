@@ -6351,5 +6351,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNoPermission": "Grupi i përdoruesve '{group}' nuk ka lejen '{perm}'.",
   "rmmErrNotCustomer": "Grupi i përdoruesve '{group}' nuk është caktuar për këtë klient.",
   "rmmErrMacRdAgentOutdated": "Desktopi në distancë në Mac kërkon agjentin vendas të Z9 Control Center v5.13.1 ose më të ri. Përditësoni fillimisht agjentin.",
-  "rmmErrAppNotRemovable": "Ky aplikacion nuk mund të hiqet nga Z9 Control Center."
+  "rmmErrAppNotRemovable": "Ky aplikacion nuk mund të hiqet nga Z9 Control Center.",
+  "rmmErrIdentifyLinuxOnly": "Identifikimi i hostit (pulsimi i LED) funksionon vetëm në pajisjet Linux, si një Raspberry Pi."
 });
