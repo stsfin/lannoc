@@ -93,7 +93,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 | Layer | File | Example |
 |---|---|---|
 | Backend logic | `modules/<area>/lannoc_<feature>.py` | `modules/security/lannoc_dns_control.py` |
-| HTTP routes | `handle_<feature>_get/post(handler, path, …) -> bool` in that module (pattern: `modules/rmm/lannoc_rmm_routes.py`) | `handle_dns_control_post(...)` |
+| HTTP routes | a `ROUTES` table in that module, registered in `ROUTED_FEATURES` in `serve_map.py` (router: `modules/core/lannoc_router.py`) | `ROUTES` in `modules/security/lannoc_dns_control.py` |
 | UI | `modules/<area>/lannoc-<feature>.js` | `modules/security/lannoc-dns-control.js` |
 | Tests | `tests/test_<feature>.py` | `tests/test_dns_control.py` |
 | Translations | one key prefix per feature, in all 31 packs | `v87Dns…` today; new features use a feature prefix such as `dnsCtl…` |
@@ -107,12 +107,12 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:
-1. **Server routes** answer `403 {"ok": false, "error_key": "moduleDisabled"}` when `is_module_enabled(DATA_DIR, "<key>")` is false.
+1. **Server routes** answer `403 {"ok": false, "error_key": "moduleDisabled"}` when the switch is off. Routes in a `ROUTES` table get this from the router automatically: give each route its module key.
 2. **Background threads** check the switch on every run (see `start_auto_renew_loop` in `modules/security/lannoc_dns_control.py`).
 3. **The UI** does not mount its tab or card (`LanNocModules` hides top-bar tabs; cards check `/api/v56/modules` before they render).
 4. **The bundle plan**: register the UI file in `FRONTEND_BUNDLE_MANIFEST` (`modules/rmm/lannoc_comstore_scale.py`) with its switch.
 
-Honest status: today most switches only hide top-bar tabs. The server checks a switch only for the DNS auto-renew loop, and every script is still loaded from `network-map.html`, so `FRONTEND_BUNDLE_MANIFEST` is a plan, not real lazy loading. New features must follow 5.3 anyway; old ones are brought in line when they are split.
+Honest status: the server enforces switches only for routes moved to the router (DNS Zones so far; Guest Wi-Fi is routed but always on) and for the DNS auto-renew loop. Most switches still only hide top-bar tabs, and every script is still loaded from `network-map.html`, so `FRONTEND_BUNDLE_MANIFEST` is a plan, not real lazy loading. New features must follow 5.3 anyway; old ones are brought in line as they move to the router (docs/MODULE-SPLIT-PLAN.md).
 
 Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, add its label to the Settings card in `modules/core/lannoc-modules.js`, and translate the label in all 31 packs.
 
@@ -135,3 +135,10 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
 2. Move each feature to its own `lannoc_<feature>.py` / `lannoc-<feature>.js`, keeping function names. In the old Python module, re-export with `from lannoc_<feature> import X  # noqa: F401` so old imports keep working (example: `AuthManager` in `modules/automation/lannoc_ops.py` now comes from `modules/core/lannoc_auth.py`).
 3. Update the `<script>` tags, `FRONTEND_BUNDLE_MANIFEST`, tests that name the file, and the list in 5.2.
 4. Run the full test suite and open the affected screens in a browser before committing.
+
+### 5.7 Moving routes to the router
+1. In the feature module, add one `route_<action>(req)` function per route and a `ROUTES` list of `(method, path, handler, module_key_or_None)`. Use the `req` helpers (`body()`, `query()`, `send()`, `send_result()`, `send_bytes()`, `settings()`, `actor()`, `require_step_up()`) instead of touching serve_map.
+2. Keep behaviour identical: same status codes, same JSON, same headers. Errors a handler raises become 500 (GET) or 400 (POST), like the legacy chain.
+3. Add the module to `ROUTED_FEATURES` in `serve_map.py` and delete its old `if path == ...` blocks.
+4. Leave the path in the gate lists (`ADMIN_PROTECTED_POST_PATHS`, `RMM_PERMISSION_POST_PATHS`, ...): the gates run before the router.
+5. Run `tests/test_inventory.py` (no route lost, none left in both places) and add an HTTP test that reads back what it saves.

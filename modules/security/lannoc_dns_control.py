@@ -996,3 +996,91 @@ def start_auto_renew_loop(data_dir: Path, stop_event: threading.Event, enabled: 
     th = threading.Thread(target=_loop, daemon=True, name="acme-auto-renew")
     th.start()
     return th
+
+
+# ---------------------------------------------------------------------------
+# HTTP routes (served through modules/core/lannoc_router.py; module switch "dns_zones").
+# Admin PIN / login gates for these paths stay in serve_map.py (ADMIN_PROTECTED_POST_PATHS).
+# ---------------------------------------------------------------------------
+_STEP_UP_KEY = "v87StepUpNeeded"
+
+
+def route_state(req: Any) -> None:
+    req.send(200, get_dns_control_state(req.data_dir))
+
+
+def route_provider_save(req: Any) -> None:
+    req.send_result(save_provider(req.data_dir, req.body()))
+
+
+def route_provider_delete(req: Any) -> None:
+    body = req.body()
+    req.send_result(delete_provider(req.data_dir, str(body.get("id") or body.get("provider_id") or "")))
+
+
+def route_zone_save(req: Any) -> None:
+    req.send_result(save_zone(req.data_dir, req.body()))
+
+
+def route_zone_delete(req: Any) -> None:
+    req.send_result(delete_zone(req.data_dir, str(req.body().get("domain") or "")))
+
+
+def route_zone_import(req: Any) -> None:
+    body = req.body()
+    req.send_result(import_zone(req.data_dir, str(body.get("provider_id") or ""), str(body.get("domain") or ""),
+                                zone_text=str(body.get("zone_text") or "")))
+
+
+def route_preview(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send_result(preview_changes(req.data_dir, domain=str(body.get("domain") or ""), actor=req.actor()))
+
+
+def route_push(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    if body.get("confirm") is not True:
+        req.send(400, {"ok": False, "confirm_required": True, "error_key": "v87ErrPushConfirm",
+                       "error": "Confirm the push first: it changes live DNS records."})
+        return
+    ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to push DNS zone changes.", _STEP_UP_KEY)
+    if not ok:
+        return
+    req.send_result(push_changes(req.data_dir, domain=str(body.get("domain") or ""), actor=req.actor(stp)))
+
+
+def route_acme_save(req: Any) -> None:
+    req.send_result(save_acme_cert(req.data_dir, req.body()))
+
+
+def route_acme_delete(req: Any) -> None:
+    body = req.body()
+    req.send_result(delete_acme_cert(req.data_dir, str(body.get("id") or body.get("cert_id") or "")))
+
+
+def route_acme_renew(req: Any) -> None:
+    body = req.body()
+    dry_run = bool(body.get("dry_run", False))
+    stp = None
+    if not dry_run:
+        ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to issue or renew live ACME certificates.",
+                                      _STEP_UP_KEY)
+        if not ok:
+            return
+    req.send_result(run_acme_renew(req.data_dir, str(body.get("id") or body.get("cert_id") or ""),
+                                   dry_run=dry_run, actor=req.actor(stp)))
+
+
+ROUTES = [
+    ("GET", "/api/v87/dns/state", route_state, "dns_zones"),
+    ("POST", "/api/v87/dns/provider/save", route_provider_save, "dns_zones"),
+    ("POST", "/api/v87/dns/provider/delete", route_provider_delete, "dns_zones"),
+    ("POST", "/api/v87/dns/zone/save", route_zone_save, "dns_zones"),
+    ("POST", "/api/v87/dns/zone/delete", route_zone_delete, "dns_zones"),
+    ("POST", "/api/v87/dns/zone/import", route_zone_import, "dns_zones"),
+    ("POST", "/api/v87/dns/preview", route_preview, "dns_zones"),
+    ("POST", "/api/v87/dns/push", route_push, "dns_zones"),
+    ("POST", "/api/v87/dns/acme/save", route_acme_save, "dns_zones"),
+    ("POST", "/api/v87/dns/acme/delete", route_acme_delete, "dns_zones"),
+    ("POST", "/api/v87/dns/acme/renew", route_acme_renew, "dns_zones"),
+]

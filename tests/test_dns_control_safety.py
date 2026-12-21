@@ -281,6 +281,32 @@ class DnsControlHttpTests(unittest.TestCase):
         self.assertNotIn("cf_http_fake_123456", body)
         self.assertIn("NO_PURGE", json.loads(body)["dnsconfig_js"])
 
+    def test_switching_the_module_off_closes_the_api_and_on_opens_it_again(self) -> None:
+        def state() -> tuple[int, dict]:
+            req = urllib.request.Request(self.base + "/api/v87/dns/state", headers={"X-LanMap-Token": self.token})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read() or b"{}")
+
+        try:
+            st, res = self._post("/api/v56/modules/save", {"profile": "home_lite"})  # DNS Zones is off in Home Lite
+            self.assertEqual(st, 200, res)
+            self.assertFalse(res["modules"]["dns_zones"])
+            st, res = state()
+            self.assertEqual(st, 403)
+            self.assertEqual(res["error_key"], "moduleDisabled")
+            st, res = self._post("/api/v87/dns/zone/save", {"domain": "off.example.com", "provider_id": "none", "records": []})
+            self.assertEqual(st, 403)
+            self.assertEqual(res["error_key"], "moduleDisabled")
+        finally:
+            st, res = self._post("/api/v56/modules/save", {"profile": "enterprise_msp"})
+            self.assertEqual(st, 200, res)
+        st, res = state()
+        self.assertEqual(st, 200, res)
+        self.assertNotIn("off.example.com", json.dumps(res))  # the refused save really wrote nothing
+
 
 if __name__ == "__main__":
     unittest.main()
