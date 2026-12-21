@@ -194,8 +194,9 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
             if st not in (401, 403):
                 problems.append(f"{r.method} {r.path} answered {st} without a token")
         self.assertEqual(problems, [])
-        # routed paths that answer without sign-in on purpose (the probe agent download); a new one must be added here
-        self.assertEqual(exempt_seen, ["GET /api/v52/probe/script"])
+        # routed paths that answer without sign-in on purpose (the probe agent download, and the customer portal view,
+        # which checks its own portal token); a new one must be added here
+        self.assertEqual(sorted(exempt_seen), ["GET /api/v52/probe/script", "GET /api/v56/portal/view"])
         # the gate refuses for the right reason, not because the route broke
         st, res, _ = self._req("GET", "/api/v47/guest-wifi", token=None)
         self.assertEqual(st, 401)

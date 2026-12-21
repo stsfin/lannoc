@@ -964,6 +964,10 @@ import lannoc_cloud_hybrid as _lannoc_cloud_hybrid_routes_mod  # noqa: E402
 import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
 import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
 import lannoc_chaos_compliance as _lannoc_chaos_compliance_routes_mod  # noqa: E402
+import lannoc_noc_pro as _lannoc_noc_pro_routes_mod  # noqa: E402
+import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
+import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
+import lannoc_tls as _lannoc_tls_routes_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
@@ -1054,6 +1058,10 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_git_backup_routes_mod,
     _lannoc_incident_log_routes_mod,
     _lannoc_chaos_compliance_routes_mod,
+    _lannoc_noc_pro_routes_mod,
+    _lannoc_reg_portal_routes_mod,
+    _lannoc_i18n_overrides_routes_mod,
+    _lannoc_tls_routes_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1087,6 +1095,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "topology_loader": lambda: load_topology,
         "history_payload": lambda: _history.get_payload(),
         "backups": lambda: _backups,
+        "tls_manager": _get_tls_manager,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -6840,11 +6849,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, res)
             return
 
-        if path == "/api/tls/status":
-            _tm = _get_tls_manager()
-            self._send_json(HTTPStatus.OK, {"ok": True, **_tm.get_status(), "pins": _tm.pin_info()})
-            return
-
         if path == "/api/v56/rmm-agent/list":
             # The signed-in user's RMM role decides what is listed: it needs rmm_view, and a role limited to some
             # customers only sees those customers' agents and their commands.
@@ -7307,13 +7311,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
-        if path == "/api/v56/i18n-overrides":
-            with _settings_lock:
-                cur = _read_settings_file()
-            ov = cur.get("i18nOverrides")
-            self._send_json(HTTPStatus.OK, {"ok": True, "overrides": ov if isinstance(ov, dict) else {}})
-            return
-
         if path == "/api/v56/rmm-agent/companion-install.ps1":
             # The companion runs as the technician (never inside the SYSTEM agent service) and only answers
             # the Control Center that served this script.
@@ -7447,34 +7444,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _rp.get_registry_snapshot(DATA_DIR, aid))
             return
 
-        if path == "/api/v56/integrations/summary":
-            import lannoc_reg_portal as _rp
-            self._send_json(HTTPStatus.OK, _rp.get_integrations_summary(DATA_DIR))
-            return
-
         if path == "/api/v56/rmm-agent/ops/security-ops":
             import lannoc_security_ops as _sec
             aid = str((qs.get("agent_id") or [""])[0]).strip()
             self._send_json(HTTPStatus.OK, _sec.get_security_ops_status(DATA_DIR, aid))
-            return
-
-        if path == "/api/v56/noc/pro-summary":
-            import lannoc_noc_pro as _np
-            from lannoc_rmm_agent import get_command_statuses
-            self._send_json(HTTPStatus.OK, _np.get_noc_pro_summary(DATA_DIR, command_lookup=lambda ids: get_command_statuses(DATA_DIR, ids)))
-            return
-
-        if path == "/api/v56/portal/view":
-            import lannoc_reg_portal as _rp
-            import lannoc_psa_ext as _psa
-            tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0])
-            pt = _rp.authenticate_portal_token(DATA_DIR, tok)
-            if not pt:
-                self._send_error(HTTPStatus.UNAUTHORIZED, "Invalid portal token", "v84ErrInvalidPortalTok")
-                return
-            ags = list_rmm_agents(DATA_DIR).get("agents") or []
-            invs = _psa.get_psa_summary(DATA_DIR).get("invoices") or []
-            self._send_json(HTTPStatus.OK, _rp.get_portal_view(DATA_DIR, pt["customer_id"], ags, invs))
             return
 
         if path == "/api/v56/rmm-agent/fleet/containers":
@@ -8157,89 +8130,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "sites": sorted({n.get("site") for n in demo["nodes"] if n.get("site")}),
                     "floors": sorted({n.get("floor") for n in demo["nodes"] if n.get("floor")}),
                 })
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/tls/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _get_tls_manager().update_config(body)
-                self._send_json(HTTPStatus.OK, {"ok": True, **res})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/tls/preflight":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                mgr = _get_tls_manager()
-                cfg = mgr.load_config()
-                dom = str(body.get("domain") if "domain" in body else cfg.get("domain") or "").strip()
-                hport = int(body.get("https_port") or cfg.get("https_port") or DEFAULT_HTTPS_PORT)
-                res = run_tls_preflight(dom, https_port=hport, http_port=mgr.http_port)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/tls/letsencrypt/issue":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = _get_tls_manager().issue_letsencrypt(
-                    domain=body.get("domain"),
-                    san_domains=body.get("san_domains"),
-                    email=body.get("email"),
-                    staging=body.get("staging"),
-                )
-                code = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
-                self._send_json(code, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/tls/import":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _get_tls_manager().import_custom_certificate(
-                    cert_pem=str(body.get("cert_pem") or ""),
-                    key_pem=str(body.get("key_pem") or ""),
-                    chain_pem=str(body.get("chain_pem") or ""),
-                    passphrase=str(body.get("passphrase") or ""),
-                    enable_https=bool(body.get("enable_https", True)),
-                )
-                code = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
-                self._send_json(code, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/tls/self-signed":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                names = [str(n) for n in (body.get("names") or []) if str(n).strip()]
-                # The address the browser used (in Docker the container cannot see the host's LAN IP itself).
-                host_hdr = str(self.headers.get("Host") or "").strip()
-                if host_hdr.startswith("["):
-                    host_hdr = host_hdr[1:].split("]", 1)[0]
-                elif host_hdr.count(":") == 1:
-                    host_hdr = host_hdr.split(":", 1)[0]
-                if host_hdr and re.fullmatch(r"[A-Za-z0-9.:_-]{1,253}", host_hdr):
-                    names.append(host_hdr)
-                res = _get_tls_manager().create_self_signed(
-                    extra_names=names,
-                    enable_https=bool(body.get("enable_https", True)),
-                    redirect_http=(bool(body["redirect_http"]) if "redirect_http" in body else None),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/tls/clear":
-            try:
-                res = _get_tls_manager().clear_certificate()
-                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -9411,33 +9301,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/portal/tokens/create":
-            try:
-                import lannoc_reg_portal as _rp
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _rp.create_portal_token(DATA_DIR, str(body.get("customer_id") or ""), str(body.get("label") or "Primary Contact"))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path in ("/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply"):
-            try:
-                import lannoc_reg_portal as _rp
-                body = self._read_json_body(allow_empty=False) or {}
-                pt = _rp.authenticate_portal_token(DATA_DIR, str(self.headers.get("Authorization") or body.get("token") or ""))
-                if not pt:
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid portal token"})
-                    return
-                if path.endswith("/create"):
-                    res = _rp.portal_create_ticket(DATA_DIR, pt["customer_id"], pt["label"], str(body.get("subject") or ""), str(body.get("body") or ""))
-                else:
-                    res = _rp.portal_reply_ticket(DATA_DIR, pt["customer_id"], str(body.get("ticket_id") or ""), pt["label"], str(body.get("text") or ""), role="customer")
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/registry/callback":
             try:
                 ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
@@ -9469,24 +9332,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 from lannoc_rmm_agent import dispatch_signed_command
                 res = dispatch_signed_command(DATA_DIR, str(body.get("agent_id") or ""), script_or_err, shell=interp, script_name=f"[Registry] {act} {body.get('hive','HKLM')}\\{body.get('subkey','')}", timeout_sec=30, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/integrations/m365/save":
-            try:
-                import lannoc_reg_portal as _rp
-                res = _rp.save_m365_tenant(DATA_DIR, self._read_json_body(allow_empty=False) or {})
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/integrations/edr/save":
-            try:
-                import lannoc_reg_portal as _rp
-                res = _rp.save_edr_connector(DATA_DIR, self._read_json_body(allow_empty=False) or {})
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -9539,75 +9384,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 res = dispatch_signed_command(DATA_DIR, aid, scr, shell=interp, script_name="[Security] Deploy Ransomware Canary", timeout_sec=30, actor=self._rmm_actor())
                 if res.get("ok"):
                     _sec.mark_canary_deployed(DATA_DIR, aid, str(ag.get("os") or "linux"))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/noc/rules/save":
-            try:
-                import lannoc_noc_pro as _np
-                res = _np.save_auto_rule(DATA_DIR, self._read_json_body(allow_empty=False) or {})
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/noc/rules/delete":
-            try:
-                import lannoc_noc_pro as _np
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _np.delete_auto_rule(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/noc/rules/evaluate":
-            try:
-                import lannoc_noc_pro as _np
-                ags = list_rmm_agents(DATA_DIR).get("agents") or []
-                results = [_np.evaluate_auto_rules_for_agent(DATA_DIR, a) for a in ags]
-                self._send_json(HTTPStatus.OK, {"ok": True, "evaluated": len(results), "matched": sum(1 for r in results if r.get("matched_rules"))})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/noc/probes/save":
-            try:
-                import lannoc_noc_pro as _np
-                res = _np.save_custom_probe(DATA_DIR, self._read_json_body(allow_empty=False) or {})
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/noc/probes/delete":
-            try:
-                import lannoc_noc_pro as _np
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _np.delete_custom_probe(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/noc/quick-jobs/create":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_noc_pro as _np
-                from lannoc_rmm_agent import dispatch_signed_command
-                ags = {a.get("agent_id"): a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id")}
-                res = _np.create_quick_job(
-                    DATA_DIR,
-                    str(body.get("name") or ""),
-                    str(body.get("script") or ""),
-                    str(body.get("shell") or "bash"),
-                    body.get("target_agent_ids") or [],
-                    ags,
-                    queue_offline=bool(body.get("queue_offline", True)),
-                    dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(DATA_DIR, a_id, scr, shell=sh, script_name=f"[QuickJob] {body.get('name','')}", timeout_sec=60, actor=self._rmm_actor()),
-                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -9838,49 +9614,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return execute_flow(cur, load_topology(), DATA_DIR, fid, dry_run=False)
                 res = run_rmm_schedule_now(DATA_DIR, str(body.get("id") or ""), run_flow_fn=_run_fl)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/i18n-overrides":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    all_ov = cur.get("i18nOverrides")
-                    if not isinstance(all_ov, dict):
-                        all_ov = {}
-                    if isinstance(body.get("all_overrides"), dict):
-                        cleaned_all: dict[str, dict[str, str]] = {}
-                        for lcode, lmap in body["all_overrides"].items():
-                            lc = str(lcode or "").strip().lower()[:12]
-                            if lc and isinstance(lmap, dict):
-                                cleaned = {str(k)[:120]: str(v)[:1000] for k, v in lmap.items() if str(k).strip() and str(v).strip()}
-                                if cleaned:
-                                    cleaned_all[lc] = cleaned
-                        all_ov = cleaned_all
-                    else:
-                        lc = str(body.get("lang") or "").strip().lower()[:12]
-                        if not lc:
-                            raise ValueError("Missing lang")
-                        lmap = body.get("overrides") if isinstance(body.get("overrides"), dict) else {}
-                        base_map = dict(all_ov.get(lc) or {}) if body.get("merge") else {}
-                        for k, v in lmap.items():
-                            ks = str(k or "").strip()[:120]
-                            vs = str(v or "").strip()[:1000]
-                            if not ks:
-                                continue
-                            if vs:
-                                base_map[ks] = vs
-                            else:
-                                base_map.pop(ks, None)
-                        if base_map:
-                            all_ov[lc] = base_map
-                        else:
-                            all_ov.pop(lc, None)
-                    cur["i18nOverrides"] = all_ov
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "overrides": all_ov})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

@@ -293,3 +293,61 @@ def get_integrations_summary(data_dir: Path) -> dict[str, Any]:
     tenants = [{k: ("••••••••" if k == "client_secret" and v else v) for k, v in t.items()} for t in (st.get("m365_tenants") or {}).values()]
     edr = [{k: ("••••••••" if k == "api_key" and v else v) for k, v in c.items()} for c in (st.get("edr_connectors") or {}).values()]
     return {"ok": True, "m365_tenants": tenants, "edr_connectors": edr, "edr_alerts": st.get("edr_alerts", [])[:50]}
+
+
+# ---------------------------------------------------------------------------
+# API routes (served by modules/core/lannoc_router.py)
+# ---------------------------------------------------------------------------
+
+def _route_portal_view(req: Any) -> None:
+    import lannoc_psa_ext as _psa
+    from lannoc_rmm_agent import list_rmm_agents
+    tok = str(req.headers.get("Authorization") or req.query("token"))
+    pt = authenticate_portal_token(req.data_dir, tok)
+    if not pt:
+        req.send(401, {"ok": False, "error": "Invalid portal token", "error_key": "v84ErrInvalidPortalTok"})
+        return
+    ags = list_rmm_agents(req.data_dir).get("agents") or []
+    invs = _psa.get_psa_summary(req.data_dir).get("invoices") or []
+    req.send(200, get_portal_view(req.data_dir, pt["customer_id"], ags, invs))
+
+
+def _route_portal_tokens_create(req: Any) -> None:
+    body = req.body()
+    req.send_result(create_portal_token(req.data_dir, str(body.get("customer_id") or ""), str(body.get("label") or "Primary Contact")))
+
+
+def _route_portal_tickets(req: Any) -> None:
+    body = req.body()
+    pt = authenticate_portal_token(req.data_dir, str(req.headers.get("Authorization") or body.get("token") or ""))
+    if not pt:
+        req.send(401, {"ok": False, "error": "Invalid portal token"})
+        return
+    if req.path.endswith("/create"):
+        res = portal_create_ticket(req.data_dir, pt["customer_id"], pt["label"], str(body.get("subject") or ""), str(body.get("body") or ""))
+    else:
+        res = portal_reply_ticket(req.data_dir, pt["customer_id"], str(body.get("ticket_id") or ""), pt["label"], str(body.get("text") or ""), role="customer")
+    req.send_result(res)
+
+
+def _route_integrations_summary(req: Any) -> None:
+    req.send(200, get_integrations_summary(req.data_dir))
+
+
+def _route_m365_save(req: Any) -> None:
+    req.send_result(save_m365_tenant(req.data_dir, req.body()))
+
+
+def _route_edr_save(req: Any) -> None:
+    req.send_result(save_edr_connector(req.data_dir, req.body()))
+
+
+ROUTES = [
+    ("GET",  "/api/v56/portal/view",               _route_portal_view,          "portal"),
+    ("POST", "/api/v56/portal/tokens/create",      _route_portal_tokens_create, "portal"),
+    ("POST", "/api/v56/portal/tickets/create",     _route_portal_tickets,       "portal"),
+    ("POST", "/api/v56/portal/tickets/reply",      _route_portal_tickets,       "portal"),
+    ("GET",  "/api/v56/integrations/summary",      _route_integrations_summary, "integrations"),
+    ("POST", "/api/v56/integrations/m365/save",    _route_m365_save,            "integrations"),
+    ("POST", "/api/v56/integrations/edr/save",     _route_edr_save,             "integrations"),
+]
