@@ -911,6 +911,9 @@ import lannoc_snmp_bandwidth as _snmp_bw  # noqa: E402
 import lannoc_incidents as _incidents_mod  # noqa: E402
 import lannoc_ups as _ups_mod  # noqa: E402
 import lannoc_proxmox as _proxmox_mod  # noqa: E402
+import lannoc_cve_laps as _cve_laps  # noqa: E402
+import lannoc_tls_radar as _tls_radar  # noqa: E402
+import lannoc_maintenance as _maintenance  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -936,6 +939,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _incidents_mod,
     _ups_mod,
     _proxmox_mod,
+    _cve_laps,
+    _tls_radar,
+    _maintenance,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -7740,22 +7746,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "restricted": False, "allowed": None, "active": self._rmm_group()})
             return
 
-        if path == "/api/v86/cve/report":
-            try:
-                import lannoc_cve_laps as _p30
-                self._send_json(HTTPStatus.OK, _p30.get_cve_scan_report(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v86/laps/state":
-            try:
-                import lannoc_cve_laps as _p30
-                self._send_json(HTTPStatus.OK, _p30.get_laps_state(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/signing-key":
             try:
                 from lannoc_ed25519 import get_ed25519_public_info
@@ -8176,16 +8166,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_tickets(DATA_DIR, status=st_f, customer_id=c_f))
             return
 
-        if path == "/api/v56/maintenance-windows":
-            import lannoc_maintenance as _mw
-            self._send_json(HTTPStatus.OK, _mw.list_windows(DATA_DIR))
-            return
-
-        if path == "/api/v56/maintenance-windows/active":
-            import lannoc_maintenance as _mw
-            self._send_json(HTTPStatus.OK, {"ok": True, "windows": _mw.get_active_windows(DATA_DIR)})
-            return
-
         if path == "/api/v56/rmm-agent/patch-rings":
             import lannoc_patch_rings as _pr
             self._send_json(HTTPStatus.OK, _pr.list_rollouts(DATA_DIR))
@@ -8204,11 +8184,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if aid:
                 ag_obj = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
             self._send_json(HTTPStatus.OK, _flt.get_admin_drift_status(DATA_DIR, ag_obj))
-            return
-
-        if path == "/api/v56/tls-radar":
-            import lannoc_tls_radar as _tls
-            self._send_json(HTTPStatus.OK, _tls.list_targets_and_results(DATA_DIR))
             return
 
         if path == "/api/v56/policies":
@@ -12792,26 +12767,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/maintenance-windows/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_maintenance as _mw
-                res = _mw.save_window(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/maintenance-windows/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_maintenance as _mw
-                res = _mw.delete_window(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/patch-rings/save":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -12941,35 +12896,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 from lannoc_rmm_agent import dispatch_signed_command
                 res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Account] {action}: {body.get('username','')}", timeout_sec=30, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/tls-radar/targets/add":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_tls_radar as _tls
-                res = _tls.add_target(DATA_DIR, str(body.get("host") or ""), int(body.get("port") or 443), str(body.get("label") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/tls-radar/targets/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_tls_radar as _tls
-                res = _tls.delete_target(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/tls-radar/scan":
-            try:
-                import lannoc_tls_radar as _tls
-                res = _tls.scan_all_targets(DATA_DIR)
-                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -13380,81 +13306,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 ok = _eops.delete_compliance_rule(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v86/cve/scan":
-            try:
-                import lannoc_cve_laps as _p30
-                self._send_json(HTTPStatus.OK, _p30.scan_fleet_cves(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v86/cve/patch":
-            try:
-                import lannoc_cve_laps as _p30
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _p30.patch_vulnerable_app(
-                    DATA_DIR,
-                    str(body.get("agent_id") or ""),
-                    str(body.get("cve") or ""),
-                    actor=self._rmm_actor(),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v86/laps/policy":
-            try:
-                import lannoc_cve_laps as _p30
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _p30.save_laps_policy(DATA_DIR, body, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v86/laps/rotate":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                stp = None
-                if _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to rotate LAPS credentials."})
-                        return
-                import lannoc_cve_laps as _p30
-                res = _p30.rotate_laps_password(
-                    DATA_DIR,
-                    str(body.get("agent_id") or ""),
-                    actor=self._rmm_actor(stp),
-                    account_override=str(body.get("account") or ""),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v86/laps/reveal":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                stp = None
-                if _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to reveal escrowed LAPS passwords."})
-                        return
-                import lannoc_cve_laps as _p30
-                res = _p30.reveal_laps_password(
-                    DATA_DIR,
-                    str(body.get("agent_id") or ""),
-                    actor=self._rmm_actor(stp),
-                    reason=str(body.get("reason") or ""),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

@@ -294,3 +294,31 @@ def scan_all_targets(
         st["last_scan_at"] = _now_iso()
         _save(data_dir, st)
     return list_targets_and_results(data_dir)
+
+
+# ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
+
+def route_list(req: Any) -> None:
+    req.send(200, list_targets_and_results(req.data_dir))
+
+
+def route_add(req: Any) -> None:
+    body = req.body()
+    req.send_result(add_target(req.data_dir, str(body.get("host") or ""), int(body.get("port") or 443), str(body.get("label") or "")))
+
+
+def route_delete(req: Any) -> None:
+    body = req.body()
+    req.send_result(delete_target(req.data_dir, str(body.get("id") or "")), fail_status=404)
+
+
+def route_scan(req: Any) -> None:
+    req.send(200, scan_all_targets(req.data_dir))
+
+
+ROUTES = [
+    ("GET", "/api/v56/tls-radar", route_list, "ops_radars"),
+    ("POST", "/api/v56/tls-radar/targets/add", route_add, "ops_radars"),
+    ("POST", "/api/v56/tls-radar/targets/delete", route_delete, "ops_radars"),
+    ("POST", "/api/v56/tls-radar/scan", route_scan, "ops_radars"),
+]
