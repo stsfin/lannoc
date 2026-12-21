@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Endpoint Actions Without a Role Check**: Seven endpoint actions checked no RMM role: *Live log tail*, *Registry*, *Isolate host*, *Deploy ransomware canary*, *Containers*, *Account actions* (reset the password of, unlock, enable or disable a local account, or accept the admin baseline) and the AI log explanation. So a view-only or support role could run them on the endpoints in its scope. Most of them send a signed script to the endpoint, and account actions asked for no step-up when step-up was not set up. They now need *Scripting* (`rmm_scripting`), and account actions need *Agent admin* (`rmm_agent_admin`), the same as revealing the BitLocker recovery key. The log, admin-drift, registry and security snapshots now refuse a role that does not exist, like the process snapshot does.
+
 ### Fixed
 - **RMM Permission Messages in Every Language**: When RMM refused an action for the caller's role (not signed in, no RMM role, an unknown user group, a missing permission, or a customer outside the group), the message was English in every language, and the first one still said "Unlock LAN NOC". The refusals now carry an `error_key` with the group and permission as `error_params`, so the RMM screens show them in all 31 languages, and they say Z9 Control Center (`rmm_permission_error()` in `lannoc_rmm_agent.py`). The same goes for "Remote Desktop on a Mac needs the native agent v5.13.1" and "This app cannot be removed", which also still said LAN NOC.
 - **Agent API Saved a Sunday Window Without Being Asked**: `/api/v56/rmm-agent/maintenance-windows/save` turned a missing or misspelled `days` list into Sunday 02:00–05:00, and hours that were not numbers into 02–05, and saved the window without a word. It now refuses those with 400. Hours that are left out still default to 02–05, as before. No screen uses this API.

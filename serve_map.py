@@ -1866,6 +1866,15 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "apps/uninstall": "rmm_scripting",
     _RMM + "apps/auto-update": "rmm_update_scheduler",
     _RMM + "ops/wol": "rmm_scripting",
+    # These send a signed script to the endpoint (or change its accounts) and had no role check, so a view-only role
+    # could run them on the endpoints in its scope.
+    _RMM + "ops/logs": "rmm_scripting",
+    _RMM + "ops/registry": "rmm_scripting",
+    _RMM + "ops/isolate": "rmm_scripting",
+    _RMM + "ops/canary-deploy": "rmm_scripting",
+    _RMM + "ops/containers": "rmm_scripting",
+    _RMM + "ops/account-action": "rmm_agent_admin",
+    _RMM + "ops/logs/explain": "rmm_view",
     _RMM + "schedules/save": "scheduled_scripts",
     _RMM + "schedules/delete": "scheduled_scripts",
     _RMM + "schedules/run-now": "scheduled_scripts",
@@ -7337,12 +7346,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v56/rmm-agent/ops/logs":
+            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
+                return
             import lannoc_rmm_fleet as _flt
             aid = str((qs.get("agent_id") or [""])[0]).strip()
             self._send_json(HTTPStatus.OK, _flt.get_log_snapshot(DATA_DIR, aid))
             return
 
         if path == "/api/v56/rmm-agent/ops/admin-drift":
+            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
+                return
             import lannoc_rmm_fleet as _flt
             aid = str((qs.get("agent_id") or [""])[0]).strip()
             ag_obj = None
@@ -7352,12 +7369,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v56/rmm-agent/ops/registry":
+            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
+                return
             import lannoc_reg_portal as _rp
             aid = str((qs.get("agent_id") or [""])[0]).strip()
             self._send_json(HTTPStatus.OK, _rp.get_registry_snapshot(DATA_DIR, aid))
             return
 
         if path == "/api/v56/rmm-agent/ops/security-ops":
+            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
+                return
             import lannoc_security_ops as _sec
             aid = str((qs.get("agent_id") or [""])[0]).strip()
             self._send_json(HTTPStatus.OK, _sec.get_security_ops_status(DATA_DIR, aid))
