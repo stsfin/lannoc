@@ -1,6 +1,6 @@
 [package]
 name = "lannoc-agent"
-version = "5.24.0"
+version = "5.24.1"
 edition = "2021"
 description = "Z9 Control Center Zero-Trust Cross-Platform RMM & Remote Probe Agent (Linux, Windows & macOS)"
 license = "MIT"
