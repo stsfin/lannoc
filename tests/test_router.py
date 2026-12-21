@@ -193,7 +193,8 @@ class TestServeMapRouter(unittest.TestCase):
         """Services are looked up per request, so a wrong name only fails when a route uses it. Call each one."""
         import serve_map
         svc = serve_map.ROUTER._services
-        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations", "send_wol", "wol_subnet_override", "ping_one", "is_wan_node", "scan_lock", "app_dir", "topology_loader", "history_payload", "backups", "tls_manager", "verify_admin_pin", "session_summary_ai", "is_pin_enabled", "oidc_enabled", "admin_token_valid", "sso_step_up_result", "port"})
+        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations", "send_wol", "wol_subnet_override", "ping_one", "is_wan_node", "scan_lock", "app_dir", "topology_loader", "history_payload", "backups", "tls_manager", "verify_admin_pin", "session_summary_ai", "is_pin_enabled", "oidc_enabled", "admin_token_valid", "sso_step_up_result", "port", "smart_home"})
+        self.assertIn("dirigera", svc["smart_home"]())
         self.assertIsInstance(svc["is_pin_enabled"](), bool)
         self.assertIsInstance(svc["oidc_enabled"](), bool)
         self.assertIs(svc["admin_token_valid"]()("syn-not-a-token"), False)

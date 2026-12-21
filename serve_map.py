@@ -976,7 +976,34 @@ import lannoc_rmm_enroll_routes as _lannoc_rmm_enroll_routes_mod  # noqa: E402
 import lannoc_rmm_checkin_routes as _lannoc_rmm_checkin_routes_mod  # noqa: E402
 import lannoc_rmm_step_up_routes as _lannoc_rmm_step_up_routes_mod  # noqa: E402
 import lannoc_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E402
+import lannoc_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
+
+def _update_settings_and_apply(mutator: Any) -> Any:
+    """Changes the saved settings and applies them to the running clients (as a Settings save does)."""
+    with _settings_lock:
+        saved = _read_settings_file()
+        res = mutator(saved)
+        _write_settings_file(saved)
+        _apply_runtime_settings_locked(saved)
+        return res
+
+
+def _smart_home_runtime() -> dict[str, Any]:
+    """The smart-home hub clients and their last-known status, for lannoc_smart_home_routes. They stay here because
+    Settings (_apply_runtime_settings_locked) and the scan loop's auto-sync use them too."""
+    return {
+        "dirigera": _dirigera, "dirigera_status": _last_dirigera_status, "record_dirigera": _record_dirigera_success,
+        "hue": _hue, "hue_status": _last_hue_status, "record_hue": _record_hue_success,
+        "homey": _homey, "homey_status": _last_homey_status,
+        "ha": _ha, "ha_status": _last_ha_status, "ha_settings": lambda: _get_sanitized_settings()["homeAssistant"],
+        "save_settings": _update_settings_and_apply,
+        "history": _history,
+        "alert_settings": _get_raw_alert_settings,
+        "notify_alert": lambda *a: _alerts.notify(*a),
+        "log": log,
+    }
+
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -1077,6 +1104,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_rmm_checkin_routes_mod,
     _lannoc_rmm_step_up_routes_mod,
     _lannoc_rmm_dispatch_routes_mod,
+    _lannoc_smart_home_routes_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1118,6 +1146,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "admin_token_valid": lambda: _auth.is_valid_token,
         "sso_step_up_result": lambda: _take_sso_step_up_result,
         "port": lambda: PORT,
+        "smart_home": lambda: _smart_home_runtime(),
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -4419,27 +4448,6 @@ def _get_asus_status() -> dict[str, Any]:
     }
 
 
-def _get_dirigera_status() -> dict[str, Any]:
-    cfg = _dirigera.cfg
-    return {
-        "ok": True,
-        "enabled": bool(cfg.enabled),
-        "configured": bool(_dirigera.is_configured),
-        "host": cfg.host,
-        "port": int(cfg.port),
-        "hasToken": bool(cfg.token),
-        "syncToMap": bool(cfg.sync_to_map),
-        "autoSyncOnScan": bool(cfg.auto_sync_on_scan),
-        "connected": bool(_last_dirigera_status.get("connected")),
-        "lastSyncAt": _last_dirigera_status.get("lastSyncAt"),
-        "lastError": _last_dirigera_status.get("lastError"),
-        "hubName": _last_dirigera_status.get("hubName") or "",
-        "firmwareVersion": _last_dirigera_status.get("firmwareVersion") or "",
-        "totalDevices": int(_last_dirigera_status.get("totalDevices") or 0),
-        "reachableDevices": int(_last_dirigera_status.get("reachableDevices") or 0),
-    }
-
-
 def _record_dirigera_success(snap: dict[str, Any], now_iso: str) -> None:
     hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
     _last_dirigera_status.update({
@@ -4454,108 +4462,6 @@ def _record_dirigera_success(snap: dict[str, Any], now_iso: str) -> None:
     })
 
 
-def run_dirigera_sync(sync_to_map: bool | None = None) -> dict[str, Any]:
-    """Run a standalone live sync against the configured IKEA DIRIGERA hub."""
-    if not _dirigera.is_configured:
-        return {
-            "ok": False,
-            "configured": False,
-            "error": "IKEA DIRIGERA hub not paired / configured (pair in Settings)",
-        }
-
-    use_sync_to_map = bool(_dirigera.cfg.sync_to_map) if sync_to_map is None else bool(sync_to_map)
-    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    t0 = time.monotonic()
-
-    with _scan_lock:
-        try:
-            snap = _dirigera.fetch_snapshot()
-        except Exception as exc:
-            _last_dirigera_status.update({"connected": False, "lastError": str(exc)})
-            raise
-
-        topo = load_topology()
-        d_res = apply_dirigera_snapshot(
-            topo,
-            snap,
-            now_iso,
-            host=_dirigera.cfg.host,
-            sync_to_map=use_sync_to_map,
-        )
-
-        for ev in d_res.get("cameOnline") or []:
-            _history.add_event("online", ev["id"], ev["label"], "Reachable (DIRIGERA)", now_iso, persist=False)
-        for ev in d_res.get("wentOffline") or []:
-            _history.add_event("offline", ev["id"], ev["label"], "Unreachable (DIRIGERA)", now_iso, persist=False)
-        if d_res.get("cameOnline") or d_res.get("wentOffline"):
-            _history.flush()
-
-        meta = topo.setdefault("meta", {})
-        meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
-
-        if _get_raw_alert_settings().get("onBaselineDrift"):
-            try:
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                if os.path.exists(base_path):
-                    diff = diff_golden_baseline(base_path, topo)
-                    miss_n = len(diff.get("missingNodes") or [])
-                    add_n = len(diff.get("addedNodes") or [])
-                    miss_l = len(diff.get("missingLinks") or [])
-                    if miss_n or add_n or miss_l:
-                        _alerts.notify(
-                            "baseline_drift",
-                            "baseline",
-                            "Golden Baseline Drift",
-                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
-                            now_iso,
-                        )
-            except Exception:
-                pass
-        _record_dirigera_success(snap, now_iso)
-
-    duration_ms = int((time.monotonic() - t0) * 1000)
-    log(
-        f"DIRIGERA sync v{meta['version']} done in {duration_ms}ms: "
-        f"{d_res['reachableDevices']}/{d_res['totalDevices']} reachable "
-        f"(+{d_res['addedCount']} added, {d_res['updatedCount']} updated)"
-    )
-    return {
-        "ok": True,
-        "configured": True,
-        "durationMs": duration_ms,
-        "version": meta["version"],
-        "hub": snap.get("hub"),
-        "totalDevices": d_res["totalDevices"],
-        "reachableDevices": d_res["reachableDevices"],
-        "lowBatteryCount": d_res["lowBatteryCount"],
-        "addedCount": d_res["addedCount"],
-        "updatedCount": d_res["updatedCount"],
-        "topology": topo,
-    }
-
-
-def _get_hue_status() -> dict[str, Any]:
-    cfg = _hue.cfg
-    return {
-        "ok": True,
-        "enabled": bool(cfg.enabled),
-        "configured": bool(_hue.is_configured),
-        "host": cfg.host,
-        "port": int(cfg.port),
-        "hasAppKey": bool(cfg.app_key),
-        "syncToMap": bool(cfg.sync_to_map),
-        "autoSyncOnScan": bool(cfg.auto_sync_on_scan),
-        "connected": bool(_last_hue_status.get("connected")),
-        "lastSyncAt": _last_hue_status.get("lastSyncAt"),
-        "lastError": _last_hue_status.get("lastError"),
-        "hubName": _last_hue_status.get("hubName") or "",
-        "firmwareVersion": _last_hue_status.get("firmwareVersion") or "",
-        "totalDevices": int(_last_hue_status.get("totalDevices") or 0),
-        "reachableDevices": int(_last_hue_status.get("reachableDevices") or 0),
-    }
-
-
 def _record_hue_success(snap: dict[str, Any], now_iso: str) -> None:
     hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
     _last_hue_status.update({
@@ -4568,68 +4474,6 @@ def _record_hue_success(snap: dict[str, Any], now_iso: str) -> None:
         "totalDevices": int(snap.get("totalDevices") or 0),
         "reachableDevices": int(snap.get("reachableDevices") or 0),
     })
-
-
-def run_hue_sync(sync_to_map: bool | None = None) -> dict[str, Any]:
-    """Run a standalone live sync against the configured Philips Hue Bridge."""
-    if not _hue.is_configured:
-        return {
-            "ok": False,
-            "configured": False,
-            "error": "Philips Hue Bridge not paired / configured (pair in Settings)",
-        }
-
-    use_sync_to_map = bool(_hue.cfg.sync_to_map) if sync_to_map is None else bool(sync_to_map)
-    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    t0 = time.monotonic()
-
-    with _scan_lock:
-        try:
-            snap = _hue.fetch_snapshot()
-        except Exception as exc:
-            _last_hue_status.update({"connected": False, "lastError": str(exc)})
-            raise
-
-        topo = load_topology()
-        h_res = apply_hue_snapshot(
-            topo,
-            snap,
-            now_iso,
-            host=_hue.cfg.host,
-            sync_to_map=use_sync_to_map,
-        )
-
-        for ev in h_res.get("cameOnline") or []:
-            _history.add_event("online", ev["id"], ev["label"], "Reachable (Philips Hue)", now_iso, persist=False)
-        for ev in h_res.get("wentOffline") or []:
-            _history.add_event("offline", ev["id"], ev["label"], "Unreachable (Philips Hue)", now_iso, persist=False)
-        if h_res.get("cameOnline") or h_res.get("wentOffline"):
-            _history.flush()
-
-        meta = topo.setdefault("meta", {})
-        meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
-        _record_hue_success(snap, now_iso)
-
-    duration_ms = int((time.monotonic() - t0) * 1000)
-    log(
-        f"Philips Hue sync v{meta['version']} done in {duration_ms}ms: "
-        f"{h_res['reachableDevices']}/{h_res['totalDevices']} reachable "
-        f"(+{h_res['addedCount']} added, {h_res['updatedCount']} updated)"
-    )
-    return {
-        "ok": True,
-        "configured": True,
-        "durationMs": duration_ms,
-        "version": meta["version"],
-        "hub": snap.get("hub"),
-        "totalDevices": h_res["totalDevices"],
-        "reachableDevices": h_res["reachableDevices"],
-        "lowBatteryCount": h_res["lowBatteryCount"],
-        "addedCount": h_res["addedCount"],
-        "updatedCount": h_res["updatedCount"],
-        "topology": topo,
-    }
 
 
 def _record_sagemcom_success(snap: dict[str, Any], now_iso: str) -> None:
@@ -6281,14 +6125,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
             return
 
-        if path == "/api/dirigera/status":
-            self._send_json(HTTPStatus.OK, _get_dirigera_status())
-            return
-
-        if path == "/api/hue/status":
-            self._send_json(HTTPStatus.OK, _get_hue_status())
-            return
-
         if path == "/api/auth/status":
             self._handle_auth_status()
             return
@@ -6552,10 +6388,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Admin PIN required"})
                 return
             self._handle_export_bundle()
-            return
-
-        if path == "/api/ha/status":
-            self._send_json(HTTPStatus.OK, {"ok": True, "homeAssistant": _get_sanitized_settings()["homeAssistant"]})
             return
 
         if path == "/api/asus-sync":
@@ -8094,46 +7926,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_mac_cache_clear()
             return
 
-        if path == "/api/dirigera/pair/start":
-            self._handle_dirigera_pair_start()
-            return
-
-        if path == "/api/dirigera/pair/complete":
-            self._handle_dirigera_pair_complete()
-            return
-
-        if path == "/api/dirigera/test":
-            self._handle_dirigera_test()
-            return
-
-        if path == "/api/dirigera/sync":
-            self._handle_dirigera_sync()
-            return
-
-        if path == "/api/dirigera/clear-nodes":
-            self._handle_dirigera_clear_nodes()
-            return
-
-        if path == "/api/hue/discover":
-            self._handle_hue_discover()
-            return
-
-        if path == "/api/hue/pair":
-            self._handle_hue_pair()
-            return
-
-        if path == "/api/hue/test":
-            self._handle_hue_test()
-            return
-
-        if path == "/api/hue/sync":
-            self._handle_hue_sync()
-            return
-
-        if path == "/api/hue/clear-nodes":
-            self._handle_hue_clear_nodes()
-            return
-
         if path == "/api/sagemcom/test":
             self._handle_sagemcom_test()
             return
@@ -8202,40 +7994,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_aruba_central_sync()
             return
 
-        if path == "/api/homey/test":
-            self._handle_homey_test()
-            return
-
-        if path == "/api/homey/sync":
-            self._handle_homey_sync()
-            return
-
-        if path == "/api/homey/clear-nodes":
-            self._handle_homey_clear_nodes()
-            return
-
         if path == "/api/import-bundle":
             self._handle_import_bundle()
-            return
-
-        if path == "/api/ha/test":
-            self._handle_ha_test()
-            return
-
-        if path == "/api/ha/sync":
-            self._handle_ha_sync()
-            return
-
-        if path == "/api/ha/clear-nodes":
-            self._handle_ha_clear_nodes()
-            return
-
-        if path == "/api/ha/mdns-discover":
-            self._handle_ha_mdns()
-            return
-
-        if path == "/api/ha/publish-sensors":
-            self._handle_ha_publish_sensors()
             return
 
         if path == "/api/baseline":
@@ -9049,291 +8809,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             log(f"Auth set-pin error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
-    def _handle_dirigera_pair_start(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            host = body.get("host") if "host" in body and body.get("host") is not None else _dirigera.cfg.host
-            port = body.get("port") if "port" in body and body.get("port") is not None else _dirigera.cfg.port
-            res = _dirigera.start_pairing(host, port)
-            log(f"Started DIRIGERA pairing with {res['host']}:{res['port']}")
-            self._send_json(HTTPStatus.OK, res)
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_dirigera_pair_complete(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            client_name = str(body.get("name") or "LanMap").strip() or "LanMap"
-            pair_res = _dirigera.complete_pairing(client_name=client_name)
-
-            with _settings_lock:
-                saved = _read_settings_file()
-                cur_d = _dirigera.cfg
-                sa_d = dict(saved.get("dirigera") or {}) if isinstance(saved.get("dirigera"), dict) else {}
-                sa_d["host"] = pair_res["host"]
-                sa_d["port"] = pair_res["port"]
-                sa_d["token"] = pair_res["token"]
-                sa_d["enabled"] = True
-                if "syncToMap" not in sa_d:
-                    sa_d["syncToMap"] = bool(cur_d.sync_to_map)
-                if "autoSyncOnScan" not in sa_d:
-                    sa_d["autoSyncOnScan"] = bool(cur_d.auto_sync_on_scan)
-                saved["dirigera"] = sa_d
-                _write_settings_file(saved)
-                _apply_runtime_settings_locked(saved)
-
-            hub_name = "DIRIGERA Hub"
-            total_devices = 0
-            reachable_devices = 0
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            try:
-                snap = _dirigera.fetch_snapshot()
-                _record_dirigera_success(snap, now_iso)
-                hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
-                hub_name = str(hub.get("name") or hub_name)
-                total_devices = int(snap.get("totalDevices") or 0)
-                reachable_devices = int(snap.get("reachableDevices") or 0)
-            except Exception as exc:
-                _last_dirigera_status.update({"connected": False, "lastError": str(exc)})
-
-            log(f"Completed DIRIGERA pairing with {pair_res['host']}:{pair_res['port']} ({total_devices} devices)")
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "configured": True,
-                "hasToken": True,
-                "host": pair_res["host"],
-                "port": pair_res["port"],
-                "hubName": hub_name,
-                "totalDevices": total_devices,
-                "reachableDevices": reachable_devices,
-            })
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_dirigera_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            inc = body.get("dirigera") if isinstance(body.get("dirigera"), dict) else body
-            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _dirigera.cfg.host
-            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _dirigera.cfg.port
-            raw_tok = inc.get("token")
-            token = str(raw_tok).strip() if raw_tok is not None and str(raw_tok).strip() != "" else _dirigera.cfg.token
-
-            snap = _dirigera.fetch_snapshot(host_override=host, port_override=port, token_override=token)
-            hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            if validate_dirigera_host(host) == _dirigera.cfg.host and int(port) == int(_dirigera.cfg.port):
-                _record_dirigera_success(snap, now_iso)
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "hubName": hub.get("name") or "DIRIGERA Hub",
-                "model": hub.get("model") or "DIRIGERA Hub for smart products",
-                "firmwareVersion": hub.get("firmwareVersion") or "",
-                "totalDevices": int(snap.get("totalDevices") or 0),
-                "reachableDevices": int(snap.get("reachableDevices") or 0),
-                "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
-            })
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_dirigera_sync(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            sync_override: bool | None = None
-            if "syncToMap" in body and body["syncToMap"] is not None:
-                sync_override = bool(body["syncToMap"])
-            res = run_dirigera_sync(sync_to_map=sync_override)
-            status = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
-            self._send_json(status, res)
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"DIRIGERA sync error: {exc}")
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_dirigera_clear_nodes(self) -> None:
-        try:
-            with _scan_lock:
-                topo = load_topology()
-                removed = remove_dirigera_map_nodes(topo)
-                meta = topo.setdefault("meta", {})
-                if removed > 0:
-                    meta["version"] = int(meta.get("version") or 1) + 1
-                    save_topology(topo)
-            log(f"Removed {removed} synced DIRIGERA map node(s)")
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "removedCount": removed,
-                "version": int(meta.get("version") or 1),
-                "topology": topo,
-            })
-        except Exception as exc:
-            log(f"DIRIGERA clear-nodes error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_hue_discover(self) -> None:
-        try:
-            bridges = discover_hue_bridges(timeout_sec=5.0)
-            if not bridges:
-                # Fallback to local SSDP scan for Philips Hue
-                try:
-                    ssdp = discover_ssdp_services(timeout_sec=2.0)
-                    for item in ssdp:
-                        blob = f"{item.get('server', '')} {item.get('st', '')} {item.get('usn', '')}".lower()
-                        if "hue" in blob or "ipbridge" in blob:
-                            ip = str(item.get("ip") or "").strip()
-                            if ip:
-                                bridges.append({"id": "", "host": ip, "port": 443})
-                except Exception:
-                    pass
-            self._send_json(HTTPStatus.OK, {"ok": True, "bridges": bridges})
-        except Exception as exc:
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_hue_pair(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            host = body.get("host") if "host" in body and body.get("host") is not None else _hue.cfg.host
-            port = body.get("port") if "port" in body and body.get("port") is not None else _hue.cfg.port
-            app_name = str(body.get("appName") or "lanmap#server").strip() or "lanmap#server"
-            pair_res = _hue.pair(host, port, app_name=app_name)
-
-            with _settings_lock:
-                saved = _read_settings_file()
-                cur_h = _hue.cfg
-                sa_h = dict(saved.get("hue") or {}) if isinstance(saved.get("hue"), dict) else {}
-                sa_h["host"] = pair_res["host"]
-                sa_h["port"] = pair_res["port"]
-                sa_h["appKey"] = pair_res["appKey"]
-                sa_h["enabled"] = True
-                if "syncToMap" not in sa_h:
-                    sa_h["syncToMap"] = bool(cur_h.sync_to_map)
-                if "autoSyncOnScan" not in sa_h:
-                    sa_h["autoSyncOnScan"] = bool(cur_h.auto_sync_on_scan)
-                saved["hue"] = sa_h
-                _write_settings_file(saved)
-                _apply_runtime_settings_locked(saved)
-
-            hub_name = "Philips Hue Bridge"
-            total_devices = 0
-            reachable_devices = 0
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            try:
-                snap = _hue.fetch_snapshot()
-                _record_hue_success(snap, now_iso)
-                hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
-                hub_name = str(hub.get("name") or hub_name)
-                total_devices = int(snap.get("totalDevices") or 0)
-                reachable_devices = int(snap.get("reachableDevices") or 0)
-            except Exception as exc:
-                _last_hue_status.update({"connected": False, "lastError": str(exc)})
-
-            log(f"Completed Philips Hue pairing with {pair_res['host']}:{pair_res['port']} ({total_devices} devices)")
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "configured": True,
-                "hasAppKey": True,
-                "host": pair_res["host"],
-                "port": pair_res["port"],
-                "hubName": hub_name,
-                "totalDevices": total_devices,
-                "reachableDevices": reachable_devices,
-            })
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_hue_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            inc = body.get("hue") if isinstance(body.get("hue"), dict) else body
-            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _hue.cfg.host
-            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _hue.cfg.port
-            raw_key = inc.get("appKey")
-            app_key = str(raw_key).strip() if raw_key is not None and str(raw_key).strip() != "" else _hue.cfg.app_key
-
-            snap = _hue.fetch_snapshot(host_override=host, port_override=port, app_key_override=app_key)
-            hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            if validate_hue_host(host) == _hue.cfg.host and int(port) == int(_hue.cfg.port):
-                _record_hue_success(snap, now_iso)
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "hubName": hub.get("name") or "Philips Hue Bridge",
-                "model": hub.get("model") or "Hue Bridge",
-                "firmwareVersion": hub.get("firmwareVersion") or "",
-                "totalDevices": int(snap.get("totalDevices") or 0),
-                "reachableDevices": int(snap.get("reachableDevices") or 0),
-                "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
-            })
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_hue_sync(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            sync_override: bool | None = None
-            if "syncToMap" in body and body["syncToMap"] is not None:
-                sync_override = bool(body["syncToMap"])
-            res = run_hue_sync(sync_to_map=sync_override)
-            status = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
-            self._send_json(status, res)
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Philips Hue sync error: {exc}")
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_hue_clear_nodes(self) -> None:
-        try:
-            with _scan_lock:
-                topo = load_topology()
-                removed = remove_hue_map_nodes(topo)
-                meta = topo.setdefault("meta", {})
-                if removed > 0:
-                    meta["version"] = int(meta.get("version") or 1) + 1
-                    save_topology(topo)
-            log(f"Removed {removed} synced Philips Hue map node(s)")
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "removedCount": removed,
-                "version": int(meta.get("version") or 1),
-                "topology": topo,
-            })
-        except Exception as exc:
-            log(f"Philips Hue clear-nodes error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
     def _handle_sagemcom_test(self) -> None:
         try:
             body = self._read_json_body(allow_empty=True)
@@ -9962,147 +9437,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             _last_aruba_central_status.update({"connected": False, "lastError": str(exc)})
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_homey_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            inc = body.get("homey") if isinstance(body.get("homey"), dict) else body
-            snap = _homey.fetch_snapshot(
-                host_override=str(inc.get("host") or ""),
-                port_override=inc.get("port"),
-                https_override=inc["https"] if "https" in inc else None,
-                verify_ssl_override=inc["verifySsl"] if "verifySsl" in inc else None,
-                token_override=str(inc.get("token") or ""),
-            )
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_homey_sync(self) -> None:
-        try:
-            if not _homey.is_configured:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Homey not configured (enable and enter host + Bearer token in Settings)"})
-                return
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            with _scan_lock:
-                snap = _homey.fetch_snapshot()
-                topo = load_topology()
-                res = apply_homey_snapshot(topo, snap, now_iso, host=_homey.cfg.host, sync_to_map=_homey.cfg.sync_to_map)
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                _last_homey_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
-            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, **res, "topology": topo})
-        except Exception as exc:
-            _last_homey_status.update({"connected": False, "lastError": str(exc)})
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_homey_clear_nodes(self) -> None:
-        try:
-            with _scan_lock:
-                topo = load_topology()
-                removed = remove_homey_map_nodes(topo)
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-            self._send_json(HTTPStatus.OK, {"ok": True, "removed": removed, "version": meta["version"], "topology": topo})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_ha_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            cfg = _ha.cfg
-            if isinstance(body, dict) and body:
-                host_v = validate_ha_host(str(body.get("host") or cfg.host))
-                port_v = _parse_port(body.get("port"), cfg.port or 8123)
-                https_v = bool(body["https"]) if "https" in body and body["https"] is not None else cfg.https
-                tok_v = str(body.get("token") or "").strip() or cfg.token
-                client = HomeAssistantClient(HaConfig(enabled=True, host=host_v, port=port_v, https=https_v, token=tok_v))
-            else:
-                client = _ha
-            res = client.test_connection()
-            _last_ha_status.update({
-                "connected": True,
-                "lastError": None,
-                "locationName": res.get("locationName", ""),
-                "version": res.get("version", ""),
-                "climateCount": int(res.get("climateCount") or 0),
-            })
-            self._send_json(HTTPStatus.OK, res)
-        except Exception as exc:
-            _last_ha_status["connected"] = False
-            _last_ha_status["lastError"] = str(exc)
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_ha_publish_sensors(self) -> None:
-        try:
-            res = _ha.publish_lanmap_sensors(load_topology())
-            self._send_json(HTTPStatus.OK, res)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_ha_sync(self) -> None:
-        try:
-            climates = _ha.fetch_climate_devices()
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            with _scan_lock:
-                topo = load_topology()
-                summary = apply_ha_snapshot(topo, climates, _ha.cfg.host)
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-            _last_ha_status.update({
-                "connected": True,
-                "lastSyncAt": now_iso,
-                "lastError": None,
-                "climateCount": len(climates),
-            })
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "version": int(meta["version"]),
-                "climates": climates,
-                "summary": summary,
-                "topology": topo,
-                "homeAssistant": _get_sanitized_settings()["homeAssistant"],
-            })
-        except Exception as exc:
-            _last_ha_status["connected"] = False
-            _last_ha_status["lastError"] = str(exc)
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_ha_publish_sensors(self) -> None:
-        try:
-            res = _ha.publish_lanmap_sensors(load_topology())
-            self._send_json(HTTPStatus.OK, res)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_ha_clear_nodes(self) -> None:
-        try:
-            with _scan_lock:
-                topo = load_topology()
-                removed = remove_ha_map_nodes(topo)
-                meta = topo.setdefault("meta", {})
-                if removed > 0:
-                    meta["version"] = int(meta.get("version") or 1) + 1
-                    save_topology(topo)
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "removedCount": removed,
-                "version": int(meta.get("version") or 1),
-                "topology": topo,
-            })
-        except Exception as exc:
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_ha_mdns(self) -> None:
-        try:
-            found = discover_matter_mdns(1.5)
-            self._send_json(HTTPStatus.OK, {"ok": True, "devices": found})
-        except Exception as exc:
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
     def _handle_export_bundle(self) -> None:
         try:
