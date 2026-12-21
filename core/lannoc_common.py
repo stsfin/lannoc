@@ -1,4 +1,4 @@
-"""LAN NOC Shared Backend Helpers (Phase 20.2 — Zero External Dependencies).
+"""Z9 Control Center Shared Backend Helpers (Zero External Dependencies).
 
 Centralizes common JSON persistence, UTC ISO timestamps, audit logging, and
 topology node helpers so feature modules do not duplicate boilerplate.

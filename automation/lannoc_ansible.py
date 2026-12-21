@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN NOC v3.0.0 Ansible Automation Engine (zero-dependency Python 3.12 stdlib):
+Z9 Control Center Ansible Automation Engine (zero-dependency Python 3.12 stdlib):
 1. Per-device Ansible hostvars & custom groups merged into dynamic inventory
 2. Playbook Manager & Runner (/data/playbooks/*.yml) with async job log streaming
 3. One-Click Ad-Hoc Actions (ping, facts, uptime, apt-check, reboot) via ansible or ssh fallback

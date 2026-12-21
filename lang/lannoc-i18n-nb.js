@@ -6262,5 +6262,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Forbrukernøkkel",
   "v87FCustomType": "DNSControl-leverandørtype",
   "v87FLegoCode": "lego DNS-kode",
-  "v87FCredsJson": "Påloggingsdata (JSON-objekt)"
+  "v87FCredsJson": "Påloggingsdata (JSON-objekt)",
+  "moduleDisabled": "Denne modulen er slått av i Innstillinger."
 });

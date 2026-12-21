@@ -6253,5 +6253,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Ključ potrošača",
   "v87FCustomType": "Tip DNSControl dobavljača",
   "v87FLegoCode": "lego DNS kod",
-  "v87FCredsJson": "Pristupni podaci (JSON objekat)"
+  "v87FCredsJson": "Pristupni podaci (JSON objekat)",
+  "moduleDisabled": "Ovaj modul je isključen u Podešavanjima."
 });

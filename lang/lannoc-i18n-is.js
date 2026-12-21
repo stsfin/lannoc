@@ -6261,5 +6261,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Neytendalykill",
   "v87FCustomType": "Tegund DNSControl-þjónustuaðila",
   "v87FLegoCode": "lego DNS-kóði",
-  "v87FCredsJson": "Auðkenni (JSON-hlutur)"
+  "v87FCredsJson": "Auðkenni (JSON-hlutur)",
+  "moduleDisabled": "Slökkt er á þessari einingu í Stillingum."
 });

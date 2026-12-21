@@ -1,5 +1,5 @@
 """
-LAN NOC — Fiber ONT & Residential Fiber Gateway Client (v3.2.0)
+Z9 Control Center — Fiber ONT & Residential Fiber Gateway Client
 
 Zero-dependency telemetry & optical status prober supporting:
   - Inteno EG300AC / EG400AC (IOPSYS / OpenWrt `/ubus` JSON-RPC API)

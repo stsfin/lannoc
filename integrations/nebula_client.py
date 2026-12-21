@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency Zyxel Nebula Open API client for LAN NOC.
+Zero-dependency Zyxel Nebula Open API client for Z9 Control Center.
 
 Supports:
   - API Key authentication (`X-ZyxelNebula-APIKey`) against https://api.nebula.zyxel.com/v1/nebula/

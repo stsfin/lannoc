@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the 5.22.0 fixes to Phase 30: a LAPS password never stays readable in the
+"""Regression tests for LAPS and script secrets (fixed in 5.22.0): a LAPS password never stays readable in the
 command history, over-long scripts are refused instead of cut off, the LAPS escrow only takes a new
 password once the endpoint ran the change, and policy-approved updates are installed by the scheduler
 only after an admin switched that on."""

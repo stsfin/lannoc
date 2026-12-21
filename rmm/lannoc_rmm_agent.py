@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 14.2 — Cross-Platform Native Rust RMM Agent Control Plane.
+"""Z9 Control Center — Cross-Platform Native Rust RMM Agent Control Plane.
 
 Implements the Zero-Trust outbound-only RMM agent model:
 - Short-lived, single-use enrollment tokens (TTL default 15 min)

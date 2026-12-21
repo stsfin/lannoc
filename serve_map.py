@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN Network Map HTTP Server & Quick-Scan Daemon (Linux / Docker).
+Z9 Control Center HTTP Server & Quick-Scan Daemon (Linux / Docker).
 
 Zero external dependencies (Python 3.9+ stdlib + Linux `ping` & `ip`).
 - Serves network-map.html and live topology-data.js
@@ -149,9 +149,9 @@ from ha_client import (
     validate_ha_host,
 )
 
+from lannoc_auth import AuthManager
 from lannoc_ops import (
     DIAG_PORT_SET,
-    AuthManager,
     ImageStore,
     ImageValidationError,
     OpsNodeNotFoundError,

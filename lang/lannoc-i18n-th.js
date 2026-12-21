@@ -6253,5 +6253,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "คีย์ผู้บริโภค",
   "v87FCustomType": "ประเภทผู้ให้บริการ DNSControl",
   "v87FLegoCode": "รหัส DNS ของ lego",
-  "v87FCredsJson": "ข้อมูลรับรอง (ออบเจกต์ JSON)"
+  "v87FCredsJson": "ข้อมูลรับรอง (ออบเจกต์ JSON)",
+  "moduleDisabled": "โมดูลนี้ถูกปิดอยู่ในการตั้งค่า"
 });

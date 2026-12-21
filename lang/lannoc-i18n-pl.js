@@ -6595,5 +6595,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Klucz konsumenta",
   "v87FCustomType": "Typ dostawcy DNSControl",
   "v87FLegoCode": "Kod DNS lego",
-  "v87FCredsJson": "Dane logowania (obiekt JSON)"
+  "v87FCredsJson": "Dane logowania (obiekt JSON)",
+  "moduleDisabled": "Ten moduł jest wyłączony w Ustawieniach."
 });

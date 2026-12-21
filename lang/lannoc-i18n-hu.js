@@ -6251,5 +6251,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Fogyasztói kulcs",
   "v87FCustomType": "DNSControl-szolgáltató típusa",
   "v87FLegoCode": "lego DNS-kód",
-  "v87FCredsJson": "Hitelesítő adatok (JSON-objektum)"
+  "v87FCredsJson": "Hitelesítő adatok (JSON-objektum)",
+  "moduleDisabled": "Ez a modul ki van kapcsolva a Beállításokban."
 });

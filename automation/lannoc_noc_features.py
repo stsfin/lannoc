@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Extended NOC features module for LAN NOC (zero-dependency Python 3.12 stdlib):
+Extended NOC features module for Z9 Control Center (zero-dependency Python 3.12 stdlib):
 1. Deep/Slow TCP Port Scanner (1-65535 with background job tracking)
 2. Per-node Latency / Packet-Loss / Jitter History
 3. Rogue Device / MAC Watchdog (unknown MACs & IP-MAC conflicts)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency HPE Aruba Central REST API (v2.5.x) client for LAN NOC.
+Zero-dependency HPE Aruba Central REST API (v2.5.x) client for Z9 Control Center.
 
 Supports:
   - Bearer Access Token (with optional OAuth2 refresh_token/client_id/client_secret renewal)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN NOC v3.9.0 — Zero-Dependency Self-Update Manager
+Z9 Control Center — Zero-Dependency Self-Update Manager
 Supports:
   - Native Git checkout (git fetch + git pull --ff-only + os.execv restart)
   - Windows Standalone Installer (downloads LAN-NOC-Setup-*.exe & runs /SILENT)

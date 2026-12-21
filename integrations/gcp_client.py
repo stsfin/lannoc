@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN NOC v3.7.0 — Zero-Dependency Google Cloud Platform (GCP) Hybrid Cloud Client
+Z9 Control Center — Zero-Dependency Google Cloud Platform (GCP) Hybrid Cloud Client
 Monitors VPC Networks & Subnets (with local LAN CIDR overlap warnings),
 Cloud VPN Tunnels, Compute Engine VMs, and GKE Clusters using pure Python stdlib.
 Supports:

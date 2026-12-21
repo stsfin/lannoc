@@ -6591,5 +6591,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Klíč spotřebitele",
   "v87FCustomType": "Typ poskytovatele DNSControl",
   "v87FLegoCode": "Kód DNS pro lego",
-  "v87FCredsJson": "Přihlašovací údaje (objekt JSON)"
+  "v87FCredsJson": "Přihlašovací údaje (objekt JSON)",
+  "moduleDisabled": "Tento modul je vypnutý v Nastavení."
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN NOC v3.6.0 — Zero-Dependency Git-Backed Topology & Switch Config History
+Z9 Control Center — Zero-Dependency Git-Backed Topology & Switch Config History
 Supports GitHub, Gitea / Forgejo, and GitLab REST APIs using pure Python stdlib
 (no git binary required inside Docker/Linux/Windows).
 """

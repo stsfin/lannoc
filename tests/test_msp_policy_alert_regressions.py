@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the 5.20.5 fixes to Phase 27/28: policy folder services reach endpoints,
+"""Regression tests for the MSP hub and NOC tools (fixed in 5.20.5): policy folder services reach endpoints,
 auto-assign rules match real agent records and keep their watched services, custom fields fill
 script placeholders, endpoint alerts open deduplicated PSA tickets, and empty invoices are refused."""
 

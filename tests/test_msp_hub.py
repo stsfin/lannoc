@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Synthetic verification tests for Phase 27 (27.1–27.7 Full Syncro MSP Parity)."""
+"""MSP hub: policy folders, PSA timers/contracts/invoices, customer portal, registry editor,
+custom fields, alert dedup and M365/EDR integrations (synthetic data)."""
 from __future__ import annotations
 
 import _paths  # noqa: F401

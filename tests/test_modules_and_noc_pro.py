@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Synthetic verification tests for Phase 28 (28.1–28.6)."""
+"""Deployment profiles and module switches, Isolate Host & Canary, auto-assign rules, custom probes,
+Quick Jobs and the device change timeline (synthetic data)."""
 from __future__ import annotations
 
 import _paths  # noqa: F401

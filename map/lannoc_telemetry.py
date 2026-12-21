@@ -1,4 +1,4 @@
-"""LAN NOC Telemetry: NetFlow/sFlow/IPFIX collector, switch port control, rack environment sensors, ISP evidence pack, power bus planner, cloud backups, multi-WAN, replay clips, demo topology, packet capture, private CA, app patching, WAN traceroute, bufferbloat, IPAM calculator.
+"""Z9 Control Center Telemetry: NetFlow/sFlow/IPFIX collector, switch port control, rack environment sensors, ISP evidence pack, power bus planner, cloud backups, multi-WAN, replay clips, demo topology, packet capture, private CA, app patching, WAN traceroute, bufferbloat, IPAM calculator.
 """
 from __future__ import annotations
 

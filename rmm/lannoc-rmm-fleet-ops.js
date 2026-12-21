@@ -1,4 +1,4 @@
-/* Z9 Control Center Phase 25 Wave 2 UI Module (25.9 Maintenance Windows, 25.10 Canary Patch-Rings,
+/* Z9 Control Center — Fleet Operations UI (Maintenance Windows, 25.10 Canary Patch-Rings,
  * 25.11 Live Event/journalctl Log Tailer + Ollama Explain, 25.12 Admin/sudo Drift Radar,
  * 25.13 TLS Certificate Expiry Radar, 25.14 Unified Docker/Podman Fleet View).
  */
@@ -13,7 +13,8 @@
   const recLabel = (s) => ({ weekly: t("v259RecWeekly", "Weekly"), daily: t("v259RecDaily", "Daily"), monthly: t("v259RecMonthly", "Monthly"), once: t("v259RecOnce", "One-off (UTC ISO)") }[s] || s);
   const rolloutLabel = (s) => ({ soaking: t("v83RollSoaking", "Soaking"), pilot_running: t("v83RollPilot", "Pilot running"), promoted: t("v83RollPromoted", "Promoted"), halted: t("v83RollHalted", "Halted") }[s] || s);
   const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), urgent: t("v83SevUrgent", "urgent"), critical: t("v83SevCritical", "critical"), expired: t("v83SevExpired", "expired"), error: t("v83SevError", "error"), pending: t("v83SevPending", "pending") }[s] || s);
-  const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
+  // The shared toast lives on LanMapUI (window.showToast does not exist, so messages were dropped).
+  const toast = (msg, kind) => { const ui = window.LanMapUI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
     if (window.LANMAP_ADMIN_PIN) h["X-Admin-Pin"] = window.LANMAP_ADMIN_PIN;
@@ -450,7 +451,7 @@
     else if (_opsTab === "rings") renderRings(body);
     else if (_opsTab === "tls") renderTls(body);
     else if (_opsTab === "wan") renderWan(body);
-    else if (_opsTab === "nocpro") window.LanNocPhase28?.renderNocProTab(body);
+    else if (_opsTab === "nocpro") window.LanNocNocPro?.renderNocProTab(body);
     else renderContainers(body);
   }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Lightweight, zero-dependency SNMPv1 / SNMPv2c client for LAN NOC.
+Lightweight, zero-dependency SNMPv1 / SNMPv2c client for Z9 Control Center.
 
 Implements BER/ASN.1 encoding & decoding over UDP for:
   - GET (single OID) & GETNEXT (subtree walk)

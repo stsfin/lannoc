@@ -1,4 +1,4 @@
-"""LAN NOC MSP: branding, PSA ticketing integrations, IT Glue, remote probe hub, plugin SDK, incident war room, Ticketing Lite, config backup, customer status pages, root-cause correlator, HA failover, feature visibility, scheduled reports, omni-search, MSP dashboard, billing, green energy scheduler, air-gap updates.
+"""Z9 Control Center MSP: branding, PSA ticketing integrations, IT Glue, remote probe hub, plugin SDK, incident war room, Ticketing Lite, config backup, customer status pages, root-cause correlator, HA failover, feature visibility, scheduled reports, omni-search, MSP dashboard, billing, green energy scheduler, air-gap updates.
 """
 from __future__ import annotations
 

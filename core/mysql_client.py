@@ -1,5 +1,5 @@
 """
-LAN NOC — Zero-Dependency MySQL / MariaDB Wire-Protocol Client (v10) for Business Mode.
+Z9 Control Center — Zero-Dependency MySQL / MariaDB Wire-Protocol Client (v10) for Business Mode.
 Drop-in compatible with PGWireClient's context-manager + .query(sql) interface.
 Supports mysql_native_password & caching_sha2_password fast auth + optional TLS.
 """

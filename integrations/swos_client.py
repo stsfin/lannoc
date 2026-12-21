@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Lightweight, zero-dependency MikroTik SwOS / SwOS Lite HTTP client for LAN NOC.
+Lightweight, zero-dependency MikroTik SwOS / SwOS Lite HTTP client for Z9 Control Center.
 
 Inspired by lanrat/python-mikrotik-swos:
   - Uses HTTP Digest authentication against `/sys.b`, `/link.b`, and `/sfp.b`

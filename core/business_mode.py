@@ -1,5 +1,5 @@
 """
-LAN NOC v3.4.0 — Business Mode (PostgreSQL Multi-User, Security Groups,
+Z9 Control Center — Business Mode (PostgreSQL Multi-User, Security Groups,
 Persistent Sessions, Conflict-Safe Topology Versioning & Audit Log)
 """
 from __future__ import annotations

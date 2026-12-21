@@ -1,4 +1,4 @@
-"""LAN NOC RMM: probe mode, remote files, registry/sysctl editor, software catalog, USB guard, FileVault escrow, mail/DNS audit, SNMP traps, customer portal, SSO/passkeys, warranties, wiki, firewall drift, topology history, cable labels, floorplans, ask-my-network, mobile push, storm detection, MDM, session replay, golden templates, FinOps, rack heatmap, mesh map, dashboards, alert grouping, device merge, MSP dashboard data.
+"""Z9 Control Center RMM: probe mode, remote files, registry/sysctl editor, software catalog, USB guard, FileVault escrow, mail/DNS audit, SNMP traps, customer portal, SSO/passkeys, warranties, wiki, firewall drift, topology history, cable labels, floorplans, ask-my-network, mobile push, storm detection, MDM, session replay, golden templates, FinOps, rack heatmap, mesh map, dashboards, alert grouping, device merge, MSP dashboard data.
 """
 from __future__ import annotations
 

@@ -6254,5 +6254,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Kuluttaja-avain",
   "v87FCustomType": "DNSControl-palveluntarjoajan tyyppi",
   "v87FLegoCode": "legon DNS-koodi",
-  "v87FCredsJson": "Tunnistetiedot (JSON-objekti)"
+  "v87FCredsJson": "Tunnistetiedot (JSON-objekti)",
+  "moduleDisabled": "Tämä moduuli on poistettu käytöstä asetuksissa."
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 25.9 — Maintenance Windows & Alert Silencing Calendar.
+"""Z9 Control Center — Maintenance Windows & Alert Silencing Calendar.
 
 Supports one-off and recurring (daily/weekly/monthly) maintenance windows scoped
 to All, Customer, Site, Asset Group, or Individual Endpoint. Active windows mute

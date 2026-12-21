@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Auxiliary backend services for LAN Network Map (zero-dependency Python 3.12 stdlib):
+Auxiliary backend services for Z9 Control Center (zero-dependency Python 3.12 stdlib):
 - BackupManager: automatic/manual topology snapshots with strict validation & rotation
 - HistoryStore: persistent event log + per-node RSSI trends + in-memory live telemetry ring
 - probe_topology_services: parallel TCP/HTTP/HTTPS homelab service health probes

@@ -1,6 +1,6 @@
 """Remote file manager: browse an endpoint's files and copy files to and from it.
 
-Same pattern as the web terminal and remote desktop: a helper on the endpoint connects out to LAN NOC and
+Same pattern as the web terminal and remote desktop: a helper on the endpoint connects out to Z9 Control Center and
 long-polls /api/v56/rmm-agent/fs/agent-sync for requests; the browser calls /api/v56/rmm-agent/fs/request and
 waits for the answer. Windows runs `lannoc-agent.exe fs-helper` (agents that report the "fs-helper" feature); Linux and macOS run a
 small Python relay, as the terminal does.

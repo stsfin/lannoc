@@ -1,4 +1,5 @@
-"""Synthetic verification tests for Phase 29 (29.1 - 29.8)."""
+"""Enterprise NOC: endpoint automation blocks, multi-tier tenancy, patch policies, config compliance,
+scorecards, ComStore, the compliance audit chain and the bundle plan (synthetic data)."""
 
 from __future__ import annotations
 

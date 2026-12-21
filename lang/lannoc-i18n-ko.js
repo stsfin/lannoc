@@ -6258,5 +6258,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "컨슈머 키",
   "v87FCustomType": "DNSControl 공급자 유형",
   "v87FLegoCode": "lego DNS 코드",
-  "v87FCredsJson": "자격 증명 (JSON 객체)"
+  "v87FCredsJson": "자격 증명 (JSON 객체)",
+  "moduleDisabled": "이 모듈은 설정에서 꺼져 있습니다."
 });

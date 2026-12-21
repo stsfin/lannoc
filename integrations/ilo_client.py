@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Lightweight, zero-dependency HPE iLO RESTful API (Redfish) client for LAN NOC.
+Lightweight, zero-dependency HPE iLO RESTful API (Redfish) client for Z9 Control Center.
 
 Supports HPE iLO 4 / iLO 5 / iLO 6 via standard Redfish endpoints:
   - /redfish/v1/

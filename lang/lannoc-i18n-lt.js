@@ -6585,5 +6585,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Vartotojo raktas",
   "v87FCustomType": "DNSControl teikėjo tipas",
   "v87FLegoCode": "lego DNS kodas",
-  "v87FCredsJson": "Prisijungimo duomenys (JSON objektas)"
+  "v87FCredsJson": "Prisijungimo duomenys (JSON objektas)",
+  "moduleDisabled": "Šis modulis išjungtas nustatymuose."
 });

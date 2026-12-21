@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency HPE ArubaOS-Switch (AOS-S) REST API client for LAN NOC.
+Zero-dependency HPE ArubaOS-Switch (AOS-S) REST API client for Z9 Control Center.
 
 Implements Aruba AOS-S REST API (`https://<host>/rest/v7/...` or `/rest/v4/...`):
   - Session login (`POST /rest/v7/login-sessions`) -> cookie auth

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 25.10 — Canary / Patch-Ring Rollouts (Pilot → Production).
+"""Z9 Control Center — Canary / Patch-Ring Rollouts (Pilot → Production).
 
 Rolls OS and third-party updates to a Pilot Asset Group first, monitors Pilot
 endpoints during a configurable soak window (24–72h) for stopped watched

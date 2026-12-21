@@ -1,4 +1,4 @@
-"""LAN NOC Core homelab features: vendor polling, syslog/traps, path tracer, DHCP/DNS, config backups, EOL, containers, racks, WoL, iPerf, expiry calendar, VPN overlay, ISP SLA, VLAN audit, NetFlow v5, health score, change history, DNS blockers, incidents, TrueNAS, annotations, port baselines, profiles, Ansible inventory.
+"""Z9 Control Center Core homelab features: vendor polling, syslog/traps, path tracer, DHCP/DNS, config backups, EOL, containers, racks, WoL, iPerf, expiry calendar, VPN overlay, ISP SLA, VLAN audit, NetFlow v5, health score, change history, DNS blockers, incidents, TrueNAS, annotations, port baselines, profiles, Ansible inventory.
 """
 from __future__ import annotations
 

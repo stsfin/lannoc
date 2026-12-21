@@ -6594,7 +6594,7 @@
       window.LanNocOps25?.mountOps25Hub(view.querySelector("#v25-ops-hub"));
     }
     if (_rmmSub === "msp27") {
-      window.LanNocPhase27?.mountPhase27Hub(view.querySelector("#v27-msp-hub"));
+      window.LanNocMspHub?.mountPhase27Hub(view.querySelector("#v27-msp-hub"));
     }
     if (sel) {
       const logHost = view.querySelector("#v2511-log-tailer");
@@ -6602,9 +6602,9 @@
       const admHost = view.querySelector("#v2512-admin-radar");
       if (admHost) window.LanNocOps25?.mountAdminRadar(admHost, sel);
       const regHost = view.querySelector("#v274-reg-editor");
-      if (regHost) window.LanNocPhase27?.mountRegistryEditor(regHost, sel);
+      if (regHost) window.LanNocMspHub?.mountRegistryEditor(regHost, sel);
       const secOpsHost = view.querySelector("#v282-sec-ops");
-      if (secOpsHost) window.LanNocPhase28?.mountEndpointSecurityOps(secOpsHost, sel);
+      if (secOpsHost) window.LanNocNocPro?.mountEndpointSecurityOps(secOpsHost, sel);
     }
 
     if (_rmmSub === "groups") {

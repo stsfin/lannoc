@@ -6253,5 +6253,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Eochair tomhaltóra",
   "v87FCustomType": "Cineál soláthraí DNSControl",
   "v87FLegoCode": "Cód DNS lego",
-  "v87FCredsJson": "Dintiúir (réad JSON)"
+  "v87FCredsJson": "Dintiúir (réad JSON)",
+  "moduleDisabled": "Tá an modúl seo múchta sna Socruithe."
 });

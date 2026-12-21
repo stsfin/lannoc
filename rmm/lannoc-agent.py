@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN NOC Remote Network Probe (lannoc-agent.py)
+Z9 Control Center Remote Network Probe (lannoc-agent.py)
 Single-file, zero-dependency Python 3.8+ outbound-only network probe for remote sites,
 Raspberry Pis, Linux servers, and branch offices behind CGNAT / strict firewalls.
 

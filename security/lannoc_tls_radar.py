@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 25.13 — Internal & External TLS Certificate Expiry Radar.
+"""Z9 Control Center — Internal & External TLS Certificate Expiry Radar.
 
 Auto-probes HTTPS/LDAPS/Proxmox/iDRAC/switch/reverse-proxy ports discovered
 from the LAN Map topology plus user-defined custom domains, computing 30/14/7d

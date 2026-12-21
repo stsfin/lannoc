@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 25.11 / 25.12 / 25.14 — Live Event/Log Tailer + Ollama Explain,
+"""Z9 Control Center — Live Event/Log Tailer + Ollama Explain,
 Local Admin / sudo Drift & Account Security Radar, and Unified Docker/Podman Fleet View.
 """
 from __future__ import annotations

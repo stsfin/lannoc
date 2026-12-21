@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency MikroTik RouterOS client for LAN NOC.
+Zero-dependency MikroTik RouterOS client for Z9 Control Center.
 
 Supports:
   - RouterOS v7.1+ REST API (`https://<host>/rest/...` or `http://<host>/rest/...`)

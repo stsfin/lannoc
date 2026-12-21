@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency Python 3.12 stdlib RMM / MSP API client for LAN NOC v3.0.0:
+Zero-dependency Python 3.12 stdlib RMM / MSP API client for Z9 Control Center:
 1. Syncro MSP REST API v1 (https://<subdomain>.syncromsp.com/api/v1)
 2. Datto RMM API v2 (OAuth2 password grant -> /api/v2/account/devices & /alerts/open)
 """

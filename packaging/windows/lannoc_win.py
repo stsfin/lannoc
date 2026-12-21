@@ -1,6 +1,6 @@
-"""Windows desktop launcher for LAN NOC (PyInstaller entry point).
+"""Windows desktop launcher for Z9 Control Center (PyInstaller entry point).
 
-- Code and web assets are read from the bundle folder; user data lives in %LOCALAPPDATA%\\LAN NOC.
+- Code and web assets are read from the bundle folder; user data lives in %LOCALAPPDATA%\\LAN NOC (the old name, kept so existing installs keep their data).
 - Listens on 127.0.0.1 by default. Set HOST=0.0.0.0 (user environment variable) to serve the LAN.
 - A second launch only opens the browser on the running instance.
 - On first run (or after upgrading an install without a PIN) it opens the Admin PIN setup page

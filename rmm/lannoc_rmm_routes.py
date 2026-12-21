@@ -1,4 +1,4 @@
-"""LAN NOC Modular HTTP Sub-Router for /api/v59/* and /api/v60/* (Phase 20.2).
+"""Z9 Control Center Modular HTTP Sub-Router for /api/v59/* and /api/v60/*.
 
 Keeps serve_map.py lean by delegating Phase 19 (v59/v60) GET and POST endpoints
 to this self-contained router. Returns True if the path was handled, else False.
