@@ -1159,6 +1159,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ico = (name, sz = 14) => (window.LanMapUI?.icon?.(name, sz) || window.LanMapIcons?.svgIcon?.(name, sz) || "");
   const toast = (msg, kind = "info") => (window.LanMapUI?.toast ? window.LanMapUI.toast(msg, kind) : console.log(msg));
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
   function authHeaders() {
     const h = { "Content-Type": "application/json" };
@@ -1543,21 +1545,27 @@
               ℹ ${esc(t("v60AskLangNotice", "Language notice: The built-in zero-dependency heuristic parser currently supports English queries only. Enable Local Ollama AI in Settings → Local AI for multilingual natural-language queries."))}
             </div>
             <div style="display:flex;gap:8px">
-              <input id="v60-ask-q" type="text" placeholder="e.g. show all windows servers with bitlocker off or >5 critical patches" style="flex:1" />
-              <button type="button" class="btn primary xs" id="v60-ask-go">Ask</button>
+              <input id="v60-ask-q" type="text" placeholder="${esc(fill(t("v60AskPh", "e.g. {example}"), { example: "windows server bitlocker off" }))}" style="flex:1" />
+              <button type="button" class="btn primary xs" id="v60-ask-go">${esc(t("v60AskBtn", "Ask"))}</button>
             </div>
-            <div id="v60-ask-out" class="hint" style="font-size:12px">Try: "offline switches", "windows servers", "bitlocker off", or "linux agents".</div>
+            <div id="v60-ask-out" class="hint" style="font-size:12px">${esc(fill(t("v60AskTry", "Try: {examples}"), { examples: '"offline", "switch", "windows server", "bitlocker off", "linux agent", ">5 patches"' }))}</div>
           </div>
         `;
         const runAsk = async () => {
           const q = box.querySelector("#v60-ask-q")?.value || "";
-          const r = await fetchJson(`/api/v60/ask?q=${encodeURIComponent(q)}`);
           const out = box.querySelector("#v60-ask-out");
+          let r;
+          try {
+            r = await fetchJson(`/api/v60/ask?q=${encodeURIComponent(q)}`);
+          } catch (e) {
+            out.textContent = "❌ " + trMsg(e.message);
+            return;
+          }
           const rows = [
-            ...(r.matched_agents || []).map((a) => `<div><b>[Agent] ${esc(a.hostname)}</b> (${esc(a.os)}) · Updates: ${a.pending_updates} · BitLocker: ${a.bitlocker_active === true ? "ON" : (a.bitlocker_active === false ? "OFF" : "—")}</div>`),
-            ...(r.matched_nodes || []).map((n) => `<div><b>[Device] ${esc(n.label)}</b> (${esc(n.category)}) · ${n.online ? "Online" : "Offline"}</div>`),
+            ...(r.matched_agents || []).map((a) => `<div><b>[${esc(t("v60AskAgent", "Agent"))}] ${esc(a.hostname)}</b> (${esc(a.os)}) · ${esc(fill(t("v60AskUpdates", "Updates: {n}"), { n: a.pending_updates }))} · BitLocker: ${esc(a.bitlocker_active === true ? t("v60AskOn", "On") : (a.bitlocker_active === false ? t("v60AskOff", "Off") : "—"))}</div>`),
+            ...(r.matched_nodes || []).map((n) => `<div><b>[${esc(t("v60AskDevice", "Device"))}] ${esc(n.label)}</b> (${esc(n.category)}) · ${esc(n.online ? t("v60AskOnline", "Online") : t("v60AskOffline", "Offline"))}</div>`),
           ];
-          out.innerHTML = rows.length ? rows.join("") : "No matching devices or agents found.";
+          out.innerHTML = rows.length ? rows.join("") : esc(t("v60AskNone", "No matching devices or agents found."));
         };
         box.querySelector("#v60-ask-go")?.addEventListener("click", runAsk);
         box.querySelector("#v60-ask-q")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runAsk(); });
@@ -1565,25 +1573,33 @@
         const w = await fetchJson("/api/v60/wiki").catch(() => ({ articles: [] }));
         box.innerHTML = `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("fileText", 14)} Runbook & Knowledge Base Wiki</h4>
+            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("v60WikiTitle", "Runbook & knowledge base wiki"))}</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-              <input id="v60-wk-title" type="text" placeholder="SOP / Runbook title" />
-              <input id="v60-wk-tags" type="text" placeholder="Tags (comma-separated)" />
+              <input id="v60-wk-title" type="text" placeholder="${esc(t("v60WikiTitlePh", "SOP / runbook title"))}" />
+              <input id="v60-wk-tags" type="text" placeholder="${esc(t("v60WikiTagsPh", "Tags (comma-separated)"))}" />
             </div>
-            <textarea id="v60-wk-body" rows="3" placeholder="Markdown SOP steps..."></textarea>
-            <div><button type="button" class="btn primary xs" id="v60-wk-save">Save Runbook</button></div>
+            <textarea id="v60-wk-body" rows="3" placeholder="${esc(t("v60WikiBodyPh", "SOP steps in Markdown…"))}"></textarea>
+            <div><button type="button" class="btn primary xs" id="v60-wk-save">${esc(t("v60WikiSave", "Save runbook"))}</button> <span id="v60-wk-msg" class="hint" style="font-size:12px"></span></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            ${(w.articles || []).map((a) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><b>${esc(a.title)}</b><button type="button" class="btn xs" data-wk-del="${esc(a.id)}">✕</button></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || '<div class="hint">No runbooks yet.</div>'}
+            ${(w.articles || []).map((a) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><b>${esc(a.title)}</b><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
           </div>
         `;
         box.querySelector("#v60-wk-save")?.addEventListener("click", async () => {
-          await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify({ title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value }) });
-          toast("Runbook saved", "ok");
+          try {
+            await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify({ title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value }) });
+          } catch (e) {
+            const m = box.querySelector("#v60-wk-msg");
+            if (m) m.textContent = "❌ " + trMsg(e.message);
+            return;
+          }
+          toast(t("v60WikiSaved", "Runbook saved."), "ok");
           renderBody();
         });
         box.querySelectorAll("[data-wk-del]").forEach((b) => b.addEventListener("click", async () => {
-          await fetchJson("/api/v60/wiki/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.wkDel }) });
+          try {
+            await fetchJson("/api/v60/wiki/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.wkDel }) });
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); return; }
           renderBody();
         }));
       } else if (tab === "timemachine") {
@@ -1600,24 +1616,30 @@
         const evs = await fetchJson("/api/v60/packet-storm/events").catch(() => ({ events: [] }));
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("zap", 14)} Packet Storm Detection & Port-Exposure Drift (19.17 & 19.23)</h4>
+            <h4 style="margin:0">${ico("zap", 14)} ${esc(t("v60StormTitle", "Packet storm detection & port-exposure drift"))}</h4>
+            <div class="hint" style="font-size:11.5px">${esc(t("v60ExposureHint", "Checks up to 16 devices from the map for open high-risk TCP ports. A device's first check saves its baseline; later checks report ports that were closed then."))}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn primary xs" id="v60-pe-run">Run Port-Exposure Drift Audit</button>
+              <button type="button" class="btn primary xs" id="v60-pe-run">${esc(t("v60ExposureRun", "Run port-exposure drift audit"))}</button>
             </div>
             <div id="v60-pe-out" class="hint" style="font-size:12px"></div>
-            <div style="font-weight:700;font-size:12px;margin-top:6px">Recent Broadcast / Multicast Storm Events</div>
-            ${(evs.events || []).map((e) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><span><b>${esc(e.device_id)}</b> (${esc(e.interface)}) · Bcast ${e.bcast_pps} pps / Mcast ${e.mcast_pps} pps · <span class="badge">${esc(e.isolation_status)}</span></span>${e.isolation_status === "awaiting_approval" ? `<button type="button" class="btn xs" data-st-app="${esc(e.id)}">Approve Port Isolation</button>` : ""}</div>`).join("") || '<div class="hint">No packet storms detected.</div>'}
+            <div style="font-weight:700;font-size:12px;margin-top:6px">${esc(t("v60StormRecent", "Recent broadcast / multicast storm events"))}</div>
+            <div class="hint" style="font-size:11.5px">${esc(t("v60StormHint", "Storm events appear only when switch counters are sent to POST /api/v60/packet-storm/evaluate; Z9 does not poll switches for them yet. Approving an isolation records it in the audit log. Z9 does not shut the port: do that on the switch."))}</div>
+            ${(evs.events || []).map((e) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><span><b>${esc(e.device_id)}</b> (${esc(e.interface)}) · ${esc(fill(t("v60StormRates", "Broadcast {b} pps / multicast {m} pps"), { b: e.bcast_pps, m: e.mcast_pps }))} · <span class="badge">${esc(e.isolation_status === "awaiting_approval" ? t("v60StormAwaiting", "Awaiting approval") : (e.isolation_status === "approved_isolated" ? t("v60StormIsolated", "Approved (shut the port on the switch)") : e.isolation_status))}</span></span>${e.isolation_status === "awaiting_approval" ? `<button type="button" class="btn xs" data-st-app="${esc(e.id)}">${esc(t("v60StormApprove", "Approve isolation"))}</button>` : ""}</div>`).join("") || `<div class="hint">${esc(t("v60StormNone", "No packet storms detected."))}</div>`}
           </div>
         `;
         box.querySelector("#v60-pe-run")?.addEventListener("click", async () => {
           const out = box.querySelector("#v60-pe-out");
-          out.textContent = "Scanning targets for unexpected open ports…";
-          const r = await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: "{}" });
-          out.innerHTML = `Scanned ${(r.results || []).length} host(s) · Drifted: <b>${r.drift_count || 0}</b>`;
+          out.textContent = t("v60ExposureScanning", "Scanning for unexpected open ports…");
+          try {
+            const r = await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: "{}" });
+            out.textContent = fill(t("v60ExposureResult", "Scanned {n} hosts · drifted: {d}"), { n: (r.results || []).length, d: r.drift_count || 0 });
+          } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
         });
         box.querySelectorAll("[data-st-app]").forEach((b) => b.addEventListener("click", async () => {
-          await fetchJson("/api/v60/packet-storm/approve", { method: "POST", headers: authHeaders(), body: JSON.stringify({ storm_id: b.dataset.stApp }) });
-          toast("Port isolation approved", "ok");
+          try {
+            await fetchJson("/api/v60/packet-storm/approve", { method: "POST", headers: authHeaders(), body: JSON.stringify({ storm_id: b.dataset.stApp }) });
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); return; }
+          toast(t("v60StormApproved", "Isolation approved. Shut the port on the switch."), "ok");
           renderBody();
         }));
       }
@@ -1626,13 +1648,13 @@
       <div class="modal-card" style="max-width:820px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
         <div class="modal-head">
           <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 16)} ${esc(t("v60EntSuiteTitle", "Enterprise Ops, Ask My Network & Security Tools"))}</h3>
-          <button type="button" class="btn xs" id="v60-ent-x">✕</button>
+          <button type="button" class="btn xs" id="v60-ent-x" aria-label="${esc(t("close", "Close"))}">✕</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
-          <button type="button" class="btn xs" data-v60-tab="ask">Ask My Network</button>
-          <button type="button" class="btn xs" data-v60-tab="wiki">Runbook Wiki</button>
+          <button type="button" class="btn xs" data-v60-tab="ask">${esc(t("v60TabAsk", "Ask My Network"))}</button>
+          <button type="button" class="btn xs" data-v60-tab="wiki">${esc(t("v60TabWiki", "Runbook Wiki"))}</button>
           <button type="button" class="btn xs" data-v60-tab="timemachine">${esc(t("timeTravelTabBtn", "Time travel & QR labels"))}</button>
-          <button type="button" class="btn xs" data-v60-tab="storm">Packet Storm & Exposure</button>
+          <button type="button" class="btn xs" data-v60-tab="storm">${esc(t("v60TabStorm", "Packet Storm & Exposure"))}</button>
         </div>
         <div id="v60-ent-body" style="padding:14px;overflow:auto"></div>
       </div>
@@ -1657,7 +1679,7 @@
         b.type = "button";
         b.id = "v60-ent-open-btn";
         b.className = "btn xs primary";
-        b.innerHTML = `${ico("search", 12)} Ask / Wiki / Storm`;
+        b.innerHTML = `${ico("search", 12)} ${esc(t("v60AuditBtn", "Ask / Wiki / Storm"))}`;
         b.addEventListener("click", () => openEnterpriseOpsModal("ask"));
         right.prepend(b);
       }
