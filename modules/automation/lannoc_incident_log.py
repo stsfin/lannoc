@@ -55,6 +55,15 @@ def _save_incidents_raw(data_dir: Path, items: list[dict[str, Any]]) -> None:
     _incidents_file(data_dir).write_text(json.dumps(items_sorted, indent=2), encoding="utf-8")
 
 
+def _dismissed_file(data_dir: Path) -> Path:
+    return data_dir / "incidents_dismissed.json"
+
+
+def _load_dismissed_keys(data_dir: Path) -> set[str]:
+    raw = _read_json(_dismissed_file(data_dir), [])
+    return {str(x) for x in raw} if isinstance(raw, list) else set()
+
+
 def _parse_iso_ts(val: str) -> float:
     if not val:
         return 0.0
@@ -73,7 +82,8 @@ def sync_incidents_from_history(
     """Auto-group recent outage events from history into incidents without duplicating existing ones."""
     with _incidents_lock:
         incidents = _load_incidents_raw(data_dir)
-        existing_windows = {str(x.get("autoKey") or "") for x in incidents if x.get("autoKey")}
+        # Deleted auto-grouped incidents stay deleted: their outage window would otherwise be grouped again.
+        existing_windows = {str(x.get("autoKey") or "") for x in incidents if x.get("autoKey")} | _load_dismissed_keys(data_dir)
         node_labels = {
             str(n.get("id") or ""): str(n.get("label") or n.get("id") or "")
             for n in ((topology or {}).get("nodes") or [])
@@ -109,6 +119,17 @@ def sync_incidents_from_history(
                 groups[-1].append(item)
 
         changed = False
+        # An auto-grouped outage logged while it was still going on stays "open" until the outage has been
+        # over for 30 minutes; then it resolves itself, unless someone set its status by hand.
+        now_ts = time.time()
+        for inc in incidents:
+            if inc.get("autoGrouped") and inc.get("status") == "open" and not inc.get("statusSetByUser"):
+                end_ts = _parse_iso_ts(str(inc.get("startedAt") or "")) + 60.0 * float(inc.get("durationMin") or 0)
+                if end_ts > 0 and now_ts - end_ts > 1800:
+                    inc["status"] = "resolved"
+                    inc["resolvedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(end_ts))
+                    changed = True
+
         for grp in groups[-25:]:
             start_ts = grp[0][0]
             end_ts = grp[-1][0]
@@ -178,7 +199,11 @@ def save_incident(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
             if "title" in payload and str(payload["title"]).strip():
                 existing["title"] = str(payload["title"]).strip()[:120]
             existing["severity"] = sev
+            if "status" in payload and status != existing.get("status"):
+                existing["statusSetByUser"] = True
             existing["status"] = status
+            if status == "open":
+                existing["closed"] = False
             if status == "resolved" and not existing.get("resolvedAt"):
                 existing["resolvedAt"] = now_iso
             elif status == "open":
@@ -217,11 +242,29 @@ def save_incident(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
 def delete_incident(data_dir: Path, inc_id: str) -> bool:
     with _incidents_lock:
         incidents = _load_incidents_raw(data_dir)
-        before = len(incidents)
-        incidents = [x for x in incidents if x.get("id") != inc_id]
-        if len(incidents) != before:
+        gone = [x for x in incidents if x.get("id") == inc_id]
+        if not gone:
+            return False
+        keys = [str(x.get("autoKey")) for x in gone if x.get("autoKey")]
+        if keys:
+            dismissed = sorted(_load_dismissed_keys(data_dir) | set(keys))[-500:]
+            _write_json(_dismissed_file(data_dir), dismissed)
+        _save_incidents_raw(data_dir, [x for x in incidents if x.get("id") != inc_id])
+        return True
+
+
+def close_resolved_incidents(data_dir: Path) -> int:
+    """Close every resolved incident at once. Closed incidents keep their post-mortem notes and are hidden
+    from the card until "Show closed" is ticked; reopening one opens it again."""
+    with _incidents_lock:
+        incidents = _load_incidents_raw(data_dir)
+        count = 0
+        for inc in incidents:
+            if inc.get("status") == "resolved" and not inc.get("closed"):
+                inc["closed"] = True
+                count += 1
+        if count:
             _save_incidents_raw(data_dir, incidents)
-            return True
-        return False
+        return count
 
 

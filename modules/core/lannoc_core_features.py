@@ -133,6 +133,7 @@ from lannoc_incident_log import (  # noqa: F401
     _load_incidents_raw,
     _parse_iso_ts,
     _save_incidents_raw,
+    close_resolved_incidents,
     delete_incident,
     save_incident,
     sync_incidents_from_history,

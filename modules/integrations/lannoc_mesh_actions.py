@@ -182,16 +182,7 @@ def build_v35_digest_summary(saved: dict[str, Any], topo: dict[str, Any]) -> dic
 
 # ── 2. Docker & Proxmox VE Quick-Actions ────────────────────────────────────
 
-class _UnixHTTPConnection(http.client.HTTPConnection):
-    def __init__(self, sock_path: str, timeout: float = 12.0):
-        super().__init__("localhost", timeout=timeout)
-        self._sock_path = sock_path
-
-    def connect(self) -> None:
-        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        s.settimeout(self.timeout)
-        s.connect(self._sock_path)
-        self.sock = s
+from lannoc_common import UnixHTTPConnection as _UnixHTTPConnection  # noqa: E402  (shared Docker socket helper)
 
 
 def run_docker_quick_action(

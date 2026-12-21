@@ -518,6 +518,7 @@
   // 2. Incident Timeline & Post-Mortem Log
   // -------------------------------------------------------------------------
   let cachedIncidents = [];
+  let showClosedIncidents = false;
 
   function mountIncidentsCard() {
     const statsGrid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
@@ -531,6 +532,8 @@
         <h3>🚨 ${esc(t("v28IncTitle", "Incident Timeline & Post-Mortem Log"))}</h3>
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs primary" id="v28-inc-new">＋ ${esc(t("v28IncLogBtn", "Log Incident"))}</button>
+          <button type="button" class="btn xs hidden" id="v28-inc-close-resolved" title="${esc(t("v28IncCloseResolvedTip", "Close every resolved incident at once. They stay saved with their post-mortem notes."))}">✔ ${esc(t("v28IncCloseResolved", "Close resolved"))} <span id="v28-inc-close-count"></span></button>
+          <label class="hint hidden" id="v28-inc-show-closed-wrap" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer"><input type="checkbox" id="v28-inc-show-closed" /> ${esc(t("v28IncShowClosed", "Show closed"))} <span id="v28-inc-closed-count"></span></label>
           <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
@@ -557,6 +560,21 @@
       card.querySelector("#v28-inc-form")?.classList.toggle("hidden");
     });
     card.querySelector("#v28-inc-refresh")?.addEventListener("click", () => loadIncidents());
+    card.querySelector("#v28-inc-show-closed")?.addEventListener("change", (e) => {
+      showClosedIncidents = !!e.target.checked;
+      renderIncidents();
+    });
+    card.querySelector("#v28-inc-close-resolved")?.addEventListener("click", async () => {
+      const ask = t("v28IncCloseConfirm", "Close all resolved incidents? They stay saved with their notes; tick Show closed to see them again.");
+      const ok = window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask) : window.confirm(ask);
+      if (!ok) return;
+      try {
+        await fetchJson("/api/v28/incidents/close-resolved", { method: "POST", headers: adminHeaders(), body: "{}" });
+        loadIncidents();
+      } catch (err) {
+        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+      }
+    });
     card.querySelector("#v28-inc-f-save")?.addEventListener("click", async () => {
       const title = (card.querySelector("#v28-inc-f-title")?.value || "").trim();
       if (!title) return;
@@ -595,14 +613,31 @@
   function renderIncidents() {
     const listEl = document.getElementById("v28-inc-list");
     if (!listEl) return;
+    const closedCount = cachedIncidents.filter((x) => x.closed).length;
+    const resolvedOpen = cachedIncidents.filter((x) => x.status === "resolved" && !x.closed).length;
+    const closeBtn = document.getElementById("v28-inc-close-resolved");
+    if (closeBtn) {
+      closeBtn.classList.toggle("hidden", !resolvedOpen);
+      document.getElementById("v28-inc-close-count").textContent = resolvedOpen ? `(${resolvedOpen})` : "";
+    }
+    const showWrap = document.getElementById("v28-inc-show-closed-wrap");
+    if (showWrap) {
+      showWrap.classList.toggle("hidden", !closedCount);
+      document.getElementById("v28-inc-closed-count").textContent = closedCount ? `(${closedCount})` : "";
+    }
     if (!cachedIncidents.length) {
       listEl.innerHTML = `<div class="hint">${esc(t("v28IncEmpty", "No incidents logged yet. Outages are automatically grouped here, or click ＋ Log Incident to record one."))}</div>`;
       return;
     }
-    listEl.innerHTML = cachedIncidents.slice(0, 12).map((inc) => {
+    const visible = cachedIncidents.filter((x) => showClosedIncidents || !x.closed);
+    if (!visible.length) {
+      listEl.innerHTML = `<div class="hint">${esc(t("v28IncAllClosed", "No open incidents. Tick Show closed to see the closed ones."))}</div>`;
+      return;
+    }
+    listEl.innerHTML = visible.slice(0, 12).map((inc) => {
       const sevCls = inc.severity === "critical" ? "err" : inc.severity === "warning" ? "warn" : "ok";
-      const stCls = inc.status === "resolved" ? "ok" : "err";
-      const stLbl = inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
+      const stCls = inc.closed ? "" : inc.status === "resolved" ? "ok" : "err";
+      const stLbl = inc.closed ? t("v28IncClosed", "Closed") : inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
       const nodesHtml = (inc.affectedNodes || []).slice(0, 6).map((n) => `<span class="v24-pill" style="font-size:10px">${esc(n.label || n.id)}</span>`).join(" ");
       const dt = inc.startedAt ? (window.LanMapI18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
       return `

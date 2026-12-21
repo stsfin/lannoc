@@ -273,6 +273,7 @@ from lannoc_core_features import (
     validate_and_extract_bundle,
 )
 from lannoc_core_features import (
+    close_resolved_incidents,
     delete_incident,
     fetch_dns_blocker_stats,
     save_incident,
@@ -1323,6 +1324,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v28/dns-blocker/config",
     "/api/v28/incidents",
     "/api/v28/incidents/delete",
+    "/api/v28/incidents/close-resolved",
     "/api/v29/annotations",
     "/api/v29/port-baseline",
     "/api/v29/profiles",
@@ -8529,6 +8531,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "incident": rec})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v28/incidents/close-resolved":
+            self._send_json(HTTPStatus.OK, {"ok": True, "closed": close_resolved_incidents(DATA_DIR)})
             return
 
         if path == "/api/v28/incidents/delete":
