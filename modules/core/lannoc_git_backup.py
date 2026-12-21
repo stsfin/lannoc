@@ -336,11 +336,28 @@ def push_git_backup(
         }
 
 
+_PUSH_STATUS_KEYS = ("pushHistory", "lastPushAt", "lastCommitSha", "lastCommitUrl", "lastStatus", "lastError")
+
+
+def apply_push_status(target: Dict[str, Any], pushed: Dict[str, Any]) -> Dict[str, Any]:
+    """Copy only a push's result (status, error, commit, history) from the settings copy the push ran on into `target`,
+    the settings as they are now. A push can take seconds; writing the whole old copy back would undo every setting
+    saved meanwhile."""
+    src = pushed.get("gitBackup") if isinstance(pushed.get("gitBackup"), dict) else {}
+    cur = dict(target.get("gitBackup") or {}) if isinstance(target.get("gitBackup"), dict) else {}
+    for k in _PUSH_STATUS_KEYS:
+        if k in src:
+            cur[k] = src[k]
+    target["gitBackup"] = cur
+    return target
+
+
 def maybe_schedule_auto_push(
     settings_loader,
     settings_saver,
     topology: Dict[str, Any],
     data_dir: pathlib.Path,
+    settings_updater=None,
 ) -> None:
     """Non-blocking debounced Git auto-push when topology is saved."""
     global _LAST_AUTO_PUSH_TS
@@ -358,8 +375,17 @@ def maybe_schedule_auto_push(
         def _bg():
             try:
                 st = settings_loader()
+            except Exception:
+                return
+            try:
                 push_git_backup(st, topo_copy, data_dir, reason="Auto-push on topology save")
-                settings_saver(st)
+            except Exception:
+                pass  # the error is in st and is saved below
+            try:
+                if settings_updater is not None:
+                    settings_updater(lambda fresh: apply_push_status(fresh, st))
+                else:
+                    settings_saver(apply_push_status(settings_loader(), st))
             except Exception:
                 pass
 
@@ -425,3 +451,59 @@ def diff_git_backup_commit(settings: Dict[str, Any], current_topology: Dict[str,
         "changedNodes": changed[:25],
     }
 
+
+# ── Routes (/api/v36/git-backup: settings, test, push, diff, restore) ──
+
+def _route_git_backup_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_git_backup_config(req.settings())})
+
+
+def _route_git_backup_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_git_backup_config(cur, body))})
+
+
+def _route_git_backup_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, test_git_backup(req.settings(), body if isinstance(body, dict) else None))
+
+
+def _route_git_backup_push(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    reason = str(body.get("reason") or "Manual backup") if isinstance(body, dict) else "Manual backup"
+    cur = req.settings()
+    try:
+        res = push_git_backup(cur, req.topology(), req.data_dir, reason=reason)
+    finally:
+        # Only the push's own status goes back, also when it failed, so the card can show the error.
+        fresh = req.update_settings(lambda now: apply_push_status(now, cur))
+    res["config"] = get_git_backup_config(fresh)
+    req.send(200, res)
+
+
+def _route_git_backup_diff(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    sha = str(body.get("sha") or "").strip()
+    req.send(200, diff_git_backup_commit(req.settings(), req.topology(), sha))
+
+
+def _route_git_backup_restore(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    sha = str(body.get("sha") or "").strip()
+    old_topo = fetch_git_topology_at_sha(req.settings(), sha)
+    try:
+        req.service("backups").create_snapshot(req.topology(), reason=f"pre-git-restore-{sha[:8]}")
+    except Exception:
+        pass
+    req.service("save_topology")(old_topo)
+    req.send(200, {"ok": True, "sha": sha, "nodes": len(old_topo.get("nodes") or [])})
+
+
+ROUTES = [
+    ("GET",  "/api/v36/git-backup/config",   _route_git_backup_config_get,   None),
+    ("POST", "/api/v36/git-backup/config",   _route_git_backup_config_post,  None),
+    ("POST", "/api/v36/git-backup/test",     _route_git_backup_test,         None),
+    ("POST", "/api/v36/git-backup/push",     _route_git_backup_push,         None),
+    ("POST", "/api/v36/git-backup/diff",     _route_git_backup_diff,         None),
+    ("POST", "/api/v36/git-backup/restore",  _route_git_backup_restore,      None),
+]

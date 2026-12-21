@@ -398,3 +398,23 @@ def fetch_ha_power_sensors(settings: dict[str, Any], timeout: float = 4.5) -> di
 # 3. Custom Map Annotations & Wall-Jack Sticky Notes
 # ---------------------------------------------------------------------------
 
+
+# ── Routes (/api/v29: TrueNAS pools, Home Assistant power sensors) ──
+
+def _route_truenas_pools(req: Any) -> None:
+    saved = req.settings()
+    try:
+        from lannoc_ops import _truenas_ws_call as _tn_ws
+    except Exception:
+        _tn_ws = None
+    req.send(200, fetch_truenas_pools(saved, ws_call_fn=_tn_ws))
+
+
+def _route_ha_power_sensors(req: Any) -> None:
+    req.send(200, fetch_ha_power_sensors(req.settings()))
+
+
+ROUTES = [
+    ("GET", "/api/v29/truenas-pools",     _route_truenas_pools,     None),
+    ("GET", "/api/v29/ha-power-sensors",  _route_ha_power_sensors,  None),
+]

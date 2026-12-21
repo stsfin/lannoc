@@ -819,3 +819,41 @@ def fetch_fiber_overview(saved: dict[str, Any]) -> dict[str, Any]:
             "error": str(e),
             "fetchedAt": int(time.time()),
         }
+
+
+# ── Routes (/api/v32/fiber: ONT overview, settings, test) ──
+
+def _route_fiber_overview(req: Any) -> None:
+    req.send(200, fetch_fiber_overview(req.settings()))
+
+
+def _route_fiber_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_fiber_public_config(req.settings())})
+
+
+def _route_fiber_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_fiber_config(cur, body))})
+
+
+def _route_fiber_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    saved_f = dict(req.settings().get("fiberOnt") or {})
+    merged = {
+        "model": str(body.get("model") or saved_f.get("model") or "auto").strip(),
+        "host": str(body.get("host") or saved_f.get("host") or "").strip(),
+        "port": body.get("port") or saved_f.get("port") or 80,
+        "https": bool(body.get("https") if "https" in body else saved_f.get("https", False)),
+        "user": str(body.get("user") or saved_f.get("user") or "admin").strip(),
+        "password": str(body.get("password") or saved_f.get("password") or "").strip(),
+        "snmpCommunity": str(body.get("snmpCommunity") or saved_f.get("snmpCommunity") or "public").strip(),
+    }
+    req.send(200, probe_fiber_ont(merged))
+
+
+ROUTES = [
+    ("GET",  "/api/v32/fiber",         _route_fiber_overview,     None),
+    ("GET",  "/api/v32/fiber/config",  _route_fiber_config_get,   None),
+    ("POST", "/api/v32/fiber/config",  _route_fiber_config_post,  None),
+    ("POST", "/api/v32/fiber/test",    _route_fiber_test,         None),
+]

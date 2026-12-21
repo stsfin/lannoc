@@ -304,3 +304,37 @@ def fetch_gcp_overview(saved: dict[str, Any], topology: dict[str, Any], override
         "vms": vms[:40],
         "gkeClusters": gke[:20],
     }
+
+
+# ── Routes (/api/v37/gcp: Google Cloud config, overview, test) ──
+
+def _route_gcp_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_gcp_public_config(req.settings())})
+
+
+def _route_gcp_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_gcp_config(cur, body))})
+
+
+def _route_gcp_overview(req: Any) -> None:
+    try:
+        saved = req.settings()
+        req.send(200, fetch_gcp_overview(saved, req.topology()))
+    except Exception as exc:
+        # the card shows the error in place, so this answers 200 as it always did
+        req.send(200, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+
+
+def _route_gcp_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, fetch_gcp_overview(cur, req.topology(), body if isinstance(body, dict) else None))
+
+
+ROUTES = [
+    ("GET",  "/api/v37/gcp/config",    _route_gcp_config_get,   None),
+    ("GET",  "/api/v37/gcp/overview",  _route_gcp_overview,     None),
+    ("POST", "/api/v37/gcp/config",    _route_gcp_config_post,  None),
+    ("POST", "/api/v37/gcp/test",      _route_gcp_test,         None),
+]

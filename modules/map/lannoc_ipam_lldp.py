@@ -620,12 +620,51 @@ def _route_ipam_import_csv(req: Any) -> None:
         req.send(400, {"ok": False, "error": str(exc)})
 
 
+
+# ── Routes (/api/v39: LLDP/CDP discovery, routing tunnels, port matrix) ──
+
+def _route_lldp_discover(req: Any) -> None:
+    try:
+        saved = req.settings()
+        req.send(200, discover_lldp_cdp_links(saved, req.topology()))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_lldp_apply(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    topo = req.topology()
+    res = apply_discovered_links(topo, body.get("links") or [])
+    if res.get("added"):
+        req.service("save_topology")(topo)
+    req.send(200, res)
+
+
+def _route_routing_tunnels(req: Any) -> None:
+    saved = req.settings()
+    req.send(200, build_routing_tunnels_overview(saved, req.topology()))
+
+
+def _route_port_matrix(req: Any) -> None:
+    res = build_port_matrix(req.topology())
+    if req.query("qr") == "1":
+        # QR codes for printed cable labels (scan opens the far-end device)
+        from lannoc_ops_features import qr_svg as _qr_svg
+        base = req.query("base")[:120]
+        for r in (res.get("rows") or [])[:120]:
+            r["qr"] = _qr_svg(f"{base}/?node={r.get('dstId')}", 72)
+    req.send(200, res)
+
 ROUTES = [
     ("GET",  "/api/v38/ipam/summary",    _route_ipam_summary,    None),
     ("GET",  "/api/v38/ipam/netbox.csv", _route_ipam_netbox_csv, None),
     ("GET",  "/api/v38/ping-matrix",     _route_ping_matrix,     None),
     ("GET",  "/api/v38/changes",         _route_changes,         None),
     ("POST", "/api/v38/ipam/import-csv", _route_ipam_import_csv, None),
+    ("GET",  "/api/v39/lldp/discover",   _route_lldp_discover,   None),
+    ("GET",  "/api/v39/routing-tunnels", _route_routing_tunnels, None),
+    ("GET",  "/api/v39/port-matrix",     _route_port_matrix,     None),
+    ("POST", "/api/v39/lldp/apply",      _route_lldp_apply,      None),
 ]
 
 

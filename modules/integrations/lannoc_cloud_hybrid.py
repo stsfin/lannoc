@@ -434,3 +434,48 @@ def power_cycle_plug(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, A
 
 
 # ============================================================================
+
+
+# ── Routes (/api/v33/cloud: AWS and Cloudflare overview, settings) ──
+
+
+def _local_cidrs(req: Any) -> list[str]:
+    """The map's own subnets, so cloud networks that overlap them can be flagged."""
+    local_cidrs: list[str] = []
+    try:
+        topo = req.topology()
+        s_meta = (topo.get("meta") or {}).get("subnet")
+        if s_meta:
+            local_cidrs.append(str(s_meta))
+        for net in (topo.get("networks") or []):
+            if isinstance(net, dict) and net.get("cidr"):
+                local_cidrs.append(str(net["cidr"]))
+    except Exception:
+        pass
+    return local_cidrs
+
+
+def _route_cloud_overview(req: Any) -> None:
+    saved = req.settings()
+    local_cidrs = _local_cidrs(req)
+    req.send(200, {
+        "ok": True,
+        "aws": fetch_aws_overview(saved.get("aws") or {}, local_cidrs=local_cidrs),
+        "cloudflare": fetch_cloudflare_overview(saved.get("cloudflare") or {}),
+    })
+
+
+def _route_cloud_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_cloud_public_config(req.settings())})
+
+
+def _route_cloud_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_cloud_config(cur, body))})
+
+
+ROUTES = [
+    ("GET",  "/api/v33/cloud",         _route_cloud_overview,     None),
+    ("GET",  "/api/v33/cloud/config",  _route_cloud_config_get,   None),
+    ("POST", "/api/v33/cloud/config",  _route_cloud_config_post,  None),
+]

@@ -216,3 +216,61 @@ def evaluate_due_wol_schedules(
     return fired
 
 
+# ── Routes (/api/v24: rack cabinets, Wake-on-LAN power groups) ──
+
+def _route_racks_get(req: Any) -> None:
+    req.send(200, {"ok": True, "cabinets": load_rack_cabinets(req.data_dir)})
+
+
+def _route_racks_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, {"ok": True, "cabinets": save_rack_cabinets(req.data_dir, body.get("cabinets") or [])})
+
+
+def _route_wol_get(req: Any) -> None:
+    req.send(200, {"ok": True, **load_wol_config(req.data_dir)})
+
+
+def _route_wol_post(req: Any) -> None:
+    req.send(200, {"ok": True, **save_wol_config(req.data_dir, req.body(allow_empty=True))})
+
+
+def _route_wake_group(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    gid = str(body.get("groupId") or "").strip()
+    cfg = load_wol_config(req.data_dir)
+    grp = next((g for g in (cfg.get("groups") or []) if str(g.get("id") or "") == gid), None)
+    if not grp:
+        req.send(404, {"ok": False, "error": "Power group not found"})
+        return
+    topo = req.topology()
+    subnet_str = str((topo.get("meta") or {}).get("subnet") or req.service("wol_subnet_override") or "192.168.0.0/24")
+    nodes_by_id = {str(n.get("id") or ""): n for n in (topo.get("nodes") or [])}
+    macs: list[str] = []
+    for m in (grp.get("macs") or []):
+        if m and str(m) not in macs:
+            macs.append(str(m))
+    for nid in (grp.get("nodeIds") or []):
+        nd = nodes_by_id.get(str(nid))
+        if nd:
+            for m in (nd.get("macs") or ([nd.get("mac")] if nd.get("mac") else [])):
+                if m and str(m) not in macs:
+                    macs.append(str(m))
+    send_wol = req.service("send_wol")
+    sent = 0
+    for m in macs:
+        try:
+            send_wol(m, subnet_str)
+            sent += 1
+        except Exception:
+            pass
+    req.send(200, {"ok": True, "groupId": gid, "sent": sent, "macs": macs})
+
+
+ROUTES = [
+    ("GET",  "/api/v24/racks",                       _route_racks_get,  None),
+    ("POST", "/api/v24/racks",                       _route_racks_post, None),
+    ("GET",  "/api/v24/wol-automation",              _route_wol_get,    None),
+    ("POST", "/api/v24/wol-automation",              _route_wol_post,   None),
+    ("POST", "/api/v24/wol-automation/wake-group",   _route_wake_group, None),
+]

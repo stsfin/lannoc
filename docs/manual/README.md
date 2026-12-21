@@ -11,6 +11,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Topology time travel](time-travel.md) | Tools → Topology Time-Travel & Visual Diff, and RMM → Enterprise Ops → Time travel & QR labels |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
+| [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Flows & Automation (Schedule (Cron) block, 🧠 AI Build) |
 
 How to write a page:
 

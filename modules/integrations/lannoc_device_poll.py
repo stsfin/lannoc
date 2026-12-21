@@ -124,3 +124,28 @@ def get_vendor_live_state(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, **(data if isinstance(data, dict) else {"items": []})}
 
 
+# ── Routes (/api/noc: vendor API configs, live state, poll) ──
+
+def _route_vendor_configs_get(req: Any) -> None:
+    req.send(200, {"ok": True, "configs": get_vendor_configs(req.data_dir)})
+
+
+def _route_vendor_configs_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, {"ok": True, "configs": save_vendor_configs(req.data_dir, list(body.get("configs") or []))})
+
+
+def _route_vendor_live(req: Any) -> None:
+    req.send(200, get_vendor_live_state(req.data_dir))
+
+
+def _route_vendor_poll(req: Any) -> None:
+    req.send(200, poll_all_vendor_configs(req.data_dir))
+
+
+ROUTES = [
+    ("GET",  "/api/noc/vendor-configs",  _route_vendor_configs_get,   None),
+    ("GET",  "/api/noc/vendor-live",     _route_vendor_live,          None),
+    ("POST", "/api/noc/vendor-configs",  _route_vendor_configs_post,  None),
+    ("POST", "/api/noc/vendor-poll",     _route_vendor_poll,          None),
+]

@@ -349,3 +349,79 @@ def resolve_incident_entry(data_dir: Path, inc_id: str) -> list[dict[str, Any]]:
     return toggle_runbook_incident(Path(data_dir), inc_id)
 
 
+# ── Routes (/api/v42: SSL watchtower, ARP/DHCP guard, Docker port map, path trace, discovery inbox, runbooks) ──
+
+def _route_ssl(req: Any) -> None:
+    req.send(200, scan_ssl_watchtower(req.settings()))
+
+
+def _route_ssl_targets(req: Any) -> None:
+    body = req.body(allow_empty=False)
+
+    def _mut(cur: dict[str, Any]) -> dict[str, Any]:
+        save_ssl_watch_targets(cur, body.get("targets") or [])
+        return cur
+    req.send(200, scan_ssl_watchtower(req.update_settings(_mut)))
+
+
+def _route_arp_guard(req: Any) -> None:
+    saved = req.settings()
+    req.send(200, check_arp_dhcp_guard(saved, req.topology()))
+
+
+def _route_arp_guard_approve(req: Any) -> None:
+    topo = req.topology()
+    req.send(200, req.update_settings(lambda cur: approve_arp_baseline(cur, topo)))
+
+
+def _route_docker_map(req: Any) -> None:
+    req.send(200, build_docker_port_map(req.topology()))
+
+
+def _route_path_trace(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, trace_visual_path(req.topology(), str(body.get("fromId") or ""), str(body.get("toId") or ""), str(body.get("externalHost") or "")))
+
+
+def _route_inbox(req: Any) -> None:
+    saved = req.settings()
+    req.send(200, list_discovery_inbox(saved, req.topology()))
+
+
+def _route_inbox_ignore(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, req.update_settings(lambda cur: ignore_discovery_item(cur, str(body.get("key") or ""))))
+
+
+def _route_runbooks(req: Any) -> None:
+    req.send(200, list_runbooks_and_incidents(req.settings(), req.data_dir))
+
+
+def _route_runbooks_save(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, req.update_settings(lambda cur: save_device_runbook(cur, str(body.get("nodeId") or ""), str(body.get("markdown") or ""))))
+
+
+def _route_incidents_add(req: Any) -> None:
+    req.send(200, add_incident_entry(req.data_dir, req.body(allow_empty=False)))
+
+
+def _route_incidents_resolve(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "incidents": resolve_incident_entry(req.data_dir, str(body.get("id") or ""))})
+
+
+ROUTES = [
+    ("GET",  "/api/v42/ssl",                _route_ssl,                None),
+    ("GET",  "/api/v42/arp-guard",          _route_arp_guard,          None),
+    ("GET",  "/api/v42/docker-map",         _route_docker_map,         None),
+    ("GET",  "/api/v42/inbox",              _route_inbox,              None),
+    ("GET",  "/api/v42/runbooks",           _route_runbooks,           None),
+    ("POST", "/api/v42/ssl/targets",        _route_ssl_targets,        None),
+    ("POST", "/api/v42/arp-guard/approve",  _route_arp_guard_approve,  None),
+    ("POST", "/api/v42/path-trace",         _route_path_trace,         None),
+    ("POST", "/api/v42/inbox/ignore",       _route_inbox_ignore,       None),
+    ("POST", "/api/v42/runbooks/save",      _route_runbooks_save,      None),
+    ("POST", "/api/v42/incidents/add",      _route_incidents_add,      None),
+    ("POST", "/api/v42/incidents/resolve",  _route_incidents_resolve,  None),
+]

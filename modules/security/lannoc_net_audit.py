@@ -368,3 +368,43 @@ def compute_port_diff(data_dir: Path, topology: dict[str, Any]) -> dict[str, Any
 
 
 # ---------------------------------------------------------------------------
+
+
+# ── Routes (/api/v29/port-baseline: open-port baseline and diff) ──
+
+def _route_port_baseline_get(req: Any) -> None:
+    req.send(200, compute_port_diff(req.data_dir, req.topology()))
+
+
+def _route_port_baseline_post(req: Any) -> None:
+    req.send(200, {"ok": True, "baseline": save_port_baseline(req.data_dir, req.topology())})
+
+
+
+# ── Routes (/api/v25/isp-sla: ISP plan SLA from the uptime history) ──
+
+def _route_isp_sla_get(req: Any) -> None:
+    req.send(200, compute_isp_sla(req.settings(), req.service("history_payload")))
+
+
+def _route_isp_sla_config(req: Any) -> None:
+    body = req.body(allow_empty=True)
+
+    def mutate(saved: dict) -> dict:
+        saved["ispSla"] = {
+            "ispName": str(body.get("ispName") or "ISP").strip()[:80],
+            "planDownMbps": max(1.0, float(body.get("planDownMbps") or 1000)),
+            "planUpMbps": max(1.0, float(body.get("planUpMbps") or 100)),
+            "slaTargetPct": min(100.0, max(50.0, float(body.get("slaTargetPct") or 99.5))),
+        }
+        return saved
+    saved = req.update_settings(mutate)
+    req.send(200, compute_isp_sla(saved, req.service("history_payload")))
+
+
+ROUTES = [
+    ("GET",  "/api/v29/port-baseline",  _route_port_baseline_get,   None),
+    ("POST", "/api/v29/port-baseline",  _route_port_baseline_post,  None),
+    ("GET",  "/api/v25/isp-sla",         _route_isp_sla_get,         None),
+    ("POST", "/api/v25/isp-sla/config",  _route_isp_sla_config,      None),
+]

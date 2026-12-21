@@ -2158,30 +2158,73 @@ def record_circuit_run(flow_id: str) -> None:
         _SCHED_STATE["runTimestamps"][flow_id] = arr
 
 
-def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
+def normalize_cron(expr: Any) -> str:
+    """A 5-field cron (minute hour day month weekday), or "" if it cannot be one. Quartz-style 6/7-field forms that AI
+    models often write ("0 0 7 * * *", "0 0 7 ? * MON-FRI 2027") lose their seconds (and year) field, "?" becomes "*"."""
     parts = str(expr or "").strip().split()
+    if len(parts) == 7:
+        parts = parts[1:6]
+    elif len(parts) == 6:
+        parts = parts[1:]
+    parts = ["*" if t == "?" else t for t in parts]
+    if len(parts) != 5 or not all(re.fullmatch(r"[0-9A-Za-z*/,\-]+", t) for t in parts):
+        return ""
+    return " ".join(parts)
+
+
+def _cron_expr(cfg: Any) -> str:
+    """The schedule of a cron trigger node: its "cron" setting, or the names models use for it."""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    return normalize_cron(next((cfg.get(k) for k in ("cron", "schedule", "cronExpression", "expression") if cfg.get(k)), ""))
+
+
+_CRON_NAMES = {**{d: i for i, d in enumerate(("sun", "mon", "tue", "wed", "thu", "fri", "sat"))},
+               **{m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}}
+
+
+def _cron_field_matches(tok: str, val: int, lo: int, hi: int, weekday: bool = False) -> bool:
+    """One cron field: *, */n, n, a-b, a-b/n, comma lists of those, and day/month names. Weekday 7 is Sunday too."""
+    def num(t: str) -> int:
+        t = t.strip().lower()
+        n = _CRON_NAMES[t] if t in _CRON_NAMES else int(t)
+        return 0 if weekday and n == 7 else n
+    for part in tok.split(","):
+        rng, _, step_s = part.partition("/")
+        step = int(step_s) if step_s else 1
+        if step < 1:
+            raise ValueError("cron step")
+        if rng == "*":
+            a, b = lo, hi
+        elif "-" in rng:
+            a_s, b_s = rng.split("-", 1)
+            a, b = num(a_s), num(b_s)
+            if weekday and b_s.strip() == "7":
+                b = 7
+        else:
+            a = num(rng)
+            b = hi if step_s else a
+        if weekday and val == 0 and b == 7 and (7 - a) % step == 0:
+            return True
+        if a <= val <= b and (val - a) % step == 0:
+            return True
+    return False
+
+
+def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
+    parts = normalize_cron(expr).split()
     if len(parts) != 5:
         return False
     checks = [
-        (parts[0], now_dt.minute),
-        (parts[1], now_dt.hour),
-        (parts[2], now_dt.day),
-        (parts[3], now_dt.month),
-        (parts[4], (now_dt.weekday() + 1) % 7),
+        (parts[0], now_dt.minute, 0, 59, False),
+        (parts[1], now_dt.hour, 0, 23, False),
+        (parts[2], now_dt.day, 1, 31, False),
+        (parts[3], now_dt.month, 1, 12, False),
+        (parts[4], (now_dt.weekday() + 1) % 7, 0, 6, True),
     ]
-    for tok, val in checks:
-        if tok == "*":
-            continue
-        if tok.startswith("*/") and tok[2:].isdigit():
-            step = max(1, int(tok[2:]))
-            if val % step != 0:
-                return False
-        elif tok.isdigit():
-            if int(tok) != val:
-                return False
-        else:
-            return False
-    return True
+    try:
+        return all(_cron_field_matches(tok, val, lo, hi, wd) for tok, val, lo, hi, wd in checks)
+    except (ValueError, KeyError):
+        return False
 
 
 # Per-trigger memory between scheduler ticks, so a trigger fires once when its condition starts
@@ -2215,7 +2258,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
     key = f"{fid}:{nid}"
     tgt = str(nc.get("target") or "").strip()
     if nt == "trigger_cron":
-        expr = str(nc.get("cron") or "")
+        expr = _cron_expr(nc)
         cur_min = now_dt.replace(second=0, microsecond=0)
         last = _TRIG_STATE["cronLast"].get(key)
         minutes = [cur_min] if last is None else []
@@ -3099,16 +3142,24 @@ def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     return get_v51_ai_options(saved)
 
 
-def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120) -> tuple[str, str]:
-    """Call local Ollama or OpenAI-compatible endpoint. Returns (text, source)."""
+def _ai_effective_lang(saved: dict[str, Any], lang: str = "") -> str:
+    """The language an AI answer is written in, by the same rule as the Copilot chat: a fixed AI Response Language
+    in Settings wins; on Auto, the language the request sent (the screen's current language), then the saved one."""
+    fixed = _ai_cfg(saved)["responseLanguage"]
+    if fixed not in ("", "auto"):
+        return fixed
+    ui = ((saved or {}).get("uiPreferences") or {}) if isinstance(saved, dict) else {}
+    return str(lang or (ui.get("lang") if isinstance(ui, dict) else "") or "en").strip().lower()[:8]
+
+
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120, lang: str = "") -> tuple[str, str]:
+    """Call local Ollama or OpenAI-compatible endpoint. Returns (text, source). lang: the language the request asked for."""
     cfg = _ai_cfg(saved)
     if not cfg["enabled"] or not cfg["endpoint"]:
         return "", "fallback_disabled"
     try:
         from lannoc_visibility import resolve_ai_language_instruction
-        ui_lang = str(((saved.get("uiPreferences") or {}) if isinstance(saved, dict) else {}).get("lang") or "en")
-        resp_lang = str(cfg.get("responseLanguage") or "auto")
-        li = resolve_ai_language_instruction(resp_lang, ui_lang=ui_lang)
+        li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
         if li and li not in system_prompt:
             system_prompt = f"{system_prompt}\n{li}"
     except Exception:
@@ -3311,25 +3362,76 @@ def _layout_flow_nodes(nodes: list[dict[str, Any]], edges: list[dict[str, Any]])
     return clean_nodes, clean_edges
 
 
+def _prompt_time(prompt: str) -> tuple[int, int] | None:
+    """The time of day stated in a prompt ("at 7", "18:30", "7:30pm", "klo 6.15") as (hour, minute), or None."""
+    low = str(prompt or "").lower()
+    m = (re.search(r"\b(?:at|klo|kello)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b", low)
+         or re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", low)
+         or re.search(r"\b(\d{1,2}):(\d{2})()\b", low))
+    if not m:
+        return None
+    hour, minute = int(m.group(1)), int(m.group(2) or 0)
+    if m.group(3) == "pm" and hour < 12:
+        hour += 12
+    elif m.group(3) == "am" and hour == 12:
+        hour = 0
+    if hour > 23 or minute > 59:
+        return None
+    return hour, minute
+
+
+_PROMPT_DAYS = (("weekday", "1-5"), ("arkipäiv", "1-5"), ("arkisin", "1-5"), ("weekend", "6,0"), ("viikonlop", "6,0"),
+                ("monday", "1"), ("maanantai", "1"), ("tuesday", "2"), ("tiistai", "2"), ("wednesday", "3"), ("keskiviikko", "3"),
+                ("thursday", "4"), ("torstai", "4"), ("friday", "5"), ("perjantai", "5"), ("saturday", "6"), ("lauantai", "6"),
+                ("sunday", "0"), ("sunnuntai", "0"))
+
+
+def _prompt_has_schedule(prompt: str) -> bool:
+    low = str(prompt or "").lower()
+    return bool(_prompt_time(low) or re.search(r"\bevery\s+\d+\s*min", low) or any(k in low for k, _ in _PROMPT_DAYS)
+                or any(k in low for k in ("cron", "daily", "nightly", "every", "morning", "hourly", "weekly", "monthly", "päivittäin", "joka")))
+
+
+def _cron_from_prompt(prompt: str) -> str:
+    """A cron from the prompt: "every N minutes", "hourly", or a time of day (08:00 if none) on the days it names
+    (weekdays, weekends, a day name, "monthly" = the 1st, "weekly" = Monday)."""
+    low = str(prompt or "").lower()
+    m = re.search(r"\bevery\s+(\d+)\s*min", low)
+    if m and 1 <= int(m.group(1)) <= 59:
+        return f"*/{int(m.group(1))} * * * *"
+    if "hourly" in low or "every hour" in low:
+        return "0 * * * *"
+    hour, minute = _prompt_time(low) or (8, 0)
+    dow = next((v for k, v in _PROMPT_DAYS if k in low), "*")
+    dom = "1" if ("monthly" in low or "every month" in low) else "*"
+    if dow == "*" and dom == "*" and "weekly" in low:
+        dow = "1"
+    return f"{minute} {hour} {dom} * {dow}"
+
+
+def _cron_with_prompt_time(expr: str, prompt: str) -> str:
+    """Small models get the hour or minute wrong now and then ("18:30" -> "30 17"). When the prompt states a time and the
+    model's minute and hour are plain numbers, the prompt's time is used; the model's days, months and weekdays stay."""
+    t = _prompt_time(prompt)
+    parts = expr.split()
+    if not t or len(parts) != 5 or not (parts[0].isdigit() and parts[1].isdigit()):
+        return expr
+    return " ".join([str(t[1]), str(t[0])] + parts[2:])
+
+
 def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = "") -> dict[str, Any]:
     p = str(prompt or "").strip()
     if not p:
         raise ValueError("Describe the automation flow you want to build")
-    if lang:
-        saved = dict(saved or {})
-        up = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
-        up["lang"] = lang
-        saved["uiPreferences"] = up
-
     sys_p = (
         "You build Z9 Control Center visual automation flows as strict JSON ONLY: "
         '{"name":"...","nodes":[{"id":"n1","type":"...","label":"...","x":40,"y":120,"cfg":{}}],"edges":[{"from":"n1","to":"n2","branch":"ok"}]}. '
-        "Allowed types: trigger_offline, trigger_latency, trigger_cron, trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
+        "Allowed types: trigger_offline, trigger_latency, trigger_cron (cfg:{cron} in standard 5-field cron syntax \"minute hour day-of-month month day-of-week\", no seconds field; times are the user's local 24-hour time exactly as written, never convert time zones; e.g. \"15 3 1 * *\" = 03:15 on the 1st of every month), trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
         "pull_itglue, pull_cmdb, pull_rmm, pull_tickets, logic_maint, logic_time_window, logic_delay, logic_ping, logic_http_check, logic_map_fields, logic_circuit_breaker, logic_approval, "
         "act_ai_analyze, act_bash_ssh, act_powershell, act_ansible (cfg:{playbook,limit}), act_semaphore (cfg:{templateId}), act_subflow (cfg:{flowId}), act_plugin_block (cfg:{plugin,action}), "
         "act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
     )
-    ans, src = _call_local_llm(saved, sys_p, f"Build a Z9 Control Center flow for: {p}", timeout=30)
+    ans, src = _call_local_llm(saved, sys_p, f"Build a Z9 Control Center flow for: {p}", timeout=30, lang=lang)
     flow_obj = None
     if ans:
         m = re.search(r"\{.*\}", ans, re.S)
@@ -3340,6 +3442,8 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
                     flow_obj = parsed
             except Exception:
                 pass
+        if not flow_obj:
+            src = "fallback_invalid_answer"  # the model answered, but not with a usable flow: say so, not the model's name
 
     if not flow_obj:
         # Smart deterministic NL parser fallback so it works even offline!
@@ -3358,8 +3462,8 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
         if any(k in low for k in ("spot", "price", "sähkö", "electric")):
             _add("trigger_spot_price", "Spot-Price Spike", {"centsKwh": 25})
-        elif any(k in low for k in ("cron", "daily", "nightly", "every", "morning", "päivittäin")):
-            _add("trigger_cron", "Scheduled Trigger", {"cron": "0 8 * * *"})
+        elif _prompt_has_schedule(p):
+            _add("trigger_cron", "Scheduled Trigger", {"cron": _cron_from_prompt(p)})
         elif any(k in low for k in ("ups", "battery", "akku")):
             _add("trigger_ups_battery", "UPS Low Battery", {"thresholdPct": 20})
         elif any(k in low for k in ("ssl", "cert", "cipher")):
@@ -3397,6 +3501,11 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
         flow_obj = {"name": p[:60], "nodes": nodes, "edges": edges}
 
+    for node in flow_obj.get("nodes") or []:
+        if isinstance(node, dict) and node.get("type") == "trigger_cron":
+            cfg = node.get("cfg") if isinstance(node.get("cfg"), dict) else {}
+            expr = _cron_with_prompt_time(_cron_expr(cfg), p) or _cron_from_prompt(p)
+            node["cfg"] = {**{k: v for k, v in cfg.items() if k not in ("schedule", "cronExpression", "expression")}, "cron": expr}
     norm_nodes, norm_edges = _layout_flow_nodes(flow_obj.get("nodes") or [], flow_obj.get("edges") or [])
     flow_obj["nodes"] = norm_nodes
     flow_obj["edges"] = norm_edges
@@ -3407,7 +3516,8 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
 # ── 3. AI-Enhanced Executive NOC Report Narrative ────────────────────────────
 
-def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, lang: str = "en") -> dict[str, Any]:
+def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, lang: str = "") -> dict[str, Any]:
+    lang = _ai_effective_lang(saved, lang)
     nodes = (topology or {}).get("nodes") or []
     online = sum(1 for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online")
     offline = [str(n.get("label") or n.get("ip") or n.get("id")) for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
@@ -3420,7 +3530,7 @@ def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], da
         pass
     facts = f"Total devices: {len(nodes)}, Online: {online}, Offline ({len(offline)}): {', '.join(offline[:8]) or 'none'}, Estimated Rack Load: {watts}W."
     sys_p = f"You are a senior Network Operations Director. Write a concise executive NOC summary in language '{lang}' with 3 short sections: Health Overview, Top Risks, and Recommended Actions."
-    ans, src = _call_local_llm(saved, sys_p, facts, timeout=30)
+    ans, src = _call_local_llm(saved, sys_p, facts, timeout=30, lang=lang)
     if not ans:
         ans = (
             f"### Health Overview\n"
@@ -3443,7 +3553,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
     device = str(body.get("device") or body.get("nodeId") or "Core Gateway").strip()[:80]
     duration_min = max(1, int(body.get("durationMin") or 15))
     notes = str(body.get("notes") or "").strip()[:1500]
-    lang = str(body.get("lang") or "en").strip()[:8]
+    lang = _ai_effective_lang(saved, str(body.get("lang") or "").strip()[:8])
 
     nodes = (topology or {}).get("nodes") or []
     edges = (topology or {}).get("edges") or []
@@ -3468,7 +3578,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
         "4) Root-Cause Hypothesis & Preventive Follow-Ups, 5) Customer / Management Update Email Draft."
     )
     user_p = f"Title: {title}\nPrimary Device: {dev_lbl} ({dev_ip})\nDuration: {duration_min} min (30-day SLA impact: {sla_pct}%)\nAdjacent/Downstream: {', '.join(blast) or 'none mapped'}\nOperator Notes: {notes or 'None provided'}"
-    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=35)
+    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=35, lang=lang)
     now_iso = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
     if not ans:
@@ -3612,12 +3722,13 @@ def ai_fuzzy_match_import(saved: dict[str, Any], topology: dict[str, Any], raw_t
 
 # ── 6. AI Config-Drift Diff & CVE Remediation Explainer ──────────────────────
 
-def ai_explain_diff_or_cve(saved: dict[str, Any], content: str, kind: str = "diff", lang: str = "en") -> dict[str, Any]:
+def ai_explain_diff_or_cve(saved: dict[str, Any], content: str, kind: str = "diff", lang: str = "") -> dict[str, Any]:
     raw = str(content or "").strip()[:4000]
     if not raw:
         raise ValueError("Paste a config diff or CVE finding to explain")
+    lang = _ai_effective_lang(saved, lang)
     sys_p = f"You are a network security engineer writing in '{lang}'. Explain the security/operational impact of this {kind} in 3 bullets and provide a concise remediation checklist or Ansible/CLI fix."
-    ans, src = _call_local_llm(saved, sys_p, raw, timeout=30)
+    ans, src = _call_local_llm(saved, sys_p, raw, timeout=30, lang=lang)
     if not ans:
         ans = (
             f"### Security & Operational Impact ({kind.upper()})\n"
@@ -3818,6 +3929,283 @@ def _route_dr_drill(req: Any) -> None:
         req.send(400, {"ok": False, "error": str(exc)})
 
 
+
+# ── /api/v41: SSH keys, console scripts, flows, Wake-on-LAN, boot sequences, power cost ──
+
+def _route_ssh_keys_get(req: Any) -> None:
+    req.send(200, {"ok": True, "keys": list_ssh_keys(req.data_dir)})
+
+
+def _route_ssh_keys_generate(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    meta = generate_ssh_key(req.data_dir, str(body.get("name") or ""))
+    req.send(200, {"ok": True, "key": meta, "keys": list_ssh_keys(req.data_dir)})
+
+
+def _route_ssh_keys_import(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    meta = import_ssh_key(req.data_dir, str(body.get("name") or ""), str(body.get("privateKey") or ""), str(body.get("publicKey") or ""))
+    req.send(200, {"ok": True, "key": meta, "keys": list_ssh_keys(req.data_dir)})
+
+
+def _route_ssh_keys_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "keys": delete_ssh_key(req.data_dir, str(body.get("id") or ""))})
+
+
+def _route_console_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, run_remote_script(
+        req.data_dir,
+        host=str(body.get("host") or ""),
+        script=str(body.get("script") or ""),
+        mode=str(body.get("mode") or "bash_ssh"),
+        user=str(body.get("user") or "root"),
+        port=int(body.get("port") or 22),
+        key_id=str(body.get("keyId") or ""),
+        timeout=int(body.get("timeout") or 25),
+    ))
+
+
+def _route_scripts_get(req: Any) -> None:
+    req.send(200, {"ok": True, "scripts": list_saved_scripts(req.settings())})
+
+
+def _route_scripts_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    item, scripts = req.update_settings(lambda cur: (save_console_script(cur, body), list_saved_scripts(cur)))
+    req.send(200, {"ok": True, "script": item, "scripts": scripts})
+
+
+def _route_scripts_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "scripts": req.update_settings(lambda cur: delete_console_script(cur, str(body.get("id") or "")))})
+
+
+def _route_flows_get(req: Any) -> None:
+    req.send(200, {"ok": True, "flows": list_flows(req.settings())})
+
+
+def _route_flows_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    fl, flows = req.update_settings(lambda cur: (save_flow(cur, body), list_flows(cur)))
+    req.send(200, {"ok": True, "flow": fl, "flows": flows})
+
+
+def _route_flows_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "flows": req.update_settings(lambda cur: delete_flow(cur, str(body.get("id") or "")))})
+
+
+def _route_flows_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    req.send(200, execute_flow(cur, req.topology(), req.data_dir, str(body.get("id") or ""), dry_run=bool(body.get("dryRun", True))))
+
+
+def _route_flow_templates(req: Any) -> None:
+    req.send(200, {"ok": True, "templates": list_flow_templates()})
+
+
+def _route_flow_history(req: Any) -> None:
+    req.send(200, {"ok": True, "history": list_flow_history(req.data_dir)})
+
+
+def _route_wol_send(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, send_wol_magic_packet(str(body.get("mac") or ""), str(body.get("broadcast") or "255.255.255.255"), int(body.get("port") or 9)))
+
+
+def _route_boot_seq_get(req: Any) -> None:
+    req.send(200, {"ok": True, "sequences": list_boot_sequences(req.settings())})
+
+
+def _route_boot_seq_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    seq, seqs = req.update_settings(lambda cur: (save_boot_sequence(cur, body), list_boot_sequences(cur)))
+    req.send(200, {"ok": True, "sequence": seq, "sequences": seqs})
+
+
+def _route_boot_seq_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "sequences": req.update_settings(lambda cur: delete_boot_sequence(cur, str(body.get("id") or "")))})
+
+
+def _route_boot_seq_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, run_boot_sequence(req.settings(), str(body.get("id") or "")))
+
+
+def _route_backup_audit(req: Any) -> None:
+    req.send(200, build_backup_audit(req.settings(), req.data_dir))
+
+
+def _route_power_cost_get(req: Any) -> None:
+    from lannoc_rack_wol import load_rack_cabinets
+    saved = req.settings()
+    raw_rate = req.query("rate")
+    rate = float(raw_rate) if raw_rate else None
+    req.send(200, build_power_cost_summary(saved, req.topology(), eur_per_kwh=rate, cabinets=load_rack_cabinets(req.data_dir)))
+
+
+def _route_power_cost_post(req: Any) -> None:
+    from lannoc_rack_wol import load_rack_cabinets
+    body = req.body(allow_empty=False)
+    raw_r = body.get("rateEurKwh") if body.get("rateEurKwh") is not None else body.get("rate")
+
+    def _mut(cur: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+        rate = max(0.01, min(5.0, float(raw_r if raw_r is not None else (cur.get("v41PowerRateEur") or 0.15))))
+        cur["v41PowerRateEur"] = rate
+        pcfg = dict(cur.get("v41PowerCfg") or {}) if isinstance(cur.get("v41PowerCfg"), dict) else {}
+        if "includeRack" in body:
+            pcfg["includeRack"] = bool(body["includeRack"])
+        if "extraDevices" in body and isinstance(body["extraDevices"], list):
+            pcfg["extraDevices"] = [
+                {"label": str(x.get("label") or "").strip()[:60], "watts": round(float(x.get("watts") or 0), 1)}
+                for x in body["extraDevices"][:50]
+                if isinstance(x, dict) and str(x.get("label") or "").strip() and float(x.get("watts") or 0) > 0
+            ]
+        cur["v41PowerCfg"] = pcfg
+        return rate, dict(cur)
+    rate, cur = req.update_settings(_mut)
+    req.send(200, build_power_cost_summary(cur, req.topology(), eur_per_kwh=rate, cabinets=load_rack_cabinets(req.data_dir)))
+
+
+
+# ── /api/v43: flow webhooks, secrets vault, risers, quick actions, push alerts ──
+
+def _route_flow_webhooks_get(req: Any) -> None:
+    # Listing creates missing webhook tokens, so it writes settings (as it always did).
+    req.send(200, {"ok": True, **req.update_settings(list_flow_webhooks)})
+
+
+def _route_flow_webhooks_rotate(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "webhook": req.update_settings(lambda cur: ensure_flow_webhook(cur, str(body.get("flowId") or ""), rotate=True))})
+
+
+def _route_flow_webhooks_toggle(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "webhook": req.update_settings(
+        lambda cur: set_flow_webhook_enabled(cur, str(body.get("flowId") or ""), bool(body.get("enabled", True))))})
+
+
+def _route_flow_webhooks_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, req.update_settings(lambda cur: delete_flow_webhook(cur, str(body.get("flowId") or ""))))
+
+
+def _route_secrets_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, **get_secrets_config(req.settings())})
+
+
+def _route_secrets_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, **req.update_settings(lambda cur: save_secrets_config(cur, body))})
+
+
+def _route_secrets_test(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, test_secret_ref(req.settings(), str(body.get("ref") or "")))
+
+
+def _route_risers_get(req: Any) -> None:
+    req.send(200, {"ok": True, **list_risers(req.settings(), req.topology())})
+
+
+def _route_risers_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    rec, cur = req.update_settings(lambda cur: (save_riser(cur, body), dict(cur)))
+    req.send(200, {"ok": True, "riser": rec, **list_risers(cur, req.topology())})
+
+
+def _route_risers_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+
+    def _mut(cur: dict[str, Any]) -> dict[str, Any]:
+        delete_riser(cur, str(body.get("id") or ""))
+        return dict(cur)
+    cur = req.update_settings(_mut)
+    req.send(200, {"ok": True, **list_risers(cur, req.topology())})
+
+
+def _route_quick_actions(req: Any) -> None:
+    req.send(200, {"ok": True, **get_quick_actions_snapshot(req.settings(), req.topology())})
+
+
+def _route_push_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, **get_push_config(req.settings())})
+
+
+def _route_push_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, **req.update_settings(lambda cur: save_push_config(cur, body))})
+
+
+def _route_push_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+
+    def _mut(cur: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        ev = push_alert_event(
+            cur,
+            str(body.get("title") or "Z9 Control Center Test Alert"),
+            str(body.get("message") or "Push notification pipeline is active."),
+            str(body.get("severity") or "info"),
+        )
+        return ev, get_push_config(cur)
+    ev, push = req.update_settings(_mut)
+    req.send(200, {"ok": True, "event": ev, "push": push})
+
+
+
+# ── /api/v51: AI options, flow builder, executive summary, incident report, fuzzy import, explain, map query ──
+
+def _route_ai_options_get(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    req.send(200, get_v51_ai_options(req.settings()))
+
+
+def _route_ai_options_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, req.update_settings(lambda cur: save_v51_ai_options(cur, body)))
+
+
+def _route_ai_build_flow(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    body = req.body(allow_empty=True)
+    req.send(200, generate_flow_from_prompt(req.settings(), str(body.get("prompt") or ""), lang=str(body.get("lang") or "")))
+
+
+def _route_ai_exec_summary(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, generate_ai_exec_summary(cur, req.topology(), req.data_dir, lang=str(body.get("lang") or "")))
+
+
+def _route_ai_incident_report(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, draft_ai_incident_report(cur, req.topology(), req.data_dir, body))
+
+
+def _route_ai_fuzzy_match(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, ai_fuzzy_match_import(cur, req.topology(), str(body.get("rawText") or "")))
+
+
+def _route_ai_explain(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, ai_explain_diff_or_cve(req.settings(), str(body.get("content") or ""), kind=str(body.get("kind") or "diff"), lang=str(body.get("lang") or "")))
+
+
+def _route_ai_map_query(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, ai_nl_map_query(cur, req.topology(), str(body.get("query") or "")))
+
+
 ROUTES = [
     ("GET",  "/api/v50/scheduler/status",   _route_scheduler_status,      None),
     ("GET",  "/api/v50/approvals",          _route_approvals_get,         None),
@@ -3836,4 +4224,50 @@ ROUTES = [
     ("POST", "/api/v50/quarantine",         _route_quarantine_post,       None),
     ("POST", "/api/v50/syslog-rules",       _route_syslog_rules_post,     None),
     ("POST", "/api/v50/dr-drill",           _route_dr_drill,              None),
+    ("GET",  "/api/v41/ssh-keys",           _route_ssh_keys_get,          None),
+    ("GET",  "/api/v41/scripts",            _route_scripts_get,           None),
+    ("GET",  "/api/v41/flows",              _route_flows_get,             None),
+    ("GET",  "/api/v41/flows/templates",    _route_flow_templates,        None),
+    ("GET",  "/api/v41/flows/history",      _route_flow_history,          None),
+    ("GET",  "/api/v41/boot-seq",           _route_boot_seq_get,          None),
+    ("GET",  "/api/v41/backup-audit",       _route_backup_audit,          None),
+    ("GET",  "/api/v41/power-cost",         _route_power_cost_get,        None),
+    ("GET",  "/api/v41/power/cost",         _route_power_cost_get,        None),
+    ("POST", "/api/v41/ssh-keys/generate",  _route_ssh_keys_generate,     None),
+    ("POST", "/api/v41/ssh-keys/import",    _route_ssh_keys_import,       None),
+    ("POST", "/api/v41/ssh-keys/delete",    _route_ssh_keys_delete,       None),
+    ("POST", "/api/v41/console/run",        _route_console_run,           None),
+    ("POST", "/api/v41/scripts",            _route_scripts_post,          None),
+    ("POST", "/api/v41/scripts/delete",     _route_scripts_delete,        None),
+    ("POST", "/api/v41/flows",              _route_flows_post,            None),
+    ("POST", "/api/v41/flows/delete",       _route_flows_delete,          None),
+    ("POST", "/api/v41/flows/run",          _route_flows_run,             None),
+    ("POST", "/api/v41/wol/send",           _route_wol_send,              None),
+    ("POST", "/api/v41/boot-seq",           _route_boot_seq_post,         None),
+    ("POST", "/api/v41/boot-seq/delete",    _route_boot_seq_delete,       None),
+    ("POST", "/api/v41/boot-seq/run",       _route_boot_seq_run,          None),
+    ("POST", "/api/v41/power-cost/rate",    _route_power_cost_post,       None),
+    ("POST", "/api/v41/power/cost",         _route_power_cost_post,       None),
+    ("GET",  "/api/v43/flow-webhooks",        _route_flow_webhooks_get,     None),
+    ("GET",  "/api/v43/secrets/config",       _route_secrets_config_get,    None),
+    ("GET",  "/api/v43/risers",               _route_risers_get,            None),
+    ("GET",  "/api/v43/quick-actions",        _route_quick_actions,         None),
+    ("GET",  "/api/v43/push/config",          _route_push_config_get,       None),
+    ("POST", "/api/v43/flow-webhooks/rotate", _route_flow_webhooks_rotate,  None),
+    ("POST", "/api/v43/flow-webhooks/toggle", _route_flow_webhooks_toggle,  None),
+    ("POST", "/api/v43/flow-webhooks/delete", _route_flow_webhooks_delete,  None),
+    ("POST", "/api/v43/secrets/config",       _route_secrets_config_post,   None),
+    ("POST", "/api/v43/secrets/test",         _route_secrets_test,          None),
+    ("POST", "/api/v43/risers",               _route_risers_post,           None),
+    ("POST", "/api/v43/risers/delete",        _route_risers_delete,         None),
+    ("POST", "/api/v43/push/config",          _route_push_config_post,      None),
+    ("POST", "/api/v43/push/test",            _route_push_test,             None),
+    ("GET",  "/api/v51/ai/options",          _route_ai_options_get,        None),
+    ("POST", "/api/v51/ai/options",          _route_ai_options_post,       None),
+    ("POST", "/api/v51/ai/build-flow",       _route_ai_build_flow,         None),
+    ("POST", "/api/v51/ai/exec-summary",     _route_ai_exec_summary,       None),
+    ("POST", "/api/v51/ai/incident-report",  _route_ai_incident_report,    None),
+    ("POST", "/api/v51/ai/fuzzy-match",      _route_ai_fuzzy_match,        None),
+    ("POST", "/api/v51/ai/explain",          _route_ai_explain,            None),
+    ("POST", "/api/v51/ai/map-query",        _route_ai_map_query,          None),
 ]

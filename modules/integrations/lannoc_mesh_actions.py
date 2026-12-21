@@ -244,3 +244,58 @@ def run_proxmox_quick_action(
 
 
 # ============================================================================
+
+
+# ── Routes (/api/v37/quick-action: Docker container and Proxmox VM power actions) ──
+
+def _route_quick_action(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    target = str(body.get("target") or "").strip().lower()
+    action = str(body.get("action") or "").strip().lower()
+    if target == "docker":
+        res = run_docker_quick_action(
+            str(body.get("container") or ""),
+            action,
+            host=str(body.get("host") or ""),
+            port=int(body.get("port") or 2375),
+        )
+    elif target == "proxmox":
+        res = run_proxmox_quick_action(
+            req.settings(),
+            str(body.get("node") or ""),
+            str(body.get("vmtype") or "qemu"),
+            body.get("vmid") or "",
+            action,
+            override=body.get("override") if isinstance(body.get("override"), dict) else None,
+        )
+    else:
+        raise ValueError("target must be docker or proxmox")
+    req.send(200, res)
+
+
+
+# ── Routes (/api/v35: VPN mesh settings, daily digest preview) ──
+
+def _route_vpn_mesh_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_vpn_mesh_public_config(req.settings())})
+
+
+def _route_vpn_mesh_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_vpn_mesh_config(cur, body))})
+
+
+def _route_digest_preview(req: Any) -> None:
+    try:
+        saved = req.settings()
+        req.send(200, build_v35_digest_summary(saved, req.topology()))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("POST", "/api/v37/quick-action",  _route_quick_action,  None),
+    ("GET",  "/api/v35/vpn-mesh/config",  _route_vpn_mesh_config_get,   None),
+    ("GET",  "/api/v35/digest-preview",   _route_digest_preview,        None),
+    ("POST", "/api/v35/vpn-mesh/config",  _route_vpn_mesh_config_post,  None),
+]

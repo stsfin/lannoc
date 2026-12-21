@@ -183,13 +183,19 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
     # --- Gates still apply to every routed path ------------------------------------------------
     def test_routed_paths_still_require_login_and_admin(self):
         problems = []
+        exempt_seen = []
         for r in self.sm.ROUTER.routes():
             if r.prefix:
+                continue
+            if r.method == "GET" and r.path in self.sm.LOGIN_GATE_EXEMPT_GET_PATHS:
+                exempt_seen.append(f"{r.method} {r.path}")
                 continue
             st, res, _ = self._req(r.method, r.path, {} if r.method == "POST" else None, token=None)
             if st not in (401, 403):
                 problems.append(f"{r.method} {r.path} answered {st} without a token")
         self.assertEqual(problems, [])
+        # routed paths that answer without sign-in on purpose (the probe agent download); a new one must be added here
+        self.assertEqual(exempt_seen, ["GET /api/v52/probe/script"])
         # the gate refuses for the right reason, not because the route broke
         st, res, _ = self._req("GET", "/api/v47/guest-wifi", token=None)
         self.assertEqual(st, 401)
