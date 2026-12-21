@@ -902,6 +902,7 @@ import lannoc_modules as _modules_cfg  # noqa: E402
 import lannoc_dns_control as _dns_control  # noqa: E402
 import lannoc_guest_wifi as _guest_wifi  # noqa: E402
 import lannoc_config_backup as _config_backup  # noqa: E402
+import lannoc_wan_speedtest as _wan_speedtest  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -918,6 +919,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
     _guest_wifi,
     _config_backup,
+    _wan_speedtest,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -7117,12 +7119,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, check_arp_dhcp_guard(saved, load_topology()))
             return
 
-        if path == "/api/v42/speedtest":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "history": list_speed_history(saved)})
-            return
-
         if path == "/api/v42/docker-map":
             self._send_json(HTTPStatus.OK, build_docker_port_map(load_topology()))
             return
@@ -8196,11 +8192,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/tls-radar":
             import lannoc_tls_radar as _tls
             self._send_json(HTTPStatus.OK, _tls.list_targets_and_results(DATA_DIR))
-            return
-
-        if path == "/api/v56/wan-speedtest":
-            import lannoc_wan_speedtest as _wan
-            self._send_json(HTTPStatus.OK, _wan.get_status(DATA_DIR))
             return
 
         if path == "/api/v56/policies":
@@ -10159,17 +10150,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     cur = _read_settings_file()
                     res = approve_arp_baseline(cur, load_topology())
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v42/speedtest/run":
-            try:
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = run_speedtest_now(cur)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -13023,33 +13003,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/wan-speedtest/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_wan_speedtest as _wan
-                res = _wan.save_config(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/wan-speedtest/run":
-            try:
-                import lannoc_wan_speedtest as _wan
-                res = _wan.run_speedtest(DATA_DIR, source="manual")
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_GATEWAY, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/wan-speedtest/clear":
-            try:
-                import lannoc_wan_speedtest as _wan
-                self._send_json(HTTPStatus.OK, _wan.clear_history(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/policies/save":
             try:
                 import lannoc_policies as _pol
@@ -14328,27 +14281,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/isp-speedtest":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
-                sample_only = body.get("action") == "history"
-                st_cfg = _read_settings_file().get("speedtestTracker")
-                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
-                    res = fetch_speedtest_tracker(
-                        str(st_cfg.get("host")),
-                        port=_parse_port(st_cfg.get("port", 80), 80),
-                        use_https=bool(st_cfg.get("https", False)),
-                        token=str(st_cfg.get("token") or ""),
-                        history_path=hist_path,
-                    )
-                    self._send_json(HTTPStatus.OK, res)
-                else:
-                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/cloud-backup":
             self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
             return
@@ -14653,14 +14585,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/homey/clear-nodes":
             self._handle_homey_clear_nodes()
-            return
-
-        if path == "/api/speedtest-tracker/test":
-            self._handle_speedtest_tracker(sync=False)
-            return
-
-        if path == "/api/speedtest-tracker/sync":
-            self._handle_speedtest_tracker(sync=True)
             return
 
         if path == "/api/import-bundle":
@@ -16608,22 +16532,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 meta["version"] = int(meta.get("version") or 1) + 1
                 save_topology(topo)
             self._send_json(HTTPStatus.OK, {"ok": True, "removed": removed, "version": meta["version"], "topology": topo})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_speedtest_tracker(self, sync: bool = False) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            saved = _read_settings_file()
-            st_cfg = saved.get("speedtestTracker") if isinstance(saved.get("speedtestTracker"), dict) else {}
-            inc = (body.get("speedtestTracker") if isinstance(body, dict) and isinstance(body.get("speedtestTracker"), dict) else body) if isinstance(body, dict) else {}
-            host = str(inc.get("host") or st_cfg.get("host") or "192.168.0.2").strip()
-            https = bool(inc["https"]) if "https" in inc and inc["https"] is not None else bool(st_cfg.get("https", False))
-            port = _parse_port(inc.get("port") if inc.get("port") not in (None, "") else st_cfg.get("port", 80), 443 if https else 80)
-            tok = str(inc.get("token") or st_cfg.get("token") or "").strip()
-            hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json") if sync else ""
-            res = fetch_speedtest_tracker(host, port=port, use_https=https, token=tok, history_path=hist_path)
-            self._send_json(HTTPStatus.OK, res)
         except Exception as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
 

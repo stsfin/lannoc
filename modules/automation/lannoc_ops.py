@@ -1778,57 +1778,10 @@ def remote_power_action(kind: str, host: str, action: str, user: str = "", secre
 
 
 def run_isp_speedtest(history_path: str, sample_only: bool = False) -> dict[str, Any]:
-    """Run a lightweight Cloudflare HTTP speedtest (~2 MB) and persist up to 30 rolling samples."""
-    history: list[dict[str, Any]] = []
-    if os.path.exists(history_path):
-        try:
-            with open(history_path, "r", encoding="utf-8") as fh:
-                loaded = json.load(fh)
-            if isinstance(loaded, list):
-                history = loaded[-30:]
-        except Exception:
-            history = []
-    if sample_only:
-        return {"ok": True, "history": history}
-
-    url = "https://speed.cloudflare.com/__down?bytes=2000000"
-    t0 = time.monotonic()
-    req = urllib.request.Request(url, headers={"User-Agent": "LanMap-Speedtest/1.0"})
-    with urllib.request.urlopen(req, timeout=8.0) as resp:
-        t_first = time.monotonic()
-        data = resp.read()
-        t_end = time.monotonic()
-    nbytes = len(data)
-    dl_sec = max(0.01, t_end - t_first)
-    mbps = round(((nbytes * 8.0) / dl_sec) / 1_000_000.0, 2)
-    lat_ms = max(1, int(round((t_first - t0) * 1000.0)))
-
-    upload_mbps: float | None = None
-    try:
-        up_bytes = b"\x00" * 1_000_000
-        ut0 = time.monotonic()
-        ureq = urllib.request.Request(
-            "https://speed.cloudflare.com/__up",
-            data=up_bytes,
-            method="POST",
-            headers={"User-Agent": "LanMap-Speedtest/1.0", "Content-Type": "application/octet-stream"},
-        )
-        with urllib.request.urlopen(ureq, timeout=8.0) as uresp:
-            uresp.read()
-        ul_sec = max(0.01, time.monotonic() - ut0)
-        upload_mbps = round(((len(up_bytes) * 8.0) / ul_sec) / 1_000_000.0, 2)
-    except Exception:
-        upload_mbps = None
-
-    entry = {"ts": _now_iso(), "mbps": mbps, "uploadMbps": upload_mbps, "latencyMs": lat_ms, "bytes": nbytes}
-    history.append(entry)
-    history = history[-30:]
-    try:
-        with open(history_path, "w", encoding="utf-8") as fh:
-            json.dump(history, fh, indent=2)
-    except Exception:
-        pass
-    return {"ok": True, **entry, "history": history}
+    """Run or read WAN speedtest history via the unified store (`lannoc_wan_speedtest`)."""
+    import lannoc_wan_speedtest
+    data_dir = Path(history_path).parent if history_path else Path(".")
+    return lannoc_wan_speedtest.run_isp_compat(data_dir, sample_only=sample_only)
 
 
 def _norm_st_mbps(val: Any, is_bits: bool = False) -> float | None:
