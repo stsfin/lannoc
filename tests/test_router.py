@@ -174,10 +174,14 @@ class TestServeMapRouter(unittest.TestCase):
         """Services are looked up per request, so a wrong name only fails when a route uses it. Call each one."""
         import serve_map
         svc = serve_map.ROUTER._services
-        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings"})
+        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "notify_alert"})
         self.assertIsInstance(svc["step_up_available"](), bool)
         self.assertIsInstance(svc["read_settings"](), dict)
         self.assertFalse(svc["verify_step_up"]("not-a-real-token"))
+        from unittest import mock
+        with mock.patch.object(serve_map._alerts, "notify") as notify:
+            svc["notify_alert"]("baseline_drift", "sw1", "Config Drift: 192.168.50.2", "changed", "2026-12-21T00:00:00Z")
+        notify.assert_called_once_with("baseline_drift", "sw1", "Config Drift: 192.168.50.2", "changed", "2026-12-21T00:00:00Z")
 
     def test_route_modules_are_real_switches(self):
         import serve_map

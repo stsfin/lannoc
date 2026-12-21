@@ -540,6 +540,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
     def test_no_new_function_name_clashes_between_feature_modules(self):
         # `from a import f` followed by `from b import f` silently makes every route call b.f.
         # That broke the ping matrix, maintenance windows, ticketing, config backups and Docker lookups.
+        # (Config backup routes now live in lannoc_config_backup.ROUTES; test_routed_features_http checks them.)
         import ast, collections
         tree = ast.parse((ROOT / "serve_map.py").read_text(encoding="utf-8"))
         seen = collections.defaultdict(set)
@@ -549,11 +550,11 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
                     seen[a.asname or a.name].add(node.module)
         clashes = {k for k, v in seen.items() if len(v) > 1}
         handled = {"run_ping_matrix", "list_maintenance_windows", "delete_maintenance_window", "fetch_docker_containers",
-                   "list_config_backups", "create_ticket", "list_tickets", "render_status_page_html"}
+                   "create_ticket", "list_tickets", "render_status_page_html"}
         self.assertEqual(clashes - handled, set(), "new clash: call the older module through a module handle")
         src = (ROOT / "serve_map.py").read_text(encoding="utf-8")
         for call in ("_v38f.run_ping_matrix(saved", "_v40f.list_maintenance_windows(saved)", "_v40f.delete_maintenance_window(cur",
-                     "_opsf.fetch_docker_containers(ip_val", "_nocf.list_config_backups(DATA_DIR, nid)", "_v48f.create_psa_ticket(", "_v48f.list_psa_tickets(DATA_DIR)"):
+                     "_opsf.fetch_docker_containers(ip_val", "_v48f.create_psa_ticket(", "_v48f.list_psa_tickets(DATA_DIR)"):
             self.assertIn(call, src)
 
     def test_incidents_accept_iso_history_timestamps(self):

@@ -201,10 +201,8 @@ from lannoc_services import (
     probe_topology_services,
 )
 from lannoc_noc_features import (
-    backup_device_config,
     cancel_deep_port_scan,
     create_guest_token,
-    diff_config_backups,
     evaluate_rogue_devices,
     fetch_apc_smart_protocol,
     fetch_apcupsd_nis,
@@ -220,7 +218,6 @@ from lannoc_noc_features import (
     get_ups_power_mappings,
     is_in_maintenance,
     is_valid_guest_token,
-    list_config_backups,
     list_guest_tokens,
     record_incident_transition,
     record_latency_sample,
@@ -237,13 +234,11 @@ from lannoc_core_features import (
     analyze_firmware_eol,
     clear_syslog_traps,
     emit_test_syslog_trap,
-    get_config_schedules,
     get_syslog_trap_state,
     get_vendor_configs,
     get_vendor_live_state,
     poll_all_vendor_configs,
     run_due_config_backups,
-    save_config_schedules,
     save_vendor_configs,
     start_syslog_trap_listeners,
     stop_syslog_trap_listeners,
@@ -409,9 +404,7 @@ from lannoc_ops_features import (
     discover_lldp_cdp_links,
     fetch_uptime_kuma,
     get_status_page_config,
-    list_and_diff_configs,
     render_status_page_html,
-    save_manual_config_snapshot,
     save_status_page_config,
 )
 from lannoc_self_update import (
@@ -706,7 +699,6 @@ from lannoc_telemetry import (
     save_multi_wan_config,
 )
 from lannoc_msp import (
-    accept_config_baseline,
     build_status_page_payload,
     correlate_root_cause,
     create_ticket,
@@ -714,11 +706,9 @@ from lannoc_msp import (
     delete_status_page,
     delete_ticket,
     generate_report,
-    get_config_diff,
     get_ha_config,
     get_ui_visibility,
     handle_psa_inbound_webhook,
-    list_config_backups,
     list_report_schedules,
     due_report_schedules,
     get_report_schedule,
@@ -727,7 +717,6 @@ from lannoc_msp import (
     list_tickets,
     probe_ha_peers,
     render_status_page_html,
-    save_config_snapshot,
     save_ha_config,
     save_psa_config,
     save_report_schedule,
@@ -756,7 +745,7 @@ import lannoc_ops_features as _v38f  # noqa: E402
 import lannoc_ops_features as _v40f  # noqa: E402
 import lannoc_msp as _v48f  # noqa: E402
 # ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,
-#   delete_maintenance_window, fetch_docker_containers, list_config_backups, create_ticket, list_tickets).
+#   delete_maintenance_window, fetch_docker_containers, create_ticket, list_tickets).
 #   The routes of the older module call it through these handles; a test checks no other clash appears.
 from lannoc_rmm_agent import (
     authenticate_rmm_agent,
@@ -912,6 +901,7 @@ import lannoc_modules as _modules_cfg  # noqa: E402
 
 import lannoc_dns_control as _dns_control  # noqa: E402
 import lannoc_guest_wifi as _guest_wifi  # noqa: E402
+import lannoc_config_backup as _config_backup  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -927,6 +917,7 @@ _automation_secrets.set_settings_reader(lambda: _read_settings_file())
 ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
     _guest_wifi,
+    _config_backup,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -935,6 +926,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "step_up_available": lambda: _step_up_available(),
         "verify_step_up": lambda token: verify_step_up_token(token),
         "read_settings": lambda: _read_settings_under_lock(),
+        "notify_alert": lambda *a: _alerts.notify(*a),
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -6993,13 +6985,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "error": str(exc)})
             return
 
-        if path == "/api/v39/config-diff":
-            did = str((qs.get("device") or [""])[0]).strip()
-            ia = int((qs.get("a") or ["1"])[0] or 1)
-            ib = int((qs.get("b") or ["0"])[0] or 0)
-            self._send_json(HTTPStatus.OK, list_and_diff_configs(DATA_DIR, device_id=did, idx_a=ia, idx_b=ib))
-            return
-
         if path == "/api/v39/routing-tunnels":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -8178,18 +8163,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_tickets(DATA_DIR, status=st_f, customer_id=c_f))
             return
 
-        if path == "/api/v57/config-backup":
-            self._send_json(HTTPStatus.OK, list_config_backups(DATA_DIR))
-            return
-
-        if path == "/api/v57/config-backup/diff":
-            dev_id = str((qs.get("device_id") or [""])[0]).strip()
-            f_id = str((qs.get("from_id") or [""])[0]).strip()
-            t_id = str((qs.get("to_id") or [""])[0]).strip()
-            res = get_config_diff(DATA_DIR, dev_id, from_id=f_id, to_id=t_id)
-            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            return
-
         if path == "/api/v56/maintenance-windows":
             import lannoc_maintenance as _mw
             self._send_json(HTTPStatus.OK, _mw.list_windows(DATA_DIR))
@@ -8643,12 +8616,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "mappings": get_ups_power_mappings(DATA_DIR)})
             return
 
-        if path == "/api/noc/config-backups":
-            qs = parse_qs(urlparse(self.path).query)
-            nid = (qs.get("nodeId") or [""])[0]
-            self._send_json(HTTPStatus.OK, _nocf.list_config_backups(DATA_DIR, nid))
-            return
-
         if path == "/api/noc/saved-views":
             self._send_json(HTTPStatus.OK, {"ok": True, "views": get_saved_views(DATA_DIR)})
             return
@@ -8677,10 +8644,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/noc/dhcp-dns":
             self._send_json(HTTPStatus.OK, analyze_dhcp_and_dns(load_topology()))
-            return
-
-        if path == "/api/noc/config-schedules":
-            self._send_json(HTTPStatus.OK, {"ok": True, "schedules": get_config_schedules(DATA_DIR)})
             return
 
         if path == "/api/noc/firmware-eol":
@@ -9886,15 +9849,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     pub = save_status_page_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v39/config-snapshot":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_manual_config_snapshot(DATA_DIR, str(body.get("deviceId") or ""), str(body.get("config") or ""))
-                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -12531,24 +12485,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v57/config-backup/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_config_snapshot(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/config-backup/accept-baseline":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = accept_config_baseline(DATA_DIR, str(body.get("device_id") or ""), str(body.get("snapshot_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v57/status-pages/save":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -15055,28 +14991,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/noc/config-backups":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                act = str(body.get("action") or "backup").strip().lower()
-                nid = str(body.get("nodeId") or "")
-                if act == "diff":
-                    res = diff_config_backups(DATA_DIR, nid, str(body.get("fileA") or ""), str(body.get("fileB") or ""))
-                else:
-                    res = backup_device_config(
-                        DATA_DIR,
-                        nid,
-                        str(body.get("ip") or ""),
-                        str(body.get("kind") or "routeros"),
-                        str(body.get("username") or ""),
-                        str(body.get("password") or ""),
-                        int(body.get("port") or 22),
-                    )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/noc/saved-views":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
@@ -15139,18 +15053,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         int(body.get("syslogPort") or 5140),
                         int(body.get("trapPort") or 1620),
                     )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/config-schedules":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                if body.get("action") == "run":
-                    res = run_due_config_backups(DATA_DIR, _alerts.notify)
-                else:
-                    res = {"ok": True, "schedules": save_config_schedules(DATA_DIR, list(body.get("schedules") or []))}
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

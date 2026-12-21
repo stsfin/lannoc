@@ -86,6 +86,10 @@ class Request:
         """The saved settings, read under serve_map's settings lock."""
         return self._services["read_settings"]()
 
+    def alert_callback(self) -> Callable[..., Any] | None:
+        """serve_map's alert dispatcher (kind, node_id, title, message, ts), for features that raise alerts."""
+        return self._services.get("notify_alert")
+
     def actor(self, step_up: dict[str, Any] | None = None) -> str:
         return self.http._rmm_actor(step_up)
 

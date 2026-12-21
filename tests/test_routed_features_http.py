@@ -97,6 +97,62 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         self.assertEqual(hdrs["Content-Disposition"], 'inline; filename="guest-wifi-poster.pdf"')
         self.assertTrue(raw.startswith(b"%PDF-"))
 
+    # --- Config backups (one store behind three APIs) --------------------------------------------
+    def test_config_backup_routes_write_and_read_back(self):
+        cfg_a = "/system identity set name=http-sw\n"
+        cfg_b = cfg_a + "/interface vlan add name=iot vlan-id=40\n"
+        st, res, _ = self._req("POST", "/api/v39/config-snapshot", {"deviceId": "http-sw", "config": cfg_a})
+        self.assertEqual((st, res["count"]), (200, 1), res)
+        st, res, _ = self._req("POST", "/api/v57/config-backup/save", {"device_id": "http-sw", "config_text": cfg_b, "device_label": "HTTP SW"})
+        self.assertEqual(st, 200, res)
+        self.assertTrue(res["drifted"])
+        second = res["snapshot"]["id"]
+        # the panel, the NOC list and the MSP list all see both snapshots
+        st, res, _ = self._req("GET", "/api/v39/config-diff?device=http-sw")
+        self.assertIn("+/interface vlan add name=iot vlan-id=40", res["diff"])
+        st, res, _ = self._req("GET", "/api/noc/config-backups?nodeId=http-sw")
+        self.assertEqual(st, 200)
+        self.assertEqual(len(res["files"]), 2)  # the NOC answer, not the MSP one
+        self.assertEqual(res["files"][0], second)
+        st, res, _ = self._req("GET", "/api/v57/config-backup")
+        dev = next(d for d in res["devices"] if d["device_id"] == "http-sw")
+        self.assertEqual((dev["device_label"], dev["snapshot_count"], dev["drifted"]), ("HTTP SW", 2, True))
+        st, res, _ = self._req("POST", "/api/noc/config-backups", {"action": "diff", "nodeId": "http-sw", "fileA": dev["snapshots"][0]["id"], "fileB": second})
+        self.assertIn("+/interface vlan add name=iot vlan-id=40", res["diff"])
+        st, res, _ = self._req("POST", "/api/v57/config-backup/accept-baseline", {"device_id": "http-sw", "snapshot_id": second})
+        self.assertEqual((st, res["baseline_id"]), (200, second))
+        st, res, _ = self._req("GET", f"/api/v57/config-backup/diff?device_id=http-sw&to_id={second}")
+        self.assertEqual(st, 200)
+        self.assertFalse(res["drifted"])  # from = the accepted baseline
+
+    def test_config_backup_routes_keep_their_error_answers(self):
+        st, res, _ = self._req("POST", "/api/v39/config-snapshot", {"deviceId": "x", "config": "  "})
+        self.assertEqual(st, 400)
+        self.assertIn("required", res["error"])
+        st, res, _ = self._req("POST", "/api/v57/config-backup/save", {"device_id": "", "config_text": "x"})
+        self.assertEqual(st, 400)
+        st, res, _ = self._req("GET", "/api/v57/config-backup/diff?device_id=no-such-device")
+        self.assertEqual(st, 404)
+        st, res, _ = self._req("POST", "/api/v57/config-backup/accept-baseline", {"device_id": "no-such-device"})
+        self.assertEqual(st, 400)
+        st, res, _ = self._req("POST", "/api/noc/config-backups", {"action": "diff", "nodeId": "http-sw", "fileA": "../x.cfg", "fileB": "y.cfg"})
+        self.assertEqual(st, 200)
+        self.assertFalse(res["ok"])
+        st, res, _ = self._req("GET", "/api/v39/config-diff?a=notanumber")
+        self.assertEqual(st, 500)  # was a dropped connection before the move
+
+    def test_config_schedules_save_read_back_and_run(self):
+        rows = [{"id": "sched-http", "nodeId": "sched-sw", "ip": "192.168.50.9", "kind": "routeros_rest",
+                 "username": "admin", "password": "sched-secret-1", "enabled": False, "intervalHours": 24}]
+        st, res, _ = self._req("POST", "/api/noc/config-schedules", {"schedules": rows})
+        self.assertEqual(st, 200, res)
+        st, res, _ = self._req("GET", "/api/noc/config-schedules")
+        row = next(r for r in res["schedules"] if r.get("id") == "sched-http")
+        self.assertEqual(row["password"], "")  # never sent back
+        self.assertTrue(row.get("passwordMasked"))
+        st, res, _ = self._req("POST", "/api/noc/config-schedules", {"action": "run"})
+        self.assertEqual((st, res["ok"], res["ran"]), (200, True, 0))  # disabled: nothing runs, nothing is contacted
+
     # --- Gates still apply to every routed path ------------------------------------------------
     def test_routed_paths_still_require_login_and_admin(self):
         problems = []
