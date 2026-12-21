@@ -40,7 +40,7 @@ def main() -> None:
     out.mkdir(exist_ok=True)
     for name, body in srv.builtin_script_files().items():
         (out / name).write_text(body, encoding="utf-8", newline="\n")
-    agent = ROOT / "rmm" / "lannoc-rmm-agent.py"
+    agent = ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py"
     text = agent.read_text(encoding="utf-8")
     a, b = text.index(BEGIN), text.index(END) + len(END)
     agent.write_text(text[:a] + python_block() + text[b:], encoding="utf-8", newline="\n")

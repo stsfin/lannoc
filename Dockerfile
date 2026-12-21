@@ -12,23 +12,16 @@ ENV LANNOC_BUILD_SHA=${BUILD_SHA}
 
 # Copy entrypoint, modular backend/frontend directories, language packs, and static web assets
 COPY serve_map.py /app/
-COPY core/ /app/core/
-COPY map/ /app/map/
-COPY iot/ /app/iot/
-COPY integrations/ /app/integrations/
-COPY automation/ /app/automation/
-COPY security/ /app/security/
-COPY rmm/ /app/rmm/
+COPY modules/ /app/modules/
 COPY lang/ /app/lang/
 COPY svg/ /app/svg/
-COPY demo/ /app/demo/
 # Tray / desktop icons the Windows and macOS agent installers download from the server.
 COPY lannoc-agent.ico lannoc-icon.png /app/
 COPY network-map.html setup.html mobile.html sw.js /app/
 COPY manifest.json lannoc-extras.css favicon.ico /app/
 # Seed for new installs (copied into /data/topology.json on first boot if absent): the demo map,
 # never a real network.
-COPY demo/demo-topology.json /app/topology.seed.json
+COPY modules/demo/demo-topology.json /app/topology.seed.json
 
 RUN mkdir -p /data && chmod +x /app/serve_map.py
 

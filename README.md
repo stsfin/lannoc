@@ -196,16 +196,18 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 | Path | What is there |
 | :--- | :--- |
-| [`serve_map.py`](serve_map.py) | The server: web pages, API, scans and schedulers. |
-| `lannoc_*.py` | Server modules by area: RMM (`lannoc_rmm_*`), automation, MSP, telemetry, TLS, self-update, session log and more. |
-| `*_client.py` | Clients for routers, switches and other systems (ASUS, MikroTik, Nokia, SNMP, iLO, Azure, …). |
-| [`network-map.html`](network-map.html) | The web page. |
-| `lannoc-*.js`, [`lannoc-extras.css`](lannoc-extras.css) | Frontend modules by area (map, RMM console, automation, business mode, …). |
-| `lang/lannoc-i18n-*.js` | The 31 language packs. |
+| [`serve_map.py`](serve_map.py) | The server: web pages, API, scans and schedulers. The only Python file at the root. |
+| [`network-map.html`](network-map.html), [`mobile.html`](mobile.html), [`setup.html`](setup.html) | The web pages, with [`lannoc-extras.css`](lannoc-extras.css), [`sw.js`](sw.js) and [`manifest.json`](manifest.json). |
+| [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`lannoc_*.py`, `*_client.py`) and browser scripts (`lannoc-*.js`) for that area. |
+| [`modules/demo/`](modules/demo) | Synthetic demo data: the demo map, and later interactive feature demos. |
+| [`lang/`](lang) | The 31 language packs. |
+| [`svg/`](svg) | Logos and other SVG graphics. |
 | [`agent-rust/`](agent-rust) | The native RMM agent for Windows, Linux and macOS. |
-| [`lannoc-rmm-agent.py`](lannoc-rmm-agent.py), [`lannoc-agent.py`](lannoc-agent.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
+| [`modules/rmm/lannoc-rmm-agent.py`](modules/rmm/lannoc-rmm-agent.py), [`modules/rmm/lannoc-agent.py`](modules/rmm/lannoc-agent.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
 | [`packaging/windows/`](packaging/windows), [`deploy/`](deploy) | Windows installer, Linux packages, systemd unit and Helm chart. |
 | [`tests/`](tests) | Automated tests, run in CI with a syntax check, `pyflakes` and the language-pack check. |
+
+Where a new file goes, and how to keep features modular: [`docs/MODULE-LAYOUT.md`](docs/MODULE-LAYOUT.md).
 
 ## Keyboard shortcuts
 

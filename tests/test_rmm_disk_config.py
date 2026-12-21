@@ -50,7 +50,7 @@ class PythonAgentDiskTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        spec = importlib.util.spec_from_file_location("lannoc_py_agent", ROOT / "rmm" / "lannoc-rmm-agent.py")
+        spec = importlib.util.spec_from_file_location("lannoc_py_agent", ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py")
         cls.A = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.A)
 
