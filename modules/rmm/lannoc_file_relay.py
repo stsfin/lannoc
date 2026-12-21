@@ -157,14 +157,14 @@ def _windows_launch(session_id: str) -> str:
 
 
 def start_session(data_dir: Path, agent_id: str, operator: str, group_id: str) -> dict[str, Any]:
-    from lannoc_rmm_agent import _load_state, _STATE_LOCK, check_rmm_permission, dispatch_signed_command, _append_audit
+    from lannoc_rmm_agent import _load_state, _STATE_LOCK, check_rmm_permission, dispatch_signed_command, _append_audit, rmm_permission_error
     with _STATE_LOCK:
         ag = (_load_state(data_dir).get("agents") or {}).get(agent_id)
     if not ag or ag.get("revoked"):
         return {"ok": False, "error": "Unknown or revoked agent"}
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting", customer_id=str(ag.get("customer_id") or ""))
     if not ok_p:
-        return {"ok": False, "error": err_p}
+        return rmm_permission_error(err_p)
     if not (ag.get("capabilities") or {}).get("remote_exec"):
         return {"ok": False, "error": "This agent is read-only (telemetry). Turn on Remote Exec for it first."}
     os_l = str(ag.get("os") or "").lower()

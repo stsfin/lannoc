@@ -6352,5 +6352,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Tegund DNSControl-þjónustuaðila",
   "v87FLegoCode": "lego DNS-kóði",
   "v87FCredsJson": "Auðkenni (JSON-hlutur)",
-  "moduleDisabled": "Slökkt er á þessari einingu í Stillingum."
+  "moduleDisabled": "Slökkt er á þessari einingu í Stillingum.",
+  "rmmErrSignInRequired": "Opnaðu Z9 Control Center með stjórnanda-PIN (eða skráðu þig inn) til að nota RMM.",
+  "rmmErrNoRole": "Aðgangurinn þinn er ekki tengdur RMM-hlutverki. Biddu stjórnanda að tengja innskráningarhópinn þinn við hlutverk undir RMM › Notendahópar.",
+  "rmmErrUnknownGroup": "Óþekktur notendahópur '{group}'.",
+  "rmmErrNoPermission": "Notendahópurinn '{group}' hefur ekki heimildina '{perm}'.",
+  "rmmErrNotCustomer": "Notendahópurinn '{group}' er ekki tengdur þessum viðskiptavini.",
+  "rmmErrMacRdAgentOutdated": "Fjarskjáborð á Mac þarf innbyggða Z9 Control Center-umboðsmanninn v5.13.1 eða nýrri. Uppfærðu umboðsmanninn fyrst.",
+  "rmmErrAppNotRemovable": "Ekki er hægt að fjarlægja þetta forrit úr Z9 Control Center."
 });

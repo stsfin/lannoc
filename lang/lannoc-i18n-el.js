@@ -6372,5 +6372,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Τύπος παρόχου DNSControl",
   "v87FLegoCode": "Κωδικός DNS του lego",
   "v87FCredsJson": "Διαπιστευτήρια (αντικείμενο JSON)",
-  "moduleDisabled": "Αυτή η ενότητα είναι απενεργοποιημένη στις Ρυθμίσεις."
+  "moduleDisabled": "Αυτή η ενότητα είναι απενεργοποιημένη στις Ρυθμίσεις.",
+  "rmmErrSignInRequired": "Ξεκλειδώστε το Z9 Control Center με το PIN διαχειριστή (ή συνδεθείτε) για να χρησιμοποιήσετε το RMM.",
+  "rmmErrNoRole": "Ο λογαριασμός σας δεν συνδέεται με ρόλο RMM. Ζητήστε από έναν διαχειριστή να αντιστοιχίσει την ομάδα σύνδεσής σας σε ρόλο στο RMM › Ομάδες χρηστών.",
+  "rmmErrUnknownGroup": "Άγνωστη ομάδα χρηστών '{group}'.",
+  "rmmErrNoPermission": "Η ομάδα χρηστών '{group}' δεν έχει το δικαίωμα '{perm}'.",
+  "rmmErrNotCustomer": "Η ομάδα χρηστών '{group}' δεν έχει ανατεθεί σε αυτόν τον πελάτη.",
+  "rmmErrMacRdAgentOutdated": "Η Απομακρυσμένη επιφάνεια εργασίας σε Mac απαιτεί τον εγγενή πράκτορα Z9 Control Center v5.13.1 ή νεότερο. Ενημερώστε πρώτα τον πράκτορα.",
+  "rmmErrAppNotRemovable": "Αυτή η εφαρμογή δεν μπορεί να καταργηθεί από το Z9 Control Center."
 });

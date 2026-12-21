@@ -6342,5 +6342,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Vrsta ponudnika DNSControl",
   "v87FLegoCode": "Koda DNS za lego",
   "v87FCredsJson": "Poverilnice (objekt JSON)",
-  "moduleDisabled": "Ta modul je izklopljen v Nastavitvah."
+  "moduleDisabled": "Ta modul je izklopljen v Nastavitvah.",
+  "rmmErrSignInRequired": "Odklenite Z9 Control Center s skrbniško kodo PIN (ali se prijavite), da uporabite RMM.",
+  "rmmErrNoRole": "Vaš račun ni povezan z nobeno vlogo RMM. Prosite skrbnika, naj vašo skupino za prijavo preslika v vlogo v RMM › Uporabniške skupine.",
+  "rmmErrUnknownGroup": "Neznana uporabniška skupina »{group}«.",
+  "rmmErrNoPermission": "Uporabniška skupina »{group}« nima dovoljenja »{perm}«.",
+  "rmmErrNotCustomer": "Uporabniška skupina »{group}« ni dodeljena tej stranki.",
+  "rmmErrMacRdAgentOutdated": "Oddaljeno namizje na Macu zahteva izvornega agenta Z9 Control Center v5.13.1 ali novejšega. Najprej posodobite agenta.",
+  "rmmErrAppNotRemovable": "Te aplikacije ni mogoče odstraniti iz Z9 Control Center."
 });

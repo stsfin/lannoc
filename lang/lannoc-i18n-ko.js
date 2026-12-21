@@ -6349,5 +6349,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl 공급자 유형",
   "v87FLegoCode": "lego DNS 코드",
   "v87FCredsJson": "자격 증명 (JSON 객체)",
-  "moduleDisabled": "이 모듈은 설정에서 꺼져 있습니다."
+  "moduleDisabled": "이 모듈은 설정에서 꺼져 있습니다.",
+  "rmmErrSignInRequired": "RMM을 사용하려면 관리자 PIN으로 Z9 Control Center 잠금을 해제하거나 로그인하세요.",
+  "rmmErrNoRole": "계정이 RMM 역할에 연결되어 있지 않습니다. 관리자에게 RMM › 사용자 그룹에서 로그인 그룹을 역할에 매핑해 달라고 요청하세요.",
+  "rmmErrUnknownGroup": "알 수 없는 사용자 그룹 '{group}'입니다.",
+  "rmmErrNoPermission": "사용자 그룹 '{group}'에 '{perm}' 권한이 없습니다.",
+  "rmmErrNotCustomer": "사용자 그룹 '{group}'이(가) 이 고객에게 할당되어 있지 않습니다.",
+  "rmmErrMacRdAgentOutdated": "Mac의 원격 데스크톱에는 네이티브 Z9 Control Center 에이전트 v5.13.1 이상이 필요합니다. 먼저 에이전트를 업데이트하세요.",
+  "rmmErrAppNotRemovable": "이 앱은 Z9 Control Center에서 제거할 수 없습니다."
 });

@@ -805,6 +805,7 @@ from lannoc_rmm_agent import (
     resolve_rmm_group_for_user,
     rmm_group_customer_scope,
     RMM_UNAUTHENTICATED,
+    rmm_permission_error,
     set_group_signin_groups,
     delete_asset_group,
     delete_custom_script,
@@ -5760,7 +5761,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         perm = {"terminal_usage": "rmm_agent_admin", "rmm_audit_activity": "rmm_agent_admin", "patch_summary": "rmm_updates"}.get(rtype, "rmm_view")
         ok_p, err_p = check_rmm_permission(DATA_DIR, gid, perm)
         if not ok_p:
-            return {"ok": False, "error": err_p}, HTTPStatus.FORBIDDEN
+            return rmm_permission_error(err_p), HTTPStatus.FORBIDDEN
         scope = rmm_group_customer_scope(DATA_DIR, gid)
         if scope is not None and cid and cid != "all" and cid not in scope:
             return {"ok": False, "error": "Your role cannot see this customer."}, HTTPStatus.FORBIDDEN
@@ -6857,7 +6858,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             gid = self._rmm_group()
             ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_view")
             if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                 return
             res = list_rmm_agents(DATA_DIR)
             scope = rmm_group_customer_scope(DATA_DIR, gid)
@@ -6873,7 +6874,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             # Latest process snapshot of one agent (task-manager / top panel next to Remote Desktop and the terminal).
             ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
             if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                 return
             aid = str((qs.get("agent_id") or [""])[0])
             ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
@@ -6903,7 +6904,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
             refusal = err_p if not ok_p else self._rmm_agent_scope_refusal([aid])
             if refusal:
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": refusal})
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(refusal))
                 return
             from lannoc_telemetry import get_app_patching_policy
             from lannoc_common import read_json
@@ -6988,7 +6989,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             gid = self._rmm_group()
             ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
             if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                 return
             q1 = lambda k, d="": str((qs.get(k) or [d])[0]).strip()
             if path.endswith("/entry"):
@@ -7567,14 +7568,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if _rbac_gid != "ugrp_admins":
                 _ok_s, _err_s = check_rmm_permission(DATA_DIR, _rbac_gid, "settings_access")
                 if not _ok_s:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": _err_s or "Settings access denied for this user group."})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(_err_s or "Settings access denied for this user group."))
                     return
 
         _rmm_need = RMM_PERMISSION_POST_PATHS.get(path)
         if _rmm_need:
             _ok_r, _err_r = check_rmm_permission(DATA_DIR, self._rmm_group(), _rmm_need)
             if not _ok_r:
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": _err_r or "Not permitted for this RMM role."})
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(_err_r or "Not permitted for this RMM role."))
                 return
 
         if path in ADMIN_PROTECTED_POST_PATHS:
@@ -8324,7 +8325,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 if _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
@@ -8367,7 +8368,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_agent_admin")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 res = lannoc_session_log.summarize_entry(DATA_DIR, str(body.get("id") or ""), _session_summary_ai, requested_by=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
@@ -8428,7 +8429,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 # Always confirmed: a restart interrupts whoever works on that computer.
                 if not _step_up_available():
@@ -8638,7 +8639,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 res = collect_agent_processes(DATA_DIR, str(body.get("agent_id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
@@ -8652,7 +8653,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 res = run_agent_service_or_kill(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("action") or ""), str(body.get("target") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
@@ -8763,7 +8764,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 res = request_force_agent_update(DATA_DIR, str(body.get("agent_id") or ""))
@@ -8780,7 +8781,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 req_perm = "rmm_agent_admin" if act in ("force_update", "assign_location") else "rmm_scripting"
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, req_perm)
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 stp = None
                 if act in ("reboot", "script") and _step_up_available():
@@ -8801,7 +8802,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 import lannoc_rmm_services as _rmm_svc
@@ -8823,7 +8824,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 import lannoc_rmm_services as _rmm_svc
@@ -9050,7 +9051,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 act = str(body.get("action") or "").strip().lower()
@@ -9082,7 +9083,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import identify_rmm_host
@@ -9102,7 +9103,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import run_fim_check
@@ -9117,7 +9118,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import save_fim_paths
@@ -9138,7 +9139,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import accept_fim_baseline
@@ -9154,7 +9155,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
                 stp = None
                 if _step_up_available():

@@ -2,6 +2,11 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **RMM Permission Messages in Every Language**: When RMM refused an action for the caller's role (not signed in, no RMM role, an unknown user group, a missing permission, or a customer outside the group), the message was English in every language, and the first one still said "Unlock LAN NOC". The refusals now carry an `error_key` with the group and permission as `error_params`, so the RMM screens show them in all 31 languages, and they say Z9 Control Center (`rmm_permission_error()` in `lannoc_rmm_agent.py`). The same goes for "Remote Desktop on a Mac needs the native agent v5.13.1" and "This app cannot be removed", which also still said LAN NOC.
+
 ## [5.24.0] — 2026-12-21
 
 ### Security

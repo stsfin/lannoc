@@ -6677,5 +6677,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Tipo di provider DNSControl",
   "v87FLegoCode": "Codice DNS di lego",
   "v87FCredsJson": "Credenziali (oggetto JSON)",
-  "moduleDisabled": "Questo modulo è disattivato nelle Impostazioni."
+  "moduleDisabled": "Questo modulo è disattivato nelle Impostazioni.",
+  "rmmErrSignInRequired": "Sblocca Z9 Control Center con il PIN amministratore (o accedi) per usare l'RMM.",
+  "rmmErrNoRole": "Il tuo account non è collegato a un ruolo RMM. Chiedi a un amministratore di associare il tuo gruppo di accesso a un ruolo in RMM › Gruppi utenti.",
+  "rmmErrUnknownGroup": "Gruppo utenti sconosciuto '{group}'.",
+  "rmmErrNoPermission": "Il gruppo utenti '{group}' non ha l'autorizzazione '{perm}'.",
+  "rmmErrNotCustomer": "Il gruppo utenti '{group}' non è assegnato a questo cliente.",
+  "rmmErrMacRdAgentOutdated": "Desktop remoto su Mac richiede l'agente nativo Z9 Control Center v5.13.1 o successivo. Aggiorna prima l'agente.",
+  "rmmErrAppNotRemovable": "Questa app non può essere rimossa da Z9 Control Center."
 });

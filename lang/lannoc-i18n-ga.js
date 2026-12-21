@@ -6344,5 +6344,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Cineál soláthraí DNSControl",
   "v87FLegoCode": "Cód DNS lego",
   "v87FCredsJson": "Dintiúir (réad JSON)",
-  "moduleDisabled": "Tá an modúl seo múchta sna Socruithe."
+  "moduleDisabled": "Tá an modúl seo múchta sna Socruithe.",
+  "rmmErrSignInRequired": "Díghlasáil Z9 Control Center leis an UAP riaracháin (nó sínigh isteach) chun RMM a úsáid.",
+  "rmmErrNoRole": "Níl do chuntas nasctha le ról RMM. Iarr ar riarthóir do ghrúpa sínithe isteach a mhapáil ar ról faoi RMM › Grúpaí Úsáideoirí.",
+  "rmmErrUnknownGroup": "Grúpa úsáideoirí anaithnid '{group}'.",
+  "rmmErrNoPermission": "Níl an cead '{perm}' ag an ngrúpa úsáideoirí '{group}'.",
+  "rmmErrNotCustomer": "Níl an grúpa úsáideoirí '{group}' sannta don chustaiméir seo.",
+  "rmmErrMacRdAgentOutdated": "Teastaíonn gníomhaire dúchais Z9 Control Center v5.13.1 nó níos nuaí don Deasc Chianda ar Mac. Nuashonraigh an gníomhaire ar dtús.",
+  "rmmErrAppNotRemovable": "Ní féidir an aip seo a bhaint as Z9 Control Center."
 });

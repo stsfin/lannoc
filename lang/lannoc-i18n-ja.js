@@ -6344,5 +6344,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl プロバイダーの種類",
   "v87FLegoCode": "lego DNS コード",
   "v87FCredsJson": "認証情報 (JSON オブジェクト)",
-  "moduleDisabled": "このモジュールは設定でオフになっています。"
+  "moduleDisabled": "このモジュールは設定でオフになっています。",
+  "rmmErrSignInRequired": "RMM を使うには、管理者 PIN で Z9 Control Center のロックを解除する (またはサインインする) 必要があります。",
+  "rmmErrNoRole": "アカウントが RMM ロールに関連付けられていません。管理者に依頼して、RMM › ユーザーグループでサインイングループをロールにマップしてもらってください。",
+  "rmmErrUnknownGroup": "不明なユーザーグループ「{group}」です。",
+  "rmmErrNoPermission": "ユーザーグループ「{group}」には「{perm}」の権限がありません。",
+  "rmmErrNotCustomer": "ユーザーグループ「{group}」はこの顧客に割り当てられていません。",
+  "rmmErrMacRdAgentOutdated": "Mac のリモートデスクトップには、ネイティブの Z9 Control Center エージェント v5.13.1 以降が必要です。先にエージェントを更新してください。",
+  "rmmErrAppNotRemovable": "このアプリは Z9 Control Center から削除できません。"
 });

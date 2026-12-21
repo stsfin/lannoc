@@ -6344,5 +6344,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Tip ta' fornitur DNSControl",
   "v87FLegoCode": "Kodiċi DNS ta' lego",
   "v87FCredsJson": "Kredenzjali (oġġett JSON)",
-  "moduleDisabled": "Dan il-modulu huwa mitfi fl-Issettjar."
+  "moduleDisabled": "Dan il-modulu huwa mitfi fl-Issettjar.",
+  "rmmErrSignInRequired": "Iftaħ Z9 Control Center bil-PIN tal-Amministratur (jew idħol) biex tuża l-RMM.",
+  "rmmErrNoRole": "Il-kont tiegħek mhuwiex marbut ma' rwol RMM. Itlob lil amministratur jimmappja l-grupp tas-sign-in tiegħek ma' rwol taħt RMM › Gruppi ta' Utenti.",
+  "rmmErrUnknownGroup": "Grupp ta' utenti mhux magħruf '{group}'.",
+  "rmmErrNoPermission": "Il-grupp ta' utenti '{group}' m'għandux il-permess '{perm}'.",
+  "rmmErrNotCustomer": "Il-grupp ta' utenti '{group}' mhuwiex assenjat lil dan il-klijent.",
+  "rmmErrMacRdAgentOutdated": "Remote Desktop fuq Mac jeħtieġ l-aġent nattiv ta' Z9 Control Center v5.13.1 jew aktar ġdid. L-ewwel aġġorna l-aġent.",
+  "rmmErrAppNotRemovable": "Din l-app ma tistax titneħħa minn Z9 Control Center."
 });

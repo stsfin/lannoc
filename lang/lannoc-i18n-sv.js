@@ -6676,5 +6676,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl-leverantörstyp",
   "v87FLegoCode": "lego DNS-kod",
   "v87FCredsJson": "Inloggningsuppgifter (JSON-objekt)",
-  "moduleDisabled": "Den här modulen är avstängd i Inställningar."
+  "moduleDisabled": "Den här modulen är avstängd i Inställningar.",
+  "rmmErrSignInRequired": "Lås upp Z9 Control Center med Admin-PIN (eller logga in) för att använda RMM.",
+  "rmmErrNoRole": "Ditt konto är inte kopplat till någon RMM-roll. Be en administratör mappa din inloggningsgrupp till en roll under RMM › Användargrupper.",
+  "rmmErrUnknownGroup": "Okänd användargrupp '{group}'.",
+  "rmmErrNoPermission": "Användargruppen '{group}' har inte behörigheten '{perm}'.",
+  "rmmErrNotCustomer": "Användargruppen '{group}' är inte tilldelad den här kunden.",
+  "rmmErrMacRdAgentOutdated": "Fjärrskrivbord på en Mac kräver den inbyggda Z9 Control Center-agenten v5.13.1 eller senare. Uppdatera agenten först.",
+  "rmmErrAppNotRemovable": "Den här appen kan inte tas bort från Z9 Control Center."
 });

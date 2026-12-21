@@ -20,7 +20,7 @@ def _allowed(req: Any, permission: str) -> bool:
     """Answers 403 and returns False when the caller's RMM user group lacks the permission."""
     ok, err = _rmm.check_rmm_permission(req.data_dir, req.group(), permission)
     if not ok:
-        req.send(403, {"ok": False, "error": err})
+        req.send(403, _rmm.rmm_permission_error(err))
     return ok
 
 

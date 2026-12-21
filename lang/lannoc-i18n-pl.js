@@ -6686,5 +6686,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Typ dostawcy DNSControl",
   "v87FLegoCode": "Kod DNS lego",
   "v87FCredsJson": "Dane logowania (obiekt JSON)",
-  "moduleDisabled": "Ten moduł jest wyłączony w Ustawieniach."
+  "moduleDisabled": "Ten moduł jest wyłączony w Ustawieniach.",
+  "rmmErrSignInRequired": "Odblokuj Z9 Control Center kodem PIN administratora (lub zaloguj się), aby korzystać z RMM.",
+  "rmmErrNoRole": "Twoje konto nie jest powiązane z żadną rolą RMM. Poproś administratora o przypisanie Twojej grupy logowania do roli w RMM › Grupy użytkowników.",
+  "rmmErrUnknownGroup": "Nieznana grupa użytkowników „{group}”.",
+  "rmmErrNoPermission": "Grupa użytkowników „{group}” nie ma uprawnienia „{perm}”.",
+  "rmmErrNotCustomer": "Grupa użytkowników „{group}” nie jest przypisana do tego klienta.",
+  "rmmErrMacRdAgentOutdated": "Pulpit zdalny na Macu wymaga natywnego agenta Z9 Control Center w wersji 5.13.1 lub nowszej. Najpierw zaktualizuj agenta.",
+  "rmmErrAppNotRemovable": "Tej aplikacji nie można usunąć z poziomu Z9 Control Center."
 });

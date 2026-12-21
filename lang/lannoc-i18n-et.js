@@ -6673,5 +6673,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "DNSControl-teenusepakkuja tüüp",
   "v87FLegoCode": "lego DNS-kood",
   "v87FCredsJson": "Mandaadid (JSON-objekt)",
-  "moduleDisabled": "See moodul on seadetes välja lülitatud."
+  "moduleDisabled": "See moodul on seadetes välja lülitatud.",
+  "rmmErrSignInRequired": "RMM-i kasutamiseks avage Z9 Control Center administraatori PIN-koodiga (või logige sisse).",
+  "rmmErrNoRole": "Teie konto pole seotud ühegi RMM-rolliga. Paluge administraatoril siduda teie sisselogimisgrupp rolliga jaotises RMM › Kasutajagrupid.",
+  "rmmErrUnknownGroup": "Tundmatu kasutajagrupp '{group}'.",
+  "rmmErrNoPermission": "Kasutajagrupil '{group}' pole õigust '{perm}'.",
+  "rmmErrNotCustomer": "Kasutajagrupp '{group}' pole sellele kliendile määratud.",
+  "rmmErrMacRdAgentOutdated": "Maci kaugtöölaud vajab Z9 Control Centeri natiivset agenti v5.13.1 või uuemat. Uuendage kõigepealt agenti.",
+  "rmmErrAppNotRemovable": "Seda rakendust ei saa Z9 Control Centerist eemaldada."
 });

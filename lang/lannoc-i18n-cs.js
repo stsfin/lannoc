@@ -6682,5 +6682,12 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FCustomType": "Typ poskytovatele DNSControl",
   "v87FLegoCode": "Kód DNS pro lego",
   "v87FCredsJson": "Přihlašovací údaje (objekt JSON)",
-  "moduleDisabled": "Tento modul je vypnutý v Nastavení."
+  "moduleDisabled": "Tento modul je vypnutý v Nastavení.",
+  "rmmErrSignInRequired": "Odemkněte Z9 Control Center PINem správce (nebo se přihlaste), abyste mohli používat RMM.",
+  "rmmErrNoRole": "Váš účet není přiřazen k žádné roli RMM. Požádejte správce, aby vaši přihlašovací skupinu přiřadil k roli v RMM › Uživatelské skupiny.",
+  "rmmErrUnknownGroup": "Neznámá uživatelská skupina „{group}“.",
+  "rmmErrNoPermission": "Uživatelská skupina „{group}“ nemá oprávnění „{perm}“.",
+  "rmmErrNotCustomer": "Uživatelská skupina „{group}“ není přiřazena k tomuto zákazníkovi.",
+  "rmmErrMacRdAgentOutdated": "Vzdálená plocha na Macu vyžaduje nativního agenta Z9 Control Center v5.13.1 nebo novějšího. Nejprve agenta aktualizujte.",
+  "rmmErrAppNotRemovable": "Tuto aplikaci nelze odebrat ze Z9 Control Center."
 });
