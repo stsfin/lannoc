@@ -120,15 +120,20 @@ class LanNocApiSmokeTests(unittest.TestCase):
     def test_00a_rmm_list_shows_only_the_roles_customers(self) -> None:
         from unittest import mock
         import serve_map
+        import lannoc_rmm_agent
         fake = {"ok": True, "agents": [{"agent_id": "a1", "customer_id": "c1"}, {"agent_id": "a2", "customer_id": "c2"}],
                 "commands": [{"cmd_id": "x1", "agent_id": "a1"}, {"cmd_id": "x2", "agent_id": "a2"}]}
         with mock.patch.object(serve_map, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
-                mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=["c1"]):
+                mock.patch.object(lannoc_rmm_agent, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
+                mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=["c1"]), \
+                mock.patch.object(lannoc_rmm_agent, "rmm_group_customer_scope", return_value=["c1"]):
             res = self._get_json("/api/v56/rmm-agent/list")
         self.assertEqual([a["agent_id"] for a in res["agents"]], ["a1"])
         self.assertEqual([c["cmd_id"] for c in res["commands"]], ["x1"])
         with mock.patch.object(serve_map, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
-                mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=None):
+                mock.patch.object(lannoc_rmm_agent, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
+                mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=None), \
+                mock.patch.object(lannoc_rmm_agent, "rmm_group_customer_scope", return_value=None):
             self.assertEqual(len(self._get_json("/api/v56/rmm-agent/list")["agents"]), 2)
 
     def test_00ab_rmm_actions_stay_inside_the_roles_customers(self) -> None:
@@ -136,10 +141,13 @@ class LanNocApiSmokeTests(unittest.TestCase):
         import urllib.error
         from unittest import mock
         import serve_map
+        import lannoc_rmm_agent
         fake = {"ok": True, "agents": [{"agent_id": "a1", "customer_id": "c1"}, {"agent_id": "a2", "customer_id": "c2"}], "commands": []}
         with mock.patch.object(serve_map, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
+                mock.patch.object(lannoc_rmm_agent, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
                 mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=["c1"]), \
-                mock.patch.object(serve_map, "run_agent_service_or_kill", return_value={"ok": True}) as kill:
+                mock.patch.object(lannoc_rmm_agent, "rmm_group_customer_scope", return_value=["c1"]), \
+                mock.patch.object(lannoc_rmm_agent, "run_agent_service_or_kill", return_value={"ok": True}) as kill:
             with self.assertRaises(urllib.error.HTTPError) as cm:
                 self._post_json("/api/v56/rmm-agent/ops/action", {"agent_id": "a2", "action": "kill_pid", "target": "1234"})
             self.assertEqual(cm.exception.code, 403)

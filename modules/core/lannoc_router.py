@@ -123,6 +123,21 @@ class Request:
         """The RMM user group of the caller (serve_map._rmm_group), for features that check RMM roles."""
         return self.http._rmm_group()
 
+    def step_up_available(self) -> bool:
+        """True when an Admin PIN or SSO step-up is set up."""
+        return bool(self._services["step_up_available"]())
+
+    def check_step_up(self, body: dict[str, Any], allow_pin: bool = False) -> dict[str, Any] | None:
+        """The fresh step-up token of the request (header or body), or None. With allow_pin, the Admin PIN in the
+        body's "pin" also passes and gives {"pin": True}. Answers nothing: the caller decides what a refusal says."""
+        token = str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or "")
+        stp = self._services["verify_step_up"](token)
+        if stp:
+            return stp
+        if allow_pin and body.get("pin") and self._services["verify_admin_pin"](str(body.get("pin") or "")):
+            return {"pin": True}
+        return None
+
     def require_step_up(self, body: dict[str, Any], message: str, error_key: str) -> tuple[bool, dict[str, Any] | None]:
         """Checks the step-up token when step-up is set up.
 

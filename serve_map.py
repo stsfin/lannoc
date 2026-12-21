@@ -970,6 +970,7 @@ import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
 import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
 import lannoc_tls as _lannoc_tls_routes_mod  # noqa: E402
 import lannoc_rmm_admin_routes as _lannoc_rmm_admin_routes_mod  # noqa: E402
+import lannoc_rmm_ops_routes as _lannoc_rmm_ops_routes_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
@@ -1065,6 +1066,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_i18n_overrides_routes_mod,
     _lannoc_tls_routes_mod,
     _lannoc_rmm_admin_routes_mod,
+    _lannoc_rmm_ops_routes_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1079,6 +1081,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
     services={
         "step_up_available": lambda: _step_up_available(),
         "verify_step_up": lambda token: verify_step_up_token(token),
+        "verify_admin_pin": lambda pin: _verify_admin_pin(pin),
         "read_settings": lambda: _read_settings_under_lock(),
         "update_settings": _update_settings_under_lock,
         "notify_alert": lambda *a: _alerts.notify(*a),
@@ -1099,6 +1102,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "history_payload": lambda: _history.get_payload(),
         "backups": lambda: _backups,
         "tls_manager": _get_tls_manager,
+        "session_summary_ai": lambda: _session_summary_ai,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -2007,6 +2011,12 @@ _security_settings: dict[str, Any] = _default_security_settings()
 def _get_raw_security_settings() -> dict[str, Any]:
     with _settings_lock:
         return dict(_security_settings)
+
+
+def _verify_admin_pin(pin: str) -> bool:
+    """True when pin is the Admin PIN (the PIN fallback of the account, registry and isolate step-up)."""
+    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
+    return bool(pin) and bool(pin_hash) and _auth.verify_pin(str(pin), pin_hash)
 
 
 def _is_pin_enabled() -> bool:
@@ -6861,40 +6871,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, res)
             return
 
-        if path == "/api/v56/rmm-agent/list":
-            # The signed-in user's RMM role decides what is listed: it needs rmm_view, and a role limited to some
-            # customers only sees those customers' agents and their commands.
-            gid = self._rmm_group()
-            ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_view")
-            if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                return
-            res = list_rmm_agents(DATA_DIR)
-            scope = rmm_group_customer_scope(DATA_DIR, gid)
-            if scope is not None:
-                allowed = set(scope)
-                res["agents"] = [a for a in res.get("agents") or [] if str(a.get("customer_id") or "") in allowed]
-                ids = {str(a.get("agent_id") or "") for a in res["agents"]}
-                res["commands"] = [c for c in res.get("commands") or [] if str(c.get("agent_id") or "") in ids]
-            self._send_json(HTTPStatus.OK, res)
-            return
-
-        if path == "/api/v56/rmm-agent/ops/processes":
-            # Latest process snapshot of one agent (task-manager / top panel next to Remote Desktop and the terminal).
-            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
-            if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                return
-            aid = str((qs.get("agent_id") or [""])[0])
-            ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
-            if not ag:
-                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown agent"})
-                return
-            self._send_json(HTTPStatus.OK, {"ok": True, "agent_id": aid, "os": ag.get("os"), "online": ag.get("online"),
-                                            "processes": ag.get("live_processes") or [], "summary": ag.get("live_process_summary") or {},
-                                            "at": ag.get("processes_at") or ""})
-            return
-
         if path == "/api/v56/rmm-agent/events" and "text/event-stream" not in str(self.headers.get("Accept") or "").lower() and str((qs.get("stream") or [""])[0]) != "1":
             res = query_agent_events(
                 DATA_DIR,
@@ -6991,23 +6967,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 else:
                     rec = None
             self._send_json(HTTPStatus.OK, {"ok": True, "pending": rec is None, "result": rec["result"] if rec else None})
-            return
-
-        if path in ("/api/v56/rmm-agent/session-log", "/api/v56/rmm-agent/session-log/entry"):
-            # Recordings and script output can contain anything that was on screen: agent admins only.
-            gid = self._rmm_group()
-            ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
-            if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                return
-            q1 = lambda k, d="": str((qs.get(k) or [d])[0]).strip()
-            if path.endswith("/entry"):
-                res = lannoc_session_log.get_entry(DATA_DIR, q1("id"))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            else:
-                self._send_json(HTTPStatus.OK, lannoc_session_log.list_entries(
-                    DATA_DIR, kind=q1("kind"), agent_id=q1("agent_id"), query=q1("q"),
-                    page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25)))
             return
 
         if path == "/api/v56/rmm-agent/rd/ws":
@@ -7343,49 +7302,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self.wfile.write(raw_b)
                 return
             self._send_bytes(HTTPStatus.OK, ctype, txt.encode("utf-8"))
-            return
-
-        if path == "/api/v56/rmm-agent/ops/logs":
-            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
-            if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                return
-            import lannoc_rmm_fleet as _flt
-            aid = str((qs.get("agent_id") or [""])[0]).strip()
-            self._send_json(HTTPStatus.OK, _flt.get_log_snapshot(DATA_DIR, aid))
-            return
-
-        if path == "/api/v56/rmm-agent/ops/admin-drift":
-            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
-            if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                return
-            import lannoc_rmm_fleet as _flt
-            aid = str((qs.get("agent_id") or [""])[0]).strip()
-            ag_obj = None
-            if aid:
-                ag_obj = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
-            self._send_json(HTTPStatus.OK, _flt.get_admin_drift_status(DATA_DIR, ag_obj))
-            return
-
-        if path == "/api/v56/rmm-agent/ops/registry":
-            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
-            if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                return
-            import lannoc_reg_portal as _rp
-            aid = str((qs.get("agent_id") or [""])[0]).strip()
-            self._send_json(HTTPStatus.OK, _rp.get_registry_snapshot(DATA_DIR, aid))
-            return
-
-        if path == "/api/v56/rmm-agent/ops/security-ops":
-            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
-            if not ok_p:
-                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                return
-            import lannoc_security_ops as _sec
-            aid = str((qs.get("agent_id") or [""])[0]).strip()
-            self._send_json(HTTPStatus.OK, _sec.get_security_ops_status(DATA_DIR, aid))
             return
 
         if path.startswith("/api/v57/status-pages/"):
@@ -8113,21 +8029,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/services/callback":
-            try:
-                auth_hdr = str(self.headers.get("Authorization") or "")
-                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
-                if not ag:
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_rmm_services as _rmm_svc
-                res = _rmm_svc.ingest_service_inventory(DATA_DIR, str(ag.get("agent_id") or ""), body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/rd/rtc/agent-signal":
             try:
                 auth_hdr = str(self.headers.get("Authorization") or "")
@@ -8329,21 +8230,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/location":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                if "customer_id" in body:
-                    # A role limited to some customers may not move an endpoint to a customer outside them.
-                    scope = rmm_group_customer_scope(DATA_DIR, self._rmm_group())
-                    if scope is not None and str(body.get("customer_id") or "") not in set(scope):
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Your role cannot manage this customer's endpoints."})
-                        return
-                res = set_agent_location(DATA_DIR, str(body.get("agent_id") or ""), body, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/dispatch":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8383,19 +8269,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 res = handle_script_callback(DATA_DIR, ag["agent_id"], body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/session-log/summarize":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_agent_admin")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                res = lannoc_session_log.summarize_entry(DATA_DIR, str(body.get("id") or ""), _session_summary_ai, requested_by=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -8659,100 +8532,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
             return
 
-        if path == "/api/v56/rmm-agent/ops/processes":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                res = collect_agent_processes(DATA_DIR, str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/action":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                res = run_agent_service_or_kill(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("action") or ""), str(body.get("target") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/report-now":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                what = body.get("what") if isinstance(body.get("what"), list) else None
-                res = request_agent_report(DATA_DIR, str(body.get("agent_id") or ""), what, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/inventory":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = collect_agent_inventory_and_health(DATA_DIR, str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/apps/auto-update":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = set_agent_app_patch_skip(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("skip")), actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/apps/uninstall":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                stp = None
-                if _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
-                        return
-                res = uninstall_agent_app(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("uid") or ""),
-                                          actor=self._rmm_actor(stp), group_id=self._rmm_group())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/escrow-key":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                if _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification required to reveal BitLocker recovery key."})
-                        return
-                res = reveal_escrow_recovery_key(DATA_DIR, str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/wol":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = relay_wol_via_agent(DATA_DIR, str(body.get("relay_agent_id") or ""), str(body.get("mac") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v57/tickets/webhook-inbound":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8784,20 +8563,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
             return
 
-        if path == "/api/v56/rmm-agent/force-update":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                res = request_force_agent_update(DATA_DIR, str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/bulk-action":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8822,132 +8587,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/ops/services":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_rmm_services as _rmm_svc
-                res = _rmm_svc.queue_service_operation(
-                    DATA_DIR,
-                    str(body.get("agent_id") or "").strip(),
-                    str(body.get("action") or "").strip(),
-                    service_name=str(body.get("service_name") or "").strip(),
-                    startup=str(body.get("startup") or "").strip(),
-                    actor=self._rmm_actor(),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/services/watchlist":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_rmm_services as _rmm_svc
-                res = _rmm_svc.save_service_watchlist(
-                    DATA_DIR,
-                    str(body.get("target_type") or "agent").strip(),
-                    str(body.get("target_id") or body.get("agent_id") or "").strip(),
-                    body.get("watched") if "watched" in body else body.get("watched_services"),
-                    body.get("ignored") if "ignored" in body else body.get("ignored_services"),
-                    actor=self._rmm_actor(),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/logs":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                aid = str(body.get("agent_id") or "").strip()
-                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
-                if not ag:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
-                    return
-                import lannoc_rmm_fleet as _flt
-                interp, script = _flt.build_log_tail_script(
-                    str(ag.get("os") or "linux"),
-                    channel=str(body.get("channel") or "System"),
-                    level=str(body.get("level") or "all"),
-                    lines=int(body.get("lines") or 50),
-                    unit=str(body.get("unit") or ""),
-                )
-                from lannoc_rmm_agent import dispatch_signed_command
-                res = dispatch_signed_command(DATA_DIR, aid, script, shell=interp, script_name="[Logs] Live Log Tail", timeout_sec=45, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/logs/explain":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_rmm_fleet as _flt
-                ai_cfg = {}
-                try:
-                    p_ai = DATA_DIR / "ai_config.json"
-                    if p_ai.exists():
-                        ai_cfg = json.loads(p_ai.read_text(encoding="utf-8"))
-                except Exception:
-                    pass
-                res = _flt.explain_log_entry_ai(
-                    body.get("entry") if isinstance(body.get("entry"), dict) else body,
-                    ollama_url=str(ai_cfg.get("ollama_url") or ""),
-                    ollama_model=str(ai_cfg.get("ollama_model") or "llama3.2"),
-                    os_kind=str(body.get("os") or ""),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/account-action":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                aid = str(body.get("agent_id") or "").strip()
-                action = str(body.get("action") or "").strip().lower()
-                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
-                if not ag:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
-                    return
-                import lannoc_rmm_fleet as _flt
-                if action == "accept_baseline":
-                    res = _flt.accept_admin_baseline(DATA_DIR, ag)
-                    self._send_json(HTTPStatus.OK, res)
-                    return
-                if _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
-                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
-                    if not stp and not pin_ok:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required for account actions."})
-                        return
-                interp, script_or_err = _flt.build_account_action_script(
-                    str(ag.get("os") or "linux"),
-                    action,
-                    str(body.get("username") or ""),
-                    str(body.get("new_password") or ""),
-                )
-                if not interp:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
-                    return
-                from lannoc_rmm_agent import dispatch_signed_command
-                res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Account] {action}: {body.get('username','')}", timeout_sec=30, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/registry/callback":
             try:
                 ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
@@ -8961,215 +8600,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/ops/registry":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                act = str(body.get("action") or "list").strip().lower()
-                if act in ("set", "delete_value") and _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
-                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
-                    if not stp and not pin_ok:
-                        self._send_error(HTTPStatus.FORBIDDEN, "Step-Up Admin PIN required to edit Windows Registry.", "v84ErrAdminPinReq", step_up_required=True)
-                        return
-                import lannoc_reg_portal as _rp
-                interp, script_or_err = _rp.build_registry_op_script(act, str(body.get("hive") or "HKLM"), str(body.get("subkey") or ""), str(body.get("name") or ""), str(body.get("value") or ""), str(body.get("reg_type") or "String"))
-                if not interp:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
-                    return
-                from lannoc_rmm_agent import dispatch_signed_command
-                res = dispatch_signed_command(DATA_DIR, str(body.get("agent_id") or ""), script_or_err, shell=interp, script_name=f"[Registry] {act} {body.get('hive','HKLM')}\\{body.get('subkey','')}", timeout_sec=30, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/isolate":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                if _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    pin_hash = str(_get_raw_security_settings().get("pinHash") or "")
-                    pin_ok = bool(body.get("pin")) and bool(pin_hash) and _auth.verify_pin(str(body.get("pin") or ""), pin_hash)
-                    if not stp and not pin_ok:
-                        self._send_error(HTTPStatus.FORBIDDEN, "Step-Up Admin PIN required to isolate/un-isolate a host.", "v84ErrAdminPinReq", step_up_required=True)
-                        return
-                aid = str(body.get("agent_id") or "").strip()
-                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
-                if not ag:
-                    self._send_error(HTTPStatus.NOT_FOUND, "Agent not found", "v84ErrAgentNotFound")
-                    return
-                isolate = bool(body.get("isolate", True))
-                host_hdr = str(self.headers.get("Host") or "127.0.0.1:8080")
-                srv_host = str(body.get("server_host") or host_hdr.split(":")[0]).strip()
-                srv_port = int(body.get("server_port") or (host_hdr.split(":")[1] if ":" in host_hdr and host_hdr.split(":")[1].isdigit() else 8080))
-                import lannoc_security_ops as _sec
-                interp, script_or_err = _sec.build_isolate_host_script(str(ag.get("os") or "linux"), isolate, srv_host, srv_port)
-                if not interp:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
-                    return
-                from lannoc_rmm_agent import dispatch_signed_command
-                res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Security] {'Isolate' if isolate else 'Restore'} Host", timeout_sec=30, actor=self._rmm_actor())
-                if res.get("ok"):
-                    _sec.set_isolation_state(DATA_DIR, aid, isolate, str(body.get("reason") or ""), actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/canary-deploy":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                aid = str(body.get("agent_id") or "").strip()
-                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
-                if not ag:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
-                    return
-                import lannoc_security_ops as _sec
-                interp, scr = _sec.build_canary_deploy_script(str(ag.get("os") or "linux"))
-                from lannoc_rmm_agent import dispatch_signed_command
-                res = dispatch_signed_command(DATA_DIR, aid, scr, shell=interp, script_name="[Security] Deploy Ransomware Canary", timeout_sec=30, actor=self._rmm_actor())
-                if res.get("ok"):
-                    _sec.mark_canary_deployed(DATA_DIR, aid, str(ag.get("os") or "linux"))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v81/noc-pro/probes/poll-now":
             try:
                 import lannoc_noc_pro as _np
                 res = _np.poll_all_custom_probes(DATA_DIR)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/containers":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                aid = str(body.get("agent_id") or "").strip()
-                act = str(body.get("action") or "list").strip().lower()
-                ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
-                if not ag:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Agent not found"})
-                    return
-                import lannoc_rmm_fleet as _flt
-                interp, script_or_err = _flt.build_container_op_script(
-                    str(ag.get("os") or "linux"),
-                    action=act,
-                    container_id=str(body.get("container_id") or ""),
-                    image=str(body.get("image") or ""),
-                )
-                if not interp:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": script_or_err})
-                    return
-                from lannoc_rmm_agent import dispatch_signed_command
-                res = dispatch_signed_command(DATA_DIR, aid, script_or_err, shell=interp, script_name=f"[Containers] {act}", timeout_sec=60, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/safe-mode":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                act = str(body.get("action") or "").strip().lower()
-                actor = self._rmm_actor()
-                if act in ("enter", "exit"):
-                    if not _step_up_available():
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
-                        return
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
-                        return
-                    actor = self._rmm_actor(stp)
-                from lannoc_rmm_agent import queue_agent_safe_mode
-                res = queue_agent_safe_mode(
-                    DATA_DIR,
-                    str(body.get("agent_id") or "").strip(),
-                    act,
-                    delay_sec=int(body.get("delay_sec") or 15),
-                    actor=actor,
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/identify":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                from lannoc_rmm_agent import identify_rmm_host
-                res = identify_rmm_host(
-                    DATA_DIR,
-                    str(body.get("agent_id") or "").strip(),
-                    int(body.get("duration_sec") or 30),
-                    actor=self._rmm_actor(),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/fim-scan":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                from lannoc_rmm_agent import run_fim_check
-                res = run_fim_check(DATA_DIR, str(body.get("agent_id") or "").strip(), body.get("paths"), actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/fim-paths":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                from lannoc_rmm_agent import save_fim_paths
-                res = save_fim_paths(
-                    DATA_DIR,
-                    agent_id=str(body.get("agent_id") or "").strip(),
-                    paths=body.get("paths"),
-                    actor=self._rmm_actor(),
-                    group_id=str(body.get("group_id") or "").strip(),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/ops/fim-accept":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                from lannoc_rmm_agent import accept_fim_baseline
-                res = accept_fim_baseline(DATA_DIR, str(body.get("agent_id") or "").strip(), str(body.get("path") or "").strip(), actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
