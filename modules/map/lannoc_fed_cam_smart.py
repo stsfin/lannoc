@@ -719,3 +719,136 @@ def save_poe_switch(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     return get_poe_planner(data_dir)
 
 
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v46_fed_list(req: Any) -> None:
+    req.send(200, list_fed_sites(req.data_dir))
+
+
+def route_v46_fed_save(req: Any) -> None:
+    req.send(200, save_fed_site(req.data_dir, req.body()))
+
+
+def route_v46_fed_delete(req: Any) -> None:
+    req.send(200, delete_fed_site(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v46_fed_poll(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, poll_fed_sites(req.data_dir))
+
+
+def route_v46_cameras_list(req: Any) -> None:
+    req.send(200, list_cameras(req.data_dir, req.topology_path()))
+
+
+def route_v46_cameras_snapshot(req: Any) -> None:
+    cid = req.query("id", "").strip()
+    raw_img, ctype = fetch_camera_snapshot(req.data_dir, cid)
+    if not raw_img:
+        req.send(404, {"ok": False, "error": "Snapshot unavailable"})
+        return
+    req.send_bytes(200, ctype, raw_img)
+
+
+def route_v46_cameras_save(req: Any) -> None:
+    req.send(200, save_camera(req.data_dir, req.body()))
+
+
+def route_v46_cameras_delete(req: Any) -> None:
+    req.send(200, delete_camera(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v46_cameras_discover(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, auto_discover_cameras(req.data_dir, req.topology_path()))
+
+
+def route_v46_smart_list(req: Any) -> None:
+    req.send(200, list_smart_disks(req.data_dir))
+
+
+def route_v46_smart_save(req: Any) -> None:
+    req.send(200, save_smart_disk(req.data_dir, req.body()))
+
+
+def route_v46_smart_delete(req: Any) -> None:
+    req.send(200, delete_smart_disk(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v46_blame_meter(req: Any) -> None:
+    req.send(200, get_blame_meter(req.topology_path(), req.service("netflow")))
+
+
+def route_v46_ipv6_get(req: Any) -> None:
+    req.send(200, get_ipv6_visualizer(req.data_dir, req.topology_path()))
+
+
+def route_v46_ipv6_save(req: Any) -> None:
+    req.send(200, save_ipv6_config(req.data_dir, req.topology_path(), req.body()))
+
+
+def route_v46_changes_list(req: Any) -> None:
+    req.send(200, list_change_requests(req.data_dir))
+
+
+def route_v46_changes_save(req: Any) -> None:
+    req.send(200, save_change_request(req.data_dir, req.topology_path(), req.body()))
+
+
+def route_v46_changes_delete(req: Any) -> None:
+    req.send(200, delete_change_request(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v46_ping_list(req: Any) -> None:
+    req.send(200, list_ping_matrix(req.data_dir))
+
+
+def route_v46_ping_save(req: Any) -> None:
+    req.send(200, save_ping_target(req.data_dir, req.body()))
+
+
+def route_v46_ping_delete(req: Any) -> None:
+    req.send(200, delete_ping_target(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v46_ping_run(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, run_ping_matrix(req.data_dir))
+
+
+def route_v46_poe_get(req: Any) -> None:
+    req.send(200, get_poe_planner(req.data_dir))
+
+
+def route_v46_poe_save(req: Any) -> None:
+    req.send(200, save_poe_switch(req.data_dir, req.body()))
+
+
+ROUTES = [
+    ("GET", "/api/v46/federation/sites", route_v46_fed_list, None),
+    ("POST", "/api/v46/federation/sites", route_v46_fed_save, None),
+    ("POST", "/api/v46/federation/delete", route_v46_fed_delete, None),
+    ("POST", "/api/v46/federation/poll", route_v46_fed_poll, None),
+    ("GET", "/api/v46/cameras", route_v46_cameras_list, None),
+    ("GET", "/api/v46/cameras/snapshot", route_v46_cameras_snapshot, None),
+    ("POST", "/api/v46/cameras", route_v46_cameras_save, None),
+    ("POST", "/api/v46/cameras/delete", route_v46_cameras_delete, None),
+    ("POST", "/api/v46/cameras/discover", route_v46_cameras_discover, None),
+    ("GET", "/api/v46/smart", route_v46_smart_list, None),
+    ("POST", "/api/v46/smart", route_v46_smart_save, None),
+    ("POST", "/api/v46/smart/delete", route_v46_smart_delete, None),
+    ("GET", "/api/v46/blame-meter", route_v46_blame_meter, "stats"),
+    ("GET", "/api/v46/ipv6", route_v46_ipv6_get, "rack_ipam"),
+    ("POST", "/api/v46/ipv6", route_v46_ipv6_save, "rack_ipam"),
+    ("GET", "/api/v46/changes", route_v46_changes_list, "map"),
+    ("POST", "/api/v46/changes", route_v46_changes_save, "map"),
+    ("POST", "/api/v46/changes/delete", route_v46_changes_delete, "map"),
+    ("GET", "/api/v46/ping-matrix", route_v46_ping_list, "stats"),
+    ("POST", "/api/v46/ping-matrix", route_v46_ping_save, "stats"),
+    ("POST", "/api/v46/ping-matrix/delete", route_v46_ping_delete, "stats"),
+    ("POST", "/api/v46/ping-matrix/run", route_v46_ping_run, "stats"),
+    ("GET", "/api/v46/poe-planner", route_v46_poe_get, "rack_ipam"),
+    ("POST", "/api/v46/poe-planner", route_v46_poe_save, "rack_ipam"),
+]
+
+

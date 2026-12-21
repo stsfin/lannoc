@@ -453,3 +453,29 @@ def scan_cve_radar(topology_path: Path) -> Dict[str, Any]:
     }
 
 
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v46_canary_get(req: Any) -> None:
+    req.send(200, get_canary_status(req.data_dir))
+
+
+def route_v46_cve_radar_get(req: Any) -> None:
+    req.send(200, scan_cve_radar(req.topology_path()))
+
+
+def route_v46_canary_config(req: Any) -> None:
+    req.send(200, configure_canary(req.data_dir, req.topology_path(), req.body()))
+
+
+def route_v46_canary_clear(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, clear_canary_hits(req.data_dir))
+
+
+ROUTES = [
+    ("GET", "/api/v46/canary", route_v46_canary_get, "audit"),
+    ("GET", "/api/v46/cve-radar", route_v46_cve_radar_get, "audit"),
+    ("POST", "/api/v46/canary/config", route_v46_canary_config, "audit"),
+    ("POST", "/api/v46/canary/clear", route_v46_canary_clear, "audit"),
+]
+
+

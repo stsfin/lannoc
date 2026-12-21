@@ -98,6 +98,16 @@ class Request:
         """Current live topology dictionary."""
         return self._services["load_topology"]()
 
+    def topology_path(self) -> Path:
+        """Path to serve_map's topology.json."""
+        fn = self._services.get("topology_path")
+        return fn() if fn else (self.data_dir / "topology.json")
+
+    def service(self, name: str) -> Any:
+        """Read a shared server service registered in serve_map.ROUTER."""
+        fn = self._services.get(name)
+        return fn() if callable(fn) else fn
+
     def alert_callback(self) -> Callable[..., Any] | None:
         """serve_map's alert dispatcher (kind, node_id, title, message, ts), for features that raise alerts."""
         return self._services.get("notify_alert")
