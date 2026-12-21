@@ -389,3 +389,39 @@ def build_expiry_calendar(data_dir: Path, topo: dict[str, Any]) -> list[dict[str
     return events
 
 
+# ── Routes (/api/v24: mesh ping, iperf3, expiry calendar) ──
+
+def _route_mesh_ping(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    topo = req.topology()
+    targets = body.get("targets")
+    if not isinstance(targets, list) or not targets:
+        is_wan_node = req.service("is_wan_node")
+        targets = []
+        for n in (topo.get("nodes") or []):
+            ips = n.get("ips") or ([n.get("ip")] if n.get("ip") else [])
+            if ips and not is_wan_node(n):
+                targets.append({"id": n.get("id"), "label": n.get("label") or ips[0], "ip": ips[0]})
+    results = run_mesh_latency(targets, req.service("ping_one"), samples=int(body.get("samples") or 3))
+    req.send(200, {"ok": True, "results": results})
+
+
+def _route_iperf3(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, run_iperf3_test(
+        target_ip=str(body.get("target") or ""),
+        port=int(body.get("port") or 5201),
+        duration=int(body.get("duration") or 5),
+        reverse=bool(body.get("reverse")),
+    ))
+
+
+def _route_expiry_calendar(req: Any) -> None:
+    req.send(200, {"ok": True, "events": build_expiry_calendar(req.data_dir, req.topology())})
+
+
+ROUTES = [
+    ("POST", "/api/v24/perf/mesh-ping",   _route_mesh_ping,        None),
+    ("POST", "/api/v24/perf/iperf3",      _route_iperf3,           None),
+    ("GET",  "/api/v24/expiry-calendar",  _route_expiry_calendar,  None),
+]

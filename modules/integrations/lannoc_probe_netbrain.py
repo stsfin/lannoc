@@ -799,3 +799,92 @@ def apply_netbrain_suggestion(topology: dict[str, Any], node_id: str, category: 
     raise ValueError("Node not found")
 
 
+# ── Routes (/api/v52: remote probes and NetBrain) ──
+# Probe register and report stay in serve_map.py: they sign in with the probe's own token and need the client address.
+
+def _bump_and_save(req: Any, topo: dict[str, Any]) -> int:
+    meta = topo.setdefault("meta", {})
+    meta["version"] = int(meta.get("version") or 1) + 1
+    req.service("save_topology")(topo)
+    return meta["version"]
+
+
+def _route_probe_list(req: Any) -> None:
+    req.send(200, list_probes(req.data_dir))
+
+
+def _route_probe_script(req: Any) -> None:
+    sp = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
+    if not sp.exists():
+        req.send(404, {"ok": False, "error": "lannoc-agent.py not found"})
+        return
+    req.send_bytes(200, "text/x-python; charset=utf-8", sp.read_bytes(),
+                   {"Content-Disposition": 'attachment; filename="lannoc-agent.py"'})
+
+
+def _route_probe_enroll_token(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, create_enrollment_token(
+        req.data_dir,
+        site_name=str(body.get("siteName") or ""),
+        subnet=str(body.get("subnet") or ""),
+        ttl_sec=int(body.get("ttlSec") or 900),
+    ))
+
+
+def _route_probe_import(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    pid = str(body.get("probeId") or "").strip()
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with req.service("scan_lock"):
+        topo = req.topology()
+        res = import_probe_hosts(req.data_dir, topo, pid, now_iso)
+        version = _bump_and_save(req, topo)
+    req.send(200, {**res, "version": version, "topology": topo})
+
+
+def _route_probe_update(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, update_probe(req.data_dir, str(body.get("probeId") or ""), body))
+
+
+def _route_probe_revoke(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, revoke_probe(req.data_dir, str(body.get("probeId") or ""), delete=bool(body.get("delete"))))
+
+
+def _route_netbrain_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_netbrain_config(req.settings())})
+
+
+def _route_netbrain_config_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, req.update_settings(lambda cur: save_netbrain_config(cur, body)))
+
+
+def _route_netbrain_analyze(req: Any) -> None:
+    saved = req.settings()
+    req.send(200, {**run_netbrain_analysis({**saved, "ai": req.service("local_ai")}, req.topology()), "config": get_netbrain_config(saved)})
+
+
+def _route_netbrain_apply(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    with req.service("scan_lock"):
+        topo = req.topology()
+        res = apply_netbrain_suggestion(topo, str(body.get("nodeId") or ""), str(body.get("category") or ""))
+        version = _bump_and_save(req, topo)
+    req.send(200, {**res, "version": version, "topology": topo})
+
+
+ROUTES = [
+    ("GET",  "/api/v52/probe/list",          _route_probe_list,            None),
+    ("GET",  "/api/v52/probe/script",        _route_probe_script,          None),
+    ("GET",  "/api/v52/netbrain/config",     _route_netbrain_config_get,   None),
+    ("GET",  "/api/v52/netbrain/analyze",    _route_netbrain_analyze,      None),
+    ("POST", "/api/v52/probe/enroll-token",  _route_probe_enroll_token,    None),
+    ("POST", "/api/v52/probe/import",        _route_probe_import,          None),
+    ("POST", "/api/v52/probe/update",        _route_probe_update,          None),
+    ("POST", "/api/v52/probe/revoke",        _route_probe_revoke,          None),
+    ("POST", "/api/v52/netbrain/config",     _route_netbrain_config_post,  None),
+    ("POST", "/api/v52/netbrain/apply",      _route_netbrain_apply,        None),
+]

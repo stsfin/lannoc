@@ -943,6 +943,9 @@ import lannoc_prusa as _prusa_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
 import lannoc_rack_wol as _rack_wol  # noqa: E402
+import lannoc_probe_netbrain as _probe_netbrain_mod  # noqa: E402
+import lannoc_containers as _containers_mod  # noqa: E402
+import lannoc_network_tools as _network_tools_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
@@ -1012,6 +1015,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _business_mode,
     _watchtower_arp,
     _rack_wol,
+    _probe_netbrain_mod,
+    _containers_mod,
+    _network_tools_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1038,6 +1044,10 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "raw_integrations": lambda: _get_raw_integrations_settings(),
         "send_wol": lambda: send_wol,
         "wol_subnet_override": lambda: SUBNET_OVERRIDE,
+        "ping_one": lambda: ping_one,
+        "is_wan_node": lambda: is_wan_node,
+        "scan_lock": lambda: _scan_lock,
+        "app_dir": lambda: APP_DIR,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -6570,45 +6580,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "hosts": st.get("hosts") or {}, "events": list(reversed((st.get("events") or [])[-100:]))})
             return
 
-        if path == "/api/v24/containers":
-            saved = _read_settings_file()
-            cc = saved.get("containers") if isinstance(saved.get("containers"), dict) else {}
-            docker_res = fetch_docker_containers(str(cc.get("dockerUrl") or "")) if cc.get("dockerEnabled", True) else {"ok": False, "source": "docker", "containers": [], "disabled": True}
-            k8s_res = fetch_k8s_pods(
-                api_url=str(cc.get("k8sUrl") or ""),
-                token=str(cc.get("k8sToken") or ""),
-                namespace=str(cc.get("k8sNamespace") or ""),
-                verify_ssl=bool(cc.get("k8sVerifySsl")),
-            ) if cc.get("k8sEnabled", True) else {"ok": False, "source": "kubernetes", "pods": [], "disabled": True}
-            raw_int = _get_raw_integrations_settings()
-            tn_host = str(cc.get("truenasHost") or raw_int.get("truenasHost") or "").strip()
-            tn_key = str(raw_int.get("truenasApiKey") or "").strip()
-            tn_res = fetch_truenas_apps(tn_host, tn_key) if (cc.get("truenasEnabled", True) and tn_host and tn_key) else {"ok": False, "source": "truenas", "apps": [], "disabled": not (tn_host and tn_key)}
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "config": {
-                    "dockerEnabled": cc.get("dockerEnabled", True),
-                    "dockerUrl": str(cc.get("dockerUrl") or ""),
-                    "k8sEnabled": cc.get("k8sEnabled", True),
-                    "k8sUrl": str(cc.get("k8sUrl") or ""),
-                    "k8sNamespace": str(cc.get("k8sNamespace") or ""),
-                    "hasK8sToken": bool(cc.get("k8sToken")),
-                    "truenasEnabled": cc.get("truenasEnabled", True),
-                    "truenasConfigured": bool(tn_host and tn_key),
-                    "truenasHost": tn_host,
-                },
-                "docker": docker_res,
-                "kubernetes": k8s_res,
-                "truenas": tn_res,
-            })
-            return
-
-        if path == "/api/v24/expiry-calendar":
-            topo = load_topology()
-            events = build_expiry_calendar(DATA_DIR, topo)
-            self._send_json(HTTPStatus.OK, {"ok": True, "events": events})
-            return
-
         if path == "/api/v25/isp-sla":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -7017,10 +6988,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             self._send_json(HTTPStatus.OK, get_v51_ai_options(saved))
-            return
-
-        if path == "/api/v52/probe/list":
-            self._send_json(HTTPStatus.OK, list_probes(DATA_DIR))
             return
 
         if path == "/api/v76/sites":
@@ -7727,32 +7694,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if handle_v59_v60_get(self, path, qs, DATA_DIR, load_topology):
             return
 
-        if path == "/api/v52/netbrain/config":
-            with _settings_lock:
-                saved_nb = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_netbrain_config(saved_nb)})
-            return
-
-        if path == "/api/v52/netbrain/analyze":
-            with _settings_lock:
-                saved_nb = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {**run_netbrain_analysis({**saved_nb, "ai": _local_ai_for_features()}, load_topology()), "config": get_netbrain_config(saved_nb)})
-            return
-
-        if path == "/api/v52/probe/script":
-            sp = APP_DIR / "modules" / "rmm" / "lannoc-agent.py"
-            if not sp.exists():
-                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "lannoc-agent.py not found"})
-                return
-            raw = sp.read_bytes()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/x-python; charset=utf-8")
-            self.send_header("Content-Disposition", 'attachment; filename="lannoc-agent.py"')
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-            return
-
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -8085,58 +8026,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "srosChanges": ar.get("sroschanges", 0),
                     "topology": topo,
                 })
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v24/containers/config":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    cc = dict(saved.get("containers") or {}) if isinstance(saved.get("containers"), dict) else {}
-                    cc["dockerEnabled"] = bool(body.get("dockerEnabled", True))
-                    cc["dockerUrl"] = str(body.get("dockerUrl") or "").strip()
-                    cc["k8sEnabled"] = bool(body.get("k8sEnabled", True))
-                    cc["k8sUrl"] = str(body.get("k8sUrl") or "").strip()
-                    cc["k8sNamespace"] = str(body.get("k8sNamespace") or "").strip()
-                    cc["truenasEnabled"] = bool(body.get("truenasEnabled", True))
-                    if str(body.get("k8sToken") or "").strip():
-                        cc["k8sToken"] = str(body["k8sToken"]).strip()
-                    saved["containers"] = cc
-                    _write_settings_file(saved)
-                self._send_json(HTTPStatus.OK, {"ok": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v24/perf/mesh-ping":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                topo = load_topology()
-                targets = body.get("targets")
-                if not isinstance(targets, list) or not targets:
-                    targets = []
-                    for n in (topo.get("nodes") or []):
-                        ips = n.get("ips") or ([n.get("ip")] if n.get("ip") else [])
-                        if ips and not is_wan_node(n):
-                            targets.append({"id": n.get("id"), "label": n.get("label") or ips[0], "ip": ips[0]})
-                results = run_mesh_latency(targets, ping_one, samples=int(body.get("samples") or 3))
-                self._send_json(HTTPStatus.OK, {"ok": True, "results": results})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v24/perf/iperf3":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = run_iperf3_test(
-                    target_ip=str(body.get("target") or ""),
-                    port=int(body.get("port") or 5201),
-                    duration=int(body.get("duration") or 5),
-                    reverse=bool(body.get("reverse")),
-                )
-                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -10832,20 +10721,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v52/probe/enroll-token":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = create_probe_enrollment_token(
-                    DATA_DIR,
-                    site_name=str(body.get("siteName") or ""),
-                    subnet=str(body.get("subnet") or ""),
-                    ttl_sec=int(body.get("ttlSec") or 900),
-                )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v52/probe/register":
             try:
                 body = self._read_json_body() or {}
@@ -10886,65 +10761,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, res)
             except PermissionError as exc:
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/probe/import":
-            try:
-                body = self._read_json_body() or {}
-                pid = str(body.get("probeId") or "").strip()
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                with _scan_lock:
-                    topo = load_topology()
-                    res = import_probe_hosts(DATA_DIR, topo, pid, now_iso)
-                    meta = topo.setdefault("meta", {})
-                    meta["version"] = int(meta.get("version") or 1) + 1
-                    save_topology(topo)
-                self._send_json(HTTPStatus.OK, {**res, "version": meta["version"], "topology": topo})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/probe/update":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, update_probe(DATA_DIR, str(body.get("probeId") or ""), body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/probe/revoke":
-            try:
-                body = self._read_json_body() or {}
-                res = revoke_probe(DATA_DIR, str(body.get("probeId") or ""), delete=bool(body.get("delete")))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/netbrain/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_netbrain_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/netbrain/apply":
-            try:
-                body = self._read_json_body() or {}
-                with _scan_lock:
-                    topo = load_topology()
-                    res = apply_netbrain_suggestion(topo, str(body.get("nodeId") or ""), str(body.get("category") or ""))
-                    meta = topo.setdefault("meta", {})
-                    meta["version"] = int(meta.get("version") or 1) + 1
-                    save_topology(topo)
-                self._send_json(HTTPStatus.OK, {**res, "version": meta["version"], "topology": topo})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
