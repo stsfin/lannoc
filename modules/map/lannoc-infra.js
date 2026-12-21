@@ -79,6 +79,15 @@
       .v24-pill.warn { color: #fbbf24; border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.1); }
       .v24-pill.err { color: #f87171; border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.1); }
       .v24-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .v24-tn-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+      .v24-tn-app { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 7px 9px; border: 1px solid rgba(148,163,184,0.16); border-radius: 8px; background: rgba(148,163,184,0.04); }
+      .v24-tn-id { min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+      .v24-tn-name { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .v24-tn-ver { color: var(--muted, #94a3b8); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; max-width: 45%; }
+      .v24-tn-side { display: flex; align-items: center; gap: 6px; }
+      .v24-tn-side a { font-size: 11px; white-space: nowrap; }
+      .v24-tn-ports { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+      .v24-tn-port { font: 11px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; padding: 0 6px; border-radius: 5px; background: rgba(148,163,184,0.12); color: var(--text, #e2e8f0); white-space: nowrap; }
       .v24-table th, .v24-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(148,163,184,0.14); }
       .v24-table th { color: var(--muted, #94a3b8); font-size: 11px; text-transform: uppercase; }
       .v24-prog-wrap { margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel, #111827); border: 1px solid rgba(56,189,248,0.45); display: flex; flex-direction: column; gap: 7px; }
@@ -924,7 +933,7 @@
     const j = lastContainersPayload;
     const PAGE_SIZE = 10;
 
-    const renderPagedTable = (key, headingHtml, theadHtml, items, rowFn) => {
+    const renderPagedTable = (key, headingHtml, theadHtml, items, rowFn, wrapRows = null) => {
       const total = items.length;
       const needsPager = total > PAGE_SIZE;
       const isAll = containersShowAllState.has(key);
@@ -948,7 +957,8 @@
           `}
         </div>
       ` : "";
-      return `${headingHtml}<table class="v24-table"><thead>${theadHtml}</thead><tbody>${visible.map(rowFn).join("")}</tbody></table>${pagerHtml}`;
+      const rowsHtml = visible.map(rowFn).join("");
+      return `${headingHtml}${wrapRows ? wrapRows(rowsHtml) : `<table class="v24-table"><thead>${theadHtml}</thead><tbody>${rowsHtml}</tbody></table>`}${pagerHtml}`;
     };
 
     const blocks = [];
@@ -983,9 +993,23 @@
         tnBody.innerHTML = renderPagedTable(
           "truenas",
           `<div><b>TrueNAS SCALE</b> (${j.truenas.running}/${j.truenas.total})</div>`,
-          `<tr><th>${esc(t("v24ColApp", "App"))}</th><th>${esc(t("v24ColVersion", "Version"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr>`,
+          "",
           j.truenas.apps || [],
-          (a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`
+          (a) => {
+            // "30027->80/tcp" as "30027 → 80/tcp" ("30024/udp" when both sides match); IPv4 and IPv6 list each port twice.
+            const ports = [...new Set((a.ports || []).map((p) => {
+              const m = /^(\d+)->(\d*)\/(\w+)$/.exec(String(p));
+              return m ? (m[2] && m[2] !== m[1] ? `${m[1]} → ${m[2]}/${m[3]}` : `${m[1]}/${m[3]}`) : String(p);
+            }))];
+            const portal = (a.portals || [])[0];
+            const stateCls = a.running ? "ok" : "warn";
+            return `<div class="v24-tn-app">
+              <div class="v24-tn-id"><span class="v24-tn-name" title="${esc(a.name)}">${esc(a.name)}</span>${a.version ? `<span class="v24-tn-ver" title="${esc(t("v24ColVersion", "Version"))}: ${esc(a.version)}">${esc(a.version)}</span>` : ""}</div>
+              <div class="v24-tn-side">${portal ? `<a href="${esc(portal)}" target="_blank" rel="noopener noreferrer" title="${esc(portal)}">${esc(t("v24OpenLinkBtn", "Open"))} ↗</a>` : ""}<span class="v24-pill ${stateCls}">${esc(a.state)}</span></div>
+              ${ports.length ? `<div class="v24-tn-ports" title="${esc(t("v24ColPorts", "Ports"))}">${ports.map((x) => `<span class="v24-tn-port">${esc(x)}</span>`).join("")}</div>` : ""}
+            </div>`;
+          },
+          (rowsHtml) => `<div class="v24-tn-list">${rowsHtml}</div>`
         );
       } else if (j.config?.truenasConfigured && j.truenas?.error) {
         tnCard.classList.remove("hidden");

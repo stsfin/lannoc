@@ -28,6 +28,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Modularity Guide**: `docs/MODULE-LAYOUT.md` has a new section on keeping features modular: one feature per file that lines up with a module switch, no grab-bag files, switched-off modules really off, shared helpers instead of copies, and how to split the remaining grab bags. A translated `moduleDisabled` message was added for switched-off routes.
 
 ### Fixed
+- **TrueNAS SCALE Apps Card Fits Its Box**: The apps table on the Stats tab spilled out of its card, and the Ports column broke inside every entry. Each app is now one compact row: the name (shortened with the full name on hover), the version, the state and an Open link to the app's web UI. Its ports sit underneath as small chips that wrap, shown as `30027 → 80/tcp`. A port bound on both IPv4 and IPv6 is listed once instead of twice.
 - **NetFlow Collector Starts Again After a Restart**: The Infra card saved its on/off switch, but nothing started the collector again when the server restarted, so the card said on while nothing was listening.
 - **RMM NetFlow Lost All Flows Past 500**: The RMM top-talkers list was emptied completely once it held more than 500 flows. It now keeps up to 1,000 and drops the least recently seen.
 - **Support Chat Window Shows the Z9 Icon**: On Windows endpoints the live support chat window appeared in the taskbar as PowerShell, with the PowerShell icon. It now has its own taskbar entry with the agent's icon. This needs the next agent build.
