@@ -130,5 +130,43 @@ class UnifiedSpeedtestStoreTests(unittest.TestCase):
         self.assertIsNone(ws.maybe_run_scheduled(self.d, probe_fn=_fake_probe(150.0, 60.0)))
 
 
+
+class SpeedtestHistoryOrderTests(unittest.TestCase):
+    """Samples from the old stores and the Speedtest Tracker can be older than what the store holds.
+    "latest" is the last entry, so history must stay in time order across all three time formats."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="z9_ws_order_")
+        self.addCleanup(self._tmp.cleanup)
+        self.data = Path(self._tmp.name)
+
+    def test_migrated_older_samples_do_not_become_latest(self):
+        (self.data / "wan_speedtest.json").write_text(json.dumps({"history": [
+            {"ts": "2026-12-10T08:00:00Z", "down_mbps": 300.0, "source": "scheduled"}]}), encoding="utf-8")
+        (self.data / "isp-speed.json").write_text(json.dumps([
+            {"ts": "2026-12-01T08:00:00+00:00", "mbps": 90.0}]), encoding="utf-8")
+        saved = {"v42SpeedHistory": [{"ts": "2026-12-05 10:00", "pingMs": 9.0, "downMbps": 120.0}]}
+        st = ws.get_status(self.data, saved)
+        self.assertEqual(st["summary"]["latest"]["down_mbps"], 300.0)
+        self.assertEqual([h["down_mbps"] for h in st["history"]], [300.0, 120.0, 90.0])  # newest first
+
+    def test_tracker_samples_are_placed_by_their_own_time(self):
+        ws.run_speedtest(self.data, probe_fn=_fake_probe(down=400.0))
+        ws.record_samples(self.data, [{"ts": "2020-01-01T00:00:00Z", "down_mbps": 50.0}], source="tracker")
+        self.assertEqual(ws.get_status(self.data)["summary"]["latest"]["down_mbps"], 400.0)
+
+    def test_an_out_of_order_store_is_repaired_once(self):
+        (self.data / "wan_speedtest.json").write_text(json.dumps({"history": [
+            {"ts": "2026-12-10T08:00:00Z", "down_mbps": 300.0}, {"ts": "2026-12-01T08:00:00Z", "down_mbps": 90.0}],
+            "migrated_sources": ["isp-speed.json", "v42SpeedHistory"]}), encoding="utf-8")
+        self.assertEqual(ws.get_status(self.data)["summary"]["latest"]["down_mbps"], 300.0)
+        on_disk = json.loads((self.data / "wan_speedtest.json").read_text(encoding="utf-8"))["history"]
+        self.assertEqual([h["down_mbps"] for h in on_disk], [90.0, 300.0])
+
+    def test_unparseable_times_sort_first_and_do_not_crash(self):
+        (self.data / "wan_speedtest.json").write_text(json.dumps({"history": [
+            {"ts": "2026-12-10T08:00:00Z", "down_mbps": 300.0}, {"ts": "garbage", "down_mbps": 1.0}]}), encoding="utf-8")
+        self.assertEqual(ws.get_status(self.data)["summary"]["latest"]["down_mbps"], 300.0)
+
 if __name__ == "__main__":
     unittest.main()

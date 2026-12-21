@@ -163,6 +163,25 @@ class TestRouter(unittest.TestCase):
         self.assertEqual(results, ["admin", "admin+ann", "admin+ann"])
 
 
+class TestEnforcedSwitches(unittest.TestCase):
+    def test_a_switch_that_is_not_enforced_stays_open(self):
+        import types
+        calls = []
+        feat = types.SimpleNamespace(__name__="feat", ROUTES=[
+            ("GET", "/a", lambda req: (calls.append("a"), req.send(200, {"ok": True})), "stats"),
+            ("GET", "/b", lambda req: (calls.append("b"), req.send(200, {"ok": True})), "dns_zones"),
+        ])
+        r = lannoc_router.add_all(lannoc_router.Router(data_dir=lambda: Path("."), module_enabled=lambda d, k: False,
+                                                       enforced_modules={"dns_zones"}), [feat])
+        h = FakeHttp()
+        self.assertTrue(r.dispatch(h, "GET", "/a"))
+        self.assertEqual(h.sent[-1][0], 200)
+        self.assertTrue(r.dispatch(h, "GET", "/b"))
+        self.assertEqual(h.sent[-1][0], 403)
+        self.assertEqual(calls, ["a"])
+        self.assertFalse(r.enforces(None))
+
+
 class TestServeMapRouter(unittest.TestCase):
     def test_every_routed_feature_registers_cleanly(self):
         import serve_map

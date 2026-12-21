@@ -1001,8 +1001,15 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _automation_secrets,
     _prusa_mod,
 )
+# Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
+# while the switch is off. Enforce a switch only once every card and panel that calls its routes
+# also hides with it; otherwise the card stays on screen and its requests fail. Today only the DNS
+# Zones card does. Other switches named in ROUTES tables are recorded but not enforced yet.
+ENFORCED_MODULE_SWITCHES: frozenset[str] = frozenset({"dns_zones"})
+
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
+    enforced_modules=ENFORCED_MODULE_SWITCHES,
     module_enabled=lambda data_dir, key: _modules_cfg.is_module_enabled(data_dir, key),
     services={
         "step_up_available": lambda: _step_up_available(),

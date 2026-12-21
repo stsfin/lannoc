@@ -135,10 +135,15 @@ class Request:
 
 class Router:
     def __init__(self, data_dir: Callable[[], Path], module_enabled: Callable[[Path, str], bool],
-                 services: dict[str, Callable[..., Any]] | None = None) -> None:
-        """data_dir is called per request (tests and serve_map may change DATA_DIR at runtime)."""
+                 services: dict[str, Callable[..., Any]] | None = None,
+                 enforced_modules: Iterable[str] | None = None) -> None:
+        """data_dir is called per request (tests and serve_map may change DATA_DIR at runtime).
+
+        enforced_modules: the switches that close their routes when off. None enforces every switch.
+        A route may name a switch that is not enforced yet; it then stays open, as it was before."""
         self._data_dir = data_dir
         self._module_enabled = module_enabled
+        self._enforced = None if enforced_modules is None else frozenset(enforced_modules)
         self._services = dict(services or {})
         self._exact: dict[tuple[str, str], Route] = {}
         self._prefix: list[Route] = []
@@ -168,6 +173,9 @@ class Router:
                     raise ValueError(f"{name}: {method} {path} is already registered by {self._exact[key].feature}")
                 self._exact[key] = route
 
+    def enforces(self, module: str | None) -> bool:
+        return bool(module) and (self._enforced is None or module in self._enforced)
+
     def routes(self) -> list[Route]:
         return list(self._exact.values()) + list(self._prefix)
 
@@ -186,7 +194,7 @@ class Router:
         if route is None:
             return False
         data_dir = self._data_dir()
-        if route.module and not self._module_enabled(data_dir, route.module):
+        if self.enforces(route.module) and not self._module_enabled(data_dir, route.module):
             http._send_json(HTTPStatus.FORBIDDEN, {
                 "ok": False, "module_disabled": True, "module": route.module,
                 "error_key": "moduleDisabled", "error": "This module is turned off in Settings.",

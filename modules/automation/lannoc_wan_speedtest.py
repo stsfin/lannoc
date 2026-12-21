@@ -144,6 +144,28 @@ def _dedup_key(rec: dict[str, Any]) -> tuple[str, float, str]:
     return (str(rec.get("ts") or ""), round(float(rec.get("down_mbps") or 0.0), 2), str(rec.get("source") or ""))
 
 
+def _ts_epoch(ts: Any) -> float:
+    """Sort key for a sample's time. The old stores wrote UTC with Z, ISO with an offset, and local time
+    with no zone ("2026-12-05 10:00", the v42 card); a zone-less time is read as local time.
+    Unreadable times sort first, so they never become "latest"."""
+    s = str(ts or "").strip()
+    if not s:
+        return 0.0
+    try:
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return 0.0
+    try:
+        return dt.timestamp()  # naive -> local time
+    except (OverflowError, OSError, ValueError):
+        return 0.0
+
+
+def _in_time_order(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Oldest first; "latest" is the last entry. Stable, so equal times keep their order."""
+    return sorted(history, key=lambda h: _ts_epoch(h.get("ts")))
+
+
 def _ensure_migrated(data_dir: Path, saved_settings: dict[str, Any] | None = None) -> dict[str, Any]:
     """One-time non-destructive import of legacy `isp-speed.json` and `settings.json["v42SpeedHistory"]`."""
     with _LOCK:
@@ -193,6 +215,11 @@ def _ensure_migrated(data_dir: Path, saved_settings: dict[str, Any] | None = Non
                 changed = True
                 print(f"[wan-speedtest] moved {moved} sample(s) from v42SpeedHistory", flush=True)
 
+        # Keep time order (also repairs a store that an earlier version of this migration left out of order).
+        ordered = _in_time_order(st["history"])
+        if ordered != st["history"]:
+            st["history"] = ordered
+            changed = True
         if changed:
             st["history"] = st["history"][-500:]
             _save(data_dir, st)
@@ -216,7 +243,7 @@ def record_samples(data_dir: Path, entries: list[dict[str, Any]], source: str = 
                 existing.add(k)
                 added.append(rec)
         if added:
-            st["history"] = st["history"][-500:]
+            st["history"] = _in_time_order(st["history"])[-500:]
             st["last_run_epoch"] = time.time()
             _save(data_dir, st)
         return added
