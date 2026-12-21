@@ -326,3 +326,34 @@ def start_cloud_backup_scheduler(data_dir: Path) -> None:
 
     threading.Thread(target=_loop, name="lannoc-cloud-backup-sched", daemon=True).start()
 
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v52_cloud_backup_get(req: Any) -> None:
+    req.send(200, get_cloud_backup_config(req.data_dir))
+
+
+def route_v52_cloud_backup_save(req: Any) -> None:
+    req.send(200, save_cloud_backup_config(req.data_dir, req.body()))
+
+
+def route_v52_cloud_backup_zip(req: Any) -> None:
+    fname, payload = build_backup_bundle_zip(req.data_dir)
+    req.send_bytes(200, "application/zip", payload, {"Content-Disposition": f'attachment; filename="{fname}"'})
+
+
+def route_v52_cloud_backup_truenas(req: Any) -> None:
+    req.send_result(run_truenas_backup(req.data_dir))
+
+
+def route_v52_cloud_backup_gdrive(req: Any) -> None:
+    req.send_result(run_gdrive_backup(req.data_dir))
+
+
+ROUTES = [
+    ("GET", "/api/v52/cloud-backup/config", route_v52_cloud_backup_get, None),
+    ("POST", "/api/v52/cloud-backup/config", route_v52_cloud_backup_save, None),
+    ("GET", "/api/v52/cloud-backup/download.zip", route_v52_cloud_backup_zip, None),
+    ("POST", "/api/v52/cloud-backup/run-truenas", route_v52_cloud_backup_truenas, None),
+    ("POST", "/api/v52/cloud-backup/run-gdrive", route_v52_cloud_backup_gdrive, None),
+]
+

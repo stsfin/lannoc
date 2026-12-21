@@ -283,4 +283,32 @@ def analyze_rack_redundancy(data_dir: Path, simulate_failure: str = "none") -> D
     }
 
 
-# ══════════════════════════════════════════════════════════════════════════════
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v52_rack_env_get(req: Any) -> None:
+    req.send(200, get_rack_env_sensors(req.data_dir))
+
+
+def route_v52_rack_env_save(req: Any) -> None:
+    req.send(200, save_rack_env_sensor(req.data_dir, req.body()))
+
+
+def route_v52_rack_env_delete(req: Any) -> None:
+    req.send(200, delete_rack_env_sensor(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v52_rack_env_poll(req: Any) -> None:
+    req.send(200, poll_rack_env_sensors(req.data_dir, req.settings()))
+
+
+def route_v52_rack_redundancy(req: Any) -> None:
+    sim = req.query("simulate", "none").strip().lower()
+    req.send(200, analyze_rack_redundancy(req.data_dir, simulate_failure=sim))
+
+
+ROUTES = [
+    ("GET", "/api/v52/rack-env", route_v52_rack_env_get, "rack_ipam"),
+    ("POST", "/api/v52/rack-env", route_v52_rack_env_save, "rack_ipam"),
+    ("POST", "/api/v52/rack-env/delete", route_v52_rack_env_delete, "rack_ipam"),
+    ("POST", "/api/v52/rack-env/poll", route_v52_rack_env_poll, "rack_ipam"),
+    ("GET", "/api/v52/rack-redundancy", route_v52_rack_redundancy, "rack_ipam"),
+]

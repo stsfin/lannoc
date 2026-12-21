@@ -923,6 +923,11 @@ import lannoc_canary_cve as _canary_cve  # noqa: E402
 import lannoc_fed_cam_smart as _fed_cam_smart  # noqa: E402
 import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
+import lannoc_netflow_switch as _netflow_switch  # noqa: E402
+import lannoc_rack_env_power as _rack_env_power  # noqa: E402
+import lannoc_isp_multiwan as _isp_multiwan  # noqa: E402
+import lannoc_cloud_backup as _cloud_backup  # noqa: E402
+import lannoc_plugins_warroom as _plugins_warroom  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -961,6 +966,11 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _fed_cam_smart,
     _proxy_watchdog,
     _visibility_mod,
+    _netflow_switch,
+    _rack_env_power,
+    _isp_multiwan,
+    _cloud_backup,
+    _plugins_warroom,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -973,6 +983,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
         "netflow": lambda: _netflow,
+        "save_topology": lambda: save_topology,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -7389,77 +7400,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "quarantined": list_quarantined(DATA_DIR)})
             return
 
-        if path == "/api/v52/netflow/matrix":
-            self._send_json(HTTPStatus.OK, get_netflow_matrix(topology=load_topology()))
-            return
-
-        if path == "/api/v52/switch/port-actions":
-            self._send_json(HTTPStatus.OK, list_switch_port_actions(DATA_DIR))
-            return
-
-        if path == "/api/v52/rack-env":
-            self._send_json(HTTPStatus.OK, get_rack_env_sensors(DATA_DIR))
-            return
-
-        if path == "/api/v52/isp-sla":
-            self._send_json(HTTPStatus.OK, get_isp_sla_config(DATA_DIR))
-            return
-
-        if path == "/api/v52/isp-sla/report.html":
-            with _settings_lock:
-                saved = _read_settings_file()
-            raw_html = build_isp_evidence_pack_html(DATA_DIR, saved=saved).encode("utf-8")
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw_html)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(raw_html)
-            return
-
-        if path == "/api/v52/isp-sla/report.csv":
-            raw_csv = build_isp_evidence_pack_csv(DATA_DIR)
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/csv; charset=utf-8")
-            self.send_header("Content-Disposition", 'attachment; filename="isp-sla-evidence.csv"')
-            self.send_header("Content-Length", str(len(raw_csv)))
-            self.end_headers()
-            self.wfile.write(raw_csv)
-            return
-
-        if path == "/api/v52/rack-redundancy":
-            sim = str((qs.get("simulate") or ["none"])[0]).strip().lower()
-            self._send_json(HTTPStatus.OK, analyze_rack_redundancy(DATA_DIR, simulate_failure=sim))
-            return
-
-        if path == "/api/v52/cloud-backup/config":
-            self._send_json(HTTPStatus.OK, get_cloud_backup_config(DATA_DIR))
-            return
-
-        if path == "/api/v52/cloud-backup/download.zip":
-            fname, payload = build_backup_bundle_zip(DATA_DIR)
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/zip")
-            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
-            self.send_header("Content-Length", str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
-            return
-
-        if path == "/api/v53/plugins":
-            self._send_json(HTTPStatus.OK, list_plugins(DATA_DIR, topology=load_topology()))
-            return
-
-        if path == "/api/v53/warroom":
-            self._send_json(HTTPStatus.OK, get_warroom_state(DATA_DIR))
-            return
-
-        if path == "/api/v53/remote-edge":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_remote_edge_peers(DATA_DIR, saved=saved, topology=load_topology()))
-            return
-
         if path == "/api/v50/syslog-rules":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -10412,194 +10352,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = save_scheduler_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/netflow/start":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = start_netflow_collector(int(body.get("netflowPort") or 2055), int(body.get("sflowPort") or 6343))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/netflow/stop":
-            self._send_json(HTTPStatus.OK, stop_netflow_collector())
-            return
-
-        if path == "/api/v52/netflow/ingest":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                self._send_json(HTTPStatus.OK, ingest_netflow_sample(body, topology=load_topology()))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/switch/port-action":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    saved = _read_settings_file()
-                res = execute_switch_port_action(DATA_DIR, saved, load_topology(), body, save_topology_fn=save_topology)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/rack-env":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, save_rack_env_sensor(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/rack-env/delete":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, delete_rack_env_sensor(DATA_DIR, str(body.get("id") or "")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/rack-env/poll":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, poll_rack_env_sensors(DATA_DIR, saved))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/isp-sla":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, save_isp_sla_config(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/isp-sla/probe":
-            try:
-                self._send_json(HTTPStatus.OK, capture_isp_evidence_probe(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/cloud-backup/config":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, save_cloud_backup_config(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/cloud-backup/run-truenas":
-            try:
-                res = run_truenas_backup(DATA_DIR)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/cloud-backup/run-gdrive":
-            try:
-                res = run_gdrive_backup(DATA_DIR)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/plugins/reload":
-            self._send_json(HTTPStatus.OK, reload_plugins(DATA_DIR, topology=load_topology()))
-            return
-
-        if path == "/api/v53/plugins/scaffold":
-            self._send_json(HTTPStatus.OK, scaffold_sample_plugin(DATA_DIR, topology=load_topology()))
-            return
-
-        if path == "/api/v53/plugins/toggle":
-            try:
-                body = self._read_json_body() or {}
-                res = toggle_plugin(DATA_DIR, str(body.get("id") or ""), bool(body.get("enabled", True)), topology=load_topology())
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/plugins/run":
-            try:
-                body = self._read_json_body() or {}
-                res = run_plugin_action(
-                    DATA_DIR,
-                    str(body.get("id") or ""),
-                    action=str(body.get("action") or "poll"),
-                    params=body.get("params") if isinstance(body.get("params"), dict) else {},
-                    topology=load_topology(),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/warroom/incident":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, open_or_update_warroom(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/warroom/note":
-            try:
-                body = self._read_json_body() or {}
-                res = pin_warroom_note(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/warroom/note/delete":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, delete_warroom_note(DATA_DIR, str(body.get("id") or "")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/warroom/lock":
-            try:
-                body = self._read_json_body() or {}
-                res = acquire_device_lock(DATA_DIR, body)
-                code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.CONFLICT if res.get("conflict") else HTTPStatus.BAD_REQUEST)
-                self._send_json(code, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/warroom/unlock":
-            try:
-                body = self._read_json_body() or {}
-                res = release_device_lock(DATA_DIR, str(body.get("nodeId") or ""), actor=str(body.get("owner") or "Admin"), force=bool(body.get("force", True)))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/remote-edge":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, save_remote_edge_peer(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v53/remote-edge/delete":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, delete_remote_edge_peer(DATA_DIR, str(body.get("id") or "")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

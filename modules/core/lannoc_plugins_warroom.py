@@ -641,3 +641,94 @@ def delete_remote_edge_peer(data_dir: Path, peer_id: str) -> Dict[str, Any]:
     return get_remote_edge_peers(data_dir)
 
 
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v53_plugins_list(req: Any) -> None:
+    req.send(200, list_plugins(req.data_dir, topology=req.topology()))
+
+
+def route_v53_plugins_reload(req: Any) -> None:
+    req.send(200, reload_plugins(req.data_dir, topology=req.topology()))
+
+
+def route_v53_plugins_scaffold(req: Any) -> None:
+    req.send(200, scaffold_sample_plugin(req.data_dir, topology=req.topology()))
+
+
+def route_v53_plugins_toggle(req: Any) -> None:
+    body = req.body()
+    req.send(200, toggle_plugin(req.data_dir, str(body.get("id") or ""), bool(body.get("enabled", True)), topology=req.topology()))
+
+
+def route_v53_plugins_run(req: Any) -> None:
+    body = req.body()
+    req.send_result(run_plugin_action(
+        req.data_dir,
+        str(body.get("id") or ""),
+        action=str(body.get("action") or "poll"),
+        params=body.get("params") if isinstance(body.get("params"), dict) else {},
+        topology=req.topology(),
+    ))
+
+
+def route_v53_warroom_get(req: Any) -> None:
+    req.send(200, get_warroom_state(req.data_dir))
+
+
+def route_v53_warroom_incident(req: Any) -> None:
+    req.send(200, open_or_update_warroom(req.data_dir, req.body()))
+
+
+def route_v53_warroom_note(req: Any) -> None:
+    req.send_result(pin_warroom_note(req.data_dir, req.body()))
+
+
+def route_v53_warroom_note_delete(req: Any) -> None:
+    req.send(200, delete_warroom_note(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v53_warroom_lock(req: Any) -> None:
+    res = acquire_device_lock(req.data_dir, req.body())
+    code = 200 if res.get("ok") else (409 if res.get("conflict") else 400)
+    req.send(code, res)
+
+
+def route_v53_warroom_unlock(req: Any) -> None:
+    body = req.body()
+    req.send_result(release_device_lock(
+        req.data_dir,
+        str(body.get("nodeId") or ""),
+        actor=str(body.get("owner") or "Admin"),
+        force=bool(body.get("force", True)),
+    ))
+
+
+def route_v53_remote_edge_get(req: Any) -> None:
+    req.send(200, get_remote_edge_peers(req.data_dir, saved=req.settings(), topology=req.topology()))
+
+
+def route_v53_remote_edge_save(req: Any) -> None:
+    req.send(200, save_remote_edge_peer(req.data_dir, req.body()))
+
+
+def route_v53_remote_edge_delete(req: Any) -> None:
+    req.send(200, delete_remote_edge_peer(req.data_dir, str(req.body().get("id") or "")))
+
+
+ROUTES = [
+    ("GET", "/api/v53/plugins", route_v53_plugins_list, None),
+    ("POST", "/api/v53/plugins/reload", route_v53_plugins_reload, None),
+    ("POST", "/api/v53/plugins/scaffold", route_v53_plugins_scaffold, None),
+    ("POST", "/api/v53/plugins/toggle", route_v53_plugins_toggle, None),
+    ("POST", "/api/v53/plugins/run", route_v53_plugins_run, None),
+    ("GET", "/api/v53/warroom", route_v53_warroom_get, "psa_billing"),
+    ("POST", "/api/v53/warroom/incident", route_v53_warroom_incident, "psa_billing"),
+    ("POST", "/api/v53/warroom/note", route_v53_warroom_note, "psa_billing"),
+    ("POST", "/api/v53/warroom/note/delete", route_v53_warroom_note_delete, "psa_billing"),
+    ("POST", "/api/v53/warroom/lock", route_v53_warroom_lock, "psa_billing"),
+    ("POST", "/api/v53/warroom/unlock", route_v53_warroom_unlock, "psa_billing"),
+    ("GET", "/api/v53/remote-edge", route_v53_remote_edge_get, None),
+    ("POST", "/api/v53/remote-edge", route_v53_remote_edge_save, None),
+    ("POST", "/api/v53/remote-edge/delete", route_v53_remote_edge_delete, None),
+]
+
+

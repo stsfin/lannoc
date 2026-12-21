@@ -406,4 +406,42 @@ def execute_switch_port_action(
     return {"ok": True, "entry": entry, "message": dispatch_status}
 
 
-# ══════════════════════════════════════════════════════════════════════════════
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v52_netflow_matrix(req: Any) -> None:
+    req.send(200, get_netflow_matrix(topology=req.topology()))
+
+
+def route_v52_netflow_start(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, start_netflow_collector(int(body.get("netflowPort") or 2055), int(body.get("sflowPort") or 6343)))
+
+
+def route_v52_netflow_stop(req: Any) -> None:
+    req.send(200, stop_netflow_collector())
+
+
+def route_v52_netflow_ingest(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, ingest_netflow_sample(body, topology=req.topology()))
+
+
+def route_v52_switch_actions_list(req: Any) -> None:
+    req.send(200, list_switch_port_actions(req.data_dir))
+
+
+def route_v52_switch_action_exec(req: Any) -> None:
+    body = req.body()
+    saved = req.settings()
+    req.send_result(execute_switch_port_action(
+        req.data_dir, saved, req.topology(), body, save_topology_fn=req.service("save_topology"),
+    ))
+
+
+ROUTES = [
+    ("GET", "/api/v52/netflow/matrix", route_v52_netflow_matrix, "stats"),
+    ("POST", "/api/v52/netflow/start", route_v52_netflow_start, "stats"),
+    ("POST", "/api/v52/netflow/stop", route_v52_netflow_stop, "stats"),
+    ("POST", "/api/v52/netflow/ingest", route_v52_netflow_ingest, "stats"),
+    ("GET", "/api/v52/switch/port-actions", route_v52_switch_actions_list, "ops_radars"),
+    ("POST", "/api/v52/switch/port-action", route_v52_switch_action_exec, "ops_radars"),
+]

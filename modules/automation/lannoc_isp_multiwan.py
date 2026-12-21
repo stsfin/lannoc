@@ -518,3 +518,35 @@ def get_bufferbloat_history(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "samples": samples[:50], "latest": samples[0] if samples else None}
 
 
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v52_isp_sla_get(req: Any) -> None:
+    req.send(200, get_isp_sla_config(req.data_dir))
+
+
+def route_v52_isp_sla_save(req: Any) -> None:
+    req.send(200, save_isp_sla_config(req.data_dir, req.body()))
+
+
+def route_v52_isp_sla_probe(req: Any) -> None:
+    req.send(200, capture_isp_evidence_probe(req.data_dir))
+
+
+def route_v52_isp_sla_html(req: Any) -> None:
+    raw_html = build_isp_evidence_pack_html(req.data_dir, saved=req.settings()).encode("utf-8")
+    req.send_bytes(200, "text/html; charset=utf-8", raw_html)
+
+
+def route_v52_isp_sla_csv(req: Any) -> None:
+    raw_csv = build_isp_evidence_pack_csv(req.data_dir)
+    req.send_bytes(200, "text/csv; charset=utf-8", raw_csv, {"Content-Disposition": 'attachment; filename="isp-sla-evidence.csv"'})
+
+
+ROUTES = [
+    ("GET", "/api/v52/isp-sla", route_v52_isp_sla_get, "stats"),
+    ("POST", "/api/v52/isp-sla", route_v52_isp_sla_save, "stats"),
+    ("POST", "/api/v52/isp-sla/probe", route_v52_isp_sla_probe, "stats"),
+    ("GET", "/api/v52/isp-sla/report.html", route_v52_isp_sla_html, "stats"),
+    ("GET", "/api/v52/isp-sla/report.csv", route_v52_isp_sla_csv, "stats"),
+]
+
+
