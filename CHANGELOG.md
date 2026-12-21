@@ -39,6 +39,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Modularity Guide**: `docs/MODULE-LAYOUT.md` has a new section on keeping features modular: one feature per file that lines up with a module switch, no grab-bag files, switched-off modules really off, shared helpers instead of copies, and how to split the remaining grab bags. A translated `moduleDisabled` message was added for switched-off routes.
 
 ### Fixed
+- **Welcome Badge Showed a Placeholder**: In English, the first-run wizard's badge showed `__PROT_WELCOME___0__`, left over from the Z9 Control Center rename. It reads "WELCOME TO Z9 Control Center" again.
 - **WireGuard Peers Always Online on the Map**: The map's VPN sync and the VPN inventory marked every WireGuard peer online, with or without a handshake. A peer is now online only after a handshake in the last 210 seconds, as on the overlay card.
 - **Tailscale Online Status Differed Between Cards**: The overlay card counted a peer as online when it was seen in the last 5 minutes, the VPN Mesh card when it was connected to Tailscale's control server. Both now use the control-server connection.
 - **Planned Maintenance Windows Muted Nothing**: The Ops Advisor card said its windows suppress outage webhooks and keep the time out of SLA uptime, but no code read either setting. Its windows now mute the device's outage alerts. SLA uptime still counts maintenance time, and the card now says so. Errors when adding or deleting a window are shown instead of being swallowed.

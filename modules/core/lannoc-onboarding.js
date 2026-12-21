@@ -3,7 +3,7 @@
   "use strict";
 
   const FALLBACK = {
-    obBadge: "__PROT_WELCOME___0__",
+    obBadge: "WELCOME TO Z9 Control Center",
     obTitle: "Set Up Your Network Map",
     obSubtitle: "Choose your language, theme, and how you want to start exploring your network.",
     obLangEn: "🇬🇧 English",
