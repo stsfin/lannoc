@@ -286,7 +286,7 @@ def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str) -> dict
         "ok": True,
         "query": q,
         "parser_mode": "heuristic_en",
-        "language_notice": "Built-in heuristic search currently supports English queries only. Enable Local Ollama AI in Settings → Local AI for multilingual natural-language queries.",
+        "language_notice": "Keyword search, English keywords only; Local AI is not used here.",
         "matched_nodes": matched_nodes[:50],
         "matched_agents": matched_agents[:50],
         "total_matches": len(matched_nodes) + len(matched_agents),
