@@ -994,7 +994,8 @@ class TestPhase19Endpoints(unittest.TestCase):
             r_dhcp = v59.evaluate_dhcp_and_arp_guard(d, {"nodes": [{"id": "g", "category": "router", "ips": ["192.168.1.1"], "mac": "AA:BB:CC:00:00:01"}, {"id": "p", "ips": ["192.168.1.2"]}]}, observed_dhcp_servers=["192.168.1.99"])
             self.assertIn("rogue_dhcp", {a["type"] for a in r_dhcp["alerts"]})
             self.assertTrue(v59.record_snmp_trap(d, "192.168.1.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", trigger_flows=False)["ok"])
-            v59._FLOW_TALKERS.clear()
+            import lannoc_netflow
+            lannoc_netflow.reset_for_tests()
             self.assertTrue(v59.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
             va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "10", "ports": [{"name": "p1", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1"}]})
             self.assertEqual(va["unused_count"], 1)

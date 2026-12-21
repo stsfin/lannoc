@@ -59,16 +59,9 @@ def _write_json(path: Path, obj: Any) -> None:
     tmp.replace(path)
 
 from lannoc_netflow_switch import (  # noqa: F401
-    _PROTO_NAMES,
-    _nf_lock,
-    _nf_sockets,
-    _nf_state,
-    _nf_stop,
     _parse_netflow_v5,
     _port_actions_file,
     _record_flow,
-    _subnet24,
-    _udp_listener_loop,
     execute_switch_port_action,
     get_netflow_matrix,
     ingest_netflow_sample,

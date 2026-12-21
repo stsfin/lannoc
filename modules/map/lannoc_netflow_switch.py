@@ -49,230 +49,29 @@ def _write_json(path: Path, obj: Any) -> None:
     tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
 
-# ══════════════════════════════════════════════════════════════════════════════
-# 1. Zero-Dep NetFlow v5 / sFlow / IPFIX Traffic Collector (:2055 / :6343)
-# ══════════════════════════════════════════════════════════════════════════════
+# 1. NetFlow / sFlow: one collector for every card, in modules/map/lannoc_netflow.py. These names stay for old imports.
+import lannoc_netflow as _nf  # noqa: E402
 
-_nf_lock = threading.Lock()
-_nf_state: Dict[str, Any] = {
-    "running": False,
-    "netflowPort": 2055,
-    "sflowPort": 6343,
-    "packetsReceived": 0,
-    "flowsIngested": 0,
-    "lastPacketAt": "",
-    "error": "",
-    "conversations": {},  # (src, dst, dport, proto) -> {bytes, packets, lastTs}
-}
-_nf_stop = threading.Event()
-_nf_sockets: List[socket.socket] = []
-
-_PROTO_NAMES = {1: "ICMP", 6: "TCP", 17: "UDP", 47: "GRE", 58: "ICMPv6"}
-
-
-def _subnet24(ip: str) -> str:
-    parts = str(ip or "").split(".")
-    return ".".join(parts[:3]) if len(parts) == 4 else ""
-
-
-def _record_flow(src: str, dst: str, dport: int, proto: int, octets: int, pkts: int = 1) -> None:
-    if not src or not dst:
-        return
-    key = f"{src}|{dst}|{int(dport)}|{_PROTO_NAMES.get(int(proto), str(proto))}"
-    now = _now_iso()
-    with _nf_lock:
-        conv = _nf_state["conversations"].get(key)
-        if not conv:
-            if len(_nf_state["conversations"]) > 600:
-                # Evict oldest 100 entries
-                oldest = sorted(_nf_state["conversations"].items(), key=lambda kv: kv[1].get("lastTs", ""))[:100]
-                for k, _ in oldest:
-                    _nf_state["conversations"].pop(k, None)
-            conv = {
-                "src": src,
-                "dst": dst,
-                "dstPort": int(dport),
-                "proto": _PROTO_NAMES.get(int(proto), str(proto)),
-                "bytes": 0,
-                "packets": 0,
-                "crossVlan": _subnet24(src) != _subnet24(dst) and bool(_subnet24(src)) and bool(_subnet24(dst)),
-                "firstTs": now,
-                "lastTs": now,
-            }
-            _nf_state["conversations"][key] = conv
-        conv["bytes"] += max(0, int(octets))
-        conv["packets"] += max(1, int(pkts))
-        conv["lastTs"] = now
-        _nf_state["flowsIngested"] += 1
-        _nf_state["lastPacketAt"] = now
-
-
-def _parse_netflow_v5(data: bytes) -> int:
-    if len(data) < 24:
-        return 0
-    ver, count = struct.unpack("!HH", data[:4])
-    if ver != 5 or count <= 0:
-        return 0
-    parsed = 0
-    offset = 24
-    for _ in range(min(count, 64)):
-        if offset + 48 > len(data):
-            break
-        rec = data[offset : offset + 48]
-        offset += 48
-        src = socket.inet_ntoa(rec[0:4])
-        dst = socket.inet_ntoa(rec[4:8])
-        pkts, octets = struct.unpack("!II", rec[16:24])
-        _sport, dport = struct.unpack("!HH", rec[32:36])
-        proto = rec[38]
-        _record_flow(src, dst, dport, proto, octets, pkts)
-        parsed += 1
-    return parsed
-
-
-def _udp_listener_loop(sock: socket.socket, kind: str) -> None:
-    sock.settimeout(1.0)
-    while not _nf_stop.is_set():
-        try:
-            data, addr = sock.recvfrom(65535)
-        except socket.timeout:
-            continue
-        except OSError:
-            break
-        with _nf_lock:
-            _nf_state["packetsReceived"] += 1
-            _nf_state["lastPacketAt"] = _now_iso()
-        if len(data) >= 24 and struct.unpack("!H", data[:2])[0] == 5:
-            _parse_netflow_v5(data)
-        else:
-            # Record generic IPFIX / sFlow / NetFlow v9 exporter heartbeat flow
-            _record_flow(addr[0], "collector", sock.getsockname()[1], 17, len(data), 1)
+_record_flow = _nf.record_flow
+_parse_netflow_v5 = _nf.parse_netflow_v5
 
 
 def start_netflow_collector(netflow_port: int = 2055, sflow_port: int = 6343) -> Dict[str, Any]:
-    stop_netflow_collector()
-    _nf_stop.clear()
-    bound: List[socket.socket] = []
-    errors: List[str] = []
-    for port, kind in ((int(netflow_port or 2055), "netflow"), (int(sflow_port or 6343), "sflow")):
-        if port <= 0 or port > 65535:
-            continue
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind(("0.0.0.0", port))
-            bound.append(s)
-            threading.Thread(target=_udp_listener_loop, args=(s, kind), name=f"lannoc-{kind}-{port}", daemon=True).start()
-        except Exception as exc:
-            errors.append(f"UDP:{port}: {exc}")
-    with _nf_lock:
-        _nf_sockets.clear()
-        _nf_sockets.extend(bound)
-        _nf_state["running"] = len(bound) > 0
-        _nf_state["netflowPort"] = int(netflow_port or 2055)
-        _nf_state["sflowPort"] = int(sflow_port or 6343)
-        _nf_state["error"] = "; ".join(errors)
-    return get_netflow_matrix()
+    _nf.start(netflow_port, sflow_port)
+    return _nf.matrix_view()
 
 
 def stop_netflow_collector() -> Dict[str, Any]:
-    _nf_stop.set()
-    with _nf_lock:
-        for s in list(_nf_sockets):
-            try:
-                s.close()
-            except Exception:
-                pass
-        _nf_sockets.clear()
-        _nf_state["running"] = False
-    return get_netflow_matrix()
+    _nf.stop()
+    return _nf.matrix_view()
 
 
 def ingest_netflow_sample(body: Dict[str, Any], topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Ingest a flow record or generate a live topology-based demo sample for testing."""
-    flows = body.get("flows")
-    if isinstance(flows, list) and flows:
-        for f in flows[:50]:
-            _record_flow(
-                str(f.get("src") or ""),
-                str(f.get("dst") or ""),
-                int(f.get("dstPort") or 443),
-                int(f.get("proto") or 6),
-                int(f.get("bytes") or 125000),
-                int(f.get("packets") or 90),
-            )
-    elif body.get("src") and body.get("dst"):
-        _record_flow(
-            str(body["src"]),
-            str(body["dst"]),
-            int(body.get("dstPort") or 443),
-            int(body.get("proto") or 6),
-            int(body.get("bytes") or 250000),
-            int(body.get("packets") or 180),
-        )
-    else:
-        # Synthesize realistic sample flows from topology devices so users can inspect matrix immediately
-        nodes = [n for n in ((topology or {}).get("nodes") or []) if (n.get("ips") or n.get("ip"))]
-        ips = [((n.get("ips") or [n.get("ip")])[0]) for n in nodes[:8] if ((n.get("ips") or [n.get("ip")])[0])]
-        if len(ips) < 2:
-            ips = ["192.168.0.10", "192.168.0.1", "192.168.0.50", "10.20.0.15"]
-        samples = [
-            (ips[0], ips[1], 443, 6, 48_500_000, 34_200),
-            (ips[min(2, len(ips) - 1)], ips[0], 445, 6, 128_000_000, 89_000),
-            (ips[0], "1.1.1.1", 53, 17, 1_450_000, 12_400),
-            (ips[-1], ips[1], 22, 6, 6_200_000, 8_100),
-        ]
-        for s_ip, d_ip, dp, pr, b, p in samples:
-            _record_flow(s_ip, d_ip, dp, pr, b, p)
-    return get_netflow_matrix(topology=topology)
+    return _nf.ingest_sample(body, topology=topology)
 
 
 def get_netflow_matrix(topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    ip_to_name: Dict[str, str] = {}
-    for n in ((topology or {}).get("nodes") or []):
-        lbl = str(n.get("label") or n.get("id") or "")
-        for ip in (n.get("ips") or []):
-            if ip:
-                ip_to_name[str(ip)] = lbl
-        if n.get("ip"):
-            ip_to_name[str(n["ip"])] = lbl
-
-    with _nf_lock:
-        rows = sorted(_nf_state["conversations"].values(), key=lambda x: x.get("bytes", 0), reverse=True)[:40]
-        talkers: Dict[str, int] = {}
-        cross_vlan = 0
-        total_bytes = 0
-        enriched = []
-        for r in rows:
-            b = int(r.get("bytes") or 0)
-            total_bytes += b
-            talkers[r["src"]] = talkers.get(r["src"], 0) + b
-            if r.get("crossVlan"):
-                cross_vlan += 1
-            enriched.append({
-                **r,
-                "srcName": ip_to_name.get(r["src"], r["src"]),
-                "dstName": ip_to_name.get(r["dst"], r["dst"]),
-                "mb": round(b / (1024 * 1024), 2),
-            })
-        top_talkers = [
-            {"ip": ip, "name": ip_to_name.get(ip, ip), "bytes": b, "mb": round(b / (1024 * 1024), 2)}
-            for ip, b in sorted(talkers.items(), key=lambda kv: kv[1], reverse=True)[:8]
-        ]
-        return {
-            "ok": True,
-            "running": _nf_state["running"],
-            "netflowPort": _nf_state["netflowPort"],
-            "sflowPort": _nf_state["sflowPort"],
-            "packetsReceived": _nf_state["packetsReceived"],
-            "flowsIngested": _nf_state["flowsIngested"],
-            "lastPacketAt": _nf_state["lastPacketAt"],
-            "error": _nf_state["error"],
-            "totalMb": round(total_bytes / (1024 * 1024), 2),
-            "crossVlanCount": cross_vlan,
-            "topTalkers": top_talkers,
-            "conversations": enriched,
-        }
+    return _nf.matrix_view(topology)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -407,24 +206,6 @@ def execute_switch_port_action(
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-def route_v52_netflow_matrix(req: Any) -> None:
-    req.send(200, get_netflow_matrix(topology=req.topology()))
-
-
-def route_v52_netflow_start(req: Any) -> None:
-    body = req.body(allow_empty=True)
-    req.send(200, start_netflow_collector(int(body.get("netflowPort") or 2055), int(body.get("sflowPort") or 6343)))
-
-
-def route_v52_netflow_stop(req: Any) -> None:
-    req.send(200, stop_netflow_collector())
-
-
-def route_v52_netflow_ingest(req: Any) -> None:
-    body = req.body(allow_empty=True)
-    req.send(200, ingest_netflow_sample(body, topology=req.topology()))
-
-
 def route_v52_switch_actions_list(req: Any) -> None:
     req.send(200, list_switch_port_actions(req.data_dir))
 
@@ -438,10 +219,6 @@ def route_v52_switch_action_exec(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET", "/api/v52/netflow/matrix", route_v52_netflow_matrix, "stats"),
-    ("POST", "/api/v52/netflow/start", route_v52_netflow_start, "stats"),
-    ("POST", "/api/v52/netflow/stop", route_v52_netflow_stop, "stats"),
-    ("POST", "/api/v52/netflow/ingest", route_v52_netflow_ingest, "stats"),
     ("GET", "/api/v52/switch/port-actions", route_v52_switch_actions_list, "ops_radars"),
     ("POST", "/api/v52/switch/port-action", route_v52_switch_action_exec, "ops_radars"),
 ]

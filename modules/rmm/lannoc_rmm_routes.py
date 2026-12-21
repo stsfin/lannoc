@@ -207,10 +207,6 @@ def handle_v59_v60_get(
     if path == "/api/v59/traps":
         handler._send_json(HTTPStatus.OK, get_snmp_traps_status(data_dir))
         return True
-    if path == "/api/v59/netflow/top-talkers":
-        lim = int((qs.get("limit") or ["25"])[0] or 25)
-        handler._send_json(HTTPStatus.OK, get_netflow_top_talkers(data_dir, limit=lim))
-        return True
     if path == "/api/v59/vlan-audit":
         sd = int((qs.get("stale_days") or ["30"])[0] or 30)
         handler._send_json(HTTPStatus.OK, run_vlan_and_unused_port_audit(load_topology(), stale_days=sd))
@@ -537,10 +533,6 @@ def handle_v59_v60_post(
             res = start_snmp_trap_listener(data_dir, port=int(body.get("port") or 1162), settings_loader=read_settings_fn, topo_loader=load_topology) if str(body.get("action") or "").lower() == "start" else stop_snmp_trap_listener(data_dir)
         elif path == "/api/v59/traps/test":
             res = record_snmp_trap(data_dir, str(body.get("source_ip") or "192.168.0.1"), str(body.get("oid") or "1.3.6.1.6.3.1.1.5.3"), str(body.get("summary") or "linkDown test trap"), severity=str(body.get("severity") or "warn"), trigger_flows=True, saved=read_settings_fn(), topology=load_topology())
-        elif path == "/api/v59/netflow/control":
-            res = start_netflow_collector(data_dir, port=int(body.get("port") or 2055)) if str(body.get("action") or "").lower() == "start" else stop_netflow_collector()
-        elif path == "/api/v59/netflow/ingest":
-            res = ingest_netflow_records(data_dir, body.get("records") or [])
         elif path == "/api/v60/portals/save":
             res = save_customer_portal(data_dir, body)
         elif path.startswith("/api/v60/portal/") and path.endswith("/ticket"):
