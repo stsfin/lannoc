@@ -1,0 +1,121 @@
+"""Z9 Control Center: RMM agent check-in API routes (/api/v56/rmm-agent/*).
+
+What an enrolled agent sends in: the wake long-poll, telemetry, command output (chunks and the final result), script
+callbacks, and its log, container and Windows Registry snapshots; plus the end user's support request. The functions
+behind them live in lannoc_rmm_agent.py (the RMM server core), lannoc_rmm_fleet.py, lannoc_reg_portal.py,
+lannoc_security_ops.py and lannoc_noc_pro.py.
+
+These routes are exempt from the sign-in check (LOGIN_GATE_EXEMPT_POST_PATHS in serve_map): each authenticates the
+agent's Bearer token here. The support request (from the tray icon) has no token: the core files it as an alert on the
+known endpoint it names by agent id or host name.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+import lannoc_rmm_agent as _rmm
+
+_AGENT_REFUSED = {"ok": False, "error": "Invalid or revoked agent token"}
+
+
+def _agent(req: Any) -> dict[str, Any] | None:
+    """The agent of the Bearer token, or None after answering 401."""
+    ag = _rmm.authenticate_rmm_agent(req.data_dir, str(req.headers.get("Authorization") or ""))
+    if not ag:
+        req.send(401, dict(_AGENT_REFUSED))
+    return ag
+
+
+def _route_wake(req: Any) -> None:
+    # Long poll: answered as soon as work is queued for this agent, or with wake=false after ~25 s.
+    ag = _agent(req)
+    if ag:
+        req.send(200, {"ok": True, "wake": _rmm.wait_for_agent_work(req.data_dir, ag["agent_id"])})
+
+
+def _route_telemetry(req: Any) -> None:
+    ag = _agent(req)
+    if not ag:
+        return
+    body = req.body(allow_empty=True) or {}
+    src_ip = str((req.http.client_address or ("", 0))[0])
+    res = _rmm.ingest_agent_telemetry(req.data_dir, ag["agent_id"], body, source_ip=src_ip)
+    try:
+        if isinstance(body.get("local_users") or body.get("users"), list):
+            import lannoc_rmm_fleet as _flt
+            _flt.check_admin_drift(req.data_dir, {"agent_id": ag["agent_id"], "hostname": ag.get("hostname") or body.get("hostname") or ag["agent_id"], "last_telemetry": body})
+        import lannoc_security_ops as _sec
+        _sec.record_device_snapshot_and_diff(req.data_dir, ag["agent_id"], str(ag.get("hostname") or body.get("hostname") or ag["agent_id"]), body)
+        import lannoc_noc_pro as _np
+        data_dir = req.data_dir
+        _np.flush_offline_quick_jobs(
+            data_dir,
+            ag["agent_id"],
+            dispatch_fn=lambda a_id, scr, sh: _rmm.dispatch_signed_command(data_dir, a_id, scr, shell=sh, script_name="[QuickJob] Offline-queued", timeout_sec=60, actor="quickjob"),
+        )
+    except Exception:
+        pass
+    req.send(200, res)
+    _rmm.retry_pending_onboarding(req.data_dir, ag["agent_id"])
+
+
+def _route_logs_callback(req: Any) -> None:
+    ag = _agent(req)
+    if not ag:
+        return
+    body = req.body() or {}
+    import lannoc_rmm_fleet as _flt
+    req.send(200, _flt.store_log_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("channel") or "System"), body.get("entries") or []))
+
+
+def _route_containers_callback(req: Any) -> None:
+    ag = _agent(req)
+    if not ag:
+        return
+    body = req.body() or {}
+    import lannoc_rmm_fleet as _flt
+    req.send(200, _flt.store_container_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [], body.get("stats") or []))
+
+
+def _route_registry_callback(req: Any) -> None:
+    ag = _agent(req)
+    if not ag:
+        return
+    import lannoc_reg_portal as _rp
+    req.send(200, _rp.store_registry_snapshot(req.data_dir, str(ag.get("agent_id") or ""), req.body() or {}))
+
+
+def _route_command_chunk(req: Any) -> None:
+    ag = _agent(req)
+    if ag:
+        req.send_result(_rmm.append_command_chunk(req.data_dir, ag["agent_id"], req.body() or {}))
+
+
+def _route_command_result(req: Any) -> None:
+    ag = _agent(req)
+    if ag:
+        req.send_result(_rmm.submit_command_result(req.data_dir, ag["agent_id"], req.body() or {}))
+
+
+def _route_script_callback(req: Any) -> None:
+    ag = _agent(req)
+    if ag:
+        req.send_result(_rmm.handle_script_callback(req.data_dir, ag["agent_id"], req.body() or {}))
+
+
+def _route_support_request(req: Any) -> None:
+    req.send_result(_rmm.handle_support_request(req.data_dir, req.body() or {}))
+
+
+_R = "/api/v56/rmm-agent/"
+ROUTES = [
+    ("POST", _R + "wake", _route_wake, "rmm"),
+    ("POST", _R + "telemetry", _route_telemetry, "rmm"),
+    ("POST", _R + "logs/callback", _route_logs_callback, "rmm"),
+    ("POST", _R + "containers/callback", _route_containers_callback, "rmm"),
+    ("POST", _R + "registry/callback", _route_registry_callback, "rmm"),
+    ("POST", _R + "command-chunk", _route_command_chunk, "rmm"),
+    ("POST", _R + "command-result", _route_command_result, "rmm"),
+    ("POST", _R + "script-callback", _route_script_callback, "rmm"),
+    ("POST", _R + "support-request", _route_support_request, "rmm"),
+]

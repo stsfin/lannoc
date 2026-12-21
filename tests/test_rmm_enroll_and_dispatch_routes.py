@@ -1,0 +1,202 @@
+"""Batch 23: the RMM enrollment, installer, agent check-in, step-up and dispatch routes on a real server, with a synthetic
+endpoint that enrolls with a real token and plays the agent's side: telemetry and event logs in, a script out (step-up
+first), its output in by chunk and result, log / container / Registry snapshots in, and a support request."""
+from __future__ import annotations
+
+import _paths  # noqa: F401
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+R = "/api/v56/rmm-agent/"
+PIN = "flow-test-pin-1"
+
+
+class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_rmmflow_")
+        os.environ["DATA_DIR"] = cls._tmp.name
+        import serve_map
+        cls.sm = serve_map
+        cls._old = (serve_map.DATA_DIR, serve_map.SETTINGS_PATH)
+        serve_map.DATA_DIR = Path(cls._tmp.name)
+        serve_map.SETTINGS_PATH = Path(cls._tmp.name) / "settings.json"
+        cls.server = serve_map.create_http_server("127.0.0.1", 0)
+        cls.port = cls.server.server_address[1]
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
+        st, res, _ = cls.raw("POST", "/api/auth/setup", {"setupToken": setup_tok, "newPin": PIN})
+        cls.token = res["token"]
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.sm.DATA_DIR, cls.sm.SETTINGS_PATH = cls._old
+        cls.sm.load_runtime_settings()
+        cls._tmp.cleanup()
+
+    @classmethod
+    def raw(cls, method: str, path: str, body: dict | None = None, headers: dict | None = None) -> tuple[int, dict | bytes, dict]:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        req = urllib.request.Request(cls.base + path, data=data, method=method, headers={"Content-Type": "application/json", **(headers or {})})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                st, raw, hdrs = r.status, r.read(), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            st, raw, hdrs = e.code, e.read(), dict(e.headers)
+        if "json" in str(hdrs.get("Content-Type") or ""):
+            return st, json.loads(raw.decode("utf-8") or "{}"), hdrs
+        return st, raw, hdrs
+
+    def op(self, method: str, path: str, body: dict | None = None, group: str = "ugrp_admins", step_up: str = "") -> tuple[int, dict]:
+        hdr = {"X-LanMap-Token": self.token, "X-LanMap-Rmm-Group": group}
+        if step_up:
+            hdr["X-LanMap-StepUp-Token"] = step_up
+        st, res, _ = self.raw(method, R + path, body, hdr)
+        return st, res
+
+    def agent(self, path: str, body: dict | None, token: str) -> tuple[int, dict]:
+        st, res, _ = self.raw("POST", R + path, body, {"Authorization": "Bearer " + token})
+        return st, res
+
+    def enroll(self, hostname: str, os_name: str = "windows") -> tuple[str, str]:
+        st, res = self.op("POST", "enroll-token", {"label": "syn-flow", "allow_remote_exec": True})
+        self.assertEqual(st, 200, res)
+        self.assertIn("tls_pin", res)
+        st, res, _ = self.raw("POST", R + "register", {"enroll_token": res["enroll_token"], "hostname": hostname, "os": os_name,
+                                                      "agent_version": "5.24.0"})
+        self.assertEqual(st, 200, res)
+        aid, atok = res["agent_id"], res["agent_token"]
+        self.assertEqual(self.op("POST", "capabilities", {"agent_id": aid, "remote_exec": True})[0], 200)
+        return aid, atok
+
+    def step_up_token(self) -> str:
+        st, res = self.op("POST", "step-up", {"pin": PIN})
+        self.assertEqual(st, 200, res)
+        return res["step_up_token"]
+
+    def test_route_tables(self) -> None:
+        import lannoc_rmm_checkin_routes
+        import lannoc_rmm_dispatch_routes
+        import lannoc_rmm_enroll_routes
+        import lannoc_rmm_step_up_routes
+        mods = (lannoc_rmm_enroll_routes, lannoc_rmm_checkin_routes, lannoc_rmm_step_up_routes, lannoc_rmm_dispatch_routes)
+        self.assertEqual([len(m.ROUTES) for m in mods], [9, 9, 7, 6])
+        self.assertEqual(len({(r[0], r[1]) for m in mods for r in m.ROUTES}), 31)
+
+    def test_installers_and_companion(self) -> None:
+        st, body, hdr = self.raw("GET", R + "install.sh?token=syn-enroll-tok&exec=1")
+        self.assertEqual(st, 200)
+        self.assertIn(b"syn-enroll-tok", body)
+        self.assertIn(f"127.0.0.1:{self.port}".encode(), body)
+        st, body, hdr = self.raw("GET", R + "install.ps1?token=syn-enroll-tok&download=1")
+        self.assertEqual((st, hdr.get("Content-Disposition")), (200, 'attachment; filename="Install-LanNocAgent.ps1"'))
+        self.assertEqual(int(hdr["Content-Length"]), len(body))
+        for path in ("install-mac.sh", "install-py.sh"):
+            self.assertIn(b"syn-enroll-tok", self.raw("GET", R + path + "?token=syn-enroll-tok")[1], path)
+        st, body, hdr = self.raw("GET", R + "python-agent.py")
+        self.assertEqual((st, hdr.get("Content-Type")), (200, "text/x-python; charset=utf-8"))
+        origin = f"--allow-origin http://127.0.0.1:{self.port}".encode()
+        self.assertIn(origin, self.raw("GET", R + "companion-install.sh")[1])
+        self.assertIn(origin, self.raw("GET", R + "companion-install.ps1")[1])
+        # a Host header that could break out of the command line is left out
+        self.assertNotIn(b"--allow-origin", self.raw("GET", R + "companion-install.sh", headers={"X-Forwarded-Host": "x;rm -rf ~"})[1])
+
+    def test_agent_check_in_and_script_both_ways(self) -> None:
+        aid, atok = self.enroll("SYN-FLOW-01")
+        self.assertEqual(self.agent("telemetry", {"cpu_pct": 1}, "not-a-token"), (401, {"ok": False, "error": "Invalid or revoked agent token"}))
+        self.assertEqual(self.agent("wake", {}, "not-a-token")[0], 401)
+        # in: telemetry with an event log entry, found by the event search and the endpoint's upcoming runs answer
+        ev = {"log": "System", "level": "Error", "event_id": "7", "source": "Disk", "message": "Synthetic flow disk error"}
+        st, res = self.agent("telemetry", {"hostname": "SYN-FLOW-01", "os": "windows", "cpu_pct": 12.5, "event_logs": [ev]}, atok)
+        self.assertEqual((st, res.get("agent_id")), (200, aid), str(res)[:200])
+        st, res = self.op("GET", f"events?agent_id={aid}")
+        self.assertEqual([e["message"] for e in res["events"]], ["Synthetic flow disk error"])
+        st, res = self.op("GET", f"upcoming?agent_id={aid}")
+        self.assertEqual(st, 200, res)
+        # out: a script needs a role, then step-up; the wrong PIN gets no token
+        self.assertEqual(self.op("POST", "dispatch", {"agent_id": aid, "script": "hostname"}, group="ugrp_viewer")[1].get("error_key"), "rmmErrNoPermission")
+        st, res = self.op("POST", "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell"})
+        self.assertEqual((st, res.get("step_up_required")), (403, True))
+        st, res = self.op("POST", "step-up", {"pin": "wrong-pin"})
+        self.assertEqual((st, res.get("error_key")), (403, "v84ErrInvalidPin"))
+        su = self.step_up_token()
+        st, res = self.op("POST", "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell", "script_name": "Synthetic flow"}, step_up=su)
+        self.assertEqual(st, 200, res)
+        cmd_id = res["command"]["cmd_id"]
+        self.assertEqual(self.agent("wake", {}, atok), (200, {"ok": True, "wake": True}))
+        st, res = self.agent("telemetry", {"hostname": "SYN-FLOW-01", "os": "windows"}, atok)
+        # commands go out signed: the agent checks the signature before it runs one
+        sent = next(c for c in res["commands"] if (c.get("payload") or {}).get("cmd_id") == cmd_id)
+        self.assertTrue(sent.get("signature"))
+        # in: the output by chunk, then the result, seen in the agent list
+        self.assertEqual(self.agent("command-chunk", {"cmd_id": cmd_id, "stdout_chunk": "SYN-"}, atok), (200, {"ok": True, "cmd_id": cmd_id}))
+        self.assertEqual(self.agent("command-chunk", {"cmd_id": "nope"}, atok)[0], 400)
+        st, res = self.agent("command-result", {"cmd_id": cmd_id, "exit_code": 0, "stdout": "SYN-FLOW-01\n", "duration_ms": 40}, atok)
+        self.assertEqual(st, 200, res)
+        cmd = next(c for c in self.op("GET", "list")[1]["commands"] if c.get("cmd_id") == cmd_id)
+        self.assertEqual((cmd.get("stdout"), cmd.get("exit_code")), ("SYN-FLOW-01\n", 0))
+        # a target dispatch to the same agent, and a restart, also need step-up
+        self.assertEqual(self.op("POST", "dispatch-target", {"target_type": "agent", "target_id": aid, "script": "hostname", "shell": "powershell"})[0], 403)
+        st, res = self.op("POST", "dispatch-target", {"target_type": "agent", "target_id": aid, "script": "hostname", "shell": "powershell"}, step_up=su)
+        self.assertEqual((st, res.get("dispatched")), (200, [aid]), res)
+        self.assertEqual(self.op("POST", "reboot", {"agent_id": aid})[1].get("step_up_required"), True)
+        self.assertEqual(self.op("POST", "reboot", {"agent_id": aid, "delay_sec": 120}, step_up=su)[0], 200)
+        self.assertEqual(self.op("POST", "bulk-action", {"action": "script", "agent_ids": [aid], "script": "hostname"})[1].get("step_up_required"), True)
+        self.assertEqual(self.op("POST", "bulk-action", {"action": "reboot", "agent_ids": [aid]}, group="ugrp_viewer")[1].get("error_key"), "rmmErrNoPermission")
+
+    def test_snapshots_and_support_request_in(self) -> None:
+        aid, atok = self.enroll("SYN-FLOW-02")
+        st, res = self.agent("logs/callback", {"channel": "Application", "entries": [{"level": "Warning", "message": "Synthetic app warning"}]}, atok)
+        self.assertEqual(st, 200, res)
+        self.assertIn("Synthetic app warning", json.dumps(self.op("GET", f"ops/logs?agent_id={aid}&channel=Application")[1]))
+        self.assertEqual(self.agent("containers/callback", {"runtime": "docker", "containers": [{"name": "syn-web"}]}, atok)[0], 200)
+        self.assertEqual(self.agent("registry/callback", {"hive": "HKLM", "subkey": "SOFTWARE\\Synthetic", "values": []}, atok)[0], 200)
+        self.assertEqual(self.agent("script-callback", {"cmd_id": "syn-none"}, "not-a-token")[0], 401)
+        # the tray icon's support request needs no token and lands as an alert on the named endpoint
+        st, res, _ = self.raw("POST", R + "support-request", {"agent_id": aid, "user": "syn-user", "message": "Synthetic printer jam"})
+        self.assertEqual(st, 200, res)
+        ag = next(a for a in self.op("GET", "list")[1]["agents"] if a["agent_id"] == aid)
+        self.assertIn("Synthetic printer jam", json.dumps(ag.get("alerts")))
+        self.assertEqual(self.raw("POST", R + "support-request", {"hostname": "SYN-NOBODY"})[0], 400)
+
+    def test_step_up_methods_and_roles(self) -> None:
+        st, res = self.op("GET", "step-up/methods")
+        self.assertEqual((st, res["pin"], res["sso"], res["required"]), (200, True, False, True))
+        st, res = self.op("GET", "my-roles", group="ugrp_tech")
+        self.assertEqual((res["restricted"], res["active"]), (False, "ugrp_tech"))
+        # the role a step-up token is issued for is the requested one (an Admin PIN session may pick any)
+        st, res = self.op("POST", "step-up", {"pin": PIN, "group_id": "ugrp_support"})
+        self.assertEqual(st, 200, res)
+        self.assertEqual(self.sm.verify_step_up_token(res["step_up_token"]).get("group_id"), "ugrp_support")
+        self.assertEqual(self.op("POST", "step-up/sso-start", {})[0], 400)
+        self.assertEqual(self.op("GET", "step-up/sso-result?ticket=syn-none")[1], {"ok": True, "pending": True, "result": None})
+        st, res = self.op("POST", "step-up/passkey-start", {})
+        self.assertIn(st, (200, 400))
+        self.assertEqual(self.op("POST", "step-up/passkey-verify", {"id": "syn-none"})[0], 403)
+
+    def test_sso_result_goes_once_to_the_user_who_started_it(self) -> None:
+        import time
+        with self.sm._SSO_STEP_UP_LOCK:
+            self.sm._SSO_STEP_UP_RESULTS["syn-ticket"] = {"user": "Syn-User", "result": {"ok": True}, "expires_at": time.time() + 60}
+        take = self.sm._take_sso_step_up_result
+        self.assertIsNone(take("syn-ticket", "someone-else"))
+        self.assertIsNone(take("syn-ticket", None))
+        self.assertEqual(take("syn-ticket", "syn-user")["result"], {"ok": True})
+        self.assertIsNone(take("syn-ticket", "syn-user"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -107,7 +107,9 @@ class LanNocApiSmokeTests(unittest.TestCase):
             except urllib.error.HTTPError as e:
                 return e.code
 
-        with mock.patch.object(serve_map, "bm_get_session_user", side_effect=fake_user):
+        import lannoc_rmm_step_up_routes
+        with mock.patch.object(serve_map, "bm_get_session_user", side_effect=fake_user), \
+                mock.patch.object(lannoc_rmm_step_up_routes, "get_session_user", side_effect=fake_user):
             self.assertEqual(get("lmb_operator"), 403)
             self.assertEqual(get("lmb_admin"), 200)
             req = urllib.request.Request(self.base + "/api/v56/rmm-agent/my-roles", headers={"X-LanMap-Token": "lmb_operator"})

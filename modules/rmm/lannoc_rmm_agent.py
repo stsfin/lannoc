@@ -4285,6 +4285,34 @@ def _rmm_refusal(key: str, **params: str) -> str:
     return RMM_PERMISSION_ERRORS[key].format(**params)
 
 
+def rmm_scope_agent_ids(data_dir: Path, group_id: str) -> set[str] | None:
+    """The agent ids a role limited to some customers may see, or None when the role sees every customer."""
+    scope = rmm_group_customer_scope(data_dir, group_id)
+    if scope is None:
+        return None
+    allowed = set(scope)
+    return {str(a.get("agent_id") or "") for a in (list_rmm_agents(data_dir).get("agents") or [])
+            if str(a.get("customer_id") or "") in allowed}
+
+
+def rmm_scope_refusal(data_dir: Path, group_id: str, agent_ids: list[str]) -> str:
+    """A role limited to some customers may only act on those customers' agents: the refusal text, or "" to go on.
+    Unknown agent ids pass (the action itself then fails)."""
+    ids = [str(a).strip() for a in agent_ids if str(a or "").strip()]
+    if not ids:
+        return ""
+    scope = rmm_group_customer_scope(data_dir, group_id)
+    if scope is None:
+        return ""
+    allowed = set(scope)
+    agents = {str(a.get("agent_id") or ""): a for a in (list_rmm_agents(data_dir).get("agents") or [])}
+    for aid in ids:
+        ag = agents.get(aid)
+        if ag is not None and str(ag.get("customer_id") or "") not in allowed:
+            return "Your role cannot manage this customer's endpoints."
+    return ""
+
+
 def rmm_permission_error(err: str) -> dict[str, Any]:
     """{"ok": False, "error": err}, plus error_key / error_params when err is one of RMM_PERMISSION_ERRORS."""
     out: dict[str, Any] = {"ok": False, "error": err}

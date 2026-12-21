@@ -1,0 +1,117 @@
+"""Z9 Control Center: RMM step-up and role API routes (/api/v56/rmm-agent/*).
+
+The fresh confirmation that sensitive RMM actions ask for (Admin PIN, SSO sign-in, passkey / YubiKey touch), which
+methods are set up, and which RMM roles the signed-in user may act as. Step-up tokens are issued and checked in
+lannoc_rmm_agent.py; passkeys live in lannoc_rmm_features.py.
+
+All of these need a signed-in caller (serve_map checks that before the router). The SSO result comes back through the
+OIDC callback in serve_map, which files it under the ticket that /step-up/sso-start handed out.
+"""
+from __future__ import annotations
+
+import secrets
+import ssl
+import urllib.parse
+from typing import Any
+
+import lannoc_rmm_agent as _rmm
+from business_mode import get_session_user
+from lannoc_ops_features import build_oidc_authorize_url
+
+
+def _session_user(req: Any, saved: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """The Business Mode / SSO user of the X-LanMap-Token header, or None."""
+    return get_session_user(req.settings() if saved is None else saved, req.headers.get("X-LanMap-Token"))
+
+
+def _host_name(req: Any) -> str:
+    return urllib.parse.urlsplit("//" + str(req.headers.get("Host") or "").strip()).hostname or ""
+
+
+def _route_my_roles(req: Any) -> None:
+    # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
+    tok = req.headers.get("X-LanMap-Token")
+    usr = None
+    if not req.service("admin_token_valid")(tok):
+        usr = _session_user(req)
+    if usr:
+        active, allowed = _rmm.resolve_rmm_group_for_user(req.data_dir, list(usr.get("groups") or []), str(req.headers.get("X-LanMap-Rmm-Group") or ""))
+        req.send(200, {"ok": True, "restricted": True, "allowed": allowed, "active": active, "user": usr.get("username"), "signin_groups": list(usr.get("groups") or [])})
+    else:
+        req.send(200, {"ok": True, "restricted": False, "allowed": None, "active": req.group()})
+
+
+def _route_methods(req: Any) -> None:
+    sso_user = _session_user(req) if req.service("oidc_enabled") else None
+    try:
+        from lannoc_rmm_features import passkey_stepup_available
+        pk_avail = passkey_stepup_available(req.data_dir)
+    except Exception:
+        pk_avail = False
+    req.send(200, {"ok": True, "pin": req.service("is_pin_enabled"), "sso": bool(sso_user), "passkey": pk_avail, "required": req.step_up_available()})
+
+
+def _route_step_up(req: Any) -> None:
+    body = req.body(allow_empty=True) or {}
+    pin_set = req.service("is_pin_enabled")
+    if not pin_set and req.service("oidc_enabled"):
+        req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead."})
+        return
+    if pin_set and not req.admin_pin_ok(str(body.get("pin") or "").strip()):
+        req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "v84ErrInvalidPin"})
+        return
+    gid = req.group(str(body.get("group_id") or "") or None)
+    req.send(200, _rmm.issue_step_up_token(req.data_dir, operator=req.actor(), group_id=gid))
+
+
+def _route_passkey_start(req: Any) -> None:
+    from lannoc_rmm_features import issue_webauthn_stepup_challenge
+    req.send_result(issue_webauthn_stepup_challenge(req.data_dir, rp_id=_host_name(req)))
+
+
+def _route_passkey_verify(req: Any) -> None:
+    from lannoc_rmm_features import verify_webauthn_stepup_assertion
+    body = req.body() or {}
+    res = verify_webauthn_stepup_assertion(req.data_dir, body, expected_rp_id=_host_name(req))
+    if not res.get("ok"):
+        req.send(403, res)
+        return
+    gid = req.group(str(body.get("group_id") or "") or None)
+    tok = _rmm.issue_step_up_token(req.data_dir, operator=f"Passkey:{res.get('label') or res.get('user')}", group_id=gid)
+    tok["passkey"] = {"id": res.get("passkey_id"), "label": res.get("label")}
+    req.send(200, tok)
+
+
+def _route_sso_start(req: Any) -> None:
+    body = req.body(allow_empty=True) or {}
+    saved = req.settings()
+    usr = _session_user(req, saved)
+    if not req.service("oidc_enabled") or not usr:
+        req.send(400, {"ok": False, "error": "SSO step-up needs SSO to be configured and a signed-in SSO user."})
+        return
+    host_hdr = req.headers.get("Host") or f"127.0.0.1:{req.service('port')}"
+    proto = "https" if (req.headers.get("X-Forwarded-Proto") == "https" or isinstance(req.http.connection, ssl.SSLSocket)) else "http"
+    redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
+    gid = req.group(str(body.get("group_id") or "") or None)
+    ticket = secrets.token_urlsafe(24)
+    url = build_oidc_authorize_url(saved, redir, step_up_user=str(usr.get("username") or ""), step_up_group=gid, step_up_ticket=ticket)
+    req.send(200, {"ok": True, "url": url, "ticket": ticket})
+
+
+def _route_sso_result(req: Any) -> None:
+    # Polled by the window that started an SSO step-up; the result is handed out once, to the same user.
+    usr = _session_user(req)
+    rec = req.service("sso_step_up_result")(str(req.query("ticket")).strip(), str(usr.get("username") or "") if usr else None)
+    req.send(200, {"ok": True, "pending": rec is None, "result": rec["result"] if rec else None})
+
+
+_R = "/api/v56/rmm-agent/"
+ROUTES = [
+    ("GET", _R + "my-roles", _route_my_roles, "rmm"),
+    ("GET", _R + "step-up/methods", _route_methods, "rmm"),
+    ("GET", _R + "step-up/sso-result", _route_sso_result, "rmm"),
+    ("POST", _R + "step-up", _route_step_up, "rmm"),
+    ("POST", _R + "step-up/passkey-start", _route_passkey_start, "rmm"),
+    ("POST", _R + "step-up/passkey-verify", _route_passkey_verify, "rmm"),
+    ("POST", _R + "step-up/sso-start", _route_sso_start, "rmm"),
+]

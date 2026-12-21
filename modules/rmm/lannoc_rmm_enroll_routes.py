@@ -1,0 +1,194 @@
+"""Z9 Control Center: RMM enrollment and installer API routes (/api/v56/rmm-agent/*).
+
+Enrollment tokens, agent registration, the agent installers (Linux, Linux Python, macOS, Windows), the Python agent
+itself, and the Tech Companion installers (Windows, macOS / Linux). The functions behind them live in
+lannoc_rmm_agent.py (the RMM server core).
+
+Registration and the installers need no sign-in: an agent registers with its enrollment token, and the installers carry
+the token the technician pasted. Creating an enrollment token needs a signed-in caller (serve_map checks that before the
+router).
+"""
+from __future__ import annotations
+
+import re
+import ssl
+from typing import Any
+
+import lannoc_rmm_agent as _rmm
+from lannoc_ha_reports import get_ha_config
+
+
+def _is_https(req: Any) -> bool:
+    return isinstance(req.http.connection, ssl.SSLSocket)
+
+
+def _companion_origin(req: Any) -> str:
+    """This Control Center's browser origin (scheme://host[:port]) for the Tech Companion's --allow-origin.
+
+    Built from the request, so it is the address the technician's browser uses. Returns "" when the host
+    is not a plain host name / IP (it is pasted into a PowerShell / bash command line).
+    """
+    host = str(req.headers.get("X-Forwarded-Host") or req.headers.get("Host") or "").split(",")[0].strip()
+    if not re.fullmatch(r"(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252})|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?", host):
+        return ""
+    is_https = _is_https(req) or str(req.headers.get("X-Forwarded-Proto") or "").lower() == "https"
+    return f"{'https' if is_https else 'http'}://{host.lower()}"
+
+
+def _flag(req: Any, name: str, default: str = "") -> bool:
+    return str(req.query(name, default)).strip() in ("1", "true", "yes")
+
+
+def _route_enroll_token(req: Any) -> None:
+    body = req.body(allow_empty=True) or {}
+    res = _rmm.create_enrollment_token(
+        req.data_dir,
+        label=str(body.get("label") or ""),
+        site=str(body.get("site") or ""),
+        allow_remote_exec=bool(body.get("allow_remote_exec", False)),
+        ttl_sec=int(body.get("ttl_sec") or 900),
+        customer_id=str(body.get("customer_id") or ""),
+        device_role=str(body.get("device_role") or "workstation"),
+        allow_unattended_rd=bool(body.get("allow_unattended_rd", False)),
+        multi_use=bool(body.get("multi_use", False)),
+        max_uses=int(body.get("max_uses") or 0),
+        group_id=str(body.get("group_id") or ""),
+        unlimited=bool(body.get("unlimited", False)),
+    )
+    if isinstance(res, dict) and res.get("ok", True):
+        # Self-signed HTTPS: the browser builds install commands that trust exactly this key.
+        res["tls_pin"] = req.service("tls_manager").pin_info()
+    req.send(200, res)
+
+
+def _route_register(req: Any) -> None:
+    body = req.body() or {}
+    src_ip = str((req.http.client_address or ("", 0))[0])
+    res = _rmm.register_rmm_agent(req.data_dir, body, source_ip=src_ip)
+    req.send(200 if res.get("ok") else 401, res)
+
+
+def _route_installer(req: Any) -> None:
+    path = req.path
+    tok = str(req.query("token")).strip()
+    srv_url = str(req.query("server")).strip()
+    if not srv_url:
+        host_hdr = str(req.headers.get("Host") or f"127.0.0.1:{req.service('port')}").strip()
+        srv_url = f"{'https' if _is_https(req) else 'http'}://{host_hdr}"
+    pin = str(req.query("pin")).strip()
+    if not pin and srv_url.lower().startswith("https://"):
+        # Self-signed LAN certificate: enrol the agent with its public-key pin so it can connect.
+        pin = req.service("tls_manager").pin_info().get("spki_sha256", "")
+    allow_exec = _flag(req, "exec", "0")
+    want_vdd = _flag(req, "vdisplay", "0")
+    ha_urls = (get_ha_config(req.data_dir).get("ha") or {}).get("standby_urls") or []
+    if path.endswith("install-py.sh"):
+        txt = _rmm.generate_linux_python_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
+        ctype = "text/x-shellscript; charset=utf-8"
+    elif path.endswith("install-mac.sh"):
+        txt = _rmm.generate_macos_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec, failover_urls=ha_urls)
+        ctype = "text/x-shellscript; charset=utf-8"
+    elif path.endswith(".sh"):
+        txt = _rmm.generate_linux_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
+        ctype = "text/x-shellscript; charset=utf-8"
+    else:
+        pol = (_rmm.get_update_policy(req.data_dir).get("policy") or {})
+        txt = _rmm.generate_windows_installer_ps1(
+            srv_url,
+            tok,
+            cert_sha256=pin,
+            allow_remote_exec=allow_exec,
+            uninstall_pin_hash=str(pol.get("win_uninstall_pin_hash") or ""),
+            virtual_display=want_vdd,
+        )
+        ctype = "text/plain; charset=utf-8"
+    if str(req.query("download")).strip().lower() in ("1", "true", "yes"):
+        fname = "Install-LanNocAgent.ps1" if path.endswith(".ps1") else ("install-lannoc-agent-mac.sh" if path.endswith("mac.sh") else "install-lannoc-agent.sh")
+        raw_b = txt.encode("utf-8")
+        http = req.http
+        http.send_response(200)
+        http.send_header("Content-Type", ctype)
+        http.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+        http.send_header("Content-Length", str(len(raw_b)))
+        http.end_headers()
+        http.wfile.write(raw_b)
+        return
+    req.send_bytes(200, ctype, txt.encode("utf-8"))
+
+
+def _route_python_agent(req: Any) -> None:
+    # Not secret: the same file is in the public repository. Installers and self-updates check its SHA-256.
+    try:
+        raw = _rmm.PY_AGENT_PATH.read_bytes()
+    except OSError:
+        req.send(404, {"ok": False, "error": "lannoc-rmm-agent.py not found"})
+        return
+    req.send_bytes(200, "text/x-python; charset=utf-8", raw)
+
+
+def _route_companion_ps1(req: Any) -> None:
+    # The companion runs as the technician (never inside the SYSTEM agent service) and only answers
+    # the Control Center that served this script.
+    comp_origin = _companion_origin(req)
+    ps_args = f"companion --allow-origin {comp_origin}" if comp_origin else "companion"
+    ps_script = (
+        "# Z9 Control Center Tech Companion Helper — Windows Per-User Installer (Zero RMM Enrollment)\r\n"
+        "$ErrorActionPreference = 'Stop'\r\n"
+        "$Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }\r\n"
+        "$Bin = \"lannoc-agent-windows-$Arch.exe\"\r\n"
+        "$Dir = Join-Path $env:LOCALAPPDATA 'LAN-NOC-Companion'\r\n"
+        "New-Item -ItemType Directory -Force -Path $Dir | Out-Null\r\n"
+        "$Exe = Join-Path $Dir 'lannoc-companion.exe'\r\n"
+        "Write-Host \"Downloading $Bin (non-enrolled Tech Companion)...\"\r\n"
+        "Invoke-WebRequest -UseBasicParsing -Uri \"https://github.com/stsfin/lannoc/releases/latest/download/$Bin\" -OutFile $Exe\r\n"
+        "$RunKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\r\n"
+        f"$CompArgs = '{ps_args}'\r\n"
+        "Set-ItemProperty -Path $RunKey -Name 'LANNOCCompanion' -Value \"`\"$Exe`\" $CompArgs\" -Type String\r\n"
+        "Get-Process -Name 'lannoc-companion' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n"
+        "Start-Process -FilePath $Exe -ArgumentList $CompArgs -WindowStyle Hidden\r\n"
+        "Write-Host 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 as your own user (not enrolled in RMM).' -ForegroundColor Green\r\n"
+    )
+    req.send_bytes(200, "text/plain; charset=utf-8", ps_script.encode("utf-8"))
+
+
+def _route_companion_sh(req: Any) -> None:
+    comp_origin = _companion_origin(req)
+    sh_args = f"companion --allow-origin {comp_origin}" if comp_origin else "companion"
+    sh_script = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        "if [ \"$(id -u)\" = 0 ]; then\n"
+        "  echo 'Run this as your own user, not root: the Tech Companion reads and writes files as the account it runs as.'\n"
+        "  exit 1\n"
+        "fi\n"
+        "OS=$(uname -s | tr '[:upper:]' '[:lower:]')\n"
+        "ARCH=$(uname -m)\n"
+        "case \"$OS:$ARCH\" in\n"
+        "  darwin:arm64|darwin:aarch64) BIN='lannoc-agent-macos-aarch64' ;;\n"
+        "  darwin:x86_64)               BIN='lannoc-agent-macos-x86_64' ;;\n"
+        "  linux:x86_64)                BIN='lannoc-agent-linux-x86_64' ;;\n"
+        "  linux:aarch64|linux:arm64)   BIN='lannoc-agent-linux-aarch64' ;;\n"
+        "  *) echo \"Unsupported platform: $OS/$ARCH\"; exit 1 ;;\n"
+        "esac\n"
+        "mkdir -p \"$HOME/.local/bin\"\n"
+        "curl -fsSL \"https://github.com/stsfin/lannoc/releases/latest/download/$BIN\" -o \"$HOME/.local/bin/lannoc-companion\"\n"
+        "chmod 0755 \"$HOME/.local/bin/lannoc-companion\"\n"
+        "pkill -f 'lannoc-companion companion' 2>/dev/null || true\n"
+        f"nohup \"$HOME/.local/bin/lannoc-companion\" {sh_args} >/dev/null 2>&1 &\n"
+        "echo 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 as your own user (not enrolled in RMM).'\n"
+    )
+    req.send_bytes(200, "text/plain; charset=utf-8", sh_script.encode("utf-8"))
+
+
+_R = "/api/v56/rmm-agent/"
+ROUTES = [
+    ("POST", _R + "enroll-token", _route_enroll_token, "rmm"),
+    ("POST", _R + "register", _route_register, "rmm"),
+    ("GET", _R + "install.sh", _route_installer, "rmm"),
+    ("GET", _R + "install.ps1", _route_installer, "rmm"),
+    ("GET", _R + "install-mac.sh", _route_installer, "rmm"),
+    ("GET", _R + "install-py.sh", _route_installer, "rmm"),
+    ("GET", _R + "python-agent.py", _route_python_agent, "rmm"),
+    ("GET", _R + "companion-install.ps1", _route_companion_ps1, "rmm"),
+    ("GET", _R + "companion-install.sh", _route_companion_sh, "rmm"),
+]
