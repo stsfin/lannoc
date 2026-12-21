@@ -17313,6 +17313,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log(f"SNMP trap receiver autostart failed: {exc_tr}")
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR)
+    _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log)
     global _tls_manager
     _tls_manager = TlsServerManager(
         data_dir=DATA_DIR,

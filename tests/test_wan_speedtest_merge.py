@@ -117,6 +117,18 @@ class UnifiedSpeedtestStoreTests(unittest.TestCase):
         self.assertEqual(st["summary"]["count"], 0)
         self.assertTrue((self.d / "isp-speed.json").is_file())
 
+    def test_maybe_run_scheduled_respects_enabled_and_interval(self) -> None:
+        # Disabled by default -> returns None
+        self.assertIsNone(ws.maybe_run_scheduled(self.d, probe_fn=_fake_probe(100.0, 50.0)))
+        # Enable -> runs immediately when never run before
+        ws.save_config(self.d, {"enabled": True, "interval_hours": 6})
+        r1 = ws.maybe_run_scheduled(self.d, probe_fn=_fake_probe(150.0, 60.0))
+        self.assertIsNotNone(r1)
+        self.assertTrue(r1["ok"])
+        self.assertEqual(r1["result"]["source"], "scheduled")
+        # Immediate second check -> skipped because interval hasn't elapsed
+        self.assertIsNone(ws.maybe_run_scheduled(self.d, probe_fn=_fake_probe(150.0, 60.0)))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -406,6 +406,32 @@ def maybe_run_scheduled(data_dir: Path, probe_fn: Callable[[], dict[str, Any]] |
     return run_speedtest(data_dir, source="scheduled", probe_fn=probe_fn)
 
 
+def start_speedtest_scheduler(
+    data_dir: Path,
+    stop_event: threading.Event,
+    log: Callable[[str], None] | None = None,
+    poll_sec: float = 900.0,
+) -> threading.Thread:
+    """Background daemon that invokes maybe_run_scheduled() when scheduled WAN speedtests are enabled."""
+    def _loop() -> None:
+        while not stop_event.wait(poll_sec):
+            try:
+                res = maybe_run_scheduled(data_dir)
+                if res and log:
+                    if res.get("ok"):
+                        r = res.get("result") or {}
+                        log(f"Scheduled WAN speedtest: {r.get('down_mbps')}↓ / {r.get('up_mbps')}↑ Mbps (grade {r.get('grade')})")
+                    else:
+                        log(f"Scheduled WAN speedtest failed: {res.get('error')}")
+            except Exception as exc:
+                if log:
+                    log(f"Scheduled WAN speedtest error: {exc}")
+
+    th = threading.Thread(target=_loop, name="lannoc-wan-speedtest-sched", daemon=True)
+    th.start()
+    return th
+
+
 # ── Compatibility views for /api/v42/speedtest* and /api/isp-speedtest ──────
 
 def _to_v42_entry(rec: dict[str, Any]) -> dict[str, Any]:
