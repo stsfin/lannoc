@@ -139,7 +139,8 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertFalse(res["ok"])
         st, res, _ = self._req("GET", "/api/v39/config-diff?a=notanumber")
-        self.assertEqual(st, 500)  # was a dropped connection before the move
+        self.assertEqual(st, 200)  # non-numeric index falls back safely to default instead of 500
+        self.assertTrue(res["ok"])
 
     def test_config_schedules_save_read_back_and_run(self):
         rows = [{"id": "sched-http", "nodeId": "sched-sw", "ip": "192.168.50.9", "kind": "routeros_rest",

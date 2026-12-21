@@ -135,6 +135,7 @@ def get_device(data_dir: Path, device_id: str) -> dict[str, Any]:
 
 def update_device(data_dir: Path, device_id: str, **fields: Any) -> None:
     """Sets label / vendor / ip / baseline; empty values leave the old one."""
+    _ensure_migrated(data_dir)
     d = _device_dir(data_dir, device_id)
     if not d:
         return
@@ -232,6 +233,7 @@ def find_snapshot(data_dir: Path, device_id: str, snap_id: str) -> str:
 
 
 def read_snapshot(data_dir: Path, device_id: str, snap_id: str) -> str | None:
+    _ensure_migrated(data_dir)
     d = _device_dir(data_dir, device_id)
     name = Path(str(snap_id or "")).name
     if not d or not _FILE_RE.match(name):
@@ -322,11 +324,18 @@ def route_schedules_save_or_run(req: Any) -> None:
     req.send(200, res)
 
 
+def _safe_int(raw: str, default: int) -> int:
+    try:
+        return int(raw) if raw != "" else default
+    except (TypeError, ValueError):
+        return default
+
+
 def route_panel_diff(req: Any) -> None:
     import lannoc_ops_features
     req.send(200, lannoc_ops_features.list_and_diff_configs(
         req.data_dir, device_id=req.query("device").strip(),
-        idx_a=int(req.query("a", "1") or 1), idx_b=int(req.query("b", "0") or 0)))
+        idx_a=_safe_int(req.query("a", "1"), 1), idx_b=_safe_int(req.query("b", "0"), 0)))
 
 
 def route_panel_snapshot(req: Any) -> None:

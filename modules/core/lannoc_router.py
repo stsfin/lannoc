@@ -68,15 +68,23 @@ class Request:
         self.send(HTTPStatus.OK if res.get("ok") else fail_status, res)
 
     def send_bytes(self, status: int, content_type: str, data: bytes, headers: dict[str, str] | None = None) -> None:
-        """A non-JSON answer (HTML, PDF, images). Always sent with Cache-Control: no-store."""
-        self.http.send_response(status)
-        self.http.send_header("Content-Type", content_type)
-        for k, v in (headers or {}).items():
-            self.http.send_header(k, v)
-        self.http.send_header("Content-Length", str(len(data)))
-        self.http.send_header("Cache-Control", "no-store")
-        self.http.end_headers()
-        self.http.wfile.write(data)
+        """A non-JSON answer (HTML, PDF, images). Delegates to serve_map._send_bytes when available
+        so CORS/security headers and broken-pipe handling match the rest of the server."""
+        if hasattr(self.http, "_send_bytes"):
+            self.http._send_bytes(status, content_type, data, headers)
+            return
+        try:
+            self.http.send_response(status)
+            self.http.send_header("Content-Type", content_type)
+            for k, v in (headers or {}).items():
+                self.http.send_header(k, v)
+            self.http.send_header("Content-Length", str(len(data)))
+            self.http.send_header("Cache-Control", "no-store")
+            self.http.end_headers()
+            if data:
+                self.http.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     def query(self, name: str, default: str = "") -> str:
         """First value of a query-string parameter."""

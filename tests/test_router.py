@@ -190,6 +190,38 @@ class TestServeMapRouter(unittest.TestCase):
                if r.module is not None and r.module not in lannoc_modules.MODULE_KEYS]
         self.assertEqual(bad, [])
 
+    def test_send_bytes_delegates_to_http_and_swallows_broken_pipe(self):
+        calls = []
+
+        class _HttpWithSendBytes:
+            headers = {}
+            def _send_bytes(self, status, ctype, data, extra=None):
+                calls.append((status, ctype, data, extra))
+            def _send_json(self, status, payload):
+                calls.append(("json", status, payload))
+
+        req = lannoc_router.Request(_HttpWithSendBytes(), "GET", "/x", {}, Path("."), {})
+        req.send_bytes(200, "application/pdf", b"%PDF", {"X-Test": "1"})
+        self.assertEqual(calls, [(200, "application/pdf", b"%PDF", {"X-Test": "1"})])
+
+        class _BrokenPipeHttp:
+            headers = {}
+            class _W:
+                def write(self, _):
+                    raise BrokenPipeError("client gone")
+            wfile = _W()
+            def send_response(self, _): pass
+            def send_header(self, *_): pass
+            def end_headers(self): pass
+            def _send_json(self, status, payload):
+                raise AssertionError(f"Should not send JSON after BrokenPipe: {status} {payload}")
+
+        r = lannoc_router.Router(lambda: Path("."), lambda _d, _m: True)
+        class _Mod:
+            ROUTES = [("GET", "/api/bin", lambda rq: rq.send_bytes(200, "text/plain", b"hi"), None)]
+        r.add(_Mod)
+        self.assertTrue(r.dispatch(_BrokenPipeHttp(), "GET", "/api/bin"))
+
 
 class TestInventoryCatchesLoss(unittest.TestCase):
     """The route inventory must notice a route that disappears (the other direction of the snapshot test)."""
