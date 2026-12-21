@@ -457,23 +457,23 @@
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:11.5px">
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>DHCP Pools & ARP Guard</b>
-            <div class="hint" style="margin-top:4px">${(dhcp.pools || []).slice(0, 4).map((p) => `${esc(p.cidr)}: ${p.used}/${p.pool_size} (${p.utilization_pct}%)`).join("<br>") || "No subnets detected"}</div>
+            <b>${esc(t("v59NiDhcpTitle", "DHCP Pools & ARP Guard"))}</b>
+            <div class="hint" style="margin-top:4px">${(dhcp.pools || []).slice(0, 4).map((p) => `${esc(p.cidr)}: ${p.used}/${p.pool_size} (${p.utilization_pct}%)`).join("<br>") || esc(t("v59NiNoSubnets", "No subnets detected"))}</div>
             ${(dhcp.alerts || []).slice(0, 3).map((a) => `<div style="color:#f87171;margin-top:3px">⚠ ${esc(a.detail)}</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>SNMP Traps → Flows</b>
-            <div class="hint" style="margin-top:4px">Listener: <b>${traps.running ? `Running (:${traps.port})` : "Stopped"}</b> · ${traps.count || 0} traps</div>
+            <b>${esc(t("v59NiTrapsTitle", "SNMP Traps → Flows"))}</b>
+            <div class="hint" style="margin-top:4px">${esc(t("v59NiListener", "Listener"))}: <b>${esc(traps.running ? t("v59NiRunningOn", "Running (:{port})").replace("{port}", traps.port) : t("v59NiStopped", "Stopped"))}</b> · ${esc(t("v59NiTrapCount", "{n} traps").replace("{n}", traps.count || 0))}</div>
             ${(traps.traps || []).slice(0, 3).map((tr) => `<div style="margin-top:3px"><code>${esc(tr.source_ip)}</code> ${esc(tr.summary)}</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>NetFlow / sFlow Top-Talkers</b>
-            <div class="hint" style="margin-top:4px">Collector: <b>${nf.running ? `Running (:${nf.port})` : "Stopped"}</b> · ${nf.total_flows || 0} flows</div>
+            <b>${esc(t("v59NiNfTitle", "NetFlow v5 Top Talkers"))}</b>
+            <div class="hint" style="margin-top:4px">${esc(t("v59NiCollector", "Collector"))}: <b>${esc(nf.running ? t("v59NiRunningOn", "Running (:{port})").replace("{port}", nf.port) : t("v59NiStopped", "Stopped"))}</b> · ${esc(t("v59NiFlowCount", "{n} flows").replace("{n}", nf.total_flows || 0))}</div>
             ${(nf.talkers || []).slice(0, 3).map((tk) => `<div style="margin-top:3px"><code>${esc(tk.src_ip)} → ${esc(tk.dst_ip)}:${tk.dst_port}</code> (${(tk.bytes / 1048576).toFixed(2)} MB)</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>VLAN & Unused Ports >30d</b>
-            <div class="hint" style="margin-top:4px">Unused ports: <b>${vlan.unused_count || 0}</b> · VLAN mismatches: <b>${vlan.mismatch_count || 0}</b></div>
+            <b>${esc(t("v59NiVlanTitle", "VLAN & Unused Ports >30d"))}</b>
+            <div class="hint" style="margin-top:4px">${esc(t("v59NiUnusedLbl", "Unused ports"))}: <b>${vlan.unused_count || 0}</b> · ${esc(t("v59NiMismatchLbl", "VLAN mismatches"))}: <b>${vlan.mismatch_count || 0}</b></div>
             ${(vlan.vlan_mismatches || []).slice(0, 2).map((m) => `<div style="color:#f59e0b;margin-top:3px">⚠ ${esc(m.source)} (VLAN ${esc(m.source_vlan)}) ↔ ${esc(m.target)} (VLAN ${esc(m.target_vlan)})</div>`).join("")}
           </div>
         </div>
