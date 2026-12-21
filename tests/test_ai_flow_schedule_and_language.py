@@ -62,7 +62,8 @@ class CronScheduleTests(unittest.TestCase):
             {"id": "n2", "type": "act_wol", "label": "Wake", "cfg": {"target": "nas"}}], "edges": [{"from": "n1", "to": "n2"}]})
         with mock.patch.object(auto, "_call_local_llm", return_value=(answer, "ollama:synthetic")) as llm:
             res = auto.generate_flow_from_prompt({}, "every morning at 7 wake the NAS", lang="fi")
-        self.assertIn("5-field cron", llm.call_args.args[1], "the model is told the schedule format")
+        self.assertIn("standard 5-field cron syntax", llm.call_args.args[1], "the model is told the schedule format")
+        self.assertIn("never convert time zones", llm.call_args.args[1])
         return next(n for n in res["flow"]["nodes"] if n["type"] == "trigger_cron")["cfg"]
 
     def test_model_schedule_is_corrected(self):
@@ -70,6 +71,39 @@ class CronScheduleTests(unittest.TestCase):
         self.assertEqual(self._model_flow({"cron": "0 7 * * 1-5", "tz": "UTC"}), {"cron": "0 7 * * 1-5", "tz": "UTC"})
         self.assertEqual(self._model_flow({"schedule": "every day at seven"}), {"cron": "0 7 * * *"}, "unusable answer: time from the prompt")
         self.assertEqual(self._model_flow("bad"), {"cron": "0 7 * * *"})
+
+    def test_prompt_time_wins_over_a_wrong_model_time(self):
+        def build(prompt, model_cron):
+            answer = json.dumps({"name": "x", "nodes": [{"id": "n1", "type": "trigger_cron", "cfg": {"cron": model_cron}}], "edges": []})
+            with mock.patch.object(auto, "_call_local_llm", return_value=(answer, "ollama:synthetic")):
+                return auto.generate_flow_from_prompt({}, prompt)["flow"]["nodes"][0]["cfg"]["cron"]
+        self.assertEqual(build("on weekdays at 18:30 run the backup playbook", "30 17 * * 1-5"), "30 18 * * 1-5")
+        self.assertEqual(build("every monday at 6pm", "0 6 * * 1"), "0 18 * * 1")
+        self.assertEqual(build("on weekdays at 18:30", "30 18 * * 1-5"), "30 18 * * 1-5", "a right answer is left alone")
+        self.assertEqual(build("every 15 minutes check the NAS", "*/15 * * * *"), "*/15 * * * *", "no time in the prompt: model kept")
+        self.assertEqual(build("at 9 every two hours", "0 */2 * * *"), "0 */2 * * *", "a stepped hour is not a plain time")
+        self.assertIsNone(auto._prompt_time("on the 3rd of each month"))
+
+    def test_built_in_builder_reads_days_and_intervals(self):
+        f = auto._cron_from_prompt
+        self.assertEqual(f("on weekdays at 18:30 run the backup playbook"), "30 18 * * 1-5")
+        self.assertEqual(f("weekends at 9am turn on the plug"), "0 9 * * 6,0")
+        self.assertEqual(f("every sunday at 23:45 restart docker"), "45 23 * * 0")
+        self.assertEqual(f("arkipäivisin klo 7 herätä NAS"), "0 7 * * 1-5")
+        self.assertEqual(f("monthly uptime report at 6:15"), "15 6 1 * *")
+        self.assertEqual(f("weekly backup"), "0 8 * * 1")
+        self.assertEqual(f("every 15 minutes ping the NAS"), "*/15 * * * *")
+        self.assertEqual(f("hourly check"), "0 * * * *")
+        self.assertFalse(auto._prompt_has_schedule("when the NAS goes offline open a ticket"))
+
+    def test_broken_model_answer_is_reported_and_the_schedule_kept(self):
+        broken = '{"name":"x","nodes":[{"id":"n1","type":"trigger_cron","cfg":{"cron":"30 18 * * 1-5"}},"edges":[]},{"id":"n2"}]}'
+        with mock.patch.object(auto, "_call_local_llm", return_value=(broken, "ollama:synthetic")):
+            res = auto.generate_flow_from_prompt({}, "on weekdays at 18:30 run the backup playbook")
+        self.assertEqual(res["source"], "fallback_invalid_answer")
+        self.assertEqual((res["flow"]["nodes"][0]["type"], res["flow"]["nodes"][0]["cfg"]), ("trigger_cron", {"cron": "30 18 * * 1-5"}))
+        with mock.patch.object(auto, "_call_local_llm", return_value=("", "fallback_unreachable")):
+            self.assertEqual(auto.generate_flow_from_prompt({}, "at 7 wake the NAS")["source"], "fallback_unreachable")
 
     def test_built_in_fallback_uses_the_time(self):
         with mock.patch.object(auto, "_call_local_llm", return_value=("", "fallback_disabled")):

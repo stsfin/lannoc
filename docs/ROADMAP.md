@@ -32,6 +32,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## automation: flows and approvals
 
 - **Approve / Deny from the phone notification** [32.6]: *exists*: web push notifications, which open `/mobile` when tapped. *To do*: **Approve** and **Deny** buttons in the notification itself for step-up requests and flow approval gates.
+- **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
 - **Git-backed library of flows and rules** [32.5]: subscribe to a public or private Git repository of flows, ComStore components and compliance rules, and keep them in sync.
 
 ## security: detection and hardening

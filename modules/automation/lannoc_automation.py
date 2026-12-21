@@ -3362,22 +3362,61 @@ def _layout_flow_nodes(nodes: list[dict[str, Any]], edges: list[dict[str, Any]])
     return clean_nodes, clean_edges
 
 
-def _cron_from_prompt(prompt: str) -> str:
-    """A daily cron from a time of day in the prompt ("at 7", "7:30", "7pm", "klo 6.15"); 08:00 if none is given."""
+def _prompt_time(prompt: str) -> tuple[int, int] | None:
+    """The time of day stated in a prompt ("at 7", "18:30", "7:30pm", "klo 6.15") as (hour, minute), or None."""
     low = str(prompt or "").lower()
     m = (re.search(r"\b(?:at|klo|kello)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b", low)
          or re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", low)
          or re.search(r"\b(\d{1,2}):(\d{2})()\b", low))
     if not m:
-        return "0 8 * * *"
+        return None
     hour, minute = int(m.group(1)), int(m.group(2) or 0)
     if m.group(3) == "pm" and hour < 12:
         hour += 12
     elif m.group(3) == "am" and hour == 12:
         hour = 0
     if hour > 23 or minute > 59:
-        return "0 8 * * *"
-    return f"{minute} {hour} * * *"
+        return None
+    return hour, minute
+
+
+_PROMPT_DAYS = (("weekday", "1-5"), ("arkipäiv", "1-5"), ("arkisin", "1-5"), ("weekend", "6,0"), ("viikonlop", "6,0"),
+                ("monday", "1"), ("maanantai", "1"), ("tuesday", "2"), ("tiistai", "2"), ("wednesday", "3"), ("keskiviikko", "3"),
+                ("thursday", "4"), ("torstai", "4"), ("friday", "5"), ("perjantai", "5"), ("saturday", "6"), ("lauantai", "6"),
+                ("sunday", "0"), ("sunnuntai", "0"))
+
+
+def _prompt_has_schedule(prompt: str) -> bool:
+    low = str(prompt or "").lower()
+    return bool(_prompt_time(low) or re.search(r"\bevery\s+\d+\s*min", low) or any(k in low for k, _ in _PROMPT_DAYS)
+                or any(k in low for k in ("cron", "daily", "nightly", "every", "morning", "hourly", "weekly", "monthly", "päivittäin", "joka")))
+
+
+def _cron_from_prompt(prompt: str) -> str:
+    """A cron from the prompt: "every N minutes", "hourly", or a time of day (08:00 if none) on the days it names
+    (weekdays, weekends, a day name, "monthly" = the 1st, "weekly" = Monday)."""
+    low = str(prompt or "").lower()
+    m = re.search(r"\bevery\s+(\d+)\s*min", low)
+    if m and 1 <= int(m.group(1)) <= 59:
+        return f"*/{int(m.group(1))} * * * *"
+    if "hourly" in low or "every hour" in low:
+        return "0 * * * *"
+    hour, minute = _prompt_time(low) or (8, 0)
+    dow = next((v for k, v in _PROMPT_DAYS if k in low), "*")
+    dom = "1" if ("monthly" in low or "every month" in low) else "*"
+    if dow == "*" and dom == "*" and "weekly" in low:
+        dow = "1"
+    return f"{minute} {hour} {dom} * {dow}"
+
+
+def _cron_with_prompt_time(expr: str, prompt: str) -> str:
+    """Small models get the hour or minute wrong now and then ("18:30" -> "30 17"). When the prompt states a time and the
+    model's minute and hour are plain numbers, the prompt's time is used; the model's days, months and weekdays stay."""
+    t = _prompt_time(prompt)
+    parts = expr.split()
+    if not t or len(parts) != 5 or not (parts[0].isdigit() and parts[1].isdigit()):
+        return expr
+    return " ".join([str(t[1]), str(t[0])] + parts[2:])
 
 
 def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = "") -> dict[str, Any]:
@@ -3387,7 +3426,7 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
     sys_p = (
         "You build Z9 Control Center visual automation flows as strict JSON ONLY: "
         '{"name":"...","nodes":[{"id":"n1","type":"...","label":"...","x":40,"y":120,"cfg":{}}],"edges":[{"from":"n1","to":"n2","branch":"ok"}]}. '
-        "Allowed types: trigger_offline, trigger_latency, trigger_cron (cfg:{cron} with a 5-field cron: minute hour day month weekday, no seconds, e.g. \"30 7 * * 1-5\"), trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
+        "Allowed types: trigger_offline, trigger_latency, trigger_cron (cfg:{cron} in standard 5-field cron syntax \"minute hour day-of-month month day-of-week\", no seconds field; times are the user's local 24-hour time exactly as written, never convert time zones; e.g. \"15 3 1 * *\" = 03:15 on the 1st of every month), trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
         "pull_itglue, pull_cmdb, pull_rmm, pull_tickets, logic_maint, logic_time_window, logic_delay, logic_ping, logic_http_check, logic_map_fields, logic_circuit_breaker, logic_approval, "
         "act_ai_analyze, act_bash_ssh, act_powershell, act_ansible (cfg:{playbook,limit}), act_semaphore (cfg:{templateId}), act_subflow (cfg:{flowId}), act_plugin_block (cfg:{plugin,action}), "
         "act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
@@ -3403,6 +3442,8 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
                     flow_obj = parsed
             except Exception:
                 pass
+        if not flow_obj:
+            src = "fallback_invalid_answer"  # the model answered, but not with a usable flow: say so, not the model's name
 
     if not flow_obj:
         # Smart deterministic NL parser fallback so it works even offline!
@@ -3421,7 +3462,7 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
         if any(k in low for k in ("spot", "price", "sähkö", "electric")):
             _add("trigger_spot_price", "Spot-Price Spike", {"centsKwh": 25})
-        elif any(k in low for k in ("cron", "daily", "nightly", "every", "morning", "päivittäin")):
+        elif _prompt_has_schedule(p):
             _add("trigger_cron", "Scheduled Trigger", {"cron": _cron_from_prompt(p)})
         elif any(k in low for k in ("ups", "battery", "akku")):
             _add("trigger_ups_battery", "UPS Low Battery", {"thresholdPct": 20})
@@ -3463,7 +3504,7 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
     for node in flow_obj.get("nodes") or []:
         if isinstance(node, dict) and node.get("type") == "trigger_cron":
             cfg = node.get("cfg") if isinstance(node.get("cfg"), dict) else {}
-            expr = _cron_expr(cfg) or _cron_from_prompt(p)
+            expr = _cron_with_prompt_time(_cron_expr(cfg), p) or _cron_from_prompt(p)
             node["cfg"] = {**{k: v for k, v in cfg.items() if k not in ("schedule", "cronExpression", "expression")}, "cron": expr}
     norm_nodes, norm_edges = _layout_flow_nodes(flow_obj.get("nodes") or [], flow_obj.get("edges") or [])
     flow_obj["nodes"] = norm_nodes
