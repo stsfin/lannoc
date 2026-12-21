@@ -108,8 +108,8 @@ def save_maintenance_windows(data_dir: Path, windows: list[dict[str, Any]]) -> l
     return get_maintenance_windows(data_dir)
 
 
-def is_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "") -> bool:
-    return _mw.is_device_in_maintenance(data_dir, ip=ip, node_id=node_id)
+def is_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "", label: str = "", room: str = "") -> bool:
+    return _mw.is_device_in_maintenance(data_dir, ip=ip, node_id=node_id, label=label, room=room)
 
 
 def _node_state_path(data_dir: Path) -> Path:

@@ -1296,11 +1296,13 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
         import lannoc_automation as v41
         flow = self._flow([{"id": "t", "type": "trigger_cron", "cfg": {}}, {"id": "m", "type": "logic_maint", "cfg": {"target": "nas"}}],
                           [{"from": "t", "to": "m", "branch": "any"}])
+        import lannoc_maintenance as mw
         with tempfile.TemporaryDirectory() as td:
-            flow["v40Maintenance"] = [{"target": "NAS", "start": "2020-01-01T00:00", "end": "2020-01-01T02:00"}]
+            # Ops Advisor windows live in the one maintenance store; the old settings rows are moved in at startup.
+            mw.migrate_ops_advisor_windows(pathlib.Path(td), {"v40Maintenance": [{"id": "old", "target": "NAS", "start": "2020-01-01T00:00", "end": "2020-01-01T02:00"}]})
             tr = v41.execute_flow(flow, {}, pathlib.Path(td), "f1", dry_run=True)["trace"]
             self.assertEqual(tr[-1]["branch"], "ok")
-            flow["v40Maintenance"] = [{"target": "NAS", "start": "2020-01-01T00:00", "end": "2999-01-01T00:00"}]
+            mw.migrate_ops_advisor_windows(pathlib.Path(td), {"v40Maintenance": [{"id": "now", "target": "NAS", "start": "2020-01-01T00:00", "end": "2099-01-01T00:00"}]})
             tr = v41.execute_flow(flow, {}, pathlib.Path(td), "f1", dry_run=True)["trace"]
             self.assertEqual(tr[-1]["branch"], "fail")
 
