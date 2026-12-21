@@ -13,7 +13,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
 | 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). |
-| 3 Split grab bags | In progress (8/9 done). #1–#7 done + #8 `lannoc_msp.py` (6 modules, 4,293→230 lines). Remaining: #9 `lannoc_rmm_features.py`. |
+| 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` | In progress. 36 routes moved in Batches 1–2 (`lannoc_cve_laps`, `lannoc_tls_radar`, `lannoc_maintenance`, `lannoc_policies`, `lannoc_psa_ext`, `lannoc_modules`, `lannoc_patch_rings`); 711 exact `/api/*` checks remaining. |
 | 5–6 | Not started. |
 
@@ -120,7 +120,7 @@ One grab bag at a time, one feature (or a small group under one switch) per comm
 6. ~~`map/lannoc_telemetry.py`~~ **Done** (7 modules: `lannoc_netflow_switch`, `lannoc_rack_env_power`, `lannoc_isp_multiwan`, `lannoc_cloud_backup`, `lannoc_demo_replay`, `lannoc_pcap_ca`, `lannoc_app_patching`; `lannoc_telemetry.py` slimmed 2,277 → 283 lines with full re-exports).
 7. ~~`map/lannoc_visibility.py`~~ **Done** (7 modules: `lannoc_watchtower_arp`, `lannoc_chaos_compliance`, `lannoc_proxy_watchdog`, `lannoc_canary_cve`, `lannoc_fed_cam_smart`, `lannoc_wifi_presence_spot`, `lannoc_crypto_cmdb`; `lannoc_visibility.py` slimmed 3,665 → 747 lines with full re-exports).
 8. ~~`rmm/lannoc_msp.py`~~ **Done** (6 modules: `lannoc_branding_psa`, `lannoc_probe_netbrain`, `lannoc_plugins_warroom`, `lannoc_msp_ops`, `lannoc_ha_reports`, `lannoc_msp_hub`; `lannoc_msp.py` slimmed 4,293 → 230 lines with full re-exports).
-9. `rmm/lannoc_rmm_features.py`
+9. ~~`rmm/lannoc_rmm_features.py`~~ **Done** (7 modules: `lannoc_rmm_endpoint_tools`, `lannoc_net_sensors`, `lannoc_portal_passkeys`, `lannoc_warranty_wiki`, `lannoc_floorplan_push_mdm`, `lannoc_fleet_intel`, `lannoc_ha_honeypot_ai`; `lannoc_rmm_features.py` slimmed 4,416 → 305 lines with full re-exports).
 
 Where each section goes, by module switch:
 

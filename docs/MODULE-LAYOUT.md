@@ -103,7 +103,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 - A file holds **one feature**, or several small features under **one module switch**. If the header has to list unrelated things ("maintenance windows, log tail, TLS radar and Docker fleet"), split it.
 - Rough size limits: about **1,000 lines** for a Python module and **600 lines** for a UI file. Past that, look for the seam.
 - **Never** add a new feature to an existing file because it is "close by" or was made in the same session. Make a new file.
-- Known grab bags still waiting to be split (don't add to them): `modules/rmm/lannoc_rmm_features.py`, `modules/rmm/lannoc-rmm-fleet-ops.js`, `modules/rmm/lannoc-rmm-msp-hub.js`, `modules/rmm/lannoc-rmm-enterprise.js`.
+- Known grab bags still waiting to be split (don't add to them): `modules/rmm/lannoc-rmm-fleet-ops.js`, `modules/rmm/lannoc-rmm-msp-hub.js`, `modules/rmm/lannoc-rmm-enterprise.js` (all 9 Python grab bags are now split).
 
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:
