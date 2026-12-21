@@ -12,7 +12,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 |---|---|
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
-| 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). |
+| 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). |
 | 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` | In progress (paused after Batch 10). **41 feature modules / 304 routes** live on `ROUTER` (250 moved in Step 4 Batches 1–10); `serve_map.py` is 14,942 lines with **495** exact `if path == "/api/..."` checks remaining. |
 | 5–6 | Not started. |
@@ -48,7 +48,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | Feature | Found in |
 |---|---|
-| NetFlow / top talkers | `core_features`, `map/lannoc_telemetry`, `rmm_features` |
+| NetFlow / top talkers | `security/lannoc_net_audit` (v25), `map/lannoc_netflow_switch` (v52), `security/lannoc_net_sensors` (v59). **Merged** into `map/lannoc_netflow.py`: one collector, three views, flows saved to `netflow_talkers.json`, 9 routes on router. |
 | Speedtest | `automation/lannoc_wan_speedtest` (canonical), `automation/lannoc_ops` (`/api/isp-speedtest` + Speedtest Tracker), `map/lannoc_visibility` (`/api/v42/speedtest`). **Merged.** Not a duplicate: `map/lannoc_telemetry` (`v52_isp_sla.json` is ISP outage evidence / Multi-WAN probes / traceroute). |
 | Config backup | `noc_features` + `core_features` (scheduler), `ops_features` (v39 panel), `msp` (v57 API). **Merged.** Not duplicates after all: `visibility` config drift (watches device details on the map), `rmm_features` golden templates and `rmm_fleet` admin drift (RMM agents). |
 | Maintenance windows | `noc_features`, `ops_features`, `rmm_agent` |

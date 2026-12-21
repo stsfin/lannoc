@@ -924,6 +924,7 @@ import lannoc_fed_cam_smart as _fed_cam_smart  # noqa: E402
 import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
 import lannoc_netflow_switch as _netflow_switch  # noqa: E402
+import lannoc_netflow as _netflow_feature  # noqa: E402
 import lannoc_rack_env_power as _rack_env_power  # noqa: E402
 import lannoc_isp_multiwan as _isp_multiwan  # noqa: E402
 import lannoc_cloud_backup as _cloud_backup  # noqa: E402
@@ -985,6 +986,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _proxy_watchdog,
     _visibility_mod,
     _netflow_switch,
+    _netflow_feature,
     _rack_env_power,
     _isp_multiwan,
     _cloud_backup,
@@ -6633,11 +6635,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router")))
             return
 
-        if path == "/api/v25/top-talkers":
-            topo = load_topology()
-            self._send_json(HTTPStatus.OK, _netflow.get_top_talkers(topo))
-            return
-
         if path == "/api/v25/update-check":
             qs = parse_qs(urlparse(self.path).query)
             force = str((qs.get("force") or [""])[0]).lower() in ("1", "true", "yes")
@@ -8433,24 +8430,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v25/netflow/config":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                enabled = bool(body.get("enabled"))
-                port = max(1024, min(65535, int(body.get("port") or 2055)))
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    saved["netflow"] = {"enabled": enabled, "port": port}
-                    _write_settings_file(saved)
-                if enabled:
-                    res = _netflow.start(port=port)
-                else:
-                    _netflow.stop()
-                    res = {"ok": True, "running": False, "port": port}
-                self._send_json(HTTPStatus.OK, {**res, "collector": _netflow.status()})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
 
         if path == "/api/v25/runbook":
             try:
@@ -14909,6 +14888,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log)
+    try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart
+        _nf_res = _netflow_feature.restore_from_settings(DATA_DIR, _read_settings_file())
+        if _nf_res is not None:
+            log("NetFlow collector started from saved settings" if _nf_res["ok"] else f"NetFlow collector autostart failed: {_nf_res['error']}")
+    except Exception as exc_nf:
+        log(f"NetFlow collector autostart failed: {exc_nf}")
     global _tls_manager
     _tls_manager = TlsServerManager(
         data_dir=DATA_DIR,

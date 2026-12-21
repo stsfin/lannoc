@@ -638,135 +638,28 @@ def stop_snmp_trap_listener(data_dir: Path | None = None) -> dict[str, Any]:
 # 19.11 NetFlow / sFlow / IPFIX Top-Talkers Collector
 # ---------------------------------------------------------------------------
 
-_FLOW_LOCK = threading.Lock()
-_FLOW_SOCK: socket.socket | None = None
-_FLOW_RUNNING = False
-_FLOW_PORT = 2055
-_FLOW_TALKERS: dict[str, dict[str, Any]] = {}
-
-
+# NetFlow: one collector for every card, in modules/map/lannoc_netflow.py. These names stay for old imports.
 def ingest_netflow_records(data_dir: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Ingest normalized NetFlow/sFlow/IPFIX flow records and aggregate top talkers."""
-    if not isinstance(records, list):
-        return {"ok": False, "error": "records must be a list"}
-    now = _now_iso()
-    with _FLOW_LOCK:
-        for rec in records[:1000]:
-            if not isinstance(rec, dict):
-                continue
-            src = str(rec.get("src_ip") or "").strip()
-            dst = str(rec.get("dst_ip") or "").strip()
-            if not src:
-                continue
-            b = max(0, int(rec.get("bytes") or 0))
-            pkts = max(0, int(rec.get("packets") or 1))
-            proto = str(rec.get("proto") or "TCP").upper()
-            dport = int(rec.get("dst_port") or 0)
-            key = f"{src}->{dst}:{dport}/{proto}"
-            cur = _FLOW_TALKERS.get(key)
-            if cur:
-                cur["bytes"] += b
-                cur["packets"] += pkts
-                cur["last_seen"] = now
-            else:
-                _FLOW_TALKERS[key] = {
-                    "src_ip": src,
-                    "dst_ip": dst,
-                    "dst_port": dport,
-                    "proto": proto,
-                    "bytes": b,
-                    "packets": pkts,
-                    "last_seen": now,
-                }
-        # Keep top 500 flows in memory
-        if len(_FLOW_TALKERS) > 500:
-            top_keys = sorted(_FLOW_TALKERS.keys(), key=lambda k: _FLOW_TALKERS[k]["bytes"], reverse=True)[:500]
-            _FLOW_TALKERS.clear()
-            # (already filtered below)
-        _write_json(data_dir / "netflow_talkers.json", list(_FLOW_TALKERS.values()))
-    return {"ok": True, "ingested": len(records), "tracked_flows": len(_FLOW_TALKERS)}
+    import lannoc_netflow
+    return lannoc_netflow.ingest_records(data_dir, records)
 
 
 def get_netflow_top_talkers(data_dir: Path, limit: int = 25) -> dict[str, Any]:
-    with _FLOW_LOCK:
-        if not _FLOW_TALKERS:
-            saved = _read_json(data_dir / "netflow_talkers.json", [])
-            if isinstance(saved, list):
-                for item in saved:
-                    if isinstance(item, dict) and item.get("src_ip"):
-                        k = f"{item['src_ip']}->{item.get('dst_ip','')}:{item.get('dst_port',0)}/{item.get('proto','TCP')}"
-                        _FLOW_TALKERS[k] = item
-        ranked = sorted(_FLOW_TALKERS.values(), key=lambda x: int(x.get("bytes") or 0), reverse=True)[:max(1, min(100, limit))]
-    return {
-        "ok": True,
-        "running": _FLOW_RUNNING,
-        "port": _FLOW_PORT,
-        "talkers": ranked,
-        "total_flows": len(_FLOW_TALKERS),
-    }
+    import lannoc_netflow
+    return lannoc_netflow.flows_view(data_dir, limit=limit)
 
 
 def start_netflow_collector(data_dir: Path, port: int = 2055) -> dict[str, Any]:
-    global _FLOW_SOCK, _FLOW_RUNNING, _FLOW_PORT
-    p = max(1, min(65535, int(port or 2055)))
-    with _FLOW_LOCK:
-        if _FLOW_RUNNING:
-            return {"ok": True, "running": True, "port": _FLOW_PORT}
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind(("0.0.0.0", p))
-            s.settimeout(1.0)
-            _FLOW_SOCK = s
-            _FLOW_PORT = p
-            _FLOW_RUNNING = True
-        except Exception as exc:
-            return {"ok": False, "error": f"Failed to bind UDP :{p}: {exc}"}
-
-    def _loop() -> None:
-        global _FLOW_RUNNING
-        import struct
-        while _FLOW_RUNNING and _FLOW_SOCK is not None:
-            try:
-                raw, addr = _FLOW_SOCK.recvfrom(65535)
-                # Parse NetFlow v5 header (24 bytes) + 48-byte records
-                if len(raw) >= 72:
-                    ver, cnt = struct.unpack("!HH", raw[:4])
-                    if ver == 5 and cnt > 0:
-                        recs = []
-                        for i in range(min(cnt, 30)):
-                            off = 24 + i * 48
-                            if off + 48 > len(raw):
-                                break
-                            src_ip = socket.inet_ntoa(raw[off:off + 4])
-                            dst_ip = socket.inet_ntoa(raw[off + 4:off + 8])
-                            d_pkts, d_oct = struct.unpack("!II", raw[off + 16:off + 24])
-                            _sport, dport = struct.unpack("!HH", raw[off + 32:off + 36])
-                            proto_num = raw[off + 38]
-                            proto = {6: "TCP", 17: "UDP", 1: "ICMP"}.get(proto_num, str(proto_num))
-                            recs.append({"src_ip": src_ip, "dst_ip": dst_ip, "dst_port": dport, "proto": proto, "bytes": d_oct, "packets": d_pkts})
-                        if recs:
-                            ingest_netflow_records(data_dir, recs)
-            except socket.timeout:
-                continue
-            except Exception:
-                break
-        _FLOW_RUNNING = False
-
-    threading.Thread(target=_loop, daemon=True, name=f"netflow-{p}").start()
-    return {"ok": True, "running": True, "port": p}
+    import lannoc_netflow
+    res = lannoc_netflow.start(netflow_port=max(1, min(65535, int(port or 2055))), data_dir=data_dir)
+    if not res["ok"]:
+        return {"ok": False, "error": f"Failed to bind UDP :{res['netflowPort']}: {res['error']}"}
+    return {"ok": True, "running": True, "port": res["netflowPort"]}
 
 
 def stop_netflow_collector() -> dict[str, Any]:
-    global _FLOW_SOCK, _FLOW_RUNNING
-    with _FLOW_LOCK:
-        _FLOW_RUNNING = False
-        if _FLOW_SOCK is not None:
-            try:
-                _FLOW_SOCK.close()
-            except Exception:
-                pass
-            _FLOW_SOCK = None
+    import lannoc_netflow
+    lannoc_netflow.stop()
     return {"ok": True, "running": False}
 
 

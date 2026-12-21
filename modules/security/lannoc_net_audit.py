@@ -406,140 +406,23 @@ def compute_vlan_and_nat_audit(topo: dict[str, Any], asus_telemetry: dict[str, A
 # 4. Live Top Talkers (Zero-Dependency UDP NetFlow v5 Collector)
 # ---------------------------------------------------------------------------
 class NetFlowCollector:
-    """Lightweight UDP NetFlow v5 receiver tracking per-IP bytes & flows over a rolling 5m window."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._sock: socket.socket | None = None
-        self._thread: threading.Thread | None = None
-        self._stop = threading.Event()
-        self._port = 2055
-        self._running = False
-        self._error = ""
-        # ip -> list of (ts, rx_bytes, tx_bytes, packets)
-        self._samples: dict[str, list[tuple[float, int, int, int]]] = {}
-        self._total_packets = 0
+    """Old interface to the one NetFlow collector in modules/map/lannoc_netflow.py (kept for old imports)."""
 
     def status(self) -> dict[str, Any]:
-        with self._lock:
-            return {
-                "running": self._running,
-                "port": self._port,
-                "totalPackets": self._total_packets,
-                "error": self._error,
-            }
+        return self.get_top_talkers({}, window_sec=300)["collector"]
 
     def start(self, port: int = 2055) -> dict[str, Any]:
-        with self._lock:
-            if self._running and self._port == port:
-                return {"ok": True, "running": True, "port": self._port}
-        self.stop()
-        try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.settimeout(1.0)
-            sock.bind(("0.0.0.0", int(port)))
-        except Exception as exc:
-            with self._lock:
-                self._error = str(exc)
-                self._running = False
-            return {"ok": False, "error": str(exc)}
-
-        with self._lock:
-            self._sock = sock
-            self._port = int(port)
-            self._error = ""
-            self._stop.clear()
-            self._running = True
-            self._thread = threading.Thread(target=self._loop, name="lanmap-netflow", daemon=True)
-            self._thread.start()
-        return {"ok": True, "running": True, "port": self._port}
+        import lannoc_netflow
+        res = lannoc_netflow.start(netflow_port=int(port))
+        return {"ok": True, "running": True, "port": res["netflowPort"]} if res["ok"] else {"ok": False, "error": res["error"]}
 
     def stop(self) -> None:
-        self._stop.set()
-        with self._lock:
-            sock = self._sock
-            self._sock = None
-            self._running = False
-        if sock is not None:
-            try:
-                sock.close()
-            except Exception:
-                pass
-
-    def _loop(self) -> None:
-        while not self._stop.is_set():
-            sock = self._sock
-            if sock is None:
-                break
-            try:
-                data, _addr = sock.recvfrom(65535)
-            except socket.timeout:
-                continue
-            except OSError:
-                break
-            if len(data) < 24:
-                continue
-            version, count = struct.unpack("!HH", data[:4])
-            if version != 5 or count <= 0:
-                continue
-            now = time.time()
-            offset = 24
-            parsed: list[tuple[str, str, int, int]] = []
-            for _ in range(min(count, 60)):
-                if offset + 48 > len(data):
-                    break
-                rec = data[offset:offset + 48]
-                offset += 48
-                src_ip = socket.inet_ntoa(rec[0:4])
-                dst_ip = socket.inet_ntoa(rec[4:8])
-                d_pkts, d_octets = struct.unpack("!II", rec[16:24])
-                parsed.append((src_ip, dst_ip, d_pkts, d_octets))
-            if parsed:
-                with self._lock:
-                    self._total_packets += 1
-                    for src_ip, dst_ip, pkts, octets in parsed:
-                        self._samples.setdefault(src_ip, []).append((now, 0, octets, pkts))
-                        self._samples.setdefault(dst_ip, []).append((now, octets, 0, pkts))
+        import lannoc_netflow
+        lannoc_netflow.stop()
 
     def get_top_talkers(self, topo: dict[str, Any], window_sec: int = 300) -> dict[str, Any]:
-        now = time.time()
-        cutoff = now - window_sec
-        label_by_ip: dict[str, str] = {}
-        for n in (topo.get("nodes") or []):
-            if isinstance(n, dict):
-                lbl = str(n.get("label") or n.get("id") or "")
-                for ip in (n.get("ips") or []):
-                    label_by_ip[str(ip).strip()] = lbl
-
-        rows: list[dict[str, Any]] = []
-        with self._lock:
-            for ip in list(self._samples.keys()):
-                pts = [p for p in self._samples[ip] if p[0] >= cutoff]
-                if not pts:
-                    del self._samples[ip]
-                    continue
-                self._samples[ip] = pts
-                rx = sum(p[1] for p in pts)
-                tx = sum(p[2] for p in pts)
-                pkts = sum(p[3] for p in pts)
-                rows.append({
-                    "ip": ip,
-                    "label": label_by_ip.get(ip, ip),
-                    "rxBytes": rx,
-                    "txBytes": tx,
-                    "totalBytes": rx + tx,
-                    "packets": pkts,
-                    "kbps": round(((rx + tx) * 8.0) / max(1, window_sec) / 1000.0, 1),
-                })
-
-        rows.sort(key=lambda r: r["totalBytes"], reverse=True)
-        return {
-            "ok": True,
-            "collector": self.status(),
-            "windowSec": window_sec,
-            "talkers": rows[:20],
-        }
+        import lannoc_netflow
+        return lannoc_netflow.per_ip_view(topo, window_sec=window_sec)
 
 
 

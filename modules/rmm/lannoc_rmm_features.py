@@ -139,11 +139,6 @@ from lannoc_rmm_endpoint_tools import (  # noqa: F401
 )
 from lannoc_net_sensors import (  # noqa: F401
     DNSBL_ZONES,
-    _FLOW_LOCK,
-    _FLOW_PORT,
-    _FLOW_RUNNING,
-    _FLOW_SOCK,
-    _FLOW_TALKERS,
     _SEV_RANK,
     _TRAP_FLOW_LAST,
     _TRAP_LOCK,
