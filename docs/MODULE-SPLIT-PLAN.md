@@ -12,7 +12,8 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 |---|---|
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
-| 2–6 | Not started. |
+| 2 Merge duplicates | In progress. Config backup done: one store, `modules/automation/lannoc_config_backup.py`, behind the NOC backups, the Settings snapshot panel (v39) and the MSP API (v57); the old `config_backups.json` and MSP snapshots move in once. Routes not yet on the router. |
+| 3–6 | Not started. |
 
 **Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
 - `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined and nothing runs commands over SSH, so the shutdown sequencer's SSH steps always fail.
@@ -45,7 +46,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 |---|---|
 | NetFlow / top talkers | `core_features`, `map/lannoc_telemetry`, `rmm_features` |
 | Speedtest | `automation/lannoc_ops`, `automation/lannoc_wan_speedtest`, `map/lannoc_telemetry`, `map/lannoc_visibility` |
-| Config backup & drift | `noc_features`, `core_features`, `visibility`, `msp`, `rmm_features`, `rmm_fleet` |
+| Config backup | `noc_features` + `core_features` (scheduler), `ops_features` (v39 panel), `msp` (v57 API). **Merged.** Not duplicates after all: `visibility` config drift (watches device details on the map), `rmm_features` golden templates and `rmm_fleet` admin drift (RMM agents). |
 | Maintenance windows | `noc_features`, `ops_features`, `rmm_agent` |
 | Time travel / topology diff | `telemetry`, `visibility`, `rmm_features` |
 | VPN overlay (WireGuard / Tailscale) | `core_features`, `ops_features` |

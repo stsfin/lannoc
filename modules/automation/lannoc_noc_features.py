@@ -15,7 +15,6 @@ from __future__ import annotations
 import base64
 import concurrent.futures
 import datetime
-import difflib
 import hashlib
 import ipaddress
 import json
@@ -35,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_ops import _scan_tcp_port, validate_ipv4
+import lannoc_config_backup as _cfgstore
 
 # ---------------------------------------------------------------------------
 # Thread-safe JSON persistence helpers
@@ -974,7 +974,7 @@ def backup_device_config(
 ) -> dict[str, Any]:
     """Capture a text configuration snapshot for RouterOS or generic SSH device and compute diff vs previous."""
     ip_norm = validate_ipv4(ip)
-    nid = re.sub(r"[^a-zA-Z0-9_-]", "_", str(node_id or ip_norm)).strip("_") or "device"
+    nid = _cfgstore.device_dir_name(str(node_id or ip_norm)) or "device"
     kind_l = str(kind or "routeros").strip().lower()
     content = ""
 
@@ -1028,45 +1028,33 @@ def backup_device_config(
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    bdir = data_dir / "config_backups" / nid
-    bdir.mkdir(parents=True, exist_ok=True)
-    ts_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
-    fname = f"{ts_str}.cfg"
-    (bdir / fname).write_text(content, encoding="utf-8")
-    return {"ok": True, "nodeId": nid, "file": fname, "bytes": len(content.encode("utf-8"))}
+    saved = _cfgstore.save_snapshot(data_dir, nid, content)
+    if not saved.get("ok"):
+        return saved
+    return {"ok": True, "nodeId": saved["dir"], "file": saved["file"], "bytes": saved["bytes"]}
 
 
 def list_config_backups(data_dir: Path, node_id: str) -> dict[str, Any]:
-    nid = re.sub(r"[^a-zA-Z0-9_-]", "_", str(node_id or "")).strip("_")
+    nid = _cfgstore.device_dir_name(node_id)
     if not nid:
         return {"ok": True, "nodeId": "", "files": []}
-    base_dir = (data_dir / "config_backups").resolve()
-    bdir = (base_dir / nid).resolve()
-    if not bdir.is_relative_to(base_dir) or not bdir.exists():
-        return {"ok": True, "nodeId": nid, "files": []}
-    files = sorted([p.name for p in bdir.glob("*.cfg")], reverse=True)
+    files = [s["id"] for s in _cfgstore.list_snapshots(data_dir, nid)]
     return {"ok": True, "nodeId": nid, "files": files[:50]}
 
 
 def diff_config_backups(data_dir: Path, node_id: str, file_a: str, file_b: str) -> dict[str, Any]:
-    nid = re.sub(r"[^a-zA-Z0-9_-]", "_", str(node_id or "")).strip("_")
+    nid = _cfgstore.device_dir_name(node_id)
     if not nid:
         return {"ok": False, "error": "Invalid node ID"}
-    base_dir = (data_dir / "config_backups").resolve()
-    bdir = (base_dir / nid).resolve()
-    if not bdir.is_relative_to(base_dir):
-        return {"ok": False, "error": "Invalid backup directory"}
     name_a = Path(str(file_a or "")).name
     name_b = Path(str(file_b or "")).name
     if not (name_a.endswith(".cfg") and name_b.endswith(".cfg")):
         return {"ok": False, "error": "Only .cfg backup files may be diffed"}
-    pa = (bdir / name_a).resolve()
-    pb = (bdir / name_b).resolve()
-    if not (pa.is_relative_to(bdir) and pb.is_relative_to(bdir)) or not pa.exists() or not pb.exists():
+    txt_a = _cfgstore.read_snapshot(data_dir, nid, name_a)
+    txt_b = _cfgstore.read_snapshot(data_dir, nid, name_b)
+    if txt_a is None or txt_b is None:
         return {"ok": False, "error": "Backup file not found"}
-    lines_a = pa.read_text(encoding="utf-8", errors="replace").splitlines()
-    lines_b = pb.read_text(encoding="utf-8", errors="replace").splitlines()
-    diff = list(difflib.unified_diff(lines_a, lines_b, fromfile=pa.name, tofile=pb.name, lineterm=""))
+    diff = _cfgstore.unified_diff(txt_a, txt_b, name_a, name_b)
     return {"ok": True, "diff": "\n".join(diff) if diff else "(No differences)"}
 
 

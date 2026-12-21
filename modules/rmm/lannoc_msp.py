@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import csv
 import datetime
-import difflib
 import hashlib
 import hmac
 import html as _html
@@ -26,6 +25,7 @@ import uuid
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+import lannoc_config_backup as _cfgstore
 
 
 # ============================================================================
@@ -2470,119 +2470,132 @@ def handle_psa_inbound_webhook(data_dir: Path | str, secret_hdr: str, body: dict
 # 17.2 Network Switch/Router Config Backup & Drift Detection
 # ===========================================================================
 
-def list_config_backups(data_dir: Path | str) -> dict[str, Any]:
+# Config snapshots live in the shared config backup store (lannoc_config_backup), together with
+# the NOC backups pulled from devices and the snapshots pasted on the Infra tab.
+
+def _migrate_msp_config_backups(data_dir: Path) -> None:
+    """One-time move of the MSP state file's config_backups into the shared store.
+
+    The old entries stay in the state file, flagged as moved, and are never read again."""
     with _STATE_LOCK:
         st = _load_state(data_dir)
-        out = []
-        for dev_id, entry in (st.get("config_backups") or {}).items():
-            snaps = entry.get("snapshots") or []
-            latest = snaps[-1] if snaps else None
-            baseline_id = entry.get("baseline_id") or (snaps[0]["id"] if snaps else "")
-            baseline = next((s for s in snaps if s["id"] == baseline_id), snaps[0] if snaps else None)
-            drifted = bool(latest and baseline and latest["sha256"] != baseline["sha256"])
-            out.append({
-                "device_id": dev_id,
-                "device_label": entry.get("device_label") or dev_id,
-                "vendor": entry.get("vendor") or "generic",
-                "ip": entry.get("ip") or "",
-                "baseline_id": baseline_id,
-                "snapshot_count": len(snaps),
-                "drifted": drifted,
-                "latest_at": latest["captured_at"] if latest else None,
-                "latest_sha256": latest["sha256"] if latest else "",
-                "snapshots": [
-                    {k: v for k, v in s.items() if k != "config_text"}
-                    for s in snaps[-15:]
-                ],
-            })
-        out.sort(key=lambda x: (not x["drifted"], x["device_label"].lower()))
-        return {"ok": True, "devices": out}
+        baks = st.get("config_backups") or {}
+        if not baks or st.get("config_backups_moved"):
+            return
+        moved = 0
+        for dev_id, entry in baks.items():
+            if not isinstance(entry, dict):
+                continue
+            new_baseline = ""
+            for snap in entry.get("snapshots") or []:
+                if not isinstance(snap, dict) or not str(snap.get("config_text") or "").strip():
+                    continue
+                res = _cfgstore.save_snapshot(
+                    data_dir, dev_id, str(snap["config_text"]), ts=snap.get("captured_at"),
+                    actor=str(snap.get("actor") or ""), note=str(snap.get("note") or ""), legacy_id=str(snap.get("id") or ""))
+                if res.get("ok"):
+                    moved += 1
+                    if snap.get("id") and snap.get("id") == entry.get("baseline_id"):
+                        new_baseline = res["file"]
+            _cfgstore.update_device(data_dir, dev_id, label=entry.get("device_label"), vendor=entry.get("vendor"),
+                                    ip=entry.get("ip"), baseline=new_baseline)
+        st["config_backups_moved"] = True
+        _save_state(data_dir, st)
+    print(f"[config-backup] moved {moved} snapshot(s) from the MSP state file", flush=True)
+
+
+_cfgstore.register_migration(_migrate_msp_config_backups)
+
+
+def _baseline_of(dev: dict[str, Any], snaps_oldest_first: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The accepted baseline, else the oldest snapshot (as before)."""
+    if not snaps_oldest_first:
+        return None
+    return next((s for s in snaps_oldest_first if s["id"] == dev["baseline"]), snaps_oldest_first[0])
+
+
+def _snap_out(s: dict[str, Any]) -> dict[str, Any]:
+    return {"id": s["id"], "sha256": s.get("sha256", ""), "lines": s.get("lines", 0), "bytes": s["bytes"],
+            "captured_at": s["ts"], "actor": s["actor"], "note": s["note"]}
+
+
+def list_config_backups(data_dir: Path | str) -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    out = []
+    for dev in _cfgstore.list_devices(data_dir):
+        snaps = list(reversed(_cfgstore.list_snapshots(data_dir, dev["deviceId"], with_hash=True)))
+        latest = snaps[-1] if snaps else None
+        baseline = _baseline_of(dev, snaps)
+        out.append({
+            "device_id": dev["deviceId"],
+            "device_label": dev["label"],
+            "vendor": dev["vendor"],
+            "ip": dev["ip"],
+            "baseline_id": baseline["id"] if baseline else "",
+            "snapshot_count": len(snaps),
+            "drifted": bool(latest and baseline and latest["sha256"] != baseline["sha256"]),
+            "latest_at": latest["ts"] if latest else None,
+            "latest_sha256": latest["sha256"] if latest else "",
+            "snapshots": [_snap_out(s) for s in snaps[-15:]],
+        })
+    out.sort(key=lambda x: (not x["drifted"], x["device_label"].lower()))
+    return {"ok": True, "devices": out}
 
 
 def save_config_snapshot(data_dir: Path | str, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    data_dir = Path(data_dir)
     dev_id = str(body.get("device_id") or "").strip()[:80]
     cfg = str(body.get("config_text") or "")
     if not dev_id or not cfg.strip():
         return {"ok": False, "error": "device_id and config_text are required"}
+    if not _cfgstore.device_dir_name(dev_id):
+        return {"ok": False, "error": "device_id must contain letters or digits"}
     # Normalize line endings and cap size at 512 KB
     cfg = cfg.replace("\r\n", "\n")[:524288]
-    sha = hashlib.sha256(cfg.encode("utf-8")).hexdigest()
-    snap = {
-        "id": f"cfg_{secrets.token_hex(5)}",
-        "sha256": sha,
-        "lines": len(cfg.splitlines()),
-        "bytes": len(cfg.encode("utf-8")),
-        "captured_at": _now_iso_utc(),
-        "actor": actor,
-        "note": str(body.get("note") or "").strip()[:200],
-        "config_text": cfg,
-    }
+    before = list(reversed(_cfgstore.list_snapshots(data_dir, dev_id, with_hash=True)))
+    base = _baseline_of(_cfgstore.get_device(data_dir, dev_id), before)
+    res = _cfgstore.save_snapshot(data_dir, dev_id, cfg, actor=actor, note=str(body.get("note") or "").strip()[:200])
+    if not res.get("ok"):
+        return res
+    _cfgstore.update_device(
+        data_dir, dev_id,
+        label=str(body.get("device_label") or "")[:120], vendor=str(body.get("vendor") or "")[:48],
+        ip=str(body.get("ip") or "")[:64], baseline="" if before else res["file"])
     drifted = False
     diff_summary = ""
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        baks = st.setdefault("config_backups", {})
-        entry = baks.setdefault(dev_id, {
-            "device_label": str(body.get("device_label") or dev_id)[:120],
-            "vendor": str(body.get("vendor") or "generic")[:48],
-            "ip": str(body.get("ip") or "")[:64],
-            "baseline_id": "",
-            "snapshots": [],
-        })
-        if body.get("device_label"):
-            entry["device_label"] = str(body["device_label"])[:120]
-        if body.get("vendor"):
-            entry["vendor"] = str(body["vendor"])[:48]
-        if body.get("ip"):
-            entry["ip"] = str(body["ip"])[:64]
-        snaps = entry.setdefault("snapshots", [])
-        if not snaps:
-            entry["baseline_id"] = snap["id"]
-        else:
-            base = next((s for s in snaps if s["id"] == entry.get("baseline_id")), snaps[0])
-            if base["sha256"] != sha:
-                drifted = True
-                diff_lines = list(difflib.unified_diff(
-                    base["config_text"].splitlines(),
-                    cfg.splitlines(),
-                    fromfile=f"baseline ({base['id']})",
-                    tofile=f"current ({snap['id']})",
-                    lineterm="",
-                ))
-                diff_summary = "\n".join(diff_lines[:120])
-        snaps.append(snap)
-        entry["snapshots"] = snaps[-25:]
-        _save_state(data_dir, st)
-    return {
-        "ok": True,
-        "snapshot": {k: v for k, v in snap.items() if k != "config_text"},
-        "drifted": drifted,
-        "diff": diff_summary,
-    }
+    if base and base["sha256"] != res["sha256"]:
+        drifted = True
+        diff_lines = _cfgstore.unified_diff(
+            _cfgstore.read_snapshot(data_dir, dev_id, base["id"]) or "", cfg,
+            f"baseline ({base['id']})", f"current ({res['file']})")
+        diff_summary = "\n".join(diff_lines[:120])
+    snap = {"id": res["file"], "sha256": res["sha256"], "lines": res["lines"], "bytes": res["bytes"],
+            "captured_at": res["ts"], "actor": actor, "note": str(body.get("note") or "").strip()[:200]}
+    return {"ok": True, "snapshot": snap, "drifted": drifted, "diff": diff_summary}
 
 
 def get_config_diff(data_dir: Path | str, device_id: str, from_id: str = "", to_id: str = "") -> dict[str, Any]:
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        entry = (st.get("config_backups") or {}).get(device_id)
-        if not entry or not entry.get("snapshots"):
-            return {"ok": False, "error": "No config snapshots found for device"}
-        snaps = entry["snapshots"]
-        s_from = next((s for s in snaps if s["id"] == (from_id or entry.get("baseline_id"))), snaps[0])
-        s_to = next((s for s in snaps if s["id"] == to_id), snaps[-1])
-    diff_lines = list(difflib.unified_diff(
-        s_from["config_text"].splitlines(),
-        s_to["config_text"].splitlines(),
-        fromfile=f"{s_from['id']} ({s_from['captured_at'][:19]})",
-        tofile=f"{s_to['id']} ({s_to['captured_at'][:19]})",
-        lineterm="",
-    ))
+    data_dir = Path(data_dir)
+    snaps = list(reversed(_cfgstore.list_snapshots(data_dir, device_id, with_hash=True)))
+    if not snaps:
+        return {"ok": False, "error": "No config snapshots found for device"}
+    dev = _cfgstore.get_device(data_dir, device_id)
+    want_from = _cfgstore.find_snapshot(data_dir, device_id, from_id) if from_id else ""
+    want_to = _cfgstore.find_snapshot(data_dir, device_id, to_id) if to_id else ""
+    s_from = next((s for s in snaps if s["id"] == want_from), None) or _baseline_of(dev, snaps)
+    s_to = next((s for s in snaps if s["id"] == want_to), snaps[-1])
+    diff_lines = _cfgstore.unified_diff(
+        _cfgstore.read_snapshot(data_dir, device_id, s_from["id"]) or "",
+        _cfgstore.read_snapshot(data_dir, device_id, s_to["id"]) or "",
+        f"{s_from['id']} ({s_from['ts'][:19]})",
+        f"{s_to['id']} ({s_to['ts'][:19]})",
+    )
     added = sum(1 for ln in diff_lines if ln.startswith("+") and not ln.startswith("+++"))
     removed = sum(1 for ln in diff_lines if ln.startswith("-") and not ln.startswith("---"))
     return {
         "ok": True,
-        "device_id": device_id,
-        "device_label": entry.get("device_label") or device_id,
+        "device_id": dev["deviceId"],
+        "device_label": dev["label"],
         "from_id": s_from["id"],
         "to_id": s_to["id"],
         "drifted": s_from["sha256"] != s_to["sha256"],
@@ -2593,16 +2606,13 @@ def get_config_diff(data_dir: Path | str, device_id: str, from_id: str = "", to_
 
 
 def accept_config_baseline(data_dir: Path | str, device_id: str, snapshot_id: str = "") -> dict[str, Any]:
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        entry = (st.get("config_backups") or {}).get(device_id)
-        if not entry or not entry.get("snapshots"):
-            return {"ok": False, "error": "Device not found"}
-        snaps = entry["snapshots"]
-        target = next((s for s in snaps if s["id"] == snapshot_id), snaps[-1])
-        entry["baseline_id"] = target["id"]
-        _save_state(data_dir, st)
-    return {"ok": True, "device_id": device_id, "baseline_id": target["id"]}
+    data_dir = Path(data_dir)
+    snaps = _cfgstore.list_snapshots(data_dir, device_id)  # newest first
+    if not snaps:
+        return {"ok": False, "error": "Device not found"}
+    target = _cfgstore.find_snapshot(data_dir, device_id, snapshot_id) or snaps[0]["id"]
+    _cfgstore.update_device(data_dir, device_id, baseline=target)
+    return {"ok": True, "device_id": device_id, "baseline_id": target}
 
 
 # ===========================================================================

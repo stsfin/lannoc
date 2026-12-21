@@ -6,7 +6,6 @@ import base64
 import collections
 import concurrent.futures
 import datetime
-import hashlib
 import http.client
 import json
 import os
@@ -47,6 +46,7 @@ from lannoc_noc_features import (
     get_ups_power_mappings,
 )
 from lannoc_vendor_clients import dispatch_vendor_probe
+import lannoc_config_backup as _cfgstore
 
 # ---------------------------------------------------------------------------
 # 1. Saved Vendor Integrations & Auto-Polling
@@ -508,10 +508,11 @@ def run_due_config_backups(data_dir: Path, alert_cb: Callable[[str, str, str, st
         changed_any = True
         if res.get("ok"):
             ran += 1
-            nid_clean = re.sub(r"[^a-zA-Z0-9._-]", "_", str(r.get("nodeId") or r.get("ip")))
-            fpath = data_dir / "config_backups" / nid_clean / res["file"]
-            if fpath.exists():
-                new_hash = hashlib.sha256(fpath.read_bytes()).hexdigest()
+            # Same folder rule as the backup itself (it used to keep dots here, so devices whose id
+            # had a dot were never found and their drift alerts never fired).
+            nid_clean = str(res.get("nodeId") or "")
+            new_hash = _cfgstore.snapshot_hash(data_dir, nid_clean, res["file"])
+            if new_hash:
                 old_hash = r.get("lastHash", "")
                 if old_hash and old_hash != new_hash:
                     drifts += 1

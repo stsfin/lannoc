@@ -7,7 +7,6 @@ import calendar
 import concurrent.futures
 import csv
 import datetime
-import difflib
 import hashlib
 import hmac
 import html
@@ -32,6 +31,7 @@ import xml.etree.ElementTree as ET
 
 from pathlib import Path
 from typing import Any
+import lannoc_config_backup as _cfgstore
 
 
 # ============================================================================
@@ -1932,42 +1932,60 @@ def render_status_page_html(data: dict[str, Any]) -> str:
 
 # ── 3. Oxidized-Lite Config Diff Viewer ──────────────────────────────────────
 
-def _load_config_backups(data_dir: pathlib.Path) -> dict[str, list[dict[str, Any]]]:
-    p = data_dir / "config_backups.json"
-    if not p.is_file():
-        return {}
+def _migrate_config_backups_json(data_dir: pathlib.Path) -> None:
+    """One-time move of config_backups.json (pasted snapshots) into the shared config backup store.
+
+    The file is kept as config_backups.json.migrated, never deleted."""
+    src = data_dir / "config_backups.json"
+    if not src.is_file():
+        return
     try:
-        raw = json.loads(p.read_text(encoding="utf-8"))
-        return raw if isinstance(raw, dict) else {}
-    except Exception:
-        return {}
+        raw = json.loads(src.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[config-backup] config_backups.json not moved, unreadable: {exc}", flush=True)
+        return
+    moved = 0
+    if isinstance(raw, dict):
+        for did, snaps in raw.items():
+            if not isinstance(snaps, list):
+                continue
+            for snap in reversed(snaps):  # stored newest first; save oldest first
+                if not isinstance(snap, dict):
+                    continue
+                text = str(snap.get("config") or snap.get("content") or "")
+                if text.strip():
+                    res = _cfgstore.save_snapshot(data_dir, str(did), text, ts=str(snap.get("ts") or "") or None)
+                    moved += 1 if res.get("ok") else 0
+    src.replace(data_dir / "config_backups.json.migrated")
+    print(f"[config-backup] moved {moved} snapshot(s) from config_backups.json", flush=True)
+
+
+_cfgstore.register_migration(_migrate_config_backups_json)
 
 
 def list_and_diff_configs(data_dir: pathlib.Path, device_id: str = "", idx_a: int = 1, idx_b: int = 0) -> dict[str, Any]:
-    store = _load_config_backups(data_dir)
-    devices = [{"id": k, "count": len(v)} for k, v in sorted(store.items()) if isinstance(v, list) and v]
+    devices = [{"id": d["deviceId"], "count": d["count"]} for d in _cfgstore.list_devices(data_dir)]
     if not device_id and devices:
         device_id = devices[0]["id"]
-    snaps = store.get(device_id) or []
+    snaps = _cfgstore.list_snapshots(data_dir, device_id) if device_id else []  # newest first, like before
     diff_lines: list[str] = []
     if len(snaps) >= 2:
         a = snaps[min(max(0, idx_a), len(snaps) - 1)]
         b = snaps[min(max(0, idx_b), len(snaps) - 1)]
-        txt_a = str(a.get("config") or a.get("content") or "").splitlines()
-        txt_b = str(b.get("config") or b.get("content") or "").splitlines()
-        diff_lines = list(difflib.unified_diff(
-            txt_a, txt_b,
-            fromfile=str(a.get("ts") or f"snap-{idx_a}"),
-            tofile=str(b.get("ts") or f"snap-{idx_b}"),
-            lineterm="",
-        ))[:400]
+        diff_lines = _cfgstore.unified_diff(
+            _cfgstore.read_snapshot(data_dir, device_id, a["id"]) or "",
+            _cfgstore.read_snapshot(data_dir, device_id, b["id"]) or "",
+            a["ts"] or f"snap-{idx_a}",
+            b["ts"] or f"snap-{idx_b}",
+        )[:400]
     elif len(snaps) == 1:
-        diff_lines = [f"  {ln}" for ln in str(snaps[0].get("config") or snaps[0].get("content") or "").splitlines()[:120]]
+        text = _cfgstore.read_snapshot(data_dir, device_id, snaps[0]["id"]) or ""
+        diff_lines = [f"  {ln}" for ln in text.splitlines()[:120]]
     return {
         "ok": True,
         "devices": devices,
         "deviceId": device_id,
-        "snapshots": [{"idx": i, "ts": s.get("ts") or f"#{i}", "size": len(str(s.get("config") or s.get("content") or ""))} for i, s in enumerate(snaps[:20])],
+        "snapshots": [{"idx": i, "ts": s["ts"] or f"#{i}", "size": s["bytes"]} for i, s in enumerate(snaps[:20])],
         "diff": diff_lines,
     }
 
@@ -1976,15 +1994,12 @@ def save_manual_config_snapshot(data_dir: pathlib.Path, device_id: str, content:
     did = str(device_id or "").strip()
     if not did or not content.strip():
         raise ValueError("Device name/ID and config text are required")
-    store = _load_config_backups(data_dir)
-    arr = list(store.get(did) or [])
-    arr.insert(0, {
-        "ts": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "config": content,
-    })
-    store[did] = arr[:20]
-    (data_dir / "config_backups.json").write_text(json.dumps(store, indent=2, ensure_ascii=False), encoding="utf-8")
-    return {"ok": True, "deviceId": did, "count": len(store[did])}
+    if not _cfgstore.device_dir_name(did):
+        raise ValueError("Device name must contain letters or digits")
+    res = _cfgstore.save_snapshot(data_dir, did, content)
+    if not res.get("ok"):
+        raise ValueError(res.get("error") or "Snapshot not saved")
+    return {"ok": True, "deviceId": did, "count": len(_cfgstore.list_snapshots(data_dir, did))}
 
 
 # ── 4. BGP / OSPF & Multi-Cloud VPN Tunnel Summary ───────────────────────────

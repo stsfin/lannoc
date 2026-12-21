@@ -280,15 +280,15 @@ def push_git_backup(
         files_to_push.append((topo_path, topo_json))
 
         if cfg.get("includeSwitchConfigs", True):
-            cfg_bak_file = data_dir / "config_backups.json"
-            if cfg_bak_file.exists():
-                try:
-                    raw_cb = json.loads(cfg_bak_file.read_text(encoding="utf-8"))
+            try:
+                import lannoc_config_backup
+                raw_cb = lannoc_config_backup.export_for_git(data_dir)
+                if raw_cb:
                     cb_bytes = json.dumps(raw_cb, indent=2, ensure_ascii=False, sort_keys=True).encode("utf-8")
                     cb_path = f"{prefix}/switch-configs.json" if prefix else "switch-configs.json"
                     files_to_push.append((cb_path, cb_bytes))
-                except Exception:
-                    pass
+            except Exception:
+                pass
 
         upsert_fn = {
             "github": _upsert_file_github,
