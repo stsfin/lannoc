@@ -899,6 +899,9 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
 SEED_TOPOLOGY_PATH = APP_DIR / "topology.seed.json"
+# Synthetic demo data (the demo map now, interactive feature demos later). Never real networks.
+DEMO_DIR = APP_DIR / "demo"
+DEMO_TOPOLOGY_PATH = DEMO_DIR / "demo-topology.json"
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8765"))
 PING_TIMEOUT_SEC = int(os.environ.get("PING_TIMEOUT_SEC", "1"))
@@ -1700,13 +1703,15 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "manifest.json",
     "topology-data.js",
     "topology.json",
-    "demo-topology.json",
     "favicon.ico",
     "lannoc-agent.ico",
     "lannoc-icon.png",
 } | {
     f"svg/{p.name}"
     for p in ((APP_DIR / "svg").glob("*.svg") if (APP_DIR / "svg").is_dir() else ())
+} | {
+    f"demo/{p.name}"
+    for p in ((APP_DIR / "demo").glob("*.json") if (APP_DIR / "demo").is_dir() else ())
 } | {
     f"{_d}/{p.name}"
     for _d in ("lang", *MODULE_DIRS)
@@ -5941,7 +5946,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "detectedSubnet": det_sub,
                 "detectedGateway": det_gw,
                 "detectedSubnets": [{"subnet": s, "gateway": g} for s, g in det_nets],
-                "hasDemo": (APP_DIR / "demo-topology.json").is_file(),
+                "hasDemo": DEMO_TOPOLOGY_PATH.is_file(),
                 "isWindowsStandalone": False,
                 "lang": str(ui_prefs.get("lang") or "en"),
                 "theme": str(ui_prefs.get("theme") or "dark"),
@@ -14307,9 +14312,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     _write_settings_file(saved)
 
                 if action == "demo":
-                    demo_path = APP_DIR / "demo-topology.json"
+                    demo_path = DEMO_TOPOLOGY_PATH
                     if not demo_path.is_file():
-                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "demo-topology.json not found"})
+                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "demo/demo-topology.json not found"})
                         return
                     demo_topo = json.loads(demo_path.read_text(encoding="utf-8-sig"))
                     with _scan_lock:
