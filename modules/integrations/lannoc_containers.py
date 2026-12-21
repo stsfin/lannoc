@@ -31,18 +31,7 @@ from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_js
 # 1. Docker & Kubernetes Live Container / Pod Discovery
 # ---------------------------------------------------------------------------
 
-class _UnixHTTPConnection(http.client.HTTPConnection):
-    def __init__(self, socket_path: str, timeout: float = 4.0) -> None:
-        super().__init__("localhost", timeout=timeout)
-        self._socket_path = socket_path
-
-    def connect(self) -> None:
-        if not hasattr(socket, "AF_UNIX"):
-            raise OSError("Unix domain sockets not supported on this OS")
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.settimeout(self.timeout)
-        sock.connect(self._socket_path)
-        self.sock = sock
+from lannoc_common import UnixHTTPConnection as _UnixHTTPConnection  # noqa: E402  (shared Docker socket helper)
 
 
 def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str, Any]], str]:

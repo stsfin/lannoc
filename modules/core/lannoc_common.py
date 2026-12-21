@@ -5,10 +5,12 @@ topology node helpers so feature modules do not duplicate boilerplate.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import math
 import os
 import re
+import socket
 import ssl
 import tempfile
 import urllib.parse
@@ -64,6 +66,22 @@ def build_base_url(raw_host: str, default_scheme: str) -> tuple[str, str]:
         return "", ""
     base_url = f"{parsed.scheme}://{parsed.netloc}"
     return base_url, (parsed.hostname or "").strip().lower()
+
+
+class UnixHTTPConnection(http.client.HTTPConnection):
+    """HTTP over a Unix socket (the local Docker Engine at /var/run/docker.sock)."""
+
+    def __init__(self, socket_path: str, timeout: float = 4.0) -> None:
+        super().__init__("localhost", timeout=timeout)
+        self._socket_path = socket_path
+
+    def connect(self) -> None:
+        if not hasattr(socket, "AF_UNIX"):
+            raise OSError("Unix domain sockets not supported on this OS")
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(self.timeout)
+        sock.connect(self._socket_path)
+        self.sock = sock
 
 
 def http_get_text(
