@@ -253,6 +253,115 @@ def delete_incident(data_dir: Path, inc_id: str) -> bool:
         return True
 
 
+# ---------------------------------------------------------------------------
+# The runbook card's incident list (v42) lives in this log too
+# ---------------------------------------------------------------------------
+# Older versions kept the Audit runbook card's incidents in settings.json under "v42Incidents"
+# ({id, ts "YYYY-MM-DD HH:MM" local time, title, severity warn|..., node, notes, resolved}).
+# They are moved into incidents.json once at startup; the old /api/v42/incidents/* routes now
+# write here too.
+
+_RUNBOOK_SEVERITY = {"warn": "warning", "warning": "warning", "crit": "critical", "critical": "critical",
+                     "error": "critical", "err": "critical", "info": "info"}
+
+
+def _runbook_started_at(ts: str) -> str:
+    try:
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.mktime(time.strptime(str(ts).strip(), "%Y-%m-%d %H:%M"))))
+    except (ValueError, OverflowError):
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _from_runbook_row(row: dict[str, Any]) -> dict[str, Any] | None:
+    title = str(row.get("title") or "").strip()[:120]
+    if not title:
+        return None
+    node = str(row.get("node") or "").strip()
+    resolved = bool(row.get("resolved"))
+    return {
+        "id": str(row.get("id") or "").strip() or f"inc-v42-{secrets.token_hex(5)}",
+        "autoKey": "",
+        "autoGrouped": False,
+        "title": title,
+        "severity": _RUNBOOK_SEVERITY.get(str(row.get("severity") or "warn").lower(), "warning"),
+        "status": "resolved" if resolved else "open",
+        "startedAt": _runbook_started_at(str(row.get("ts") or "")),
+        "resolvedAt": "",
+        "durationMin": 0,
+        "affectedNodes": [{"id": node, "label": node}] if node else [],
+        "rootCause": str(row.get("notes") or "").strip()[:2000],
+        "resolution": "",
+        "source": "runbook",
+    }
+
+
+def migrate_runbook_incidents(data_dir: Path, saved: dict[str, Any]) -> int | None:
+    """Move settings["v42Incidents"] into incidents.json. Returns how many were added, or None when
+    settings held no such key (nothing to write back)."""
+    if not isinstance(saved, dict) or "v42Incidents" not in saved:
+        return None
+    rows = saved.get("v42Incidents")
+    added = 0
+    if isinstance(rows, list) and rows:
+        with _incidents_lock:
+            incidents = _load_incidents_raw(data_dir)
+            ids = {str(x.get("id") or "") for x in incidents}
+            for row in rows:
+                rec = _from_runbook_row(row) if isinstance(row, dict) else None
+                if rec is None or rec["id"] in ids:
+                    continue
+                incidents.append(rec)
+                ids.add(rec["id"])
+                added += 1
+            if added:
+                _save_incidents_raw(data_dir, incidents)
+    saved.pop("v42Incidents", None)
+    return added
+
+
+def _runbook_view(inc: dict[str, Any]) -> dict[str, Any]:
+    started = _parse_iso_ts(str(inc.get("startedAt") or ""))
+    nodes = inc.get("affectedNodes") if isinstance(inc.get("affectedNodes"), list) else []
+    return {
+        "id": str(inc.get("id") or ""),
+        "ts": time.strftime("%Y-%m-%d %H:%M", time.localtime(started)) if started else "",
+        "title": str(inc.get("title") or ""),
+        "severity": str(inc.get("severity") or "warning"),
+        "node": str((nodes[0] or {}).get("id") or "") if nodes and isinstance(nodes[0], dict) else "",
+        "notes": str(inc.get("rootCause") or ""),
+        "resolved": inc.get("status") == "resolved",
+    }
+
+
+def runbook_incidents(data_dir: Path, limit: int = 50) -> list[dict[str, Any]]:
+    """The incident log in the runbook card's old shape (newest first, closed ones left out)."""
+    items = sorted(_load_incidents_raw(data_dir), key=lambda x: str(x.get("startedAt") or ""), reverse=True)
+    return [_runbook_view(x) for x in items if not x.get("closed")][:limit]
+
+
+def add_runbook_incident(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    """/api/v42/incidents/add: a new incident in the log."""
+    body = body if isinstance(body, dict) else {}
+    node = str(body.get("node") or "").strip()
+    rec = save_incident(data_dir, {
+        "title": body.get("title"),
+        "severity": _RUNBOOK_SEVERITY.get(str(body.get("severity") or "warn").lower(), "warning"),
+        "status": "resolved" if body.get("resolved") else "open",
+        "affectedNodes": [{"id": node, "label": node}] if node else [],
+        "rootCause": str(body.get("notes") or "").strip(),
+    })
+    return {"ok": True, "incident": _runbook_view(rec), "incidents": runbook_incidents(data_dir)}
+
+
+def toggle_runbook_incident(data_dir: Path, inc_id: str) -> list[dict[str, Any]]:
+    """/api/v42/incidents/resolve: flips open <-> resolved, as the runbook card's button always did."""
+    with _incidents_lock:
+        cur = next((x for x in _load_incidents_raw(data_dir) if str(x.get("id")) == str(inc_id)), None)
+    if cur is not None:
+        save_incident(data_dir, {"id": cur["id"], "status": "open" if cur.get("status") == "resolved" else "resolved"})
+    return runbook_incidents(data_dir)
+
+
 def close_resolved_incidents(data_dir: Path) -> int:
     """Close every resolved incident at once. Closed incidents keep their post-mortem notes and are hidden
     from the card until "Show closed" is ticked; reopening one opens it again."""

@@ -240,15 +240,6 @@ def handle_v59_v60_get(
             device_id=str((qs.get("device_id") or [""])[0]),
         ))
         return True
-    if path == "/api/v60/timemachine/snapshots":
-        handler._send_json(HTTPStatus.OK, list_topology_snapshots(data_dir))
-        return True
-    if path == "/api/v60/timemachine/diff":
-        fid = str((qs.get("from") or [""])[0])
-        tid = str((qs.get("to") or [""])[0])
-        res = diff_topology_snapshots(data_dir, fid, tid)
-        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-        return True
     if path == "/api/v60/cable-qr-labels":
         base_u = f"http://{handler.headers.get('Host') or 'localhost:8080'}"
         raw_html = generate_cable_qr_labels_html(load_topology(), base_url=base_u).encode("utf-8")
@@ -441,7 +432,7 @@ def handle_v59_v60_post(
     if path.startswith("/api/v59/checkmk/"):
         return False
     try:
-        allow_empty = path in ("/api/v59/dnsbl-audit/run", "/api/v59/dhcp-arp/evaluate", "/api/v59/traps/test", "/api/v60/port-exposure/run", "/api/v60/timemachine/snapshot", "/api/v60/mobile-push/test")
+        allow_empty = path in ("/api/v59/dnsbl-audit/run", "/api/v59/dhcp-arp/evaluate", "/api/v59/traps/test", "/api/v60/port-exposure/run", "/api/v60/mobile-push/test")
         body = handler._read_json_body(allow_empty=allow_empty) or {}
 
         # Enforce RMM RBAC & customer-scope isolation on v59 Deep Control & v63 RMM merge routes
@@ -584,8 +575,6 @@ def handle_v59_v60_post(
                     if ip:
                         targets.append({"ip": ip, "label": n.get("label") or ip})
             res = run_port_exposure_audit(data_dir, targets)
-        elif path == "/api/v60/timemachine/snapshot":
-            res = save_topology_snapshot(data_dir, load_topology(), label=str(body.get("label") or ""))
         elif path == "/api/v60/walls/save":
             res = save_floorplan_walls(data_dir, str(body.get("floor_key") or "default"), body.get("walls") or [])
         elif path == "/api/v60/mobile-push/config":

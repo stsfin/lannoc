@@ -12,6 +12,7 @@ A list of incidents with severity, status, affected devices, and root-cause and 
   - The title names the device, or says "WAN / Multi-Device Outage" when the WAN is involved or two or more devices are.
   - Severity is critical for a WAN outage or three or more devices, otherwise warning.
 - **By hand**: **＋ Log Incident**, with a title, severity (critical, warning, info) and notes.
+- **From the Incident Timeline & Runbooks card** (Audit): the ＋ button logs an incident with only a title. The card lists the incidents of this log that are not closed, and its ✓ / ↺ button resolves and reopens them.
 
 ## Status
 
@@ -35,9 +36,13 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 - `POST /api/v28/incidents`: create (`title` required), or update by `id` (admin).
 - `POST /api/v28/incidents/close-resolved`: close all resolved incidents; answers `{ "closed": N }` (admin).
 - `POST /api/v28/incidents/delete` `{ "id": … }` (admin).
+- `POST /api/v42/incidents/add` and `/api/v42/incidents/resolve` (admin): the runbook card's older routes. They write to this log too.
+
+## Moved from older versions
+
+Older versions kept the runbook card's incidents in `settings.json` (`v42Incidents`). At startup they are moved into `incidents.json` once, with their IDs, times, notes and resolved state, and the key is removed from the settings. The log keeps its newest 150 incidents, so if the log is already full, the oldest moved incidents may not be kept.
 
 ## Related, but separate
 
 - **Tools → Operations Suite → Maintenance & Uptime → Incident Timeline** shows raw device up/down changes (`node_state_events.json`). It is not this log.
 - **Automated Incident Post-Mortem Generator** (Audit) writes a post-mortem report; it does not add to this log.
-- The runbook card keeps its own short manual incident list in settings (`v42Incidents`). Merging it into this log is still open.

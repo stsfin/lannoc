@@ -831,9 +831,11 @@
     const titleHtml = `🧾 ${esc(t("v42RunbooksTitle", "Incident Timeline & Runbooks"))}`;
     const card = ensureCard(grid, "v42-runbooks-card", titleHtml);
     try {
-      const d = await fetchJson("/api/v42/runbooks");
-      const incs = d.incidents || [];
+      // Incidents come from the incident log (incidents.json), the same list as the Audit incident timeline.
+      const [d, il] = await Promise.all([fetchJson("/api/v42/runbooks"), fetchJson("/api/v28/incidents")]);
+      const incs = (il.incidents || []).filter((i) => !i.closed);
       const rbs = d.runbooks || {};
+      const incTs = (i) => window.LanMapI18n?.formatDateTime?.(i.startedAt) || String(i.startedAt || "").replace("T", " ").slice(0, 16);
       const nodes = window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
@@ -845,18 +847,18 @@
           <button type="button" class="btn xs primary" id="v42-inc-add">＋</button>
         </div>
         ${incs.slice(0, 6).map((i) => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-          <span style="${i.resolved ? "text-decoration:line-through;opacity:.65" : ""}"><b>${esc(i.title)}</b> <span class="hint">${esc(i.ts)}</span></span>
-          <button type="button" class="btn xs v42-inc-res" data-id="${esc(i.id)}">${i.resolved ? "↺" : "✓"}</button>
+          <span style="${i.status === "resolved" ? "text-decoration:line-through;opacity:.65" : ""}"><b>${esc(i.title)}</b> <span class="hint">${esc(incTs(i))}</span></span>
+          <button type="button" class="btn xs v42-inc-res" data-id="${esc(i.id)}" data-status="${i.status === "resolved" ? "open" : "resolved"}">${i.status === "resolved" ? "↺" : "✓"}</button>
         </div>`).join("") || `<div class="hint">${esc(t("v42IncEmpty", "No incidents logged yet."))}</div>`}
       `;
       card.querySelector("#v42-inc-add")?.addEventListener("click", async () => {
         const title = card.querySelector("#v42-inc-t")?.value?.trim();
         if (!title) return;
-        await fetchJson("/api/v42/incidents/add", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title }) });
+        await fetchJson("/api/v28/incidents", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title }) });
         renderRunbooksCard();
       });
       card.querySelectorAll(".v42-inc-res").forEach((b) => b.addEventListener("click", async () => {
-        await fetchJson("/api/v42/incidents/resolve", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+        await fetchJson("/api/v28/incidents", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, status: b.dataset.status }) });
         renderRunbooksCard();
       }));
       card.querySelector("#v42-rb-open")?.addEventListener("click", () => {
@@ -866,7 +868,7 @@
             <select id="v42-rb-sel" style="flex:1">${opts}</select>
             <button type="button" class="btn xs primary" id="v42-rb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
-          <textarea id="v42-rb-md" rows="10" placeholder="# Recovery Steps&#10;1. Check power & fiber LED&#10;2. Run Fiber ONT Auto-Recovery Flow" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px"></textarea>
+          <textarea id="v42-rb-md" rows="10" placeholder="${esc(t("v42RbMdPh", "# Recovery Steps\n1. Check power & fiber LED\n2. Run Fiber ONT Auto-Recovery Flow")).replace(/\n/g, "&#10;")}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px"></textarea>
           <div id="v42-rb-msg" class="hint"></div>
         `);
         const sel = m.querySelector("#v42-rb-sel");
@@ -879,41 +881,84 @@
           if (!nid) return;
           const res = await fetchJson("/api/v42/runbooks/save", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ nodeId: nid, markdown: ta.value }) });
           rbs[nid] = ta.value;
-          m.querySelector("#v42-rb-msg").textContent = res.ok ? "✓ Saved runbook." : "Error";
+          m.querySelector("#v42-rb-msg").textContent = res.ok ? `✓ ${t("v42RbSaved", "Runbook saved.")}` : t("v42RbSaveErr", "Could not save the runbook.");
         });
       });
     } catch (e) { renderCardError(card, titleHtml, e, renderRunbooksCard); }
   }
 
   // ── 6. Map Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox, Wallboard ─
-  async function openTimeTravelModal() {
-    const d = await fetchJson("/api/v42/timetravel");
-    const snaps = d.snapshots || [];
-    const m = openModal("v42-tt-modal", `🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel & Visual Diff"))}`, snaps.length ? `
-      <input id="v42-tt-rng" type="range" min="0" max="${snaps.length - 1}" value="0" style="width:100%" />
-      <div id="v42-tt-lbl" style="font-size:12px;font-weight:700"></div>
-      <div id="v42-tt-out" class="hint">Slide to compare any Git snapshot against live topology.</div>
-    ` : `<div class="hint">${esc(t("v42TimeTravelEmpty", "Initialize Git Topology Backup in Settings → Alerts & Backups to enable Time-Travel snapshots."))}</div>`);
-    const rng = m.querySelector("#v42-tt-rng");
-    const lbl = m.querySelector("#v42-tt-lbl");
-    const out = m.querySelector("#v42-tt-out");
-    const loadSnap = async () => {
-      if (!rng) return;
-      const s = snaps[Number(rng.value)];
-      if (!s) return;
-      lbl.textContent = `${s.sha} · ${s.date} — ${s.msg}`;
-      out.textContent = "Comparing…";
+  // One time-travel view for both entry points (Tools palette and the MSP hub's Time-Machine tab):
+  // compare the live map, snapshots captured by hand and Git topology backup commits with each other.
+  async function renderTimeTravel(box) {
+    if (!box) return;
+    const fmtTs = (v) => window.LanMapI18n?.formatDateTime?.(v) || String(v || "").replace("T", " ").slice(0, 16);
+    let src;
+    try {
+      src = await fetchJson("/api/v60/timemachine/snapshots");
+    } catch (e) {
+      box.innerHTML = `<div class="hint">❌ ${esc(trMsg(e.message))}</div>`;
+      return;
+    }
+    const snaps = src.snapshots || [];
+    const commits = (src.git && src.git.snapshots) || [];
+    const devices = (n) => t("timeTravelDevices", "{n} devices").replace("{n}", n);
+    const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`;
+    const options = [
+      opt("live", t("timeTravelLive", "Live map")),
+      snaps.length ? `<optgroup label="${esc(t("timeTravelSnapshots", "Saved snapshots"))}">${snaps.map((s) => opt(s.id, `${s.label && s.label !== s.ts ? `${s.label} · ` : ""}${fmtTs(s.ts)} (${devices(s.node_count)})`)).join("")}</optgroup>` : "",
+      commits.length ? `<optgroup label="${esc(t("timeTravelGit", "Git topology backup"))}">${commits.map((c) => opt(c.ref || `git:${c.fullSha}`, `${c.sha} · ${c.date} · ${c.msg}`)).join("")}</optgroup>` : "",
+    ].join("");
+    const empty = !snaps.length && !commits.length;
+    box.innerHTML = `
+      <div class="v24-row" style="flex-wrap:wrap;gap:6px;align-items:center">
+        <label style="font-size:12px">${esc(t("timeTravelFrom", "From"))} <select id="tt-from">${options}</select></label>
+        <span>→</span>
+        <label style="font-size:12px">${esc(t("timeTravelTo", "To"))} <select id="tt-to">${options}</select></label>
+        <button type="button" class="btn xs" id="tt-capture">📸 ${esc(t("timeTravelCapture", "Capture snapshot"))}</button>
+      </div>
+      <div id="tt-out" class="hint" style="font-size:12px;margin-top:8px">${empty ? esc(t("timeTravelEmpty", "No snapshots yet. Capture one, or set up Git topology backup in Settings → Alerts & Backups.")) : ""}</div>
+    `;
+    const from = box.querySelector("#tt-from");
+    const to = box.querySelector("#tt-to");
+    const out = box.querySelector("#tt-out");
+    // Start with the newest saved point in time against the live map.
+    const newest = snaps[0]?.id || (commits[0] && (commits[0].ref || `git:${commits[0].fullSha}`)) || "live";
+    if (from) from.value = newest;
+    if (to) to.value = "live";
+    const names = (rows) => rows.map((x) => esc(x.label || x.id)).join(", ") || "—";
+    const run = async () => {
+      if (!from || !to || from.value === to.value) { if (!empty) out.textContent = t("timeTravelPickTwo", "Pick two different points in time."); return; }
+      out.textContent = t("timeTravelComparing", "Comparing…");
       try {
-        const diff = await fetchJson(`/api/v42/timetravel?sha=${encodeURIComponent(s.fullSha)}`);
+        const r = await fetchJson(`/api/v60/timemachine/diff?from=${encodeURIComponent(from.value)}&to=${encodeURIComponent(to.value)}`);
+        const changed = (r.changed || []).map((x) => `${esc(x.label)} (${x.oldIp !== x.newIp ? `${esc(x.oldIp || "—")}→${esc(x.newIp || "—")}` : ""}${x.oldRoom !== undefined ? `${x.oldIp !== x.newIp ? ", " : ""}${esc(x.oldRoom || "—")}→${esc(x.newRoom || "—")}` : ""})`).join(", ") || "—";
         out.innerHTML = `
-          <div style="color:#22c55e"><b>＋ Added (${(diff.added || []).length}):</b> ${(diff.added || []).map((x) => esc(x.label)).join(", ") || "—"}</div>
-          <div style="color:#ef4444;margin-top:4px"><b>－ Removed (${(diff.removed || []).length}):</b> ${(diff.removed || []).map((x) => esc(x.label)).join(", ") || "—"}</div>
-          <div style="color:#f59e0b;margin-top:4px"><b>✎ Changed (${(diff.changed || []).length}):</b> ${(diff.changed || []).map((x) => `${esc(x.label)} (${esc(x.oldIp)}→${esc(x.newIp)})`).join(", ") || "—"}</div>
+          <div style="color:#22c55e"><b>＋ ${esc(t("timeTravelAdded", "Added"))} (${(r.added || []).length}):</b> ${names(r.added || [])}</div>
+          <div style="color:#ef4444;margin-top:4px"><b>－ ${esc(t("timeTravelRemoved", "Removed"))} (${(r.removed || []).length}):</b> ${names(r.removed || [])}</div>
+          <div style="color:#f59e0b;margin-top:4px"><b>✎ ${esc(t("timeTravelChanged", "IP or room changed"))} (${(r.changed || []).length}):</b> ${changed}</div>
+          ${r.status_compared ? `
+          <div style="margin-top:4px"><b>⬇ ${esc(t("timeTravelWentOffline", "Went offline"))} (${(r.went_offline || []).length}):</b> ${names(r.went_offline || [])}</div>
+          <div style="margin-top:4px"><b>⬆ ${esc(t("timeTravelCameOnline", "Came online"))} (${(r.came_online || []).length}):</b> ${names(r.came_online || [])}</div>` : `<div style="margin-top:4px">${esc(t("timeTravelNoStatus", "Online status is not compared: Git backups do not store it."))}</div>`}
+          <div style="margin-top:4px"><b>🔗 ${esc(t("timeTravelLinks", "Links"))}:</b> +${(r.links_added || []).length} / −${(r.links_removed || []).length}</div>
         `;
       } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
     };
-    rng?.addEventListener("input", loadSnap);
-    if (snaps.length) loadSnap();
+    from?.addEventListener("change", run);
+    to?.addEventListener("change", run);
+    box.querySelector("#tt-capture")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v60/timemachine/snapshot", { method: "POST", headers: adminHeaders(), body: "{}" });
+        window.LanMapUI?.toast?.(t("timeTravelCaptured", "Topology snapshot saved."), "ok");
+        renderTimeTravel(box);
+      } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
+    });
+    if (!empty) run();
+  }
+
+  async function openTimeTravelModal() {
+    const m = openModal("v42-tt-modal", `🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel & Visual Diff"))}`, `<div id="v42-tt-box"></div>`);
+    await renderTimeTravel(m.querySelector("#v42-tt-box"));
   }
 
   function openPathTracerModal() {
@@ -1583,6 +1628,7 @@
   window.LanMapV42 = {
     refreshLanguage: refreshAll,
     openTimeTravelModal,
+    renderTimeTravel,
     openPathTracerModal,
     openDiscoveryInboxModal,
     toggleWifiHeatmap,
