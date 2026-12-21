@@ -76,6 +76,17 @@ class TestRmmUiFixes(unittest.TestCase):
         self.assertNotIn("max-height:56vh", m_chat.group(0))
         self.assertIn("min-height:0", m_chat.group(0))
 
+    def test_every_settings_category_has_an_svg_icon_mapping(self):
+        html = (ROOT / "network-map.html").read_text(encoding="utf-8")
+        icons_js = (ROOT / "modules" / "core" / "lannoc-icons.js").read_text(encoding="utf-8")
+        m_cats = re.search(r"const SETTINGS_CATS = \[(.*?)\];", html, re.S)
+        m_map = re.search(r"const CAT_ICON_MAP = \{(.*?)\};", icons_js, re.S)
+        self.assertIsNotNone(m_cats)
+        self.assertIsNotNone(m_map)
+        cat_ids = set(re.findall(r'id:\s*"([^"]+)"', m_cats.group(1)))
+        mapped_ids = set(re.findall(r'([a-zA-Z0-9_]+)\s*:\s*"[^"]+"', m_map.group(1)))
+        self.assertEqual(cat_ids - mapped_ids, set(), "Settings category missing from CAT_ICON_MAP")
+
 
 if __name__ == "__main__":
     unittest.main()

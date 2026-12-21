@@ -170,6 +170,7 @@
 
   const CAT_ICON_MAP = {
     appearance: "palette",
+    customization: "services",
     discovery: "radio",
     network: "globe",
     dns: "shield",
