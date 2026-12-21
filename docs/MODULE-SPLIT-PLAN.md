@@ -12,7 +12,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 |---|---|
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
-| 2 Merge duplicates | In progress. Config backup done: one store, `modules/automation/lannoc_config_backup.py`, behind the NOC backups, the Settings snapshot panel (v39) and the MSP API (v57); the old `config_backups.json` and MSP snapshots move in once. Routes not yet on the router. |
+| 2 Merge duplicates | In progress. Config backup done: one store, `modules/automation/lannoc_config_backup.py`, behind the NOC backups, the Settings snapshot panel (v39) and the MSP API (v57); the old `config_backups.json` and MSP snapshots move in once. Its 10 routes are on the router (always on). |
 | 3–6 | Not started. |
 
 **Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:

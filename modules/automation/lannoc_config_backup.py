@@ -283,3 +283,91 @@ def export_for_git(data_dir: Path, per_device: int = 20) -> dict[str, list[dict[
         if rows:
             out[dev["deviceId"]] = rows
     return out
+
+
+# ── HTTP routes (served by lannoc_router) ───────────────────────────────────
+# The three APIs keep their old paths and answers. The modules behind them import this store, so
+# they are imported here inside each handler. Admin-only POSTs stay in serve_map's gate lists.
+
+def route_noc_list(req: Any) -> None:
+    import lannoc_noc_features
+    req.send(200, lannoc_noc_features.list_config_backups(req.data_dir, req.query("nodeId")))
+
+
+def route_noc_backup_or_diff(req: Any) -> None:
+    import lannoc_noc_features
+    body = req.body(allow_empty=True)
+    nid = str(body.get("nodeId") or "")
+    if str(body.get("action") or "backup").strip().lower() == "diff":
+        res = lannoc_noc_features.diff_config_backups(req.data_dir, nid, str(body.get("fileA") or ""), str(body.get("fileB") or ""))
+    else:
+        res = lannoc_noc_features.backup_device_config(
+            req.data_dir, nid, str(body.get("ip") or ""), str(body.get("kind") or "routeros"),
+            str(body.get("username") or ""), str(body.get("password") or ""), int(body.get("port") or 22))
+    req.send(200, res)
+
+
+def route_schedules_get(req: Any) -> None:
+    import lannoc_core_features
+    req.send(200, {"ok": True, "schedules": lannoc_core_features.get_config_schedules(req.data_dir)})
+
+
+def route_schedules_save_or_run(req: Any) -> None:
+    import lannoc_core_features
+    body = req.body(allow_empty=True)
+    if body.get("action") == "run":
+        res = lannoc_core_features.run_due_config_backups(req.data_dir, req.alert_callback())
+    else:
+        res = {"ok": True, "schedules": lannoc_core_features.save_config_schedules(req.data_dir, list(body.get("schedules") or []))}
+    req.send(200, res)
+
+
+def route_panel_diff(req: Any) -> None:
+    import lannoc_ops_features
+    req.send(200, lannoc_ops_features.list_and_diff_configs(
+        req.data_dir, device_id=req.query("device").strip(),
+        idx_a=int(req.query("a", "1") or 1), idx_b=int(req.query("b", "0") or 0)))
+
+
+def route_panel_snapshot(req: Any) -> None:
+    import lannoc_ops_features
+    body = req.body()
+    req.send(200, lannoc_ops_features.save_manual_config_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("config") or "")))
+
+
+def route_msp_list(req: Any) -> None:
+    import lannoc_msp
+    req.send(200, lannoc_msp.list_config_backups(req.data_dir))
+
+
+def route_msp_diff(req: Any) -> None:
+    import lannoc_msp
+    res = lannoc_msp.get_config_diff(req.data_dir, req.query("device_id").strip(),
+                                     from_id=req.query("from_id").strip(), to_id=req.query("to_id").strip())
+    req.send_result(res, fail_status=404)
+
+
+def route_msp_save(req: Any) -> None:
+    import lannoc_msp
+    req.send_result(lannoc_msp.save_config_snapshot(req.data_dir, req.body()))
+
+
+def route_msp_accept_baseline(req: Any) -> None:
+    import lannoc_msp
+    body = req.body()
+    req.send_result(lannoc_msp.accept_config_baseline(req.data_dir, str(body.get("device_id") or ""), str(body.get("snapshot_id") or "")))
+
+
+# Always on: no module switch covers config backups (ops_radars only renames a tab label).
+ROUTES = [
+    ("GET", "/api/noc/config-backups", route_noc_list, None),
+    ("POST", "/api/noc/config-backups", route_noc_backup_or_diff, None),
+    ("GET", "/api/noc/config-schedules", route_schedules_get, None),
+    ("POST", "/api/noc/config-schedules", route_schedules_save_or_run, None),
+    ("GET", "/api/v39/config-diff", route_panel_diff, None),
+    ("POST", "/api/v39/config-snapshot", route_panel_snapshot, None),
+    ("GET", "/api/v57/config-backup", route_msp_list, None),
+    ("GET", "/api/v57/config-backup/diff", route_msp_diff, None),
+    ("POST", "/api/v57/config-backup/save", route_msp_save, None),
+    ("POST", "/api/v57/config-backup/accept-baseline", route_msp_accept_baseline, None),
+]
