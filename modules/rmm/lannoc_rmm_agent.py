@@ -5711,7 +5711,7 @@ def _clean_software_list(raw: list[Any]) -> list[dict[str, Any]]:
             "uid": uid if _SW_UID_RE.match(uid) else "",
             # The LAN NOC agent itself has its own uninstall (Agent Settings); removing it here would cut the endpoint off.
             "uninstallable": bool(s.get("uninstallable", True)) and bool(_SW_UID_RE.match(uid))
-            and not re.search(r"(?i):LANNOCAgent$|lannoc-rmm-agent|lannoc-agent", uid) and not str(s.get("name") or "").startswith("LAN NOC RMM Agent"),
+            and not re.search(r"(?i):LANNOCAgent$|lannoc-rmm-agent|lannoc-agent", uid) and not str(s.get("name") or "").startswith(("LAN NOC RMM Agent", "Z9 Control Center RMM Agent")),
         })
     return out
 
@@ -6798,9 +6798,9 @@ if (-not $ForceSigned -and $expectedHash -and $expectedHash.Length -eq 64) {{
     $entered = ''
     try {{
         Add-Type -AssemblyName Microsoft.VisualBasic -EA Stop
-        $entered = [Microsoft.VisualBasic.Interaction]::InputBox('Enter the LAN NOC Agent Uninstall PIN to remove this agent:', 'LAN NOC Agent Uninstall PIN', '')
+        $entered = [Microsoft.VisualBasic.Interaction]::InputBox('Enter the Z9 Control Center Agent Uninstall PIN to remove this agent:', 'Z9 Control Center Agent Uninstall PIN', '')
     }} catch {{
-        $sec = Read-Host 'Enter LAN NOC Agent Uninstall PIN' -AsSecureString
+        $sec = Read-Host 'Enter Z9 Control Center Agent Uninstall PIN' -AsSecureString
         $entered = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
     }}
     if (-not $entered) {{ Write-Error 'Uninstall cancelled: PIN required.'; exit 2 }}
@@ -6827,8 +6827,9 @@ Write-Host '[LAN NOC] Agent uninstalled.'
 # Register in Windows Add/Remove Programs
 $ArpPath = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent'
 New-Item -Path $ArpPath -Force | Out-Null
-Set-ItemProperty -Path $ArpPath -Name 'DisplayName' -Value 'LAN NOC RMM Agent' -Type String
-Set-ItemProperty -Path $ArpPath -Name 'Publisher' -Value 'LAN NOC' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'DisplayName' -Value 'Z9 Control Center RMM Agent' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'Publisher' -Value 'Z9 Control Center' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'DisplayIcon' -Value (Join-Path $InstallDir 'lannoc-agent.ico') -Type String
 Set-ItemProperty -Path $ArpPath -Name 'UninstallString' -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$UninstPath`"" -Type String
 Set-ItemProperty -Path $ArpPath -Name 'NoModify' -Value 1 -Type DWord
 Set-ItemProperty -Path $ArpPath -Name 'NoRepair' -Value 1 -Type DWord
@@ -6842,9 +6843,9 @@ if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{
     # Set the path in the registry: sc.exe config mangles the quotes when called from PowerShell 5.1
     Set-ItemProperty -Path $SvcKey -Name 'ImagePath' -Value $BinPath -Type ExpandString
     Set-ItemProperty -Path $SvcKey -Name 'ObjectName' -Value 'LocalSystem' -Type String
-    Set-Service -Name 'LANNOCAgent' -StartupType Automatic -DisplayName 'LAN NOC RMM Agent'
+    Set-Service -Name 'LANNOCAgent' -StartupType Automatic -DisplayName 'Z9 Control Center RMM Agent'
 }} else {{
-    New-Service -Name 'LANNOCAgent' -BinaryPathName $BinPath -DisplayName 'LAN NOC RMM Agent' -StartupType Automatic -Description 'LAN NOC Zero-Trust RMM agent: outbound-only telemetry, signed scripts, updates and remote desktop.' | Out-Null
+    New-Service -Name 'LANNOCAgent' -BinaryPathName $BinPath -DisplayName 'Z9 Control Center RMM Agent' -StartupType Automatic -Description 'Z9 Control Center RMM agent: outbound-only telemetry, signed scripts, updates and remote desktop.' | Out-Null
 }}
 sc.exe failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000 | Out-Null
 sc.exe failureflag LANNOCAgent 1 | Out-Null
