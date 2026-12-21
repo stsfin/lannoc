@@ -119,6 +119,10 @@ class Request:
     def actor(self, step_up: dict[str, Any] | None = None) -> str:
         return self.http._rmm_actor(step_up)
 
+    def group(self) -> str:
+        """The RMM user group of the caller (serve_map._rmm_group), for features that check RMM roles."""
+        return self.http._rmm_group()
+
     def require_step_up(self, body: dict[str, Any], message: str, error_key: str) -> tuple[bool, dict[str, Any] | None]:
         """Checks the step-up token when step-up is set up.
 

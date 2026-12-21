@@ -968,6 +968,7 @@ import lannoc_noc_pro as _lannoc_noc_pro_routes_mod  # noqa: E402
 import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
 import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
 import lannoc_tls as _lannoc_tls_routes_mod  # noqa: E402
+import lannoc_rmm_admin_routes as _lannoc_rmm_admin_routes_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
@@ -1062,6 +1063,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_reg_portal_routes_mod,
     _lannoc_i18n_overrides_routes_mod,
     _lannoc_tls_routes_mod,
+    _lannoc_rmm_admin_routes_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -6867,10 +6869,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, res)
             return
 
-        if path == "/api/v56/rmm-agent/scripts":
-            self._send_json(HTTPStatus.OK, list_script_library(DATA_DIR))
-            return
-
         if path == "/api/v56/rmm-agent/ops/processes":
             # Latest process snapshot of one agent (task-manager / top panel next to Remote Desktop and the terminal).
             ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
@@ -6887,10 +6885,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                                             "at": ag.get("processes_at") or ""})
             return
 
-        if path == "/api/v56/rmm-agent/audit":
-            self._send_json(HTTPStatus.OK, {"ok": True, "events": read_rmm_audit(DATA_DIR)})
-            return
-
         if path == "/api/v56/rmm-agent/events" and "text/event-stream" not in str(self.headers.get("Accept") or "").lower() and str((qs.get("stream") or [""])[0]) != "1":
             res = query_agent_events(
                 DATA_DIR,
@@ -6902,18 +6896,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 q=str((qs.get("q") or [""])[0]),
             )
             self._send_json(HTTPStatus.OK, res)
-            return
-
-        if path == "/api/v56/rmm-agent/update-policy":
-            self._send_json(HTTPStatus.OK, get_update_policy(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/groups":
-            self._send_json(HTTPStatus.OK, list_asset_groups(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/schedules":
-            self._send_json(HTTPStatus.OK, list_rmm_schedules(DATA_DIR))
             return
 
         if path == "/api/v56/rmm-agent/upcoming":
@@ -6929,52 +6911,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             pol = get_app_patching_policy(DATA_DIR) if isinstance(raw_pol, dict) and raw_pol else {}
             res = list_agent_upcoming_runs(DATA_DIR, aid, app_patch_policy=pol)
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            return
-
-        if path == "/api/v56/rmm-agent/customers":
-            self._send_json(HTTPStatus.OK, list_customers(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/onboarding":
-            self._send_json(HTTPStatus.OK, list_onboarding_rules(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/user-groups":
-            self._send_json(HTTPStatus.OK, list_user_groups(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/log-alerts":
-            self._send_json(HTTPStatus.OK, list_log_alert_rules(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/maintenance-windows":
-            self._send_json(HTTPStatus.OK, list_maintenance_windows(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/compliance.csv":
-            csv_txt = export_fleet_compliance_csv(DATA_DIR)
-            self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_txt.encode("utf-8"))
-            return
-
-        if path == "/api/v56/rmm-agent/rolling-runs":
-            from lannoc_rmm_agent import list_rolling_runs
-            self._send_json(HTTPStatus.OK, list_rolling_runs(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/topology-links":
-            from lannoc_rmm_agent import get_rmm_topology_links
-            self._send_json(HTTPStatus.OK, get_rmm_topology_links(DATA_DIR, TOPOLOGY_PATH))
-            return
-
-        if path == "/api/v56/rmm-agent/warranty-digest":
-            from lannoc_rmm_agent import get_warranty_expiry_digest
-            days = int((qs.get("days") or ["90"])[0] or 90)
-            self._send_json(HTTPStatus.OK, get_warranty_expiry_digest(DATA_DIR, within_days=max(1, min(365, days))))
-            return
-
-        if path == "/api/v56/rmm-agent/db-stats":
-            import lannoc_rmm_db as _rmm_db
-            self._send_json(HTTPStatus.OK, _rmm_db.get_db_stats(DATA_DIR))
             return
 
         if path == "/api/v56/rmm-agent/events":
@@ -7015,14 +6951,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "restricted": True, "allowed": allowed, "active": active, "user": usr.get("username"), "signin_groups": list(usr.get("groups") or [])})
             else:
                 self._send_json(HTTPStatus.OK, {"ok": True, "restricted": False, "allowed": None, "active": self._rmm_group()})
-            return
-
-        if path == "/api/v56/rmm-agent/signing-key":
-            try:
-                from lannoc_ed25519 import get_ed25519_public_info
-                self._send_json(HTTPStatus.OK, get_ed25519_public_info(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/v56/rmm-agent/step-up/methods":
@@ -7070,22 +6998,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, lannoc_session_log.list_entries(
                     DATA_DIR, kind=q1("kind"), agent_id=q1("agent_id"), query=q1("q"),
                     page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25)))
-            return
-
-        if path == "/api/v56/rmm-agent/commands/history":
-            self._send_json(HTTPStatus.OK, list_agent_command_history(
-                DATA_DIR,
-                str((qs.get("agent_id") or [""])[0]).strip(),
-                page=int((qs.get("page") or ["1"])[0] or 1),
-                per_page=int((qs.get("per_page") or ["10"])[0] or 10),
-            ))
-            return
-
-        if path == "/api/v56/rmm-agent/virtual-display-block":
-            # PowerShell that installs the Virtual Display Driver (Fix Headless Display in the RD window).
-            from lannoc_virtual_display import virtual_display_install_block
-
-            self._send_json(HTTPStatus.OK, {"ok": True, "script": virtual_display_install_block()})
             return
 
         if path == "/api/v56/rmm-agent/rd/ws":
@@ -7448,12 +7360,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             import lannoc_security_ops as _sec
             aid = str((qs.get("agent_id") or [""])[0]).strip()
             self._send_json(HTTPStatus.OK, _sec.get_security_ops_status(DATA_DIR, aid))
-            return
-
-        if path == "/api/v56/rmm-agent/fleet/containers":
-            import lannoc_rmm_fleet as _flt
-            ags = {a.get("agent_id"): a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id")}
-            self._send_json(HTTPStatus.OK, _flt.get_fleet_containers(DATA_DIR, ags))
             return
 
         if path.startswith("/api/v57/status-pages/"):
@@ -8159,16 +8065,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/enroll-tokens/list":
-            self._send_json(HTTPStatus.OK, _rmm_agent_mod.list_mass_enrollment_tokens(DATA_DIR))
-            return
-
-        if path == "/api/v56/rmm-agent/enroll-tokens/revoke":
-            body = self._read_json_body(allow_empty=True) or {}
-            res = _rmm_agent_mod.revoke_mass_enrollment_token(DATA_DIR, str(body.get("token_id") or ""))
-            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            return
-
         if path == "/api/v56/rmm-agent/register":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8407,15 +8303,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/capabilities":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = set_agent_capabilities(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("remote_exec", False)))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/location":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8426,36 +8313,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Your role cannot manage this customer's endpoints."})
                         return
                 res = set_agent_location(DATA_DIR, str(body.get("agent_id") or ""), body, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/disk-config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = set_agent_disk_config(
-                    DATA_DIR,
-                    str(body.get("agent_id") or ""),
-                    win_drives=body.get("win_drives") if "win_drives" in body else None,
-                    extra_mounts=body.get("extra_mounts") if "extra_mounts" in body else None,
-                    exclude_mounts=body.get("exclude_mounts") if "exclude_mounts" in body else None,
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/revoke":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = revoke_rmm_agent(
-                    DATA_DIR,
-                    str(body.get("agent_id") or ""),
-                    delete=bool(body.get("delete", False)),
-                    uninstall=bool(body.get("uninstall", False)),
-                    force_delete=bool(body.get("force_delete", False)),
-                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -8505,88 +8362,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/alerts/clear":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = clear_agent_alert(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("alert_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/updates/block":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = set_agent_blocked_update(
-                    DATA_DIR,
-                    str(body.get("agent_id") or ""),
-                    str(body.get("update_id") or ""),
-                    blocked=bool(body.get("blocked", True)),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/updates/scan":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = scan_agent_updates(DATA_DIR, str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/updates/install":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = install_agent_updates(
-                    DATA_DIR,
-                    str(body.get("agent_id") or ""),
-                    update_ids=body.get("update_ids") if isinstance(body.get("update_ids"), list) else None,
-                    install_all_unblocked=bool(body.get("install_all_unblocked", False)),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/customers/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_customer(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/customers/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_customer(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/onboarding/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_onboarding_rule(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/onboarding/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_onboarding_rule(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/session-log/summarize":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8595,37 +8370,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
                     return
                 res = lannoc_session_log.summarize_entry(DATA_DIR, str(body.get("id") or ""), _session_summary_ai, requested_by=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/user-groups/signin-map":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "settings_access")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
-                    return
-                res = set_group_signin_groups(DATA_DIR, str(body.get("id") or ""), body.get("signin_groups"))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/user-groups/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_user_group(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/user-groups/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_user_group(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -8889,37 +8633,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
             return
 
-        if path == "/api/v56/rmm-agent/log-alerts/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_log_alert_rule(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/log-alerts/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_log_alert_rule(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/log-alerts/scan":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
-                    return
-                res = run_custom_log_scan_all(DATA_DIR, str(body.get("rule_id") or ""), agent_id=str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/ops/processes":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -9014,24 +8727,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/maintenance-windows/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_maintenance_window(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/maintenance-windows/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_maintenance_window(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v57/tickets/webhook-inbound":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -9061,70 +8756,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
-            return
-
-        if path == "/api/v56/rmm-agent/scripts/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_custom_script(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/scripts/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_custom_script(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/update-policy":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_update_policy(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/update-check-github":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = fetch_github_agent_release(DATA_DIR, repo=str(body.get("repo") or "stsfin/lannoc"))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/commands/cancel":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
-                    return
-                body = self._read_json_body(allow_empty=True) or {}
-                res = _rmm_agent_mod.cancel_queued_command(DATA_DIR, cmd_id=str(body.get("cmd_id") or ""), agent_id=str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.CONFLICT, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/commands/clear":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
-                    return
-                body = self._read_json_body(allow_empty=True) or {}
-                res = clear_command_history(DATA_DIR, agent_id=str(body.get("agent_id") or ""))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/v56/rmm-agent/force-update":
@@ -9160,16 +8791,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 from lannoc_rmm_agent import run_bulk_rmm_action
                 actor = self._rmm_actor(stp) if hasattr(self, "_rmm_actor") else "admin"
                 res = run_bulk_rmm_action(DATA_DIR, body, actor=actor)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/topology-links/confirm":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                from lannoc_rmm_agent import confirm_rmm_topology_links
-                res = confirm_rmm_topology_links(DATA_DIR, body.get("links") or [], actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -9527,39 +9148,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/rolling-runs/abort":
-            try:
-                gid = self._rmm_group()
-                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
-                if not ok_p:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                from lannoc_rmm_agent import abort_rolling_run
-                actor = self._rmm_actor(None) if hasattr(self, "_rmm_actor") else "admin"
-                res = abort_rolling_run(DATA_DIR, str(body.get("run_id") or ""), actor=actor)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/groups/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_asset_group(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/groups/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                self._send_json(HTTPStatus.OK, delete_asset_group(DATA_DIR, str(body.get("id") or "")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/dispatch-target":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -9583,36 +9171,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     script_name=str(body.get("script_name") or "Group Script"),
                     actor=self._rmm_actor(stp),
                 )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/schedules/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_rmm_schedule(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/schedules/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                self._send_json(HTTPStatus.OK, delete_rmm_schedule(DATA_DIR, str(body.get("id") or "")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/schedules/run-now":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                def _run_fl(fid: str) -> dict[str, Any]:
-                    with _settings_lock:
-                        cur = _read_settings_file()
-                    return execute_flow(cur, load_topology(), DATA_DIR, fid, dry_run=False)
-                res = run_rmm_schedule_now(DATA_DIR, str(body.get("id") or ""), run_flow_fn=_run_fl)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
