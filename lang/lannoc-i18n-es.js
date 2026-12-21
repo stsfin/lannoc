@@ -5659,6 +5659,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Ventana de mantenimiento guardada.",
     "v259ScheduledBadge": "Programado",
     "v259ScopeAgent": "ID del punto final",
+    "v259ScopeDevice": "Dispositivo del mapa (IP / ID / CIDR)",
+    "v259LocalTime": "hora local",
     "v259ScopeAll": "Todos los puntos finales",
     "v259ScopeCust": "Cliente",
     "v259ScopeGroup": "Grupo de activos",

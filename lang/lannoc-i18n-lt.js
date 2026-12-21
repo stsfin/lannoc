@@ -5980,6 +5980,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Priežiūros langas išsaugotas.",
     "v259ScheduledBadge": "Suplanuota",
     "v259ScopeAgent": "Galinio taško ID",
+    "v259ScopeDevice": "Žemėlapio įrenginys (IP / ID / CIDR)",
+    "v259LocalTime": "vietos laikas",
     "v259ScopeAll": "Visi galiniai taškai",
     "v259ScopeCust": "Klientas",
     "v259ScopeGroup": "Turto grupė",

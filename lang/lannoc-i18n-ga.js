@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Sábháladh an fhuinneog chothabhála.",
     "v259ScheduledBadge": "Sceidealaithe",
     "v259ScopeAgent": "ID Críochphointe",
+    "v259ScopeDevice": "Gléas ar an léarscáil (IP / ID / CIDR)",
+    "v259LocalTime": "am áitiúil",
     "v259ScopeAll": "Gach Críochphointe",
     "v259ScopeCust": "Custaiméir",
     "v259ScopeGroup": "Grúpa Sócmhainní",

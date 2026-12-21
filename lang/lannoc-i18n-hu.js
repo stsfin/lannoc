@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Karbantartási ablak mentve.",
     "v259ScheduledBadge": "Ütemezve",
     "v259ScopeAgent": "Végpont azonosító",
+    "v259ScopeDevice": "Térképes eszköz (IP / azonosító / CIDR)",
+    "v259LocalTime": "helyi idő",
     "v259ScopeAll": "Minden végpont",
     "v259ScopeCust": "Ügyfél",
     "v259ScopeGroup": "Eszközcsoport",

@@ -5654,6 +5654,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "유지보수 기간이 저장되었습니다.",
     "v259ScheduledBadge": "예약됨",
     "v259ScopeAgent": "엔드포인트 ID",
+    "v259ScopeDevice": "맵 장치 (IP / ID / CIDR)",
+    "v259LocalTime": "현지 시간",
     "v259ScopeAll": "모든 엔드포인트",
     "v259ScopeCust": "고객",
     "v259ScopeGroup": "자산 그룹",

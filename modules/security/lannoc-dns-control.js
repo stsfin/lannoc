@@ -84,6 +84,7 @@
     card.className = "settings-card hidden";
     card.dataset.v26Cat = "security";
     card.dataset.settingsCat = "security";
+    card.dataset.searchWords = "dns zone zones module domain domains records acme dnscontrol lego certificate letsencrypt dns-01";
     host.appendChild(card);
     window._refreshSettingsHub?.();
 

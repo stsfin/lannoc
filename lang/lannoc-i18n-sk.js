@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Okno údržby uložené.",
     "v259ScheduledBadge": "Naplánované",
     "v259ScopeAgent": "ID koncového bodu",
+    "v259ScopeDevice": "Zariadenie na mape (IP / ID / CIDR)",
+    "v259LocalTime": "miestny čas",
     "v259ScopeAll": "Všetky koncové body",
     "v259ScopeCust": "Zákazník",
     "v259ScopeGroup": "Skupina prostriedkov",

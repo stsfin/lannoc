@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "It-tieqa tal-manutenzjoni ġiet issejvjata.",
     "v259ScheduledBadge": "Skedat",
     "v259ScopeAgent": "ID tal-Endpoint",
+    "v259ScopeDevice": "Apparat fuq il-mappa (IP / ID / CIDR)",
+    "v259LocalTime": "ħin lokali",
     "v259ScopeAll": "L-Endpoints Kollha",
     "v259ScopeCust": "Klijent",
     "v259ScopeGroup": "Grupp ta' Assi",

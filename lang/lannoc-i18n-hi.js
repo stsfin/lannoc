@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "रखरखाव विंडो सहेजी गई।",
     "v259ScheduledBadge": "निर्धारित",
     "v259ScopeAgent": "एंडपॉइंट ID",
+    "v259ScopeDevice": "मैप डिवाइस (IP / ID / CIDR)",
+    "v259LocalTime": "स्थानीय समय",
     "v259ScopeAll": "सभी एंडपॉइंट्स",
     "v259ScopeCust": "ग्राहक",
     "v259ScopeGroup": "एसेट समूह",

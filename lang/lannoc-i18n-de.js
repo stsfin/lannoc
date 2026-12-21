@@ -5984,6 +5984,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Wartungsfenster gespeichert.",
     "v259ScheduledBadge": "Geplant",
     "v259ScopeAgent": "Endpunkt-ID",
+    "v259ScopeDevice": "Kartengerät (IP / ID / CIDR)",
+    "v259LocalTime": "Ortszeit",
     "v259ScopeAll": "Alle Endpunkte",
     "v259ScopeCust": "Kunde",
     "v259ScopeGroup": "Anlagengruppe",

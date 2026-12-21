@@ -5648,6 +5648,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Prozor održavanja je sačuvan.",
     "v259ScheduledBadge": "Zakazano",
     "v259ScopeAgent": "ID krajnje tačke",
+    "v259ScopeDevice": "Uređaj na mapi (IP / ID / CIDR)",
+    "v259LocalTime": "lokalno vreme",
     "v259ScopeAll": "Sve krajnje tačke",
     "v259ScopeCust": "Klijent",
     "v259ScopeGroup": "Grupa sredstava",

@@ -5656,6 +5656,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v259SavedToast": "Vedlikeholdsvindu lagret.",
   "v259ScheduledBadge": "Planlagt",
   "v259ScopeAgent": "Endepunkt-ID",
+  "v259ScopeDevice": "Kartenhet (IP / ID / CIDR)",
+  "v259LocalTime": "lokal tid",
   "v259ScopeAll": "Alle endepunkter",
   "v259ScopeCust": "Kunde",
   "v259ScopeGroup": "Ressursgruppe",

@@ -836,10 +836,14 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       title = title.replace(/\s+/g, " ").trim().slice(0, 90);
       if (!title) return;
       const extra = [...card.querySelectorAll("input[placeholder], option")].map((e) => e.placeholder || e.textContent).join(" ");
-      const hay = (card.textContent + " " + extra + " " + card.id).toLowerCase();
-      if (!toks.every((tk) => hay.includes(tk))) return;
+      // data-search-words: extra words a card can be found by that are not written on it.
+      const hay = (card.textContent + " " + extra + " " + card.id + " " + (card.dataset.searchWords || "")).toLowerCase();
+      // A card that has every word comes first; with three or more words, one that misses a single word still
+      // shows, lower down ("dns zones gemini" still finds the DNS Zones card).
+      const missing = toks.filter((tk) => !hay.includes(tk)).length;
+      if (missing > (toks.length >= 3 ? 1 : 0)) return;
       const tl = title.toLowerCase();
-      const score = toks.every((tk) => tl.includes(tk)) ? 0 : (toks.some((tk) => tl.includes(tk)) ? 1 : 2);
+      const score = missing * 3 + (toks.every((tk) => tl.includes(tk)) ? 0 : (toks.some((tk) => tl.includes(tk)) ? 1 : 2));
       const hint = card.querySelector(".hint, p");
       hits.push({
         id: card.id, title, score, action: "open_settings_card",

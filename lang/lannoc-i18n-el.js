@@ -5676,6 +5676,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Το παράθυρο συντήρησης αποθηκεύτηκε.",
     "v259ScheduledBadge": "Προγραμματισμένο",
     "v259ScopeAgent": "ID τερματικού",
+    "v259ScopeDevice": "Συσκευή χάρτη (IP / ID / CIDR)",
+    "v259LocalTime": "τοπική ώρα",
     "v259ScopeAll": "Όλα τα τερματικά",
     "v259ScopeCust": "Πελάτης",
     "v259ScopeGroup": "Ομάδα πόρων",

@@ -5649,6 +5649,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v259SavedToast": "Vzdrževalno okno je shranjeno.",
     "v259ScheduledBadge": "Načrtovano",
     "v259ScopeAgent": "ID končne točke",
+    "v259ScopeDevice": "Naprava na zemljevidu (IP / ID / CIDR)",
+    "v259LocalTime": "lokalni čas",
     "v259ScopeAll": "Vse končne točke",
     "v259ScopeCust": "Stranka",
     "v259ScopeGroup": "Skupina sredstev",

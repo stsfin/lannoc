@@ -9,7 +9,7 @@
   const t = (k, fb) => (window.LanMapI18n && typeof window.LanMapI18n.t === "function" ? window.LanMapI18n.t(k, fb) : (fb || k));
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
-  const scopeLabel = (s) => ({ all: t("v259ScopeAll", "All Endpoints"), customer: t("v259ScopeCust", "Customer"), site: t("v259ScopeSite", "Site"), group: t("v259ScopeGroup", "Asset Group"), agent: t("v259ScopeAgent", "Endpoint ID") }[s] || s);
+  const scopeLabel = (s) => ({ all: t("v259ScopeAll", "All Endpoints"), customer: t("v259ScopeCust", "Customer"), site: t("v259ScopeSite", "Site"), group: t("v259ScopeGroup", "Asset Group"), agent: t("v259ScopeAgent", "Endpoint ID"), device: t("v259ScopeDevice", "Map device (IP / ID / CIDR)") }[s] || s);
   const recLabel = (s) => ({ weekly: t("v259RecWeekly", "Weekly"), daily: t("v259RecDaily", "Daily"), monthly: t("v259RecMonthly", "Monthly"), once: t("v259RecOnce", "One-off (UTC ISO)") }[s] || s);
   const rolloutLabel = (s) => ({ soaking: t("v83RollSoaking", "Soaking"), pilot_running: t("v83RollPilot", "Pilot running"), promoted: t("v83RollPromoted", "Promoted"), halted: t("v83RollHalted", "Halted") }[s] || s);
   const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), urgent: t("v83SevUrgent", "urgent"), critical: t("v83SevCritical", "critical"), expired: t("v83SevExpired", "expired"), error: t("v83SevError", "error"), pending: t("v83SevPending", "pending") }[s] || s);
@@ -72,6 +72,7 @@
           <option value="site">${esc(t("v259ScopeSite", "Site"))}</option>
           <option value="group">${esc(t("v259ScopeGroup", "Asset Group"))}</option>
           <option value="agent">${esc(t("v259ScopeAgent", "Endpoint ID"))}</option>
+          <option value="device">${esc(t("v259ScopeDevice", "Map device (IP / ID / CIDR)"))}</option>
         </select>
         <input id="v259-scope-id" type="text" placeholder="${esc(t("v259ScopeIdPh", "Scope ID (optional)"))}" />
         <select id="v259-rec">
@@ -92,7 +93,7 @@
             ${rows.length ? rows.map((w) => `<tr>
               <td><strong>${esc(w.name)}</strong>${w.banner_message ? `<div class="hint" style="margin:0;font-size:11px">${esc(w.banner_message)}</div>` : ""}</td>
               <td>${esc(scopeLabel(w.scope_type))}${w.scope_id ? `: <code>${esc(w.scope_id)}</code>` : ""}</td>
-              <td>${w.recurrence === "once" ? `${esc(w.start_iso)} → ${esc(w.end_iso)}` : `${esc(recLabel(w.recurrence))} @ ${esc(w.start_time)} UTC (${esc(tf("v83MinutesShort", "{n} min", { n: Number(w.duration_min) }))})`}</td>
+              <td>${w.recurrence === "once" ? `${esc(w.start_iso)} → ${esc(w.end_iso)}` : `${esc(recLabel(w.recurrence))} @ ${esc(w.start_time)} ${esc(w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC")} (${esc(tf("v83MinutesShort", "{n} min", { n: Number(w.duration_min) }))})`}</td>
               <td><span class="v24-pill ${w.active_now ? "warn" : "ok"}" style="font-size:10.5px">${w.active_now ? esc(t("v259ActiveBadge", "Silencing Alerts")) : esc(t("v259ScheduledBadge", "Scheduled"))}</span></td>
               <td><button type="button" class="btn xs v259-del" data-id="${esc(w.id)}">✕</button></td>
             </tr>`).join("") : `<tr><td colspan="5" class="hint">${esc(t("v259Empty", "No maintenance windows configured yet."))}</td></tr>`}
