@@ -7,7 +7,7 @@ Z9 Control Center can receive flow exports from your router or switch, and show 
 Three cards show the same flows:
 
 - **Stats → Live Top Talkers (NetFlow v5)**: traffic per device over the last 5 minutes, with device names from the map.
-- **Stats → NetFlow / sFlow / IPFIX Traffic Matrix**: conversations, top destination ports and cross-VLAN flows. **Ingest Sample Flows** adds demo flows.
+- **Stats → NetFlow v5 Traffic Matrix**: conversations, top destination ports and cross-VLAN flows. **Ingest Sample Flows** adds demo flows.
 - **Audit → Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit**: the flow list, with **Start NetFlow :2055** / **Stop NetFlow**.
 
 There is **one collector**. Starting or stopping it on any card starts or stops it for all three. Flows sent through the API also show on every card.
@@ -15,7 +15,7 @@ There is **one collector**. Starting or stopping it on any card starts or stops 
 ## What it receives
 
 - **UDP 2055** (the port can be changed on the Top Talkers card, 1024–65535) and **UDP 6343** are opened together.
-- **Only NetFlow v5 is decoded.** Other datagrams (NetFlow v9, IPFIX, sFlow) are counted as "other packets" but not decoded. Set your router to export NetFlow **v5**.
+- **Only NetFlow v5 is decoded.** Other datagrams (NetFlow v9, IPFIX, sFlow) are counted as "other packets" but not decoded. Set your router to export NetFlow **v5**. Decoding the other formats is on the [roadmap](../ROADMAP.md).
 - If a port cannot be opened (for example another program already uses it), the card says so.
 
 ## What it keeps
