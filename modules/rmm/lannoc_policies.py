@@ -47,18 +47,31 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+_POL_CACHE: dict[str, tuple[int, int, dict[str, Any]]] = {}
+
+
 def _load(data_dir: Path) -> dict[str, Any]:
     p = _store_path(data_dir)
+    key = str(p.resolve())
+    try:
+        st_stat = p.stat()
+        sig = (st_stat.st_mtime_ns, st_stat.st_size)
+    except FileNotFoundError:
+        _POL_CACHE.pop(key, None)
+        return {"folders": [], "agent_assignments": {}}
+    cached = _POL_CACHE.get(key)
+    if cached is not None and cached[0] == sig[0] and cached[1] == sig[1]:
+        return copy.deepcopy(cached[2])
     base: dict[str, Any] = {"folders": [], "agent_assignments": {}}
-    if p.exists():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                base["folders"] = [x for x in (raw.get("folders") or []) if isinstance(x, dict)]
-                if isinstance(raw.get("agent_assignments"), dict):
-                    base["agent_assignments"] = dict(raw["agent_assignments"])
-        except Exception:
-            pass
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            base["folders"] = [x for x in (raw.get("folders") or []) if isinstance(x, dict)]
+            if isinstance(raw.get("agent_assignments"), dict):
+                base["agent_assignments"] = dict(raw["agent_assignments"])
+    except Exception:
+        pass
+    _POL_CACHE[key] = (sig[0], sig[1], copy.deepcopy(base))
     return base
 
 
@@ -68,6 +81,11 @@ def _save(data_dir: Path, st: dict[str, Any]) -> None:
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(p)
+    try:
+        st_stat = p.stat()
+        _POL_CACHE[str(p.resolve())] = (st_stat.st_mtime_ns, st_stat.st_size, copy.deepcopy(st))
+    except OSError:
+        _POL_CACHE.pop(str(p.resolve()), None)
 
 
 def _sanitize_overrides(raw: Any) -> dict[str, Any]:

@@ -60,12 +60,15 @@
   }
 
   function showToast(msg, kind = "ok") {
+    const host = document.fullscreenElement || document.body;
     let wrap = document.getElementById("v55-toast-wrap");
     if (!wrap) {
       wrap = document.createElement("div");
       wrap.id = "v55-toast-wrap";
-      wrap.style.cssText = "position:fixed;right:18px;bottom:68px;z-index:9998;display:flex;flex-direction:column;gap:8px;pointer-events:none";
-      document.body.appendChild(wrap);
+      wrap.style.cssText = "position:fixed;right:18px;bottom:68px;z-index:10060;display:flex;flex-direction:column;gap:8px;pointer-events:none";
+      host.appendChild(wrap);
+    } else if (wrap.parentElement !== host) {
+      host.appendChild(wrap);
     }
     const el = document.createElement("div");
     const col = kind === "err" ? "#ef4444" : "var(--accent,#38bdf8)";
@@ -3252,15 +3255,15 @@
         <div id="v86-rd-mon-strip" style="display:none;position:absolute;left:10px;right:10px;bottom:8px;z-index:3;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:auto"></div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
-      <div id="v2516-rd-chat-drawer" style="display:none;width:290px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden">
-        <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600">
+      <div id="v2516-rd-chat-drawer" style="display:none;width:290px;flex-shrink:0;min-height:0;max-height:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden">
+        <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;flex-shrink:0">
           <span>${esc(t("v2516ChatTitle", "Live Support Chat"))}</span>
           <button type="button" class="btn xs" id="v2516-rd-chat-close" style="padding:1px 6px">✕</button>
         </div>
-        <div id="v2516-rd-chat-list" style="flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:56vh;font-size:12px">
+        <div id="v2516-rd-chat-list" style="flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px">
           <div class="hint" style="margin:0;font-size:11.5px">${esc(t("v2516ChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
         </div>
-        <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px">
+        <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-shrink:0">
           <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("v2516ChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
           <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("v2516ChatSend", "Send"))}</button>
         </div>
@@ -4487,32 +4490,20 @@
     }
   }
 
-  async function refreshRmmCache() {
+  let _rmmSecondaryPromise = null;
+  let _rmmSecondaryLoaded = false;
+
+  async function refreshRmmCoreCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes, catRes, prbRes, rolesRes, rollRes] = await Promise.all([
+      const [listRes, custRes, prbRes, rolesRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
-        fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
-        fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
-        fetchJson("/api/v56/rmm-agent/schedules", { headers: adminHeaders() }).catch(() => ({ schedules: [] })),
-        fetchJson("/api/v41/flows", { headers: adminHeaders() }).catch(() => ({ flows: [] })),
         fetchJson("/api/v56/rmm-agent/customers", { headers: adminHeaders() }).catch(() => ({ customers: [] })),
-        fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
-        fetchJson("/api/v56/rmm-agent/user-groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
-        fetchJson("/api/v56/rmm-agent/log-alerts", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
-        fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
         fetchJson("/api/v52/probe/list", { headers: adminHeaders() }).catch(() => ({ probes: [] })),
         fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => ({ restricted: false })),
-        fetchJson("/api/v56/rmm-agent/rolling-runs", { headers: adminHeaders() }).catch(() => ({ runs: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
-      _rmmScriptsCache = scrRes.scripts || [];
-      _rmmGroupsCache = grpRes.groups || [];
-      _rmmSchedsCache = schRes.schedules || [];
-      _rmmFlowsCache = flRes.flows || [];
       _rmmCustomersCache = custRes.customers || [];
-      _rmmOnboardingCache = onbRes.rules || [];
-      _rmmUserGroupsCache = ugrpRes.groups || [];
       // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
       // server enforces this, the dropdown just stops offering the others.
       _rmmMyRoles = rolesRes && rolesRes.restricted ? rolesRes : null;
@@ -4520,20 +4511,73 @@
         _rmmActiveGroupId = _rmmMyRoles.active;
         try { localStorage.setItem("lanmap_rmm_ugrp_v1", _rmmActiveGroupId); } catch (_) {}
       }
-      _rmmLogAlertsCache = lgRes.rules || [];
-      _rmmCatalogCache = catRes.catalog || [];
       _rmmProbesCache = Array.isArray(prbRes.probes) ? prbRes.probes : [];
-      _rmmRollingRunsCache = Array.isArray(rollRes?.runs) ? rollRes.runs : [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
       injectInspectorRmmQuickActions();
     } catch (_) {}
   }
 
+  function refreshRmmSecondaryCache(rerenderAfter = false) {
+    if (_rmmSecondaryPromise) return _rmmSecondaryPromise;
+    _rmmSecondaryPromise = Promise.all([
+      fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }).catch(() => ({ scripts: [] })),
+      fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
+      fetchJson("/api/v56/rmm-agent/schedules", { headers: adminHeaders() }).catch(() => ({ schedules: [] })),
+      fetchJson("/api/v41/flows", { headers: adminHeaders() }).catch(() => ({ flows: [] })),
+      fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
+      fetchJson("/api/v56/rmm-agent/user-groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
+      fetchJson("/api/v56/rmm-agent/log-alerts", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
+      fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
+      fetchJson("/api/v56/rmm-agent/rolling-runs", { headers: adminHeaders() }).catch(() => ({ runs: [] })),
+    ]).then(([scrRes, grpRes, schRes, flRes, onbRes, ugrpRes, lgRes, catRes, rollRes]) => {
+      _rmmScriptsCache = scrRes.scripts || [];
+      _rmmGroupsCache = grpRes.groups || [];
+      _rmmSchedsCache = schRes.schedules || [];
+      _rmmFlowsCache = flRes.flows || [];
+      _rmmOnboardingCache = onbRes.rules || [];
+      _rmmUserGroupsCache = ugrpRes.groups || [];
+      _rmmLogAlertsCache = lgRes.rules || [];
+      _rmmCatalogCache = catRes.catalog || [];
+      _rmmRollingRunsCache = Array.isArray(rollRes?.runs) ? rollRes.runs : [];
+      _rmmSecondaryLoaded = true;
+      if (rerenderAfter) {
+        const view = document.getElementById("rmm-view");
+        if (view && !view.classList.contains("hidden")) renderRmmTabView(true);
+      }
+    }).catch(() => {}).finally(() => {
+      _rmmSecondaryPromise = null;
+    });
+    return _rmmSecondaryPromise;
+  }
+
+  async function refreshRmmCache() {
+    await refreshRmmCoreCache();
+    refreshRmmSecondaryCache(true);
+  }
+
+  let _rmmRefreshInFlight = null;
+
   async function renderRmmTabView(skipFetch = false) {
     const view = document.getElementById("rmm-view");
     if (!view) return;
-    if (!skipFetch) await refreshRmmCache();
+    if (!skipFetch) {
+      const hasCached = (_rmmAgentsCache && _rmmAgentsCache.length > 0) || (_rmmProbesCache && _rmmProbesCache.length > 0);
+      if (hasCached && _rmmSub === "endpoints") {
+        // Stale-while-revalidate: paint immediately from cache, then refresh core + secondary in background
+        if (!_rmmRefreshInFlight) {
+          _rmmRefreshInFlight = refreshRmmCoreCache().then(() => {
+            if (!view.classList.contains("hidden")) renderRmmTabView(true);
+            refreshRmmSecondaryCache(true);
+          }).finally(() => { _rmmRefreshInFlight = null; });
+        }
+      } else if (_rmmSub !== "endpoints" && !_rmmSecondaryLoaded) {
+        await Promise.all([refreshRmmCoreCache(), refreshRmmSecondaryCache(false)]);
+      } else {
+        await refreshRmmCoreCache();
+        refreshRmmSecondaryCache(true);
+      }
+    }
 
     const agents = _rmmAgentsCache || [];
     window._rmmAgentsCache = agents;

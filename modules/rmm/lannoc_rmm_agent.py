@@ -142,9 +142,11 @@ def _default_update_policy() -> dict[str, Any]:
     }
 
 
-def _load_state(data_dir: Path) -> dict[str, Any]:
-    p = _state_path(data_dir)
-    base: dict[str, Any] = {
+_STATE_CACHE: dict[str, tuple[int, int, dict[str, Any]]] = {}
+
+
+def _base_state() -> dict[str, Any]:
+    return {
         "enroll_tokens": [],
         "agents": {},
         "commands": {},
@@ -153,6 +155,41 @@ def _load_state(data_dir: Path) -> dict[str, Any]:
         "schedules": [],
         "auto_update": _default_update_policy(),
     }
+
+
+def _load_state_ro(data_dir: Path) -> dict[str, Any]:
+    """Read-only cached loader for rmm_agents.json (must be called under _STATE_LOCK).
+
+    Keyed by (resolved path, mtime_ns, size) so any write — internal or external — invalidates it.
+    Callers MUST NOT mutate the returned dict; use _load_state() for write paths.
+    """
+    p = _state_path(data_dir)
+    key = str(p.resolve())
+    try:
+        st_stat = p.stat()
+        sig = (st_stat.st_mtime_ns, st_stat.st_size)
+    except FileNotFoundError:
+        _STATE_CACHE.pop(key, None)
+        return _base_state()
+    cached = _STATE_CACHE.get(key)
+    if cached is not None and cached[0] == sig[0] and cached[1] == sig[1]:
+        return cached[2]
+    base = _base_state()
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            base.update(raw)
+    except Exception:
+        pass
+    if not isinstance(base.get("auto_update"), dict):
+        base["auto_update"] = _default_update_policy()
+    _STATE_CACHE[key] = (sig[0], sig[1], base)
+    return base
+
+
+def _load_state(data_dir: Path) -> dict[str, Any]:
+    p = _state_path(data_dir)
+    base = _base_state()
     if p.exists():
         try:
             raw = json.loads(p.read_text(encoding="utf-8"))
@@ -169,8 +206,13 @@ def _save_state(data_dir: Path, state: dict[str, Any]) -> None:
     p = _state_path(data_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps(state, separators=(",", ":")), encoding="utf-8")
     tmp.replace(p)
+    try:
+        st_stat = p.stat()
+        _STATE_CACHE[str(p.resolve())] = (st_stat.st_mtime_ns, st_stat.st_size, state)
+    except OSError:
+        _STATE_CACHE.pop(str(p.resolve()), None)
 
 
 def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
@@ -2376,12 +2418,11 @@ def known_rmm_sites(data_dir: Path, allowed_customers: set[str] | None = None) -
 
 def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         now = time.time()
         # Auto-expire stale 'dispatched' commands (their own time limit + 5 min, at least 10 min, with no agent callback)
-        dirty_cmds = False
-        timed_out_ids: list[str] = []
-        for c in (st.get("commands") or {}).values():
+        stale_ids: list[tuple[str, int]] = []
+        for cid, c in (st.get("commands") or {}).items():
             if c.get("status") == "dispatched":
                 disp_at = str(c.get("dispatched_at") or c.get("created_at") or "")
                 try:
@@ -2390,13 +2431,18 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     age = 9999.0
                 limit = max(600, int(c.get("timeout_sec") or 0) + 300)
                 if age > limit:
+                    stale_ids.append((cid, limit))
+        timed_out_ids: list[str] = []
+        if stale_ids:
+            st = _load_state(data_dir)
+            for cid, limit in stale_ids:
+                c = (st.get("commands") or {}).get(cid)
+                if c and c.get("status") == "dispatched":
                     c["status"] = "timed_out"
                     if not c.get("stderr"):
                         c["stderr"] = f"No response from agent within {limit // 60} minutes (agent may have restarted during execution)."
-                    dirty_cmds = True
                     timed_out_ids.append(str(c.get("cmd_id") or ""))
                     _drop_uninstalling(st, c)
-        if dirty_cmds:
             _save_state(data_dir, st)
         for tid in timed_out_ids:
             _slog.log_update(data_dir, tid, ended=True, status="timed_out")
@@ -2458,7 +2504,7 @@ def _maybe_auto_refresh_release(data_dir: Path, min_interval_sec: float = 1800.0
     if now - _LAST_AUTO_REFRESH_TS < min_interval_sec:
         return
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         pol = st.get("auto_update") or _default_update_policy()
         if not pol.get("enabled", True):
             return
@@ -2563,7 +2609,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
 
 def get_update_policy(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         return {"ok": True, "policy": st.get("auto_update") or _default_update_policy()}
 
 
@@ -2663,7 +2709,7 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "stsfin/lannoc", time
 
 def list_script_library(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         custom = st.get("custom_scripts") or []
         return {"ok": True, "scripts": BUILTIN_RMM_SCRIPTS + custom}
 
@@ -2837,7 +2883,7 @@ def resolve_group_agent_ids(state: dict[str, Any], group: dict[str, Any]) -> lis
 
 def list_asset_groups(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         groups = []
         for g in st.get("asset_groups") or []:
             g_copy = dict(g)
@@ -3227,7 +3273,7 @@ def dispatch_patch_policy_to_target(
 
 def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         return {"ok": True, "schedules": st.get("schedules") or []}
 
 
@@ -3461,7 +3507,7 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[
 # ---------------------------------------------------------------------------
 def list_customers(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         now = time.time()
         agents = st.get("agents") or {}
         out: list[dict[str, Any]] = []
@@ -3538,7 +3584,7 @@ def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
 
 def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         return {"ok": True, "rules": st.get("onboarding_rules") or []}
 
 
@@ -4157,7 +4203,7 @@ def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
 
 def list_user_groups(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         groups = _ensure_user_groups(st)
         return {
             "ok": True,
@@ -4261,7 +4307,7 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
     if gid in (RMM_NO_ROLE, RMM_UNAUTHENTICATED):
         return []
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         grp = next((g for g in _ensure_user_groups(st) if g.get("id") == gid), None)
     if grp is None:
         # An unknown (e.g. deleted) role sees no customer, not every customer.
@@ -4338,7 +4384,7 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
     if not gid or gid == "ugrp_admins":
         return True, ""
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         groups = _ensure_user_groups(st)
         grp = next((g for g in groups if g.get("id") == gid), None)
     if not grp:
@@ -5173,7 +5219,7 @@ def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> di
 # ---------------------------------------------------------------------------
 def list_log_alert_rules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         return {"ok": True, "rules": st.get("log_alert_rules") or []}
 
 
@@ -6396,7 +6442,7 @@ def tick_rolling_runs(data_dir: Path) -> None:
 def list_rolling_runs(data_dir: Path) -> dict[str, Any]:
     tick_rolling_runs(data_dir)
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         return {"ok": True, "runs": st.get("rolling_runs") or []}
 
 

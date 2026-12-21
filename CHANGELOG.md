@@ -2,6 +2,13 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Faster RMM Tab Loading**: Added an `mtime`/size-keyed in-memory read cache for `rmm_agents.json` (`_load_state_ro`) and `rmm_policies.json` (`lannoc_policies._load`), wrote `rmm_agents.json` in compact JSON, and split the RMM tab's initial load in `lannoc-rmm-console.js` into a fast 4-request core fetch (with stale-while-revalidate on repeat opens) while loading the 9 secondary sub-tab lists in the background.
+- **Remote Desktop Privacy Toasts Blurred Behind Modal**: Raised `#v55-toast-wrap` from `z-index: 9998` to `10060` (above the `10020` blurred modal backdrop) and mounted it onto `document.fullscreenElement || document.body` so Privacy Curtain and RD toasts remain crisp in both windowed and fullscreen sessions.
+- **Fullscreen Remote Desktop Support Chat Drawer Layout**: Removed the `max-height: 56vh` cap on `#v2516-rd-chat-list` and added `min-height: 0` flex sizing so the chat message log fills the full panel height in fullscreen instead of leaving the input bar floating mid-column.
+
 ## [5.24.1] — 2026-12-21
 
 ### Security
