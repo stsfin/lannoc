@@ -13695,11 +13695,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v87/dns/push":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
+                if body.get("confirm") is not True:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "confirm_required": True, "error_key": "v87ErrPushConfirm",
+                                                             "error": "Confirm the push first: it changes live DNS records."})
+                    return
                 stp = None
                 if _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
                     if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to push DNS zone changes."})
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": "v87StepUpNeeded", "error": "Fresh Step-Up verification is required to push DNS zone changes."})
                         return
                 import lannoc_dns_control as _dc
                 res = _dc.push_changes(DATA_DIR, domain=str(body.get("domain") or ""), actor=self._rmm_actor(stp))
@@ -13736,7 +13740,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not dry_run and _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
                     if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to issue or renew live ACME certificates."})
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": "v87StepUpNeeded", "error": "Fresh Step-Up verification is required to issue or renew live ACME certificates."})
                         return
                 import lannoc_dns_control as _dc
                 res = _dc.run_acme_renew(
@@ -17637,6 +17641,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 log(f"Scheduled WoL/RMM tick error: {exc}")
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
+    try:  # ACME DNS-01 auto-renew: twice a day, only while the DNS Zones module is on
+        import lannoc_dns_control as _dc_auto
+        import lannoc_modules as _mods_auto
+        _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"), log=log)
+    except Exception as exc:
+        log(f"ACME auto-renew not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
         from lannoc_rmm_features import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)

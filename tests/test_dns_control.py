@@ -50,6 +50,7 @@ class DnsControlUnitTests(unittest.TestCase):
             "creds": {"apitoken": "__KEEP__", "accountid": "acct_888"},
         })
         self.assertTrue(res2["ok"], res2)
+        dc.generate_dnscontrol_files(self.d)  # written right before each dnscontrol run
         creds_disk = json.loads((self.d / "dnscontrol" / "creds.json").read_text(encoding="utf-8"))
         self.assertEqual(creds_disk["cf_main"]["apitoken"], "cf_live_super_secret_token_12345")
         self.assertEqual(creds_disk["cf_main"]["accountid"], "acct_888")
@@ -177,9 +178,11 @@ class DnsControlUnitTests(unittest.TestCase):
             "staging": True,
             "auto_renew": True,
             "renew_before_days": 30,
+            "accept_tos": True,
         })
         self.assertTrue(saved["ok"], saved)
-        self.assertIn("z9_wild", dc.list_due_acme_renewals(self.d))
+        # Never issued: auto-renew leaves the first issuance to the admin
+        self.assertNotIn("z9_wild", dc.list_due_acme_renewals(self.d))
 
         # Dry-run never leaks secret in command preview, lists env keys
         dry = dc.run_acme_renew(self.d, "z9_wild", dry_run=True)

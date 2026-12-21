@@ -37,7 +37,8 @@
   }
 
   // Expose shared core helpers for consolidation across modules
-  window.LanMapCore = { t, trMsg, esc, adminHeaders, fetchJson };
+  // Merge, don't replace: lannoc-core.js also exports toast, safeHttpUrl, copyText, ensureSettingsCard, …
+  window.LanMapCore = Object.assign(window.LanMapCore || {}, { t, trMsg, esc, adminHeaders, fetchJson });
 
   let _toolsSub = "utilities";
   let _guestCfg = null;
