@@ -86,6 +86,52 @@ class RmmOpsPermissionTests(unittest.TestCase):
             st, res = self.call("GET", path + "?agent_id=syn-none", "ugrp_syn_missing")
             self.assertEqual((st, res.get("error_key")), (403, "rmmErrUnknownGroup"), path)
 
+    def test_events_and_target_dispatch_stay_inside_the_roles_customers(self) -> None:
+        import lannoc_rmm_agent as rmm
+        d = Path(self._tmp.name)
+        ev = lambda msg: {"telemetry": {"event_logs": [{"log": "System", "level": "Error", "event_id": "7", "source": "Disk", "message": msg}]}}
+        with rmm._STATE_LOCK:
+            st = rmm._load_state(d)
+            st.setdefault("agents", {}).update({
+                "syn-a1": {"agent_id": "syn-a1", "hostname": "SYN-A1", "os": "windows", "customer_id": "syn-a", **ev("Synthetic A disk")},
+                "syn-b1": {"agent_id": "syn-b1", "hostname": "SYN-B1", "os": "windows", "customer_id": "syn-b", **ev("Synthetic B disk")},
+            })
+            st["asset_groups"] = [{"id": "grp_syn_b", "name": "Synthetic B desks", "agent_ids": ["syn-b1"]}]
+            rmm._save_state(d, st)
+        rmm.save_user_group(d, {"id": "ugrp_syn_a", "name": "Synthetic A techs", "customer_ids": ["syn-a"],
+                                "permissions": {"rmm_scripting": True}})
+        hosts = lambda g: sorted(e["hostname"] for e in self.call("GET", "events", g)[1]["events"] if e["hostname"].startswith("SYN-"))
+        self.assertEqual(hosts("ugrp_admins"), ["SYN-A1", "SYN-B1"])
+        self.assertEqual(hosts("ugrp_syn_a"), ["SYN-A1"])
+        self.assertEqual(self.call("GET", "events?agent_id=SYN-B1", "ugrp_syn_a")[1]["events"], [])
+        self.assertEqual(self.call("GET", "events", "ugrp_syn_missing")[0], 403)
+        # the live stream (SSE) is filtered the same way
+        seq = rmm.emit_rmm_event("telemetry", {"agent_id": "syn-a1", "hostname": "SYN-A1"})
+        rmm.emit_rmm_event("telemetry", {"agent_id": "syn-b1", "hostname": "SYN-B1"})
+        for group, want in (("ugrp_syn_a", ["SYN-A1"]), ("ugrp_admins", ["SYN-A1", "SYN-B1"])):
+            req = urllib.request.Request(f"{self.base}{R}events?stream=1&since={seq - 1}", headers={
+                "X-LanMap-Token": self.token, "X-LanMap-Rmm-Group": group, "Accept": "text/event-stream"})
+            text = ""
+            with urllib.request.urlopen(req, timeout=20) as r:
+                # the stream writes what it has and keeps the connection open: read until it goes quiet
+                r.fp.raw._sock.settimeout(2)
+                try:
+                    while True:
+                        line = r.readline().decode("utf-8")
+                        if not line:
+                            break
+                        text += line
+                except (TimeoutError, OSError):
+                    pass
+            self.assertEqual(sorted(h for h in ("SYN-A1", "SYN-B1") if h in text), want, group)
+        refused = "Your role cannot manage this customer's endpoints."
+        for target in ({"target_type": "agent", "target_id": "syn-b1"}, {"target_type": "group", "target_id": "grp_syn_b"}):
+            st, res = self.call("POST", "dispatch-target", "ugrp_syn_a", {**target, "script": "hostname", "shell": "powershell"})
+            self.assertEqual((st, res.get("error")), (403, refused), target)
+        # its own customer's endpoint passes the scope check (and then asks for step-up, as before)
+        st, res = self.call("POST", "dispatch-target", "ugrp_syn_a", {"target_type": "agent", "target_id": "syn-a1", "script": "hostname"})
+        self.assertNotEqual(res.get("error"), refused)
+
 
 if __name__ == "__main__":
     unittest.main()

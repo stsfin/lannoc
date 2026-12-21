@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Security
+- **Customer-Limited Roles Reached Other Customers' Endpoints**: A role limited to some customers could run a script on another customer's endpoint through *Run on target* (`/api/v56/rmm-agent/dispatch-target`), because the customer check only looked at `agent_id`, not at `target_id` or the members of the asset group. The endpoint event log search and its live stream (`/api/v56/rmm-agent/events`) showed every customer's endpoints to such a role, and checked no RMM role at all. Both now keep to the role's customers, and the events need *View* (`rmm_view`).
 - **Endpoint Actions Without a Role Check**: Seven endpoint actions checked no RMM role: *Live log tail*, *Registry*, *Isolate host*, *Deploy ransomware canary*, *Containers*, *Account actions* (reset the password of, unlock, enable or disable a local account, or accept the admin baseline) and the AI log explanation. So a view-only or support role could run them on the endpoints in its scope. Most of them send a signed script to the endpoint, and account actions asked for no step-up when step-up was not set up. They now need *Scripting* (`rmm_scripting`), and account actions need *Agent admin* (`rmm_agent_admin`), the same as revealing the BitLocker recovery key. The log, admin-drift, registry and security snapshots now refuse a role that does not exist, like the process snapshot does.
 
 ### Fixed

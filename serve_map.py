@@ -5794,6 +5794,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
         )
         return res, (HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
 
+    def _rmm_scope_agent_ids(self) -> set[str] | None:
+        """The agent ids a role limited to some customers may see, or None when the role sees every customer."""
+        scope = rmm_group_customer_scope(DATA_DIR, self._rmm_group())
+        if scope is None:
+            return None
+        allowed = set(scope)
+        return {str(a.get("agent_id") or "") for a in (list_rmm_agents(DATA_DIR).get("agents") or [])
+                if str(a.get("customer_id") or "") in allowed}
+
     def _rmm_agent_scope_refusal(self, agent_ids: list[str]) -> str:
         """A role limited to some customers may only act on those customers' agents. This was only applied to the
         agent list, so a limited technician could run commands, kill processes or open sessions on any agent id."""
@@ -6873,6 +6882,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, res)
             return
 
+        if path == "/api/v56/rmm-agent/events":
+            # Event logs and the live stream are per endpoint: they need rmm_view, and a role limited to some
+            # customers only gets those customers' endpoints (without agent_id this listed every endpoint).
+            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
+                return
         if path == "/api/v56/rmm-agent/events" and "text/event-stream" not in str(self.headers.get("Accept") or "").lower() and str((qs.get("stream") or [""])[0]) != "1":
             res = query_agent_events(
                 DATA_DIR,
@@ -6883,6 +6899,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 source=str((qs.get("source") or [""])[0]),
                 q=str((qs.get("q") or [""])[0]),
             )
+            seen = self._rmm_scope_agent_ids()
+            if seen is not None:
+                res["events"] = [e for e in res.get("events") or [] if str(e.get("agent_id") or "") in seen]
+                res["total"] = len(res["events"])
             self._send_json(HTTPStatus.OK, res)
             return
 
@@ -6915,6 +6935,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.end_headers()
             try:
                 evs = wait_rmm_events(since_seq=since, timeout_sec=15.0)
+                seen = self._rmm_scope_agent_ids()
+                if seen is not None:
+                    evs = [ev for ev in evs if str((ev.get("data") or {}).get("agent_id") or "") in seen]
                 if evs:
                     for ev in evs:
                         chunk = f"id: {ev['seq']}\nevent: {ev['kind']}\ndata: {json.dumps(ev['data'])}\n\n".encode("utf-8")
@@ -8120,6 +8143,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(err_p))
                     return
+                # The scope check before the router only sees agent_id / agent_ids: check the endpoints this target
+                # reaches (the agent in target_id, or every member of the asset group).
+                if self._rmm_scope_agent_ids() is not None:
+                    t_type, t_id = str(body.get("target_type") or "group"), str(body.get("target_id") or "")
+                    if t_type == "group":
+                        with _rmm_agent_mod._STATE_LOCK:
+                            st_t = _rmm_agent_mod._load_state(DATA_DIR)
+                        grp = next((g for g in (st_t.get("asset_groups") or []) if g.get("id") == t_id), None)
+                        t_ids = _rmm_agent_mod.resolve_group_agent_ids(st_t, grp) if grp else []
+                    else:
+                        t_ids = [t_id]
+                    why = self._rmm_agent_scope_refusal(t_ids)
+                    if why:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
+                        return
                 stp = None
                 if _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
