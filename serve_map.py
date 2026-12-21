@@ -928,6 +928,8 @@ import lannoc_rack_env_power as _rack_env_power  # noqa: E402
 import lannoc_isp_multiwan as _isp_multiwan  # noqa: E402
 import lannoc_cloud_backup as _cloud_backup  # noqa: E402
 import lannoc_plugins_warroom as _plugins_warroom  # noqa: E402
+import lannoc_msp_ops as _msp_ops  # noqa: E402
+import lannoc_ha_reports as _ha_reports  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -971,6 +973,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _isp_multiwan,
     _cloud_backup,
     _plugins_warroom,
+    _msp_ops,
+    _ha_reports,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -984,6 +988,8 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "topology_path": lambda: TOPOLOGY_PATH,
         "netflow": lambda: _netflow,
         "save_topology": lambda: save_topology,
+        "local_ai": lambda: _local_ai_for_features(),
+        "run_report_schedule": lambda: _run_report_schedule,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -8031,13 +8037,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, ctype, txt.encode("utf-8"))
             return
 
-        # --- Phase 17 GET Endpoints (17.1-17.8) ---
-        if path == "/api/v57/tickets":
-            st_f = str((qs.get("status") or [""])[0]).strip()
-            c_f = str((qs.get("customer_id") or [""])[0]).strip()
-            self._send_json(HTTPStatus.OK, list_tickets(DATA_DIR, status=st_f, customer_id=c_f))
-            return
-
         if path == "/api/v56/rmm-agent/ops/logs":
             import lannoc_rmm_fleet as _flt
             aid = str((qs.get("agent_id") or [""])[0]).strip()
@@ -8095,10 +8094,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _flt.get_fleet_containers(DATA_DIR, ags))
             return
 
-        if path == "/api/v57/status-pages":
-            self._send_json(HTTPStatus.OK, list_status_pages(DATA_DIR))
-            return
-
         if path.startswith("/api/v57/status-pages/"):
             slug = path.split("/api/v57/status-pages/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
@@ -8131,18 +8126,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return
             html_out = render_status_page_html(res)
             self._send_bytes(HTTPStatus.OK if code == 200 else HTTPStatus.UNAUTHORIZED, "text/html; charset=utf-8", html_out.encode("utf-8"))
-            return
-
-        if path == "/api/v57/ha/config":
-            self._send_json(HTTPStatus.OK, get_ha_config(DATA_DIR))
-            return
-
-        if path == "/api/v57/ui-visibility":
-            self._send_json(HTTPStatus.OK, get_ui_visibility(DATA_DIR))
-            return
-
-        if path == "/api/v57/reports/schedules":
-            self._send_json(HTTPStatus.OK, list_report_schedules(DATA_DIR))
             return
 
         if path == "/api/v59/checkmk/status":
@@ -11665,43 +11648,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        # --- Phase 17 POST Endpoints (17.1-17.8) ---
-        if path == "/api/v57/tickets/create":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = create_ticket(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/tickets/update":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = update_ticket(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/tickets/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_ticket(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/tickets/psa-config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_psa_config(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v57/tickets/webhook-inbound":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -11709,119 +11655,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 res = handle_psa_inbound_webhook(DATA_DIR, sec_hdr, body)
                 code = int(res.pop("_status", 200 if res.get("ok") else 400))
                 self._send_json(code, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/status-pages/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_status_page(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/status-pages/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_status_page(DATA_DIR, str(body.get("slug") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/ai/correlate":
-            try:
-                with _settings_lock:
-                    cur_s = _read_settings_file()
-                ai_s = _local_ai_for_features()
-                ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
-                res = correlate_root_cause(
-                    DATA_DIR,
-                    topology=load_topology(),
-                    rmm_agents=ag_list,
-                    ollama_url=str(ai_s.get("baseUrl") or ""),
-                    ollama_model=str(ai_s.get("model") or ""),
-                )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/ha/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_ha_config(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/ha/probe":
-            try:
-                res = probe_ha_peers(DATA_DIR)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/ui-visibility":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_ui_visibility(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/reports/schedules/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = save_report_schedule(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/reports/schedules/run":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                sc = get_report_schedule(DATA_DIR, str(body.get("id") or ""))
-                if not sc:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Report schedule not found"})
-                    return
-                res = _run_report_schedule(sc, manual=True)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/reports/schedules/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                res = delete_report_schedule(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v57/reports/generate":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                rtype = str(body.get("report_type") or "patch_summary").strip()
-                cid = str(body.get("customer_id") or "").strip()
-                fmt = str(body.get("format") or "json").strip().lower()
-                res, status = self._build_scoped_report(rtype, cid)
-                if not res.get("ok"):
-                    self._send_json(status, res)
-                    return
-                if fmt == "csv":
-                    self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", res["csv"].encode("utf-8"))
-                elif fmt == "html":
-                    self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", res["html"].encode("utf-8"))
-                else:
-                    self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

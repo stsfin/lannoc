@@ -488,3 +488,77 @@ th,td{{padding:9px 12px;border-bottom:1px solid #1e293b;text-align:left;font-siz
     return {"ok": True, "report": rec, "summary": summary, "rows": rows, "csv": csv_text, "html": html_doc}
 
 
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v57_ha_config_get(req: Any) -> None:
+    req.send(200, get_ha_config(req.data_dir))
+
+
+def route_v57_ha_config_save(req: Any) -> None:
+    req.send_result(save_ha_config(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_v57_ha_probe(req: Any) -> None:
+    req.send(200, probe_ha_peers(req.data_dir))
+
+
+def route_v57_ui_vis_get(req: Any) -> None:
+    req.send(200, get_ui_visibility(req.data_dir))
+
+
+def route_v57_ui_vis_save(req: Any) -> None:
+    req.send_result(save_ui_visibility(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_v57_report_schedules_list(req: Any) -> None:
+    req.send(200, list_report_schedules(req.data_dir))
+
+
+def route_v57_report_schedules_save(req: Any) -> None:
+    req.send_result(save_report_schedule(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_v57_report_schedules_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    sc = get_report_schedule(req.data_dir, str(body.get("id") or ""))
+    if not sc:
+        req.send(404, {"ok": False, "error": "Report schedule not found"})
+        return
+    runner = req.service("run_report_schedule")
+    req.send_result(runner(sc, manual=True))
+
+
+def route_v57_report_schedules_delete(req: Any) -> None:
+    req.send_result(delete_report_schedule(req.data_dir, str(req.body(allow_empty=False).get("id") or "")))
+
+
+def route_v57_reports_generate(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    rtype = str(body.get("report_type") or "patch_summary").strip()
+    cid = str(body.get("customer_id") or "").strip()
+    fmt = str(body.get("format") or "json").strip().lower()
+    res, status = req.http._build_scoped_report(rtype, cid)
+    if not res.get("ok"):
+        req.send(status, res)
+        return
+    if fmt == "csv":
+        req.send_bytes(200, "text/csv; charset=utf-8", res["csv"].encode("utf-8"))
+    elif fmt == "html":
+        req.send_bytes(200, "text/html; charset=utf-8", res["html"].encode("utf-8"))
+    else:
+        req.send(200, res)
+
+
+ROUTES = [
+    ("GET", "/api/v57/ha/config", route_v57_ha_config_get, None),
+    ("POST", "/api/v57/ha/config", route_v57_ha_config_save, None),
+    ("POST", "/api/v57/ha/probe", route_v57_ha_probe, None),
+    ("GET", "/api/v57/ui-visibility", route_v57_ui_vis_get, None),
+    ("POST", "/api/v57/ui-visibility", route_v57_ui_vis_save, None),
+    ("GET", "/api/v57/reports/schedules", route_v57_report_schedules_list, None),
+    ("POST", "/api/v57/reports/schedules/save", route_v57_report_schedules_save, None),
+    ("POST", "/api/v57/reports/schedules/run", route_v57_report_schedules_run, None),
+    ("POST", "/api/v57/reports/schedules/delete", route_v57_report_schedules_delete, None),
+    ("POST", "/api/v57/reports/generate", route_v57_reports_generate, None),
+]
+
+

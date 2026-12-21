@@ -857,6 +857,60 @@ def correlate_root_cause(
     }
 
 
-# ===========================================================================
-# 17.6 Active-Passive High Availability (HA) Failover
-# ===========================================================================
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v57_tickets_list(req: Any) -> None:
+    req.send(200, list_tickets(req.data_dir, status=req.query("status").strip(), customer_id=req.query("customer_id").strip()))
+
+
+def route_v57_tickets_create(req: Any) -> None:
+    req.send_result(create_ticket(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_v57_tickets_update(req: Any) -> None:
+    req.send_result(update_ticket(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_v57_tickets_delete(req: Any) -> None:
+    req.send_result(delete_ticket(req.data_dir, str(req.body(allow_empty=False).get("id") or "")))
+
+
+def route_v57_tickets_psa_config(req: Any) -> None:
+    req.send_result(save_psa_config(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_v57_status_pages_list(req: Any) -> None:
+    req.send(200, list_status_pages(req.data_dir))
+
+
+def route_v57_status_pages_save(req: Any) -> None:
+    req.send_result(save_status_page(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_v57_status_pages_delete(req: Any) -> None:
+    req.send_result(delete_status_page(req.data_dir, str(req.body(allow_empty=False).get("slug") or "")))
+
+
+def route_v57_ai_correlate(req: Any) -> None:
+    from lannoc_rmm_agent import list_rmm_agents
+    ai_s = req.service("local_ai") or {}
+    ag_list = list_rmm_agents(req.data_dir).get("agents") or []
+    req.send(200, correlate_root_cause(
+        req.data_dir,
+        topology=req.topology(),
+        rmm_agents=ag_list,
+        ollama_url=str(ai_s.get("baseUrl") or ""),
+        ollama_model=str(ai_s.get("model") or ""),
+    ))
+
+
+ROUTES = [
+    ("GET", "/api/v57/tickets", route_v57_tickets_list, "psa_billing"),
+    ("POST", "/api/v57/tickets/create", route_v57_tickets_create, "psa_billing"),
+    ("POST", "/api/v57/tickets/update", route_v57_tickets_update, "psa_billing"),
+    ("POST", "/api/v57/tickets/delete", route_v57_tickets_delete, "psa_billing"),
+    ("POST", "/api/v57/tickets/psa-config", route_v57_tickets_psa_config, "psa_billing"),
+    ("GET", "/api/v57/status-pages", route_v57_status_pages_list, "services_view"),
+    ("POST", "/api/v57/status-pages/save", route_v57_status_pages_save, "services_view"),
+    ("POST", "/api/v57/status-pages/delete", route_v57_status_pages_delete, "services_view"),
+    ("POST", "/api/v57/ai/correlate", route_v57_ai_correlate, None),
+]
