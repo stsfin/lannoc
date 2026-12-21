@@ -4,7 +4,19 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: DNS Zones & Certificates, Working Flow Schedules and One Store per Feature (v5.24.0)
+## Latest: RMM Role Checks Everywhere, RMM Messages in Every Language and a Repaired Italian Pack (v5.24.1)
+
+### Security
+- **RMM roles on every endpoint action**: *Live log tail*, *Registry*, *Isolate host*, *Deploy ransomware canary* and *Containers* need *Scripting*; local account actions need *Agent admin*; the endpoint event log search and its live stream need *View*.
+- **Customer-limited roles stay inside their customers**, also for *Run on target* (a single agent or every member of an asset group) and for the event log search.
+
+### Languages
+- **RMM refusals in all 31 languages**: a missing role or permission, a customer outside the role, Identify Host on a non-Linux endpoint and the Mac Remote Desktop agent version say why in the screen's language, and name Z9 Control Center.
+- **Italian repaired**: the Italian pack shows its accented letters, symbols and icons again, and about 260 icon labels that never matched now show in Italian.
+
+---
+
+## DNS Zones & Certificates, Working Flow Schedules and One Store per Feature (v5.24.0)
 
 ### DNS zones and certificates
 - **DNS Zones** (*Settings → Security*, module `dns_zones`): manage zones for Cloudflare, Hetzner, AWS Route 53, DigitalOcean, Porkbun, PowerDNS, BIND / RFC 2136, Azure DNS, Google Cloud DNS, Linode / Akamai, OVH and other DNSControl providers. Edit records (SRV with priority, weight and port, CAA with a tag picker), import BIND zone files, preview the diff and push. A push asks first and keeps records Z9 does not list, unless *Full sync* is ticked. Needs `dnscontrol` on the server; not yet tested against real providers.
