@@ -80,6 +80,7 @@
         flows: t("v61OmniGrpFlows", "Automation Flows"), rmm: t("v83ModRmm", "RMM Agents"), remote_desktop: t("v56RdBtn", "Remote Desktop"),
         patching: t("v75TabPatching", "Patching"), ops_radars: t("v83ModRadars", "Ops Radars (TLS/Docker/WAN)"),
         psa_billing: t("v272TabPsa", "PSA & Invoicing"), portal: t("v273TabPortal", "Customer Portal"), integrations: t("v277TabInt", "M365 & EDR"),
+        dns_zones: t("v87ModDnsZones", "DNS Zones & ACME"),
       };
       card.innerHTML = `
         <div class="settings-card-head">

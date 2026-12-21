@@ -1466,6 +1466,16 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v86/laps/policy",
     "/api/v86/laps/rotate",
     "/api/v86/laps/reveal",
+    "/api/v87/dns/provider/save",
+    "/api/v87/dns/provider/delete",
+    "/api/v87/dns/zone/save",
+    "/api/v87/dns/zone/delete",
+    "/api/v87/dns/zone/import",
+    "/api/v87/dns/preview",
+    "/api/v87/dns/push",
+    "/api/v87/dns/acme/save",
+    "/api/v87/dns/acme/delete",
+    "/api/v87/dns/acme/renew",
     "/api/v56/rmm-agent/force-update",
     "/api/v56/rmm-agent/bulk-action",
     "/api/v56/rmm-agent/rolling-runs/abort",
@@ -7731,6 +7741,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v87/dns/state":
+            try:
+                import lannoc_dns_control as _dc
+                self._send_json(HTTPStatus.OK, _dc.get_dns_control_state(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/signing-key":
             try:
                 from lannoc_ed25519 import get_ed25519_public_info
@@ -13605,6 +13623,129 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     reason=str(body.get("reason") or ""),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/provider/save":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _dc.save_provider(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/provider/delete":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _dc.delete_provider(DATA_DIR, str(body.get("id") or body.get("provider_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/zone/save":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _dc.save_zone(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/zone/delete":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _dc.delete_zone(DATA_DIR, str(body.get("domain") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/zone/import":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _dc.import_zone(
+                    DATA_DIR,
+                    str(body.get("provider_id") or ""),
+                    str(body.get("domain") or ""),
+                    zone_text=str(body.get("zone_text") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/preview":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=True) or {}
+                res = _dc.preview_changes(DATA_DIR, domain=str(body.get("domain") or ""), actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/push":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                stp = None
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to push DNS zone changes."})
+                        return
+                import lannoc_dns_control as _dc
+                res = _dc.push_changes(DATA_DIR, domain=str(body.get("domain") or ""), actor=self._rmm_actor(stp))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/acme/save":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _dc.save_acme_cert(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/acme/delete":
+            try:
+                import lannoc_dns_control as _dc
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _dc.delete_acme_cert(DATA_DIR, str(body.get("id") or body.get("cert_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v87/dns/acme/renew":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                dry_run = bool(body.get("dry_run", False))
+                stp = None
+                if not dry_run and _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Step-Up verification is required to issue or renew live ACME certificates."})
+                        return
+                import lannoc_dns_control as _dc
+                res = _dc.run_acme_renew(
+                    DATA_DIR,
+                    str(body.get("id") or body.get("cert_id") or ""),
+                    dry_run=dry_run,
+                    actor=self._rmm_actor(stp),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

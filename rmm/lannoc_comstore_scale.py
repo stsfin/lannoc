@@ -473,6 +473,7 @@ FRONTEND_BUNDLE_MANIFEST: list[dict[str, Any]] = [
     {"bundle": "integrations/lannoc-azure.js", "module": "integrations", "size_kb": 36, "lazy_eligible": True},
     {"bundle": "integrations/lannoc-gcp.js", "module": "integrations", "size_kb": 32, "lazy_eligible": True},
     {"bundle": "automation/lannoc-ansible.js", "module": "integrations", "size_kb": 44, "lazy_eligible": True},
+    {"bundle": "security/lannoc-dns-control.js", "module": "dns_zones", "size_kb": 38, "lazy_eligible": True},
 ]
 
 
