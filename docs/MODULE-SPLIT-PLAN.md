@@ -13,7 +13,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
 | 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). |
-| 3 Split grab bags | In progress (4/9 done). #1 `lannoc_noc_features.py` (8 modules, 18 routes); #2 `lannoc_services.py` (4 modules); #3 `lannoc_ops.py` (6 modules + `lannoc_common.py`, 2,439 → 758 lines); #4 `lannoc_core_features.py` (9 modules, 2,939 → 525 lines). |
+| 3 Split grab bags | In progress (5/9 done). #1 `lannoc_noc_features.py` (8 modules); #2 `lannoc_services.py` (4 modules); #3 `lannoc_ops.py` (6 modules, 2,439 → 758 lines); #4 `lannoc_core_features.py` (9 modules, 2,939 → 525 lines); #5 `lannoc_ops_features.py` (7 modules, 2,642 → 215 lines). |
 | 4 Empty `serve_map.py` | In progress. 36 routes moved in Batches 1–2 (`lannoc_cve_laps`, `lannoc_tls_radar`, `lannoc_maintenance`, `lannoc_policies`, `lannoc_psa_ext`, `lannoc_modules`, `lannoc_patch_rings`); 711 exact `/api/*` checks remaining. |
 | 5–6 | Not started. |
 
@@ -116,7 +116,7 @@ One grab bag at a time, one feature (or a small group under one switch) per comm
 2. ~~`map/lannoc_services.py`: four classes, split into `lannoc_backup.py`, `lannoc_history.py`, `lannoc_alerts.py`, `lannoc_mac_lookup.py`.~~ **Done** (4 dedicated modules + slim service prober & compatibility re-exports in `lannoc_services.py`).
 3. ~~`automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.~~ **Done** (`lannoc_image_store.py`, `lannoc_diagnostics.py`, `lannoc_wan_latency.py`, `lannoc_metrics_probes.py`, `lannoc_gdrive_backup.py`, `lannoc_alt_router.py` + shared HTTP/SSL helpers in `core/lannoc_common.py`; `lannoc_ops.py` slimmed from 2,439 → ~760 lines with full re-exports).
 4. ~~`core/lannoc_core_features.py`~~ **Done** (9 modules: `lannoc_device_poll`, `lannoc_syslog_traps`, `lannoc_network_tools`, `lannoc_containers`, `lannoc_rack_wol`, `lannoc_net_audit`, `lannoc_health_history`, `lannoc_dns_ha_truenas`, `lannoc_incident_log`; `lannoc_core_features.py` slimmed 2,939 → 525 lines with full re-exports).
-5. `automation/lannoc_ops_features.py`
+5. ~~`automation/lannoc_ops_features.py`~~ **Done** (7 modules: `lannoc_cloud_hybrid`, `lannoc_sso_totp`, `lannoc_mesh_actions`, `lannoc_site_alerts`, `lannoc_ipam_lldp`, `lannoc_status_page`, `lannoc_ops_advisor`; `lannoc_ops_features.py` slimmed 2,642 → 215 lines with full re-exports).
 6. `map/lannoc_telemetry.py`
 7. `map/lannoc_visibility.py`
 8. `rmm/lannoc_msp.py`
