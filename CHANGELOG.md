@@ -11,6 +11,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **DNS and ACME Runs Are Audited**: Pushes and certificate runs are written to the SHA-256 compliance audit chain. The audit call pointed at a function that does not exist, so nothing was logged before.
 
 ### Added & Changed
+- **Close All Resolved Incidents at Once**: The Incident Timeline & Post-Mortem Log on the Audit tab has a **Close resolved** button that closes every resolved incident in one go. Closed incidents keep their root-cause and fix notes; tick **Show closed** to see them again, and **Reopen** brings one back.
+- **One Docker Socket Helper**: Container discovery and the Docker start/stop/restart actions now share one Unix-socket helper instead of two copies.
 - **DNS Zones & ACME DNS-01 Certificates (`dns_zones` module)**: Manage DNS zones for Cloudflare, Hetzner, AWS Route 53, DigitalOcean, Porkbun, PowerDNS, BIND / RFC 2136, Azure DNS, Google Cloud DNS, Linode / Akamai, OVH and any other DNSControl provider from *Settings → Security*, preview the diff, push, and issue Let's Encrypt certificates over DNS-01 with lego using the same credentials. Needs `dnscontrol` and `lego` installed on the server. Not yet tested against real providers.
 - **Certificate Auto-Renew**: Certificates issued here are checked every 12 hours and renewed with `lego renew --days N` when they expire within the chosen window. Issued names are added to the TLS Radar.
 - **Record Editor**: SRV records have priority, weight and port fields, CAA records a tag picker, and providers can be edited with their secrets kept. All texts and server errors are translated in all 31 languages.
@@ -28,6 +30,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Modularity Guide**: `docs/MODULE-LAYOUT.md` has a new section on keeping features modular: one feature per file that lines up with a module switch, no grab-bag files, switched-off modules really off, shared helpers instead of copies, and how to split the remaining grab bags. A translated `moduleDisabled` message was added for switched-off routes.
 
 ### Fixed
+- **Outage Incidents Stayed Open After the Outage**: An outage that the incident log grouped while it was still going on stayed **Open** for good. It now resolves itself once the outage has been over for 30 minutes, unless someone set its status by hand.
+- **Deleted Outage Incidents Came Back**: Deleting an auto-grouped outage incident only lasted until the next refresh, when the same outage was grouped again. Deleted ones now stay deleted.
 - **TrueNAS SCALE Apps Card Fits Its Box**: The apps table on the Stats tab spilled out of its card, and the Ports column broke inside every entry. Each app is now one compact row: the name (shortened with the full name on hover), the version, the state and an Open link to the app's web UI. Its ports sit underneath as small chips that wrap, shown as `30027 → 80/tcp`. A port bound on both IPv4 and IPv6 is listed once instead of twice.
 - **NetFlow Collector Starts Again After a Restart**: The Infra card saved its on/off switch, but nothing started the collector again when the server restarted, so the card said on while nothing was listening.
 - **RMM NetFlow Lost All Flows Past 500**: The RMM top-talkers list was emptied completely once it held more than 500 flows. It now keeps up to 1,000 and drops the least recently seen.

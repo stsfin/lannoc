@@ -492,6 +492,7 @@ POST /api/v25/vpn/config
 POST /api/v26/bundle/import
 POST /api/v28/dns-blocker/config
 POST /api/v28/incidents
+POST /api/v28/incidents/close-resolved
 POST /api/v28/incidents/delete
 POST /api/v29/annotations
 POST /api/v29/port-baseline

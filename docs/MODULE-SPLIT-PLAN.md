@@ -12,7 +12,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 |---|---|
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
-| 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). |
+| 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows, VPN overlay and incident timeline wait on a decision (their stores differ); time travel not surveyed yet. |
 | 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` | In progress (paused after Batch 10). **41 feature modules / 304 routes** live on `ROUTER` (250 moved in Step 4 Batches 1–10); `serve_map.py` is 14,942 lines with **495** exact `if path == "/api/..."` checks remaining. |
 | 5–6 | Not started. |
@@ -51,11 +51,11 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | NetFlow / top talkers | `security/lannoc_net_audit` (v25), `map/lannoc_netflow_switch` (v52), `security/lannoc_net_sensors` (v59). **Merged** into `map/lannoc_netflow.py`: one collector, three views, flows saved to `netflow_talkers.json`, 9 routes on router. |
 | Speedtest | `automation/lannoc_wan_speedtest` (canonical), `automation/lannoc_ops` (`/api/isp-speedtest` + Speedtest Tracker), `map/lannoc_visibility` (`/api/v42/speedtest`). **Merged.** Not a duplicate: `map/lannoc_telemetry` (`v52_isp_sla.json` is ISP outage evidence / Multi-WAN probes / traceroute). |
 | Config backup | `noc_features` + `core_features` (scheduler), `ops_features` (v39 panel), `msp` (v57 API). **Merged.** Not duplicates after all: `visibility` config drift (watches device details on the map), `rmm_features` golden templates and `rmm_fleet` admin drift (RMM agents). |
-| Maintenance windows | `noc_features`, `ops_features`, `rmm_agent` |
+| Maintenance windows | `automation/lannoc_incidents` (`/api/noc/maintenance`, `maintenance_windows.json`), `rmm/lannoc_maintenance` (v56 calendar, same file, other format), `automation/lannoc_ops_advisor` (v40, `v40Maintenance` in settings), `rmm/lannoc_rmm_agent` (`maintenance_windows` in RMM state). **Stores differ: waiting on a decision.** The first two share one file in two formats, and a save from the NOC card wipes the v56 windows' scope and schedule. |
 | Time travel / topology diff | `telemetry`, `visibility`, `rmm_features` |
-| VPN overlay (WireGuard / Tailscale) | `core_features`, `ops_features` |
-| Incident timeline | `core_features`, `visibility`, `noc_features` |
-| `_UnixHTTPConnection` (Docker socket) | `core_features`, `ops_features` |
+| VPN overlay (WireGuard / Tailscale) | `security/lannoc_net_audit` (`vpnOverlay.tailscaleApiKey`), `integrations/lannoc_mesh_actions` (`vpnMesh.apiToken`, also Headscale/NetBird), `automation/lannoc_ops` (local CLI only). **Stores differ: waiting on a decision.** Two Tailscale keys in settings, and "online" means different things (last seen < 5 min vs connected to control). |
+| Incident timeline | `automation/lannoc_incident_log` (v28 card, `incidents.json`), `security/lannoc_watchtower_arp` (v42 runbook incidents, `v42Incidents` in settings). **Stores differ: waiting on a decision.** Not duplicates: `automation/lannoc_incidents` (NOC up/down events, `node_state_events.json`), `map/lannoc_visibility` (v49 post-mortem generator). |
+| `_UnixHTTPConnection` (Docker socket) | `integrations/lannoc_containers`, `integrations/lannoc_mesh_actions`. **Merged** into `core/lannoc_common.UnixHTTPConnection`. |
 
 **The UI has the same shape.** `network-map.html` holds about 270 KB of inline JavaScript and 26 KB of inline CSS. The largest scripts are `rmm/lannoc-rmm-console.js` (7,833 lines), `map/lannoc-infra.js` (6,401), `map/lannoc-live.js` (4,682), `automation/lannoc-automation.js` (3,705) and `map/lannoc-pro.js` (2,711). Every script loads on every page view, whatever the module switches say.
 
