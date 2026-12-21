@@ -52,6 +52,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Packaging
 
+- **Transition RMM agent release binaries to `z9-agent-*`**: *exists*: `fetch_github_agent_release()` in `modules/rmm/lannoc_rmm_agent.py`, the 1-line installers, and `.github/workflows/rust-agent-release.yml` look only for `lannoc-agent-*` assets and `lannoc-agent-SHA256SUMS.txt`. *To do*: teach the updater and installers to accept both `z9-agent-*` / `z9-agent-SHA256SUMS.txt` and `lannoc-agent-*` / `lannoc-agent-SHA256SUMS.txt` (preferring `z9-agent-*` when present), then switch the release workflow to publish `z9-agent-*` executables without breaking existing agents.
 - **Signed Windows and macOS agent builds** [deferred]: *exists*: the Windows server installer workflow signs the installer and `LAN-NOC.exe` with `signtool` when a certificate is set in the repository secrets; the agent builds are not signed. *To do*: buy an Authenticode certificate, sign the Windows agent with it, and sign and notarise macOS agent builds with a Developer ID (`notarytool`), so SmartScreen stops warning and macOS keeps privacy permissions across updates. Waits on buying the certificates.
 
 ## Removed from the old list
