@@ -733,7 +733,7 @@
       v60ExposureResult: "Pārbaudīti resursdatori: {n} · mainījušies: {d}",
       v60StormRecent: "Nesenās broadcast / multicast vētras",
       v60StormHint: "Vētru notikumi parādās tikai tad, ja komutatora skaitītāji tiek nosūtīti uz POST /api/v60/packet-storm/evaluate; Z9 tos vēl neprasa pats. Izolācijas apstiprinājums tiek ierakstīts audita žurnālā. Z9 portu neizslēdz: dariet to komutatorā.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Apraide {b} pps / multiraide {m} pps",
       v60StormAwaiting: "Gaida apstiprinājumu",
       v60StormIsolated: "Apstiprināts (izslēdziet portu komutatorā)",
       v60StormApprove: "Apstiprināt izolāciju",

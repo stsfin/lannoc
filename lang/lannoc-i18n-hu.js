@@ -732,7 +732,7 @@
       v60ExposureResult: "Ellenőrzött gépek: {n} · változott: {d}",
       v60StormRecent: "Legutóbbi broadcast / multicast viharok",
       v60StormHint: "Viharesemények csak akkor jelennek meg, ha a switch számlálóit elküldik ide: POST /api/v60/packet-storm/evaluate; a Z9 még nem kérdezi le őket magától. Az elkülönítés jóváhagyása bekerül az auditnaplóba. A Z9 nem kapcsolja le a portot: tedd meg a switchen.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Szórás {b} pps / csoportos küldés {m} pps",
       v60StormAwaiting: "Jóváhagyásra vár",
       v60StormIsolated: "Jóváhagyva (kapcsold le a portot a switchen)",
       v60StormApprove: "Elkülönítés jóváhagyása",

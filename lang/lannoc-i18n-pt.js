@@ -732,7 +732,7 @@
       v60ExposureResult: "{n} hosts verificados · com desvio: {d}",
       v60StormRecent: "Tempestades broadcast / multicast recentes",
       v60StormHint: "Os eventos de tempestade só aparecem quando os contadores do switch são enviados para POST /api/v60/packet-storm/evaluate; o Z9 ainda não consulta os switches. Aprovar um isolamento regista-o no registo de auditoria. O Z9 não desliga a porta: faça-o no switch.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Difusão {b} pps / multidifusão {m} pps",
       v60StormAwaiting: "A aguardar aprovação",
       v60StormIsolated: "Aprovado (desligue a porta no switch)",
       v60StormApprove: "Aprovar isolamento",

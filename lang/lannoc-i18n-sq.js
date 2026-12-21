@@ -732,7 +732,7 @@
       v60ExposureResult: "U kontrolluan {n} hoste · me ndryshim: {d}",
       v60StormRecent: "Stuhitë e fundit broadcast / multicast",
       v60StormHint: "Ngjarjet e stuhive shfaqen vetëm kur numëruesit e çelësit dërgohen te POST /api/v60/packet-storm/evaluate; Z9 ende nuk i kërkon vetë. Miratimi i një izolimi regjistrohet në regjistrin e auditimit. Z9 nuk e fik portin: bëje këtë te çelësi.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Transmetim {b} pps / transmetim në grup {m} pps",
       v60StormAwaiting: "Në pritje të miratimit",
       v60StormIsolated: "Miratuar (fik portin te çelësi)",
       v60StormApprove: "Mirato izolimin",

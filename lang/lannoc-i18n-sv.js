@@ -733,7 +733,7 @@
       v60ExposureResult: "Kontrollerade {n} värdar · ändrade: {d}",
       v60StormRecent: "Senaste broadcast- / multicaststormar",
       v60StormHint: "Stormhändelser visas bara när switchräknare skickas till POST /api/v60/packet-storm/evaluate; Z9 frågar ännu inte switchar efter dem. Att godkänna en isolering loggas i granskningsloggen. Z9 stänger inte porten: gör det på switchen.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Rundsändning {b} pps / gruppsändning {m} pps",
       v60StormAwaiting: "Väntar på godkännande",
       v60StormIsolated: "Godkänd (stäng porten på switchen)",
       v60StormApprove: "Godkänn isolering",

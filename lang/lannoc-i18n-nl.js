@@ -732,7 +732,7 @@
       v60ExposureResult: "{n} hosts gecontroleerd · gewijzigd: {d}",
       v60StormRecent: "Recente broadcast- / multicaststormen",
       v60StormHint: "Stormgebeurtenissen verschijnen alleen als switchtellers naar POST /api/v60/packet-storm/evaluate worden gestuurd; Z9 vraagt switches er nog niet zelf om. Het goedkeuren van een isolatie wordt in het auditlog vastgelegd. Z9 sluit de poort niet af: doe dat op de switch.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Broadcastverkeer {b} pps / multicastverkeer {m} pps",
       v60StormAwaiting: "Wacht op goedkeuring",
       v60StormIsolated: "Goedgekeurd (sluit de poort af op de switch)",
       v60StormApprove: "Isolatie goedkeuren",

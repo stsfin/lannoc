@@ -732,7 +732,7 @@
       v60ExposureResult: "Проверени хостове: {n} · с промяна: {d}",
       v60StormRecent: "Скорошни broadcast / multicast бури",
       v60StormHint: "Събития за бури се появяват само когато броячите на комутатора се изпращат към POST /api/v60/packet-storm/evaluate; Z9 още не ги изисква сам. Одобряването на изолация се записва в одитния дневник. Z9 не изключва порта: направете го на комутатора.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Широко разпръскване {b} pps / групово разпръскване {m} pps",
       v60StormAwaiting: "Чака одобрение",
       v60StormIsolated: "Одобрено (изключете порта на комутатора)",
       v60StormApprove: "Одобри изолация",

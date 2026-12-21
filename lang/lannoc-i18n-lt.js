@@ -733,7 +733,7 @@
       v60ExposureResult: "Patikrinta mazgų: {n} · pasikeitė: {d}",
       v60StormRecent: "Naujausios broadcast / multicast audros",
       v60StormHint: "Audrų įvykiai rodomi tik tada, kai komutatoriaus skaitikliai siunčiami į POST /api/v60/packet-storm/evaluate; Z9 jų dar neužklausia pats. Izoliacijos patvirtinimas įrašomas į audito žurnalą. Z9 prievado neišjungia: padarykite tai komutatoriuje.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Transliacija {b} pps / daugiaadresė transliacija {m} pps",
       v60StormAwaiting: "Laukia patvirtinimo",
       v60StormIsolated: "Patvirtinta (išjunkite prievadą komutatoriuje)",
       v60StormApprove: "Patvirtinti izoliaciją",

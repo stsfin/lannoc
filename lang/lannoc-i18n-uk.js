@@ -732,7 +732,7 @@
       v60ExposureResult: "Перевірено хостів: {n} · зі змінами: {d}",
       v60StormRecent: "Нещодавні broadcast / multicast бурі",
       v60StormHint: "Події бур з'являються лише тоді, коли лічильники комутатора надсилаються на POST /api/v60/packet-storm/evaluate; Z9 ще не опитує комутатори сам. Схвалення ізоляції записується до журналу аудиту. Z9 не вимикає порт: зробіть це на комутаторі.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Широкомовлення {b} pps / групове мовлення {m} pps",
       v60StormAwaiting: "Очікує схвалення",
       v60StormIsolated: "Схвалено (вимкніть порт на комутаторі)",
       v60StormApprove: "Схвалити ізоляцію",
