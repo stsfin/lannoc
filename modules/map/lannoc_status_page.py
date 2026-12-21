@@ -216,3 +216,26 @@ def render_status_page_html(data: dict[str, Any]) -> str:
 </div></body></html>"""
 
 
+# ── Routes (/api/v39: public status page settings, Uptime Kuma) ──
+
+def _route_status_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_status_page_config(req.settings())})
+
+
+def _route_status_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_status_page_config(cur, body))})
+
+
+def _route_uptime_kuma(req: Any) -> None:
+    try:
+        req.send(200, fetch_uptime_kuma(req.settings()))
+    except Exception as exc:
+        req.send(200, {"ok": False, "enabled": True, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET",  "/api/v39/status-page/config",  _route_status_config_get,   None),
+    ("GET",  "/api/v39/uptime-kuma",         _route_uptime_kuma,         None),
+    ("POST", "/api/v39/status-page/config",  _route_status_config_post,  None),
+]

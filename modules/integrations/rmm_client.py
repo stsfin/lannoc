@@ -210,3 +210,43 @@ def fetch_datto_rmm(settings: dict[str, Any], timeout: float = 8.0) -> dict[str,
         }
     except Exception as exc:
         return {"ok": False, "configured": True, "provider": "datto", "url": base, "error": str(exc), "devices": [], "alerts": []}
+
+
+# ── Routes (/api/v30/rmm: Syncro MSP and Datto RMM) ──
+
+def _route_rmm(req: Any) -> None:
+    saved = req.settings()
+    req.send(200, {"ok": True, "syncro": fetch_syncro_msp(saved), "datto": fetch_datto_rmm(saved)})
+
+
+def _route_rmm_config(req: Any) -> None:
+    body = req.body(allow_empty=False)
+
+    def _mut(cur: dict[str, Any]) -> dict[str, Any]:
+        if isinstance(body.get("syncro"), dict):
+            s = body["syncro"]
+            prev = cur.get("syncroMsp") if isinstance(cur.get("syncroMsp"), dict) else {}
+            ak = str(s.get("apiKey") or "").strip()
+            cur["syncroMsp"] = {
+                "url": str(s.get("url") or "").strip()[:240],
+                "apiKey": ak if (ak or not s.get("url")) else str(prev.get("apiKey") or ""),
+            }
+        if isinstance(body.get("datto"), dict):
+            d = body["datto"]
+            prev = cur.get("dattoRmm") if isinstance(cur.get("dattoRmm"), dict) else {}
+            ak = str(d.get("apiKey") or "").strip()
+            asec = str(d.get("apiSecret") or "").strip()
+            cur["dattoRmm"] = {
+                "url": str(d.get("url") or "").strip()[:240],
+                "apiKey": ak if (ak or not d.get("url")) else str(prev.get("apiKey") or ""),
+                "apiSecret": asec if (asec or not d.get("url")) else str(prev.get("apiSecret") or ""),
+            }
+        return cur
+    cur = req.update_settings(_mut)
+    req.send(200, {"ok": True, "syncro": fetch_syncro_msp(cur), "datto": fetch_datto_rmm(cur)})
+
+
+ROUTES = [
+    ("GET",  "/api/v30/rmm",         _route_rmm,         None),
+    ("POST", "/api/v30/rmm/config",  _route_rmm_config,  None),
+]

@@ -380,3 +380,111 @@ def trigger_bridge_template(settings: dict[str, Any], template_id: Any) -> dict[
         return {"ok": True, "provider": "semaphore", "task": res}
     res = _bridge_http(f"{url}/api/v2/job_templates/{tid}/launch/", token, method="POST", payload={})
     return {"ok": True, "provider": "awx", "job": res}
+
+
+# ── Routes (/api/v30/ansible: playbooks, jobs, ad-hoc actions, per-device vars, Semaphore/AWX bridge) ──
+# serve_map's Business Mode gate asks for the "ansible:run" permission on every /api/v30/ansible path.
+
+def _route_playbooks_get(req: Any) -> None:
+    req.send(200, list_playbooks(req.data_dir))
+
+
+def _route_playbooks_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, save_playbook(req.data_dir, str(body.get("name") or ""), str(body.get("content") or "")))
+
+
+def _route_jobs(req: Any) -> None:
+    jid = req.query("id").strip()
+    if jid:
+        j = get_job(jid)
+        if not j:
+            req.send(404, {"ok": False, "error": "Job not found"})
+            return
+        req.send(200, {"ok": True, "job": j})
+        return
+    req.send(200, {"ok": True, "jobs": list_jobs()})
+
+
+def _route_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, run_playbook_async(
+        req.data_dir,
+        req.topology(),
+        str(body.get("playbook") or ""),
+        str(body.get("limit") or ""),
+        bool(body.get("check", False)),
+    ))
+
+
+def _route_adhoc(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, run_adhoc_action(
+        str(body.get("ip") or ""),
+        str(body.get("action") or "ping"),
+        str(body.get("user") or ""),
+        int(body.get("port") or 22),
+    ))
+
+
+def _route_node_vars(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    nid = str(body.get("nodeId") or "").strip()
+    if not nid:
+        raise ValueError("nodeId is required")
+    with req.service("scan_lock"):
+        topo = req.topology()
+        target = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id") == nid), None)
+        if not target:
+            raise ValueError("Device not found")
+        target["ansible"] = {
+            "user": str(body.get("user") or "").strip()[:64],
+            "port": max(1, min(65535, int(body.get("port") or 22))),
+            "connection": str(body.get("connection") or "ssh").strip().lower(),
+            "groups": str(body.get("groups") or "").strip()[:200],
+        }
+        req.service("save_topology")(topo)
+    req.send(200, {"ok": True, "ansible": target["ansible"]})
+
+
+def _route_bridge_get(req: Any) -> None:
+    req.send(200, fetch_bridge_status(req.settings()))
+
+
+def _route_bridge_config(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    prov = str(body.get("provider") or "none").strip().lower()
+    if prov not in ("none", "semaphore", "awx"):
+        raise ValueError("Invalid provider (expected none, semaphore, or awx)")
+
+    def _mut(cur: dict[str, Any]) -> dict[str, Any]:
+        prev = cur.get("ansibleBridge") if isinstance(cur.get("ansibleBridge"), dict) else {}
+        tok = str(body.get("token") or "").strip()
+        cur["ansibleBridge"] = {
+            "provider": prov,
+            "url": str(body.get("url") or "").strip()[:240],
+            "projectId": str(body.get("projectId") or "1").strip()[:32],
+            "token": tok if (tok or prov == "none") else str(prev.get("token") or ""),
+        }
+        return cur
+    cur = req.update_settings(_mut)
+    st = fetch_bridge_status(cur) if prov != "none" else {"ok": True, "configured": False, "provider": "none"}
+    req.send(200, {"ok": True, "bridge": st})
+
+
+def _route_bridge_trigger(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, trigger_bridge_template(req.settings(), body.get("templateId")))
+
+
+ROUTES = [
+    ("GET",  "/api/v30/ansible/playbooks",       _route_playbooks_get,   None),
+    ("GET",  "/api/v30/ansible/jobs",            _route_jobs,            None),
+    ("GET",  "/api/v30/ansible/bridge",          _route_bridge_get,      None),
+    ("POST", "/api/v30/ansible/playbooks",       _route_playbooks_post,  None),
+    ("POST", "/api/v30/ansible/run",             _route_run,             None),
+    ("POST", "/api/v30/ansible/adhoc",           _route_adhoc,           None),
+    ("POST", "/api/v30/ansible/node-vars",       _route_node_vars,       None),
+    ("POST", "/api/v30/ansible/bridge/config",   _route_bridge_config,   None),
+    ("POST", "/api/v30/ansible/bridge/trigger",  _route_bridge_trigger,  None),
+]
