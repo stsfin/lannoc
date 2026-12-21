@@ -336,11 +336,28 @@ def push_git_backup(
         }
 
 
+_PUSH_STATUS_KEYS = ("pushHistory", "lastPushAt", "lastCommitSha", "lastCommitUrl", "lastStatus", "lastError")
+
+
+def apply_push_status(target: Dict[str, Any], pushed: Dict[str, Any]) -> Dict[str, Any]:
+    """Copy only a push's result (status, error, commit, history) from the settings copy the push ran on into `target`,
+    the settings as they are now. A push can take seconds; writing the whole old copy back would undo every setting
+    saved meanwhile."""
+    src = pushed.get("gitBackup") if isinstance(pushed.get("gitBackup"), dict) else {}
+    cur = dict(target.get("gitBackup") or {}) if isinstance(target.get("gitBackup"), dict) else {}
+    for k in _PUSH_STATUS_KEYS:
+        if k in src:
+            cur[k] = src[k]
+    target["gitBackup"] = cur
+    return target
+
+
 def maybe_schedule_auto_push(
     settings_loader,
     settings_saver,
     topology: Dict[str, Any],
     data_dir: pathlib.Path,
+    settings_updater=None,
 ) -> None:
     """Non-blocking debounced Git auto-push when topology is saved."""
     global _LAST_AUTO_PUSH_TS
@@ -358,8 +375,17 @@ def maybe_schedule_auto_push(
         def _bg():
             try:
                 st = settings_loader()
+            except Exception:
+                return
+            try:
                 push_git_backup(st, topo_copy, data_dir, reason="Auto-push on topology save")
-                settings_saver(st)
+            except Exception:
+                pass  # the error is in st and is saved below
+            try:
+                if settings_updater is not None:
+                    settings_updater(lambda fresh: apply_push_status(fresh, st))
+                else:
+                    settings_saver(apply_push_status(settings_loader(), st))
             except Exception:
                 pass
 
@@ -446,14 +472,12 @@ def _route_git_backup_push(req: Any) -> None:
     body = req.body(allow_empty=True)
     reason = str(body.get("reason") or "Manual backup") if isinstance(body, dict) else "Manual backup"
     cur = req.settings()
-    res = push_git_backup(cur, req.topology(), req.data_dir, reason=reason)
-
-    def write_back(fresh: dict) -> None:
-        # Writes back the copy read before the push, as the handler in serve_map did.
-        fresh.clear()
-        fresh.update(cur)
-    req.update_settings(write_back)
-    res["config"] = get_git_backup_config(cur)
+    try:
+        res = push_git_backup(cur, req.topology(), req.data_dir, reason=reason)
+    finally:
+        # Only the push's own status goes back, also when it failed, so the card can show the error.
+        fresh = req.update_settings(lambda now: apply_push_status(now, cur))
+    res["config"] = get_git_backup_config(fresh)
     req.send(200, res)
 
 

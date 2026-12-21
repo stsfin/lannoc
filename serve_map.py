@@ -2594,7 +2594,7 @@ def save_topology(topo: dict[str, Any]) -> None:
         def _save_st(st):
             with _settings_lock:
                 _write_settings_file(st)
-        maybe_schedule_auto_push(_load_st, _save_st, topo, DATA_DIR)
+        maybe_schedule_auto_push(_load_st, _save_st, topo, DATA_DIR, settings_updater=_update_settings_under_lock)
     except Exception:
         pass
 
