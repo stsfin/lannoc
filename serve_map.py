@@ -1073,7 +1073,9 @@ OUI_MAP: dict[str, str] = {
 }
 
 _scan_lock = threading.Lock()
-_settings_lock = threading.Lock()
+# Re-entrant: load_topology() and other helpers take this lock themselves, and handlers call them while
+# they hold it. A plain Lock hung the request and every later one that needed settings.
+_settings_lock = threading.RLock()
 _rack_env_last_poll: float = 0.0
 _nokia_sros_last_poll: float = 0.0
 
