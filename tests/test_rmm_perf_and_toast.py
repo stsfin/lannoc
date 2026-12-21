@@ -87,6 +87,19 @@ class TestRmmUiFixes(unittest.TestCase):
         mapped_ids = set(re.findall(r'([a-zA-Z0-9_]+)\s*:\s*"[^"]+"', m_map.group(1)))
         self.assertEqual(cat_ids - mapped_ids, set(), "Settings category missing from CAT_ICON_MAP")
 
+    def test_every_js_ico_call_resolves_to_a_defined_icon(self):
+        icons_js = (ROOT / "modules" / "core" / "lannoc-icons.js").read_text(encoding="utf-8")
+        m = re.search(r"const ICONS = \{(.*?)\n  \};", icons_js, re.S)
+        self.assertIsNotNone(m)
+        defined = set(re.findall(r"^\s*([a-zA-Z0-9_]+):", m.group(1), re.M))
+        missing: dict[str, list[str]] = {}
+        for p in (ROOT / "modules").rglob("*.js"):
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            for name in re.findall(r'\b(?:ico|svgIcon|LanMapIcons\.svg)\(\s*"([a-zA-Z0-9_]+)"', txt):
+                if name not in defined:
+                    missing.setdefault(name, []).append(p.name)
+        self.assertEqual(missing, {}, f"Undefined Lucide icon names falling back to info: {missing}")
+
 
 if __name__ == "__main__":
     unittest.main()
