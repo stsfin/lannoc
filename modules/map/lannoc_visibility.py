@@ -796,6 +796,15 @@ def route_v45_ai_chat(req: Any) -> None:
     ))
 
 
+def route_v49_postmortem_list(req: Any) -> None:
+    req.send(200, {"ok": True, "postmortems": list_postmortems(req.data_dir)})
+
+
+def route_v49_postmortem_generate(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, generate_postmortem(req.settings(), req.topology(), req.data_dir, body))
+
+
 ROUTES = [
     ("GET", "/api/v45/shutdown-seqs", route_v45_shutdown_list, "flows"),
     ("POST", "/api/v45/shutdown-seqs", route_v45_shutdown_save, "flows"),
@@ -805,5 +814,7 @@ ROUTES = [
     ("POST", "/api/v45/ai/config", route_v45_ai_config_save, None),
     ("POST", "/api/v45/ai/models", route_v45_ai_models, None),
     ("POST", "/api/v45/ai/chat", route_v45_ai_chat, None),
+    ("GET", "/api/v49/postmortem/list", route_v49_postmortem_list, "ops_radars"),
+    ("POST", "/api/v49/postmortem/generate", route_v49_postmortem_generate, "ops_radars"),
 ]
 

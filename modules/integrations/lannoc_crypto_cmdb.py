@@ -387,3 +387,53 @@ def save_audio_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, 
         cfg["quietEnd"] = str(body.get("quietEnd") or "07:00")[:5]
     saved["v49Audio"] = cfg
     return get_audio_config(saved)
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v49_crypto_audit(req: Any) -> None:
+    req.send(200, run_crypto_audit(req.settings(), req.topology()))
+
+
+def route_v49_cmdb_get(req: Any) -> None:
+    req.send(200, get_cmdb_config(req.settings()))
+
+
+def route_v49_cmdb_save(req: Any) -> None:
+    body = req.body()
+    req.send(200, req.update_settings(lambda cur: save_cmdb_config(cur, body)))
+
+
+def route_v49_cmdb_test(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, test_cmdb_connection(req.settings()))
+
+
+def route_v49_cmdb_sync(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    dry = bool(body.get("dryRun", False))
+    res = sync_cmdb(cur, req.topology(), req.data_dir, dry_run=dry)
+    if not dry and isinstance(cur.get("v49Cmdb"), dict):
+        new_cfg = cur["v49Cmdb"]
+        req.update_settings(lambda latest: latest.__setitem__("v49Cmdb", new_cfg))
+    req.send(200, res)
+
+
+def route_v49_audio_get(req: Any) -> None:
+    req.send(200, get_audio_config(req.settings()))
+
+
+def route_v49_audio_save(req: Any) -> None:
+    body = req.body()
+    req.send(200, req.update_settings(lambda cur: save_audio_config(cur, body)))
+
+
+ROUTES = [
+    ("GET", "/api/v49/crypto-audit", route_v49_crypto_audit, "audit"),
+    ("GET", "/api/v49/cmdb/config", route_v49_cmdb_get, "integrations"),
+    ("POST", "/api/v49/cmdb/config", route_v49_cmdb_save, "integrations"),
+    ("POST", "/api/v49/cmdb/test", route_v49_cmdb_test, "integrations"),
+    ("POST", "/api/v49/cmdb/sync", route_v49_cmdb_sync, "integrations"),
+    ("GET", "/api/v49/audio/config", route_v49_audio_get, None),
+    ("POST", "/api/v49/audio/config", route_v49_audio_save, None),
+]

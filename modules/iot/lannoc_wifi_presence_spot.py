@@ -636,3 +636,49 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
         "hours": [{"hour": x["hour"], "spotCents": x["centsKwh"], "totalCents": round(x["centsKwh"] + extra_cents, 2)} for x in hours],
     }
 
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v49_wifi_radar(req: Any) -> None:
+    req.send(200, scan_wifi_radar(req.settings(), topology=req.topology()))
+
+
+def route_v49_presence_get(req: Any) -> None:
+    req.send(200, get_presence_dashboard(req.settings(), req.topology(), req.data_dir))
+
+
+def route_v49_presence_members(req: Any) -> None:
+    body = req.body()
+    members = req.update_settings(lambda cur: save_presence_member(cur, body))
+    req.send(200, {"ok": True, "members": members})
+
+
+def route_v49_presence_pause(req: Any) -> None:
+    body = req.body()
+    req.send(200, req.update_settings(
+        lambda cur: toggle_presence_pause(cur, str(body.get("id") or ""), bool(body.get("paused", False)))
+    ))
+
+
+def route_v49_spot_price(req: Any) -> None:
+    req.send(200, get_spot_price_summary(req.settings(), req.topology(), req.data_dir))
+
+
+def route_v49_spot_config_get(req: Any) -> None:
+    req.send(200, get_spot_price_config(req.settings()))
+
+
+def route_v49_spot_config_save(req: Any) -> None:
+    body = req.body()
+    req.send(200, req.update_settings(lambda cur: save_spot_price_config(cur, body)))
+
+
+ROUTES = [
+    ("GET", "/api/v49/wifi-radar", route_v49_wifi_radar, "map"),
+    ("GET", "/api/v49/presence", route_v49_presence_get, "iot"),
+    ("POST", "/api/v49/presence/members", route_v49_presence_members, "iot"),
+    ("POST", "/api/v49/presence/pause", route_v49_presence_pause, "iot"),
+    ("GET", "/api/v49/spot-price", route_v49_spot_price, "iot"),
+    ("GET", "/api/v49/spot-price/config", route_v49_spot_config_get, "iot"),
+    ("POST", "/api/v49/spot-price/config", route_v49_spot_config_save, "iot"),
+]
+

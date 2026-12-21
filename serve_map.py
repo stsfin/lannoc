@@ -930,10 +930,21 @@ import lannoc_cloud_backup as _cloud_backup  # noqa: E402
 import lannoc_plugins_warroom as _plugins_warroom  # noqa: E402
 import lannoc_msp_ops as _msp_ops  # noqa: E402
 import lannoc_ha_reports as _ha_reports  # noqa: E402
+import lannoc_branding_psa as _branding_psa  # noqa: E402
+import lannoc_wifi_presence_spot as _wifi_presence_spot  # noqa: E402
+import lannoc_crypto_cmdb as _crypto_cmdb  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
         return _read_settings_file()
+
+
+def _update_settings_under_lock(mutator: Any) -> Any:
+    with _settings_lock:
+        cur = _read_settings_file()
+        res = mutator(cur)
+        _write_settings_file(cur)
+        return res
 
 
 # Secret references (${ENV:...}, ${VAULT:...}, ...) in integration settings are resolved by
@@ -975,6 +986,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _plugins_warroom,
     _msp_ops,
     _ha_reports,
+    _branding_psa,
+    _wifi_presence_spot,
+    _crypto_cmdb,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -983,6 +997,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "step_up_available": lambda: _step_up_available(),
         "verify_step_up": lambda token: verify_step_up_token(token),
         "read_settings": lambda: _read_settings_under_lock(),
+        "update_settings": _update_settings_under_lock,
         "notify_alert": lambda *a: _alerts.notify(*a),
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
@@ -7291,95 +7306,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "history": list_flow_history(DATA_DIR)})
             return
 
-        if path == "/api/v48/branding":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_branding_config(saved, DATA_DIR))
-            return
-
-        if path == "/api/v48/branding/logo":
-            slot = str((qs.get("slot") or ["topbar"])[0]).strip().lower()
-            with _settings_lock:
-                saved = _read_settings_file()
-            res = read_branding_logo(saved, DATA_DIR, slot=slot)
-            if not res:
-                self.send_error(HTTPStatus.NOT_FOUND, "Logo not found")
-                return
-            raw_bytes, mime = res
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", mime)
-            self.send_header("Content-Length", str(len(raw_bytes)))
-            self.send_header("Cache-Control", "no-cache")
-            self.end_headers()
-            self.wfile.write(raw_bytes)
-            return
-
-        if path == "/api/v48/ticketing/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_ticketing_config(saved))
-            return
-
-        if path == "/api/v48/ticketing/tickets":
-            self._send_json(HTTPStatus.OK, {"ok": True, "tickets": _v48f.list_psa_tickets(DATA_DIR)})
-            return
-
-        if path == "/api/v48/itglue/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_itglue_config(saved, DATA_DIR))
-            return
-
-        if path == "/api/v48/itglue/links":
-            self._send_json(HTTPStatus.OK, {"ok": True, "links": get_itglue_links(DATA_DIR)})
-            return
-
-        if path == "/api/v49/wifi-radar":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, scan_wifi_radar(saved, topology=load_topology()))
-            return
-
-        if path == "/api/v49/presence":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_presence_dashboard(saved, load_topology(), DATA_DIR))
-            return
-
-        if path == "/api/v49/spot-price":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_spot_price_summary(saved, load_topology(), DATA_DIR))
-            return
-
-        if path == "/api/v49/spot-price/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_spot_price_config(saved))
-            return
-
-        if path == "/api/v49/crypto-audit":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, run_crypto_audit(saved, load_topology()))
-            return
-
-        if path == "/api/v49/cmdb/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_cmdb_config(saved))
-            return
-
-        if path == "/api/v49/postmortem/list":
-            self._send_json(HTTPStatus.OK, {"ok": True, "postmortems": list_postmortems(DATA_DIR)})
-            return
-
-        if path == "/api/v49/audio/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_audio_config(saved))
-            return
-
         if path == "/api/v50/scheduler/status":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -10110,217 +10036,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     cur = _read_settings_file()
                     res = approve_config_baseline(cur, load_topology(), DATA_DIR)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/branding":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_branding_config(cur, DATA_DIR, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/branding/reset":
-            try:
-                self._read_json_body(allow_empty=True)
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = reset_branding_config(cur, DATA_DIR)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/ticketing/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_ticketing_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/ticketing/test":
-            try:
-                self._read_json_body(allow_empty=True)
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, test_ticketing_connection(cur))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/ticketing/create":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                res = _v48f.create_psa_ticket(
-                    cur, DATA_DIR,
-                    subject=str(body.get("subject") or "Z9 Control Center Alert"),
-                    description=str(body.get("description") or ""),
-                    node_id=str(body.get("nodeId") or ""),
-                    node_ip=str(body.get("nodeIp") or ""),
-                    priority=str(body.get("priority") or ""),
-                    source=str(body.get("source") or "manual"),
-                )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/ticketing/resolve":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, resolve_ticket(cur, DATA_DIR, str(body.get("id") or ""), str(body.get("note") or "Resolved by Z9 Control Center")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/itglue/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_itglue_config(cur, DATA_DIR, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/itglue/test":
-            try:
-                self._read_json_body(allow_empty=True)
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, test_itglue_connection(cur))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v48/itglue/sync":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                dry = bool(body.get("dryRun", False))
-                res = sync_itglue(cur, load_topology(), DATA_DIR, dry_run=dry)
-                if not dry and isinstance(cur.get("v48ItGlue"), dict):
-                    with _settings_lock:
-                        latest = _read_settings_file()
-                        latest["v48ItGlue"] = cur["v48ItGlue"]
-                        _write_settings_file(latest)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/presence/members":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    members = save_presence_member(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "members": members})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/presence/pause":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = toggle_presence_pause(cur, str(body.get("id") or ""), bool(body.get("paused", False)))
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/spot-price/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_spot_price_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/cmdb/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_cmdb_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/cmdb/test":
-            try:
-                self._read_json_body(allow_empty=True)
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, test_cmdb_connection(cur))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/cmdb/sync":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                dry = bool(body.get("dryRun", False))
-                res = sync_cmdb(cur, load_topology(), DATA_DIR, dry_run=dry)
-                if not dry and isinstance(cur.get("v49Cmdb"), dict):
-                    with _settings_lock:
-                        latest = _read_settings_file()
-                        latest["v49Cmdb"] = cur["v49Cmdb"]
-                        _write_settings_file(latest)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/postmortem/generate":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, generate_postmortem(cur, load_topology(), DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v49/audio/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_audio_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:

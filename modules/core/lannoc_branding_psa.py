@@ -731,3 +731,116 @@ def sync_itglue(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path,
     }
 
 
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v48_branding_get(req: Any) -> None:
+    req.send(200, get_branding_config(req.settings(), req.data_dir))
+
+
+def route_v48_branding_logo(req: Any) -> None:
+    slot = req.query("slot", "topbar").strip().lower()
+    res = read_branding_logo(req.settings(), req.data_dir, slot=slot)
+    if not res:
+        req.send(404, {"ok": False, "error": "Logo not found"})
+        return
+    raw_bytes, mime = res
+    req.send_bytes(200, mime, raw_bytes, {"Cache-Control": "no-cache"})
+
+
+def route_v48_branding_save(req: Any) -> None:
+    body = req.body()
+    req.send(200, req.update_settings(lambda cur: save_branding_config(cur, req.data_dir, body)))
+
+
+def route_v48_branding_reset(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, req.update_settings(lambda cur: reset_branding_config(cur, req.data_dir)))
+
+
+def route_v48_ticketing_get(req: Any) -> None:
+    req.send(200, get_ticketing_config(req.settings()))
+
+
+def route_v48_ticketing_tickets(req: Any) -> None:
+    req.send(200, {"ok": True, "tickets": list_psa_tickets(req.data_dir)})
+
+
+def route_v48_ticketing_save(req: Any) -> None:
+    body = req.body()
+    req.send(200, req.update_settings(lambda cur: save_ticketing_config(cur, body)))
+
+
+def route_v48_ticketing_test(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, test_ticketing_connection(req.settings()))
+
+
+def route_v48_ticketing_create(req: Any) -> None:
+    body = req.body()
+    req.send(200, create_psa_ticket(
+        req.settings(), req.data_dir,
+        subject=str(body.get("subject") or "Z9 Control Center Alert"),
+        description=str(body.get("description") or ""),
+        node_id=str(body.get("nodeId") or ""),
+        node_ip=str(body.get("nodeIp") or ""),
+        priority=str(body.get("priority") or ""),
+        source=str(body.get("source") or "manual"),
+    ))
+
+
+def route_v48_ticketing_resolve(req: Any) -> None:
+    body = req.body()
+    req.send(200, resolve_ticket(
+        req.settings(), req.data_dir,
+        str(body.get("id") or ""),
+        str(body.get("note") or "Resolved by Z9 Control Center"),
+    ))
+
+
+def route_v48_itglue_get(req: Any) -> None:
+    req.send(200, get_itglue_config(req.settings(), req.data_dir))
+
+
+def route_v48_itglue_links(req: Any) -> None:
+    req.send(200, {"ok": True, "links": get_itglue_links(req.data_dir)})
+
+
+def route_v48_itglue_save(req: Any) -> None:
+    body = req.body()
+    req.send(200, req.update_settings(lambda cur: save_itglue_config(cur, req.data_dir, body)))
+
+
+def route_v48_itglue_test(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, test_itglue_connection(req.settings()))
+
+
+def route_v48_itglue_sync(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    dry = bool(body.get("dryRun", False))
+    res = sync_itglue(cur, req.topology(), req.data_dir, dry_run=dry)
+    if not dry and isinstance(cur.get("v48ItGlue"), dict):
+        new_cfg = cur["v48ItGlue"]
+        req.update_settings(lambda latest: latest.__setitem__("v48ItGlue", new_cfg))
+    req.send(200, res)
+
+
+ROUTES = [
+    ("GET", "/api/v48/branding", route_v48_branding_get, None),
+    ("GET", "/api/v48/branding/logo", route_v48_branding_logo, None),
+    ("POST", "/api/v48/branding", route_v48_branding_save, None),
+    ("POST", "/api/v48/branding/reset", route_v48_branding_reset, None),
+    ("GET", "/api/v48/ticketing/config", route_v48_ticketing_get, "psa_billing"),
+    ("GET", "/api/v48/ticketing/tickets", route_v48_ticketing_tickets, "psa_billing"),
+    ("POST", "/api/v48/ticketing/config", route_v48_ticketing_save, "psa_billing"),
+    ("POST", "/api/v48/ticketing/test", route_v48_ticketing_test, "psa_billing"),
+    ("POST", "/api/v48/ticketing/create", route_v48_ticketing_create, "psa_billing"),
+    ("POST", "/api/v48/ticketing/resolve", route_v48_ticketing_resolve, "psa_billing"),
+    ("GET", "/api/v48/itglue/config", route_v48_itglue_get, "psa_billing"),
+    ("GET", "/api/v48/itglue/links", route_v48_itglue_links, "psa_billing"),
+    ("POST", "/api/v48/itglue/config", route_v48_itglue_save, "psa_billing"),
+    ("POST", "/api/v48/itglue/test", route_v48_itglue_test, "psa_billing"),
+    ("POST", "/api/v48/itglue/sync", route_v48_itglue_sync, "psa_billing"),
+]
+
+

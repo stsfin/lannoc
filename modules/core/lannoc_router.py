@@ -94,6 +94,10 @@ class Request:
         """The saved settings, read under serve_map's settings lock."""
         return self._services["read_settings"]()
 
+    def update_settings(self, mutator: Callable[[dict[str, Any]], Any]) -> Any:
+        """Read, mutate, and atomically write settings.json under serve_map's settings lock."""
+        return self._services["update_settings"](mutator)
+
     def topology(self) -> dict[str, Any]:
         """Current live topology dictionary."""
         return self._services["load_topology"]()
