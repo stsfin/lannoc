@@ -6281,5 +6281,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Κλειδί καταναλωτή",
   "v87FCustomType": "Τύπος παρόχου DNSControl",
   "v87FLegoCode": "Κωδικός DNS του lego",
-  "v87FCredsJson": "Διαπιστευτήρια (αντικείμενο JSON)"
+  "v87FCredsJson": "Διαπιστευτήρια (αντικείμενο JSON)",
+  "moduleDisabled": "Αυτή η ενότητα είναι απενεργοποιημένη στις Ρυθμίσεις."
 });

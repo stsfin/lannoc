@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC / Z9 Control Center Phase 27.1 — Hierarchical Policy Folders & Inheritance Engine.
+"""Z9 Control Center — Hierarchical Policy Folders & Inheritance Engine.
 
 Provides reusable Policy Folders (e.g. Base Policy -> Customer Policy -> Workstations / Servers)
 that recursively inherit and override patching schedules, watched/ignored services, FIM paths,

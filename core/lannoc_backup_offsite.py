@@ -1,6 +1,6 @@
-"""LAN NOC Phase 23.4 — Encrypted Offsite Backup Extension (Local/SMB, WebDAV/Nextcloud, S3/MinIO).
+"""Z9 Control Center — Encrypted Offsite Backup Extension (Local/SMB, WebDAV/Nextcloud, S3/MinIO).
 
-Extends LAN NOC's existing backup system with authenticated PBKDF2+CTR+HMAC-SHA256 encryption,
+Extends Z9 Control Center's existing backup system with authenticated PBKDF2+CTR+HMAC-SHA256 encryption,
 retention pruning, and pure-stdlib offsite uploads (zero third-party dependencies).
 """
 from __future__ import annotations

@@ -5464,5 +5464,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Consumer key",
   "v87FCustomType": "DNSControl provider type",
   "v87FLegoCode": "lego DNS code",
-  "v87FCredsJson": "Credentials (JSON object)"
+  "v87FCredsJson": "Credentials (JSON object)",
+  "moduleDisabled": "This module is turned off in Settings."
 });

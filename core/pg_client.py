@@ -1,5 +1,5 @@
 """
-LAN NOC v3.4.0 — Zero-Dependency PostgreSQL v3 Wire-Protocol Client
+Z9 Control Center — Zero-Dependency PostgreSQL v3 Wire-Protocol Client
 
 Supports:
   - Cleartext, MD5, and SCRAM-SHA-256 authentication (RFC 5802 / PostgreSQL 10+)

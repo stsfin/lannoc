@@ -6582,5 +6582,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Patērētāja atslēga",
   "v87FCustomType": "DNSControl pakalpojumu sniedzēja tips",
   "v87FLegoCode": "lego DNS kods",
-  "v87FCredsJson": "Akreditācijas dati (JSON objekts)"
+  "v87FCredsJson": "Akreditācijas dati (JSON objekts)",
+  "moduleDisabled": "Šis modulis ir izslēgts iestatījumos."
 });

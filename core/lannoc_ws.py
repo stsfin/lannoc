@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure-stdlib RFC 6455 WebSocket server helper for LAN NOC (Phase 25.2).
+"""Pure-stdlib RFC 6455 WebSocket server helper for Z9 Control Center.
 
 Zero third-party dependencies: upgrades an existing BaseHTTPRequestHandler
 connection in place, sets TCP_NODELAY for low-latency Remote Desktop and Web

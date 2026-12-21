@@ -57,7 +57,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertEqual(dispatched[1]["shell"], "bash")
 
     # ── 30.1 WebAuthn / YubiKey Step-Up Verification ─────────────────────────
-    # Full registration and signature checks live in test_v5212_webauthn.py.
+    # Full registration and signature checks live in test_webauthn_step_up.py.
     def test_301_webauthn_stepup_refuses_unverifiable_assertions(self) -> None:
         # Registration without a verifiable attestation is refused
         reg = rfeat.register_passkey(self.data_dir, "YubiKey 5C", "", "", "cred-yk-001", rp_id="z9.local")

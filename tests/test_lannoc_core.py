@@ -1,4 +1,4 @@
-"""LAN NOC Automated Synthetic Test Suite (Phase 20.1 — Zero External Dependencies).
+"""Z9 Control Center Automated Synthetic Test Suite (Zero External Dependencies).
 
 Run with:
     py -m unittest discover -s tests -v
@@ -936,7 +936,7 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertEqual(r["error"], "PrusaLink 3D Printer is offline")
 
     def test_auth_manager_persists_tokens_across_restart(self) -> None:
-        from lannoc_ops import AuthManager
+        from lannoc_auth import AuthManager
         with tempfile.TemporaryDirectory() as td:
             sp = pathlib.Path(td) / "auth_sessions.json"
             a1 = AuthManager(store_path=sp)

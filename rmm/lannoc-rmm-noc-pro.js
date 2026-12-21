@@ -1,10 +1,6 @@
-/* Z9 Control Center Phase 28 UI Module:
- * 28.1 Deployment Profiles (Home Lite / SMB IT / Enterprise MSP) & Per-Module Feature Flags
- * 28.2 Ransomware Canary & Isolate Host
- * 28.3 Rule-Based Auto-Assignment
- * 28.4 Custom SNMP OID & Sustained-Duration Probes
- * 28.5 Ad-Hoc Quick Jobs with Offline Queueing & Live Status Matrix
- * 28.6 Device Audit Timeline ("What Changed?" Diff History)
+/* Z9 Control Center — RMM endpoint response and NOC tools UI:
+ * Ransomware Canary & Isolate Host, the device change timeline ("What Changed?"),
+ * rule-based auto-assignment, custom SNMP OID / TCP / HTTP probes, and Quick Jobs with offline queueing.
  */
 (function () {
   "use strict";
@@ -15,7 +11,8 @@
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   const probeLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), critical: t("v83SevCritical", "critical"), pending_breach: t("v83ProbePending", "pending breach") }[s] || s);
   const probeState = (p) => (p.unreachable && p.state !== "ok" ? `${probeLabel(p.state)} · ${t("v88ProbeNoAnswer", "no answer")}` : probeLabel(p.state));
-  const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
+  // The shared toast lives on LanMapUI (window.showToast does not exist, so messages were dropped).
+  const toast = (msg, kind) => { const ui = window.LanMapUI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
     if (window.LANMAP_ADMIN_PIN) h["X-Admin-Pin"] = window.LANMAP_ADMIN_PIN;
@@ -31,96 +28,7 @@
     return j;
   };
 
-  // ── 28.1 Apply Module Visibility to Top Bar & Settings Card ────────────────
-  function applyModuleVisibility(mods) {
-    if (!mods || typeof mods !== "object") return;
-    const mapTab = [
-      ["tab-table", "devices"],
-      ["tab-rack", "rack_ipam"],
-      ["tab-ipam", "rack_ipam"],
-      ["tab-zigbee", "iot"],
-      ["tab-services", "services_view"],
-      ["tab-stats", "stats"],
-      ["tab-audit", "audit"],
-      ["tab-flows", "flows"],
-    ];
-    for (const [id, key] of mapTab) {
-      const el = document.getElementById(id);
-      if (el) el.style.display = mods[key] === false ? "none" : "";
-    }
-    window.Z9_ENABLED_MODULES = mods;
-  }
-
-  let _renderModules = null;
-  async function mountModulesCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("z9-modules-card");
-    if (card) {
-      if (_renderModules) _renderModules();
-      return;
-    }
-    card = document.createElement("div");
-    card.className = "settings-card hidden";
-    card.id = "z9-modules-card";
-    card.dataset.v26Cat = "customization";
-    card.dataset.settingsCat = "customization";
-    card.style.order = "2";
-    grid.appendChild(card);
-    window._refreshSettingsHub?.();
-
-    const render = async () => {
-      let data;
-      try { data = await api("/api/v56/modules"); } catch (_) { return; }
-      const mods = data.modules || {};
-      applyModuleVisibility(mods);
-      const labels = {
-        devices: t("v83ModDevices", "Devices Table"), rack_ipam: t("v83ModRackIpam", "Rack & IPAM"), iot: t("v83ModIot", "IoT / Zigbee"),
-        services_view: t("v83ModServices", "Services View"), stats: t("v83ModStats", "Stats & Timeline"), audit: t("v83ModAudit", "Security & Audit"),
-        flows: t("v61OmniGrpFlows", "Automation Flows"), rmm: t("v83ModRmm", "RMM Agents"), remote_desktop: t("v56RdBtn", "Remote Desktop"),
-        patching: t("v75TabPatching", "Patching"), ops_radars: t("v83ModRadars", "Ops Radars (TLS/Docker/WAN)"),
-        psa_billing: t("v272TabPsa", "PSA & Invoicing"), portal: t("v273TabPortal", "Customer Portal"), integrations: t("v277TabInt", "M365 & EDR"),
-        dns_zones: t("v87ModDnsZones", "DNS Zones & ACME"),
-      };
-      card.innerHTML = `
-        <div class="settings-card-head">
-          <h2>🧩 ${esc(t("v281ModTitle", "Deployment Profile & Modular Features"))}</h2>
-          <span class="v24-pill ok" style="font-size:10.5px">${esc(({ home_lite: t("v281ProfHome", "Home Lite (Minimal)"), smb_it: t("v281ProfSmb", "SMB IT"), enterprise_msp: t("v281ProfEnt", "Enterprise MSP (Full)") })[data.profile || "enterprise_msp"] || data.profile)}</span>
-        </div>
-        <p class="hint" style="margin:0 0 8px;font-size:12px">${esc(t("v281ModDesc", "Scale Z9 Control Center from an ultra-lean Home/Raspberry Pi NOC to a full Enterprise MSP platform by enabling only the modules you need."))}</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <button type="button" class="btn xs ${data.profile === "home_lite" ? "primary" : ""}" data-prof="home_lite">${esc(t("v281ProfHome", "Home Lite (Minimal)"))}</button>
-          <button type="button" class="btn xs ${data.profile === "smb_it" ? "primary" : ""}" data-prof="smb_it">${esc(t("v281ProfSmb", "SMB IT"))}</button>
-          <button type="button" class="btn xs ${data.profile === "enterprise_msp" ? "primary" : ""}" data-prof="enterprise_msp">${esc(t("v281ProfEnt", "Enterprise MSP (Full)"))}</button>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;font-size:12px">
-          ${Object.entries(labels).map(([k, lbl]) => `<label class="check-row"><input type="checkbox" class="v281-chk" data-k="${k}" ${mods[k] !== false ? "checked" : ""} /> ${esc(lbl)}</label>`).join("")}
-        </div>
-        <div style="margin-top:10px">
-          <button type="button" class="btn xs primary" id="v281-save">${esc(t("v281SaveBtn", "Save Module Selection"))}</button>
-        </div>`;
-      card.querySelectorAll("[data-prof]").forEach((b) => b.addEventListener("click", async () => {
-        try {
-          await api("/api/v56/modules/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ profile: b.dataset.prof }) });
-          toast(t("v281SavedToast", "Deployment profile applied."));
-          render();
-        } catch (e) { toast(e.message, "err"); }
-      }));
-      card.querySelector("#v281-save")?.addEventListener("click", async () => {
-        const next = { map: true };
-        card.querySelectorAll(".v281-chk").forEach((c) => { next[c.dataset.k] = Boolean(c.checked); });
-        try {
-          await api("/api/v56/modules/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ modules: next }) });
-          toast(t("v281SavedToast", "Deployment profile applied."));
-          render();
-        } catch (e) { toast(e.message, "err"); }
-      });
-    };
-    _renderModules = render;
-    render();
-  }
-
-  // ── 28.2 Isolate Host & Canary + 28.6 Device Change Diff Timeline ──────────
+  // ── Isolate Host & Canary, and the device change timeline ───────────────────
   async function mountEndpointSecurityOps(container, agent) {
     if (!container || !agent) return;
     let st;
@@ -164,7 +72,7 @@
     });
   }
 
-  // ── 28.3 Rules + 28.4 Custom Probes + 28.5 Ad-Hoc Quick Jobs Tab ───────────
+  // ── Auto-assign rules, custom probes and Quick Jobs tab ────────────────────
   async function renderNocProTab(box) {
     box.innerHTML = `<div class="hint">${esc(t("v25Loading", "Loading…"))}</div>`;
     let data;
@@ -266,11 +174,5 @@
     });
   }
 
-  window.LanNocPhase28 = { mountModulesCard, mountEndpointSecurityOps, renderNocProTab };
-  const _boot28 = () => {
-    setTimeout(mountModulesCard, 350);
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountModulesCard, 120));
-  };
-  if (document.readyState === "loading") window.addEventListener("DOMContentLoaded", _boot28);
-  else _boot28();
+  window.LanNocNocPro = { mountEndpointSecurityOps, renderNocProTab };
 })();

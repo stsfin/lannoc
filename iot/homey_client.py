@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency Athom Homey / Homey Pro Local REST API client for LAN NOC.
+Zero-dependency Athom Homey / Homey Pro Local REST API client for Z9 Control Center.
 
 Implements Homey API (`https://api.developer.homey.app/`):
   - Bearer API Key authentication (`Authorization: Bearer <token>`)

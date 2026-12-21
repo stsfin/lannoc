@@ -1,4 +1,4 @@
-"""LAN NOC Guest Wi-Fi: daily rotating guest login, QR/label print studio, QR encoder, posters, auto-printing, signage push and the daily scheduler.
+"""Z9 Control Center Guest Wi-Fi: daily rotating guest login, QR/label print studio, QR encoder, posters, auto-printing, signage push and the daily scheduler.
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 24.4 — RMM Intelligence Submodule (OS EOL Radar & Predictive Disk Forecast).
+"""Z9 Control Center — RMM Intelligence Submodule (OS EOL Radar & Predictive Disk Forecast).
 
 Extracted from lannoc_rmm_agent.py to keep core control-plane logic modular and testable.
 Re-exported by lannoc_rmm_agent.py for 100% backward compatibility.

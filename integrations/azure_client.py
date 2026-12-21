@@ -1,5 +1,5 @@
 """
-LAN NOC — Microsoft Azure Hybrid Cloud & Network Integration (v3.1.0)
+Z9 Control Center — Microsoft Azure Hybrid Cloud & Network Integration
 
 Zero-dependency Azure Resource Manager (ARM) REST API client using OAuth2
 Client Credentials (Service Principal with Reader role on Subscription):

@@ -6262,5 +6262,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Consumersleutel",
   "v87FCustomType": "DNSControl-providertype",
   "v87FLegoCode": "lego DNS-code",
-  "v87FCredsJson": "Inloggegevens (JSON-object)"
+  "v87FCredsJson": "Inloggegevens (JSON-object)",
+  "moduleDisabled": "Deze module staat uit in Instellingen."
 });

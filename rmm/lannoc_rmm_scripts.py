@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 24.4 — RMM Built-in Remediation Scripts & Relay Templates Submodule.
+"""Z9 Control Center — RMM Built-in Remediation Scripts & Relay Templates Submodule.
 
 Extracted from lannoc_rmm_agent.py to separate static script libraries and relay builders
 from core control-plane state logic. Re-exported by lannoc_rmm_agent.py for compatibility.

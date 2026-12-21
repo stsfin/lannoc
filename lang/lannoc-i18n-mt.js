@@ -6253,5 +6253,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Ċavetta tal-konsumatur",
   "v87FCustomType": "Tip ta' fornitur DNSControl",
   "v87FLegoCode": "Kodiċi DNS ta' lego",
-  "v87FCredsJson": "Kredenzjali (oġġett JSON)"
+  "v87FCredsJson": "Kredenzjali (oġġett JSON)",
+  "moduleDisabled": "Dan il-modulu huwa mitfi fl-Issettjar."
 });

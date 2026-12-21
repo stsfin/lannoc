@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC Phase 25.17 — Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker.
+"""Z9 Control Center — Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker.
 
 Pure-stdlib WAN throughput, idle/loaded latency, jitter, and bufferbloat grader
 (A+..F) with contracted ISP SLA tracking and history for Stats & Executive Reports.

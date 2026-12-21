@@ -1,5 +1,5 @@
 """
-LAN NOC — Zero-Dependency Bundled SQLite Backend for Business Mode
+Z9 Control Center — Zero-Dependency Bundled SQLite Backend for Business Mode
 Drop-in compatible with PGWireClient's context-manager + .query(sql) interface.
 
 Uses SQLite WAL mode + 10s busy_timeout for safe single-host multi-user / Windows RDS access.

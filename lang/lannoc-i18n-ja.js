@@ -6253,5 +6253,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "コンシューマーキー",
   "v87FCustomType": "DNSControl プロバイダーの種類",
   "v87FLegoCode": "lego DNS コード",
-  "v87FCredsJson": "認証情報 (JSON オブジェクト)"
+  "v87FCredsJson": "認証情報 (JSON オブジェクト)",
+  "moduleDisabled": "このモジュールは設定でオフになっています。"
 });

@@ -6253,5 +6253,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "उपभोक्ता कुंजी",
   "v87FCustomType": "DNSControl प्रदाता प्रकार",
   "v87FLegoCode": "lego DNS कोड",
-  "v87FCredsJson": "क्रेडेंशियल (JSON ऑब्जेक्ट)"
+  "v87FCredsJson": "क्रेडेंशियल (JSON ऑब्जेक्ट)",
+  "moduleDisabled": "यह मॉड्यूल सेटिंग्स में बंद है।"
 });

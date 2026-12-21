@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Synthetic verification tests for Phase 25 Wave 2 (25.7–25.14)."""
+"""Fleet operations: tray theme, RD privacy, maintenance windows, canary patch rings, log tail,
+admin drift, TLS radar and Docker/Podman fleet (synthetic data)."""
 from __future__ import annotations
 
 import _paths  # noqa: F401

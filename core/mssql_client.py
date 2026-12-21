@@ -1,5 +1,5 @@
 """
-LAN NOC — Microsoft SQL Server (MSSQL) Client for Business Mode.
+Z9 Control Center — Microsoft SQL Server (MSSQL) Client for Business Mode.
 Drop-in compatible with PGWireClient's context-manager + .query(sql) interface.
 
 Backend priority (zero external pip installs required on Windows):

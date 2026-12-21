@@ -6582,5 +6582,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Tarbija võti",
   "v87FCustomType": "DNSControl-teenusepakkuja tüüp",
   "v87FLegoCode": "lego DNS-kood",
-  "v87FCredsJson": "Mandaadid (JSON-objekt)"
+  "v87FCredsJson": "Mandaadid (JSON-objekt)",
+  "moduleDisabled": "See moodul on seadetes välja lülitatud."
 });

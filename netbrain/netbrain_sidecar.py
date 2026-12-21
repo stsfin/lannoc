@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN NOC "NetBrain" Edge NPU Sidecar (netbrain_sidecar.py)
+Z9 Control Center "NetBrain" Edge NPU Sidecar (netbrain_sidecar.py)
 Designed for 3 TOPS Edge NPUs (Orange Pi / Rockchip RK3566 / RK3588 with RKNN-Lite or ONNX Runtime INT8),
 with zero-dependency fallback so it runs anywhere on Python 3.8+.
 

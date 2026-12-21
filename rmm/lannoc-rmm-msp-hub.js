@@ -1,4 +1,4 @@
-/* Z9 Control Center Phase 27 UI Module (27.1 Policy Folders & Inheritance,
+/* Z9 Control Center — MSP Hub UI (Policy Folders & Inheritance,
  * 27.2 PSA Timers/Contracts/Invoicing, 27.3 Customer Self-Service Portal,
  * 27.4 Silent Remote Registry Editor, 27.5 Custom Fields, 27.6 Alert Dedup/SLA,
  * 27.7 M365 & EDR Integrations).
@@ -11,7 +11,8 @@
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   const ftLabel = (s) => ({ text: t("v83FtText", "Text"), secret: t("v85FtSecretHidden", "Secret (hidden in the console)"), number: t("v83FtNumber", "Number"), checkbox: t("v83FtCheckbox", "Checkbox") }[s] || s);
-  const toast = (msg, kind) => { if (typeof window.showToast === "function") window.showToast(msg, kind || "ok"); };
+  // The shared toast lives on LanMapUI (window.showToast does not exist, so messages were dropped).
+  const toast = (msg, kind) => { const ui = window.LanMapUI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
     if (window.LANMAP_ADMIN_PIN) h["X-Admin-Pin"] = window.LANMAP_ADMIN_PIN;
@@ -342,9 +343,9 @@
     else if (_p27Tab === "psa") renderPsa(body);
     else if (_p27Tab === "portal") renderPortal(body);
     else if (_p27Tab === "fields") renderFields(body);
-    else if (_p27Tab === "nocpro") window.LanNocPhase28?.renderNocProTab?.(body);
+    else if (_p27Tab === "nocpro") window.LanNocNocPro?.renderNocProTab?.(body);
     else renderIntegrations(body);
   }
 
-  window.LanNocPhase27 = { mountPhase27Hub, mountRegistryEditor };
+  window.LanNocMspHub = { mountPhase27Hub, mountRegistryEditor };
 })();

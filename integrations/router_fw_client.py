@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LAN NOC v3.8.0 — Zero-Dependency OpenWrt, OPNsense, pfSense & VyOS API Client
+Z9 Control Center — Zero-Dependency OpenWrt, OPNsense, pfSense & VyOS API Client
 Pure Python 3.12 stdlib only.
 """
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""LAN NOC Phase 24.3 — SQLite WAL Mode Sidecar for Hot RMM State (Heartbeats & Command History).
+"""Z9 Control Center — SQLite WAL Mode Sidecar for Hot RMM State (Heartbeats & Command History).
 
 Offloads high-churn telemetry/heartbeat history and command execution logs into an indexed
 SQLite WAL database (`data/rmm_hot.db`) while remaining 100% compatible with `rmm_agents.json`.

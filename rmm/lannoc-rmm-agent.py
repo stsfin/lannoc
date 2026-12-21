@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LAN NOC RMM agent, Python edition.
+"""Z9 Control Center RMM agent, Python edition.
 
 For Linux devices the native agent has no build for (MIPS, PowerPC, RISC-V, very old distros, routers
 with Python). Standard library only, Python 3.6+. It speaks the same protocol as the native agent:

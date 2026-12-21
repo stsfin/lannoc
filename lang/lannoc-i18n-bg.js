@@ -6281,5 +6281,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FConsumerKey": "Потребителски ключ",
   "v87FCustomType": "Тип DNSControl доставчик",
   "v87FLegoCode": "lego DNS код",
-  "v87FCredsJson": "Идентификационни данни (JSON обект)"
+  "v87FCredsJson": "Идентификационни данни (JSON обект)",
+  "moduleDisabled": "Този модул е изключен в Настройки."
 });

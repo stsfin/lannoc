@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Zero-dependency LAN NOC API & Endpoint Smoke-Test Suite.
+Zero-dependency Z9 Control Center API & Endpoint Smoke-Test Suite.
 Boots serve_map.py on an ephemeral localhost port with a temporary DATA_DIR
 and verifies core GET/POST endpoints, White-Label Branding, Ticketing, IT Glue,
 CMDB, Spot-Price, Post-Mortem, Flow Pipelines, Approvals, Quarantine, DR Drill, and /status.
