@@ -3960,6 +3960,92 @@ def _route_power_cost_post(req: Any) -> None:
     req.send(200, build_power_cost_summary(cur, req.topology(), eur_per_kwh=rate, cabinets=load_rack_cabinets(req.data_dir)))
 
 
+
+# ── /api/v43: flow webhooks, secrets vault, risers, quick actions, push alerts ──
+
+def _route_flow_webhooks_get(req: Any) -> None:
+    # Listing creates missing webhook tokens, so it writes settings (as it always did).
+    req.send(200, {"ok": True, **req.update_settings(list_flow_webhooks)})
+
+
+def _route_flow_webhooks_rotate(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "webhook": req.update_settings(lambda cur: ensure_flow_webhook(cur, str(body.get("flowId") or ""), rotate=True))})
+
+
+def _route_flow_webhooks_toggle(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "webhook": req.update_settings(
+        lambda cur: set_flow_webhook_enabled(cur, str(body.get("flowId") or ""), bool(body.get("enabled", True))))})
+
+
+def _route_flow_webhooks_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, req.update_settings(lambda cur: delete_flow_webhook(cur, str(body.get("flowId") or ""))))
+
+
+def _route_secrets_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, **get_secrets_config(req.settings())})
+
+
+def _route_secrets_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, **req.update_settings(lambda cur: save_secrets_config(cur, body))})
+
+
+def _route_secrets_test(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, test_secret_ref(req.settings(), str(body.get("ref") or "")))
+
+
+def _route_risers_get(req: Any) -> None:
+    req.send(200, {"ok": True, **list_risers(req.settings(), req.topology())})
+
+
+def _route_risers_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    rec, cur = req.update_settings(lambda cur: (save_riser(cur, body), dict(cur)))
+    req.send(200, {"ok": True, "riser": rec, **list_risers(cur, req.topology())})
+
+
+def _route_risers_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+
+    def _mut(cur: dict[str, Any]) -> dict[str, Any]:
+        delete_riser(cur, str(body.get("id") or ""))
+        return dict(cur)
+    cur = req.update_settings(_mut)
+    req.send(200, {"ok": True, **list_risers(cur, req.topology())})
+
+
+def _route_quick_actions(req: Any) -> None:
+    req.send(200, {"ok": True, **get_quick_actions_snapshot(req.settings(), req.topology())})
+
+
+def _route_push_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, **get_push_config(req.settings())})
+
+
+def _route_push_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, **req.update_settings(lambda cur: save_push_config(cur, body))})
+
+
+def _route_push_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+
+    def _mut(cur: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        ev = push_alert_event(
+            cur,
+            str(body.get("title") or "Z9 Control Center Test Alert"),
+            str(body.get("message") or "Push notification pipeline is active."),
+            str(body.get("severity") or "info"),
+        )
+        return ev, get_push_config(cur)
+    ev, push = req.update_settings(_mut)
+    req.send(200, {"ok": True, "event": ev, "push": push})
+
+
 ROUTES = [
     ("GET",  "/api/v50/scheduler/status",   _route_scheduler_status,      None),
     ("GET",  "/api/v50/approvals",          _route_approvals_get,         None),
@@ -4002,4 +4088,18 @@ ROUTES = [
     ("POST", "/api/v41/boot-seq/run",       _route_boot_seq_run,          None),
     ("POST", "/api/v41/power-cost/rate",    _route_power_cost_post,       None),
     ("POST", "/api/v41/power/cost",         _route_power_cost_post,       None),
+    ("GET",  "/api/v43/flow-webhooks",        _route_flow_webhooks_get,     None),
+    ("GET",  "/api/v43/secrets/config",       _route_secrets_config_get,    None),
+    ("GET",  "/api/v43/risers",               _route_risers_get,            None),
+    ("GET",  "/api/v43/quick-actions",        _route_quick_actions,         None),
+    ("GET",  "/api/v43/push/config",          _route_push_config_get,       None),
+    ("POST", "/api/v43/flow-webhooks/rotate", _route_flow_webhooks_rotate,  None),
+    ("POST", "/api/v43/flow-webhooks/toggle", _route_flow_webhooks_toggle,  None),
+    ("POST", "/api/v43/flow-webhooks/delete", _route_flow_webhooks_delete,  None),
+    ("POST", "/api/v43/secrets/config",       _route_secrets_config_post,   None),
+    ("POST", "/api/v43/secrets/test",         _route_secrets_test,          None),
+    ("POST", "/api/v43/risers",               _route_risers_post,           None),
+    ("POST", "/api/v43/risers/delete",        _route_risers_delete,         None),
+    ("POST", "/api/v43/push/config",          _route_push_config_post,      None),
+    ("POST", "/api/v43/push/test",            _route_push_test,             None),
 ]

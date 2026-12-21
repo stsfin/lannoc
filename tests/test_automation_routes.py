@@ -1,4 +1,5 @@
 """The /api/v41 automation routes (SSH keys, console scripts, flows, Wake-on-LAN, boot sequences, power cost)
+and the /api/v43 ones (flow webhooks, secrets, risers, quick actions, push alerts)
 answered by lannoc_automation.ROUTES through the router, against synthetic settings (both directions)."""
 import _paths  # noqa: F401
 import tempfile
@@ -105,6 +106,60 @@ class AutomationRouteTests(unittest.TestCase):
         self.assertEqual(st, 400)
         st, res = self.call("GET", "/api/v41/ssh-keys")
         self.assertEqual((st, res["keys"]), (200, []))
+
+    def test_every_v43_path_is_on_the_router(self):
+        paths = {(m, p) for m, p, *_ in auto.ROUTES if p.startswith("/api/v43/")}
+        self.assertEqual(len(paths), 14)
+
+    def test_flow_webhook_rotate_toggle_delete(self):
+        st, res = self.call("POST", "/api/v41/flows", {"name": "Synthetic hook flow", "nodes": [{"id": "t", "type": "trigger_webhook", "cfg": {}}], "edges": []})
+        fid = res["flow"]["id"]
+        writes = self.writes
+        st, res = self.call("GET", "/api/v43/flow-webhooks")
+        first = next(w for w in res["webhooks"] if w["flowId"] == fid)["secret"]
+        self.assertEqual(self.writes, writes + 1, "listing stores the secrets it creates")
+        st, res = self.call("POST", "/api/v43/flow-webhooks/rotate", {"flowId": fid})
+        self.assertNotEqual(res["webhook"]["secret"], first)
+        self.assertEqual(self.saved["v43FlowWebhooks"][fid]["secret"], res["webhook"]["secret"])
+        st, res = self.call("POST", "/api/v43/flow-webhooks/toggle", {"flowId": fid, "enabled": False})
+        self.assertFalse(self.saved["v43FlowWebhooks"][fid]["enabled"])
+        st, res = self.call("POST", "/api/v43/flow-webhooks/delete", {"flowId": fid})
+        self.assertEqual((st, res["deleted"]), (200, True))
+        st, res = self.call("GET", "/api/v43/flow-webhooks")
+        self.assertNotIn(fid, [w["flowId"] for w in res["webhooks"]])
+        writes = self.writes
+        st, res = self.call("POST", "/api/v43/flow-webhooks/rotate", {})
+        self.assertEqual((st, self.writes), (400, writes))
+
+    def test_secrets_risers_and_push(self):
+        with mock.patch.dict("os.environ", {"Z9SYN_KEY": "synthetic-value"}):
+            st, res = self.call("POST", "/api/v43/secrets/config", {"envPrefix": "Z9SYN_"})
+            self.assertIn("Z9SYN_KEY", res["matchingEnvVars"])
+            st, res = self.call("POST", "/api/v43/secrets/test", {"ref": "${ENV:Z9SYN_KEY}"})
+        self.assertEqual((res["ok"], res["length"]), (True, 15))
+        self.assertNotIn("synthetic", str(res))
+        st, res = self.call("GET", "/api/v43/secrets/config")
+        self.assertEqual(res["envPrefix"], "Z9SYN_")
+
+        st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw", "fromFloor": "1", "toFloor": "2"})
+        rid = res["riser"]["id"]
+        self.assertIn(rid, [r["id"] for r in res["risers"]])
+        st, res = self.call("GET", "/api/v43/risers")
+        self.assertIn(rid, [r["id"] for r in res["risers"]])
+        st, res = self.call("POST", "/api/v43/risers/delete", {"id": rid})
+        self.assertNotIn(rid, [r["id"] for r in res["risers"]])
+        writes = self.writes
+        st, _ = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "nas"})
+        self.assertEqual((st, self.writes), (400, writes))
+
+        st, res = self.call("POST", "/api/v43/push/config", {"notifyRogueArp": False})
+        self.assertFalse(res["notifyRogueArp"])
+        st, res = self.call("POST", "/api/v43/push/test", None)
+        self.assertEqual(res["push"]["inbox"][0]["id"], res["event"]["id"])
+        st, res = self.call("GET", "/api/v43/push/config")
+        self.assertEqual(len(res["inbox"]), 1)
+        st, res = self.call("GET", "/api/v43/quick-actions")
+        self.assertEqual((st, res["summary"]["total"]), (200, 1))
 
 
 if __name__ == "__main__":
