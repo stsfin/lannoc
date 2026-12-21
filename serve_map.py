@@ -937,6 +937,7 @@ import lannoc_ops_advisor as _ops_advisor  # noqa: E402
 import lannoc_site_alerts as _site_alerts  # noqa: E402
 import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
+import lannoc_prusa as _prusa_mod  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -997,6 +998,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _site_alerts,
     _ipam_lldp,
     _router_fw,
+    _automation_secrets,
+    _prusa_mod,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -1013,6 +1016,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "save_topology": lambda: save_topology,
         "local_ai": lambda: _local_ai_for_features(),
         "run_report_schedule": lambda: _run_report_schedule,
+        "raw_integrations": lambda: _get_raw_integrations_settings(),
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -7200,44 +7204,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "history": list_flow_history(DATA_DIR)})
             return
 
-        if path == "/api/v50/scheduler/status":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_scheduler_config(saved))
-            return
-
-        if path == "/api/v50/approvals":
-            self._send_json(HTTPStatus.OK, {"ok": True, "approvals": list_approvals(DATA_DIR)})
-            return
-
-        if path == "/api/v50/jsm-assets/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_jsm_assets_config(saved))
-            return
-
-        if path == "/api/v50/workspaces":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, list_workspaces(saved, DATA_DIR))
-            return
-
-        if path == "/api/v50/quarantine":
-            self._send_json(HTTPStatus.OK, {"ok": True, "quarantined": list_quarantined(DATA_DIR)})
-            return
-
-        if path == "/api/v50/syslog-rules":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "rules": get_syslog_rules(saved)})
-            return
-
-        if path == "/api/v50/tco-forecast":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, build_tco_forecast(saved, load_topology()))
-            return
-
         if path == "/api/v51/ai/options":
             set_v51_data_dir(DATA_DIR)
             with _settings_lock:
@@ -7985,96 +7951,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
-            return
-
-        if path == "/api/v50/prusa/status":
-            with _settings_lock:
-                saved_p = _read_settings_file()
-            raw_int = saved_p.get("integrations") if isinstance(saved_p.get("integrations"), dict) else {}
-            mem_int = _get_raw_integrations_settings()
-            host = str(raw_int.get("prusaHost") or mem_int.get("prusaHost") or "").strip()
-            enabled = bool(raw_int.get("prusaEnabled", bool(host)))
-            if not enabled or not host:
-                self._send_json(HTTPStatus.OK, {"ok": True, "active": False})
-                return
-            key = str(raw_int.get("prusaApiKey") or mem_int.get("prusaApiKey") or "").strip()
-            base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
-            res = test_integration_connection("prusa", host, key)
-            job_info: dict[str, Any] = {}
-            if res.get("ok"):
-                try:
-                    import urllib.request as _ur
-                    req = _ur.Request(f"{base_url}/api/v1/job", headers={"Accept": "application/json", **({"X-Api-Key": key} if key else {})})
-                    with _ur.urlopen(req, timeout=2.5) as jr:
-                        if jr.status == 200:
-                            jraw = jr.read().decode("utf-8", errors="replace")
-                            jdata = json.loads(jraw) if jraw.strip() else {}
-                            if isinstance(jdata, dict) and jdata:
-                                fobj = jdata.get("file") if isinstance(jdata.get("file"), dict) else {}
-                                job_info = {
-                                    "id": jdata.get("id"),
-                                    "state": str(jdata.get("state") or ""),
-                                    "fileName": str(fobj.get("display_name") or fobj.get("name") or ""),
-                                    "fileSize": int(fobj.get("size") or 0),
-                                    "progress": jdata.get("progress"),
-                                    "timeRemaining": jdata.get("time_remaining"),
-                                    "timePrinting": jdata.get("time_printing"),
-                                }
-                except Exception:
-                    pass
-            self._send_json(HTTPStatus.OK, {
-                "ok": bool(res.get("ok")),
-                "active": True,
-                "host": host,
-                "url": base_url,
-                "details": res.get("details") or {},
-                "jobInfo": job_info,
-                "error": res.get("error") or "",
-            })
-            return
-
-        if path == "/api/v50/prusa/storage":
-            raw_int = _get_raw_integrations_settings()
-            host = str(raw_int.get("prusaHost") or "").strip()
-            if not host:
-                self._send_json(HTTPStatus.OK, {"ok": False, "storage_list": [], "error": "PrusaLink not configured"})
-                return
-            key = str(raw_int.get("prusaApiKey") or "").strip()
-            base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
-            try:
-                import urllib.request as _ur
-                req = _ur.Request(f"{base_url}/api/v1/storage", headers={"Accept": "application/json", **({"X-Api-Key": key} if key else {})})
-                with _ur.urlopen(req, timeout=4) as sr:
-                    jdata = json.loads(sr.read().decode("utf-8", errors="replace") or "{}")
-                self._send_json(HTTPStatus.OK, {"ok": True, "storage_list": jdata.get("storage_list") or []})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "storage_list": [], "error": str(exc)})
-            return
-
-        if path == "/api/v50/prusa/files":
-            raw_int = _get_raw_integrations_settings()
-            host = str(raw_int.get("prusaHost") or "").strip()
-            if not host:
-                self._send_json(HTTPStatus.OK, {"ok": False, "children": [], "error": "PrusaLink not configured"})
-                return
-            key = str(raw_int.get("prusaApiKey") or "").strip()
-            base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
-            storage = re.sub(r"[^a-zA-Z0-9_-]", "", str((qs.get("storage") or ["usb"])[0]).strip()) or "usb"
-            subpath = str((qs.get("path") or [""])[0]).strip().lstrip("/")
-            if ".." in subpath:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid path"})
-                return
-            try:
-                import urllib.parse as _up, urllib.request as _ur
-                encoded_sub = "/".join(_up.quote(seg, safe="") for seg in subpath.split("/") if seg)
-                url = f"{base_url}/api/v1/files/{storage}" + (f"/{encoded_sub}" if encoded_sub else "")
-                req = _ur.Request(url, headers={"Accept": "application/json", **({"X-Api-Key": key} if key else {})})
-                with _ur.urlopen(req, timeout=5) as fr:
-                    jdata = json.loads(fr.read().decode("utf-8", errors="replace") or "{}")
-                children = jdata.get("children") if isinstance(jdata, dict) else []
-                self._send_json(HTTPStatus.OK, {"ok": True, "storage": storage, "path": subpath, "children": children or []})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "storage": storage, "path": subpath, "children": [], "error": str(exc)})
             return
 
         if path == "/api/v35/presence":
@@ -9775,222 +9651,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = approve_config_baseline(cur, load_topology(), DATA_DIR)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/scheduler/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_scheduler_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/scheduler/evaluate":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, evaluate_scheduled_flows(cur, load_topology(), DATA_DIR, force_dry=bool(body.get("dryRun", True))))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/approvals/decide":
-            try:
-                body = self._read_json_body() or {}
-                res = decide_approval(DATA_DIR, str(body.get("id") or ""), str(body.get("decision") or "deny"))
-                apr = res.get("approval") or {}
-                if apr.get("status") == "approved" and apr.get("flowId") and apr.get("nodeId"):
-                    # Approving used to only flip the status; the paused flow never continued.
-                    with _settings_lock:
-                        cur = _read_settings_file()
-                    try:
-                        run = execute_flow(cur, load_topology(), DATA_DIR, str(apr["flowId"]), dry_run=False,
-                                               initial_ctx=dict(apr.get("ctx") or {}, **{"trigger.reason": f"Approved ({apr.get('id')})"}),
-                                               start_after=str(apr["nodeId"]))
-                        res["resumed"] = {"ok": True, "steps": len(run.get("trace") or []), "trace": run.get("trace") or []}
-                    except Exception as exc:
-                        res["resumed"] = {"ok": False, "error": str(exc)}
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/jsm-assets/config":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_jsm_assets_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/jsm-assets/test":
-            try:
-                self._read_json_body(allow_empty=True)
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, test_jsm_assets_connection(cur))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/jsm-assets/sync":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                dry = bool(body.get("dryRun", False))
-                res = sync_jsm_assets(cur, load_topology(), dry_run=dry)
-                if not dry and isinstance(cur.get("v50JsmAssets"), dict):
-                    with _settings_lock:
-                        latest = _read_settings_file()
-                        latest["v50JsmAssets"] = cur["v50JsmAssets"]
-                        _write_settings_file(latest)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/workspaces":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_workspace(cur, DATA_DIR, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/quarantine":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, quarantine_host(cur, DATA_DIR, ip=str(body.get("ip") or ""), mac=str(body.get("mac") or ""), reason=str(body.get("reason") or ""), release=bool(body.get("release", False))))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/syslog-rules":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    rules = save_syslog_rule(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "rules": rules})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/dr-drill":
-            try:
-                self._read_json_body(allow_empty=True)
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, run_dr_backup_drill(cur, DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/prusa/job-action":
-            try:
-                body = self._read_json_body() or {}
-                action = str(body.get("action") or "").strip().lower()
-                job_id = str(body.get("jobId") or "").strip()
-                if action not in ("pause", "resume", "stop"):
-                    raise ValueError("Action must be pause, resume, or stop")
-                if not job_id or not job_id.isdigit():
-                    raise ValueError("Valid numeric jobId is required")
-                raw_int = _get_raw_integrations_settings()
-                host = str(raw_int.get("prusaHost") or "").strip()
-                if not host:
-                    raise ValueError("PrusaLink host is not configured")
-                key = str(raw_int.get("prusaApiKey") or "").strip()
-                base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
-                import urllib.request as _ur
-                if action == "stop":
-                    url, method = f"{base_url}/api/v1/job/{job_id}", "DELETE"
-                else:
-                    url, method = f"{base_url}/api/v1/job/{job_id}/{action}", "PUT"
-                hdrs = {"Accept": "application/json"}
-                if key:
-                    hdrs["X-Api-Key"] = key
-                req = _ur.Request(url, method=method, headers=hdrs)
-                with _ur.urlopen(req, timeout=5) as resp:
-                    self._send_json(HTTPStatus.OK, {"ok": True, "action": action, "jobId": int(job_id), "status": resp.status})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/prusa/upload":
-            try:
-                import base64 as _b64, urllib.parse as _up, urllib.request as _ur
-                body = self._read_json_body() or {}
-                storage = re.sub(r"[^a-zA-Z0-9_-]", "", str(body.get("storage") or "usb").strip()) or "usb"
-                target_path = str(body.get("path") or "").strip().lstrip("/")
-                if not target_path or ".." in target_path:
-                    raise ValueError("Target filename/path is required")
-                b64_data = str(body.get("contentBase64") or "").strip()
-                if not b64_data:
-                    raise ValueError("File content is required")
-                raw_bytes = _b64.b64decode(b64_data)
-                raw_int = _get_raw_integrations_settings()
-                host = str(raw_int.get("prusaHost") or "").strip()
-                if not host:
-                    raise ValueError("PrusaLink host is not configured")
-                key = str(raw_int.get("prusaApiKey") or "").strip()
-                base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
-                encoded_sub = "/".join(_up.quote(seg, safe="") for seg in target_path.split("/") if seg)
-                url = f"{base_url}/api/v1/files/{storage}/{encoded_sub}"
-                hdrs = {
-                    "Content-Type": "application/octet-stream",
-                    "Content-Length": str(len(raw_bytes)),
-                    "Overwrite": "?1",
-                }
-                if body.get("printAfterUpload"):
-                    hdrs["Print-After-Upload"] = "?1"
-                if key:
-                    hdrs["X-Api-Key"] = key
-                req = _ur.Request(url, data=raw_bytes, method="PUT", headers=hdrs)
-                with _ur.urlopen(req, timeout=60) as resp:
-                    self._send_json(HTTPStatus.OK, {"ok": True, "storage": storage, "path": target_path, "size": len(raw_bytes), "status": resp.status})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v50/prusa/start-print":
-            try:
-                import urllib.parse as _up, urllib.request as _ur
-                body = self._read_json_body() or {}
-                storage = re.sub(r"[^a-zA-Z0-9_-]", "", str(body.get("storage") or "usb").strip()) or "usb"
-                target_path = str(body.get("path") or "").strip().lstrip("/")
-                if not target_path or ".." in target_path:
-                    raise ValueError("File path is required")
-                raw_int = _get_raw_integrations_settings()
-                host = str(raw_int.get("prusaHost") or "").strip()
-                if not host:
-                    raise ValueError("PrusaLink host is not configured")
-                key = str(raw_int.get("prusaApiKey") or "").strip()
-                base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
-                encoded_sub = "/".join(_up.quote(seg, safe="") for seg in target_path.split("/") if seg)
-                url = f"{base_url}/api/v1/files/{storage}/{encoded_sub}"
-                hdrs = {"Accept": "application/json", **({"X-Api-Key": key} if key else {})}
-                req = _ur.Request(url, method="POST", headers=hdrs)
-                with _ur.urlopen(req, timeout=8) as resp:
-                    self._send_json(HTTPStatus.OK, {"ok": True, "storage": storage, "path": target_path, "status": resp.status})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
