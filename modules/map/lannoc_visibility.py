@@ -745,3 +745,65 @@ pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:14
     _postmortems_path(data_dir).write_text(json.dumps(arr[:30], indent=2), encoding="utf-8")
     return {"ok": True, "postmortem": rec}
 
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v45_shutdown_list(req: Any) -> None:
+    req.send(200, list_shutdown_seqs(req.data_dir))
+
+
+def route_v45_shutdown_save(req: Any) -> None:
+    req.send(200, save_shutdown_seq(req.data_dir, req.body()))
+
+
+def route_v45_shutdown_delete(req: Any) -> None:
+    req.send(200, delete_shutdown_seq(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v45_shutdown_run(req: Any) -> None:
+    body = req.body()
+    req.send(200, run_shutdown_seq(req.data_dir, str(body.get("id") or ""), dry_run=bool(body.get("dryRun", True))))
+
+
+def route_v45_ai_config_get(req: Any) -> None:
+    req.send(200, get_ai_config(req.data_dir, redact=True))
+
+
+def route_v45_ai_config_save(req: Any) -> None:
+    req.send(200, save_ai_config(req.data_dir, req.body()))
+
+
+def route_v45_ai_models(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, list_ai_models(
+        req.data_dir,
+        base_url=body.get("baseUrl"),
+        provider=body.get("provider"),
+        api_key=body.get("apiKey"),
+    ))
+
+
+def route_v45_ai_chat(req: Any) -> None:
+    body = req.body()
+    saved_ai = req.settings()
+    ui_lang = str(body.get("lang") or (saved_ai.get("uiPreferences") or {}).get("lang") or "en")
+    req.send(200, chat_ai_copilot(
+        req.data_dir,
+        req.topology_path(),
+        req.data_dir / "history.json",
+        str(body.get("prompt") or ""),
+        messages=body.get("messages"),
+        ui_lang=ui_lang,
+    ))
+
+
+ROUTES = [
+    ("GET", "/api/v45/shutdown-seqs", route_v45_shutdown_list, "flows"),
+    ("POST", "/api/v45/shutdown-seqs", route_v45_shutdown_save, "flows"),
+    ("POST", "/api/v45/shutdown-seqs/delete", route_v45_shutdown_delete, "flows"),
+    ("POST", "/api/v45/shutdown-seqs/run", route_v45_shutdown_run, "flows"),
+    ("GET", "/api/v45/ai/config", route_v45_ai_config_get, None),
+    ("POST", "/api/v45/ai/config", route_v45_ai_config_save, None),
+    ("POST", "/api/v45/ai/models", route_v45_ai_models, None),
+    ("POST", "/api/v45/ai/chat", route_v45_ai_chat, None),
+]
+

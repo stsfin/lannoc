@@ -471,7 +471,28 @@ def route_v46_canary_clear(req: Any) -> None:
     req.send(200, clear_canary_hits(req.data_dir))
 
 
+def route_v45_fw_get(req: Any) -> None:
+    req.send(200, get_fw_matrix(req.data_dir, req.topology_path()))
+
+
+def route_v45_fw_save(req: Any) -> None:
+    req.send(200, save_fw_rule(req.data_dir, req.body()))
+
+
+def route_v45_fw_delete(req: Any) -> None:
+    req.send(200, delete_fw_rule(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v45_fw_seed(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, seed_fw_matrix(req.data_dir, req.topology_path()))
+
+
 ROUTES = [
+    ("GET", "/api/v45/fw-matrix", route_v45_fw_get, "audit"),
+    ("POST", "/api/v45/fw-matrix", route_v45_fw_save, "audit"),
+    ("POST", "/api/v45/fw-matrix/delete", route_v45_fw_delete, "audit"),
+    ("POST", "/api/v45/fw-matrix/seed", route_v45_fw_seed, "audit"),
     ("GET", "/api/v46/canary", route_v46_canary_get, "audit"),
     ("GET", "/api/v46/cve-radar", route_v46_cve_radar_get, "audit"),
     ("POST", "/api/v46/canary/config", route_v46_canary_config, "audit"),

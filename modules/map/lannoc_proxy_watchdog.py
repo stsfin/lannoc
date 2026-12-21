@@ -595,3 +595,84 @@ body{{font-family:system-ui,Segoe UI,sans-serif;margin:18px;color:#0f172a}}
 </body></html>"""
 
 
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_v45_proxy_list(req: Any) -> None:
+    req.send(200, list_proxy_routes(req.data_dir, req.topology_path()))
+
+
+def route_v45_proxy_save(req: Any) -> None:
+    req.send(200, save_proxy_route(req.data_dir, req.body()))
+
+
+def route_v45_proxy_delete(req: Any) -> None:
+    req.send(200, delete_proxy_route(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v45_proxy_probe(req: Any) -> None:
+    req.body(allow_empty=True)
+    req.send(200, probe_proxy_routes(req.data_dir, req.topology_path()))
+
+
+def route_v45_proxy_import(req: Any) -> None:
+    body = req.body()
+    req.send(200, import_proxy_routes(
+        req.data_dir,
+        str(body.get("provider") or ""),
+        str(body.get("baseUrl") or ""),
+        str(body.get("token") or ""),
+        req.topology_path(),
+    ))
+
+
+def route_v45_watchdogs_list(req: Any) -> None:
+    req.send(200, list_watchdogs(req.data_dir))
+
+
+def route_v45_watchdogs_save(req: Any) -> None:
+    req.send(200, save_watchdog(req.data_dir, req.body()))
+
+
+def route_v45_watchdogs_delete(req: Any) -> None:
+    req.send(200, delete_watchdog(req.data_dir, str(req.body().get("id") or "")))
+
+
+def route_v45_watchdogs_run(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, run_watchdogs(req.data_dir, body.get("id")))
+
+
+def route_v45_cable_list(req: Any) -> None:
+    req.send(200, list_cable_book(req.data_dir, req.topology_path()))
+
+
+def route_v45_cable_labels(req: Any) -> None:
+    clang = req.query("lang", "").strip()[:8]
+    raw_html = build_cable_book_labels_html(req.data_dir, lang=clang).encode("utf-8")
+    req.send_bytes(200, "text/html; charset=utf-8", raw_html)
+
+
+def route_v45_cable_save(req: Any) -> None:
+    req.send(200, save_cable_entry(req.data_dir, req.body()))
+
+
+def route_v45_cable_delete(req: Any) -> None:
+    req.send(200, delete_cable_entry(req.data_dir, str(req.body().get("id") or "")))
+
+
+ROUTES = [
+    ("GET", "/api/v45/proxy-routes", route_v45_proxy_list, "services_view"),
+    ("POST", "/api/v45/proxy-routes", route_v45_proxy_save, "services_view"),
+    ("POST", "/api/v45/proxy-routes/delete", route_v45_proxy_delete, "services_view"),
+    ("POST", "/api/v45/proxy-routes/probe", route_v45_proxy_probe, "services_view"),
+    ("POST", "/api/v45/proxy-routes/import", route_v45_proxy_import, "services_view"),
+    ("GET", "/api/v45/watchdogs", route_v45_watchdogs_list, "services_view"),
+    ("POST", "/api/v45/watchdogs", route_v45_watchdogs_save, "services_view"),
+    ("POST", "/api/v45/watchdogs/delete", route_v45_watchdogs_delete, "services_view"),
+    ("POST", "/api/v45/watchdogs/run", route_v45_watchdogs_run, "services_view"),
+    ("GET", "/api/v45/cable-book", route_v45_cable_list, "rack_ipam"),
+    ("GET", "/api/v45/cable-book/labels", route_v45_cable_labels, "rack_ipam"),
+    ("POST", "/api/v45/cable-book", route_v45_cable_save, "rack_ipam"),
+    ("POST", "/api/v45/cable-book/delete", route_v45_cable_delete, "rack_ipam"),
+]
+
+

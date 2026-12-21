@@ -14,7 +14,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
 | 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). |
 | 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
-| 4 Empty `serve_map.py` | In progress. 88 routes moved across Batches 1–4 (`lannoc_cve_laps`, `lannoc_tls_radar`, `lannoc_maintenance`, `lannoc_policies`, `lannoc_psa_ext`, `lannoc_modules`, `lannoc_patch_rings`, `lannoc_enterprise_ops`, `lannoc_comstore_scale`, `lannoc_canary_cve`, `lannoc_fed_cam_smart`); ~659 exact `/api/*` checks remaining. |
+| 4 Empty `serve_map.py` | In progress. 113 routes moved across Batches 1–5 (`cve_laps`, `tls_radar`, `maintenance`, `policies`, `psa_ext`, `modules`, `patch_rings`, `enterprise_ops`, `comstore_scale`, `canary_cve`, `fed_cam_smart`, `proxy_watchdog`, `visibility`); ~634 exact `/api/*` checks remaining. |
 | 5–6 | Not started. |
 
 **Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
