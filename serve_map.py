@@ -914,6 +914,9 @@ import lannoc_proxmox as _proxmox_mod  # noqa: E402
 import lannoc_cve_laps as _cve_laps  # noqa: E402
 import lannoc_tls_radar as _tls_radar  # noqa: E402
 import lannoc_maintenance as _maintenance  # noqa: E402
+import lannoc_policies as _policies  # noqa: E402
+import lannoc_psa_ext as _psa_ext  # noqa: E402
+import lannoc_patch_rings as _patch_rings  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -942,6 +945,10 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _cve_laps,
     _tls_radar,
     _maintenance,
+    _policies,
+    _psa_ext,
+    _modules_cfg,
+    _patch_rings,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -8166,11 +8173,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_tickets(DATA_DIR, status=st_f, customer_id=c_f))
             return
 
-        if path == "/api/v56/rmm-agent/patch-rings":
-            import lannoc_patch_rings as _pr
-            self._send_json(HTTPStatus.OK, _pr.list_rollouts(DATA_DIR))
-            return
-
         if path == "/api/v56/rmm-agent/ops/logs":
             import lannoc_rmm_fleet as _flt
             aid = str((qs.get("agent_id") or [""])[0]).strip()
@@ -8186,23 +8188,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _flt.get_admin_drift_status(DATA_DIR, ag_obj))
             return
 
-        if path == "/api/v56/policies":
-            import lannoc_policies as _pol
-            self._send_json(HTTPStatus.OK, _pol.list_policies(DATA_DIR))
-            return
-
-        if path == "/api/v56/psa/summary":
-            import lannoc_psa_ext as _psa
-            self._send_json(HTTPStatus.OK, _psa.get_psa_summary(DATA_DIR))
-            return
-
-        if path == "/api/v56/psa/custom-fields":
-            import lannoc_psa_ext as _psa
-            sc = str((qs.get("scope") or ["asset"])[0]).strip()
-            tid = str((qs.get("target_id") or [""])[0]).strip()
-            self._send_json(HTTPStatus.OK, _psa.get_custom_field_values(DATA_DIR, sc, tid, redact_secrets=True))
-            return
-
         if path == "/api/v56/rmm-agent/ops/registry":
             import lannoc_reg_portal as _rp
             aid = str((qs.get("agent_id") or [""])[0]).strip()
@@ -8212,11 +8197,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/integrations/summary":
             import lannoc_reg_portal as _rp
             self._send_json(HTTPStatus.OK, _rp.get_integrations_summary(DATA_DIR))
-            return
-
-        if path == "/api/v56/modules":
-            import lannoc_modules as _mods
-            self._send_json(HTTPStatus.OK, _mods.get_modules_config(DATA_DIR))
             return
 
         if path == "/api/v56/rmm-agent/ops/security-ops":
@@ -12767,57 +12747,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/rmm-agent/patch-rings/save":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_patch_rings as _pr
-                res = _pr.create_rollout(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/patch-rings/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_patch_rings as _pr
-                res = _pr.delete_rollout(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/patch-rings/evaluate":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_patch_rings as _pr
-                ags = list_rmm_agents(DATA_DIR).get("agents") or []
-                res = _pr.evaluate_rollout_health(DATA_DIR, str(body.get("id") or ""), ags)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/patch-rings/promote":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_patch_rings as _pr
-                res = _pr.promote_rollout(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/rmm-agent/patch-rings/halt":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                import lannoc_patch_rings as _pr
-                res = _pr.halt_rollout(DATA_DIR, str(body.get("id") or ""), str(body.get("reason") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/rmm-agent/ops/logs":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -12900,103 +12829,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v56/policies/save":
-            try:
-                import lannoc_policies as _pol
-                res = _pol.save_policy_folder(DATA_DIR, self._read_json_body(allow_empty=False) or {})
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/policies/delete":
-            try:
-                import lannoc_policies as _pol
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _pol.delete_policy_folder(DATA_DIR, str(body.get("id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/policies/assign":
-            try:
-                import lannoc_policies as _pol
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _pol.assign_agent_policy(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("folder_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/psa/time":
-            try:
-                import lannoc_psa_ext as _psa
-                res = _psa.log_time_entry(DATA_DIR, self._read_json_body(allow_empty=False) or {}, actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/psa/contracts/save":
-            try:
-                import lannoc_psa_ext as _psa
-                res = _psa.save_contract(DATA_DIR, self._read_json_body(allow_empty=False) or {})
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/psa/invoices/generate":
-            try:
-                import lannoc_psa_ext as _psa
-                body = self._read_json_body(allow_empty=False) or {}
-                ags = list_rmm_agents(DATA_DIR).get("agents") or []
-                res = _psa.generate_invoice(DATA_DIR, str(body.get("customer_id") or ""), ags)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/psa/custom-fields/def":
-            try:
-                import lannoc_psa_ext as _psa
-                res = _psa.save_custom_field_def(DATA_DIR, self._read_json_body(allow_empty=False) or {})
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/psa/custom-fields/set":
-            try:
-                import lannoc_psa_ext as _psa
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _psa.set_custom_field_values(DATA_DIR, str(body.get("scope") or "asset"), str(body.get("target_id") or ""), body.get("values") or {})
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/psa/alerts/dedup":
-            try:
-                import lannoc_psa_ext as _psa
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _psa.ingest_alert_dedup(DATA_DIR, str(body.get("alert_key") or ""), str(body.get("title") or ""), str(body.get("priority") or "high"), str(body.get("agent_id") or ""), str(body.get("customer_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/psa/alerts/autoclose":
-            try:
-                import lannoc_psa_ext as _psa
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _psa.resolve_alert_autoclose(DATA_DIR, str(body.get("alert_key") or ""), str(body.get("reason") or "Condition cleared"))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v56/portal/tokens/create":
             try:
                 import lannoc_reg_portal as _rp
@@ -13074,15 +12906,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 import lannoc_reg_portal as _rp
                 res = _rp.save_edr_connector(DATA_DIR, self._read_json_body(allow_empty=False) or {})
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v56/modules/save":
-            try:
-                import lannoc_modules as _mods
-                res = _mods.save_modules_config(DATA_DIR, self._read_json_body(allow_empty=False) or {})
-                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

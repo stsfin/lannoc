@@ -249,3 +249,44 @@ def halt_rollout(data_dir: Path, rollout_id: str, reason: str = "", now: datetim
         rec["halted_reason_params"] = {}
         _save(data_dir, items)
     return {"ok": True, "rollout": rec}
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_patch_rings_list(req: Any) -> None:
+    req.send(200, list_rollouts(req.data_dir))
+
+
+def route_patch_rings_save(req: Any) -> None:
+    req.send_result(create_rollout(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_patch_rings_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send_result(delete_rollout(req.data_dir, str(body.get("id") or "")), fail_status=404)
+
+
+def route_patch_rings_evaluate(req: Any) -> None:
+    from lannoc_rmm_agent import list_rmm_agents
+    body = req.body(allow_empty=False)
+    ags = list_rmm_agents(req.data_dir).get("agents") or []
+    req.send_result(evaluate_rollout_health(req.data_dir, str(body.get("id") or ""), ags), fail_status=404)
+
+
+def route_patch_rings_promote(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send_result(promote_rollout(req.data_dir, str(body.get("id") or "")), fail_status=404)
+
+
+def route_patch_rings_halt(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send_result(halt_rollout(req.data_dir, str(body.get("id") or ""), str(body.get("reason") or "")), fail_status=404)
+
+
+ROUTES = [
+    ("GET", "/api/v56/rmm-agent/patch-rings", route_patch_rings_list, "patching"),
+    ("POST", "/api/v56/rmm-agent/patch-rings/save", route_patch_rings_save, "patching"),
+    ("POST", "/api/v56/rmm-agent/patch-rings/delete", route_patch_rings_delete, "patching"),
+    ("POST", "/api/v56/rmm-agent/patch-rings/evaluate", route_patch_rings_evaluate, "patching"),
+    ("POST", "/api/v56/rmm-agent/patch-rings/promote", route_patch_rings_promote, "patching"),
+    ("POST", "/api/v56/rmm-agent/patch-rings/halt", route_patch_rings_halt, "patching"),
+]

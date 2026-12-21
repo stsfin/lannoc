@@ -119,3 +119,18 @@ def is_module_enabled(data_dir: Path, module_key: str) -> bool:
     if module_key not in MODULE_KEYS:
         return True
     return bool(get_modules_config(data_dir)["modules"].get(module_key, True))
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_modules_get(req: Any) -> None:
+    req.send(200, get_modules_config(req.data_dir))
+
+
+def route_modules_save(req: Any) -> None:
+    req.send(200, save_modules_config(req.data_dir, req.body(allow_empty=False)))
+
+
+ROUTES = [
+    ("GET", "/api/v56/modules", route_modules_get, None),
+    ("POST", "/api/v56/modules/save", route_modules_save, None),
+]

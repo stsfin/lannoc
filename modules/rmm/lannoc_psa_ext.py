@@ -380,3 +380,84 @@ def get_psa_summary(data_dir: Path) -> dict[str, Any]:
         "dedup_open_tickets": open_tkts,
         "sla_breached_count": breached,
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_psa_summary(req: Any) -> None:
+    req.send(200, get_psa_summary(req.data_dir))
+
+
+def route_psa_custom_fields(req: Any) -> None:
+    sc = req.query("scope", "asset").strip()
+    tid = req.query("target_id", "").strip()
+    req.send(200, get_custom_field_values(req.data_dir, sc, tid, redact_secrets=True))
+
+
+def route_psa_time(req: Any) -> None:
+    req.send_result(log_time_entry(req.data_dir, req.body(allow_empty=False), actor=req.actor()))
+
+
+def route_psa_contracts_save(req: Any) -> None:
+    req.send_result(save_contract(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_psa_invoices_generate(req: Any) -> None:
+    from lannoc_rmm_agent import list_rmm_agents
+    body = req.body(allow_empty=False)
+    ags = list_rmm_agents(req.data_dir).get("agents") or []
+    req.send_result(generate_invoice(req.data_dir, str(body.get("customer_id") or ""), ags))
+
+
+def route_psa_custom_fields_def(req: Any) -> None:
+    req.send_result(save_custom_field_def(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_psa_custom_fields_set(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send_result(
+        set_custom_field_values(
+            req.data_dir,
+            str(body.get("scope") or "asset"),
+            str(body.get("target_id") or ""),
+            body.get("values") or {},
+        )
+    )
+
+
+def route_psa_alerts_dedup(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send_result(
+        ingest_alert_dedup(
+            req.data_dir,
+            str(body.get("alert_key") or ""),
+            str(body.get("title") or ""),
+            str(body.get("priority") or "high"),
+            str(body.get("agent_id") or ""),
+            str(body.get("customer_id") or ""),
+        )
+    )
+
+
+def route_psa_alerts_autoclose(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(
+        200,
+        resolve_alert_autoclose(
+            req.data_dir,
+            str(body.get("alert_key") or ""),
+            str(body.get("reason") or "Condition cleared"),
+        ),
+    )
+
+
+ROUTES = [
+    ("GET", "/api/v56/psa/summary", route_psa_summary, "psa_billing"),
+    ("GET", "/api/v56/psa/custom-fields", route_psa_custom_fields, "psa_billing"),
+    ("POST", "/api/v56/psa/time", route_psa_time, "psa_billing"),
+    ("POST", "/api/v56/psa/contracts/save", route_psa_contracts_save, "psa_billing"),
+    ("POST", "/api/v56/psa/invoices/generate", route_psa_invoices_generate, "psa_billing"),
+    ("POST", "/api/v56/psa/custom-fields/def", route_psa_custom_fields_def, "psa_billing"),
+    ("POST", "/api/v56/psa/custom-fields/set", route_psa_custom_fields_set, "psa_billing"),
+    ("POST", "/api/v56/psa/alerts/dedup", route_psa_alerts_dedup, "psa_billing"),
+    ("POST", "/api/v56/psa/alerts/autoclose", route_psa_alerts_autoclose, "psa_billing"),
+]
