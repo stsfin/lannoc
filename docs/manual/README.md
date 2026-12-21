@@ -1,0 +1,19 @@
+# Z9 Control Center manual
+
+One page per feature: where it is in the UI, what it does, what it stores, and the edge cases. These pages describe what the code does today. When a feature changes, change its page in the same commit.
+
+| Page | Where in the UI |
+|---|---|
+| [Maintenance windows](maintenance-windows.md) | Tools → Operations Suite → Maintenance & Uptime, and RMM → Ops & Radars → Maintenance Windows |
+| [Incident timeline & post-mortem log](incident-log.md) | Audit → Incident Timeline & Post-Mortem Log |
+| [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |
+| [VPN overlay & VPN mesh](vpn.md) | Stats → WireGuard & Tailscale VPN Overlay, and Settings → VPN Mesh |
+| [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
+| [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
+
+How to write a page:
+
+- Name the file after the feature, never after a version or phase.
+- Describe behaviour you checked in the code. No claims the code does not back up.
+- Say where the data is kept (file in the data folder, or key in `settings.json`), so an admin knows what a backup must include.
+- List what is *not* supported as plainly as what is.

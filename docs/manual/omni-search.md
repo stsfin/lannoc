@@ -1,0 +1,20 @@
+# Omni-search
+
+One search box for devices, RMM endpoints, MDM devices, tickets, the runbook wiki, automation flows, alerts, customers and settings.
+
+## Opening it
+
+The **Search All** button in the toolbar, or **Ctrl+Shift+F**. Click a result to jump to it.
+
+## Settings cards
+
+Settings cards are searched in the page itself, by everything written on them: title, labels, hints and options.
+
+- A card with **every** word you typed comes first; cards whose title has the words rank above cards that only mention them.
+- With **three or more words**, a card that misses one of them still shows, lower down. So "dns zone module" finds the DNS Zones card although the word "module" is not on it.
+- A card can carry extra search words for things it is about but does not say (for example, the DNS Zones card answers to module, domain, records, acme, certificate, lego). In code: `data-search-words` on the card's element.
+- A card that is switched off by its module switch is not on the page, so it is not found. Searching its name finds **Settings → Deployment Profile & Modular Features**, where the switch is.
+
+## Everything else
+
+Devices, endpoints, tickets and the rest are searched on the server: `GET /api/v61/omni-search?q=…&limit=…`.
