@@ -68,15 +68,23 @@ class Request:
         self.send(HTTPStatus.OK if res.get("ok") else fail_status, res)
 
     def send_bytes(self, status: int, content_type: str, data: bytes, headers: dict[str, str] | None = None) -> None:
-        """A non-JSON answer (HTML, PDF, images). Always sent with Cache-Control: no-store."""
-        self.http.send_response(status)
-        self.http.send_header("Content-Type", content_type)
-        for k, v in (headers or {}).items():
-            self.http.send_header(k, v)
-        self.http.send_header("Content-Length", str(len(data)))
-        self.http.send_header("Cache-Control", "no-store")
-        self.http.end_headers()
-        self.http.wfile.write(data)
+        """A non-JSON answer (HTML, PDF, images). Delegates to serve_map._send_bytes when available
+        so CORS/security headers and broken-pipe handling match the rest of the server."""
+        if hasattr(self.http, "_send_bytes"):
+            self.http._send_bytes(status, content_type, data, headers)
+            return
+        try:
+            self.http.send_response(status)
+            self.http.send_header("Content-Type", content_type)
+            for k, v in (headers or {}).items():
+                self.http.send_header(k, v)
+            self.http.send_header("Content-Length", str(len(data)))
+            self.http.send_header("Cache-Control", "no-store")
+            self.http.end_headers()
+            if data:
+                self.http.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     def query(self, name: str, default: str = "") -> str:
         """First value of a query-string parameter."""
@@ -85,6 +93,24 @@ class Request:
     def settings(self) -> dict[str, Any]:
         """The saved settings, read under serve_map's settings lock."""
         return self._services["read_settings"]()
+
+    def update_settings(self, mutator: Callable[[dict[str, Any]], Any]) -> Any:
+        """Read, mutate, and atomically write settings.json under serve_map's settings lock."""
+        return self._services["update_settings"](mutator)
+
+    def topology(self) -> dict[str, Any]:
+        """Current live topology dictionary."""
+        return self._services["load_topology"]()
+
+    def topology_path(self) -> Path:
+        """Path to serve_map's topology.json."""
+        fn = self._services.get("topology_path")
+        return fn() if fn else (self.data_dir / "topology.json")
+
+    def service(self, name: str) -> Any:
+        """Read a shared server service registered in serve_map.ROUTER."""
+        fn = self._services.get(name)
+        return fn() if callable(fn) else fn
 
     def alert_callback(self) -> Callable[..., Any] | None:
         """serve_map's alert dispatcher (kind, node_id, title, message, ts), for features that raise alerts."""
@@ -109,10 +135,15 @@ class Request:
 
 class Router:
     def __init__(self, data_dir: Callable[[], Path], module_enabled: Callable[[Path, str], bool],
-                 services: dict[str, Callable[..., Any]] | None = None) -> None:
-        """data_dir is called per request (tests and serve_map may change DATA_DIR at runtime)."""
+                 services: dict[str, Callable[..., Any]] | None = None,
+                 enforced_modules: Iterable[str] | None = None) -> None:
+        """data_dir is called per request (tests and serve_map may change DATA_DIR at runtime).
+
+        enforced_modules: the switches that close their routes when off. None enforces every switch.
+        A route may name a switch that is not enforced yet; it then stays open, as it was before."""
         self._data_dir = data_dir
         self._module_enabled = module_enabled
+        self._enforced = None if enforced_modules is None else frozenset(enforced_modules)
         self._services = dict(services or {})
         self._exact: dict[tuple[str, str], Route] = {}
         self._prefix: list[Route] = []
@@ -142,6 +173,9 @@ class Router:
                     raise ValueError(f"{name}: {method} {path} is already registered by {self._exact[key].feature}")
                 self._exact[key] = route
 
+    def enforces(self, module: str | None) -> bool:
+        return bool(module) and (self._enforced is None or module in self._enforced)
+
     def routes(self) -> list[Route]:
         return list(self._exact.values()) + list(self._prefix)
 
@@ -160,7 +194,7 @@ class Router:
         if route is None:
             return False
         data_dir = self._data_dir()
-        if route.module and not self._module_enabled(data_dir, route.module):
+        if self.enforces(route.module) and not self._module_enabled(data_dir, route.module):
             http._send_json(HTTPStatus.FORBIDDEN, {
                 "ok": False, "module_disabled": True, "module": route.module,
                 "error_key": "moduleDisabled", "error": "This module is turned off in Settings.",

@@ -248,3 +248,30 @@ def delete_window(data_dir: Path, win_id: str) -> dict[str, Any]:
             return {"ok": False, "error": "Maintenance window not found"}
         _save(data_dir, kept)
     return {"ok": True, "deleted": wid}
+
+
+# ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
+
+def route_list(req: Any) -> None:
+    req.send(200, list_windows(req.data_dir))
+
+
+def route_active(req: Any) -> None:
+    req.send(200, {"ok": True, "windows": get_active_windows(req.data_dir)})
+
+
+def route_save(req: Any) -> None:
+    req.send_result(save_window(req.data_dir, req.body()))
+
+
+def route_delete(req: Any) -> None:
+    body = req.body()
+    req.send_result(delete_window(req.data_dir, str(body.get("id") or "")), fail_status=404)
+
+
+ROUTES = [
+    ("GET", "/api/v56/maintenance-windows", route_list, "ops_radars"),
+    ("GET", "/api/v56/maintenance-windows/active", route_active, "ops_radars"),
+    ("POST", "/api/v56/maintenance-windows/save", route_save, "ops_radars"),
+    ("POST", "/api/v56/maintenance-windows/delete", route_delete, "ops_radars"),
+]

@@ -646,3 +646,68 @@ def rotate_due_laps_passwords(
             if r.get("ok"):
                 rotated += 1
     return {"ok": True, "rotated": rotated}
+
+
+# ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
+
+def route_cve_report(req: Any) -> None:
+    req.send(200, get_cve_scan_report(req.data_dir))
+
+
+def route_cve_scan(req: Any) -> None:
+    req.send(200, scan_fleet_cves(req.data_dir))
+
+
+def route_cve_patch(req: Any) -> None:
+    body = req.body()
+    req.send_result(patch_vulnerable_app(
+        req.data_dir,
+        str(body.get("agent_id") or ""),
+        str(body.get("cve") or ""),
+        actor=req.actor(),
+    ))
+
+
+def route_laps_state(req: Any) -> None:
+    req.send(200, get_laps_state(req.data_dir))
+
+
+def route_laps_policy(req: Any) -> None:
+    req.send(200, save_laps_policy(req.data_dir, req.body(), actor=req.actor()))
+
+
+def route_laps_rotate(req: Any) -> None:
+    body = req.body()
+    ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to rotate LAPS credentials.", "stepUpRequired")
+    if not ok:
+        return
+    req.send_result(rotate_laps_password(
+        req.data_dir,
+        str(body.get("agent_id") or ""),
+        actor=req.actor(stp),
+        account_override=str(body.get("account") or ""),
+    ))
+
+
+def route_laps_reveal(req: Any) -> None:
+    body = req.body()
+    ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to reveal escrowed LAPS passwords.", "stepUpRequired")
+    if not ok:
+        return
+    req.send_result(reveal_laps_password(
+        req.data_dir,
+        str(body.get("agent_id") or ""),
+        actor=req.actor(stp),
+        reason=str(body.get("reason") or ""),
+    ), fail_status=404)
+
+
+ROUTES = [
+    ("GET", "/api/v86/cve/report", route_cve_report, "audit"),
+    ("POST", "/api/v86/cve/scan", route_cve_scan, "audit"),
+    ("POST", "/api/v86/cve/patch", route_cve_patch, "audit"),
+    ("GET", "/api/v86/laps/state", route_laps_state, "rmm"),
+    ("POST", "/api/v86/laps/policy", route_laps_policy, "rmm"),
+    ("POST", "/api/v86/laps/rotate", route_laps_rotate, "rmm"),
+    ("POST", "/api/v86/laps/reveal", route_laps_reveal, "rmm"),
+]

@@ -163,6 +163,25 @@ class TestRouter(unittest.TestCase):
         self.assertEqual(results, ["admin", "admin+ann", "admin+ann"])
 
 
+class TestEnforcedSwitches(unittest.TestCase):
+    def test_a_switch_that_is_not_enforced_stays_open(self):
+        import types
+        calls = []
+        feat = types.SimpleNamespace(__name__="feat", ROUTES=[
+            ("GET", "/a", lambda req: (calls.append("a"), req.send(200, {"ok": True})), "stats"),
+            ("GET", "/b", lambda req: (calls.append("b"), req.send(200, {"ok": True})), "dns_zones"),
+        ])
+        r = lannoc_router.add_all(lannoc_router.Router(data_dir=lambda: Path("."), module_enabled=lambda d, k: False,
+                                                       enforced_modules={"dns_zones"}), [feat])
+        h = FakeHttp()
+        self.assertTrue(r.dispatch(h, "GET", "/a"))
+        self.assertEqual(h.sent[-1][0], 200)
+        self.assertTrue(r.dispatch(h, "GET", "/b"))
+        self.assertEqual(h.sent[-1][0], 403)
+        self.assertEqual(calls, ["a"])
+        self.assertFalse(r.enforces(None))
+
+
 class TestServeMapRouter(unittest.TestCase):
     def test_every_routed_feature_registers_cleanly(self):
         import serve_map
@@ -174,10 +193,17 @@ class TestServeMapRouter(unittest.TestCase):
         """Services are looked up per request, so a wrong name only fails when a route uses it. Call each one."""
         import serve_map
         svc = serve_map.ROUTER._services
-        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "notify_alert"})
+        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations"})
         self.assertIsInstance(svc["step_up_available"](), bool)
         self.assertIsInstance(svc["read_settings"](), dict)
+        self.assertTrue(callable(svc["update_settings"]))
         self.assertFalse(svc["verify_step_up"]("not-a-real-token"))
+        self.assertIsInstance(svc["topology_path"](), Path)
+        self.assertIsNotNone(svc["netflow"]())
+        self.assertTrue(callable(svc["save_topology"]()))
+        self.assertIsInstance(svc["local_ai"](), dict)
+        self.assertTrue(callable(svc["run_report_schedule"]()))
+        self.assertIsInstance(svc["raw_integrations"](), dict)
         from unittest import mock
         with mock.patch.object(serve_map._alerts, "notify") as notify:
             svc["notify_alert"]("baseline_drift", "sw1", "Config Drift: 192.168.50.2", "changed", "2026-12-21T00:00:00Z")
@@ -189,6 +215,38 @@ class TestServeMapRouter(unittest.TestCase):
         bad = [f"{r.method} {r.path}: {r.module}" for r in serve_map.ROUTER.routes()
                if r.module is not None and r.module not in lannoc_modules.MODULE_KEYS]
         self.assertEqual(bad, [])
+
+    def test_send_bytes_delegates_to_http_and_swallows_broken_pipe(self):
+        calls = []
+
+        class _HttpWithSendBytes:
+            headers = {}
+            def _send_bytes(self, status, ctype, data, extra=None):
+                calls.append((status, ctype, data, extra))
+            def _send_json(self, status, payload):
+                calls.append(("json", status, payload))
+
+        req = lannoc_router.Request(_HttpWithSendBytes(), "GET", "/x", {}, Path("."), {})
+        req.send_bytes(200, "application/pdf", b"%PDF", {"X-Test": "1"})
+        self.assertEqual(calls, [(200, "application/pdf", b"%PDF", {"X-Test": "1"})])
+
+        class _BrokenPipeHttp:
+            headers = {}
+            class _W:
+                def write(self, _):
+                    raise BrokenPipeError("client gone")
+            wfile = _W()
+            def send_response(self, _): pass
+            def send_header(self, *_): pass
+            def end_headers(self): pass
+            def _send_json(self, status, payload):
+                raise AssertionError(f"Should not send JSON after BrokenPipe: {status} {payload}")
+
+        r = lannoc_router.Router(lambda: Path("."), lambda _d, _m: True)
+        class _Mod:
+            ROUTES = [("GET", "/api/bin", lambda rq: rq.send_bytes(200, "text/plain", b"hi"), None)]
+        r.add(_Mod)
+        self.assertTrue(r.dispatch(_BrokenPipeHttp(), "GET", "/api/bin"))
 
 
 class TestInventoryCatchesLoss(unittest.TestCase):

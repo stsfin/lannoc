@@ -274,3 +274,30 @@ def get_effective_policy_for_agent(data_dir: Path, agent_id: str, customer_id: s
     if not fid:
         return {"ok": True, "folder_id": "", "chain": [], "effective": copy.deepcopy(_DEFAULT_EFFECTIVE), "provenance": {}}
     return resolve_folder_policy(st["folders"], fid)
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def route_policies_list(req: Any) -> None:
+    req.send(200, list_policies(req.data_dir))
+
+
+def route_policies_save(req: Any) -> None:
+    req.send_result(save_policy_folder(req.data_dir, req.body(allow_empty=False)))
+
+
+def route_policies_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send_result(delete_policy_folder(req.data_dir, str(body.get("id") or "")), fail_status=404)
+
+
+def route_policies_assign(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send_result(assign_agent_policy(req.data_dir, str(body.get("agent_id") or ""), str(body.get("folder_id") or "")))
+
+
+ROUTES = [
+    ("GET", "/api/v56/policies", route_policies_list, "rmm"),
+    ("POST", "/api/v56/policies/save", route_policies_save, "rmm"),
+    ("POST", "/api/v56/policies/delete", route_policies_delete, "rmm"),
+    ("POST", "/api/v56/policies/assign", route_policies_assign, "rmm"),
+]

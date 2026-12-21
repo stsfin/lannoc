@@ -12,11 +12,15 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 |---|---|
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
-| 2 Merge duplicates | In progress. Config backup done: one store, `modules/automation/lannoc_config_backup.py`, behind the NOC backups, the Settings snapshot panel (v39) and the MSP API (v57); the old `config_backups.json` and MSP snapshots move in once. Its 10 routes are on the router (always on). |
-| 3–6 | Not started. |
+| 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). |
+| 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
+| 4 Empty `serve_map.py` | In progress (paused after Batch 10). **41 feature modules / 304 routes** live on `ROUTER` (250 moved in Step 4 Batches 1–10); `serve_map.py` is 14,942 lines with **495** exact `if path == "/api/..."` checks remaining. |
+| 5–6 | Not started. |
+
+**Module switches on routes.** A `ROUTES` entry may name its switch, but the router only enforces the switches listed in `ENFORCED_MODULE_SWITCHES` in `serve_map.py` (today `dns_zones`). Add a switch there only when every card and panel that calls its routes hides with it: on `home_lite`, enforcing all switches refused seven cards that stay on screen (cable book, IPv6, PoE planner, shutdown sequences, post-mortems, war room, enterprise overview).
 
 **Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
-- `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined and nothing runs commands over SSH, so the shutdown sequencer's SSH steps always fail.
+- `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined, so the shutdown sequencer's SSH steps always fail. The NOC config backup already runs commands over SSH (`backup_device_config`), so a fix can reuse that code.
 
 ## 1. Where we are
 
@@ -45,7 +49,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | Feature | Found in |
 |---|---|
 | NetFlow / top talkers | `core_features`, `map/lannoc_telemetry`, `rmm_features` |
-| Speedtest | `automation/lannoc_ops`, `automation/lannoc_wan_speedtest`, `map/lannoc_telemetry`, `map/lannoc_visibility` |
+| Speedtest | `automation/lannoc_wan_speedtest` (canonical), `automation/lannoc_ops` (`/api/isp-speedtest` + Speedtest Tracker), `map/lannoc_visibility` (`/api/v42/speedtest`). **Merged.** Not a duplicate: `map/lannoc_telemetry` (`v52_isp_sla.json` is ISP outage evidence / Multi-WAN probes / traceroute). |
 | Config backup | `noc_features` + `core_features` (scheduler), `ops_features` (v39 panel), `msp` (v57 API). **Merged.** Not duplicates after all: `visibility` config drift (watches device details on the map), `rmm_features` golden templates and `rmm_fleet` admin drift (RMM agents). |
 | Maintenance windows | `noc_features`, `ops_features`, `rmm_agent` |
 | Time travel / topology diff | `telemetry`, `visibility`, `rmm_features` |
@@ -110,15 +114,15 @@ Where two copies behave differently (different storage files, different API shap
 ### Step 3 — Split the Python grab bags
 One grab bag at a time, one feature (or a small group under one switch) per commit, each moving its routes to the router as it goes. Order, smallest risk first:
 
-1. `automation/lannoc_noc_features.py` (1,017 lines, 7 features): practice run.
-2. `map/lannoc_services.py`: four classes, split into `lannoc_backup.py`, `lannoc_history.py`, `lannoc_alerts.py`, `lannoc_mac_lookup.py`.
-3. `automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.
-4. `core/lannoc_core_features.py`
-5. `automation/lannoc_ops_features.py`
-6. `map/lannoc_telemetry.py`
-7. `map/lannoc_visibility.py`
-8. `rmm/lannoc_msp.py`
-9. `rmm/lannoc_rmm_features.py`
+1. ~~`automation/lannoc_noc_features.py` (1,017 lines, 7 features): practice run.~~ **Done** (8 single-feature modules + 18 routes on router; compatibility shim kept).
+2. ~~`map/lannoc_services.py`: four classes, split into `lannoc_backup.py`, `lannoc_history.py`, `lannoc_alerts.py`, `lannoc_mac_lookup.py`.~~ **Done** (4 dedicated modules + slim service prober & compatibility re-exports in `lannoc_services.py`).
+3. ~~`automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.~~ **Done** (`lannoc_image_store.py`, `lannoc_diagnostics.py`, `lannoc_wan_latency.py`, `lannoc_metrics_probes.py`, `lannoc_gdrive_backup.py`, `lannoc_alt_router.py` + shared HTTP/SSL helpers in `core/lannoc_common.py`; `lannoc_ops.py` slimmed from 2,439 → ~760 lines with full re-exports).
+4. ~~`core/lannoc_core_features.py`~~ **Done** (9 modules: `lannoc_device_poll`, `lannoc_syslog_traps`, `lannoc_network_tools`, `lannoc_containers`, `lannoc_rack_wol`, `lannoc_net_audit`, `lannoc_health_history`, `lannoc_dns_ha_truenas`, `lannoc_incident_log`; `lannoc_core_features.py` slimmed 2,939 → 525 lines with full re-exports).
+5. ~~`automation/lannoc_ops_features.py`~~ **Done** (7 modules: `lannoc_cloud_hybrid`, `lannoc_sso_totp`, `lannoc_mesh_actions`, `lannoc_site_alerts`, `lannoc_ipam_lldp`, `lannoc_status_page`, `lannoc_ops_advisor`; `lannoc_ops_features.py` slimmed 2,642 → 215 lines with full re-exports).
+6. ~~`map/lannoc_telemetry.py`~~ **Done** (7 modules: `lannoc_netflow_switch`, `lannoc_rack_env_power`, `lannoc_isp_multiwan`, `lannoc_cloud_backup`, `lannoc_demo_replay`, `lannoc_pcap_ca`, `lannoc_app_patching`; `lannoc_telemetry.py` slimmed 2,277 → 283 lines with full re-exports).
+7. ~~`map/lannoc_visibility.py`~~ **Done** (7 modules: `lannoc_watchtower_arp`, `lannoc_chaos_compliance`, `lannoc_proxy_watchdog`, `lannoc_canary_cve`, `lannoc_fed_cam_smart`, `lannoc_wifi_presence_spot`, `lannoc_crypto_cmdb`; `lannoc_visibility.py` slimmed 3,665 → 747 lines with full re-exports).
+8. ~~`rmm/lannoc_msp.py`~~ **Done** (6 modules: `lannoc_branding_psa`, `lannoc_probe_netbrain`, `lannoc_plugins_warroom`, `lannoc_msp_ops`, `lannoc_ha_reports`, `lannoc_msp_hub`; `lannoc_msp.py` slimmed 4,293 → 230 lines with full re-exports).
+9. ~~`rmm/lannoc_rmm_features.py`~~ **Done** (7 modules: `lannoc_rmm_endpoint_tools`, `lannoc_net_sensors`, `lannoc_portal_passkeys`, `lannoc_warranty_wiki`, `lannoc_floorplan_push_mdm`, `lannoc_fleet_intel`, `lannoc_ha_honeypot_ai`; `lannoc_rmm_features.py` slimmed 4,416 → 305 lines with full re-exports).
 
 Where each section goes, by module switch:
 
@@ -141,6 +145,20 @@ Some features have no fitting switch yet (cameras, SMART disks, Ollama copilot, 
 
 ### Step 4 — Empty the `serve_map.py` if-chain
 After step 3, most routes live in feature `ROUTES`. Move the rest area by area (settings, scans, topology, auth stay in `core`). Done when `do_GET` and `do_POST` are only static files, auth and the router, and the route inventory test still matches step 0.
+
+Completed batches (all verified with 294/294 passing tests and pushed to `dev`):
+- **Batch 1 (`0a8647a`)**: 15 routes — `lannoc_cve_laps`, `lannoc_tls_radar`, `lannoc_maintenance`
+- **Batch 2 (`b464dec`)**: 21 routes — `lannoc_policies`, `lannoc_psa_ext`, `lannoc_modules`, `lannoc_patch_rings`
+- **Batch 3 (`ffe22bd`)**: 24 routes (`/api/v82/*`) — `lannoc_enterprise_ops`, `lannoc_comstore_scale`
+- **Batch 4 (`8d32898`)**: 28 routes (`/api/v46/*`) — `lannoc_canary_cve`, `lannoc_fed_cam_smart`
+- **Batch 5 (`220cce6`)**: 25 routes (`/api/v45/*`) — `lannoc_proxy_watchdog`, `lannoc_canary_cve`, `lannoc_visibility`
+- **Batch 6 (`0fc3514`)**: 35 routes (`/api/v52/*` telemetry, `/api/v53/*`) — `lannoc_netflow_switch`, `lannoc_rack_env_power`, `lannoc_isp_multiwan`, `lannoc_cloud_backup`, `lannoc_plugins_warroom`
+- **Batch 7 (`aa458b3`)**: 19 authenticated `/api/v57/*` routes — `lannoc_msp_ops`, `lannoc_ha_reports` (public `/api/v57/status-pages/<slug>` and `/api/v57/tickets/webhook-inbound` stay in `serve_map.py`)
+- **Batch 8 (`57b7827`)**: 31 routes (`/api/v48/*`, `/api/v49/*`) — `lannoc_branding_psa`, `lannoc_wifi_presence_spot`, `lannoc_crypto_cmdb`, `lannoc_visibility` (+ `req.update_settings()`)
+- **Batch 9 (`cd020c1`)**: 29 routes (`/api/v38/*`, `/api/v40/*`) — `lannoc_ops_advisor`, `lannoc_site_alerts`, `lannoc_ipam_lldp`, `router_fw_client` (login-exempt `POST /api/v38/agent/report` stays in `serve_map.py`)
+- **Batch 10 (`b1aa9b5`)**: 23 routes (`/api/v50/*`) — `lannoc_automation` (17), `modules/iot/lannoc_prusa.py` (6)
+
+Remaining largest route groups in `serve_map.py` (495 exact `/api/*` checks total): `/api/v56/*` (162, RMM/endpoint tools/sensors/portal/floorplan/fleet/honeypot), `/api/v41/*` (20), `/api/v34/*` (15), `/api/v43/*` (14), `/api/v24/*` (13), `/api/v42/*` (13), `/api/v52/*` (12), `/api/v30/*` (11), `/api/v37/*` (11), `/api/v39/*` (11), `/api/noc/*` (11), `/api/v35/*` (10), plus smaller core/integration groups (`/api/v25`, `/api/v29`, `/api/v51`, `/api/backups`, `/api/tls`, `/api/dirigera`, `/api/hue`, `/api/ha`, `/api/auth`, etc.).
 
 ### Step 5 — Split the UI
 First pilot: **context-aware help (?)**. Today the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines). Move it to `modules/core/lannoc-help.js` (a shared service like the shell and i18n, so no folder of its own and no module switch) and let each feature register its own topic, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. Then a switched-off or not-yet-loaded module's help disappears from the modal and the guide search, and a new feature brings its own help. Translation keys stay as they are.

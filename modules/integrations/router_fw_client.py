@@ -304,3 +304,42 @@ def fetch_fw_status(saved: dict[str, Any], override: dict[str, Any] | None = Non
     res["enabled"] = True
     res["configured"] = True
     return res
+
+
+# ── Feature router handlers (/api/v38/fw/*) ──────────────────────────────────
+
+def _route_fw_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_fw_public_config(req.settings())})
+
+
+def _route_fw_status(req: Any) -> None:
+    try:
+        req.send(200, fetch_fw_status(req.settings()))
+    except Exception as exc:
+        req.send(200, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+
+
+def _route_fw_config_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        pub = req.update_settings(lambda cur: save_fw_config(cur, body))
+        req.send(200, {"ok": True, "config": pub})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_fw_test(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=True)
+        res = fetch_fw_status(req.settings(), body if isinstance(body, dict) and body else None)
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET",  "/api/v38/fw/config", _route_fw_config_get,  None),
+    ("GET",  "/api/v38/fw/status", _route_fw_status,      None),
+    ("POST", "/api/v38/fw/config", _route_fw_config_post, None),
+    ("POST", "/api/v38/fw/test",   _route_fw_test,        None),
+]

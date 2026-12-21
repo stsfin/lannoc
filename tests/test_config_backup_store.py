@@ -187,6 +187,36 @@ class GitExportAndSafetyTests(StoreCase):
         self.assertTrue((self.data / "config_backups" / "outside").is_dir())
         self.assertFalse(store.save_snapshot(self.data, "../..", CFG_A)["ok"])
 
+    def test_read_snapshot_and_update_device_trigger_migration(self):
+        (self.data / "config_backups.json").write_text(json.dumps({
+            "sw-mig": [{"ts": "2026-01-01T00:00:00Z", "config": CFG_A}],
+        }), encoding="utf-8")
+        store._MIGRATED_FNS.clear()
+        self.assertEqual(store.read_snapshot(self.data, "sw-mig", "20260101-000000.cfg"), CFG_A)
+        self.assertTrue((self.data / "config_backups.json.migrated").is_file())
+
+        (self.data / "config_backups.json").write_text(json.dumps({
+            "sw-mig2": [{"ts": "2026-01-02T00:00:00Z", "config": CFG_B}],
+        }), encoding="utf-8")
+        store._MIGRATED_FNS.clear()
+        store.update_device(self.data, "sw-mig2", label="Switch 2")
+        self.assertEqual(store.get_device(self.data, "sw-mig2")["label"], "Switch 2")
+        self.assertEqual(len(store.list_snapshots(self.data, "sw-mig2")), 1)
+
+    def test_route_panel_diff_handles_non_numeric_indices(self):
+        lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", CFG_A)
+        sent = []
+        class _Req:
+            data_dir = self.data
+            def query(self, k, default=""):
+                return {"device": "core-sw1", "a": "abc", "b": "xyz"}.get(k, default)
+            def send(self, status, payload):
+                sent.append((status, payload))
+        store.route_panel_diff(_Req())
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][0], 200)
+        self.assertTrue(sent[0][1]["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

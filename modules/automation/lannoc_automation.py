@@ -3675,3 +3675,167 @@ def ai_nl_map_query(saved: dict[str, Any], topology: dict[str, Any], query: str)
     if ans:
         summary = ans[:260]
     return {"ok": True, "source": src, "query": q, "matchedIds": matched_ids, "count": len(matched_ids), "summary": summary}
+
+
+# ── Feature router handlers (/api/v50/*) ─────────────────────────────────────
+
+def _route_scheduler_status(req: Any) -> None:
+    req.send(200, get_scheduler_config(req.settings()))
+
+
+def _route_approvals_get(req: Any) -> None:
+    req.send(200, {"ok": True, "approvals": list_approvals(req.data_dir)})
+
+
+def _route_jsm_assets_config_get(req: Any) -> None:
+    req.send(200, get_jsm_assets_config(req.settings()))
+
+
+def _route_workspaces_get(req: Any) -> None:
+    req.send(200, list_workspaces(req.settings(), req.data_dir))
+
+
+def _route_quarantine_get(req: Any) -> None:
+    req.send(200, {"ok": True, "quarantined": list_quarantined(req.data_dir)})
+
+
+def _route_syslog_rules_get(req: Any) -> None:
+    req.send(200, {"ok": True, "rules": get_syslog_rules(req.settings())})
+
+
+def _route_tco_forecast(req: Any) -> None:
+    req.send(200, build_tco_forecast(req.settings(), req.topology()))
+
+
+def _route_scheduler_config_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        res = req.update_settings(lambda cur: save_scheduler_config(cur, body))
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_scheduler_evaluate(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=True)
+        res = evaluate_scheduled_flows(req.settings(), req.topology(), req.data_dir,
+                                       force_dry=bool(body.get("dryRun", True)))
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_approvals_decide(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        res = decide_approval(req.data_dir, str(body.get("id") or ""), str(body.get("decision") or "deny"))
+        apr = res.get("approval") or {}
+        if apr.get("status") == "approved" and apr.get("flowId") and apr.get("nodeId"):
+            # Approving used to only flip the status; the paused flow never continued.
+            cur = req.settings()
+            try:
+                run = execute_flow(
+                    cur, req.topology(), req.data_dir, str(apr["flowId"]), dry_run=False,
+                    initial_ctx=dict(apr.get("ctx") or {}, **{"trigger.reason": f"Approved ({apr.get('id')})"}),
+                    start_after=str(apr["nodeId"]),
+                )
+                res["resumed"] = {"ok": True, "steps": len(run.get("trace") or []), "trace": run.get("trace") or []}
+            except Exception as exc:
+                res["resumed"] = {"ok": False, "error": str(exc)}
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_jsm_assets_config_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        res = req.update_settings(lambda cur: save_jsm_assets_config(cur, body))
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_jsm_assets_test(req: Any) -> None:
+    try:
+        req.body(allow_empty=True)
+        req.send(200, test_jsm_assets_connection(req.settings()))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_jsm_assets_sync(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=True)
+        cur = req.settings()
+        dry = bool(body.get("dryRun", False))
+        res = sync_jsm_assets(cur, req.topology(), dry_run=dry)
+        if not dry and isinstance(cur.get("v50JsmAssets"), dict):
+            updated_jsm = cur["v50JsmAssets"]
+            req.update_settings(lambda latest: latest.__setitem__("v50JsmAssets", updated_jsm))
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_workspaces_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        res = req.update_settings(lambda cur: save_workspace(cur, req.data_dir, body))
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_quarantine_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        res = quarantine_host(
+            req.settings(), req.data_dir,
+            ip=str(body.get("ip") or ""),
+            mac=str(body.get("mac") or ""),
+            reason=str(body.get("reason") or ""),
+            release=bool(body.get("release", False)),
+        )
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_syslog_rules_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        rules = req.update_settings(lambda cur: save_syslog_rule(cur, body))
+        req.send(200, {"ok": True, "rules": rules})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_dr_drill(req: Any) -> None:
+    try:
+        req.body(allow_empty=True)
+        req.send(200, run_dr_backup_drill(req.settings(), req.data_dir))
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET",  "/api/v50/scheduler/status",   _route_scheduler_status,      None),
+    ("GET",  "/api/v50/approvals",          _route_approvals_get,         None),
+    ("GET",  "/api/v50/jsm-assets/config",  _route_jsm_assets_config_get, None),
+    ("GET",  "/api/v50/workspaces",         _route_workspaces_get,        None),
+    ("GET",  "/api/v50/quarantine",         _route_quarantine_get,        None),
+    ("GET",  "/api/v50/syslog-rules",       _route_syslog_rules_get,      None),
+    ("GET",  "/api/v50/tco-forecast",       _route_tco_forecast,          None),
+    ("POST", "/api/v50/scheduler/config",   _route_scheduler_config_post, None),
+    ("POST", "/api/v50/scheduler/evaluate", _route_scheduler_evaluate,    None),
+    ("POST", "/api/v50/approvals/decide",   _route_approvals_decide,      None),
+    ("POST", "/api/v50/jsm-assets/config",  _route_jsm_assets_config_post, None),
+    ("POST", "/api/v50/jsm-assets/test",    _route_jsm_assets_test,       None),
+    ("POST", "/api/v50/jsm-assets/sync",    _route_jsm_assets_sync,       None),
+    ("POST", "/api/v50/workspaces",         _route_workspaces_post,       None),
+    ("POST", "/api/v50/quarantine",         _route_quarantine_post,       None),
+    ("POST", "/api/v50/syslog-rules",       _route_syslog_rules_post,     None),
+    ("POST", "/api/v50/dr-drill",           _route_dr_drill,              None),
+]

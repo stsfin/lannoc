@@ -139,7 +139,8 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertFalse(res["ok"])
         st, res, _ = self._req("GET", "/api/v39/config-diff?a=notanumber")
-        self.assertEqual(st, 500)  # was a dropped connection before the move
+        self.assertEqual(st, 200)  # non-numeric index falls back safely to default instead of 500
+        self.assertTrue(res["ok"])
 
     def test_config_schedules_save_read_back_and_run(self):
         rows = [{"id": "sched-http", "nodeId": "sched-sw", "ip": "192.168.50.9", "kind": "routeros_rest",
@@ -152,6 +153,32 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         self.assertTrue(row.get("passwordMasked"))
         st, res, _ = self._req("POST", "/api/noc/config-schedules", {"action": "run"})
         self.assertEqual((st, res["ok"], res["ran"]), (200, True, 0))  # disabled: nothing runs, nothing is contacted
+
+    # --- Module switches: only enforced ones close their routes -----------------------------------
+    def test_profiles_do_not_close_cards_that_stay_visible(self):
+        """These cards stay on screen with their switch off; the browser saw each one refused (403)
+        on home_lite / smb_it after the step-4 moves, before only enforced switches closed routes."""
+        import lannoc_modules
+        visible_card_routes = ["/api/v45/cable-book", "/api/v45/shutdown-seqs", "/api/v46/ipv6", "/api/v46/poe-planner",
+                               "/api/v49/postmortem/list", "/api/v53/warroom", "/api/v82/overview"]
+        try:
+            for profile in ("home_lite", "smb_it"):
+                lannoc_modules.save_modules_config(self.sm.DATA_DIR, {"profile": profile})
+                for path in visible_card_routes:
+                    st, res, _ = self._req("GET", path)
+                    with self.subTest(profile=profile, path=path):
+                        self.assertNotEqual(st, 403, res)
+                if profile == "home_lite":  # dns_zones is off here, and the DNS card hides with it: closed
+                    st, res, _ = self._req("GET", "/api/v87/dns/state")
+                    self.assertEqual((st, res.get("error_key")), (403, "moduleDisabled"))
+        finally:
+            lannoc_modules.save_modules_config(self.sm.DATA_DIR, {"profile": "enterprise_msp"})
+        st, _, _ = self._req("GET", "/api/v87/dns/state")
+        self.assertEqual(st, 200)
+
+    def test_only_listed_switches_are_enforced(self):
+        enforced = {r.module for r in self.sm.ROUTER.routes() if self.sm.ROUTER.enforces(r.module)}
+        self.assertEqual(enforced, set(self.sm.ENFORCED_MODULE_SWITCHES))
 
     # --- Gates still apply to every routed path ------------------------------------------------
     def test_routed_paths_still_require_login_and_admin(self):
