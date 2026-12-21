@@ -541,12 +541,34 @@ def route_v52_isp_sla_csv(req: Any) -> None:
     req.send_bytes(200, "text/csv; charset=utf-8", raw_csv, {"Content-Disposition": 'attachment; filename="isp-sla-evidence.csv"'})
 
 
+
+# ── Routes (/api/v55/multi-wan: settings, probe) ──
+
+def _route_multi_wan_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_multi_wan_config(req.settings())})
+
+
+def _route_multi_wan_config(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_multi_wan_config(cur, body))})
+
+
+def _route_multi_wan_probe(req: Any) -> None:
+    cur_mw = get_multi_wan_config(req.settings())
+    res = probe_multi_wan(cur_mw)
+    req.update_settings(lambda cur_all: cur_all.__setitem__("multiWan", cur_mw))
+    req.send(200, res)
+
+
 ROUTES = [
     ("GET", "/api/v52/isp-sla", route_v52_isp_sla_get, "stats"),
     ("POST", "/api/v52/isp-sla", route_v52_isp_sla_save, "stats"),
     ("POST", "/api/v52/isp-sla/probe", route_v52_isp_sla_probe, "stats"),
     ("GET", "/api/v52/isp-sla/report.html", route_v52_isp_sla_html, "stats"),
     ("GET", "/api/v52/isp-sla/report.csv", route_v52_isp_sla_csv, "stats"),
+    ("GET", "/api/v55/multi-wan", _route_multi_wan_get, None),
+    ("POST", "/api/v55/multi-wan/config", _route_multi_wan_config, None),
+    ("POST", "/api/v55/multi-wan/probe", _route_multi_wan_probe, None),
 ]
 
 

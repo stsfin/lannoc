@@ -957,6 +957,13 @@ import lannoc_net_audit as _net_audit_mod  # noqa: E402
 import lannoc_device_poll as _device_poll_mod  # noqa: E402
 import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
 import lannoc_syslog_traps as _syslog_traps_mod  # noqa: E402
+import checkmk_client as _checkmk_client_routes_mod  # noqa: E402
+import azure_client as _azure_client_routes_mod  # noqa: E402
+import fiber_ont_client as _fiber_ont_client_routes_mod  # noqa: E402
+import lannoc_cloud_hybrid as _lannoc_cloud_hybrid_routes_mod  # noqa: E402
+import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
+import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
+import lannoc_chaos_compliance as _lannoc_chaos_compliance_routes_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
@@ -1040,6 +1047,13 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _device_poll_mod,
     _vendor_clients_mod,
     _syslog_traps_mod,
+    _checkmk_client_routes_mod,
+    _azure_client_routes_mod,
+    _fiber_ont_client_routes_mod,
+    _lannoc_cloud_hybrid_routes_mod,
+    _lannoc_git_backup_routes_mod,
+    _lannoc_incident_log_routes_mod,
+    _lannoc_chaos_compliance_routes_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1071,6 +1085,8 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "scan_lock": lambda: _scan_lock,
         "app_dir": lambda: APP_DIR,
         "topology_loader": lambda: load_topology,
+        "history_payload": lambda: _history.get_payload(),
+        "backups": lambda: _backups,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -6603,12 +6619,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "hosts": st.get("hosts") or {}, "events": list(reversed((st.get("events") or [])[-100:]))})
             return
 
-        if path == "/api/v25/isp-sla":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, compute_isp_sla(saved, _history.get_payload()))
-            return
-
         if path == "/api/v25/vlan-audit":
             topo = load_topology()
             self._send_json(HTTPStatus.OK, compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router")))
@@ -6656,12 +6666,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, fetch_dns_blocker_stats(saved, force=force))
             return
 
-        if path == "/api/v28/incidents":
-            topo = load_topology()
-            items = sync_incidents_from_history(DATA_DIR, _history.get_payload(), topo)
-            self._send_json(HTTPStatus.OK, {"ok": True, "incidents": items})
-            return
-
         if path == "/api/v29/profiles":
             self._send_json(HTTPStatus.OK, {"ok": True, "profiles": load_profiles(DATA_DIR)})
             return
@@ -6680,51 +6684,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self.wfile.write(raw)
                 return
             self._send_json(HTTPStatus.OK, build_ansible_inventory(topo))
-            return
-
-        if path == "/api/v31/azure/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_azure_public_config(saved)})
-            return
-
-        if path == "/api/v32/fiber/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_fiber_public_config(saved)})
-            return
-
-        if path == "/api/v32/fiber":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, fetch_fiber_overview(saved))
-            return
-
-        if path == "/api/v33/cloud/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_cloud_public_config(saved)})
-            return
-
-        if path == "/api/v33/cloud":
-            with _settings_lock:
-                saved = _read_settings_file()
-            local_cidrs = []
-            try:
-                topo = load_topology()
-                s_meta = (topo.get("meta") or {}).get("subnet")
-                if s_meta:
-                    local_cidrs.append(str(s_meta))
-                for net in (topo.get("networks") or []):
-                    if isinstance(net, dict) and net.get("cidr"):
-                        local_cidrs.append(str(net["cidr"]))
-            except Exception:
-                pass
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "aws": fetch_aws_overview(saved.get("aws") or {}, local_cidrs=local_cidrs),
-                "cloudflare": fetch_cloudflare_overview(saved.get("cloudflare") or {}),
-            })
             return
 
         if path == "/api/v33/public-ip":
@@ -6775,12 +6734,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self.end_headers()
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"OIDC callback failed: {exc}"})
-            return
-
-        if path == "/api/v36/git-backup/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_git_backup_config(saved)})
             return
 
         if path == "/api/v37/totp/status":
@@ -6868,23 +6821,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, check_public_net_intel())
             return
 
-        if path == "/api/v44/config-drift":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_config_drift_status(saved, load_topology(), DATA_DIR))
-            return
-
 
 
 
         if path == "/api/v76/sites":
             self._send_json(HTTPStatus.OK, self._known_sites())
-            return
-
-        if path == "/api/v55/multi-wan":
-            with _settings_lock:
-                cfg = get_multi_wan_config(_read_settings_file())
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": cfg})
             return
 
         if path == "/api/v55/replay-clip":
@@ -7568,16 +7509,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK if code == 200 else HTTPStatus.UNAUTHORIZED, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
 
-        if path == "/api/v59/checkmk/status":
-            with _settings_lock:
-                cur = _read_settings_file()
-            cmk_cfg = dict(cur.get("checkmk") or {})
-            safe_cfg = {k: v for k, v in cmk_cfg.items() if not re.search(r"secret|password|token|key", k, re.I)}
-            safe_cfg["has_secret"] = bool(cmk_cfg.get("secret"))
-            summary = fetch_checkmk_summary(cmk_cfg)
-            self._send_json(HTTPStatus.OK, {**summary, "config": safe_cfg})
-            return
-
         if handle_v59_v60_get(self, path, qs, DATA_DIR, load_topology):
             return
 
@@ -7623,27 +7554,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self.wfile.flush()
             except Exception:
                 pass
-            return
-
-        if path == "/api/v31/azure":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                local_cidrs = []
-                try:
-                    topo = load_topology()
-                    s_meta = (topo.get("meta") or {}).get("subnet")
-                    if s_meta:
-                        local_cidrs.append(str(s_meta))
-                    for net in (topo.get("networks") or []):
-                        if isinstance(net, dict) and net.get("cidr"):
-                            local_cidrs.append(str(net["cidr"]))
-                except Exception:
-                    pass
-                data = fetch_azure_overview(saved.get("azure") or {}, local_cidrs=local_cidrs)
-                self._send_json(HTTPStatus.OK, {"ok": True, **data})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
             return
 
         if path == "/api/topology":
@@ -7903,23 +7813,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v25/isp-sla/config":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    saved["ispSla"] = {
-                        "ispName": str(body.get("ispName") or "ISP").strip()[:80],
-                        "planDownMbps": max(1.0, float(body.get("planDownMbps") or 1000)),
-                        "planUpMbps": max(1.0, float(body.get("planUpMbps") or 100)),
-                        "slaTargetPct": min(100.0, max(50.0, float(body.get("slaTargetPct") or 99.5))),
-                    }
-                    _write_settings_file(saved)
-                self._send_json(HTTPStatus.OK, compute_isp_sla(saved, _history.get_payload()))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
 
         if path == "/api/v25/runbook":
             try:
@@ -8012,109 +7905,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v28/incidents":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                rec = save_incident(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK, {"ok": True, "incident": rec})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v28/incidents/close-resolved":
-            self._send_json(HTTPStatus.OK, {"ok": True, "closed": close_resolved_incidents(DATA_DIR)})
-            return
-
-        if path == "/api/v28/incidents/delete":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                inc_id = str(body.get("id") or "").strip()
-                deleted = delete_incident(DATA_DIR, inc_id)
-                self._send_json(HTTPStatus.OK, {"ok": True, "deleted": deleted})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v29/profiles":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 profs = save_profiles(DATA_DIR, body.get("profiles") or [])
                 self._send_json(HTTPStatus.OK, {"ok": True, "profiles": profs})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v31/azure/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_azure_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v31/azure/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                saved_az = dict(cur.get("azure") or {})
-                merged = {
-                    "tenantId": str(body.get("tenantId") or saved_az.get("tenantId") or "").strip(),
-                    "clientId": str(body.get("clientId") or saved_az.get("clientId") or "").strip(),
-                    "clientSecret": str(body.get("clientSecret") or saved_az.get("clientSecret") or "").strip(),
-                    "subscriptionId": str(body.get("subscriptionId") or saved_az.get("subscriptionId") or "").strip(),
-                }
-                res = test_azure_connection(merged)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v32/fiber/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_fiber_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v32/fiber/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                saved_f = dict(cur.get("fiberOnt") or {})
-                merged = {
-                    "model": str(body.get("model") or saved_f.get("model") or "auto").strip(),
-                    "host": str(body.get("host") or saved_f.get("host") or "").strip(),
-                    "port": body.get("port") or saved_f.get("port") or 80,
-                    "https": bool(body.get("https") if "https" in body else saved_f.get("https", False)),
-                    "user": str(body.get("user") or saved_f.get("user") or "admin").strip(),
-                    "password": str(body.get("password") or saved_f.get("password") or "").strip(),
-                    "snmpCommunity": str(body.get("snmpCommunity") or saved_f.get("snmpCommunity") or "public").strip(),
-                }
-                res = probe_fiber_ont(merged)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v33/cloud/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_cloud_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -8176,73 +7971,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     pub = save_oidc_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v36/git-backup/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_git_backup_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v36/git-backup/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                res = test_git_backup(cur, body if isinstance(body, dict) else None)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v36/git-backup/push":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                reason = str(body.get("reason") or "Manual backup") if isinstance(body, dict) else "Manual backup"
-                with _settings_lock:
-                    cur = _read_settings_file()
-                res = push_git_backup(cur, load_topology(), DATA_DIR, reason=reason)
-                with _settings_lock:
-                    _write_settings_file(cur)
-                res["config"] = get_git_backup_config(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v36/git-backup/diff":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                sha = str(body.get("sha") or "").strip()
-                with _settings_lock:
-                    cur = _read_settings_file()
-                res = diff_git_backup_commit(cur, load_topology(), sha)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v36/git-backup/restore":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                sha = str(body.get("sha") or "").strip()
-                with _settings_lock:
-                    cur = _read_settings_file()
-                old_topo = fetch_git_topology_at_sha(cur, sha)
-                try:
-                    _backups.create_snapshot(load_topology(), reason=f"pre-git-restore-{sha[:8]}")
-                except Exception:
-                    pass
-                save_topology(old_topo)
-                self._send_json(HTTPStatus.OK, {"ok": True, "sha": sha, "nodes": len(old_topo.get("nodes") or [])})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -8404,54 +8132,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     body.get("cutNodeIds") or [],
                     body.get("cutLinkKeys") or [],
                 )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v44/config-drift/check":
-            try:
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = run_config_drift_check(cur, load_topology(), DATA_DIR)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v44/config-drift/approve":
-            try:
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = approve_config_baseline(cur, load_topology(), DATA_DIR)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v55/multi-wan/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    saved = save_multi_wan_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": saved})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v55/multi-wan/probe":
-            try:
-                with _settings_lock:
-                    cur_mw = get_multi_wan_config(_read_settings_file())
-                res = probe_multi_wan(cur_mw)
-                with _settings_lock:
-                    cur_all = _read_settings_file()
-                    cur_all["multiWan"] = cur_mw
-                    _write_settings_file(cur_all)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -9474,73 +9154,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         # --- Phase 19.1 Checkmk REST API v1 Endpoints ---
-        if path == "/api/v59/checkmk/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    cmk = dict(cur.get("checkmk") or {})
-                    cmk["enabled"] = bool(body.get("enabled", False))
-                    cmk["url"] = str(body.get("url") or "").strip()[:300]
-                    cmk["site"] = str(body.get("site") or "").strip()[:80]
-                    cmk["username"] = str(body.get("username") or "").strip()[:80]
-                    if body.get("secret"):
-                        cmk["secret"] = str(body["secret"]).strip()[:256]
-                    cmk["insecure"] = bool(body.get("insecure", False))
-                    cur["checkmk"] = cmk
-                    _write_settings_file(cur)
-                safe = {k: v for k, v in cmk.items() if k != "secret"}
-                safe["has_secret"] = bool(cmk.get("secret"))
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": safe})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v59/checkmk/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    saved_cmk = dict(_read_settings_file().get("checkmk") or {})
-                merged = {**saved_cmk, **{k: v for k, v in body.items() if v not in (None, "")}}
-                res = test_checkmk_connection(merged)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v59/checkmk/acknowledge":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    saved_cmk = dict(_read_settings_file().get("checkmk") or {})
-                res = acknowledge_checkmk_problem(
-                    saved_cmk,
-                    str(body.get("host_name") or ""),
-                    service_description=str(body.get("service") or ""),
-                    comment=str(body.get("comment") or "Acknowledged via Z9 Control Center"),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v59/checkmk/downtime":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    saved_cmk = dict(_read_settings_file().get("checkmk") or {})
-                res = schedule_checkmk_downtime(
-                    saved_cmk,
-                    str(body.get("host_name") or ""),
-                    service_description=str(body.get("service") or ""),
-                    duration_min=int(body.get("duration_min") or 60),
-                    comment=str(body.get("comment") or "Scheduled via Z9 Control Center"),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         def _read_settings_locked() -> dict[str, Any]:
             with _settings_lock:
                 return _read_settings_file()

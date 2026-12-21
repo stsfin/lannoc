@@ -456,3 +456,60 @@ def fetch_azure_overview(
         "errors": errors,
         "fetchedAt": int(time.time()),
     }
+
+
+# ── Routes (/api/v31/azure: overview, settings, test) ──
+
+
+def _local_cidrs(req: Any) -> list[str]:
+    """The map's own subnets, so cloud networks that overlap them can be flagged."""
+    local_cidrs: list[str] = []
+    try:
+        topo = req.topology()
+        s_meta = (topo.get("meta") or {}).get("subnet")
+        if s_meta:
+            local_cidrs.append(str(s_meta))
+        for net in (topo.get("networks") or []):
+            if isinstance(net, dict) and net.get("cidr"):
+                local_cidrs.append(str(net["cidr"]))
+    except Exception:
+        pass
+    return local_cidrs
+
+
+def _route_azure_overview(req: Any) -> None:
+    try:
+        saved = req.settings()
+        data = fetch_azure_overview(saved.get("azure") or {}, local_cidrs=_local_cidrs(req))
+        req.send(200, {"ok": True, **data})
+    except Exception as exc:
+        req.send(200, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+
+
+def _route_azure_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_azure_public_config(req.settings())})
+
+
+def _route_azure_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_azure_config(cur, body))})
+
+
+def _route_azure_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    saved_az = dict(req.settings().get("azure") or {})
+    merged = {
+        "tenantId": str(body.get("tenantId") or saved_az.get("tenantId") or "").strip(),
+        "clientId": str(body.get("clientId") or saved_az.get("clientId") or "").strip(),
+        "clientSecret": str(body.get("clientSecret") or saved_az.get("clientSecret") or "").strip(),
+        "subscriptionId": str(body.get("subscriptionId") or saved_az.get("subscriptionId") or "").strip(),
+    }
+    req.send(200, test_azure_connection(merged))
+
+
+ROUTES = [
+    ("GET",  "/api/v31/azure",         _route_azure_overview,     None),
+    ("GET",  "/api/v31/azure/config",  _route_azure_config_get,   None),
+    ("POST", "/api/v31/azure/config",  _route_azure_config_post,  None),
+    ("POST", "/api/v31/azure/test",    _route_azure_test,         None),
+]

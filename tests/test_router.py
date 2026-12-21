@@ -193,7 +193,7 @@ class TestServeMapRouter(unittest.TestCase):
         """Services are looked up per request, so a wrong name only fails when a route uses it. Call each one."""
         import serve_map
         svc = serve_map.ROUTER._services
-        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations", "send_wol", "wol_subnet_override", "ping_one", "is_wan_node", "scan_lock", "app_dir", "topology_loader"})
+        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations", "send_wol", "wol_subnet_override", "ping_one", "is_wan_node", "scan_lock", "app_dir", "topology_loader", "history_payload", "backups"})
         self.assertIsInstance(svc["step_up_available"](), bool)
         self.assertIsInstance(svc["read_settings"](), dict)
         self.assertTrue(callable(svc["update_settings"]))
@@ -211,6 +211,8 @@ class TestServeMapRouter(unittest.TestCase):
         self.assertIs(svc["scan_lock"](), serve_map._scan_lock)
         self.assertEqual(svc["app_dir"](), serve_map.APP_DIR)
         self.assertIs(svc["topology_loader"](), serve_map.load_topology)
+        self.assertIs(svc["backups"](), serve_map._backups)
+        self.assertIsInstance(svc["history_payload"](), dict)
         from unittest import mock
         with mock.patch.object(serve_map._alerts, "notify") as notify:
             svc["notify_alert"]("baseline_drift", "sw1", "Config Drift: 192.168.50.2", "changed", "2026-12-21T00:00:00Z")

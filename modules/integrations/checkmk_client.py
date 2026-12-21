@@ -217,3 +217,76 @@ def schedule_checkmk_downtime(
         return {"ok": False, "status": st, "error": str((res or {}).get("detail") or res)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
+
+
+# ── Routes (/api/v59/checkmk: status, settings, test, acknowledge, downtime) ──
+
+def _route_checkmk_status(req: Any) -> None:
+    import re
+    cmk_cfg = dict(req.settings().get("checkmk") or {})
+    safe_cfg = {k: v for k, v in cmk_cfg.items() if not re.search(r"secret|password|token|key", k, re.I)}
+    safe_cfg["has_secret"] = bool(cmk_cfg.get("secret"))
+    summary = fetch_checkmk_summary(cmk_cfg)
+    req.send(200, {**summary, "config": safe_cfg})
+
+
+def _route_checkmk_config(req: Any) -> None:
+    body = req.body(allow_empty=False)
+
+    def mutate(cur: dict) -> dict:
+        cmk = dict(cur.get("checkmk") or {})
+        cmk["enabled"] = bool(body.get("enabled", False))
+        cmk["url"] = str(body.get("url") or "").strip()[:300]
+        cmk["site"] = str(body.get("site") or "").strip()[:80]
+        cmk["username"] = str(body.get("username") or "").strip()[:80]
+        if body.get("secret"):
+            cmk["secret"] = str(body["secret"]).strip()[:256]
+        cmk["insecure"] = bool(body.get("insecure", False))
+        cur["checkmk"] = cmk
+        return cmk
+    cmk = req.update_settings(mutate)
+    safe = {k: v for k, v in cmk.items() if k != "secret"}
+    safe["has_secret"] = bool(cmk.get("secret"))
+    req.send(200, {"ok": True, "config": safe})
+
+
+def _route_checkmk_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    saved_cmk = dict(req.settings().get("checkmk") or {})
+    merged = {**saved_cmk, **{k: v for k, v in body.items() if v not in (None, "")}}
+    res = test_checkmk_connection(merged)
+    req.send(200 if res.get("ok") else 400, res)
+
+
+def _route_checkmk_acknowledge(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    saved_cmk = dict(req.settings().get("checkmk") or {})
+    res = acknowledge_checkmk_problem(
+        saved_cmk,
+        str(body.get("host_name") or ""),
+        service_description=str(body.get("service") or ""),
+        comment=str(body.get("comment") or "Acknowledged via Z9 Control Center"),
+    )
+    req.send(200 if res.get("ok") else 400, res)
+
+
+def _route_checkmk_downtime(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    saved_cmk = dict(req.settings().get("checkmk") or {})
+    res = schedule_checkmk_downtime(
+        saved_cmk,
+        str(body.get("host_name") or ""),
+        service_description=str(body.get("service") or ""),
+        duration_min=int(body.get("duration_min") or 60),
+        comment=str(body.get("comment") or "Scheduled via Z9 Control Center"),
+    )
+    req.send(200 if res.get("ok") else 400, res)
+
+
+ROUTES = [
+    ("GET",  "/api/v59/checkmk/status",       _route_checkmk_status,       None),
+    ("POST", "/api/v59/checkmk/config",       _route_checkmk_config,       None),
+    ("POST", "/api/v59/checkmk/test",         _route_checkmk_test,         None),
+    ("POST", "/api/v59/checkmk/acknowledge",  _route_checkmk_acknowledge,  None),
+    ("POST", "/api/v59/checkmk/downtime",     _route_checkmk_downtime,     None),
+]

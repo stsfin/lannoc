@@ -377,3 +377,29 @@ def close_resolved_incidents(data_dir: Path) -> int:
         return count
 
 
+# ── Routes (/api/v28/incidents: list, save, close resolved, delete) ──
+
+def _route_incidents_get(req: Any) -> None:
+    items = sync_incidents_from_history(req.data_dir, req.service("history_payload"), req.topology())
+    req.send(200, {"ok": True, "incidents": items})
+
+
+def _route_incidents_post(req: Any) -> None:
+    req.send(200, {"ok": True, "incident": save_incident(req.data_dir, req.body(allow_empty=False))})
+
+
+def _route_incidents_close_resolved(req: Any) -> None:
+    req.send(200, {"ok": True, "closed": close_resolved_incidents(req.data_dir)})
+
+
+def _route_incidents_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "deleted": delete_incident(req.data_dir, str(body.get("id") or "").strip())})
+
+
+ROUTES = [
+    ("GET",  "/api/v28/incidents",                 _route_incidents_get,             None),
+    ("POST", "/api/v28/incidents",                 _route_incidents_post,            None),
+    ("POST", "/api/v28/incidents/close-resolved",  _route_incidents_close_resolved,  None),
+    ("POST", "/api/v28/incidents/delete",          _route_incidents_delete,          None),
+]

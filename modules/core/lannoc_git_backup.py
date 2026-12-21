@@ -425,3 +425,61 @@ def diff_git_backup_commit(settings: Dict[str, Any], current_topology: Dict[str,
         "changedNodes": changed[:25],
     }
 
+
+# ── Routes (/api/v36/git-backup: settings, test, push, diff, restore) ──
+
+def _route_git_backup_config_get(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_git_backup_config(req.settings())})
+
+
+def _route_git_backup_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_git_backup_config(cur, body))})
+
+
+def _route_git_backup_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, test_git_backup(req.settings(), body if isinstance(body, dict) else None))
+
+
+def _route_git_backup_push(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    reason = str(body.get("reason") or "Manual backup") if isinstance(body, dict) else "Manual backup"
+    cur = req.settings()
+    res = push_git_backup(cur, req.topology(), req.data_dir, reason=reason)
+
+    def write_back(fresh: dict) -> None:
+        # Writes back the copy read before the push, as the handler in serve_map did.
+        fresh.clear()
+        fresh.update(cur)
+    req.update_settings(write_back)
+    res["config"] = get_git_backup_config(cur)
+    req.send(200, res)
+
+
+def _route_git_backup_diff(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    sha = str(body.get("sha") or "").strip()
+    req.send(200, diff_git_backup_commit(req.settings(), req.topology(), sha))
+
+
+def _route_git_backup_restore(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    sha = str(body.get("sha") or "").strip()
+    old_topo = fetch_git_topology_at_sha(req.settings(), sha)
+    try:
+        req.service("backups").create_snapshot(req.topology(), reason=f"pre-git-restore-{sha[:8]}")
+    except Exception:
+        pass
+    req.service("save_topology")(old_topo)
+    req.send(200, {"ok": True, "sha": sha, "nodes": len(old_topo.get("nodes") or [])})
+
+
+ROUTES = [
+    ("GET",  "/api/v36/git-backup/config",   _route_git_backup_config_get,   None),
+    ("POST", "/api/v36/git-backup/config",   _route_git_backup_config_post,  None),
+    ("POST", "/api/v36/git-backup/test",     _route_git_backup_test,         None),
+    ("POST", "/api/v36/git-backup/push",     _route_git_backup_push,         None),
+    ("POST", "/api/v36/git-backup/diff",     _route_git_backup_diff,         None),
+    ("POST", "/api/v36/git-backup/restore",  _route_git_backup_restore,      None),
+]

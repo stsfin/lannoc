@@ -453,3 +453,23 @@ def run_config_drift_check(saved: dict[str, Any], topology: dict[str, Any], data
     return res
 
 
+# ── Routes (/api/v44/config-drift: status, check, approve baseline) ──
+
+def _route_config_drift_get(req: Any) -> None:
+    saved = req.settings()
+    req.send(200, get_config_drift_status(saved, req.topology(), req.data_dir))
+
+
+def _route_config_drift_check(req: Any) -> None:
+    req.send(200, req.update_settings(lambda cur: run_config_drift_check(cur, req.topology(), req.data_dir)))
+
+
+def _route_config_drift_approve(req: Any) -> None:
+    req.send(200, req.update_settings(lambda cur: approve_config_baseline(cur, req.topology(), req.data_dir)))
+
+
+ROUTES = [
+    ("GET",  "/api/v44/config-drift",          _route_config_drift_get,      None),
+    ("POST", "/api/v44/config-drift/check",    _route_config_drift_check,    None),
+    ("POST", "/api/v44/config-drift/approve",  _route_config_drift_approve,  None),
+]
