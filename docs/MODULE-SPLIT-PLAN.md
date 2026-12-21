@@ -1,0 +1,173 @@
+# Z9 Control Center — Module Split Plan
+
+How we turn the grab-bag files into feature blocks that line up with the module switches, so a switched-off module is really off and its code is never loaded. The rules every step follows are in [MODULE-LAYOUT.md](MODULE-LAYOUT.md), section 5. This file is the order of work.
+
+Written 2026-12-21. Numbers are from that day; re-measure before starting a step.
+
+---
+
+## 1. Where we are
+
+**The server is one file.** `serve_map.py` is 16,270 lines. `do_GET` and `do_POST` together are about 10,000 of them, with 820 `if path == …` checks. Only one sub-router exists (`handle_v59_v60_get/post` in `modules/rmm/lannoc_rmm_routes.py`). Every feature's routes live in this one chain, so no feature can be switched off on the server side.
+
+**The big modules are sorted by release, not by feature.** Their sections are headed "v2.3.0 Extended Features", "Phase 19.2 to 19.8", "v4.0 …", each holding unrelated things (syslog, rack power, DNS explorer and EOL tracking in one section).
+
+| File | Lines | Holds |
+|---|---|---|
+| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions) |
+| `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
+| `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
+| `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
+| `modules/map/lannoc_visibility.py` | 3,221 | ~30 features: TLS watchtower, rogue DHCP, speedtest, Docker ports, time travel, chaos sim, compliance pack, DNSBL, config drift, reverse-proxy map, shutdown sequencer, endpoint watchdog, patch panel, Ollama copilot, firewall matrix, canary ports, CVE radar, federation, cameras, SMART, IPv6, ITIL log, PoE planner… |
+| `modules/core/lannoc_core_features.py` | 2,632 | ~25 features: vendor polling, syslog, cable tracer, DHCP/DNS explorer, config backups, EOL, Docker/K8s, rack designer, WoL groups, iPerf, expiry calendar, VPN overlay, ISP SLA, VLAN audit, NetFlow, update checker, health score, change history, migration bundle, AdGuard/Pi-hole, incident timeline, TrueNAS… |
+| `modules/automation/lannoc_ops_features.py` | 2,333 | AWS/Cloudflare, public IP monitor, smart plugs, Tailscale mesh, OIDC helper, TOTP, Docker/Proxmox actions, site agent receiver, alert routing, LLDP, status page, config diff, BGP overlay, health advisor, CIDR planner, maintenance windows, asset register, self-healing rules… |
+| `modules/automation/lannoc_ops.py` | 2,291 | Image store, WAN latency monitor and shared helpers (auth already moved to `core/lannoc_auth.py`) |
+| `modules/map/lannoc_telemetry.py` | 2,068 | NetFlow, switch port control, rack sensors, ISP evidence pack, PSU planner, cloud backup, multi-WAN, replay clips, demo builder, packet capture, private CA, app patching, traceroute, speedtest, IPAM |
+| `modules/map/lannoc_services.py` | 1,444 | Backups, history store, alert dispatcher, MAC lookup |
+| `modules/map/lannoc_guest_wifi.py` | 1,390 | Guest Wi-Fi (one feature, fine) |
+| `modules/core/lannoc_tls.py` | 1,195 | TLS (one feature, fine) |
+| `modules/automation/lannoc_noc_features.py` | 1,017 | Port scanner, latency history, rogue MAC, SNMP counters, Slack/Pushover, maintenance windows, UPS-MIB, Proxmox, config backups, saved views |
+
+**The same feature is often built more than once.** Matching on function names finds these overlaps (to be confirmed by reading, step 2):
+
+| Feature | Found in |
+|---|---|
+| NetFlow / top talkers | `core_features`, `map/lannoc_telemetry`, `rmm_features` |
+| Speedtest | `automation/lannoc_ops`, `automation/lannoc_wan_speedtest`, `map/lannoc_telemetry`, `map/lannoc_visibility` |
+| Config backup & drift | `noc_features`, `core_features`, `visibility`, `msp`, `rmm_features`, `rmm_fleet` |
+| Maintenance windows | `noc_features`, `ops_features`, `rmm_agent` |
+| Time travel / topology diff | `telemetry`, `visibility`, `rmm_features` |
+| VPN overlay (WireGuard / Tailscale) | `core_features`, `ops_features` |
+| Incident timeline | `core_features`, `visibility`, `noc_features` |
+| `_UnixHTTPConnection` (Docker socket) | `core_features`, `ops_features` |
+
+**The UI has the same shape.** `network-map.html` holds about 270 KB of inline JavaScript and 26 KB of inline CSS. The largest scripts are `rmm/lannoc-rmm-console.js` (7,833 lines), `map/lannoc-infra.js` (6,401), `map/lannoc-live.js` (4,682), `automation/lannoc-automation.js` (3,705) and `map/lannoc-pro.js` (2,711). Every script loads on every page view, whatever the module switches say.
+
+---
+
+## 2. Where we are going
+
+- **Server:** each feature is `modules/<area>/lannoc_<feature>.py` with its logic and a `ROUTES` table. A small router in `modules/core/lannoc_router.py` dispatches requests to the feature and, before calling it, checks the feature's module switch and permission. `serve_map.py` shrinks to boot, HTTP plumbing, auth, static files and the router (target: under 3,000 lines).
+- **UI:** each feature is `modules/<area>/lannoc-<feature>.js` that registers itself (`LanNocFeatures.register({id, module, mount})`) instead of running at load. A loader fetches a feature's script the first time its tab or card is opened, and never when its switch is off. `FRONTEND_BUNDLE_MANIFEST` becomes the real list the loader reads.
+- **One copy of each feature.** Where two implementations exist, the one the UI uses stays and the other goes. Old Python names stay importable through re-exports until nothing uses them.
+
+### The router contract
+
+```python
+# modules/security/lannoc_dns_control.py
+ROUTES = [
+    # method, path (exact) or prefix ending in "/", handler, module switch, permission
+    ("GET",  "/api/v87/dns/state",       get_state,   "dns_zones", "admin"),
+    ("POST", "/api/v87/dns/zone/save",   save_zone,   "dns_zones", "admin"),
+]
+def get_state(ctx, qs): ...        # ctx: data_dir, settings, user, send_json(...)
+```
+
+```python
+# serve_map.py, first thing in do_GET / do_POST:
+if ROUTER.dispatch(self, "GET", path, qs):
+    return
+# ...legacy if-chain for routes not moved yet...
+```
+
+The router gives "off means off" (MODULE-LAYOUT 5.3) to every moved route for free. It answers `403 {"error_key": "moduleDisabled"}` and checks the permission, so features stop repeating those checks.
+
+---
+
+## 3. Order of work
+
+Each step is its own commit (or a few), ships on its own, and leaves the app working. Nothing in step N needs step N+1.
+
+### Step 0 — Safety net (first, before any code moves)
+- **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
+- **Asset inventory test:** every `<script src>` in `network-map.html` and `mobile.html` exists on disk and is in the static allowlist.
+- **Import surface test:** every name `serve_map.py` imports from a module still resolves.
+- Size: small. Unblocks everything.
+
+### Step 1 — Router and pilot
+- Add `modules/core/lannoc_router.py` (registry, dispatch, switch + permission check) with unit tests: allowed, switched off → 403 `moduleDisabled`, no permission → 403, unknown route → falls through.
+- Pilot on **DNS Zones** (`security/lannoc_dns_control.py`): it is already one feature in one file with its own switch. Move its routes out of `serve_map.py` into a `ROUTES` table. Test in both directions (save → read back, import → export) with synthetic zones, as the DNS tests already do.
+- Second pilot on something older and messier, e.g. **Guest Wi-Fi** (one file, many routes), to prove the contract fits the old style too.
+- Update MODULE-LAYOUT 5.1 to name `ROUTES` as the route pattern.
+
+### Step 2 — Merge the duplicates
+For each row of the overlap table: find which implementation the UI and schedulers actually call, compare behaviour, keep one in `modules/<area>/lannoc_<feature>.py`, re-export the old names from the old files, and move its routes to the router. One feature per commit. Suggested order (most copies first): config backup & drift, speedtest, NetFlow, maintenance windows, time travel, incident timeline, VPN overlay, Docker socket helper.
+
+Where two copies behave differently (different storage files, different API shapes), **stop and ask** rather than pick. Merging may need a data migration, and that is a product decision.
+
+### Step 3 — Split the Python grab bags
+One grab bag at a time, one feature (or a small group under one switch) per commit, each moving its routes to the router as it goes. Order, smallest risk first:
+
+1. `automation/lannoc_noc_features.py` (1,017 lines, 7 features): practice run.
+2. `map/lannoc_services.py`: four classes, split into `lannoc_backup.py`, `lannoc_history.py`, `lannoc_alerts.py`, `lannoc_mac_lookup.py`.
+3. `automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.
+4. `core/lannoc_core_features.py`
+5. `automation/lannoc_ops_features.py`
+6. `map/lannoc_telemetry.py`
+7. `map/lannoc_visibility.py`
+8. `rmm/lannoc_msp.py`
+9. `rmm/lannoc_rmm_features.py`
+
+Where each section goes, by module switch:
+
+| Switch | Features that belong to it (examples from the grab bags) |
+|---|---|
+| `map` / `devices` | change history, health score, saved views, discovered-devices inbox, annotations, omni-search |
+| `rack_ipam` | rack designer, cable/patch-panel book & labels, PoE & PSU planners, IPAM calculator, CIDR/VLAN planner, IPv6 visualizer |
+| `services_view` | endpoint watchdog, reverse-proxy map, Docker/K8s discovery, TLS & domain expiry, status pages |
+| `stats` | NetFlow, speedtest, latency history, ISP SLA & evidence pack, SNMP counters, syslog & SNMP traps |
+| `audit` | compliance pack, firewall & VLAN matrix, port-exposure drift, canary ports, CVE radar, rogue DHCP/ARP, DNSBL |
+| `flows` | flow builder, self-healing rules, alert routing, maintenance windows, shutdown sequencer, power scheduler |
+| `rmm` / `remote_desktop` / `patching` | file browser, registry editor, app catalog, USB guard, FileVault escrow, packet capture, app patching |
+| `ops_radars` | config backup & drift, time travel, chaos simulator, LLDP auto-wiring, traceroute |
+| `psa_billing` / `portal` | ticketing, PSA webhooks, IT Glue, billing, customer portal, war room |
+| `integrations` | vendor polling, AWS/Cloudflare, Intune/Workspace ONE, AdGuard/Pi-hole, TrueNAS, Proxmox, smart plugs |
+| `dns_zones` | DNS zones & ACME |
+| always on (`core`) | branding, SSO/OIDC/TOTP/passkeys, push notifications, update checker, migration bundle, HA failover, plugin SDK |
+
+Some features have no fitting switch yet (cameras, SMART disks, Ollama copilot, federation). Keep them in an always-on area for now and list them as candidates for new switches. **Adding a switch is a product decision**: propose, don't add.
+
+### Step 4 — Empty the `serve_map.py` if-chain
+After step 3, most routes live in feature `ROUTES`. Move the rest area by area (settings, scans, topology, auth stay in `core`). Done when `do_GET` and `do_POST` are only static files, auth and the router, and the route inventory test still matches step 0.
+
+### Step 5 — Split the UI
+1. Move the inline JavaScript out of `network-map.html` into feature files (the HTML keeps markup only). Same for the inline CSS into `css/` files per area (this is when a `css/` folder starts to make sense).
+2. Add `modules/core/lannoc-features.js` (`LanNocFeatures.register`, `ensure(id)`).
+3. Split the big UI files by tab or card: `rmm-console`, `infra`, `live`, `automation`, `pro`, `insights`, `security`, `media`, `rmm-extensions`, `msp`, `noc-plus`. Each piece registers instead of mounting at load.
+4. Test each tab in the browser after each split (no console errors, cards mount, actions show their messages, language switch re-renders).
+
+### Step 6 — Real lazy loading
+- The loader reads `FRONTEND_BUNDLE_MANIFEST`, loads a feature's script on first open, and skips features whose switch is off.
+- The service worker caches loaded feature scripts so offline use still works.
+- Measure first-load size before and after; put the real numbers (not estimates) in the manifest and the release notes.
+
+---
+
+## 4. Rules for every step
+
+- **No behaviour changes inside a split.** Moving code and changing what it does are separate commits. Bugs found while moving are reported (and fixed in their own commit).
+- **No route, setting key, storage file or translation key is renamed** during a split. Old Python names stay importable through re-exports.
+- **Tests:** full suite + route inventory every commit; new tests for the moved feature use synthetic data, in both directions for anything that reads and writes.
+- **Browser check** for every step that touches UI.
+- **One grab bag in flight at a time.** Two people splitting the same file means merge pain; say in the commit or chat which file you are on.
+- Update the "known grab bags" list in MODULE-LAYOUT 5.2 as files are finished.
+
+## 5. Not in this plan
+
+- `modules/rmm/lannoc_rmm_agent.py` (7,410 lines) is the RMM server core and the most security-sensitive file. Split it last, separately, after the router has proven itself, with a security review.
+- The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs.
+- Renaming the old `v87…`-style translation keys: 31 packs of churn for no user-visible gain. New features use feature prefixes.
+
+## 6. Rough size
+
+| Step | Size |
+|---|---|
+| 0 Safety net | small |
+| 1 Router + 2 pilots | small–medium |
+| 2 Merge duplicates (8 features) | medium; may need decisions |
+| 3 Split 9 grab bags | large; many small commits |
+| 4 Empty the if-chain | large; mechanical |
+| 5 Split the UI | large |
+| 6 Lazy loading | medium |
+
+Steps 0–1 are worth doing first and together. They make every later step safer, and they already make DNS Zones a fully switchable module.
