@@ -25,9 +25,11 @@ Where part of an item already exists, the entry says what exists and what is lef
   - *Tier 3, previewed actions*: suggest only allow-listed actions (restart a service, add a maintenance window, isolate a host, open a ticket) as a preview card the user confirms, behind RBAC and step-up auth. Never runs destructive actions by itself, and never sends AI-written scripts without a person reviewing them.
 - **API reference page in the manual**: a page under `docs/manual/` listing every `/api/...` route with its method, what it does, who may call it (sign-in, Admin PIN, Business Mode permission, or its own token such as webhooks and probes) and the module that owns it. Generate the list from each module's `ROUTES` (see [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)) plus a short description per route, and add a test that fails when a route has no description. Start once Step 4 of the split is done, so the paths stop moving.
 
-## iot: energy
+## iot: energy and smart-home hubs
 
 - **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (Nord Pool / spot-hinta.fi / ENTSO-E / Tibber) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
+- **Homey "remove from map" like the other hubs**: `/api/homey/clear-nodes` always bumps the map version and saves the map, even when nothing was removed, and answers `removed` where DIRIGERA, Hue and Home Assistant answer `removedCount`. Bump and save only when something was removed, and answer `removedCount` (the Homey card reads the old key, so change both together).
+- **Baseline drift alert on every hub sync**: only the DIRIGERA sync checks the golden baseline and raises the drift alert. Hue, Homey and Home Assistant syncs change the map too but never check it; give all four the same check.
 
 ## automation: flows and approvals
 
