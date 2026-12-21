@@ -3818,6 +3818,148 @@ def _route_dr_drill(req: Any) -> None:
         req.send(400, {"ok": False, "error": str(exc)})
 
 
+
+# ── /api/v41: SSH keys, console scripts, flows, Wake-on-LAN, boot sequences, power cost ──
+
+def _route_ssh_keys_get(req: Any) -> None:
+    req.send(200, {"ok": True, "keys": list_ssh_keys(req.data_dir)})
+
+
+def _route_ssh_keys_generate(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    meta = generate_ssh_key(req.data_dir, str(body.get("name") or ""))
+    req.send(200, {"ok": True, "key": meta, "keys": list_ssh_keys(req.data_dir)})
+
+
+def _route_ssh_keys_import(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    meta = import_ssh_key(req.data_dir, str(body.get("name") or ""), str(body.get("privateKey") or ""), str(body.get("publicKey") or ""))
+    req.send(200, {"ok": True, "key": meta, "keys": list_ssh_keys(req.data_dir)})
+
+
+def _route_ssh_keys_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "keys": delete_ssh_key(req.data_dir, str(body.get("id") or ""))})
+
+
+def _route_console_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, run_remote_script(
+        req.data_dir,
+        host=str(body.get("host") or ""),
+        script=str(body.get("script") or ""),
+        mode=str(body.get("mode") or "bash_ssh"),
+        user=str(body.get("user") or "root"),
+        port=int(body.get("port") or 22),
+        key_id=str(body.get("keyId") or ""),
+        timeout=int(body.get("timeout") or 25),
+    ))
+
+
+def _route_scripts_get(req: Any) -> None:
+    req.send(200, {"ok": True, "scripts": list_saved_scripts(req.settings())})
+
+
+def _route_scripts_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    item, scripts = req.update_settings(lambda cur: (save_console_script(cur, body), list_saved_scripts(cur)))
+    req.send(200, {"ok": True, "script": item, "scripts": scripts})
+
+
+def _route_scripts_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "scripts": req.update_settings(lambda cur: delete_console_script(cur, str(body.get("id") or "")))})
+
+
+def _route_flows_get(req: Any) -> None:
+    req.send(200, {"ok": True, "flows": list_flows(req.settings())})
+
+
+def _route_flows_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    fl, flows = req.update_settings(lambda cur: (save_flow(cur, body), list_flows(cur)))
+    req.send(200, {"ok": True, "flow": fl, "flows": flows})
+
+
+def _route_flows_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "flows": req.update_settings(lambda cur: delete_flow(cur, str(body.get("id") or "")))})
+
+
+def _route_flows_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    req.send(200, execute_flow(cur, req.topology(), req.data_dir, str(body.get("id") or ""), dry_run=bool(body.get("dryRun", True))))
+
+
+def _route_flow_templates(req: Any) -> None:
+    req.send(200, {"ok": True, "templates": list_flow_templates()})
+
+
+def _route_flow_history(req: Any) -> None:
+    req.send(200, {"ok": True, "history": list_flow_history(req.data_dir)})
+
+
+def _route_wol_send(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, send_wol_magic_packet(str(body.get("mac") or ""), str(body.get("broadcast") or "255.255.255.255"), int(body.get("port") or 9)))
+
+
+def _route_boot_seq_get(req: Any) -> None:
+    req.send(200, {"ok": True, "sequences": list_boot_sequences(req.settings())})
+
+
+def _route_boot_seq_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    seq, seqs = req.update_settings(lambda cur: (save_boot_sequence(cur, body), list_boot_sequences(cur)))
+    req.send(200, {"ok": True, "sequence": seq, "sequences": seqs})
+
+
+def _route_boot_seq_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "sequences": req.update_settings(lambda cur: delete_boot_sequence(cur, str(body.get("id") or "")))})
+
+
+def _route_boot_seq_run(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, run_boot_sequence(req.settings(), str(body.get("id") or "")))
+
+
+def _route_backup_audit(req: Any) -> None:
+    req.send(200, build_backup_audit(req.settings(), req.data_dir))
+
+
+def _route_power_cost_get(req: Any) -> None:
+    from lannoc_rack_wol import load_rack_cabinets
+    saved = req.settings()
+    raw_rate = req.query("rate")
+    rate = float(raw_rate) if raw_rate else None
+    req.send(200, build_power_cost_summary(saved, req.topology(), eur_per_kwh=rate, cabinets=load_rack_cabinets(req.data_dir)))
+
+
+def _route_power_cost_post(req: Any) -> None:
+    from lannoc_rack_wol import load_rack_cabinets
+    body = req.body(allow_empty=False)
+    raw_r = body.get("rateEurKwh") if body.get("rateEurKwh") is not None else body.get("rate")
+
+    def _mut(cur: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+        rate = max(0.01, min(5.0, float(raw_r if raw_r is not None else (cur.get("v41PowerRateEur") or 0.15))))
+        cur["v41PowerRateEur"] = rate
+        pcfg = dict(cur.get("v41PowerCfg") or {}) if isinstance(cur.get("v41PowerCfg"), dict) else {}
+        if "includeRack" in body:
+            pcfg["includeRack"] = bool(body["includeRack"])
+        if "extraDevices" in body and isinstance(body["extraDevices"], list):
+            pcfg["extraDevices"] = [
+                {"label": str(x.get("label") or "").strip()[:60], "watts": round(float(x.get("watts") or 0), 1)}
+                for x in body["extraDevices"][:50]
+                if isinstance(x, dict) and str(x.get("label") or "").strip() and float(x.get("watts") or 0) > 0
+            ]
+        cur["v41PowerCfg"] = pcfg
+        return rate, dict(cur)
+    rate, cur = req.update_settings(_mut)
+    req.send(200, build_power_cost_summary(cur, req.topology(), eur_per_kwh=rate, cabinets=load_rack_cabinets(req.data_dir)))
+
+
 ROUTES = [
     ("GET",  "/api/v50/scheduler/status",   _route_scheduler_status,      None),
     ("GET",  "/api/v50/approvals",          _route_approvals_get,         None),
@@ -3836,4 +3978,28 @@ ROUTES = [
     ("POST", "/api/v50/quarantine",         _route_quarantine_post,       None),
     ("POST", "/api/v50/syslog-rules",       _route_syslog_rules_post,     None),
     ("POST", "/api/v50/dr-drill",           _route_dr_drill,              None),
+    ("GET",  "/api/v41/ssh-keys",           _route_ssh_keys_get,          None),
+    ("GET",  "/api/v41/scripts",            _route_scripts_get,           None),
+    ("GET",  "/api/v41/flows",              _route_flows_get,             None),
+    ("GET",  "/api/v41/flows/templates",    _route_flow_templates,        None),
+    ("GET",  "/api/v41/flows/history",      _route_flow_history,          None),
+    ("GET",  "/api/v41/boot-seq",           _route_boot_seq_get,          None),
+    ("GET",  "/api/v41/backup-audit",       _route_backup_audit,          None),
+    ("GET",  "/api/v41/power-cost",         _route_power_cost_get,        None),
+    ("GET",  "/api/v41/power/cost",         _route_power_cost_get,        None),
+    ("POST", "/api/v41/ssh-keys/generate",  _route_ssh_keys_generate,     None),
+    ("POST", "/api/v41/ssh-keys/import",    _route_ssh_keys_import,       None),
+    ("POST", "/api/v41/ssh-keys/delete",    _route_ssh_keys_delete,       None),
+    ("POST", "/api/v41/console/run",        _route_console_run,           None),
+    ("POST", "/api/v41/scripts",            _route_scripts_post,          None),
+    ("POST", "/api/v41/scripts/delete",     _route_scripts_delete,        None),
+    ("POST", "/api/v41/flows",              _route_flows_post,            None),
+    ("POST", "/api/v41/flows/delete",       _route_flows_delete,          None),
+    ("POST", "/api/v41/flows/run",          _route_flows_run,             None),
+    ("POST", "/api/v41/wol/send",           _route_wol_send,              None),
+    ("POST", "/api/v41/boot-seq",           _route_boot_seq_post,         None),
+    ("POST", "/api/v41/boot-seq/delete",    _route_boot_seq_delete,       None),
+    ("POST", "/api/v41/boot-seq/run",       _route_boot_seq_run,          None),
+    ("POST", "/api/v41/power-cost/rate",    _route_power_cost_post,       None),
+    ("POST", "/api/v41/power/cost",         _route_power_cost_post,       None),
 ]
