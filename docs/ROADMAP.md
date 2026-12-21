@@ -1,16 +1,53 @@
 # Roadmap
 
-Work that is planned but not built yet. An item moves to the CHANGELOG when it ships, and its UI text and manual page are updated in the same commit.
+Work that is planned but not built yet, grouped by the module folder it belongs in (see [MODULE-LAYOUT.md](MODULE-LAYOUT.md)). An item moves to the CHANGELOG when it ships; its UI text and manual page change in the same commit.
 
-## Telemetry
+Where part of an item already exists, the entry says what exists and what is left. The number in brackets is the item's number in the old phase roadmap, for reference.
 
-### NetFlow v9, IPFIX and sFlow decoding
+## map: topology, rack and telemetry
 
-Today the collector decodes only NetFlow v5 (see [the NetFlow manual page](manual/netflow.md)). Datagrams in the other formats arrive and are counted as "other packets", but their flows are dropped.
+- **NetFlow v9, IPFIX and sFlow decoding**: today the collector decodes only NetFlow v5 (see [the NetFlow manual page](manual/netflow.md)). Datagrams in the other formats are counted as "other packets" and their flows are dropped.
+  - NetFlow v9 and IPFIX on UDP 2055: read template records, keep the templates per exporter and observation domain, decode data records with them, and map the fields the cards use (addresses, ports, protocol, bytes, packets, VLAN) into the same conversation store as v5. Handle data that arrives before its template.
+  - sFlow v5 on UDP 6343 (the port is already opened): decode flow samples (raw Ethernet, VLAN, IPv4/IPv6, TCP/UDP headers) and counter samples, and scale bytes and packets by the sampling rate.
+  - Tests with generated datagrams for each format.
+  - When it ships, put the format names back in the card titles ("NetFlow / sFlow / IPFIX Traffic Matrix") in all 31 language packs, and update the manual page.
+- **Blast radius: services, VLANs and customers** [31.4]: *exists*: the map's **💥 Blast Radius** mode shows the downstream devices and links behind a chosen node. *To do*: open it from the node's right-click menu ("Simulate outage"), and list the affected VLANs, services and customers as well as devices.
+- **Switch front-panel faceplate in Rack view** [32.1]: *exists*: PoE bounce, access VLAN change and port label from the switch patch panel (MikroTik / UniFi / Aruba / OPNsense). *To do*: draw the switch front panel in Rack view with live port LEDs (link up, alerting, off) and per-port PoE watts, with **Bounce PoE** on each port.
+- **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
+- **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
 
-To do:
+## core: platform
 
-- **NetFlow v9 and IPFIX** on the NetFlow port (UDP 2055): read template records, keep the templates per exporter and observation domain, and decode data records with them. Map the fields the cards use (addresses, ports, protocol, bytes, packets, VLAN) into the same conversation store as v5. Handle data that arrives before its template.
-- **sFlow v5** on UDP 6343 (the port is already opened): decode flow samples (raw packet headers for Ethernet, VLAN, IPv4/IPv6, TCP/UDP) and counter samples, and scale bytes and packets by the sampling rate.
-- Tests with captured or generated datagrams for each format, in both directions where an API is involved.
-- When it ships: put the card titles back to name the formats ("NetFlow / sFlow / IPFIX Traffic Matrix"), in all 31 language packs, and update the manual page.
+- **Full dual-stack IPv6** [31.9]: IPv6 is supported only in parts today; audit what exists first. Then: listen on `::` as well, NDP neighbour discovery and IPv6 ping, IPv6 SNMP / TCP / HTTP / TLS probes, `[IPv6]:port` handling everywhere (URLs, reverse proxies, WebAuthn, isolation firewall rules with `ip6tables` and the Windows IPv6 firewall), IPv6 check-in for the Rust and Python agents, and IPv6 hosts and prefixes on the map and in IPAM.
+- **"Ask Z9" command bar** [32.3]: *exists*: the Ctrl+K command palette, the "Ask My Network" plain-language device filter, and the local AI Copilot. Check what those already cover before starting. Planned, in three tiers, each working with a local or OpenAI-compatible model and falling back to keyword filters without one:
+  - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
+  - *Tier 2, read-only summaries*: combine stopped services, event log errors, pending patches and audit diffs into a short troubleshooting summary.
+  - *Tier 3, previewed actions*: suggest only allow-listed actions (restart a service, add a maintenance window, isolate a host, open a ticket) as a preview card the user confirms, behind RBAC and step-up auth. Never runs destructive actions by itself, and never sends AI-written scripts without a person reviewing them.
+
+## iot: energy
+
+- **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (Nord Pool / spot-hinta.fi / ENTSO-E / Tibber) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
+
+## automation: flows and approvals
+
+- **Approve / Deny from the phone notification** [32.6]: *exists*: web push notifications, which open `/mobile` when tapped. *To do*: **Approve** and **Deny** buttons in the notification itself for step-up requests and flow approval gates.
+- **Git-backed library of flows and rules** [32.5]: subscribe to a public or private Git repository of flows, ComStore components and compliance rules, and keep them in sync.
+
+## security: detection and hardening
+
+- **CIS benchmark and NIS2 hardening score** [31.3]: run CIS Level 1 checks per endpoint (firewall, SMBv1, RDP NLA, BitLocker, UAC, SSH root login, unattended upgrades) with a **Fix all safe items** button.
+- **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
+- **Look inside packet captures in the browser** [31.7]: *exists*: 30-second remote captures with `tcpdump` / `pktmon` on an endpoint, downloaded as `.pcap`. *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
+
+## rmm: remote support
+
+- **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
+- **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
+
+## Packaging
+
+- **Signed Windows and macOS agent builds** [deferred]: *exists*: the Windows server installer workflow signs the installer and `LAN-NOC.exe` with `signtool` when a certificate is set in the repository secrets; the agent builds are not signed. *To do*: buy an Authenticode certificate, sign the Windows agent with it, and sign and notarise macOS agent builds with a Developer ID (`notarytool`), so SmartScreen stops warning and macOS keeps privacy permissions across updates. Waits on buying the certificates.
+
+## Removed from the old list
+
+- **Hardware warranty lookup from serials** [32.7] was already built as the Hardware Warranty & Lifecycle Tracker (Dell / HP / Lenovo lookup and manual entry, in `rmm/lannoc_warranty_wiki.py`).
