@@ -263,7 +263,6 @@ from lannoc_core_features import (
     check_github_update,
     compute_isp_sla,
     compute_vlan_and_nat_audit,
-    get_vpn_overlay,
 )
 from lannoc_core_features import (
     compute_health_score,
@@ -349,7 +348,6 @@ from lannoc_ops_features import (
     build_oidc_authorize_url,
     build_v35_digest_summary,
     complete_oidc_callback,
-    fetch_vpn_mesh_peers,
     get_oidc_public_config,
     get_vpn_mesh_public_config,
     save_oidc_config,
@@ -942,6 +940,7 @@ import lannoc_site_alerts as _site_alerts  # noqa: E402
 import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
+import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -1006,6 +1005,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _router_fw,
     _automation_secrets,
     _prusa_mod,
+    _vpn_peers,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -6629,12 +6629,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "events": events})
             return
 
-        if path == "/api/v25/vpn":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_vpn_overlay(saved))
-            return
-
         if path == "/api/v25/isp-sla":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -6927,15 +6921,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             self._send_json(HTTPStatus.OK, {"ok": True, "config": get_vpn_mesh_public_config(saved)})
-            return
-
-        if path == "/api/v35/vpn-mesh":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, fetch_vpn_mesh_peers(saved))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
             return
 
         if path == "/api/v35/digest-preview":
@@ -12284,10 +12269,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.OK, diff_golden_baseline(base_path, topo))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/vpn-peers":
-            self._send_json(HTTPStatus.OK, fetch_vpn_peers())
             return
 
         if path == "/api/dns-guard":
