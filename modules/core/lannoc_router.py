@@ -1,0 +1,177 @@
+"""Feature router: sends API requests to the feature that owns them.
+
+A feature module declares its routes in a ROUTES list:
+
+    ROUTES = [
+        # method, path, handler, module switch (or None for always on)
+        ("GET",  "/api/v87/dns/state",     route_state,     "dns_zones"),
+        ("POST", "/api/v87/dns/zone/save", route_zone_save, "dns_zones"),
+    ]
+
+A path that ends in "*" matches every path starting with what comes before it.
+A handler takes one argument, a Request, and answers through it.
+
+serve_map.py calls Router.dispatch() after its login, admin-PIN and permission gates, so those
+gates still apply to every route here exactly as before. What the router adds is the module
+switch: a route whose module is switched off answers 403 with error_key "moduleDisabled".
+
+See docs/MODULE-LAYOUT.md (section 5) and docs/MODULE-SPLIT-PLAN.md.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from http import HTTPStatus
+from pathlib import Path
+from typing import Any, Callable, Iterable
+
+METHODS = ("GET", "POST")
+
+
+@dataclass(frozen=True)
+class Route:
+    method: str
+    path: str  # without the trailing "*" for prefix routes
+    handler: Callable[["Request"], None]
+    module: str | None
+    prefix: bool
+    feature: str  # the module that declared it, for error messages and the route inventory
+
+
+class Request:
+    """What a feature handler gets: the request and the ways to answer it.
+
+    Features use this instead of touching the HTTP handler or serve_map directly."""
+
+    def __init__(self, http: Any, method: str, path: str, qs: dict[str, list[str]], data_dir: Path,
+                 services: dict[str, Callable[..., Any]]) -> None:
+        self.http = http
+        self.method = method
+        self.path = path
+        self.qs = qs
+        self.data_dir = data_dir
+        self._services = services
+
+    @property
+    def headers(self) -> Any:
+        return self.http.headers
+
+    def body(self, allow_empty: bool = False) -> dict[str, Any]:
+        """The JSON body; raises on a malformed or (unless allow_empty) missing body."""
+        data = self.http._read_json_body(allow_empty=allow_empty)
+        return data if isinstance(data, dict) else {}
+
+    def send(self, status: int, payload: Any) -> None:
+        self.http._send_json(status, payload)
+
+    def send_result(self, res: dict[str, Any], fail_status: int = HTTPStatus.BAD_REQUEST) -> None:
+        """200 when res["ok"] is true, otherwise fail_status."""
+        self.send(HTTPStatus.OK if res.get("ok") else fail_status, res)
+
+    def send_bytes(self, status: int, content_type: str, data: bytes, headers: dict[str, str] | None = None) -> None:
+        """A non-JSON answer (HTML, PDF, images). Always sent with Cache-Control: no-store."""
+        self.http.send_response(status)
+        self.http.send_header("Content-Type", content_type)
+        for k, v in (headers or {}).items():
+            self.http.send_header(k, v)
+        self.http.send_header("Content-Length", str(len(data)))
+        self.http.send_header("Cache-Control", "no-store")
+        self.http.end_headers()
+        self.http.wfile.write(data)
+
+    def query(self, name: str, default: str = "") -> str:
+        """First value of a query-string parameter."""
+        return str((self.qs.get(name) or [default])[0])
+
+    def settings(self) -> dict[str, Any]:
+        """The saved settings, read under serve_map's settings lock."""
+        return self._services["read_settings"]()
+
+    def actor(self, step_up: dict[str, Any] | None = None) -> str:
+        return self.http._rmm_actor(step_up)
+
+    def require_step_up(self, body: dict[str, Any], message: str, error_key: str) -> tuple[bool, dict[str, Any] | None]:
+        """Checks the step-up token when step-up is set up.
+
+        Returns (True, token or None) to go on, or (False, None) after answering 403."""
+        if not self._services["step_up_available"]():
+            return True, None
+        token = str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or "")
+        stp = self._services["verify_step_up"](token)
+        if not stp:
+            self.send(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": error_key, "error": message})
+            return False, None
+        return True, stp
+
+
+class Router:
+    def __init__(self, data_dir: Callable[[], Path], module_enabled: Callable[[Path, str], bool],
+                 services: dict[str, Callable[..., Any]] | None = None) -> None:
+        """data_dir is called per request (tests and serve_map may change DATA_DIR at runtime)."""
+        self._data_dir = data_dir
+        self._module_enabled = module_enabled
+        self._services = dict(services or {})
+        self._exact: dict[tuple[str, str], Route] = {}
+        self._prefix: list[Route] = []
+
+    def add(self, feature: Any) -> None:
+        """Registers every route in feature.ROUTES."""
+        name = getattr(feature, "__name__", str(feature))
+        for entry in getattr(feature, "ROUTES"):
+            method, path, handler, module = entry
+            method = str(method).upper()
+            if method not in METHODS:
+                raise ValueError(f"{name}: unsupported method {method!r} for {path}")
+            if not str(path).startswith("/"):
+                raise ValueError(f"{name}: path must start with '/': {path!r}")
+            if not callable(handler):
+                raise ValueError(f"{name}: handler for {method} {path} is not callable")
+            prefix = path.endswith("*")
+            route = Route(method, path[:-1] if prefix else path, handler, module, prefix, name)
+            if prefix:
+                if any(r.method == method and r.path == route.path for r in self._prefix):
+                    raise ValueError(f"{name}: {method} {path} is registered twice")
+                self._prefix.append(route)
+                self._prefix.sort(key=lambda r: len(r.path), reverse=True)  # longest prefix wins
+            else:
+                key = (method, path)
+                if key in self._exact:
+                    raise ValueError(f"{name}: {method} {path} is already registered by {self._exact[key].feature}")
+                self._exact[key] = route
+
+    def routes(self) -> list[Route]:
+        return list(self._exact.values()) + list(self._prefix)
+
+    def match(self, method: str, path: str) -> Route | None:
+        route = self._exact.get((method, path))
+        if route:
+            return route
+        for r in self._prefix:
+            if r.method == method and path.startswith(r.path):
+                return r
+        return None
+
+    def dispatch(self, http: Any, method: str, path: str, qs: dict[str, list[str]] | None = None) -> bool:
+        """Answers the request if a feature owns it. Returns False to fall through to the legacy chain."""
+        route = self.match(method, path)
+        if route is None:
+            return False
+        data_dir = self._data_dir()
+        if route.module and not self._module_enabled(data_dir, route.module):
+            http._send_json(HTTPStatus.FORBIDDEN, {
+                "ok": False, "module_disabled": True, "module": route.module,
+                "error_key": "moduleDisabled", "error": "This module is turned off in Settings.",
+            })
+            return True
+        req = Request(http, method, path, qs or {}, data_dir, self._services)
+        try:
+            route.handler(req)
+        except Exception as exc:  # same answer the legacy chain gave: 500 for GET, 400 for POST
+            req.send(HTTPStatus.INTERNAL_SERVER_ERROR if method == "GET" else HTTPStatus.BAD_REQUEST,
+                     {"ok": False, "error": str(exc)})
+        return True
+
+
+def add_all(router: Router, features: Iterable[Any]) -> Router:
+    for f in features:
+        router.add(f)
+    return router

@@ -1,0 +1,203 @@
+"""Unit tests for the feature router (modules/core/lannoc_router.py)."""
+import _paths  # noqa: F401
+
+import types
+import unittest
+from http import HTTPStatus
+from pathlib import Path
+
+import lannoc_router
+import route_inventory
+
+
+class FakeHttp:
+    """Stands in for serve_map's request handler: records what the route answered."""
+
+    def __init__(self, body=None, headers=None):
+        self.sent = []
+        self._body = body
+        self.headers = headers or {}
+
+    def _send_json(self, status, payload):
+        self.sent.append((int(status), payload))
+
+    def _read_json_body(self, allow_empty=True):
+        if self._body is None and not allow_empty:
+            raise ValueError("Request body required")
+        return self._body
+
+    def _rmm_actor(self, step_up=None):
+        return f"admin+{step_up['user']}" if step_up else "admin"
+
+
+def feature(*routes, name="test_feature"):
+    return types.SimpleNamespace(__name__=name, ROUTES=list(routes))
+
+
+class TestRouter(unittest.TestCase):
+    def setUp(self):
+        self.enabled = {"dns_zones": True}
+        self.step_up_on = False
+        self.router = lannoc_router.Router(
+            data_dir=lambda: Path("/tmp/z9-test"),
+            module_enabled=lambda d, key: self.enabled.get(key, True),
+            services={"step_up_available": lambda: self.step_up_on,
+                      "verify_step_up": lambda tok: {"user": "ann"} if tok == "good" else None},
+        )
+
+    def test_routes_to_handler_with_request(self):
+        seen = {}
+
+        def handler(req):
+            seen.update(path=req.path, method=req.method, data_dir=req.data_dir, qs=req.qs, body=req.body())
+            req.send_result({"ok": True})
+
+        self.router.add(feature(("POST", "/api/x", handler, "dns_zones")))
+        http = FakeHttp(body={"a": 1})
+        self.assertTrue(self.router.dispatch(http, "POST", "/api/x", {"q": ["1"]}))
+        self.assertEqual(seen, {"path": "/api/x", "method": "POST", "data_dir": Path("/tmp/z9-test"),
+                                "qs": {"q": ["1"]}, "body": {"a": 1}})
+        self.assertEqual(http.sent, [(200, {"ok": True})])
+
+    def test_unknown_route_falls_through(self):
+        self.router.add(feature(("GET", "/api/x", lambda r: None, None)))
+        http = FakeHttp()
+        self.assertFalse(self.router.dispatch(http, "GET", "/api/y"))
+        self.assertFalse(self.router.dispatch(http, "POST", "/api/x"))  # same path, other method
+        self.assertEqual(http.sent, [])
+
+    def test_switched_off_module_answers_403_without_calling_handler(self):
+        called = []
+        self.router.add(feature(("GET", "/api/x", lambda r: called.append(1), "dns_zones")))
+        self.enabled["dns_zones"] = False
+        http = FakeHttp()
+        self.assertTrue(self.router.dispatch(http, "GET", "/api/x"))
+        self.assertEqual(called, [])
+        status, payload = http.sent[0]
+        self.assertEqual(status, 403)
+        self.assertEqual(payload["error_key"], "moduleDisabled")
+        self.assertEqual(payload["module"], "dns_zones")
+        # and back on: the handler runs again
+        self.enabled["dns_zones"] = True
+        self.router.dispatch(FakeHttp(), "GET", "/api/x")
+        self.assertEqual(called, [1])
+
+    def test_always_on_route_ignores_switches(self):
+        self.enabled = {}
+        self.router._module_enabled = lambda d, key: False  # everything off
+        self.router.add(feature(("GET", "/api/x", lambda r: r.send(200, {"ok": True}), None)))
+        http = FakeHttp()
+        self.router.dispatch(http, "GET", "/api/x")
+        self.assertEqual(http.sent, [(200, {"ok": True})])
+
+    def test_handler_errors_answer_like_the_legacy_chain(self):
+        def boom(req):
+            raise RuntimeError("bad input")
+
+        self.router.add(feature(("GET", "/api/g", boom, None), ("POST", "/api/p", boom, None)))
+        g, p = FakeHttp(), FakeHttp()
+        self.router.dispatch(g, "GET", "/api/g")
+        self.router.dispatch(p, "POST", "/api/p")
+        self.assertEqual(g.sent, [(500, {"ok": False, "error": "bad input"})])
+        self.assertEqual(p.sent, [(400, {"ok": False, "error": "bad input"})])
+
+    def test_missing_body_is_a_400_on_post(self):
+        self.router.add(feature(("POST", "/api/p", lambda r: r.body(allow_empty=False), None)))
+        http = FakeHttp(body=None)
+        self.router.dispatch(http, "POST", "/api/p")
+        self.assertEqual(http.sent[0][0], 400)
+
+    def test_send_result_uses_fail_status(self):
+        self.router.add(feature(("POST", "/api/p", lambda r: r.send_result({"ok": False}, HTTPStatus.NOT_FOUND), None)))
+        http = FakeHttp(body={})
+        self.router.dispatch(http, "POST", "/api/p")
+        self.assertEqual(http.sent, [(404, {"ok": False})])
+
+    def test_prefix_routes_longest_wins_and_exact_beats_prefix(self):
+        hit = []
+        self.router.add(feature(
+            ("GET", "/api/a/*", lambda r: hit.append("short"), None),
+            ("GET", "/api/a/b/*", lambda r: hit.append("long"), None),
+            ("GET", "/api/a/b/c", lambda r: hit.append("exact"), None),
+        ))
+        for path in ("/api/a/x", "/api/a/b/x", "/api/a/b/c"):
+            self.router.dispatch(FakeHttp(), "GET", path)
+        self.assertEqual(hit, ["short", "long", "exact"])
+        self.assertEqual({(r.path, r.prefix) for r in self.router.routes()},
+                         {("/api/a/", True), ("/api/a/b/", True), ("/api/a/b/c", False)})
+
+    def test_bad_or_duplicate_routes_are_refused(self):
+        self.router.add(feature(("GET", "/api/x", lambda r: None, None), name="first"))
+        with self.assertRaisesRegex(ValueError, "already registered by first"):
+            self.router.add(feature(("GET", "/api/x", lambda r: None, None), name="second"))
+        with self.assertRaisesRegex(ValueError, "unsupported method"):
+            self.router.add(feature(("PUT", "/api/y", lambda r: None, None)))
+        with self.assertRaisesRegex(ValueError, "must start with"):
+            self.router.add(feature(("GET", "api/y", lambda r: None, None)))
+        with self.assertRaisesRegex(ValueError, "not callable"):
+            self.router.add(feature(("GET", "/api/y", None, None)))
+
+    def test_step_up(self):
+        results = []
+
+        def handler(req):
+            body = req.body(allow_empty=True)
+            ok, stp = req.require_step_up(body, "Fresh step-up needed.", "someStepUpKey")
+            if ok:
+                results.append(req.actor(stp))
+                req.send(200, {"ok": True})
+
+        self.router.add(feature(("POST", "/api/s", handler, None)))
+        # step-up not set up: goes on without a token
+        self.router.dispatch(FakeHttp(body={}), "POST", "/api/s")
+        # set up, no token: 403 with the feature's error key, handler stops
+        self.step_up_on = True
+        denied = FakeHttp(body={})
+        self.router.dispatch(denied, "POST", "/api/s")
+        self.assertEqual(denied.sent[0][0], 403)
+        self.assertEqual(denied.sent[0][1]["error_key"], "someStepUpKey")
+        self.assertTrue(denied.sent[0][1]["step_up_required"])
+        # token in the header, then in the body
+        self.router.dispatch(FakeHttp(body={}, headers={"X-LanMap-StepUp-Token": "good"}), "POST", "/api/s")
+        self.router.dispatch(FakeHttp(body={"step_up_token": "good"}), "POST", "/api/s")
+        self.assertEqual(results, ["admin", "admin+ann", "admin+ann"])
+
+
+class TestServeMapRouter(unittest.TestCase):
+    def test_every_routed_feature_registers_cleanly(self):
+        import serve_map
+        for f in serve_map.ROUTED_FEATURES:
+            self.assertTrue(getattr(f, "ROUTES", None), f"{f.__name__} has no ROUTES")
+        self.assertEqual(len(serve_map.ROUTER.routes()), sum(len(f.ROUTES) for f in serve_map.ROUTED_FEATURES))
+
+    def test_serve_map_services_resolve(self):
+        """Services are looked up per request, so a wrong name only fails when a route uses it. Call each one."""
+        import serve_map
+        svc = serve_map.ROUTER._services
+        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings"})
+        self.assertIsInstance(svc["step_up_available"](), bool)
+        self.assertIsInstance(svc["read_settings"](), dict)
+        self.assertFalse(svc["verify_step_up"]("not-a-real-token"))
+
+    def test_route_modules_are_real_switches(self):
+        import serve_map
+        import lannoc_modules
+        bad = [f"{r.method} {r.path}: {r.module}" for r in serve_map.ROUTER.routes()
+               if r.module is not None and r.module not in lannoc_modules.MODULE_KEYS]
+        self.assertEqual(bad, [])
+
+
+class TestInventoryCatchesLoss(unittest.TestCase):
+    """The route inventory must notice a route that disappears (the other direction of the snapshot test)."""
+
+    def test_a_removed_route_is_reported(self):
+        snapshot = route_inventory.read_snapshot()
+        current = route_inventory.all_routes()
+        self.assertTrue(snapshot <= current)
+        victim = next(iter(sorted(current)))
+        self.assertEqual(snapshot - (current - {victim}), {victim} & snapshot)
+        self.assertIn(victim, snapshot)
+
+
+if __name__ == "__main__":
+    unittest.main()

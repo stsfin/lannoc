@@ -1555,3 +1555,55 @@ def start_guest_wifi_scheduler(data_dir: Path, read_settings_fn: Callable[[], Di
                 pass
 
     threading.Thread(target=_loop, name="lannoc-guest-wifi-sched", daemon=True).start()
+
+
+# ---------------------------------------------------------------------------
+# HTTP routes (served through modules/core/lannoc_router.py). Always on: no module switch covers
+# guest Wi-Fi yet. Admin PIN gates for the POST routes stay in serve_map.py. The public QR and
+# screen pages (/guest-wifi/...) are served by serve_map.py before the login gate.
+# ---------------------------------------------------------------------------
+def route_config(req: Any) -> None:
+    req.send(200, get_guest_wifi_config(req.data_dir))
+
+
+def route_poster_html(req: Any) -> None:
+    lang = req.query("lang").strip()[:8]
+    req.send_bytes(200, "text/html; charset=utf-8", build_guest_wifi_poster_html(req.data_dir, lang=lang).encode("utf-8"))
+
+
+def route_poster_pdf(req: Any) -> None:
+    lang = req.query("lang").strip()[:8]
+    pdf = build_guest_wifi_poster_pdf(req.data_dir, saved=req.settings(), lang=lang)
+    req.send_bytes(200, "application/pdf", pdf, {"Content-Disposition": 'inline; filename="guest-wifi-poster.pdf"'})
+
+
+def route_save(req: Any) -> None:
+    req.send(200, save_guest_wifi_config(req.data_dir, req.body(allow_empty=True)))
+
+
+def route_rotate(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, rotate_guest_wifi(req.data_dir, body, saved=req.settings()))
+
+
+def route_print(req: Any) -> None:
+    res = print_guest_wifi_poster(req.data_dir, saved=req.settings())
+    record_guest_wifi_delivery(req.data_dir, "print", res)
+    req.send_result(res)
+
+
+def route_ftp_push(req: Any) -> None:
+    res = push_guest_wifi_ftp(req.data_dir, saved=req.settings())
+    record_guest_wifi_delivery(req.data_dir, "ftp", res)
+    req.send_result(res)
+
+
+ROUTES = [
+    ("GET", "/api/v47/guest-wifi", route_config, None),
+    ("GET", "/api/v47/guest-wifi/poster", route_poster_html, None),
+    ("GET", "/api/v47/guest-wifi/poster.pdf", route_poster_pdf, None),
+    ("POST", "/api/v47/guest-wifi", route_save, None),
+    ("POST", "/api/v47/guest-wifi/rotate", route_rotate, None),
+    ("POST", "/api/v47/guest-wifi/print", route_print, None),
+    ("POST", "/api/v47/guest-wifi/ftp-push", route_ftp_push, None),
+]

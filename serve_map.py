@@ -903,6 +903,34 @@ SEED_TOPOLOGY_PATH = APP_DIR / "topology.seed.json"
 # Synthetic demo data (the demo map now, interactive feature demos later). Never real networks.
 DEMO_DIR = APP_DIR / "modules" / "demo"
 DEMO_TOPOLOGY_PATH = DEMO_DIR / "demo-topology.json"
+
+# Feature router (modules/core/lannoc_router.py). Features listed here declare their own routes in a
+# ROUTES table; do_GET / _do_post_impl hand requests to it after the login and permission gates, and
+# a route whose module switch is off answers 403 "moduleDisabled". See docs/MODULE-SPLIT-PLAN.md.
+import lannoc_router as _router_mod  # noqa: E402
+import lannoc_modules as _modules_cfg  # noqa: E402
+
+import lannoc_dns_control as _dns_control  # noqa: E402
+import lannoc_guest_wifi as _guest_wifi  # noqa: E402
+
+def _read_settings_under_lock() -> dict[str, Any]:
+    with _settings_lock:
+        return _read_settings_file()
+
+
+ROUTED_FEATURES: tuple[Any, ...] = (
+    _dns_control,
+    _guest_wifi,
+)
+ROUTER = _router_mod.add_all(_router_mod.Router(
+    data_dir=lambda: DATA_DIR,
+    module_enabled=lambda data_dir, key: _modules_cfg.is_module_enabled(data_dir, key),
+    services={
+        "step_up_available": lambda: _step_up_available(),
+        "verify_step_up": lambda token: verify_step_up_token(token),
+        "read_settings": lambda: _read_settings_under_lock(),
+    },
+), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8765"))
 PING_TIMEOUT_SEC = int(os.environ.get("PING_TIMEOUT_SEC", "1"))
@@ -5924,6 +5952,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
                 return
 
+        if ROUTER.dispatch(self, "GET", path, qs):
+            return
+
         if path == "/api/onboarding/status":
             saved = _read_settings_file()
             ui_prefs = saved.get("uiPreferences") if isinstance(saved.get("uiPreferences"), dict) else {}
@@ -7290,34 +7321,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_poe_planner(DATA_DIR))
             return
 
-        if path == "/api/v47/guest-wifi":
-            self._send_json(HTTPStatus.OK, get_guest_wifi_config(DATA_DIR))
-            return
 
-        if path == "/api/v47/guest-wifi/poster":
-            plang = str((qs.get("lang") or [""])[0]).strip()[:8]
-            raw_html = build_guest_wifi_poster_html(DATA_DIR, lang=plang).encode("utf-8")
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw_html)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(raw_html)
-            return
 
-        if path == "/api/v47/guest-wifi/poster.pdf":
-            with _settings_lock:
-                saved = _read_settings_file()
-            plang = str((qs.get("lang") or [""])[0]).strip()[:8]
-            pdf_bytes = build_guest_wifi_poster_pdf(DATA_DIR, saved=saved, lang=plang)
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/pdf")
-            self.send_header("Content-Disposition", 'inline; filename="guest-wifi-poster.pdf"')
-            self.send_header("Content-Length", str(len(pdf_bytes)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(pdf_bytes)
-            return
 
         if path == "/api/v41/flows/templates":
             self._send_json(HTTPStatus.OK, {"ok": True, "templates": list_flow_templates()})
@@ -7743,14 +7748,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 import lannoc_cve_laps as _p30
                 self._send_json(HTTPStatus.OK, _p30.get_laps_state(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/state":
-            try:
-                import lannoc_dns_control as _dc
-                self._send_json(HTTPStatus.OK, _dc.get_dns_control_state(DATA_DIR))
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
@@ -8832,6 +8829,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if req_perm not in perms:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"Missing permission: {req_perm}"})
                         return
+
+        if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):
+            return
 
         if path in ("/api/v24/nokia/save", "/api/v24/nokia/test", "/api/v24/nokia/sync"):
             try:
@@ -10753,46 +10753,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body() or {}
                 self._send_json(HTTPStatus.OK, save_poe_switch(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v47/guest-wifi":
-            try:
-                body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, save_guest_wifi_config(DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v47/guest-wifi/rotate":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, rotate_guest_wifi(DATA_DIR, body, saved=saved))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v47/guest-wifi/print":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                res = print_guest_wifi_poster(DATA_DIR, saved=saved)
-                record_guest_wifi_delivery(DATA_DIR, "print", res)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v47/guest-wifi/ftp-push":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                res = push_guest_wifi_ftp(DATA_DIR, saved=saved)
-                record_guest_wifi_delivery(DATA_DIR, "ftp", res)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -13629,133 +13589,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     reason=str(body.get("reason") or ""),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/provider/save":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _dc.save_provider(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/provider/delete":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _dc.delete_provider(DATA_DIR, str(body.get("id") or body.get("provider_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/zone/save":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _dc.save_zone(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/zone/delete":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _dc.delete_zone(DATA_DIR, str(body.get("domain") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/zone/import":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _dc.import_zone(
-                    DATA_DIR,
-                    str(body.get("provider_id") or ""),
-                    str(body.get("domain") or ""),
-                    zone_text=str(body.get("zone_text") or ""),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/preview":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=True) or {}
-                res = _dc.preview_changes(DATA_DIR, domain=str(body.get("domain") or ""), actor=self._rmm_actor())
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/push":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                if body.get("confirm") is not True:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "confirm_required": True, "error_key": "v87ErrPushConfirm",
-                                                             "error": "Confirm the push first: it changes live DNS records."})
-                    return
-                stp = None
-                if _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": "v87StepUpNeeded", "error": "Fresh Step-Up verification is required to push DNS zone changes."})
-                        return
-                import lannoc_dns_control as _dc
-                res = _dc.push_changes(DATA_DIR, domain=str(body.get("domain") or ""), actor=self._rmm_actor(stp))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/acme/save":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _dc.save_acme_cert(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/acme/delete":
-            try:
-                import lannoc_dns_control as _dc
-                body = self._read_json_body(allow_empty=False) or {}
-                res = _dc.delete_acme_cert(DATA_DIR, str(body.get("id") or body.get("cert_id") or ""))
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v87/dns/acme/renew":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                dry_run = bool(body.get("dry_run", False))
-                stp = None
-                if not dry_run and _step_up_available():
-                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
-                    if not stp:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": "v87StepUpNeeded", "error": "Fresh Step-Up verification is required to issue or renew live ACME certificates."})
-                        return
-                import lannoc_dns_control as _dc
-                res = _dc.run_acme_renew(
-                    DATA_DIR,
-                    str(body.get("id") or body.get("cert_id") or ""),
-                    dry_run=dry_run,
-                    actor=self._rmm_actor(stp),
-                )
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

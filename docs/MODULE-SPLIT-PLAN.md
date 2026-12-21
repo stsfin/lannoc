@@ -6,6 +6,20 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 ---
 
+## Progress
+
+| Step | Status |
+|---|---|
+| 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
+| 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
+| 2–6 | Not started. |
+
+**Broken imports found by step 0** (each fails quietly inside a try/except; listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py` until fixed):
+- `resolve_secret` from `lannoc_visibility` (used in `lannoc_automation.py`, `lannoc_visibility.py`, `lannoc_msp.py`): never defined, so secret references are used as the literal password. The real resolver is `resolve_secret_ref(ref, saved)` in `lannoc_automation.py`, with a different signature.
+- `add_change_request` from `lannoc_visibility` (`lannoc_telemetry.py`): never defined, so switch-port actions are not written to the change log. `save_change_request(data_dir, topology_path, payload)` exists.
+- `query_ollama_copilot` from `lannoc_visibility` (`lannoc_visibility.py`): never defined, so the post-mortem AI note always says Ollama is unavailable. `chat_ai_copilot(...)` exists.
+- `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined and nothing runs commands over SSH, so the shutdown sequencer's SSH steps always fail.
+
 ## 1. Where we are
 
 **The server is one file.** `serve_map.py` is 16,270 lines. `do_GET` and `do_POST` together are about 10,000 of them, with 820 `if path == …` checks. Only one sub-router exists (`handle_v59_v60_get/post` in `modules/rmm/lannoc_rmm_routes.py`). Every feature's routes live in this one chain, so no feature can be switched off on the server side.
@@ -131,6 +145,8 @@ Some features have no fitting switch yet (cameras, SMART disks, Ollama copilot, 
 After step 3, most routes live in feature `ROUTES`. Move the rest area by area (settings, scans, topology, auth stay in `core`). Done when `do_GET` and `do_POST` are only static files, auth and the router, and the route inventory test still matches step 0.
 
 ### Step 5 — Split the UI
+First pilot: **context-aware help (?)**. Today the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines). Move it to `modules/core/lannoc-help.js` (a shared service like the shell and i18n, so no folder of its own and no module switch) and let each feature register its own topic, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. Then a switched-off or not-yet-loaded module's help disappears from the modal and the guide search, and a new feature brings its own help. Translation keys stay as they are.
+
 1. Move the inline JavaScript out of `network-map.html` into feature files (the HTML keeps markup only). Same for the inline CSS into `css/` files per area (this is when a `css/` folder starts to make sense).
 2. Add `modules/core/lannoc-features.js` (`LanNocFeatures.register`, `ensure(id)`).
 3. Split the big UI files by tab or card: `rmm-console`, `infra`, `live`, `automation`, `pro`, `insights`, `security`, `media`, `rmm-extensions`, `msp`, `noc-plus`. Each piece registers instead of mounting at load.
