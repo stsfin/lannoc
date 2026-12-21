@@ -2,6 +2,26 @@
 
 All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented in this file.
 
+## [Unreleased]
+
+### Security
+- **DNS Pushes Need Confirmation and Leave Other Records Alone**: *Push Changes* asks before it changes live DNS, and the server refuses a push without that confirmation. Zones are pushed with DNSControl's `NO_PURGE`, so records at the provider that Z9 does not list are kept; the new *Full sync* option per zone deletes them instead (`lannoc_dns_control.py`, `lannoc-dns-control.js`).
+- **DNS Credentials Stay Put**: Saving a provider again with the masked values no longer stores `********` as the key, extra fields can no longer override the provider `TYPE` in `creds.json`, and the credential files are created private (0600). Reading the DNS page no longer rewrites `creds.json`.
+- **Let's Encrypt Terms Are Accepted by the Admin**: Saving an ACME certificate now needs the admin to tick *I accept the Let's Encrypt Subscriber Agreement*; Z9 no longer passes `--accept-tos` on its own.
+- **DNS and ACME Runs Are Audited**: Pushes and certificate runs are written to the SHA-256 compliance audit chain. The audit call pointed at a function that does not exist, so nothing was logged before.
+
+### Added & Changed
+- **DNS Zones & ACME DNS-01 Certificates (`dns_zones` module)**: Manage DNS zones for Cloudflare, Hetzner, AWS Route 53, DigitalOcean, Porkbun, PowerDNS, BIND / RFC 2136, Azure DNS, Google Cloud DNS, Linode / Akamai, OVH and any other DNSControl provider from *Settings → Security*, preview the diff, push, and issue Let's Encrypt certificates over DNS-01 with lego using the same credentials. Needs `dnscontrol` and `lego` installed on the server. Not yet tested against real providers.
+- **Certificate Auto-Renew**: Certificates issued here are checked every 12 hours and renewed with `lego renew --days N` when they expire within the chosen window. Issued names are added to the TLS Radar.
+- **Record Editor**: SRV records have priority, weight and port fields, CAA records a tag picker, and providers can be edited with their secrets kept. All texts and server errors are translated in all 31 languages.
+
+### Fixed
+- **DNS and CVE/LAPS Cards Show Up in Settings**: Both cards looked for settings containers that do not exist, so they never appeared. They now sit in *Settings → Security* and follow the language switch (`lannoc-dns-control.js`, `lannoc-cve-laps.js`).
+- **Error Messages Show on the DNS and CVE/LAPS Cards**: Their toast helper called a function that does not exist, so errors were silent.
+- **Shared Helpers Kept**: `lannoc-shell.js` replaced `window.LanMapCore` and dropped `toast`, `safeHttpUrl`, `copyText` and `ensureSettingsCard` from it. It now adds its helpers instead, so link checks in the CVE and security feeds work again.
+- **Zone Import Keeps Names Relative**: Importing a BIND zone with full names (`www.example.com.`) made labels that doubled the domain on push. `$ORIGIN`, `$TTL`, either TTL/class order, continuation lines, quoted TXT parts, SRV and CAA are now read correctly, and names outside the zone are skipped.
+- **Preview and Push Use What Is on Screen**: Unsaved edits are saved before a preview or push, and an unknown zone is refused.
+
 ## [5.23.1] — 2026-12-21
 
 ### Changed
