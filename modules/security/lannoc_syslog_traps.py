@@ -1,0 +1,183 @@
+"""UDP Syslog (:5140) & SNMP Trap (:1620) receiver + live log stream.
+Extracted from modules/core/lannoc_core_features.py.
+"""
+from __future__ import annotations
+
+import base64
+import collections
+import concurrent.futures
+import datetime
+import http.client
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import ssl
+import struct
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable
+
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+
+# ---------------------------------------------------------------------------
+# 2. UDP Syslog & SNMP Trap Receiver + Live Log Stream
+# ---------------------------------------------------------------------------
+_SYSLOG_LOCK = threading.Lock()
+_SYSLOG_STOP = threading.Event()
+_SYSLOG_THREADS: list[threading.Thread] = []
+_SYSLOG_STATE: dict[str, Any] = {
+    "running": False,
+    "syslogPort": 5140,
+    "trapPort": 1620,
+    "lastError": "",
+}
+_SYSLOG_SEV_NAMES = ("emerg", "alert", "crit", "err", "warn", "notice", "info", "debug")
+
+
+def _append_syslog_event(data_dir: Path, evt: dict[str, Any], topo_nodes: list[dict[str, Any]] | None = None) -> None:
+    ip = evt.get("sourceIp", "")
+    if topo_nodes and ip:
+        for n in topo_nodes:
+            if n.get("ip") == ip or ip in (n.get("ips") or []):
+                evt["nodeId"] = n.get("id", "")
+                evt["nodeName"] = n.get("label") or n.get("id") or ip
+                break
+    path = data_dir / "syslog_traps.json"
+    with _SYSLOG_LOCK:
+        rows = _read_json(path, [])
+        if not isinstance(rows, list):
+            rows = []
+        rows.append(evt)
+        if len(rows) > 500:
+            rows = rows[-500:]
+        _write_json(path, rows)
+
+
+def _parse_syslog_packet(raw: bytes, src_ip: str) -> dict[str, Any]:
+    text = raw.decode("utf-8", errors="replace").strip()
+    severity = "info"
+    facility = 1
+    msg = text
+    m = re.match(r"^<(\d{1,3})>(.*)$", text, flags=re.S)
+    if m:
+        pri = int(m.group(1))
+        facility = pri >> 3
+        sev_idx = pri & 7
+        severity = _SYSLOG_SEV_NAMES[sev_idx] if 0 <= sev_idx < len(_SYSLOG_SEV_NAMES) else "info"
+        msg = m.group(2).strip()
+    return {
+        "id": secrets.token_hex(5),
+        "kind": "syslog",
+        "sourceIp": src_ip,
+        "facility": facility,
+        "severity": severity,
+        "message": msg[:800],
+        "ts": _now_iso(),
+    }
+
+
+def _parse_snmp_trap_packet(raw: bytes, src_ip: str) -> dict[str, Any]:
+    # Extract readable ASCII tokens/OID hints safely without external ASN.1 libs
+    ascii_parts = re.findall(rb"[ -~]{3,}", raw)
+    summary = " | ".join(p.decode("ascii", errors="ignore") for p in ascii_parts[:8]) or f"SNMP Trap ({len(raw)} bytes)"
+    return {
+        "id": secrets.token_hex(5),
+        "kind": "snmp-trap",
+        "sourceIp": src_ip,
+        "severity": "warn",
+        "message": summary[:800],
+        "ts": _now_iso(),
+    }
+
+
+def start_syslog_trap_listeners(
+    data_dir: Path,
+    topo_loader: Callable[[], dict[str, Any]],
+    syslog_port: int = 5140,
+    trap_port: int = 1620,
+) -> dict[str, Any]:
+    stop_syslog_trap_listeners()
+    _SYSLOG_STOP.clear()
+    _SYSLOG_STATE["syslogPort"] = int(syslog_port or 5140)
+    _SYSLOG_STATE["trapPort"] = int(trap_port or 1620)
+    _SYSLOG_STATE["lastError"] = ""
+
+    def _udp_loop(port: int, kind: str) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.settimeout(1.0)
+        try:
+            sock.bind(("0.0.0.0", port))
+        except Exception as exc:
+            _SYSLOG_STATE["lastError"] = f"{kind} UDP :{port} bind failed: {exc}"
+            sock.close()
+            return
+        try:
+            while not _SYSLOG_STOP.is_set():
+                try:
+                    data, addr = sock.recvfrom(4096)
+                except socket.timeout:
+                    continue
+                except Exception:
+                    break
+                try:
+                    nodes = (topo_loader() or {}).get("nodes") or []
+                except Exception:
+                    nodes = []
+                evt = _parse_syslog_packet(data, addr[0]) if kind == "syslog" else _parse_snmp_trap_packet(data, addr[0])
+                _append_syslog_event(data_dir, evt, nodes)
+        finally:
+            sock.close()
+
+    t1 = threading.Thread(target=_udp_loop, args=(_SYSLOG_STATE["syslogPort"], "syslog"), daemon=True, name="noc-syslog")
+    t2 = threading.Thread(target=_udp_loop, args=(_SYSLOG_STATE["trapPort"], "trap"), daemon=True, name="noc-snmp-trap")
+    t1.start()
+    t2.start()
+    _SYSLOG_THREADS[:] = [t1, t2]
+    _SYSLOG_STATE["running"] = True
+    return get_syslog_trap_state(data_dir)
+
+
+def stop_syslog_trap_listeners() -> dict[str, Any]:
+    _SYSLOG_STOP.set()
+    for t in _SYSLOG_THREADS:
+        t.join(timeout=1.5)
+    _SYSLOG_THREADS.clear()
+    _SYSLOG_STATE["running"] = False
+    return {"ok": True, **_SYSLOG_STATE}
+
+
+def get_syslog_trap_state(data_dir: Path) -> dict[str, Any]:
+    rows = _read_json(data_dir / "syslog_traps.json", [])
+    if not isinstance(rows, list):
+        rows = []
+    return {"ok": True, **_SYSLOG_STATE, "events": list(reversed(rows[-200:]))}
+
+
+def clear_syslog_traps(data_dir: Path) -> dict[str, Any]:
+    _write_json(data_dir / "syslog_traps.json", [])
+    return get_syslog_trap_state(data_dir)
+
+
+def emit_test_syslog_trap(data_dir: Path, topo_nodes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    evt = {
+        "id": secrets.token_hex(5),
+        "kind": "syslog",
+        "sourceIp": "127.0.0.1",
+        "facility": 1,
+        "severity": "notice",
+        "message": "LAN NOC test syslog/trap event",
+        "ts": _now_iso(),
+    }
+    _append_syslog_event(data_dir, evt, topo_nodes)
+    return get_syslog_trap_state(data_dir)
+
+

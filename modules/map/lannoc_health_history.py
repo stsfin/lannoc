@@ -1,0 +1,250 @@
+"""Network health score, per-device change history, and map annotations.
+Extracted from modules/core/lannoc_core_features.py.
+"""
+from __future__ import annotations
+
+import base64
+import collections
+import concurrent.futures
+import datetime
+import http.client
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import ssl
+import struct
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable
+
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+
+_hist_lock = threading.Lock()
+
+
+# ---------------------------------------------------------------------------
+# 1. Network Health Score (0 - 100)
+# ---------------------------------------------------------------------------
+def compute_health_score(
+    topo: dict[str, Any],
+    sla_data: dict[str, Any] | None = None,
+    vlan_audit: dict[str, Any] | None = None,
+    expiry_events: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
+    total_nodes = len(nodes)
+    online_nodes = sum(1 for n in nodes if n.get("online") is not False)
+    crit_nodes = [n for n in nodes if n.get("critical")]
+    crit_offline = [n for n in crit_nodes if n.get("online") is False]
+
+    # Weighted 100-point score:
+    # - Critical & fleet availability: 40 pts
+    # - WAN / ISP SLA: 25 pts
+    # - Security / Exposed Ports audit: 20 pts
+    # - SSL / Domain / Warranty expiries: 15 pts
+    avail_score = 40.0
+    if crit_nodes:
+        avail_score -= min(30.0, (len(crit_offline) / len(crit_nodes)) * 30.0)
+    if total_nodes > 0:
+        offline_ratio = (total_nodes - online_nodes) / total_nodes
+        avail_score -= min(10.0, offline_ratio * 10.0)
+    avail_score = max(0.0, round(avail_score, 1))
+
+    uptime_pct = float((sla_data or {}).get("uptimePct", 100.0))
+    sla_met = bool((sla_data or {}).get("slaMet", True))
+    wan_score = round(max(0.0, min(25.0, (uptime_pct / 100.0) * 25.0 - (0.0 if sla_met else 4.0))), 1)
+
+    high_risk = int((vlan_audit or {}).get("highRiskCount", 0))
+    med_risk = int((vlan_audit or {}).get("mediumRiskCount", 0))
+    sec_penalty = min(20.0, high_risk * 4.0 + med_risk * 1.0)
+    sec_score = round(max(0.0, 20.0 - sec_penalty), 1)
+
+    exp_list = expiry_events or []
+    expired_cnt = sum(1 for e in exp_list if e.get("urgency") == "expired")
+    crit_exp_cnt = sum(1 for e in exp_list if e.get("urgency") == "critical")
+    warn_exp_cnt = sum(1 for e in exp_list if e.get("urgency") == "warning")
+    exp_penalty = min(15.0, expired_cnt * 6.0 + crit_exp_cnt * 3.0 + warn_exp_cnt * 1.0)
+    exp_score = round(max(0.0, 15.0 - exp_penalty), 1)
+
+    total_score = int(round(max(0.0, min(100.0, avail_score + wan_score + sec_score + exp_score))))
+    grade = "A" if total_score >= 90 else ("B" if total_score >= 78 else ("C" if total_score >= 62 else "D"))
+    status = "ok" if total_score >= 80 else ("warn" if total_score >= 60 else "err")
+
+    return {
+        "ok": True,
+        "score": total_score,
+        "grade": grade,
+        "status": status,
+        "breakdown": {
+            "availability": {"score": avail_score, "max": 40, "online": online_nodes, "total": total_nodes, "criticalOffline": len(crit_offline)},
+            "wanSla": {"score": wan_score, "max": 25, "uptimePct": uptime_pct, "slaMet": sla_met},
+            "security": {"score": sec_score, "max": 20, "highRisk": high_risk, "mediumRisk": med_risk},
+            "expiries": {"score": exp_score, "max": 15, "expired": expired_cnt, "critical": crit_exp_cnt, "warning": warn_exp_cnt},
+        },
+        "computedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2. Per-Device Change History
+# ---------------------------------------------------------------------------
+def _dev_hist_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "device-history.json"
+
+
+def _load_dev_hist(data_dir: Path) -> dict[str, list[dict[str, Any]]]:
+    p = _dev_hist_path(data_dir)
+    if not p.is_file():
+        return {}
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_dev_hist(data_dir: Path, store: dict[str, list[dict[str, Any]]]) -> None:
+    p = _dev_hist_path(data_dir)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(store, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(p)
+
+
+def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: dict[str, Any]) -> int:
+    """Compare old vs new topology snapshots and record per-device IP/MAC/port/firmware/status changes."""
+    old_by_id = {str(n.get("id")): n for n in (old_topo.get("nodes") or []) if isinstance(n, dict) and n.get("id")}
+    new_nodes = [n for n in (new_topo.get("nodes") or []) if isinstance(n, dict) and n.get("id")]
+    ts = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    added = 0
+
+    with _hist_lock:
+        store = _load_dev_hist(data_dir)
+        for n in new_nodes:
+            nid = str(n["id"])
+            prev = old_by_id.get(nid)
+            if not prev:
+                continue
+            changes: list[dict[str, Any]] = []
+            # IP change
+            old_ips = sorted(str(x) for x in (prev.get("ips") or []) if x)
+            new_ips = sorted(str(x) for x in (n.get("ips") or []) if x)
+            if old_ips != new_ips:
+                changes.append({"ts": ts, "field": "ip", "from": ", ".join(old_ips) or "—", "to": ", ".join(new_ips) or "—"})
+            # MAC change
+            old_mac = str(prev.get("mac") or "").upper()
+            new_mac = str(n.get("mac") or "").upper()
+            if old_mac and new_mac and old_mac != new_mac:
+                changes.append({"ts": ts, "field": "mac", "from": old_mac, "to": new_mac})
+            # Online state change
+            if isinstance(prev.get("online"), bool) and isinstance(n.get("online"), bool) and prev["online"] != n["online"]:
+                changes.append({"ts": ts, "field": "status", "from": "online" if prev["online"] else "offline", "to": "online" if n["online"] else "offline"})
+            # Ports change
+            old_p = sorted(int(x) for x in (prev.get("ports") or []) if str(x).isdigit())
+            new_p = sorted(int(x) for x in (n.get("ports") or []) if str(x).isdigit())
+            if old_p != new_p and (len(new_p) > len(old_p) or (old_p and new_p)):
+                added_p = [str(p) for p in new_p if p not in old_p]
+                removed_p = [str(p) for p in old_p if p not in new_p]
+                if added_p or removed_p:
+                    changes.append({
+                        "ts": ts,
+                        "field": "ports",
+                        "from": (f"-{','.join(removed_p)}" if removed_p else "—"),
+                        "to": (f"+{','.join(added_p)}" if added_p else "—"),
+                    })
+            # Firmware change
+            old_fw = str(prev.get("firmware") or "").strip()
+            new_fw = str(n.get("firmware") or "").strip()
+            if old_fw != new_fw and (old_fw or new_fw):
+                changes.append({"ts": ts, "field": "firmware", "from": old_fw or "—", "to": new_fw or "—"})
+
+            if changes:
+                arr = store.get(nid) if isinstance(store.get(nid), list) else []
+                arr.extend(changes)
+                store[nid] = arr[-60:]
+                added += len(changes)
+        if added:
+            _save_dev_hist(data_dir, store)
+    return added
+
+
+def get_device_history(data_dir: Path, node_id: str, history_payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    nid = str(node_id or "").strip()
+    with _hist_lock:
+        store = _load_dev_hist(data_dir)
+    entries = list(store.get(nid) or [])
+
+    # Merge matching timeline events from history.json
+    events = (history_payload or {}).get("events") if isinstance(history_payload, dict) else []
+    for ev in (events or []):
+        if isinstance(ev, dict) and str(ev.get("nodeId") or "") == nid:
+            entries.append({
+                "ts": str(ev.get("ts") or ev.get("time") or ""),
+                "field": str(ev.get("kind") or "event"),
+                "from": "",
+                "to": str(ev.get("message") or ""),
+            })
+
+    entries.sort(key=lambda e: str(e.get("ts") or ""), reverse=True)
+    return {"ok": True, "nodeId": nid, "entries": entries[:40]}
+
+
+
+_ann_lock = threading.Lock()
+
+
+def _ann_file(data_dir: Path) -> Path:
+    return data_dir / "annotations.json"
+
+
+def load_annotations(data_dir: Path) -> list[dict[str, Any]]:
+    with _ann_lock:
+        fp = _ann_file(data_dir)
+        if fp.is_file():
+            try:
+                raw = json.loads(fp.read_text(encoding="utf-8-sig"))
+                if isinstance(raw, list):
+                    return [x for x in raw if isinstance(x, dict)]
+            except Exception:
+                pass
+        return []
+
+
+def save_annotations(data_dir: Path, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    clean: list[dict[str, Any]] = []
+    for idx, it in enumerate(items if isinstance(items, list) else []):
+        if not isinstance(it, dict):
+            continue
+        text = str(it.get("text") or "").strip()[:240]
+        if not text:
+            continue
+        try:
+            x = int(round(float(it.get("x") or 100)))
+            y = int(round(float(it.get("y") or 100)))
+        except (TypeError, ValueError):
+            x, y = 100, 100
+        kind = str(it.get("kind") or "note").lower()
+        if kind not in ("note", "jack", "warning"):
+            kind = "note"
+        clean.append({
+            "id": str(it.get("id") or f"ann-{int(time.time() * 1000)}-{idx}")[:48],
+            "x": x,
+            "y": y,
+            "text": text,
+            "kind": kind,
+            "color": str(it.get("color") or "#f59e0b")[:24],
+        })
+    with _ann_lock:
+        _ann_file(data_dir).write_text(json.dumps(clean[:100], indent=2), encoding="utf-8")
+    return clean
+
+
+# ---------------------------------------------------------------------------
+# 4. Port-Change & New-Service Diff Baseline
