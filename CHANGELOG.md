@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Security
+- **Business Mode Admin Had the Password "admin"**: The first Business Mode migration created the `admin` account with the password `admin` and nothing asked anyone to change it, so anyone who could reach the server could sign in as a full administrator. The first admin now gets a random password, shown once after the migration and never stored in clear. An existing `admin` account that still has `admin` can no longer sign in with it: the Users & Security Groups card shows a warning, and someone with the Admin PIN sets a new password there. `admin` is refused as the admin account's new password.
 - **DNS Pushes Need Confirmation and Leave Other Records Alone**: *Push Changes* asks before it changes live DNS, and the server refuses a push without that confirmation. Zones are pushed with DNSControl's `NO_PURGE`, so records at the provider that Z9 does not list are kept; the new *Full sync* option per zone deletes them instead (`lannoc_dns_control.py`, `lannoc-dns-control.js`).
 - **DNS Credentials Stay Put**: Saving a provider again with the masked values no longer stores `********` as the key, extra fields can no longer override the provider `TYPE` in `creds.json`, and the credential files are created private (0600). Reading the DNS page no longer rewrites `creds.json`.
 - **Let's Encrypt Terms Are Accepted by the Admin**: Saving an ACME certificate now needs the admin to tick *I accept the Let's Encrypt Subscriber Agreement*; Z9 no longer passes `--accept-tos` on its own.
@@ -39,6 +40,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Modularity Guide**: `docs/MODULE-LAYOUT.md` has a new section on keeping features modular: one feature per file that lines up with a module switch, no grab-bag files, switched-off modules really off, shared helpers instead of copies, and how to split the remaining grab bags. A translated `moduleDisabled` message was added for switched-off routes.
 
 ### Fixed
+- **Business Mode Card Texts**: "Default:" after a migration and "No group" in the user list were English in every language.
 - **Welcome Badge Showed a Placeholder**: In English, the first-run wizard's badge showed `__PROT_WELCOME___0__`, left over from the Z9 Control Center rename. It reads "WELCOME TO Z9 Control Center" again.
 - **WireGuard Peers Always Online on the Map**: The map's VPN sync and the VPN inventory marked every WireGuard peer online, with or without a handshake. A peer is now online only after a handshake in the last 210 seconds, as on the overlay card.
 - **Tailscale Online Status Differed Between Cards**: The overlay card counted a peer as online when it was seen in the last 5 minutes, the VPN Mesh card when it was connected to Tailscale's control server. Both now use the control-server connection.

@@ -346,7 +346,13 @@
           headers: adminHeaders(),
           body: JSON.stringify({ dsn: cPg.querySelector("#v34-pg-dsn")?.value?.trim() || "" }),
         });
-        if (msg) msg.textContent = `✅ ${t("v34MigratedOk", "Schema ready & topology migrated")} (v${res.version}). Default: ${res.defaultUser} / ${res.defaultPassword}`;
+        if (msg) {
+          msg.textContent = `✅ ${t("v34MigratedOk", "Schema ready & topology migrated")} (v${res.version}).`;
+          if (res.defaultPassword) {  // only when this run created the admin account: shown once, never stored in clear
+            msg.textContent += " " + t("v34MigrateAdminPw", "Sign in as {user} with the password {pw}. It is shown only once: note it down, or set your own under Users & Security Groups.")
+              .replace("{user}", res.defaultUser).replace("{pw}", res.defaultPassword);
+          }
+        }
         loadAdminPanels();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
@@ -407,6 +413,7 @@
         const users = j.users || [];
         const gOpts = groups.map((g) => `<label class="chk" style="margin:0"><input type="checkbox" class="v34-u-grp" value="${g.id}" /><span>${esc(g.name)}</span></label>`).join("");
         ugBody.innerHTML = `
+          ${j.adminHasDefaultPassword ? `<div class="hint" style="color:#f59e0b;margin-bottom:8px">⚠️ ${esc(t("v34AdminDefaultPwWarn", "The admin account still has the old default password \"admin\". Signing in with it is refused: enter admin and a new password below and save."))}</div>` : ""}
           <div style="font-weight:700;margin-bottom:4px">${esc(t("v34AddUserLbl", "Add / Update User"))}</div>
           <div class="v24-row" style="margin-bottom:6px">
             <input id="v34-nu-name" type="text" placeholder="${esc(t("v34UserPh", "Username"))}" style="width:120px" />
@@ -420,7 +427,7 @@
             ${users.map((u) => {
               const gNames = (u.groupIds || []).map((gid) => (groups.find((g) => g.id === gid) || {}).name || gid).join(", ");
               return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08)">
-                <span><b>${esc(u.username)}</b> (${esc(u.display_name || "")}) · <span class="badge">${esc(gNames || "No group")}</span></span>
+                <span><b>${esc(u.username)}</b> (${esc(u.display_name || "")}) · <span class="badge">${esc(gNames || t("v34NoGroup", "No group"))}</span></span>
                 ${u.username !== "admin" ? `<button type="button" class="btn xs danger v34-u-del" data-id="${u.id}">🗑</button>` : ""}
               </div>`;
             }).join("")}

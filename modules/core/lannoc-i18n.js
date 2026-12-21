@@ -757,7 +757,10 @@
       .replace(/(?:Admin|New) PIN is too long\.?/gi, t("ui.authPinTooLong"))
       .replace(/Admin PIN is already set\. Use Unlock instead\./gi, t("ui.authPinAlreadySet"))
       .replace(/Invalid setup token\. Copy it from the server log or setup-token\.txt in the data folder\./gi, t("ui.authSetupTokenInvalid"))
-      .replace(/The Admin PIN is mandatory and cannot be removed\. Set a new PIN instead\./gi, t("ui.authPinCannotRemove"));
+      .replace(/The Admin PIN is mandatory and cannot be removed\. Set a new PIN instead\./gi, t("ui.authPinCannotRemove"))
+      // Business Mode admin password (business_mode.DEFAULT_ADMIN_PW_REFUSED / ADMIN_PW_NOT_ALLOWED)
+      .replace(/The admin account still has the default password, which is no longer accepted\. Someone with the Admin PIN must set a new password for admin in Settings → Users & Security Groups\./gi, t("ui.v34ErrDefaultPwRefused"))
+      .replace(/Choose a different password: "admin" is not allowed for the admin account\./gi, t("ui.v34ErrAdminPwNotAllowed"));
     const customPairs = getDict(currentLang).msgPairs;
     if (Array.isArray(customPairs) && customPairs.length) {
       for (const [re, rep] of customPairs) s = s.replace(re, rep);
