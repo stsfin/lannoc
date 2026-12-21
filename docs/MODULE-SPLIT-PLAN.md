@@ -13,8 +13,9 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
 | 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). |
-| 3 Split grab bags | In progress. #1 `lannoc_noc_features.py` split into 8 single-feature modules (`lannoc_port_scanner`, `lannoc_latency`, `lannoc_rogue_mac`, `lannoc_snmp_bandwidth`, `lannoc_incidents`, `lannoc_ups`, `lannoc_proxmox`, `lannoc_saved_views`; 18 routes moved to router). |
-| 4–6 | Not started. |
+| 3 Split grab bags | In progress (3/9 done). #1 `lannoc_noc_features.py` (8 modules, 18 routes on router); #2 `lannoc_services.py` (4 modules + slim service prober); #3 `lannoc_ops.py` (6 modules + shared `lannoc_common.py` helpers; slimmed 2,439 → 758 lines). |
+| 4 Empty `serve_map.py` | In progress. 36 routes moved in Batches 1–2 (`lannoc_cve_laps`, `lannoc_tls_radar`, `lannoc_maintenance`, `lannoc_policies`, `lannoc_psa_ext`, `lannoc_modules`, `lannoc_patch_rings`); 711 exact `/api/*` checks remaining. |
+| 5–6 | Not started. |
 
 **Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
 - `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined and nothing runs commands over SSH, so the shutdown sequencer's SSH steps always fail.
