@@ -420,8 +420,26 @@ def _route_expiry_calendar(req: Any) -> None:
     req.send(200, {"ok": True, "events": build_expiry_calendar(req.data_dir, req.topology())})
 
 
+
+# ── Routes (/api/noc: cable trace, DHCP/DNS explorer, firmware EOL) ──
+
+def _route_trace_path(req: Any) -> None:
+    req.send(200, trace_node_path(req.data_dir, req.topology(), req.query("nodeId")))
+
+
+def _route_dhcp_dns(req: Any) -> None:
+    req.send(200, analyze_dhcp_and_dns(req.topology()))
+
+
+def _route_firmware_eol(req: Any) -> None:
+    req.send(200, analyze_firmware_eol(req.data_dir, req.topology()))
+
+
 ROUTES = [
     ("POST", "/api/v24/perf/mesh-ping",   _route_mesh_ping,        None),
     ("POST", "/api/v24/perf/iperf3",      _route_iperf3,           None),
     ("GET",  "/api/v24/expiry-calendar",  _route_expiry_calendar,  None),
+    ("GET",  "/api/noc/trace-path",       _route_trace_path,       None),
+    ("GET",  "/api/noc/dhcp-dns",         _route_dhcp_dns,         None),
+    ("GET",  "/api/noc/firmware-eol",     _route_firmware_eol,     None),
 ]

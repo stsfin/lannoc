@@ -248,3 +248,20 @@ def save_annotations(data_dir: Path, items: list[dict[str, Any]]) -> list[dict[s
 
 # ---------------------------------------------------------------------------
 # 4. Port-Change & New-Service Diff Baseline
+
+
+# ── Routes (/api/v29/annotations: map annotations) ──
+
+def _route_annotations_get(req: Any) -> None:
+    req.send(200, {"ok": True, "annotations": load_annotations(req.data_dir)})
+
+
+def _route_annotations_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "annotations": save_annotations(req.data_dir, body.get("annotations") or [])})
+
+
+ROUTES = [
+    ("GET",  "/api/v29/annotations",  _route_annotations_get,   None),
+    ("POST", "/api/v29/annotations",  _route_annotations_post,  None),
+]

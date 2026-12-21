@@ -181,3 +181,32 @@ def emit_test_syslog_trap(data_dir: Path, topo_nodes: list[dict[str, Any]] | Non
     return get_syslog_trap_state(data_dir)
 
 
+# ── Routes (/api/noc/syslog: syslog and SNMP trap listeners) ──
+
+def _route_syslog_get(req: Any) -> None:
+    req.send(200, get_syslog_trap_state(req.data_dir))
+
+
+def _route_syslog_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    act = str(body.get("action") or "start").strip().lower()
+    if act == "stop":
+        res = stop_syslog_trap_listeners()
+    elif act == "clear":
+        res = clear_syslog_traps(req.data_dir)
+    elif act == "test":
+        res = emit_test_syslog_trap(req.data_dir, (req.topology() or {}).get("nodes") or [])
+    else:
+        res = start_syslog_trap_listeners(
+            req.data_dir,
+            req.service("topology_loader"),
+            int(body.get("syslogPort") or 5140),
+            int(body.get("trapPort") or 1620),
+        )
+    req.send(200, res)
+
+
+ROUTES = [
+    ("GET",  "/api/noc/syslog",  _route_syslog_get,   None),
+    ("POST", "/api/noc/syslog",  _route_syslog_post,  None),
+]

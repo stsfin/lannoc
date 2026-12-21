@@ -4046,6 +4046,55 @@ def _route_push_test(req: Any) -> None:
     req.send(200, {"ok": True, "event": ev, "push": push})
 
 
+
+# ── /api/v51: AI options, flow builder, executive summary, incident report, fuzzy import, explain, map query ──
+
+def _route_ai_options_get(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    req.send(200, get_v51_ai_options(req.settings()))
+
+
+def _route_ai_options_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, req.update_settings(lambda cur: save_v51_ai_options(cur, body)))
+
+
+def _route_ai_build_flow(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    body = req.body(allow_empty=True)
+    req.send(200, generate_flow_from_prompt(req.settings(), str(body.get("prompt") or ""), lang=str(body.get("lang") or "")))
+
+
+def _route_ai_exec_summary(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, generate_ai_exec_summary(cur, req.topology(), req.data_dir, lang=str(body.get("lang") or "en")))
+
+
+def _route_ai_incident_report(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, draft_ai_incident_report(cur, req.topology(), req.data_dir, body))
+
+
+def _route_ai_fuzzy_match(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, ai_fuzzy_match_import(cur, req.topology(), str(body.get("rawText") or "")))
+
+
+def _route_ai_explain(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, ai_explain_diff_or_cve(req.settings(), str(body.get("content") or ""), kind=str(body.get("kind") or "diff"), lang=str(body.get("lang") or "en")))
+
+
+def _route_ai_map_query(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cur = req.settings()
+    req.send(200, ai_nl_map_query(cur, req.topology(), str(body.get("query") or "")))
+
+
 ROUTES = [
     ("GET",  "/api/v50/scheduler/status",   _route_scheduler_status,      None),
     ("GET",  "/api/v50/approvals",          _route_approvals_get,         None),
@@ -4102,4 +4151,12 @@ ROUTES = [
     ("POST", "/api/v43/risers/delete",        _route_risers_delete,         None),
     ("POST", "/api/v43/push/config",          _route_push_config_post,      None),
     ("POST", "/api/v43/push/test",            _route_push_test,             None),
+    ("GET",  "/api/v51/ai/options",          _route_ai_options_get,        None),
+    ("POST", "/api/v51/ai/options",          _route_ai_options_post,       None),
+    ("POST", "/api/v51/ai/build-flow",       _route_ai_build_flow,         None),
+    ("POST", "/api/v51/ai/exec-summary",     _route_ai_exec_summary,       None),
+    ("POST", "/api/v51/ai/incident-report",  _route_ai_incident_report,    None),
+    ("POST", "/api/v51/ai/fuzzy-match",      _route_ai_fuzzy_match,        None),
+    ("POST", "/api/v51/ai/explain",          _route_ai_explain,            None),
+    ("POST", "/api/v51/ai/map-query",        _route_ai_map_query,          None),
 ]

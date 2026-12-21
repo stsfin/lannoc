@@ -1,0 +1,170 @@
+"""Batch 17 routes through the router, against synthetic data in both directions: /api/v29 TrueNAS pools, HA power sensors,
+annotations, port baseline; /api/v35 VPN mesh settings and digest preview; /api/v51 AI options and helpers; /api/noc vendor
+configs / live / poll / probe, syslog and traps, cable trace, DHCP/DNS, firmware EOL.
+Outside calls (TrueNAS, Home Assistant, vendor APIs, the local AI model, UDP listeners) are stubbed: nothing leaves the machine."""
+import _paths  # noqa: F401
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import lannoc_automation
+import lannoc_device_poll
+import lannoc_dns_ha_truenas
+import lannoc_health_history
+import lannoc_mesh_actions
+import lannoc_net_audit
+import lannoc_network_tools
+import lannoc_router
+import lannoc_syslog_traps
+import lannoc_vendor_clients
+
+
+class FakeHttp:
+    def __init__(self, body=None):
+        self.sent = []
+        self._body = body
+        self.headers = {}
+
+    def _send_json(self, status, payload):
+        self.sent.append((int(status), payload))
+
+    def _read_json_body(self, allow_empty=True):
+        if self._body is None and not allow_empty:
+            raise ValueError("Empty request body")
+        return self._body
+
+
+class Batch17RouteTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="z9_b17_")
+        self.addCleanup(tmp.cleanup)
+        self.d = Path(tmp.name)
+        self.saved = {}
+        self.topo = {"nodes": [
+            {"id": "gw", "label": "Synthetic router", "ip": "10.95.0.1", "category": "router", "ports": [22, 443]},
+            {"id": "nas", "label": "Synthetic NAS", "ip": "10.95.0.5", "category": "nas", "ports": [445]},
+        ], "links": [{"from": "gw", "to": "nas"}]}
+
+        def update(mut):
+            cur = dict(self.saved)
+            res = mut(cur)
+            self.saved = cur
+            return res
+        self.loader = lambda: self.topo
+        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+            "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
+            "topology_loader": lambda: self.loader,
+        })
+        for mod in (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_mesh_actions, lannoc_automation,
+                    lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps, lannoc_network_tools):
+            self.router.add(mod)
+
+    def call(self, method, path, body=None, qs=None):
+        http = FakeHttp(body)
+        self.assertTrue(self.router.dispatch(http, method, path, qs or {}), path)
+        return http.sent[-1]
+
+    def test_route_counts(self):
+        mods = (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_mesh_actions, lannoc_automation,
+                lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps, lannoc_network_tools)
+        paths = {(m, p) for mod in mods for m, p, *_ in mod.ROUTES if p.startswith(("/api/v29/", "/api/v35/", "/api/v51/", "/api/noc/"))}
+        self.assertEqual(len(paths), 27)
+
+    def test_truenas_and_ha_power(self):
+        self.saved = {"truenas": {"host": "127.0.0.1"}}
+        with mock.patch.object(lannoc_dns_ha_truenas, "fetch_truenas_pools", return_value={"ok": True, "pools": []}) as tn:
+            st, res = self.call("GET", "/api/v29/truenas-pools")
+        self.assertEqual((st, tn.call_args.args[0]), (200, {"truenas": {"host": "127.0.0.1"}}))
+        self.assertTrue(callable(tn.call_args.kwargs["ws_call_fn"]), "the TrueNAS websocket helper is passed along")
+        with mock.patch.object(lannoc_dns_ha_truenas, "fetch_ha_power_sensors", return_value={"ok": True, "sensors": []}):
+            st, res = self.call("GET", "/api/v29/ha-power-sensors")
+        self.assertEqual(res, {"ok": True, "sensors": []})
+
+    def test_annotations_round_trip(self):
+        st, res = self.call("POST", "/api/v29/annotations", {"annotations": [{"text": "Synthetic note", "x": 10.6, "y": "20"}, {"text": "  "}]})
+        self.assertEqual([(a["text"], a["x"], a["y"]) for a in res["annotations"]], [("Synthetic note", 11, 20)])
+        st, res = self.call("GET", "/api/v29/annotations")
+        self.assertEqual(res["annotations"][0]["text"], "Synthetic note")
+        st, res = self.call("POST", "/api/v29/annotations", None)
+        self.assertEqual(st, 400)
+
+    def test_port_baseline(self):
+        st, res = self.call("POST", "/api/v29/port-baseline", {})
+        self.assertEqual(st, 200)
+        self.topo["nodes"][1]["ports"] = [445, 3389]
+        st, res = self.call("GET", "/api/v29/port-baseline")
+        self.assertIn("3389", str(res), "a newly opened port shows in the diff")
+
+    def test_vpn_mesh_and_digest(self):
+        st, res = self.call("POST", "/api/v35/vpn-mesh/config", {"enabled": True, "provider": "wireguard?", "apiToken": "synthetic-token"})
+        self.assertEqual(res["config"]["provider"], "tailscale")
+        self.assertNotIn("synthetic-token", str(res))
+        self.assertEqual(self.saved["vpnMesh"]["apiToken"], "synthetic-token")
+        st, res = self.call("GET", "/api/v35/vpn-mesh/config")
+        self.assertTrue(res["config"]["enabled"])
+        with mock.patch.object(lannoc_mesh_actions, "build_v35_digest_summary", side_effect=RuntimeError("synthetic")):
+            st, res = self.call("GET", "/api/v35/digest-preview")
+        self.assertEqual((st, res), (400, {"ok": False, "error": "synthetic"}))
+
+    def test_ai_options_and_helpers(self):
+        st, res = self.call("POST", "/api/v51/ai/options", {"autoDraftIncidents": 1, "defaultLang": "finnish-long"})
+        self.assertEqual(self.saved["v51AiOpts"], {"autoDraftIncidents": True, "defaultLang": "finnish-"})
+        st, res = self.call("GET", "/api/v51/ai/options")
+        self.assertEqual(st, 200)
+        for path, fn, body, check in (
+            ("/api/v51/ai/build-flow", "generate_flow_from_prompt", {"prompt": "wake the NAS", "lang": "fi"}, lambda c: (c.args[1], c.kwargs["lang"]) == ("wake the NAS", "fi")),
+            ("/api/v51/ai/exec-summary", "generate_ai_exec_summary", None, lambda c: c.args[1] is self.topo and c.kwargs["lang"] == "en"),
+            ("/api/v51/ai/incident-report", "draft_ai_incident_report", {"incidentId": "i1"}, lambda c: c.args[3] == {"incidentId": "i1"}),
+            ("/api/v51/ai/fuzzy-match", "ai_fuzzy_match_import", {"rawText": "nas 10.95.0.5"}, lambda c: c.args[2] == "nas 10.95.0.5"),
+            ("/api/v51/ai/explain", "ai_explain_diff_or_cve", {"content": "CVE-0000-0000", "kind": "cve"}, lambda c: c.kwargs["kind"] == "cve"),
+            ("/api/v51/ai/map-query", "ai_nl_map_query", {"query": "offline NAS"}, lambda c: c.args[2] == "offline NAS"),
+        ):
+            with mock.patch.object(lannoc_automation, fn, return_value={"ok": True}) as m:
+                st, res = self.call("POST", path, body)
+            self.assertEqual(st, 200, path)
+            self.assertTrue(check(m.call_args), path)
+        with mock.patch.object(lannoc_automation, "ai_nl_map_query", side_effect=RuntimeError("model offline")):
+            st, res = self.call("POST", "/api/v51/ai/map-query", {"query": "x"})
+        self.assertEqual((st, res["error"]), (400, "model offline"))
+
+    def test_vendor_configs_live_poll_probe(self):
+        st, res = self.call("POST", "/api/noc/vendor-configs", {"configs": [{"id": "v1", "vendor": "UniFi", "host": "127.0.0.1", "password": "synthetic-pw"}]})
+        self.assertEqual((res["configs"][0]["vendor"], res["configs"][0]["host"]), ("unifi", "127.0.0.1"))
+        self.assertNotIn("synthetic-pw", str(res))
+        st, res = self.call("GET", "/api/noc/vendor-configs")
+        self.assertEqual(res["configs"][0]["id"], "v1")
+        st, res = self.call("GET", "/api/noc/vendor-live")
+        self.assertEqual(st, 200)
+        with mock.patch.object(lannoc_device_poll, "poll_all_vendor_configs", return_value={"ok": True, "polled": 1}) as poll:
+            st, res = self.call("POST", "/api/noc/vendor-poll", {})
+        self.assertEqual((res["polled"], poll.call_args.args[0]), (1, self.d))
+        with mock.patch.object(lannoc_vendor_clients, "dispatch_vendor_probe", return_value={"ok": False, "error": "synthetic"}) as probe:
+            st, res = self.call("POST", "/api/noc/vendor-probe", {"vendor": "unifi", "host": "127.0.0.1"})
+        self.assertEqual(probe.call_args.args[0], {"vendor": "unifi", "host": "127.0.0.1"})
+
+    def test_syslog_actions(self):
+        st, res = self.call("POST", "/api/noc/syslog", {"action": "test"})
+        self.assertEqual(res["events"][0]["sourceIp"], "127.0.0.1")
+        st, res = self.call("GET", "/api/noc/syslog")
+        self.assertEqual(len(res["events"]), 1)
+        st, res = self.call("POST", "/api/noc/syslog", {"action": "clear"})
+        self.assertEqual(res["events"], [])
+        with mock.patch.object(lannoc_syslog_traps, "start_syslog_trap_listeners", return_value={"ok": True}) as start:
+            self.call("POST", "/api/noc/syslog", {})
+        self.assertEqual(start.call_args.args[1:], (self.loader, 5140, 1620), "the listener gets the loader, not a snapshot")
+        with mock.patch.object(lannoc_syslog_traps, "stop_syslog_trap_listeners", return_value={"ok": True, "running": False}) as stop:
+            st, res = self.call("POST", "/api/noc/syslog", {"action": "STOP"})
+        stop.assert_called_once_with()
+
+    def test_trace_dhcp_dns_and_eol(self):
+        st, res = self.call("GET", "/api/noc/trace-path", qs={"nodeId": ["nas"]})
+        self.assertEqual(st, 200)
+        st, res = self.call("GET", "/api/noc/dhcp-dns")
+        self.assertEqual(st, 200)
+        st, res = self.call("GET", "/api/noc/firmware-eol")
+        self.assertEqual(st, 200)
+
+
+if __name__ == "__main__":
+    unittest.main()

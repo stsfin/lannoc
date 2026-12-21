@@ -951,6 +951,12 @@ import rmm_client as _rmm_client_mod  # noqa: E402
 import gcp_client as _gcp_client_mod  # noqa: E402
 import lannoc_status_page as _status_page_mod  # noqa: E402
 import lannoc_mesh_actions as _mesh_actions_mod  # noqa: E402
+import lannoc_dns_ha_truenas as _dns_ha_truenas_mod  # noqa: E402
+import lannoc_health_history as _health_history_mod  # noqa: E402
+import lannoc_net_audit as _net_audit_mod  # noqa: E402
+import lannoc_device_poll as _device_poll_mod  # noqa: E402
+import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
+import lannoc_syslog_traps as _syslog_traps_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
@@ -1028,6 +1034,12 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _gcp_client_mod,
     _status_page_mod,
     _mesh_actions_mod,
+    _dns_ha_truenas_mod,
+    _health_history_mod,
+    _net_audit_mod,
+    _device_poll_mod,
+    _vendor_clients_mod,
+    _syslog_traps_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1058,6 +1070,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "is_wan_node": lambda: is_wan_node,
         "scan_lock": lambda: _scan_lock,
         "app_dir": lambda: APP_DIR,
+        "topology_loader": lambda: load_topology,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -6649,31 +6662,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "incidents": items})
             return
 
-        if path == "/api/v29/truenas-pools":
-            with _settings_lock:
-                saved = _read_settings_file()
-            try:
-                from lannoc_ops import _truenas_ws_call as _tn_ws
-            except Exception:
-                _tn_ws = None
-            self._send_json(HTTPStatus.OK, fetch_truenas_pools(saved, ws_call_fn=_tn_ws))
-            return
-
-        if path == "/api/v29/ha-power-sensors":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, fetch_ha_power_sensors(saved))
-            return
-
-        if path == "/api/v29/annotations":
-            self._send_json(HTTPStatus.OK, {"ok": True, "annotations": load_annotations(DATA_DIR)})
-            return
-
-        if path == "/api/v29/port-baseline":
-            topo = load_topology()
-            self._send_json(HTTPStatus.OK, compute_port_diff(DATA_DIR, topo))
-            return
-
         if path == "/api/v29/profiles":
             self._send_json(HTTPStatus.OK, {"ok": True, "profiles": load_profiles(DATA_DIR)})
             return
@@ -6789,21 +6777,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"OIDC callback failed: {exc}"})
             return
 
-        if path == "/api/v35/vpn-mesh/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_vpn_mesh_public_config(saved)})
-            return
-
-        if path == "/api/v35/digest-preview":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, build_v35_digest_summary(saved, load_topology()))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v36/git-backup/config":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -6903,13 +6876,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
 
 
-
-        if path == "/api/v51/ai/options":
-            set_v51_data_dir(DATA_DIR)
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, get_v51_ai_options(saved))
-            return
 
         if path == "/api/v76/sites":
             self._send_json(HTTPStatus.OK, self._known_sites())
@@ -7697,32 +7663,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "readOnly": is_valid_guest_token(DATA_DIR, tok)})
             return
 
-        if path == "/api/noc/vendor-configs":
-            self._send_json(HTTPStatus.OK, {"ok": True, "configs": get_vendor_configs(DATA_DIR)})
-            return
-
-        if path == "/api/noc/vendor-live":
-            self._send_json(HTTPStatus.OK, get_vendor_live_state(DATA_DIR))
-            return
-
-        if path == "/api/noc/syslog":
-            self._send_json(HTTPStatus.OK, get_syslog_trap_state(DATA_DIR))
-            return
-
-        if path == "/api/noc/trace-path":
-            qs = parse_qs(urlparse(self.path).query)
-            nid = (qs.get("nodeId") or [""])[0]
-            self._send_json(HTTPStatus.OK, trace_node_path(DATA_DIR, load_topology(), nid))
-            return
-
-        if path == "/api/noc/dhcp-dns":
-            self._send_json(HTTPStatus.OK, analyze_dhcp_and_dns(load_topology()))
-            return
-
-        if path == "/api/noc/firmware-eol":
-            self._send_json(HTTPStatus.OK, analyze_firmware_eol(DATA_DIR, load_topology()))
-            return
-
         if path == "/topology-data.js":
             try:
                 topo = load_topology()
@@ -8095,24 +8035,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v29/annotations":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                items = save_annotations(DATA_DIR, body.get("annotations") or [])
-                self._send_json(HTTPStatus.OK, {"ok": True, "annotations": items})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v29/port-baseline":
-            try:
-                topo = load_topology()
-                snap = save_port_baseline(DATA_DIR, topo)
-                self._send_json(HTTPStatus.OK, {"ok": True, "baseline": snap})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v29/profiles":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -8252,18 +8174,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     cur = _read_settings_file()
                     pub = save_oidc_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v35/vpn-mesh/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_vpn_mesh_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
             except Exception as exc:
@@ -8517,80 +8427,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = approve_config_baseline(cur, load_topology(), DATA_DIR)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v51/ai/options":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = save_v51_ai_options(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v51/ai/build-flow":
-            set_v51_data_dir(DATA_DIR)
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, generate_flow_from_prompt(cur, str(body.get("prompt") or ""), lang=str(body.get("lang") or "")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v51/ai/exec-summary":
-            set_v51_data_dir(DATA_DIR)
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, generate_ai_exec_summary(cur, load_topology(), DATA_DIR, lang=str(body.get("lang") or "en")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v51/ai/incident-report":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, draft_ai_incident_report(cur, load_topology(), DATA_DIR, body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v51/ai/fuzzy-match":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, ai_fuzzy_match_import(cur, load_topology(), str(body.get("rawText") or "")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v51/ai/explain":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, ai_explain_diff_or_cve(cur, str(body.get("content") or ""), kind=str(body.get("kind") or "diff"), lang=str(body.get("lang") or "en")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v51/ai/map-query":
-            try:
-                body = self._read_json_body() or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, ai_nl_map_query(cur, load_topology(), str(body.get("query") or "")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -11311,52 +11147,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "sent": sent_results})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/vendor-probe":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                self._send_json(HTTPStatus.OK, dispatch_vendor_probe(body))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/vendor-configs":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                saved = save_vendor_configs(DATA_DIR, list(body.get("configs") or []))
-                self._send_json(HTTPStatus.OK, {"ok": True, "configs": saved})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/vendor-poll":
-            try:
-                self._send_json(HTTPStatus.OK, poll_all_vendor_configs(DATA_DIR))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/syslog":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                act = str(body.get("action") or "start").strip().lower()
-                if act == "stop":
-                    res = stop_syslog_trap_listeners()
-                elif act == "clear":
-                    res = clear_syslog_traps(DATA_DIR)
-                elif act == "test":
-                    res = emit_test_syslog_trap(DATA_DIR, (load_topology() or {}).get("nodes") or [])
-                else:
-                    res = start_syslog_trap_listeners(
-                        DATA_DIR,
-                        load_topology,
-                        int(body.get("syslogPort") or 5140),
-                        int(body.get("trapPort") or 1620),
-                    )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})

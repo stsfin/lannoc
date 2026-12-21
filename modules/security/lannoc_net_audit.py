@@ -368,3 +368,19 @@ def compute_port_diff(data_dir: Path, topology: dict[str, Any]) -> dict[str, Any
 
 
 # ---------------------------------------------------------------------------
+
+
+# ── Routes (/api/v29/port-baseline: open-port baseline and diff) ──
+
+def _route_port_baseline_get(req: Any) -> None:
+    req.send(200, compute_port_diff(req.data_dir, req.topology()))
+
+
+def _route_port_baseline_post(req: Any) -> None:
+    req.send(200, {"ok": True, "baseline": save_port_baseline(req.data_dir, req.topology())})
+
+
+ROUTES = [
+    ("GET",  "/api/v29/port-baseline",  _route_port_baseline_get,   None),
+    ("POST", "/api/v29/port-baseline",  _route_port_baseline_post,  None),
+]

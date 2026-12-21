@@ -481,3 +481,14 @@ def dispatch_vendor_probe(body: dict[str, Any]) -> dict[str, Any]:
     if vendor == "huawei":
         return probe_huawei_router(host, user, pw)
     return {"ok": False, "error": f"Unknown vendor: {vendor}"}
+
+
+# ── Routes (/api/noc/vendor-probe: one-off vendor API test) ──
+
+def _route_vendor_probe(req: Any) -> None:
+    req.send(200, dispatch_vendor_probe(req.body(allow_empty=True)))
+
+
+ROUTES = [
+    ("POST", "/api/noc/vendor-probe",  _route_vendor_probe,  None),
+]
