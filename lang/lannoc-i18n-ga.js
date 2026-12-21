@@ -732,7 +732,7 @@
       v60ExposureResult: "Seiceáladh {n} óstach · athraithe: {d}",
       v60StormRecent: "Stoirmeacha broadcast / multicast le déanaí",
       v60StormHint: "Ní thaispeántar teagmhais stoirme ach nuair a sheoltar áiritheoirí an lascphointe chuig POST /api/v60/packet-storm/evaluate; ní fhiafraíonn Z9 díobh fós é féin. Taifeadtar ceadú leithlisithe sa loga iniúchta. Ní mhúchann Z9 an calafort: déan é sin ar an lascphointe.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Craoladh {b} pps / ilchraoladh {m} pps",
       v60StormAwaiting: "Ag fanacht le ceadú",
       v60StormIsolated: "Ceadaithe (múch an calafort ar an lascphointe)",
       v60StormApprove: "Ceadaigh leithlisiú",

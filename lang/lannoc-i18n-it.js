@@ -733,7 +733,7 @@
       v60ExposureResult: "{n} host controllati · in deriva: {d}",
       v60StormRecent: "Tempeste broadcast / multicast recenti",
       v60StormHint: "Gli eventi di tempesta compaiono solo quando i contatori dello switch vengono inviati a POST /api/v60/packet-storm/evaluate; Z9 non interroga ancora gli switch. L'approvazione di un isolamento viene registrata nel log di audit. Z9 non spegne la porta: fallo sullo switch.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Traffico broadcast {b} pps / traffico multicast {m} pps",
       v60StormAwaiting: "In attesa di approvazione",
       v60StormIsolated: "Approvato (spegni la porta sullo switch)",
       v60StormApprove: "Approva isolamento",

@@ -732,7 +732,7 @@
       v60ExposureResult: "Preverjenih gostiteljev: {n} · s spremembo: {d}",
       v60StormRecent: "Nedavne nevihte broadcast / multicast",
       v60StormHint: "Dogodki neviht se pojavijo le, ko se števci stikala pošiljajo na POST /api/v60/packet-storm/evaluate; Z9 jih še ne poizveduje sam. Odobritev izolacije se zapiše v revizijski dnevnik. Z9 vrat ne izklopi: to naredite na stikalu.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Razpršeno oddajanje {b} pps / skupinsko oddajanje {m} pps",
       v60StormAwaiting: "Čaka na odobritev",
       v60StormIsolated: "Odobreno (izklopite vrata na stikalu)",
       v60StormApprove: "Odobri izolacijo",

@@ -732,7 +732,7 @@
       v60ExposureResult: "Provereno hostova: {n} · sa promenom: {d}",
       v60StormRecent: "Nedavne broadcast / multicast oluje",
       v60StormHint: "Događaji oluje se pojavljuju samo kada se brojači sviča šalju na POST /api/v60/packet-storm/evaluate; Z9 ih još ne traži sam. Odobravanje izolacije se upisuje u dnevnik revizije. Z9 ne gasi port: uradite to na sviču.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Emitovanje {b} pps / grupno emitovanje {m} pps",
       v60StormAwaiting: "Čeka odobrenje",
       v60StormIsolated: "Odobreno (ugasite port na sviču)",
       v60StormApprove: "Odobri izolaciju",

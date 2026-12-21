@@ -732,7 +732,7 @@
       v60ExposureResult: "Athugaði {n} vélar · breyttar: {d}",
       v60StormRecent: "Nýlegir broadcast- / multicast-stormar",
       v60StormHint: "Stormatburðir birtast aðeins þegar teljarar rofa eru sendir á POST /api/v60/packet-storm/evaluate; Z9 spyr rofa ekki enn um þá. Samþykki einangrunar er skráð í endurskoðunarskrá. Z9 lokar ekki gáttinni: gerðu það á rofanum.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Útsending {b} pps / hópsending {m} pps",
       v60StormAwaiting: "Bíður samþykkis",
       v60StormIsolated: "Samþykkt (lokaðu gáttinni á rofanum)",
       v60StormApprove: "Samþykkja einangrun",

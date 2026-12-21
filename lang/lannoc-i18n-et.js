@@ -733,7 +733,7 @@
       v60ExposureResult: "Kontrollitud hoste: {n} · muutunud: {d}",
       v60StormRecent: "Hiljutised broadcast- / multicast-tormid",
       v60StormHint: "Tormisündmused ilmuvad ainult siis, kui kommutaatori loendurid saadetakse aadressile POST /api/v60/packet-storm/evaluate; Z9 ei päri neid veel ise. Isoleerimise kinnitamine kirjutatakse auditilogisse. Z9 ei lülita porti välja: tee seda kommutaatoris.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Leviedastus {b} pps / multiedastus {m} pps",
       v60StormAwaiting: "Ootab kinnitust",
       v60StormIsolated: "Kinnitatud (lülita port kommutaatoris välja)",
       v60StormApprove: "Kinnita isoleerimine",

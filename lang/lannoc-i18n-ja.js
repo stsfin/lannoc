@@ -704,7 +704,7 @@
       v60AskLangNotice: "この検索は英語のキーワードのみを理解し、ローカル AI は使いません: offline, switch, router, windows, linux, macos, server, agent, bitlocker off, antivirus off, >N patches、またはデバイス名の一部。",
       v60EntSuiteTitle: "エンタープライズ運用、Ask My Network & セキュリティツール",
       v60TabAsk: "ネットワークに質問",
-      v60TabWiki: "Runbook Wiki",
+      v60TabWiki: "Runbook ウィキ",
       v60TabStorm: "パケットストーム & 露出",
       v60AuditBtn: "質問 / Wiki / ストーム",
       v60AskPh: "例: {example}",

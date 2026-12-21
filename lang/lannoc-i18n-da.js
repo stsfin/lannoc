@@ -732,7 +732,7 @@
       v60ExposureResult: "Tjekkede {n} værter · ændrede: {d}",
       v60StormRecent: "Seneste broadcast- / multicaststorme",
       v60StormHint: "Stormhændelser vises kun, når switchtællere sendes til POST /api/v60/packet-storm/evaluate; Z9 spørger endnu ikke switche om dem. Godkendelse af en isolering logges i revisionsloggen. Z9 lukker ikke porten: gør det på switchen.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Rundsending {b} pps / gruppesending {m} pps",
       v60StormAwaiting: "Afventer godkendelse",
       v60StormIsolated: "Godkendt (luk porten på switchen)",
       v60StormApprove: "Godkend isolering",

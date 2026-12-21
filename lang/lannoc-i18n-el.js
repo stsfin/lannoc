@@ -732,7 +732,7 @@
       v60ExposureResult: "Ελέγχθηκαν {n} κόμβοι · με μεταβολή: {d}",
       v60StormRecent: "Πρόσφατες καταιγίδες broadcast / multicast",
       v60StormHint: "Συμβάντα καταιγίδας εμφανίζονται μόνο όταν οι μετρητές του μεταγωγέα στέλνονται στο POST /api/v60/packet-storm/evaluate· το Z9 δεν τους ζητά ακόμη μόνο του. Η έγκριση απομόνωσης καταγράφεται στο αρχείο ελέγχου. Το Z9 δεν κλείνει τη θύρα: κάν' το στον μεταγωγέα.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Εκπομπή {b} pps / πολυεκπομπή {m} pps",
       v60StormAwaiting: "Αναμένει έγκριση",
       v60StormIsolated: "Εγκρίθηκε (κλείσε τη θύρα στον μεταγωγέα)",
       v60StormApprove: "Έγκριση απομόνωσης",

@@ -733,7 +733,7 @@
       v60ExposureResult: "{n} hôtes vérifiés · en dérive : {d}",
       v60StormRecent: "Tempêtes broadcast / multicast récentes",
       v60StormHint: "Les événements de tempête n'apparaissent que si des compteurs de commutateur sont envoyés à POST /api/v60/packet-storm/evaluate ; Z9 n'interroge pas encore les commutateurs. L'approbation d'une isolation est inscrite au journal d'audit. Z9 ne coupe pas le port : faites-le sur le commutateur.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Diffusion {b} pps / multidiffusion {m} pps",
       v60StormAwaiting: "En attente d'approbation",
       v60StormIsolated: "Approuvée (coupez le port sur le commutateur)",
       v60StormApprove: "Approuver l'isolation",

@@ -733,7 +733,7 @@
       v60ExposureResult: "Zkontrolováno hostitelů: {n} · se změnou: {d}",
       v60StormRecent: "Nedávné bouře broadcast / multicast",
       v60StormHint: "Události bouří se objeví jen tehdy, když se čítače přepínače posílají na POST /api/v60/packet-storm/evaluate; Z9 je zatím sám nezjišťuje. Schválení izolace se zapíše do auditního logu. Z9 port nevypne: udělejte to na přepínači.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Všesměrové vysílání {b} pps / skupinové vysílání {m} pps",
       v60StormAwaiting: "Čeká na schválení",
       v60StormIsolated: "Schváleno (vypněte port na přepínači)",
       v60StormApprove: "Schválit izolaci",

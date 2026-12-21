@@ -732,7 +732,7 @@
       v60ExposureResult: "Ġew iċċekkjati {n} hosts · inbidlu: {d}",
       v60StormRecent: "Maltempati broadcast / multicast riċenti",
       v60StormHint: "L-avvenimenti tal-maltempata jidhru biss meta l-counters tas-switch jintbagħtu lil POST /api/v60/packet-storm/evaluate; Z9 għadu ma jitlobhomx waħdu. L-approvazzjoni ta' iżolament tiġi rreġistrata fil-log tal-verifika. Z9 ma jitfix il-port: agħmel dan fuq is-switch.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Xandir {b} pps / xandir lil grupp {m} pps",
       v60StormAwaiting: "Qed jistenna l-approvazzjoni",
       v60StormIsolated: "Approvat (itfi l-port fuq is-switch)",
       v60StormApprove: "Approva l-iżolament",

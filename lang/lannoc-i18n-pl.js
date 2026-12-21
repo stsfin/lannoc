@@ -733,7 +733,7 @@
       v60ExposureResult: "Sprawdzono hosty: {n} · ze zmianami: {d}",
       v60StormRecent: "Ostatnie burze broadcast / multicast",
       v60StormHint: "Zdarzenia burz pojawiają się tylko, gdy liczniki przełącznika są wysyłane do POST /api/v60/packet-storm/evaluate; Z9 jeszcze sam ich nie odpytuje. Zatwierdzenie izolacji jest zapisywane w dzienniku audytu. Z9 nie wyłącza portu: zrób to na przełączniku.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Rozgłoszenia {b} pps / transmisja grupowa {m} pps",
       v60StormAwaiting: "Czeka na zatwierdzenie",
       v60StormIsolated: "Zatwierdzono (wyłącz port na przełączniku)",
       v60StormApprove: "Zatwierdź izolację",

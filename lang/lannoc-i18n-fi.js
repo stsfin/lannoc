@@ -734,7 +734,7 @@
       v60ExposureResult: "Tarkistettu {n} laitetta · muuttuneita: {d}",
       v60StormRecent: "Viimeisimmät broadcast- / multicast-myrskyt",
       v60StormHint: "Myrskytapahtumia tulee vain, kun kytkimen laskurit lähetetään osoitteeseen POST /api/v60/packet-storm/evaluate; Z9 ei vielä kysele niitä kytkimiltä itse. Eristyksen hyväksyminen kirjataan auditointilokiin. Z9 ei sulje porttia: tee se kytkimellä.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Yleislähetys {b} pps / monilähetys {m} pps",
       v60StormAwaiting: "Odottaa hyväksyntää",
       v60StormIsolated: "Hyväksytty (sulje portti kytkimellä)",
       v60StormApprove: "Hyväksy eristys",

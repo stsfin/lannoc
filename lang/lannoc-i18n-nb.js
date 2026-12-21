@@ -732,7 +732,7 @@
       v60ExposureResult: "Sjekket {n} verter · endret: {d}",
       v60StormRecent: "Siste broadcast- / multicaststormer",
       v60StormHint: "Stormhendelser vises bare når svitsjtellere sendes til POST /api/v60/packet-storm/evaluate; Z9 spør ennå ikke svitsjer om dem. Godkjenning av en isolering logges i revisjonsloggen. Z9 stenger ikke porten: gjør det på svitsjen.",
-      v60StormRates: "Broadcast {b} pps / multicast {m} pps",
+      v60StormRates: "Kringkasting {b} pps / gruppesending {m} pps",
       v60StormAwaiting: "Venter på godkjenning",
       v60StormIsolated: "Godkjent (steng porten på svitsjen)",
       v60StormApprove: "Godkjenn isolering",
