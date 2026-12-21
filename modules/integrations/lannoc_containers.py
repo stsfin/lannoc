@@ -274,7 +274,9 @@ def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[st
             if isinstance(wp, dict) and wp.get("host_ports"):
                 for hp in wp["host_ports"]:
                     if isinstance(hp, dict) and hp.get("host_port"):
-                        ports.append(f"{hp['host_port']}->{wp.get('container_port', '')}/{wp.get('protocol', 'tcp')}")
+                        entry = f"{hp['host_port']}->{wp.get('container_port', '')}/{wp.get('protocol', 'tcp')}"
+                        if entry not in ports:  # IPv4 and IPv6 bindings of the same port
+                            ports.append(entry)
         apps.append({
             "name": name,
             "state": state,
