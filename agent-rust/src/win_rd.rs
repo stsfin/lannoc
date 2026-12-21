@@ -244,6 +244,11 @@ pub fn run_rd_helper(
             r#"try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 }} catch {{}}
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+# Own taskbar identity: without it Windows groups the window under powershell.exe and shows the PowerShell icon.
+try {{
+    Add-Type -Namespace Z9Chat -Name Shell -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string appId);'
+    [void][Z9Chat.Shell]::SetCurrentProcessExplicitAppUserModelID('Z9ControlCenter.LiveSupportChat')
+}} catch {{}}
 $chatUrl = '{u_esc}'
 $authHdr = '{a_esc}'
 $sid = '{s_esc}'
@@ -255,6 +260,9 @@ try {{
 }} catch {{}}
 $f = New-Object System.Windows.Forms.Form
 $f.Text = 'Z9 Control Center - Live Support Chat'
+$icoPath = 'C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico'
+try {{ $reg = Get-ItemProperty 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction Stop; if ($reg.IconPath) {{ $icoPath = $reg.IconPath }} }} catch {{}}
+try {{ if (Test-Path $icoPath) {{ $f.Icon = New-Object System.Drawing.Icon($icoPath) }} }} catch {{}}
 $f.Size = New-Object System.Drawing.Size(348, 390)
 $f.FormBorderStyle = 'FixedToolWindow'
 $f.StartPosition = 'Manual'

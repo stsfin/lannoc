@@ -3233,6 +3233,7 @@
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
           <button type="button" class="btn xs" id="v56-rd-ovl-cad" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
+          <button type="button" class="btn xs" id="v2516-rd-ovl-chat" title="${esc(t("v2516ChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("v2516ChatBtn", "Chat"))} <span id="v2516-rd-ovl-chat-badge" class="v24-pill ok" style="display:none;font-size:9.5px;padding:0 5px;margin-left:3px">0</span></button>
           <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
         </div>
         <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain;transition:opacity .2s" />
@@ -3312,7 +3313,7 @@
     };
     const onRdKeyDown = (ev) => {
       if (!stageActive()) return;
-      if (ev.target?.closest?.("#v56-rd-ovl")) return; // the quality bar in fullscreen
+      if (ev.target?.closest?.("#v56-rd-ovl, #v2516-rd-chat-drawer")) return; // the quality bar and the chat in fullscreen
       if (ev.key === "Escape" && document.fullscreenElement) return; // let the browser leave fullscreen
       ev.stopPropagation(); // keys belong to the remote computer: no page shortcuts, Escape does not close the dialog
       if (["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"].includes(ev.key)) return;
@@ -3325,7 +3326,7 @@
       sendInput({ type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey, meta: ev.metaKey });
     };
     const onRdPaste = (ev) => {
-      if (!stageActive()) return;
+      if (!stageActive() || ev.target?.closest?.("#v2516-rd-chat-drawer")) return; // pasting into the chat box stays local
       ev.preventDefault();
       const txt = ev.clipboardData?.getData("text/plain") || "";
       if (txt) sendInput({ type: "paste", text: txt.slice(0, 100000) });
@@ -3649,6 +3650,25 @@
     let rdChatOpen = false;
     let rdChatSeenSeq = 0;
     let rdChatLastSeq = 0;
+    const setOvlChatBadge = (n) => {
+      const b = bodyEl.querySelector("#v2516-rd-ovl-chat-badge");
+      if (b) { b.textContent = String(n); b.style.display = n > 0 ? "" : "none"; }
+    };
+    // Fullscreen shows only the stage, so the chat drawer moves into it as a panel on the right, and back on exit.
+    const chatDrawerHome = chatDrawer ? { parent: chatDrawer.parentElement, next: chatDrawer.nextSibling } : null;
+    const placeRdChat = () => {
+      const st = stageEl();
+      if (!chatDrawer || !st || !chatDrawerHome) return;
+      if (document.fullscreenElement === st) {
+        if (chatDrawer.parentElement !== st) st.appendChild(chatDrawer);
+        Object.assign(chatDrawer.style, { position: "absolute", top: "46px", right: "12px", bottom: "12px", zIndex: "5",
+          maxHeight: "none", boxShadow: "0 12px 32px rgba(0,0,0,.5)" });
+      } else {
+        if (chatDrawer.parentElement !== chatDrawerHome.parent) chatDrawerHome.parent.insertBefore(chatDrawer, chatDrawerHome.next);
+        Object.assign(chatDrawer.style, { position: "", top: "", right: "", bottom: "", zIndex: "", maxHeight: "", boxShadow: "" });
+      }
+    };
+    document.addEventListener("fullscreenchange", placeRdChat);
     const renderRdChat = (msgs) => {
       if (!chatList || !Array.isArray(msgs)) return;
       if (!msgs.length) return;
@@ -3667,8 +3687,14 @@
       if (rdChatOpen) {
         rdChatSeenSeq = latestSeq;
         if (chatBadge) chatBadge.style.display = "none";
+        setOvlChatBadge(0);
       } else {
         const unread = msgs.filter((m) => Number(m.seq || 0) > rdChatSeenSeq && m.sender === "user").length;
+        setOvlChatBadge(unread);
+        if (unread > 0 && document.fullscreenElement === stageEl()) {
+          const bar = bodyEl.querySelector("#v56-rd-ovl");
+          if (bar) bar.style.opacity = "1"; // a new reply in fullscreen: show the bar with the chat badge
+        }
         if (chatBadge) {
           chatBadge.textContent = String(unread);
           chatBadge.style.display = unread > 0 ? "" : "none";
@@ -3679,13 +3705,16 @@
       rdChatOpen = open !== undefined ? Boolean(open) : !rdChatOpen;
       if (chatDrawer) chatDrawer.style.display = rdChatOpen ? "flex" : "none";
       chatBtn?.classList.toggle("primary", rdChatOpen);
+      bodyEl.querySelector("#v2516-rd-ovl-chat")?.classList.toggle("primary", rdChatOpen);
       if (rdChatOpen) {
         rdChatSeenSeq = rdChatLastSeq;
         if (chatBadge) chatBadge.style.display = "none";
+        setOvlChatBadge(0);
         chatInp?.focus();
       }
     };
     chatBtn?.addEventListener("click", () => toggleRdChat());
+    bodyEl.querySelector("#v2516-rd-ovl-chat")?.addEventListener("click", () => toggleRdChat());
     bodyEl.querySelector("#v2516-rd-chat-close")?.addEventListener("click", () => toggleRdChat(false));
     const sendRdChat = async () => {
       const txt = (chatInp?.value || "").trim();
