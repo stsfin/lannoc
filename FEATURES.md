@@ -4,7 +4,30 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Passkey Step-Up, LAPS, Patch Safety, Probe Alerts & WebRTC Remote Desktop (v5.22.0 – v5.23.0)
+## Latest: DNS Zones & Certificates, Working Flow Schedules and One Store per Feature (v5.24.0)
+
+### DNS zones and certificates
+- **DNS Zones** (*Settings → Security*, module `dns_zones`): manage zones for Cloudflare, Hetzner, AWS Route 53, DigitalOcean, Porkbun, PowerDNS, BIND / RFC 2136, Azure DNS, Google Cloud DNS, Linode / Akamai, OVH and other DNSControl providers. Edit records (SRV with priority, weight and port, CAA with a tag picker), import BIND zone files, preview the diff and push. A push asks first and keeps records Z9 does not list, unless *Full sync* is ticked. Needs `dnscontrol` on the server; not yet tested against real providers.
+- **ACME DNS-01 certificates**: Let's Encrypt certificates over DNS-01 with lego and the same provider credentials, after the admin accepts the Let's Encrypt terms. Checked every 12 hours and renewed before they expire; issued names are added to the TLS Radar. Pushes and certificate runs are written to the audit chain.
+
+### Automation
+- **Flow schedules**: the *Schedule (Cron)* block takes standard 5-field cron with ranges, lists, steps and day or month names (`30 18 * * 1-5`, `0 9 * * SAT,SUN`). Times are the server's local time. See [the manual page](docs/manual/flow-schedules-and-ai-build.md).
+- **AI Build**: describe a flow in a sentence and the Local AI model (or, without one, a built-in keyword builder) draws it. A time stated in the sentence is always the one used. The result says when the built-in builder made it.
+- **AI answer language**: AI Build, the executive summary, the incident report and the diff/CVE explainer answer in the *AI Response Language* set in Settings, or on *Auto* in the language the screen shows.
+
+### One store per feature
+- **Maintenance windows**: the NOC card, the RMM calendar, *Planned Maintenance Windows* and the agent's weekly windows edit the same windows; a window can target a map device by IP, ID, CIDR, or a device or room by name.
+- **NetFlow**: one collector feeds the Infra, Stats and RMM cards and keeps its flows across a restart. It decodes NetFlow v5 (UDP 2055); NetFlow v9, IPFIX and sFlow are counted but not decoded yet.
+- **VPN**: one peer lookup, one Tailscale key and one "online" rule for the overlay card, VPN Mesh, the map sync and the inventory.
+- **Also one store each**: config backups, WAN speedtests, time travel (live map, snapshots and Git backup commits in one view), and runbook incidents in the incident log, which can close every resolved incident at once.
+
+### Security
+- **Business Mode's first admin gets a random password**, shown once; `admin` / `admin` is refused.
+- **Re-entrant settings lock**: one request to the public flow webhook can no longer hang the server.
+
+---
+
+## Passkey Step-Up, LAPS, Patch Safety, Probe Alerts & WebRTC Remote Desktop (v5.22.0 – v5.23.0)
 
 ### Step-up verification
 - **Passkey / YubiKey step-up**: register a passkey or YubiKey under *Settings → Security & API* (Step-Up card), then confirm step-up by touching the key: leave the PIN empty when asked. With no Admin PIN or SSO set up, the key alone confirms step-up, and registering a key turns step-up on.
