@@ -94,6 +94,10 @@ class Request:
         """The saved settings, read under serve_map's settings lock."""
         return self._services["read_settings"]()
 
+    def topology(self) -> dict[str, Any]:
+        """Current live topology dictionary."""
+        return self._services["load_topology"]()
+
     def alert_callback(self) -> Callable[..., Any] | None:
         """serve_map's alert dispatcher (kind, node_id, title, message, ts), for features that raise alerts."""
         return self._services.get("notify_alert")

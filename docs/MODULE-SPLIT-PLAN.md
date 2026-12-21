@@ -13,7 +13,8 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
 | 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
 | 2 Merge duplicates | In progress. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). |
-| 3–6 | Not started. |
+| 3 Split grab bags | In progress. #1 `lannoc_noc_features.py` split into 8 single-feature modules (`lannoc_port_scanner`, `lannoc_latency`, `lannoc_rogue_mac`, `lannoc_snmp_bandwidth`, `lannoc_incidents`, `lannoc_ups`, `lannoc_proxmox`, `lannoc_saved_views`; 18 routes moved to router). |
+| 4–6 | Not started. |
 
 **Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
 - `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined and nothing runs commands over SSH, so the shutdown sequencer's SSH steps always fail.
@@ -110,7 +111,7 @@ Where two copies behave differently (different storage files, different API shap
 ### Step 3 — Split the Python grab bags
 One grab bag at a time, one feature (or a small group under one switch) per commit, each moving its routes to the router as it goes. Order, smallest risk first:
 
-1. `automation/lannoc_noc_features.py` (1,017 lines, 7 features): practice run.
+1. ~~`automation/lannoc_noc_features.py` (1,017 lines, 7 features): practice run.~~ **Done** (8 single-feature modules + 18 routes on router; compatibility shim kept).
 2. `map/lannoc_services.py`: four classes, split into `lannoc_backup.py`, `lannoc_history.py`, `lannoc_alerts.py`, `lannoc_mac_lookup.py`.
 3. `automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.
 4. `core/lannoc_core_features.py`

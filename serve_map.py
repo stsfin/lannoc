@@ -903,6 +903,14 @@ import lannoc_dns_control as _dns_control  # noqa: E402
 import lannoc_guest_wifi as _guest_wifi  # noqa: E402
 import lannoc_config_backup as _config_backup  # noqa: E402
 import lannoc_wan_speedtest as _wan_speedtest  # noqa: E402
+import lannoc_saved_views as _saved_views  # noqa: E402
+import lannoc_port_scanner as _port_scanner  # noqa: E402
+import lannoc_rogue_mac as _rogue_mac  # noqa: E402
+import lannoc_latency as _latency_stats  # noqa: E402
+import lannoc_snmp_bandwidth as _snmp_bw  # noqa: E402
+import lannoc_incidents as _incidents_mod  # noqa: E402
+import lannoc_ups as _ups_mod  # noqa: E402
+import lannoc_proxmox as _proxmox_mod  # noqa: E402
 
 def _read_settings_under_lock() -> dict[str, Any]:
     with _settings_lock:
@@ -920,6 +928,14 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _guest_wifi,
     _config_backup,
     _wan_speedtest,
+    _saved_views,
+    _port_scanner,
+    _rogue_mac,
+    _latency_stats,
+    _snmp_bw,
+    _incidents_mod,
+    _ups_mod,
+    _proxmox_mod,
 )
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -929,6 +945,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "verify_step_up": lambda token: verify_step_up_token(token),
         "read_settings": lambda: _read_settings_under_lock(),
         "notify_alert": lambda *a: _alerts.notify(*a),
+        "load_topology": lambda: load_topology(),
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -8569,52 +8586,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "readOnly": is_valid_guest_token(DATA_DIR, tok)})
             return
 
-        if path == "/api/noc/deep-ports":
-            qs = parse_qs(urlparse(self.path).query)
-            jid = (qs.get("jobId") or [""])[0]
-            job = get_deep_port_scan_status(jid)
-            if not job:
-                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Scan job not found"})
-            else:
-                self._send_json(HTTPStatus.OK, {"ok": True, **job})
-            return
-
-        if path == "/api/noc/latency":
-            qs = parse_qs(urlparse(self.path).query)
-            ip_q = (qs.get("ip") or [""])[0]
-            self._send_json(HTTPStatus.OK, get_latency_history(DATA_DIR, ip_q))
-            return
-
-        if path == "/api/noc/rogue":
-            topo = load_topology()
-            self._send_json(HTTPStatus.OK, evaluate_rogue_devices(DATA_DIR, topo.get("nodes") or []))
-            return
-
-        if path == "/api/noc/maintenance":
-            self._send_json(HTTPStatus.OK, {"ok": True, "windows": get_maintenance_windows(DATA_DIR)})
-            return
-
-        if path == "/api/noc/incidents":
-            qs = parse_qs(urlparse(self.path).query)
-            try:
-                days = max(1, min(90, int((qs.get("days") or ["30"])[0])))
-            except Exception:
-                days = 30
-            self._send_json(HTTPStatus.OK, get_incidents_and_uptime(DATA_DIR, days=days))
-            return
-
-        if path == "/api/noc/ups-mappings":
-            self._send_json(HTTPStatus.OK, {"ok": True, "mappings": get_ups_power_mappings(DATA_DIR)})
-            return
-
-        if path == "/api/noc/saved-views":
-            self._send_json(HTTPStatus.OK, {"ok": True, "views": get_saved_views(DATA_DIR)})
-            return
-
-        if path == "/api/noc/guest-tokens":
-            self._send_json(HTTPStatus.OK, {"ok": True, "tokens": list_guest_tokens(DATA_DIR)})
-            return
-
         if path == "/api/noc/vendor-configs":
             self._send_json(HTTPStatus.OK, {"ok": True, "configs": get_vendor_configs(DATA_DIR)})
             return
@@ -14832,108 +14803,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "sent": sent_results})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/deep-ports":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                if body.get("action") == "cancel":
-                    ok = cancel_deep_port_scan(str(body.get("jobId") or ""))
-                    self._send_json(HTTPStatus.OK, {"ok": ok})
-                else:
-                    job = start_deep_port_scan(body.get("ip", ""), str(body.get("profile") or "deep"))
-                    self._send_json(HTTPStatus.OK, {"ok": True, **job})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/rogue":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                self._send_json(HTTPStatus.OK, update_rogue_mac(DATA_DIR, str(body.get("mac") or ""), str(body.get("action") or "ack")))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/snmp-bandwidth":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = fetch_snmp_bandwidth(str(body.get("ip") or ""), str(body.get("community") or "public"), int(body.get("port") or 161))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/maintenance":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                saved = save_maintenance_windows(DATA_DIR, body.get("windows") or [])
-                self._send_json(HTTPStatus.OK, {"ok": True, "windows": saved})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/ups-probe":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                proto = str(body.get("protocol") or "nut").strip().lower()
-                host_v = str(body.get("ip") or body.get("host") or "").strip()
-                if proto == "snmp":
-                    res = fetch_snmp_ups(host_v, str(body.get("community") or "public"), int(body.get("port") or 161))
-                elif proto == "apcupsd":
-                    res = fetch_apcupsd_nis(host_v, int(body.get("port") or 3551))
-                elif proto == "apc_smart":
-                    res = fetch_apc_smart_protocol(host_v, int(body.get("port") or 3000))
-                else:
-                    res = fetch_nut_ups(host_v, int(body.get("port") or 3493), str(body.get("upsName") or "ups"))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/ups-mappings":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                mappings = save_ups_power_mappings(DATA_DIR, str(body.get("upsId") or ""), list(body.get("nodeIds") or []))
-                self._send_json(HTTPStatus.OK, {"ok": True, "mappings": mappings})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/proxmox":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = fetch_proxmox_resources(
-                    str(body.get("host") or ""),
-                    str(body.get("tokenId") or ""),
-                    str(body.get("tokenSecret") or ""),
-                    int(body.get("port") or 8006),
-                    bool(body.get("verifySsl", False)),
-                )
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/saved-views":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                views = save_saved_views(DATA_DIR, list(body.get("views") or []))
-                self._send_json(HTTPStatus.OK, {"ok": True, "views": views})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/guest-tokens":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                if body.get("action") == "revoke":
-                    res = revoke_guest_token(DATA_DIR, str(body.get("id") or ""))
-                else:
-                    res = create_guest_token(DATA_DIR, str(body.get("label") or "Read-Only Guest"))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/noc/vendor-probe":
