@@ -15,6 +15,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - **[z9.fi](https://z9.fi)**: official website & quick-start guide
 - **[FEATURES.md](FEATURES.md)**: the full feature list
 - **[CHANGELOG.md](CHANGELOG.md)**: what changed in each version
+- **[Manual](docs/manual/README.md)** and **[Roadmap](docs/ROADMAP.md)**: one page per feature, and the work still open
 - **[Releases](https://github.com/stsfin/lannoc/releases/latest)**: installers, packages and agents
 
 > [!WARNING]
@@ -69,12 +70,13 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for.
 
 **Automation**
-- A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, tickets, webhooks).
-- Optional local AI (Ollama or any OpenAI-compatible server) to explain problems and draft flows.
+- A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a cron schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, tickets, webhooks).
+- Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, write reports and draft flows from a sentence, in the language you choose.
 
 **Everything else**
 - Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive.
+- DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
 - 31 languages, light and dark themes.
 
 ---
@@ -176,7 +178,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 ## Security model
 
-- **Admin PIN and sign-in.** Every route that changes something, scans the network or touches an endpoint needs the Admin PIN, a signed-in user or an API key. With *Require login* on, reading needs it too. The PIN is stored as a salted PBKDF2-SHA256 hash.
+- **Admin PIN and sign-in.** Every route that changes something, scans the network or touches an endpoint needs the Admin PIN, a signed-in user or an API key. With *Require login* on, reading needs it too. The PIN is stored as a salted PBKDF2-SHA256 hash. Business Mode's first `admin` account gets a random password, shown once, and `admin` is never accepted as its password.
 - **No secrets in the browser.** Passwords, tokens and keys stay in `settings.json` on the server (readable only by its owner). The page only learns whether something is set.
 - **Agents only connect out.** Commands to agents are signed (HMAC-SHA256, valid for 60 seconds) and agents pin the server's certificate. The native agent also pins the server's Ed25519 key at its first check-in and from then on refuses commands, updates and uninstall orders without a valid Ed25519 signature. Remote access can need the user's consent and a fresh step-up check. Roles can be limited to some customers.
 - **Step-up with a passkey or YubiKey.** A passkey or YubiKey registered under *Settings → Security & API* (Step-Up card) can confirm step-up instead of the Admin PIN. The server stores the key's public key and checks every signature against it, with a one-time challenge, the page's origin and a sign count. Passkeys need HTTPS (or localhost) and a host name rather than a bare IP address, and work on the address they were registered on.
@@ -196,7 +198,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 | Path | What is there |
 | :--- | :--- |
-| [`serve_map.py`](serve_map.py) | The server: web pages, API, scans and schedulers. The only Python file at the root. |
+| [`serve_map.py`](serve_map.py) | The server: web pages, sign-in and permission checks, scans and schedulers. Most API routes are listed in their feature module's `ROUTES` table and served by [`modules/core/lannoc_router.py`](modules/core/lannoc_router.py). The only Python file at the root. |
 | [`network-map.html`](network-map.html), [`mobile.html`](mobile.html), [`setup.html`](setup.html) | The web pages, with [`lannoc-extras.css`](lannoc-extras.css), [`sw.js`](sw.js) and [`manifest.json`](manifest.json). |
 | [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`lannoc_*.py`, `*_client.py`) and browser scripts (`lannoc-*.js`) for that area. |
 | [`modules/demo/`](modules/demo) | Synthetic demo data: the demo map, and later interactive feature demos. |
@@ -206,6 +208,8 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 | [`modules/rmm/lannoc-rmm-agent.py`](modules/rmm/lannoc-rmm-agent.py), [`modules/rmm/lannoc-agent.py`](modules/rmm/lannoc-agent.py) | The Python RMM agent for other Linux devices, and the remote network probe. |
 | [`packaging/windows/`](packaging/windows), [`deploy/`](deploy) | Windows installer, Linux packages, systemd unit and Helm chart. |
 | [`tests/`](tests) | Automated tests, run in CI with a syntax check, `pyflakes` and the language-pack check. |
+| [`docs/`](docs) | The feature manual ([`docs/manual/`](docs/manual)), the roadmap, the module layout guide and the split plan, also published on z9.fi. |
+| [`release-notes/`](release-notes) | The text of each GitHub release. |
 
 Where a new file goes, and how to keep features modular: [`docs/MODULE-LAYOUT.md`](docs/MODULE-LAYOUT.md).
 
