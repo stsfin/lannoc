@@ -246,6 +246,30 @@ def build_xml_report(
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
+def number_or(value: Any, default: int) -> int:
+    """A saved number, or the default when it is missing or not a number."""
+    try:
+        return int(value or default)
+    except (TypeError, ValueError):
+        return default
+
+
+def clean_report_numbers(body: dict[str, Any]) -> dict[str, Any]:
+    """The report settings with scheduleHours and smtpPort as numbers; raises ValueError for values nothing can use."""
+    out = dict(body)
+    if "scheduleHours" in out:
+        hours = number_or(out["scheduleHours"], -1) if out["scheduleHours"] else 0
+        if hours not in (0, 24, 168):
+            raise ValueError("The report schedule must be off, daily (24) or weekly (168).")
+        out["scheduleHours"] = hours
+    if "smtpPort" in out:
+        port = number_or(out["smtpPort"], -1) if out["smtpPort"] else 587
+        if not 1 <= port <= 65535:
+            raise ValueError("The SMTP port must be a number from 1 to 65535.")
+        out["smtpPort"] = port
+    return out
+
+
 def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: str = "common", state: str = "") -> str:
     p = str(provider or "").strip().lower()
     if p == "gmail":

@@ -16,6 +16,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Offsite Settings Undone by an Upload**: Offsite settings saved while an upload was running were overwritten when it ended. The upload now writes only its own status. The offsite settings file, which holds the passphrase and passwords, is also readable by its owner only, and a failed scheduled offsite sync is written to the server log.
 - **Settings Cards Stayed in the Old Language**: About 40 settings cards, *Deeper Local AI Features* among them, were drawn once and kept their language when another one was picked, until the page was reloaded. The whole Settings page now switches at once. Input hints also went back to the first language shown a moment after a switch; they follow the current one now.
 - **Offsite Backup Section Only in English**: The *Encrypted Offsite Backup* section, its messages and its refusals had no translations. They are now in all 31 languages, and the example of a network folder shows the right number of backslashes.
+- **A Failed Scheduled Report Went Quiet**: When the mail server refused the password or the connection, or did not answer, the scheduled network report waited a whole day or week for its next try, and the card showed no error. It now tries again after an hour and shows the reason, and so does *Send now*.
+- **Connecting a Report Mailbox Froze the Server**: Z9 waited for Google or Microsoft, up to 12 seconds, while it held the settings lock, so every other request that reads settings waited too. The mailbox sign-in also accepts only sign-ins that were started for a mailbox.
+- **A Wrong Report Schedule Broke the Card**: The API saved any value as the report schedule or SMTP port, and one that was not a number made the *Automated Reports & Email* card fail from then on. Such values are refused, and a card that already has one opens again.
 
 ## [5.24.1] — 2026-12-21
 

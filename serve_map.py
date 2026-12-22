@@ -185,6 +185,8 @@ from report_mailer import (
     exchange_oauth_code,
     get_oauth_url,
     send_report_email,
+    clean_report_numbers,
+    number_or,
 )
 from lannoc_services import (
     ALERT_PROVIDERS,
@@ -6159,11 +6161,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "provider": str(rep.get("provider") or "smtp"),
                     "mode": str(rep.get("mode") or "executive"),
                     "format": str(rep.get("format") or "pdf"),
-                    "scheduleHours": int(rep.get("scheduleHours") or 0),
+                    "scheduleHours": number_or(rep.get("scheduleHours"), 0),
                     "to": str(rep.get("to") or ""),
                     "from": str(rep.get("from") or ""),
                     "smtpHost": str(rep.get("smtpHost") or ""),
-                    "smtpPort": int(rep.get("smtpPort") or 587),
+                    "smtpPort": number_or(rep.get("smtpPort"), 587),
                     "username": str(rep.get("username") or ""),
                     "clientId": str(rep.get("clientId") or ""),
                     "tenantId": str(rep.get("tenantId") or "common"),
@@ -6244,7 +6246,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             code = str((qs.get("code") or [""])[0]).strip()
             state = str((qs.get("state") or [""])[0]).strip()
             with _REPORT_OAUTH_LOCK:
-                st_rec = _REPORT_OAUTH_STATES.pop(state, None)
+                st_rec = _REPORT_OAUTH_STATES.pop(state, None) if state.startswith("report_") else None
             if not st_rec or st_rec[2] < time.time():
                 self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from Z9 Control Center (Settings, Automated Reports).</p>")
                 return
@@ -6256,13 +6258,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"Missing authorization code")
                 return
             try:
+                saved = _read_settings_under_lock()
+                rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
+                cid = str(rep.get("clientId") or "").strip()
+                csec = str(rep.get("clientSecret") or "").strip()
+                ten = str(rep.get("tenantId") or "common").strip()
+                # Outside the settings lock: every other request that reads settings would wait for the provider.
+                toks = exchange_oauth_code(prov, code, cid, csec, started_redirect, ten)
                 with _settings_lock:
                     saved = _read_settings_file()
                     rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
-                    cid = str(rep.get("clientId") or "").strip()
-                    csec = str(rep.get("clientSecret") or "").strip()
-                    ten = str(rep.get("tenantId") or "common").strip()
-                    toks = exchange_oauth_code(prov, code, cid, csec, started_redirect, ten)
                     rep["provider"] = prov
                     if toks.get("refresh_token"):
                         rep["refreshToken"] = toks["refresh_token"]
@@ -7712,7 +7717,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/reports/settings":
             try:
-                body = self._read_json_body(allow_empty=True) or {}
+                body = clean_report_numbers(self._read_json_body(allow_empty=True) or {})
                 with _settings_lock:
                     saved = _read_settings_file()
                     rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
@@ -7726,6 +7731,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     saved["reports"] = rep
                     _write_settings_file(saved)
                 self._send_json(HTTPStatus.OK, {"ok": True})
+            except ValueError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
@@ -7749,7 +7756,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if fmt in ("xml", "both"):
                     atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
                 subj = f"[Z9 Control Center] {mode.title()} Network Report"
-                res = send_report_email(rep, subj, f"Attached is your automated Z9 Control Center {mode} report.", atts)
+                try:
+                    res = send_report_email(rep, subj, f"Attached is your automated Z9 Control Center {mode} report.", atts)
+                except Exception as exc:  # wrong password, connection refused, timeout: shown on the card too
+                    res = {"ok": False, "error": str(exc) or type(exc).__name__}
                 with _settings_lock:
                     s2 = _read_settings_file()
                     r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
@@ -9621,7 +9631,11 @@ def _maybe_run_scheduled_report_locked() -> None:
             atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
         if fmt in ("xml", "both"):
             atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-        res = send_report_email(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
+        try:
+            res = send_report_email(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
+        except Exception as exc:  # wrong password, connection refused, timeout: the mailer raises these
+            res = {"ok": False, "error": str(exc) or type(exc).__name__}
+            log(f"Scheduled report could not be sent: {res['error']}")
         if not res.get("ok"):
             # Try again in an hour instead of waiting a whole day / week after a failed send.
             _last_sched_report_ts = now - hours * 3600 + 3600
