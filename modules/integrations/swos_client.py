@@ -18,6 +18,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from lannoc_client_sync import client_state, form, saved_device, sync_list, typed
+
 SPEED_LABELS = {
     0: "10M",
     1: "100M",
@@ -391,3 +393,47 @@ def apply_swos_snapshot(
         "upCount": snap.get("upCount", 0),
         "portCount": snap.get("portCount", 0),
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+
+def _route_test(req: Any) -> None:
+    inc = form(req, "swos")
+    if inc is None:
+        return
+    state = client_state(req, "swos")
+    client = state["client"]
+    cfg = client.cfg
+    saved = saved_device(state, str(inc.get("switchId") or "").strip()) or {"host": cfg.host, "port": cfg.port, "user": cfg.user, "password": cfg.password}
+    req.send(200, client.fetch_snapshot(
+        host_override=typed(inc, "host", saved["host"]),
+        port_override=typed(inc, "port", saved["port"]),
+        user_override=typed(inc, "user", saved["user"]),
+        password_override=str(typed(inc, "password", saved["password"])),
+    ))
+
+
+def _on_synced(status: dict[str, Any], snap: dict[str, Any]) -> None:
+    status.update({"board": snap.get("board") or "MikroTik SwOS", "version": snap.get("version") or "",
+                   "upCount": int(snap.get("upCount") or 0), "portCount": int(snap.get("portCount") or 0)})
+
+
+def _env_switch(client: Any) -> list[dict[str, Any]]:
+    """The one switch set up through the environment variables, when none is saved in Settings."""
+    cfg = client.cfg
+    return [{"id": "swos-1", "host": cfg.host, "port": cfg.port, "user": cfg.user, "password": cfg.password}] if client.is_configured else []
+
+
+def _route_sync(req: Any) -> None:
+    sync_list(req, "swos", "switchId",
+              lambda c, d: c.fetch_snapshot(host_override=d["host"], port_override=d["port"], user_override=d["user"], password_override=d["password"]),
+              apply_swos_snapshot, disabled="MikroTik SwOS is disabled in Settings",
+              none_configured="No configured MikroTik SwOS switches (add a switch with host & password in Settings)",
+              on_synced=_on_synced, fallback=_env_switch)
+
+
+ROUTES = [
+    ("POST", "/api/swos/test", _route_test, None),
+    ("POST", "/api/swos/sync", _route_sync, None),
+]

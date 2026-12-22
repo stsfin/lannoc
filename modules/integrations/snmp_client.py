@@ -10,13 +10,17 @@ Implements BER/ASN.1 encoding & decoding over UDP for:
 
 from __future__ import annotations
 
+import datetime
 import ipaddress
 import os
 import random
 import socket
 import struct
+import time
 from dataclasses import dataclass, field
 from typing import Any
+
+from lannoc_client_sync import client_state, form
 
 # Standard MIB-II / IF-MIB OIDs
 OID_SYS_DESCR = "1.3.6.1.2.1.1.1.0"
@@ -549,3 +553,86 @@ def poll_lldp_cdp_neighbors(
         pass
 
     return neighbors
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+
+def _port(val: Any, default: int) -> int:
+    try:
+        p = int(val)
+        return p if 1 <= p <= 65535 else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _route_test(req: Any) -> None:
+    body = form(req, "snmp")
+    if body is None:
+        return
+    cfg = client_state(req, "snmp")["client"]
+    comm = str(body.get("community") or "").strip() or cfg.community or "public"
+    oid = str(body.get("oid") or "").strip()
+    req.send(200, poll_device_snmp(
+        str(body.get("host") or "").strip(),
+        community=comm,
+        version=str(body.get("version") or cfg.version or "v2c").strip(),
+        port=_port(body.get("port"), cfg.port or 161),
+        timeout=cfg.timeout_sec,
+        custom_queries=[{"id": "test", "label": body.get("label") or oid, "oid": oid, "community": comm, "unit": body.get("unit") or ""}] if oid else [],
+    ))
+
+
+def _poll_targets(nodes: list[Any], queries: dict[str, list[dict[str, Any]]], only: str) -> list[tuple[dict[str, Any], str]]:
+    """(map node, address) to poll: the devices with saved queries, then those that already have an SNMP address; or
+    just the one named by only."""
+    by_id = {n["id"]: n for n in nodes if isinstance(n, dict) and n.get("id")}
+
+    def address(n: dict[str, Any]) -> str:
+        saved = next((q.get("host") for q in queries.get(str(n["id"]), []) if q.get("host")), "")
+        return str(saved or (n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
+
+    if only and only in by_id:
+        picked = [by_id[only]]
+    else:
+        picked = [by_id[nid] for nid in queries if nid in by_id]
+        picked += [n for nid, n in by_id.items() if nid not in queries and isinstance(n.get("snmp"), dict) and n["snmp"].get("host")]
+    return [(n, address(n)) for n in picked if address(n)]
+
+
+def _route_sync(req: Any) -> None:
+    state = client_state(req, "snmp")
+    cfg, last = state["client"], state["status"]
+    try:
+        only = str(req.body(allow_empty=True).get("nodeId") or "").strip()
+        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        t0 = time.monotonic()
+        queries: dict[str, list[dict[str, Any]]] = {}
+        for q in cfg.queries or []:
+            if isinstance(q, dict) and q.get("nodeId"):
+                queries.setdefault(str(q["nodeId"]), []).append(q)
+        polled, errors = 0, []
+        with req.service("scan_lock"):
+            topo = req.topology()
+            for n, host in _poll_targets(topo.get("nodes") or [], queries, only):
+                try:
+                    snap = poll_device_snmp(host, community=cfg.community or "public", version=cfg.version or "v2c", port=cfg.port or 161,
+                                            timeout=cfg.timeout_sec, custom_queries=queries.get(str(n.get("id")), []))
+                    apply_snmp_snapshot(n, snap, now_iso)
+                    polled += 1
+                except Exception as exc:
+                    errors.append(f"{n.get('label') or n.get('id')}: {exc}")
+            meta = topo.setdefault("meta", {})
+            meta["version"] = int(meta.get("version") or 1) + 1
+            req.service("save_topology")(topo)
+            last.update({"enabled": cfg.enabled, "lastSyncAt": now_iso, "lastError": errors[0] if errors and polled == 0 else None, "polledDevices": polled})
+        req.send(200, {"ok": True, "polled": polled, "errors": errors, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "topology": topo})
+    except Exception as exc:
+        last["lastError"] = str(exc)
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("POST", "/api/snmp/test", _route_test, None),
+    ("POST", "/api/snmp/sync", _route_sync, None),
+]

@@ -93,8 +93,6 @@ from sagemcom_client import (
 )
 from snmp_client import (
     SnmpConfig,
-    apply_snmp_snapshot,
-    poll_device_snmp,
     poll_lldp_cdp_neighbors,
     validate_oid,
     validate_snmp_host,
@@ -102,36 +100,30 @@ from snmp_client import (
 from ilo_client import (
     IloClient,
     IloConfig,
-    apply_ilo_snapshot,
     validate_ilo_host,
 )
 from swos_client import (
     SwosClient,
     SwosConfig,
-    apply_swos_snapshot,
     validate_swos_host,
 )
 from routeros_client import (
     RouterOsClient,
     RouterOsConfig,
-    apply_routeros_snapshot,
     validate_ros_host,
 )
 from nebula_client import (
     NebulaClient,
     NebulaConfig,
-    apply_nebula_snapshot,
 )
 from aruba_client import (
     ArubaClient,
     ArubaConfig,
-    apply_aruba_snapshot,
     validate_aruba_host,
 )
 from aruba_central_client import (
     ArubaCentralClient,
     ArubaCentralConfig,
-    apply_aruba_central_snapshot,
     validate_central_url,
 )
 from homey_client import (
@@ -973,6 +965,14 @@ import lannoc_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
 import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
 import lannoc_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
 import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
+import sagemcom_client as _sagemcom_client_mod  # noqa: E402
+import snmp_client as _snmp_client_mod  # noqa: E402
+import ilo_client as _ilo_client_mod  # noqa: E402
+import swos_client as _swos_client_mod  # noqa: E402
+import routeros_client as _routeros_client_mod  # noqa: E402
+import aruba_client as _aruba_client_mod  # noqa: E402
+import nebula_client as _nebula_client_mod  # noqa: E402
+import aruba_central_client as _aruba_central_client_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _update_settings_and_apply(mutator: Any) -> Any:
@@ -983,6 +983,21 @@ def _update_settings_and_apply(mutator: Any) -> Any:
         _write_settings_file(saved)
         _apply_runtime_settings_locked(saved)
         return res
+
+
+def _network_clients() -> dict[str, dict[str, Any]]:
+    """The switch, router and server clients with their saved devices and last-known status, for lannoc_client_sync. They
+    stay here because Settings (_apply_runtime_settings_locked) and the scan loop use them too."""
+    return {
+        "sagemcom": {"client": _sagemcom, "status": _last_sagemcom_status, "status_fields": _sagemcom_status_fields},
+        "snmp": {"client": _snmp_cfg, "status": _last_snmp_status},
+        "ilo": {"client": _ilo, "status": _last_ilo_status},
+        "swos": {"client": _swos, "status": _last_swos_status, "devices": _swos_switches},
+        "routeros": {"client": _routeros, "status": _last_routeros_status, "devices": _routeros_devices},
+        "nebula": {"client": _nebula, "status": _last_nebula_status},
+        "aruba": {"client": _aruba, "status": _last_aruba_status, "devices": _aruba_switches},
+        "aruba_central": {"client": _aruba_central, "status": _last_aruba_central_status},
+    }
 
 
 def _smart_home_runtime() -> dict[str, Any]:
@@ -1105,6 +1120,14 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_gdrive_backup_mod,
     _lannoc_report_mail_routes_mod,
     _lannoc_alert_routes_mod,
+    _sagemcom_client_mod,
+    _snmp_client_mod,
+    _ilo_client_mod,
+    _swos_client_mod,
+    _routeros_client_mod,
+    _aruba_client_mod,
+    _nebula_client_mod,
+    _aruba_central_client_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1148,6 +1171,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
+        "network_clients": lambda: _network_clients(),
         "history": lambda: _history,
         "alerts": lambda: _alerts,
         "wan_latency": lambda: _wan_latency,
@@ -4485,51 +4509,23 @@ def _record_hue_success(snap: dict[str, Any], now_iso: str) -> None:
     })
 
 
+def _sagemcom_status_fields(snap: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "model": snap.get("model") or "Sagemcom F-3896",
+        "firmwareVersion": snap.get("firmwareVersion") or "",
+        "dsCount": int(snap.get("dsCount") or 0),
+        "usCount": int(snap.get("usCount") or 0),
+    }
+
+
 def _record_sagemcom_success(snap: dict[str, Any], now_iso: str) -> None:
     _last_sagemcom_status.update({
         "configured": bool(_sagemcom.is_configured),
         "connected": True,
         "lastSyncAt": now_iso,
         "lastError": None,
-        "model": snap.get("model") or "Sagemcom F-3896",
-        "firmwareVersion": snap.get("firmwareVersion") or "",
-        "dsCount": int(snap.get("dsCount") or 0),
-        "usCount": int(snap.get("usCount") or 0),
+        **_sagemcom_status_fields(snap),
     })
-
-
-def run_sagemcom_sync(import_unmatched: bool = False) -> dict[str, Any]:
-    """Run a live DOCSIS/device sync against the configured Sagemcom F-3896 modem."""
-    if not _sagemcom.is_configured:
-        return {"ok": False, "configured": False, "error": "Sagemcom modem not configured (enter credentials in Settings)"}
-    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    t0 = time.monotonic()
-    with _scan_lock:
-        try:
-            snap = _sagemcom.fetch_snapshot()
-        except Exception as exc:
-            _last_sagemcom_status.update({"connected": False, "lastError": str(exc)})
-            raise
-        topo = load_topology()
-        res = apply_sagemcom_snapshot(topo, snap, now_iso, host=_sagemcom.cfg.host, import_unmatched=import_unmatched)
-        meta = topo.setdefault("meta", {})
-        meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
-        _record_sagemcom_success(snap, now_iso)
-    duration_ms = int((time.monotonic() - t0) * 1000)
-    log(f"Sagemcom sync v{meta['version']} done in {duration_ms}ms: {snap.get('dsCount', 0)} DS / {snap.get('usCount', 0)} US")
-    return {
-        "ok": True,
-        "durationMs": duration_ms,
-        "version": meta["version"],
-        "snapshot": snap,
-        "modemNodeId": res.get("modemNodeId"),
-        "matched": res.get("matched", 0),
-        "imported": res.get("imported", 0),
-        "unmatched": res.get("unmatched", 0),
-        "unmatchedSample": res.get("unmatchedSample") or [],
-        "topology": topo,
-    }
 
 
 def apply_asus_snapshot(
@@ -7559,72 +7555,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_mac_cache_clear()
             return
 
-        if path == "/api/sagemcom/test":
-            self._handle_sagemcom_test()
-            return
-
-        if path == "/api/sagemcom/sync":
-            self._handle_sagemcom_sync()
-            return
-
-        if path == "/api/snmp/test":
-            self._handle_snmp_test()
-            return
-
-        if path == "/api/snmp/sync":
-            self._handle_snmp_sync()
-            return
-
         if path == "/api/lldp/discover":
             self._handle_lldp_discover()
-            return
-
-        if path == "/api/ilo/test":
-            self._handle_ilo_test()
-            return
-
-        if path == "/api/ilo/sync":
-            self._handle_ilo_sync()
-            return
-
-        if path == "/api/swos/test":
-            self._handle_swos_test()
-            return
-
-        if path == "/api/swos/sync":
-            self._handle_swos_sync()
-            return
-
-        if path == "/api/routeros/test":
-            self._handle_routeros_test()
-            return
-
-        if path == "/api/routeros/sync":
-            self._handle_routeros_sync()
-            return
-
-        if path == "/api/nebula/test":
-            self._handle_nebula_test()
-            return
-
-        if path == "/api/nebula/sync":
-            self._handle_nebula_sync()
-            return
-
-        if path == "/api/aruba/test":
-            self._handle_aruba_test()
-            return
-
-        if path == "/api/aruba/sync":
-            self._handle_aruba_sync()
-            return
-
-        if path == "/api/aruba-central/test":
-            self._handle_aruba_central_test()
-            return
-
-        if path == "/api/aruba-central/sync":
-            self._handle_aruba_central_sync()
             return
 
         if path == "/api/import-bundle":
@@ -8362,51 +8294,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             log(f"Auth set-pin error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
-    def _handle_sagemcom_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            inc = body.get("sagemcom") if isinstance(body.get("sagemcom"), dict) else body
-            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _sagemcom.cfg.host
-            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _sagemcom.cfg.port
-            https = inc.get("https") if "https" in inc else _sagemcom.cfg.https
-            user = inc.get("user") if ("user" in inc and inc.get("user") not in (None, "")) else _sagemcom.cfg.user
-            raw_pw = inc.get("password")
-            pw = str(raw_pw) if raw_pw not in (None, "") else _sagemcom.cfg.password
-            enc = inc.get("encryption") or _sagemcom.cfg.encryption
-            snap = _sagemcom.fetch_snapshot(host_override=host, port_override=port, https_override=https, user_override=user, password_override=pw, encryption_override=enc)
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_sagemcom_sync(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
-            res = run_sagemcom_sync(import_unmatched=import_unmatched)
-            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_snmp_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            host = str(body.get("host") or "").strip()
-            comm = str(body.get("community") or "").strip() or _snmp_cfg.community or "public"
-            ver = str(body.get("version") or _snmp_cfg.version or "v2c").strip()
-            port = _parse_port(body.get("port"), _snmp_cfg.port or 161)
-            oid = str(body.get("oid") or "").strip()
-            custom_qs = [{"id": "test", "label": body.get("label") or oid, "oid": oid, "community": comm, "unit": body.get("unit") or ""}] if oid else []
-            res = poll_device_snmp(host, community=comm, version=ver, port=port, timeout=_snmp_cfg.timeout_sec, custom_queries=custom_qs)
-            self._send_json(HTTPStatus.OK, res)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
     def _handle_lldp_discover(self) -> None:
         try:
             body = self._read_json_body(allow_empty=True)
@@ -8543,453 +8430,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             })
         except Exception as exc:
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_snmp_sync(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            target_nid = str(body.get("nodeId") or "").strip() if isinstance(body, dict) else ""
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            with _scan_lock:
-                topo = load_topology()
-                nodes = topo.get("nodes") or []
-                by_nid = {n.get("id"): n for n in nodes if isinstance(n, dict) and n.get("id")}
-                queries_by_nid: dict[str, list[dict[str, Any]]] = {}
-                for q in (_snmp_cfg.queries or []):
-                    if isinstance(q, dict) and q.get("nodeId"):
-                        queries_by_nid.setdefault(str(q["nodeId"]), []).append(q)
-                targets: list[tuple[dict[str, Any], str]] = []
-                if target_nid and target_nid in by_nid:
-                    n = by_nid[target_nid]
-                    q_host = next((q.get("host") for q in queries_by_nid.get(target_nid, []) if q.get("host")), "")
-                    h = str(q_host or (n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
-                    if h:
-                        targets.append((n, h))
-                else:
-                    for nid, qs in queries_by_nid.items():
-                        n = by_nid.get(nid)
-                        if not n:
-                            continue
-                        h = str(next((q.get("host") for q in qs if q.get("host")), "") or (n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
-                        if h:
-                            targets.append((n, h))
-                    for n in nodes:
-                        if not isinstance(n, dict) or n.get("id") in queries_by_nid:
-                            continue
-                        if isinstance(n.get("snmp"), dict) and n["snmp"].get("host"):
-                            targets.append((n, str(n["snmp"]["host"]).strip()))
-                polled = 0
-                errors: list[str] = []
-                for n, h in targets:
-                    try:
-                        snap = poll_device_snmp(
-                            h,
-                            community=_snmp_cfg.community or "public",
-                            version=_snmp_cfg.version or "v2c",
-                            port=_snmp_cfg.port or 161,
-                            timeout=_snmp_cfg.timeout_sec,
-                            custom_queries=queries_by_nid.get(str(n.get("id")), []),
-                        )
-                        apply_snmp_snapshot(n, snap, now_iso)
-                        polled += 1
-                    except Exception as exc:
-                        errors.append(f"{n.get('label') or n.get('id')}: {exc}")
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                _last_snmp_status.update({"enabled": _snmp_cfg.enabled, "lastSyncAt": now_iso, "lastError": errors[0] if errors and polled == 0 else None, "polledDevices": polled})
-            duration_ms = int((time.monotonic() - t0) * 1000)
-            self._send_json(HTTPStatus.OK, {"ok": True, "polled": polled, "errors": errors, "durationMs": duration_ms, "version": meta["version"], "topology": topo})
-        except Exception as exc:
-            _last_snmp_status["lastError"] = str(exc)
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_ilo_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            inc = body.get("ilo") if isinstance(body.get("ilo"), dict) else body
-            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _ilo.cfg.host
-            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _ilo.cfg.port
-            user = inc.get("user") if ("user" in inc and inc.get("user") not in (None, "")) else _ilo.cfg.user
-            raw_pw = inc.get("password")
-            pw = str(raw_pw) if raw_pw not in (None, "") else _ilo.cfg.password
-            verify = inc.get("verifySsl") if "verifySsl" in inc else _ilo.cfg.verify_ssl
-            snap = _ilo.fetch_snapshot(host_override=host, port_override=port, user_override=user, password_override=pw, verify_ssl_override=verify)
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_ilo_sync(self) -> None:
-        try:
-            if not _ilo.is_configured:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "HP iLO not configured (enable and enter host/password in Settings)"})
-                return
-            body = self._read_json_body(allow_empty=True) or {}
-            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            with _scan_lock:
-                snap = _ilo.fetch_snapshot()
-                topo = load_topology()
-                res = apply_ilo_snapshot(topo, snap, now_iso, host=_ilo.cfg.host, import_unmatched=import_unmatched)
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                _last_ilo_status.update({
-                    "configured": True,
-                    "connected": True,
-                    "lastSyncAt": now_iso,
-                    "lastError": None,
-                    "model": snap.get("model") or "HPE ProLiant",
-                    "iloVersion": snap.get("iloVersion") or "",
-                    "health": snap.get("health") or "OK",
-                })
-            duration_ms = int((time.monotonic() - t0) * 1000)
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "durationMs": duration_ms,
-                "version": meta["version"],
-                "snapshot": snap,
-                "nodeId": res.get("nodeId"),
-                "matched": res.get("matched", 0),
-                "imported": res.get("imported", 0),
-                "unmatched": res.get("unmatched", 0),
-                "unmatchedSample": res.get("unmatchedSample") or [],
-                "topology": topo,
-            })
-        except Exception as exc:
-            _last_ilo_status.update({"connected": False, "lastError": str(exc)})
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_swos_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            inc = body.get("swos") if isinstance(body.get("swos"), dict) else body
-            sid = str(inc.get("switchId") or "").strip()
-            saved_sw = next((s for s in _swos_switches if s.get("id") == sid), None) if sid else None
-            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else (saved_sw["host"] if saved_sw else _swos.cfg.host)
-            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else (saved_sw["port"] if saved_sw else _swos.cfg.port)
-            user = inc.get("user") if ("user" in inc and inc.get("user") not in (None, "")) else (saved_sw["user"] if saved_sw else _swos.cfg.user)
-            raw_pw = inc.get("password")
-            pw = str(raw_pw) if raw_pw not in (None, "") else (saved_sw["password"] if saved_sw else _swos.cfg.password)
-            snap = _swos.fetch_snapshot(host_override=host, port_override=port, user_override=user, password_override=pw)
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_swos_sync(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            sid = str(body.get("switchId") or "").strip() if isinstance(body, dict) else ""
-            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
-            if not _swos.cfg.enabled:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "MikroTik SwOS is disabled in Settings"})
-                return
-            targets = [s for s in _swos_switches if (not sid or s.get("id") == sid) and s.get("host") and s.get("password")]
-            if not targets and _swos.is_configured:
-                targets = [{"id": "swos-1", "host": _swos.cfg.host, "port": _swos.cfg.port, "user": _swos.cfg.user, "password": _swos.cfg.password}]
-            if not targets:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No configured MikroTik SwOS switches (add a switch with host & password in Settings)"})
-                return
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            synced = 0
-            matched_tot = 0
-            imported_tot = 0
-            unmatched_tot = 0
-            unmatched_sample: list[dict[str, Any]] = []
-            last_snap = None
-            errors: list[str] = []
-            with _scan_lock:
-                topo = load_topology()
-                for sw in targets:
-                    try:
-                        snap = _swos.fetch_snapshot(
-                            host_override=sw["host"],
-                            port_override=sw["port"],
-                            user_override=sw["user"],
-                            password_override=sw["password"],
-                        )
-                        ar = apply_swos_snapshot(topo, snap, now_iso, host=sw["host"], import_unmatched=import_unmatched)
-                        matched_tot += int(ar.get("matched") or 0)
-                        imported_tot += int(ar.get("imported") or 0)
-                        unmatched_tot += int(ar.get("unmatched") or 0)
-                        unmatched_sample.extend(ar.get("unmatchedSample") or [])
-                        synced += 1
-                        last_snap = snap
-                    except Exception as exc:
-                        errors.append(f"{sw.get('name') or sw['host']}: {exc}")
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                if last_snap:
-                    _last_swos_status.update({
-                        "configured": True,
-                        "connected": True,
-                        "lastSyncAt": now_iso,
-                        "lastError": errors[0] if errors and synced == 0 else None,
-                        "board": last_snap.get("board") or "MikroTik SwOS",
-                        "version": last_snap.get("version") or "",
-                        "upCount": int(last_snap.get("upCount") or 0),
-                        "portCount": int(last_snap.get("portCount") or 0),
-                    })
-                elif errors:
-                    _last_swos_status.update({"connected": False, "lastError": errors[0]})
-            duration_ms = int((time.monotonic() - t0) * 1000)
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "synced": synced,
-                "matched": matched_tot,
-                "imported": imported_tot,
-                "unmatched": unmatched_tot,
-                "unmatchedSample": unmatched_sample[:6],
-                "errors": errors,
-                "durationMs": duration_ms,
-                "version": meta["version"],
-                "snapshot": last_snap,
-                "topology": topo,
-            })
-        except Exception as exc:
-            _last_swos_status.update({"connected": False, "lastError": str(exc)})
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_routeros_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            inc = body.get("routeros") if isinstance(body.get("routeros"), dict) else body
-            did = str(inc.get("deviceId") or "").strip()
-            saved_d = next((d for d in _routeros_devices if d.get("id") == did), None) if did else None
-            host = inc.get("host") or (saved_d["host"] if saved_d else "")
-            port = _parse_port(inc.get("port") or (saved_d["port"] if saved_d else 443), 443)
-            mode = str(inc.get("mode") or (saved_d["mode"] if saved_d else "rest")).strip().lower()
-            https = bool(inc["https"]) if "https" in inc else (saved_d["https"] if saved_d else True)
-            verify = bool(inc["verifySsl"]) if "verifySsl" in inc else (saved_d["verifySsl"] if saved_d else False)
-            user = str(inc.get("user") or (saved_d["user"] if saved_d else "admin")).strip() or "admin"
-            pw = str(inc.get("password") or "") or (saved_d["password"] if saved_d else "")
-            snap = _routeros.fetch_snapshot(host=host, port=port, mode=mode, https=https, verify_ssl=verify, user=user, password=pw)
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_routeros_sync(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            did = str(body.get("deviceId") or "").strip() if isinstance(body, dict) else ""
-            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
-            if not _routeros.cfg.enabled:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "MikroTik RouterOS is disabled in Settings"})
-                return
-            targets = [d for d in _routeros_devices if (not did or d.get("id") == did) and d.get("host") and d.get("password")]
-            if not targets:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No configured MikroTik RouterOS devices"})
-                return
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            synced, errors, last_snap = 0, [], None
-            matched_tot = imported_tot = unmatched_tot = 0
-            unmatched_sample: list[dict[str, Any]] = []
-            with _scan_lock:
-                topo = load_topology()
-                for d in targets:
-                    try:
-                        snap = _routeros.fetch_snapshot(host=d["host"], port=d["port"], mode=d["mode"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"])
-                        ar = apply_routeros_snapshot(topo, snap, now_iso, host=d["host"], import_unmatched=import_unmatched)
-                        matched_tot += int(ar.get("matched") or 0)
-                        imported_tot += int(ar.get("imported") or 0)
-                        unmatched_tot += int(ar.get("unmatched") or 0)
-                        unmatched_sample.extend(ar.get("unmatchedSample") or [])
-                        synced += 1
-                        last_snap = snap
-                    except Exception as exc:
-                        errors.append(f"{d.get('name') or d['host']}: {exc}")
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                _last_routeros_status.update({"configured": True, "connected": synced > 0, "lastSyncAt": now_iso, "lastError": errors[0] if errors and synced == 0 else None, "syncedCount": synced})
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "synced": synced,
-                "matched": matched_tot,
-                "imported": imported_tot,
-                "unmatched": unmatched_tot,
-                "unmatchedSample": unmatched_sample[:6],
-                "errors": errors,
-                "durationMs": int((time.monotonic() - t0) * 1000),
-                "version": meta["version"],
-                "snapshot": last_snap,
-                "topology": topo,
-            })
-        except Exception as exc:
-            _last_routeros_status.update({"connected": False, "lastError": str(exc)})
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_nebula_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            inc = body.get("nebula") if isinstance(body.get("nebula"), dict) else body
-            snap = _nebula.fetch_snapshot(
-                api_key_override=str(inc.get("apiKey") or ""),
-                org_id_override=str(inc.get("orgId") or ""),
-                site_id_override=str(inc.get("siteId") or ""),
-            )
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_nebula_sync(self) -> None:
-        try:
-            if not _nebula.is_configured:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Zyxel Nebula not configured (enable and enter API key + Org ID in Settings)"})
-                return
-            body = self._read_json_body(allow_empty=True) or {}
-            import_unmatched = bool(body.get("importUnmatched"))
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            with _scan_lock:
-                snap = _nebula.fetch_snapshot()
-                topo = load_topology()
-                res = apply_nebula_snapshot(topo, snap, now_iso, import_unmatched=import_unmatched)
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                _last_nebula_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "durationMs": int((time.monotonic() - t0) * 1000),
-                "version": meta["version"],
-                "snapshot": snap,
-                "matched": res.get("matched", 0),
-                "imported": res.get("imported", 0),
-                "unmatched": res.get("unmatched", 0),
-                "unmatchedSample": res.get("unmatchedSample") or [],
-                "topologyResult": res.get("topology") or {},
-                "topology": topo,
-            })
-        except Exception as exc:
-            _last_nebula_status.update({"connected": False, "lastError": str(exc)})
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_aruba_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            inc = body.get("aruba") if isinstance(body.get("aruba"), dict) else body
-            sid = str(inc.get("switchId") or "").strip()
-            saved_s = next((s for s in _aruba_switches if s.get("id") == sid), None) if sid else None
-            host = inc.get("host") or (saved_s["host"] if saved_s else "")
-            port = _parse_port(inc.get("port") or (saved_s["port"] if saved_s else 443), 443)
-            https = bool(inc["https"]) if "https" in inc else (saved_s["https"] if saved_s else True)
-            verify = bool(inc["verifySsl"]) if "verifySsl" in inc else (saved_s["verifySsl"] if saved_s else False)
-            user = str(inc.get("user") or (saved_s["user"] if saved_s else "admin")).strip() or "admin"
-            pw = str(inc.get("password") or "") or (saved_s["password"] if saved_s else "")
-            snap = _aruba.fetch_snapshot(host=host, port=port, https=https, verify_ssl=verify, user=user, password=pw)
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_aruba_sync(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            sid = str(body.get("switchId") or "").strip() if isinstance(body, dict) else ""
-            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
-            if not _aruba.cfg.enabled:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "HP Aruba Switch API is disabled in Settings"})
-                return
-            targets = [s for s in _aruba_switches if (not sid or s.get("id") == sid) and s.get("host") and s.get("password")]
-            if not targets:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No configured HP Aruba switches"})
-                return
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            synced, errors, last_snap = 0, [], None
-            matched_tot = imported_tot = unmatched_tot = 0
-            unmatched_sample: list[dict[str, Any]] = []
-            with _scan_lock:
-                topo = load_topology()
-                for s in targets:
-                    try:
-                        snap = _aruba.fetch_snapshot(host=s["host"], port=s["port"], https=s["https"], verify_ssl=s["verifySsl"], user=s["user"], password=s["password"])
-                        ar = apply_aruba_snapshot(topo, snap, now_iso, host=s["host"], import_unmatched=import_unmatched)
-                        matched_tot += int(ar.get("matched") or 0)
-                        imported_tot += int(ar.get("imported") or 0)
-                        unmatched_tot += int(ar.get("unmatched") or 0)
-                        unmatched_sample.extend(ar.get("unmatchedSample") or [])
-                        synced += 1
-                        last_snap = snap
-                    except Exception as exc:
-                        errors.append(f"{s.get('name') or s['host']}: {exc}")
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                _last_aruba_status.update({"configured": True, "connected": synced > 0, "lastSyncAt": now_iso, "lastError": errors[0] if errors and synced == 0 else None, "syncedCount": synced})
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "synced": synced,
-                "matched": matched_tot,
-                "imported": imported_tot,
-                "unmatched": unmatched_tot,
-                "unmatchedSample": unmatched_sample[:6],
-                "errors": errors,
-                "durationMs": int((time.monotonic() - t0) * 1000),
-                "version": meta["version"],
-                "snapshot": last_snap,
-                "topology": topo,
-            })
-        except Exception as exc:
-            _last_aruba_status.update({"connected": False, "lastError": str(exc)})
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_aruba_central_test(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True) or {}
-            inc = body.get("arubaCentral") if isinstance(body.get("arubaCentral"), dict) else body
-            snap = _aruba_central.fetch_snapshot(
-                base_url_override=str(inc.get("baseUrl") or ""),
-                access_token_override=str(inc.get("accessToken") or ""),
-                client_id_override=str(inc.get("clientId") or ""),
-                client_secret_override=str(inc.get("clientSecret") or ""),
-                refresh_token_override=str(inc.get("refreshToken") or ""),
-            )
-            self._send_json(HTTPStatus.OK, snap)
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-
-    def _handle_aruba_central_sync(self) -> None:
-        try:
-            if not _aruba_central.is_configured:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Aruba Central not configured (enable and enter Base URL + Token in Settings)"})
-                return
-            body = self._read_json_body(allow_empty=True) or {}
-            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            t0 = time.monotonic()
-            with _scan_lock:
-                snap = _aruba_central.fetch_snapshot()
-                topo = load_topology()
-                res = apply_aruba_central_snapshot(topo, snap, now_iso, import_unmatched=import_unmatched)
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
-                _last_aruba_central_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "apCount": int(snap.get("apCount") or 0)})
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "durationMs": int((time.monotonic() - t0) * 1000),
-                "version": meta["version"],
-                "snapshot": snap,
-                "matched": res.get("matched", 0),
-                "imported": res.get("imported", 0),
-                "unmatched": res.get("unmatched", 0),
-                "unmatchedSample": res.get("unmatchedSample") or [],
-                "topology": topo,
-            })
-        except Exception as exc:
-            _last_aruba_central_status.update({"connected": False, "lastError": str(exc)})
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
 
     def _handle_export_bundle(self) -> None:
         try:
