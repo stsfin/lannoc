@@ -158,7 +158,31 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
     }
 
 
+class SafetyBackupError(RuntimeError):
+    """The backup before the update failed, so the update was not started."""
+    error_key = "v39UpdBackupFailed"
+
+
+_UPDATE_LOCK = threading.Lock()
+_LAST_UPDATE: dict[str, Any] = {"ts": 0.0, "result": None}
+
+
 def perform_self_update(
+    saved: dict[str, Any],
+    app_dir: pathlib.Path,
+    current_version: str,
+    backup_fn: Callable[[], None] | None = None,
+) -> dict[str, Any]:
+    """One update at a time: a second request within a minute gets the answer of the one that was just started."""
+    with _UPDATE_LOCK:
+        if _LAST_UPDATE["result"] and time.monotonic() - _LAST_UPDATE["ts"] < 60:
+            return dict(_LAST_UPDATE["result"])
+        res = _run_self_update(saved, app_dir, current_version, backup_fn)
+        _LAST_UPDATE.update({"ts": time.monotonic(), "result": res})
+        return res
+
+
+def _run_self_update(
     saved: dict[str, Any],
     app_dir: pathlib.Path,
     current_version: str,
@@ -171,8 +195,8 @@ def perform_self_update(
     if backup_fn:
         try:
             backup_fn()
-        except Exception:
-            pass
+        except Exception as exc:
+            raise SafetyBackupError(f"The safety backup could not be made, so the update was not started. ({exc})") from exc
 
     if mode == "git":
         proc_f = subprocess.run(["git", "-C", str(app_dir), "fetch", "--tags"], capture_output=True, text=True, timeout=45)

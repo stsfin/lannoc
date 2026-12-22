@@ -6407,5 +6407,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Poistetaanko {name} ja sen tallennetut kirjautumistiedot?",
   "hwImport": "Lisää {n} kartalle",
   "hwErrHost": "Anna laitteen isäntänimi tai IP-osoite.",
-  "hwErrPort": "Portin on oltava luku väliltä 1–65535."
+  "hwErrPort": "Portin on oltava luku väliltä 1–65535.",
+  "v39UpdBackupFailed": "Varmuuskopiota ei voitu tehdä, joten päivitystä ei aloitettu."
 });

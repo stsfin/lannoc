@@ -6415,5 +6415,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Fjerne {name} og den lagrede påloggingen?",
   "hwImport": "Legg {n} til på kartet",
   "hwErrHost": "Skriv inn enhetens vertsnavn eller IP-adresse.",
-  "hwErrPort": "Porten må være et tall fra 1 til 65535."
+  "hwErrPort": "Porten må være et tall fra 1 til 65535.",
+  "v39UpdBackupFailed": "Sikkerhetskopien kunne ikke lages, så oppdateringen ble ikke startet."
 });

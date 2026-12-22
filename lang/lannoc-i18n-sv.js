@@ -6738,5 +6738,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Ta bort {name} och dess sparade inloggning?",
   "hwImport": "Lägg till {n} på kartan",
   "hwErrHost": "Ange enhetens värdnamn eller IP-adress.",
-  "hwErrPort": "Porten måste vara ett tal från 1 till 65535."
+  "hwErrPort": "Porten måste vara ett tal från 1 till 65535.",
+  "v39UpdBackupFailed": "Säkerhetskopian kunde inte skapas, så uppdateringen startades inte."
 });

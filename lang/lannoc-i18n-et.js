@@ -6735,5 +6735,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Kas eemaldada {name} koos salvestatud sisselogimisega?",
   "hwImport": "Lisa {n} kaardile",
   "hwErrHost": "Sisesta seadme hostinimi või IP-aadress.",
-  "hwErrPort": "Port peab olema arv vahemikus 1–65535."
+  "hwErrPort": "Port peab olema arv vahemikus 1–65535.",
+  "v39UpdBackupFailed": "Varukoopiat ei õnnestunud luua, seega uuendamist ei alustatud."
 });

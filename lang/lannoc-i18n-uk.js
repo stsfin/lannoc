@@ -6407,5 +6407,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Видалити {name} разом зі збереженим входом?",
   "hwImport": "Додати {n} на карту",
   "hwErrHost": "Введіть ім'я хоста або IP-адресу пристрою.",
-  "hwErrPort": "Порт має бути числом від 1 до 65535."
+  "hwErrPort": "Порт має бути числом від 1 до 65535.",
+  "v39UpdBackupFailed": "Не вдалося створити резервну копію, тому оновлення не було розпочато."
 });

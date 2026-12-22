@@ -6738,5 +6738,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "{name} samt gespeicherter Anmeldung entfernen?",
   "hwImport": "{n} zur Karte hinzufügen",
   "hwErrHost": "Geben Sie den Hostnamen oder die IP-Adresse des Geräts ein.",
-  "hwErrPort": "Der Port muss eine Zahl von 1 bis 65535 sein."
+  "hwErrPort": "Der Port muss eine Zahl von 1 bis 65535 sein.",
+  "v39UpdBackupFailed": "Die Sicherung konnte nicht erstellt werden, daher wurde das Update nicht gestartet."
 });

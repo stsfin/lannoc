@@ -6402,5 +6402,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Remover {name} e o respetivo início de sessão guardado?",
   "hwImport": "Adicionar {n} ao mapa",
   "hwErrHost": "Introduza o nome do anfitrião ou o endereço IP do dispositivo.",
-  "hwErrPort": "A porta tem de ser um número de 1 a 65535."
+  "hwErrPort": "A porta tem de ser um número de 1 a 65535.",
+  "v39UpdBackupFailed": "Não foi possível criar a cópia de segurança, por isso a atualização não foi iniciada."
 });

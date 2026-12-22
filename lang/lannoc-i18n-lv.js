@@ -6735,5 +6735,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Noņemt {name} un tās saglabāto pierakstīšanos?",
   "hwImport": "Pievienot {n} kartei",
   "hwErrHost": "Ievadiet ierīces resursdatora nosaukumu vai IP adresi.",
-  "hwErrPort": "Portam jābūt skaitlim no 1 līdz 65535."
+  "hwErrPort": "Portam jābūt skaitlim no 1 līdz 65535.",
+  "v39UpdBackupFailed": "Neizdevās izveidot drošības dublējumu, tāpēc atjaunināšana netika sākta."
 });

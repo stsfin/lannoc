@@ -6406,5 +6406,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Të hiqet {name} dhe hyrja e ruajtur?",
   "hwImport": "Shto {n} në hartë",
   "hwErrHost": "Shkruani emrin e hostit ose adresën IP të pajisjes.",
-  "hwErrPort": "Porta duhet të jetë një numër nga 1 deri në 65535."
+  "hwErrPort": "Porta duhet të jetë një numër nga 1 deri në 65535.",
+  "v39UpdBackupFailed": "Kopja rezervë e sigurisë nuk u krijua dot, prandaj përditësimi nuk filloi."
 });

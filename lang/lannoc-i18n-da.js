@@ -6442,5 +6442,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Fjern {name} og dens gemte login?",
   "hwImport": "Føj {n} til kortet",
   "hwErrHost": "Angiv enhedens værtsnavn eller IP-adresse.",
-  "hwErrPort": "Porten skal være et tal fra 1 til 65535."
+  "hwErrPort": "Porten skal være et tal fra 1 til 65535.",
+  "v39UpdBackupFailed": "Sikkerhedskopien kunne ikke oprettes, så opdateringen blev ikke startet."
 });

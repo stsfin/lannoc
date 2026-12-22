@@ -6413,5 +6413,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "¿Quitar {name} y su inicio de sesión guardado?",
   "hwImport": "Añadir {n} al mapa",
   "hwErrHost": "Introduzca el nombre de host o la dirección IP del dispositivo.",
-  "hwErrPort": "El puerto debe ser un número del 1 al 65535."
+  "hwErrPort": "El puerto debe ser un número del 1 al 65535.",
+  "v39UpdBackupFailed": "No se pudo crear la copia de seguridad, por lo que la actualización no se inició."
 });

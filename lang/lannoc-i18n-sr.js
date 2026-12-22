@@ -6406,5 +6406,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Уклонити {name} и сачувану пријаву?",
   "hwImport": "Додај {n} на мапу",
   "hwErrHost": "Унесите име хоста или IP адресу уређаја.",
-  "hwErrPort": "Порт мора бити број од 1 до 65535."
+  "hwErrPort": "Порт мора бити број од 1 до 65535.",
+  "v39UpdBackupFailed": "Безбедносна копија није могла да се направи, па ажурирање није покренуто."
 });

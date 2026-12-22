@@ -322,14 +322,11 @@
       es.addEventListener("topology_updated", (ev) => {
         try {
           const d = JSON.parse(ev.data || "{}");
-          if (d.pgVersion && _lastSeenPgVer !== null && d.pgVersion > _lastSeenPgVer) {
-            _lastSeenPgVer = d.pgVersion;
-            if (!window.LanMapApp?.isDirty?.()) {
-              window.location.reload();
-            }
-          } else if (d.pgVersion) {
-            _lastSeenPgVer = d.pgVersion;
-          }
+          // The server names the current version at every connect, so the first event only sets the starting point.
+          const ver = Number(d.pgVersion) || 0;
+          const known = _lastSeenPgVer === null ? ver : Math.max(_lastSeenPgVer, window.LanMapSavedPgVersion || 0);
+          _lastSeenPgVer = Math.max(ver, known);
+          if (ver > known && !window.LanMapApp?.isDirty?.()) window.location.reload();
         } catch (_) {}
       });
       es.onerror = () => {

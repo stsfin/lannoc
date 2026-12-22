@@ -270,7 +270,8 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
         assets = rel.get("assets") if isinstance(rel.get("assets"), list) else []
         win_url = ""
         for a in assets:
-            if isinstance(a, dict) and str(a.get("name") or "").lower().endswith(".exe"):
+            # The release also holds the RMM agent as .exe files.
+            if isinstance(a, dict) and str(a.get("name") or "").startswith("LAN-NOC-Setup-") and str(a["name"]).endswith(".exe"):
                 win_url = str(a.get("browser_download_url") or "")
                 break
         data = {

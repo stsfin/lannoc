@@ -6406,5 +6406,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "{name} と保存済みのサインイン情報を削除しますか？",
   "hwImport": "{n} 件をマップに追加",
   "hwErrHost": "機器のホスト名または IP アドレスを入力してください。",
-  "hwErrPort": "ポートは 1～65535 の数値にしてください。"
+  "hwErrPort": "ポートは 1～65535 の数値にしてください。",
+  "v39UpdBackupFailed": "安全バックアップを作成できなかったため、更新は開始されませんでした。"
 });

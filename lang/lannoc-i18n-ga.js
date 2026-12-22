@@ -6406,5 +6406,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Bain {name} agus a shonraí sínithe isteach sábháilte?",
   "hwImport": "Cuir {n} leis an léarscáil",
   "hwErrHost": "Cuir isteach óstainm nó seoladh IP an ghléis.",
-  "hwErrPort": "Caithfidh an port a bheith ina uimhir ó 1 go 65535."
+  "hwErrPort": "Caithfidh an port a bheith ina uimhir ó 1 go 65535.",
+  "v39UpdBackupFailed": "Níorbh fhéidir an cúltaca sábháilteachta a dhéanamh, mar sin níor tosaíodh an nuashonrú."
 });

@@ -6406,5 +6406,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Tneħħi {name} u d-dħul issejvjat tiegħu?",
   "hwImport": "Żid {n} mal-mappa",
   "hwErrHost": "Daħħal l-isem tal-host jew l-indirizz IP tal-apparat.",
-  "hwErrPort": "Il-port irid ikun numru minn 1 sa 65535."
+  "hwErrPort": "Il-port irid ikun numru minn 1 sa 65535.",
+  "v39UpdBackupFailed": "Il-backup tas-sigurtà ma setax isir, għalhekk l-aġġornament ma nbediex."
 });

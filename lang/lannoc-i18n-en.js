@@ -5617,5 +5617,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Remove {name} and its saved sign-in?",
   "hwImport": "Add {n} to the map",
   "hwErrHost": "Enter the device's host name or IP address.",
-  "hwErrPort": "The port must be a number from 1 to 65535."
+  "hwErrPort": "The port must be a number from 1 to 65535.",
+  "v39UpdBackupFailed": "The safety backup could not be made, so the update was not started."
 });

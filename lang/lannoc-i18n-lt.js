@@ -6738,5 +6738,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Pašalinti {name} ir išsaugotą prisijungimą?",
   "hwImport": "Pridėti {n} į žemėlapį",
   "hwErrHost": "Įveskite įrenginio pavadinimą arba IP adresą.",
-  "hwErrPort": "Prievadas turi būti skaičius nuo 1 iki 65535."
+  "hwErrPort": "Prievadas turi būti skaičius nuo 1 iki 65535.",
+  "v39UpdBackupFailed": "Nepavyko sukurti atsarginės kopijos, todėl naujinimas nebuvo pradėtas."
 });

@@ -6748,5 +6748,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Usunąć {name} wraz z zapisanym logowaniem?",
   "hwImport": "Dodaj {n} do mapy",
   "hwErrHost": "Podaj nazwę hosta lub adres IP urządzenia.",
-  "hwErrPort": "Port musi być liczbą od 1 do 65535."
+  "hwErrPort": "Port musi być liczbą od 1 do 65535.",
+  "v39UpdBackupFailed": "Nie udało się utworzyć kopii zapasowej, dlatego aktualizacja nie została rozpoczęta."
 });

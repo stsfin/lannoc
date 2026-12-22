@@ -3640,7 +3640,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
         })(_read_settings_file().get("dnsGuard") if isinstance(_read_settings_file().get("dnsGuard"), dict) else {}),
         "speedtestTracker": (lambda st_cfg: {
             "enabled": bool(st_cfg.get("enabled", False)),
-            "host": str(st_cfg.get("host") or "192.168.0.2"),
+            "host": str(st_cfg.get("host") or ""),
             "port": int(st_cfg.get("port") or 80),
             "https": bool(st_cfg.get("https", False)),
             "hasToken": bool(st_cfg.get("token")),
@@ -5838,7 +5838,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v39/update/config":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_update_config(saved)})
+            cfg = get_update_config(saved)
+            if not self._report_admin_ok():
+                cfg["webhookUrl"] = ""  # whoever knows the address can start an update
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": cfg})
             return
 
         if path == "/mobile" or path == "/mobile/":
@@ -5895,10 +5898,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "keep-alive")
+            self.send_header("Connection", "close")  # the end of the stream; the browser connects again
             self.end_headers()
-            last_ts = _bm_last_update_event.get("ts", 0.0)
             try:
+                first = dict(_bm_last_update_event)  # what was saved between two connections
+                last_ts = first.get("ts", 0.0)
+                self.wfile.write(f"event: topology_updated\ndata: {json.dumps(first)}\n\n".encode("utf-8"))
+                self.wfile.flush()
                 for _ in range(18):
                     time.sleep(2.5)
                     cur_ev = dict(_bm_last_update_event)
@@ -6216,7 +6222,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 res = perform_self_update(cur, APP_DIR, APP_VERSION, backup_fn=_safety_bak)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), **({"error_key": exc.error_key} if hasattr(exc, "error_key") else {})})
             return
 
         # Remote file manager (lannoc_file_relay): same rules as the web terminal.
@@ -6326,12 +6332,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 length = int(self.headers.get("Content-Length", "0"))
                 raw = self.rfile.read(length)
                 topo = json.loads(raw.decode("utf-8"))
-                if not isinstance(topo, dict) or not isinstance(topo.get("nodes"), list) or not isinstance(topo.get("links"), list):
+                if (not isinstance(topo, dict) or not isinstance(topo.setdefault("meta", {}), dict)
+                        or not all(isinstance(topo.get(k), list) and all(isinstance(x, dict) for x in topo[k]) for k in ("nodes", "links"))):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid topology JSON"})
                     return
                 with _scan_lock:
-                    meta = topo.setdefault("meta", {})
-                    meta["version"] = int(meta.get("version") or 1) + 1
+                    meta = topo["meta"]
+                    try:
+                        on_server = int((load_topology().get("meta") or {}).get("version") or 0)
+                    except Exception:
+                        on_server = 0
+                    # Other browsers load the map when its version goes up, so it never goes back.
+                    meta["version"] = max(int(meta.get("version") or 1), on_server) + 1
                     with _settings_lock:
                         _bm_saved = _read_settings_file()
                     if (_bm_saved.get("businessMode") or {}).get("enabled"):
@@ -6355,7 +6367,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
                                 return
                             raise
                     save_topology(topo)
-                    _backups.create_backup(topo, label="save")
+                    try:
+                        _backups.create_backup(topo, label="save")
+                    except Exception as exc:  # the map itself is saved
+                        log(f"Backup after saving the map failed: {exc}")
                     known_macs: set[str] = set()
                     for n in topo.get("nodes", []):
                         for m in get_node_mac_list(n):
@@ -6365,6 +6380,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {
                     "ok": True,
                     "version": meta["version"],
+                    **({"pgVersion": meta["pgVersion"]} if meta.get("pgVersion") else {}),  # expected with the next save
                     "savedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                 })
             except Exception as exc:

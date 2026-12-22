@@ -6404,5 +6404,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Odstranim {name} in shranjeno prijavo?",
   "hwImport": "Dodaj {n} na zemljevid",
   "hwErrHost": "Vnesite ime gostitelja ali naslov IP naprave.",
-  "hwErrPort": "Vrata morajo biti število od 1 do 65535."
+  "hwErrPort": "Vrata morajo biti število od 1 do 65535.",
+  "v39UpdBackupFailed": "Varnostne kopije ni bilo mogoče ustvariti, zato se posodobitev ni začela."
 });

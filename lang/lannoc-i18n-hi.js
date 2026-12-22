@@ -6406,5 +6406,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "{name} और उसका सहेजा गया साइन-इन हटाएँ?",
   "hwImport": "{n} को मैप में जोड़ें",
   "hwErrHost": "डिवाइस का होस्ट नाम या IP पता दर्ज करें।",
-  "hwErrPort": "पोर्ट 1 से 65535 के बीच की संख्या होनी चाहिए।"
+  "hwErrPort": "पोर्ट 1 से 65535 के बीच की संख्या होनी चाहिए।",
+  "v39UpdBackupFailed": "सुरक्षा बैकअप नहीं बनाया जा सका, इसलिए अपडेट शुरू नहीं किया गया।"
 });

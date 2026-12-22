@@ -4578,7 +4578,7 @@
           body: JSON.stringify({ speedtestTracker: readStPayload() })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw new Error((res.error_key && t(res.error_key, res.error)) || res.error || `HTTP ${resp.status}`);
         const l = res.latest || {};
         showStMsg("ok", `${t("ui.connectedLabel", "Connected")} (${res.count || 0} ${t("ui.resultWord", "result(s)")}): ↓ ${l.mbps ?? "—"} / ↑ ${l.uploadMbps ?? "—"} Mbps · ${l.latencyMs ?? "—"} ms.`);
       } catch (err) { showStMsg("err", err.message || String(err)); }
@@ -4593,7 +4593,7 @@
           body: JSON.stringify({ speedtestTracker: readStPayload() })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw new Error((res.error_key && t(res.error_key, res.error)) || res.error || `HTTP ${resp.status}`);
         const l = res.latest || {};
         refreshIspSpeedFn?.(false);
         const tpl = t("ui.stSyncedHist", "Synced {n} result(s) into ISP Speedtest History (latest ↓ {down} / ↑ {up} Mbps).");
@@ -4673,7 +4673,7 @@
     const st = res?.speedtestTracker;
     if (st) {
       if (byId("set-st-enabled")) byId("set-st-enabled").checked = Boolean(st.enabled);
-      if (byId("set-st-host")) byId("set-st-host").value = st.host || "192.168.0.2";
+      if (byId("set-st-host")) byId("set-st-host").value = st.host || "";
       if (byId("set-st-port")) byId("set-st-port").value = String(st.port || 80);
       if (byId("set-st-https")) byId("set-st-https").checked = Boolean(st.https);
       if (byId("set-st-autoscan")) byId("set-st-autoscan").checked = st.autoSyncOnScan !== false;

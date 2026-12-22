@@ -6744,5 +6744,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Odebrat {name} i s uloženým přihlášením?",
   "hwImport": "Přidat {n} na mapu",
   "hwErrHost": "Zadejte název hostitele nebo IP adresu zařízení.",
-  "hwErrPort": "Port musí být číslo od 1 do 65535."
+  "hwErrPort": "Port musí být číslo od 1 do 65535.",
+  "v39UpdBackupFailed": "Bezpečnostní zálohu se nepodařilo vytvořit, proto aktualizace nebyla spuštěna."
 });

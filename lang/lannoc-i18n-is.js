@@ -6414,5 +6414,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Fjarlægja {name} og vistaða innskráningu þess?",
   "hwImport": "Bæta {n} við kortið",
   "hwErrHost": "Sláðu inn hýsilheiti eða IP-tölu tækisins.",
-  "hwErrPort": "Gáttin verður að vera tala frá 1 til 65535."
+  "hwErrPort": "Gáttin verður að vera tala frá 1 til 65535.",
+  "v39UpdBackupFailed": "Ekki tókst að taka öryggisafrit og því var uppfærslan ekki ræst."
 });

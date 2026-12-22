@@ -6926,7 +6926,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
       if (!resp.ok) throw new Error(res.error || ("HTTP " + resp.status));
       if (!res.ok) throw new Error(res.error || "Save failed");
-      data.meta = Object.assign({}, data.meta || {}, { version: res.version });
+      data.meta = Object.assign({}, data.meta || {}, { version: res.version }, res.pgVersion ? { pgVersion: res.pgVersion } : {});
+      window.LanMapSavedPgVersion = res.pgVersion || 0;  // our own save: no reload for it (lannoc-security.js)
       setDirty(false);
       saveData(false);
       pruneDiscoveredMacs();

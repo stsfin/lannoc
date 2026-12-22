@@ -6404,5 +6404,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "Eltávolítja ezt: {name}, a mentett bejelentkezéssel együtt?",
   "hwImport": "{n} hozzáadása a térképhez",
   "hwErrHost": "Adja meg az eszköz gazdanevét vagy IP-címét.",
-  "hwErrPort": "A port 1 és 65535 közötti szám legyen."
+  "hwErrPort": "A port 1 és 65535 közötti szám legyen.",
+  "v39UpdBackupFailed": "A biztonsági mentés nem készült el, ezért a frissítés nem indult el."
 });

@@ -9,6 +9,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Scans and Router Syncs by a Plain Link**: *Check now* and the router sync also answered GET (`/api/quick-scan`, `/api/asus-sync`), and the check for write rights covers only POST. So a signed-in user with read rights could start them, and with *Require login* off any web page opened on the network could. They answer only POST now; scripts that used GET need to switch to POST with an API key.
 - **One Probe Token Could Enroll Several Probes**: A one-time enrollment token was accepted more than once when several probes used it at the same moment. It lets exactly one in now.
 - **Read-Only Users Could Change the Map Through the Site Agent Report**: `/api/v38/agent/report` took a report from any signed-in Business Mode user. It needs *map:write*, the Admin PIN or an API key now.
+- **Read-Only Users Could See the Update Webhook**: The Watchtower / Portainer address, which is enough by itself to start an update, was shown to every signed-in user. Only administrators see it now.
 
 ### Added & Changed
 - **One Hardware Page With One Device List**: *Routers & Modems* and *Switches & Wi-Fi APs* are now one page, **Settings → Hardware**, with one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type, and its row shows what Z9 reads from it, how the last sync went, and *Sync*, *Edit*, *Pause* and *Remove*. Several devices of every type can be added. Devices saved before appear by themselves, and older versions can still read the settings. See the [manual page](docs/manual/network-devices.md).
@@ -46,6 +47,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **DNS Blocker Could Not Be Switched Off**: Choosing *None* had no effect when the blocker had been set up in the older Pi-hole / AdGuard card.
 - **False "Public IP Changed"**: A failed IPv6 lookup was recorded as a changed public address.
 - **Ansible Inventory Left Out Devices**: With three devices of the same name and the same last number in their address, one was missing.
+- **Business Mode Refused Every Second Save**: After loading the map you could save it once. The next save was refused with "updated by another user", although nobody else had saved. Saving again works now, and a real conflict with another user is still refused.
+- **Live Map Updates Stalled**: The live event stream never ended properly, so after 45 seconds the browser stopped hearing about maps saved by other users. It now reconnects, and learns about a save made in between.
+- **An Older Browser Tab Hid a Saved Map From the Others**: A save from a tab opened before a scan set the map version back, so other browsers did not load the new map. The version only goes up now.
+- **A Map Save Reported as Failed Although It Was Saved**: This happened when the automatic backup after it failed, for example on a full disk. A map with broken entries is now refused before anything is saved.
+- **What's New Offered the Wrong Windows Download**: The *Windows installer* link could point to the RMM agent instead of Z9 Control Center.
+- **Self-Update Without Its Safety Backup**: When the backup before an update failed, the update ran anyway without a word. It is not started now, and says why. Two requests at once no longer run two updates.
+- **Speedtest Tracker Asked an Address Nobody Entered**: With no host saved, the card showed and tested a made-up address. The field is empty now, and *Test* asks for a host.
 
 ## [5.24.1] — 2026-12-21
 

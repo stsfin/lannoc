@@ -6415,5 +6415,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwRemoveAsk": "{name} en de opgeslagen aanmelding verwijderen?",
   "hwImport": "{n} aan de kaart toevoegen",
   "hwErrHost": "Voer de hostnaam of het IP-adres van het apparaat in.",
-  "hwErrPort": "De poort moet een getal van 1 tot 65535 zijn."
+  "hwErrPort": "De poort moet een getal van 1 tot 65535 zijn.",
+  "v39UpdBackupFailed": "De veiligheidsback-up kon niet worden gemaakt, dus de update is niet gestart."
 });

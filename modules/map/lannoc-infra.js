@@ -4302,7 +4302,7 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) throw new Error((j && ((j.error_key && t(j.error_key, j.error)) || j.error || j.message)) || `HTTP ${r.status}`);
     return j || {};
   }
 
