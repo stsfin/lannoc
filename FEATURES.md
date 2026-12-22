@@ -4,7 +4,28 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Features That Do What They Say (v5.26.2)
+## Latest: 3D Printer on the Map, a Working Proxmox Connection and Devices That Keep Their Settings (v5.27.0)
+
+### Map
+- **3D printer**: the hover box and the side panel show the state, temperatures and progress of a PrusaLink printer, with files, upload, pause and stop.
+- **New addresses**: when a scan finds a device at a new address, Z9 asks whether the settings should follow it.
+- **Network probes**: devices at other sites follow the reports of their probe, and two sites may use the same private addresses.
+
+### Monitoring
+- **Certificate alerts** for scanned services, alerts for **critical devices** and **taken addresses**, and browser notifications while Z9 is open.
+- The **expiry calendar** lists tracked certificates, domains and RMM warranties. The **path tracer**, **ARP Spoof Guard** and **Docker port map** read real data.
+- **`/status`** shows your own title and your Uptime Kuma monitors.
+
+### Automation
+- **Docker & Proxmox VE Quick-Actions** have the Proxmox connection that flows and self-healing use, and ask before they stop or restart.
+- **Wake-on-LAN schedules** can wake a group. **PowerShell over SSH** takes long scripts and gives real exit codes.
+
+### Business Mode
+- Accounts can be edited and turned off, the last administrator is protected, and scans and restores reach the database.
+
+---
+
+## Features That Do What They Say (v5.26.2)
 
 ### Security
 - **Customer limits, passwords and tokens**: a role limited to some customers stays inside them, and saved passwords, tokens and webhook addresses are no longer sent to users who only read.

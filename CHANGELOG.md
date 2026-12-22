@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.27.0] — 2026-12-22
+
 ### Security
 - **Accounts, Sessions and Secrets Were Open to Read-Only Users**: In Business Mode every signed-in user could read the list of accounts, the sessions with their addresses, the audit log and the masked database address. The webhook card gave them the secrets that start flows, and the *External Secrets Bridge* the names of environment variables. These now need the matching permission or an administrator.
 - **Part of the Database Password Was Shown**: The masked database address showed part of a password that contains `@`, and all of one written after the `?`.

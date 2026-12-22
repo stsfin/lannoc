@@ -55,11 +55,11 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Map and inventory**
 - Finds devices with a ping sweep and the ARP table, looks up their vendors and draws them on a map you can edit: rooms, floors, buildings, sites, cables, switch ports and racks.
 - *Devices* table with search and a column chooser, an IPAM grid per subnet, a rack designer and a services list.
-- Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
+- Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
 
 **Monitoring and alerts**
 - Online / offline history, WAN latency and speed tests, several internet lines, certificates, UPSes, disks, rack sensors, DNS blockers, SNMP traps and syslog, with rules that open a ticket or run a flow.
-- Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, a status page you can share, scheduled reports and a wallboard / TV mode.
+- Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
 
 **RMM: managing computers**
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
@@ -71,7 +71,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for.
 
 **Automation**
-- A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a cron schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, tickets, webhooks). A flow can wait for an administrator's approval, and leaves devices alone that someone has locked.
+- A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a cron schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, Docker containers, Proxmox machines, tickets, webhooks). A flow can wait for an administrator's approval, and leaves devices alone that someone has locked.
 - Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, write reports and draft flows from a sentence, in the language you choose.
 
 **Everything else**
