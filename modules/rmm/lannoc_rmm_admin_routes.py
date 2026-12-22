@@ -14,6 +14,8 @@ from __future__ import annotations
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
+from lannoc_msp_fleet_data import customer_scope, fleet_customers
+from lannoc_rmm_endpoint_tools import scoped_agent_ids, visible
 
 
 def _allowed(req: Any, permission: str) -> bool:
@@ -50,20 +52,32 @@ def _delete_always_ok(fn: Any) -> Any:
 # --- read -------------------------------------------------------------------------------------------------------
 
 def _route_audit(req: Any) -> None:
-    req.send(200, {"ok": True, "events": _rmm.read_rmm_audit(req.data_dir)})
+    """A role limited to some customers sees what happened on their endpoints, not the changes to roles and settings."""
+    limited = customer_scope(req) is not None
+    events = _rmm.read_rmm_audit(req.data_dir, limit=500 if limited else 80)
+    req.send(200, {"ok": True, "events": visible(req, events)[:80]})
+
+
+def _route_customers(req: Any) -> None:
+    req.send(200, {"ok": True, "customers": fleet_customers(req.data_dir, customer_scope(req))})
 
 
 def _route_compliance_csv(req: Any) -> None:
-    req.send_bytes(200, "text/csv; charset=utf-8", _rmm.export_fleet_compliance_csv(req.data_dir).encode("utf-8"))
+    req.send_bytes(200, "text/csv; charset=utf-8", _rmm.export_fleet_compliance_csv(req.data_dir, scoped_agent_ids(req)).encode("utf-8"))
 
 
 def _route_topology_links(req: Any) -> None:
-    req.send(200, _rmm.get_rmm_topology_links(req.data_dir, req.topology_path()))
+    res = _rmm.get_rmm_topology_links(req.data_dir, req.topology_path())
+    ids = scoped_agent_ids(req)
+    if ids is not None:
+        res["linked"] = {n: s for n, s in res["linked"].items() if s["agent_id"] in ids}
+        res["suggestions"] = [s for s in res["suggestions"] if s["agent_id"] in ids]
+    req.send(200, res)
 
 
 def _route_warranty_digest(req: Any) -> None:
     days = int(req.query("days", "90") or 90)
-    req.send(200, _rmm.get_warranty_expiry_digest(req.data_dir, within_days=max(1, min(365, days))))
+    req.send(200, _rmm.get_warranty_expiry_digest(req.data_dir, within_days=max(1, min(365, days)), only_agents=scoped_agent_ids(req)))
 
 
 def _route_db_stats(req: Any) -> None:
@@ -228,7 +242,7 @@ ROUTES = [
     ("GET",  _A + "update-policy",         _list(lambda d: _rmm.get_update_policy(d)),        "rmm"),
     ("GET",  _A + "groups",                _list(lambda d: _rmm.list_asset_groups(d)),        "rmm"),
     ("GET",  _A + "schedules",             _list(lambda d: _rmm.list_rmm_schedules(d)),       "rmm"),
-    ("GET",  _A + "customers",             _list(lambda d: _rmm.list_customers(d)),           "rmm"),
+    ("GET",  _A + "customers",             _route_customers,                                   "rmm"),
     ("GET",  _A + "onboarding",            _list(lambda d: _rmm.list_onboarding_rules(d)),    "rmm"),
     ("GET",  _A + "user-groups",           _list(lambda d: _rmm.list_user_groups(d)),         "rmm"),
     ("GET",  _A + "log-alerts",            _list(lambda d: _rmm.list_log_alert_rules(d)),     "rmm"),

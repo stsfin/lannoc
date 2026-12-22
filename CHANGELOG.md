@@ -4,6 +4,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Customer Limits Could Be Bypassed**: The check that keeps an RMM role to its own customers only looked at requests marked as JSON, but the routes accept any type. A technician limited to some customers could act on other customers' endpoints by sending the same request as plain text, as far as the other permissions of the role allowed.
+- **Any Signed-In User Could Install ComStore Apps**: The *ComStore* tab of the Enterprise NOC card sends install commands to endpoints, and the server asked for no role and no confirmation. It now needs *Updates*, keeps to the role's customers and asks for the Admin PIN, a passkey or single sign-on.
+- **Enterprise NOC Settings Were Open to Read-Only Users**: Patch policies, configuration rules, tenant scopes, the recording and scale settings and notes in the compliance log could be changed by every signed-in user. They are for administrators now.
+- **More Lists Showed Other Customers**: The customer list, the fleet compliance CSV, the warranty digest, the links between endpoints and the map, the RMM audit log, tickets, the executive scorecard and the compliance log. A role limited to some customers sees and changes only what belongs to them.
+
+### Fixed
+- **Tenancy Tab Says It Does Nothing Yet**: *Strict Tenant Isolation* and the co-managed scopes are saved, but nothing uses them. The tab says so now. Roles under *RMM > User Groups* are what limits a technician to customers.
+
 ## [5.26.1] — 2026-12-22
 
 ### Security

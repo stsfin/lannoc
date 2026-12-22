@@ -971,17 +971,24 @@ def run_auto_patch_approval(
 def route_v82_overview(req: Any) -> None:
     import lannoc_comstore_scale as _csc
     import lannoc_modules as _mods
+    from lannoc_msp_fleet_data import customer_scope
     from lannoc_rmm_agent import list_rmm_agents
-    ags = list_rmm_agents(req.data_dir).get("agents") or []
+    from lannoc_rmm_endpoint_tools import scoped_agent_ids, visible
+    scope, ids = customer_scope(req), scoped_agent_ids(req)
+    ags = visible(req, list_rmm_agents(req.data_dir).get("agents") or [])
     active_mods = _mods.get_modules_config(req.data_dir).get("modules") or {}
+    tenancy, comstore = get_tenancy_config(req.data_dir), _csc.get_comstore_state(req.data_dir)
+    if scope is not None:  # a role limited to some customers
+        tenancy = {**tenancy, "scopes": [s for s in tenancy.get("scopes") or [] if s.get("customer_ids") and set(s["customer_ids"]) <= set(scope)]}
+        comstore = {**comstore, "deployments": [d for d in comstore.get("deployments") or [] if d.get("targets") and set(d["targets"]) <= ids]}
     req.send(200, {
         "ok": True,
-        "tenancy": get_tenancy_config(req.data_dir),
+        "tenancy": tenancy,
         "patch_enterprise": get_patch_enterprise_state(req.data_dir),
         "config_compliance": get_config_compliance_state(req.data_dir),
         "scorecard": compute_executive_scorecard(ags),
-        "comstore": _csc.get_comstore_state(req.data_dir),
-        "compliance_audit": _csc.query_compliance_audit(req.data_dir, limit=25),
+        "comstore": comstore,
+        "compliance_audit": None if scope is not None else _csc.query_compliance_audit(req.data_dir, limit=25),
         "rd_recording": _csc.get_rd_recording_config(req.data_dir),
         "scale": _csc.get_scale_config(req.data_dir, active_mods),
         "flow_blocks": _csc.get_endpoint_flow_blocks(),
@@ -991,7 +998,8 @@ def route_v82_overview(req: Any) -> None:
 def route_v82_scorecard(req: Any) -> None:
     import secrets as _secrets
     from lannoc_rmm_agent import list_rmm_agents
-    ags = list_rmm_agents(req.data_dir).get("agents") or []
+    from lannoc_rmm_endpoint_tools import visible
+    ags = visible(req, list_rmm_agents(req.data_dir).get("agents") or [])
     cid = req.query("customer_id", "").strip()
     site = req.query("site", "").strip()
     fmt = req.query("format", "json").lower()

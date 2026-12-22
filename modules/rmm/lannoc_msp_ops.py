@@ -858,20 +858,46 @@ def correlate_root_cause(
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def _ticket_scope(req: Any, *customers: Any) -> tuple[bool, list[str] | None]:
+    """(go on, the customers the caller's role is limited to or None). Answers 403 when one of these is not among them."""
+    from lannoc_msp_fleet_data import customer_scope
+    scope = customer_scope(req)
+    if scope is None or all(str(c or "") in scope for c in customers):
+        return True, scope
+    req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+    return False, scope
+
+
+def _ticket_customer(data_dir: Path | str, ticket_id: Any) -> str:
+    rows = list_tickets(data_dir)["tickets"]
+    return next((str(t.get("customer_id") or "") for t in rows if str(t.get("id") or "") == str(ticket_id or "")), "")
+
+
 def route_v57_tickets_list(req: Any) -> None:
-    req.send(200, list_tickets(req.data_dir, status=req.query("status").strip(), customer_id=req.query("customer_id").strip()))
+    res = list_tickets(req.data_dir, status=req.query("status").strip(), customer_id=req.query("customer_id").strip())
+    _, scope = _ticket_scope(req)
+    if scope is not None:
+        res["tickets"] = [t for t in res["tickets"] if str(t.get("customer_id") or "") in scope]
+    req.send(200, res)
 
 
 def route_v57_tickets_create(req: Any) -> None:
-    req.send_result(create_ticket(req.data_dir, req.body(allow_empty=False)))
+    body = req.body(allow_empty=False)
+    if _ticket_scope(req, body.get("customer_id"))[0]:
+        req.send_result(create_ticket(req.data_dir, body))
 
 
 def route_v57_tickets_update(req: Any) -> None:
-    req.send_result(update_ticket(req.data_dir, req.body(allow_empty=False)))
+    body = req.body(allow_empty=False)
+    now = _ticket_customer(req.data_dir, body.get("id"))
+    if _ticket_scope(req, now, body.get("customer_id", now))[0]:
+        req.send_result(update_ticket(req.data_dir, body))
 
 
 def route_v57_tickets_delete(req: Any) -> None:
-    req.send_result(delete_ticket(req.data_dir, str(req.body(allow_empty=False).get("id") or "")))
+    tid = str(req.body(allow_empty=False).get("id") or "")
+    if _ticket_scope(req, _ticket_customer(req.data_dir, tid))[0]:
+        req.send_result(delete_ticket(req.data_dir, tid))
 
 
 def route_v57_tickets_psa_config(req: Any) -> None:

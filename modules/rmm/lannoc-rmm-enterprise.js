@@ -137,6 +137,7 @@
             <input id="p29-sc-cust" type="text" placeholder="${esc(t("v83CustIdsPh", "Customer IDs (comma-separated)"))}" style="flex:1;min-width:140px" />
             <button type="button" class="btn xs" id="p29-sc-add">+ ${esc(t("v82AddScopeBtn", "Add Scope"))}</button>
           </div>
+          <div class="hint" style="margin:-2px 0 8px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div style="display:flex;flex-direction:column;gap:5px">${scopesHtml}</div>`;
       } else if (activeTab === "patch") {
         const polList = pe.policies || [];
@@ -208,7 +209,7 @@
           ${tabBtn("tenancy", t("v82TabTenancy", "Tenancy & Co-Managed"))}
           ${tabBtn("patch", t("v82TabPatch", "Patch Policies"))}
           ${tabBtn("comstore", t("v82TabComStore", "ComStore"))}
-          ${tabBtn("audit", t("v82TabAudit", "Compliance & RD Rec"))}
+          ${data.compliance_audit ? tabBtn("audit", t("v82TabAudit", "Compliance & RD Rec")) : ""}
           ${tabBtn("scale", t("v82TabScale", "Scale & Lazy Load"))}
         </div>
         <div>${body}</div>
@@ -270,7 +271,9 @@
           const item = (cs.catalog || []).find((c) => c.id === b.dataset.csDeploy);
           // This runs on every online endpoint at once, so ask first.
           if (!window.confirm(tf("v86ComstoreConfirm", "Install {name} on {n} online endpoint(s)?", { name: item?.name || b.dataset.csDeploy, n: onlineIds.length }))) return;
-          const r = await api("/api/v82/comstore/install", { method: "POST", headers: hdrs(), body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: onlineIds }) });
+          const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy);
+          if (!headers) return;
+          const r = await api("/api/v82/comstore/install", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: onlineIds }) });
           const n = r.deployment?.dispatched_count || 0;
           toast(n > 0 ? tf("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n }) : t("v82Queued", "Deployment queued"));
         } catch (e) { toast(e.message, "err"); }

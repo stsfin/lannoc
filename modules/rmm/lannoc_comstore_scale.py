@@ -557,6 +557,10 @@ def update_scale_config(data_dir: Path, patch: dict[str, Any], active_modules: d
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def route_v82_compliance_audit_get(req: Any) -> None:
+    from lannoc_msp_fleet_data import customer_scope
+    if customer_scope(req) is not None:  # one chain for everybody: it cannot be shown in part
+        req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+        return
     q = req.query("q", "")
     try:
         lim = int(req.query("limit", "100") or 100)
@@ -571,14 +575,13 @@ def route_v82_flow_blocks_get(req: Any) -> None:
 
 
 def route_v82_comstore_install(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
     body = req.body(allow_empty=False)
-    rec = record_comstore_deployment(
-        req.data_dir,
-        str(body.get("item_id") or ""),
-        body.get("target_agent_ids") or [],
-        actor=req.actor(),
-    )
-    append_compliance_audit(req.data_dir, req.actor(), "comstore.deploy", rec["item_name"])
+    targets = [str(a) for a in body.get("target_agent_ids") or []] if isinstance(body.get("target_agent_ids"), list) else []
+    if not allowed(req, "rmm_updates", targets) or not (who := confirmed_actor(req, body)):  # installs on the endpoints
+        return
+    rec = record_comstore_deployment(req.data_dir, str(body.get("item_id") or ""), targets, actor=who)
+    append_compliance_audit(req.data_dir, who, "comstore.deploy", rec["item_name"])
     req.send(200, {"ok": True, "deployment": rec})
 
 

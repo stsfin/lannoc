@@ -212,6 +212,10 @@ Still open, for the audit:
 
 **After the last batch: audit of all batches.** Go through the earlier commits once more for what was missed: routes that a read-only user, a guest or a plain link can reach (GET routes that change something or show secrets above all), secrets in answers and exports, network calls while a lock is held, settings or fields lost in a move, answers that say "ok" after a failure, and behaviour that changed without a test. Batches 1–24 come first: from Batch 25 on, tests ran against the old code before each move. The router itself (`modules/core/lannoc_router.py`) is audited too, together with the gates in front of it in `serve_map.py`: path matching (prefix routes, trailing slashes, encoded or doubled characters) against the exact paths in the gate lists, the module switches, errors that reach the caller, body size and type, and the step-up and role helpers.
 
+Audit progress:
+- **Router and gates**: read, and every route compared with the gate lists. Fixed: the customer check of `/api/v56/rmm-agent/*` depended on the Content-Type (88 routes), `/api/v82` had 13 POST routes without a gate and an install route without a role, and eight lists and exports ignored the customers of the role. `tests/test_customer_scope_gates.py` guards all of it. Still to check here: RMM requests that name a session, rule, command or group instead of an endpoint, GET routes that change something, and errors that reach the caller.
+- `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
+
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
 - [ ] `modules/rmm/lannoc_rmm_agent.py`

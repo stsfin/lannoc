@@ -1808,7 +1808,20 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v82/patch-enterprise/evaluate-now",
     "/api/v82/patch-enterprise/auto-install",
     "/api/v82/patch-policies/reorder",
+    "/api/v82/patch-policies/save",
+    "/api/v82/patch-policies/delete",
+    "/api/v82/patch-cache/save",
     "/api/v82/config-compliance/run-scheduled",
+    "/api/v82/config-compliance/save",
+    "/api/v82/config-compliance/delete",
+    "/api/v82/config-compliance/check",
+    "/api/v82/compliance-audit/append",
+    "/api/v82/tenancy/so",
+    "/api/v82/tenancy/scope/save",
+    "/api/v82/tenancy/scope/delete",
+    "/api/v82/comstore/policies/save",
+    "/api/v82/rd-recording/save",
+    "/api/v82/scale/save",
     "/api/v86/cve/scan",
     "/api/v86/cve/patch",
     "/api/v86/laps/policy",
@@ -5739,7 +5752,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
         if path.startswith("/api/v56/rmm-agent/") and (qs.get("agent_id") or qs.get("agentId")):
-            why = self._rmm_agent_scope_refusal([str((qs.get("agent_id") or qs.get("agentId") or [""])[0])])
+            why = self._rmm_agent_scope_refusal([*qs.get("agent_id", []), *qs.get("agentId", [])])
             if why:
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
                 return
@@ -5845,8 +5858,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 and not self._post_session_ok()):
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
-        if (path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS
-                and "json" in str(self.headers.get("Content-Type") or "").lower()):
+        # Whatever the Content-Type says: the routes read the body as JSON in any case.
+        if path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS:
             try:
                 pre = self._read_json_body(allow_empty=True)
             except Exception:

@@ -6194,7 +6194,8 @@ def migrate_agent_maintenance_windows(data_dir: Path) -> int | None:
         return n
 
 
-def export_fleet_compliance_csv(data_dir: Path) -> str:
+def export_fleet_compliance_csv(data_dir: Path, only_agents: set[str] | None = None) -> str:
+    """only_agents: the endpoints the caller's role may see, None for all."""
     import csv, io
     res = list_rmm_agents(data_dir)
     buf = io.StringIO()
@@ -6205,6 +6206,8 @@ def export_fleet_compliance_csv(data_dir: Path) -> str:
         "Encryption", "Warranty End", "Warranty Status", "Software Count", "Last Seen",
     ])
     for a in res.get("agents") or []:
+        if only_agents is not None and str(a.get("agent_id") or "") not in only_agents:
+            continue
         tel = a.get("telemetry") or {}
         inv = a.get("inventory") or {}
         war = a.get("warranty") if isinstance(a.get("warranty"), dict) else {}
@@ -7991,14 +7994,14 @@ def _maybe_auto_remediate(data_dir: Path, agent_id: str, cmd: dict[str, Any], ex
 # ---------------------------------------------------------------------------
 # Phase 23.10: Scheduled Weekly Warranty Refresh & Expiry Digest
 # ---------------------------------------------------------------------------
-def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90) -> dict[str, Any]:
-    """Return expired and expiring-soon hardware warranties across all active RMM endpoints."""
+def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90, only_agents: set[str] | None = None) -> dict[str, Any]:
+    """Return expired and expiring-soon hardware warranties across all active RMM endpoints (only_agents: of these)."""
     today = datetime.date.today()
     expired: list[dict[str, Any]] = []
     expiring_soon: list[dict[str, Any]] = []
     tracked = 0
     for ag in (list_rmm_agents(data_dir).get("agents") or []):
-        if ag.get("revoked"):
+        if ag.get("revoked") or (only_agents is not None and str(ag.get("agent_id") or "") not in only_agents):
             continue
         w = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else None
         w_end = str((w or {}).get("warranty_end") or "").strip()[:10]
