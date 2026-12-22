@@ -32,7 +32,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import node_ips
+from lannoc_common import csv_cell, node_ips
 
 # Z9 Control Center v4.0 — Smart Network Health Advisor, Attack Surface Grader,
 #   Visual CIDR/VLAN Planner, Executive NOC Report, Planned Maintenance Windows,
@@ -438,7 +438,7 @@ def export_assets_csv(topology: dict[str, Any]) -> str:
     w = csv.writer(buf)
     w.writerow(["Device", "Vendor", "Location", "Serial", "Purchase Date", "Warranty End", "Cost (EUR)"])
     for r in list_assets(topology)["assets"]:
-        w.writerow([r["label"], r["vendor"], r["room"], r["serial"], r["purchaseDate"], r["warrantyEnd"], r["cost"]])
+        w.writerow([csv_cell(r[k]) for k in ("label", "vendor", "room", "serial", "purchaseDate", "warrantyEnd", "cost")])
     return buf.getvalue()
 
 

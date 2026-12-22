@@ -487,7 +487,6 @@ from lannoc_guest_wifi import (
     start_guest_wifi_scheduler,
 )
 from lannoc_telemetry import (
-    analyze_rack_redundancy,
     build_backup_bundle_zip,
     build_isp_evidence_pack_csv,
     build_isp_evidence_pack_html,
@@ -610,7 +609,6 @@ from lannoc_telemetry import (
     save_multi_wan_config,
 )
 from lannoc_msp import (
-    correlate_root_cause,
     create_ticket,
     delete_report_schedule,
     delete_status_page,
@@ -1943,7 +1941,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/config-backup/accept-baseline",
     "/api/v57/status-pages/save",
     "/api/v57/status-pages/delete",
-    "/api/v57/ai/correlate",
     "/api/v57/ha/config",
     "/api/v57/ha/probe",
     "/api/v57/ui-visibility",
@@ -5790,12 +5787,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path.startswith("/status/"):
             slug = path.split("/status/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
-            code, res = _msp_ops.public_status_page(DATA_DIR, slug, pw, load_topology())
+            code, res = _msp_ops.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
             if code == 404:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
                 return
             html_out = render_status_page_html(res)
-            self._send_bytes(HTTPStatus.OK if code == 200 else HTTPStatus.UNAUTHORIZED, "text/html; charset=utf-8", html_out.encode("utf-8"))
+            self._send_bytes(code, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
 
         rel = "network-map.html" if path in ("/", "") else path.lstrip("/")
@@ -6551,7 +6548,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         if get_rack_env_sensors(DATA_DIR).get("sensors"):
                             with _settings_lock:
                                 cur_env = _read_settings_file()
-                            poll_rack_env_sensors(DATA_DIR, cur_env)
+                            poll_rack_env_sensors(DATA_DIR, cur_env, _alerts.notify)
                     except Exception as exc_env:
                         log(f"Rack sensor poll failed: {exc_env}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
@@ -6618,7 +6615,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     _fed_cam_smart.start_federation_polling(DATA_DIR, _stop_event, log)
     _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
-    start_cloud_backup_scheduler(DATA_DIR)
+    start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
+    _isp_multiwan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log)
     try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart
         _nf_res = _netflow_feature.restore_from_settings(DATA_DIR, _read_settings_file())

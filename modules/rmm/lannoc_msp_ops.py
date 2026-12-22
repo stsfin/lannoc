@@ -1,30 +1,21 @@
-"""Ticketing Lite, PSA webhooks, MSP config backup bridge, customer status pages, and AI root-cause correlator.
+"""Tickets, the two-way link to a helpdesk system (PSA), switch / router config snapshots and customer status pages.
 Extracted from modules/rmm/lannoc_msp.py.
 """
 from __future__ import annotations
 
-import base64
-import csv
-import datetime
 import hashlib
 import hmac
 import html as _html
-import importlib.util
-import io
 import json
-import os
 import re
 import secrets
-import sys
 import threading
 import time
-import traceback
 import urllib.error
 import urllib.request
-import uuid
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 import lannoc_config_backup as _cfgstore
 
 def _resolve_secret(val: str) -> str:
@@ -46,11 +37,10 @@ def _mask(val: str) -> str:
 
 
 # ============================================================================
-# LAN NOC Phase 17 Backend Features (v5.4+):
+# Backend features:
 #   - 17.1 Built-In Ticketing Lite & Two-Way PSA Webhooks (Zammad/Jira/Freshdesk/HaloPSA/ServiceNow)
 #   - 17.2 Network Switch/Router Config Backup & Drift Detection
 #   - 17.3 Per-Customer Public / Password-Protected Status Pages
-#   - 17.4 Local AI Root-Cause Correlator (Ollama / Local NPU + Zero-Dep Deterministic Fallback)
 #   - 17.6 Active-Passive High Availability (HA) Failover Config & Health Probe
 #   - 17.7 Global Top-Bar Feature Visibility Config (Map & Settings locked ON)
 #   - 17.8 Unified Scheduled Reports Center (6 MSP/RMM Reports + HTML/CSV/Print-PDF)
@@ -156,18 +146,16 @@ def _default_state() -> dict[str, Any]:
             "provider": "none",
             "webhook_url": "",
             "api_token": "",
-            "inbound_secret": secrets.token_hex(16),
+            "inbound_secret": "",  # made when the helpdesk link is saved for the first time
             "auto_push_on_create": True,
             "auto_push_on_update": True,
         },
         "config_backups": {},  # device_id -> {"device_label", "vendor", "snapshots": [...], "baseline_id": str}
-        "status_pages": {},    # slug -> {slug, customer_id, title, subtitle, enabled, password_hash, show_maintenance, show_wan, custom_notice, updated_at}
+        "status_pages": {},    # slug -> {slug, customer_id, title, subtitle, enabled, password_hash, show_maintenance, custom_notice, updated_at}
         "ha_config": {
             "enabled": False,
             "primary_url": "",
             "standby_urls": [],
-            "failover_threshold": 3,
-            "health_check_sec": 30,
             "last_check": None,
             "standby_status": {},
         },
@@ -269,9 +257,23 @@ def list_tickets(data_dir: Path | str, status: str = "", customer_id: str = "") 
             t["sla_breached"] = breached
         items.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
         psa = dict(st.get("psa_config") or {})
-        psa_safe = {k: v for k, v in psa.items() if k != "api_token"}
-        psa_safe["has_api_token"] = bool(psa.get("api_token"))
-        return {"ok": True, "tickets": items, "psa_config": psa_safe}
+        return {"ok": True, "tickets": items, "psa_config": _psa_without_secrets(psa)}
+
+
+def _psa_without_secrets(psa: dict[str, Any]) -> dict[str, Any]:
+    """Every signed-in user reads the tickets; the secrets would let them write tickets from outside."""
+    safe = {k: v for k, v in psa.items() if k not in ("api_token", "inbound_secret")}
+    return {**safe, "has_api_token": bool(psa.get("api_token")), "has_inbound_secret": bool(psa.get("inbound_secret"))}
+
+
+def _newest_tickets(rows: list[dict[str, Any]], keep: int = 500) -> list[dict[str, Any]]:
+    """Over the limit the oldest finished tickets go first; an open one only when nothing else is left."""
+    extra = len(rows) - keep
+    if extra <= 0:
+        return rows
+    done = [t for t in rows if t.get("status") in ("resolved", "closed")]
+    drop = {id(t) for t in (done + [t for t in rows if t not in done])[:extra]}
+    return [t for t in rows if id(t) not in drop]
 
 
 def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
@@ -307,7 +309,7 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
     with _STATE_LOCK:
         st = _load_state(data_dir)
         st.setdefault("tickets", []).append(tkt)
-        st["tickets"] = st["tickets"][-500:]
+        st["tickets"] = _newest_tickets(st["tickets"])
         psa = dict(st.get("psa_config") or {})
         _save_state(data_dir, st)
     psa_res = _push_psa_webhook(psa, "ticket.created", tkt) if psa.get("auto_push_on_create") else {"pushed": False}
@@ -329,8 +331,13 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
                 target["status"] = ns
         if "priority" in body:
             np = str(body["priority"]).strip().lower()
-            if np in _TICKET_PRIORITIES:
+            if np in _TICKET_PRIORITIES and np != target.get("priority"):
                 target["priority"] = np
+                try:  # the deadline follows the priority, counted from when the ticket was opened
+                    opened = _dt.fromisoformat(str(target.get("created_at") or "").replace("Z", "+00:00"))
+                    target["sla_due_at"] = (opened + timedelta(hours=_SLA_HOURS[np])).isoformat()
+                except ValueError:
+                    pass
         if "assignee" in body:
             target["assignee"] = str(body["assignee"] or "").strip()[:80]
         if "title" in body and str(body["title"]).strip():
@@ -376,14 +383,13 @@ def save_psa_config(data_dir: Path | str, body: dict[str, Any]) -> dict[str, Any
         cur["webhook_url"] = str(body.get("webhook_url") or "").strip()[:400]
         if body.get("api_token"):
             cur["api_token"] = str(body["api_token"]).strip()[:256]
-        if body.get("rotate_inbound_secret"):
+        if body.get("rotate_inbound_secret") or not cur.get("inbound_secret"):
             cur["inbound_secret"] = secrets.token_hex(16)
         cur["auto_push_on_create"] = bool(body.get("auto_push_on_create", True))
         cur["auto_push_on_update"] = bool(body.get("auto_push_on_update", True))
         _save_state(data_dir, st)
-        safe = {k: v for k, v in cur.items() if k != "api_token"}
-        safe["has_api_token"] = bool(cur.get("api_token"))
-    return {"ok": True, "psa_config": safe}
+        safe = _psa_without_secrets(cur)
+    return {"ok": True, "psa_config": {**safe, "inbound_secret": cur["inbound_secret"]}}  # administrators only
 
 
 def handle_psa_inbound_webhook(data_dir: Path | str, secret_hdr: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -401,19 +407,15 @@ def handle_psa_inbound_webhook(data_dir: Path | str, secret_hdr: str, body: dict
             if m:
                 tid = m["id"]
     if tid:
-        return update_ticket(data_dir, {
-            "id": tid,
-            "status": body.get("status"),
-            "priority": body.get("priority"),
-            "assignee": body.get("assignee"),
-            "note": body.get("note") or body.get("comment") or "",
-            "external_id": ext_id,
-        }, actor=f"psa:{body.get('provider') or 'webhook'}")
+        # Only what the helpdesk sent: a status change must not empty the assignee or the outside number.
+        change = {k: body[k] for k in ("status", "priority", "assignee", "external_id", "title") if body.get(k) is not None}
+        return update_ticket(data_dir, {**change, "id": tid, "note": body.get("note") or body.get("comment") or ""}, actor=f"psa:{body.get('provider') or 'webhook'}")
     # Otherwise create new ticket from inbound PSA event
     return create_ticket(data_dir, {
         "title": body.get("title") or body.get("subject") or "Inbound PSA Ticket",
         "description": body.get("description") or "",
         "priority": body.get("priority") or "medium",
+        "assignee": body.get("assignee") or "",
         "external_id": ext_id,
         "source": f"psa:{body.get('provider') or 'webhook'}",
     }, actor="psa:webhook")
@@ -609,7 +611,6 @@ def save_status_page(data_dir: Path | str, body: dict[str, Any]) -> dict[str, An
             "subtitle": str(body.get("subtitle") or cur.get("subtitle") or "Live Infrastructure & Service Status").strip()[:200],
             "enabled": bool(body.get("enabled", True)),
             "password_hash": pw_hash,
-            "show_wan": bool(body.get("show_wan", True)),
             "show_maintenance": bool(body.get("show_maintenance", True)),
             "custom_notice": str(body.get("custom_notice") or "").strip()[:500],
             "updated_at": _now_iso_utc(),
@@ -709,7 +710,7 @@ def build_status_page_payload(
     }
 
 
-def render_status_page_html(payload: dict[str, Any], brand_name: str = "LAN NOC") -> str:
+def render_status_page_html(payload: dict[str, Any], brand_name: str = "Z9 Control Center") -> str:
     if payload.get("password_required"):
         title = _html.escape(str(payload.get("title") or brand_name))
         return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
@@ -717,7 +718,7 @@ def render_status_page_html(payload: dict[str, Any], brand_name: str = "LAN NOC"
 .card{{background:#111c32;border:1px solid #1e293b;border-radius:12px;padding:28px;max-width:360px;width:90%}}
 input{{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin:10px 0}}
 button{{width:100%;padding:10px;border-radius:8px;border:0;background:#0284c7;color:#fff;font-weight:600;cursor:pointer}}</style></head>
-<body><form class="card" method="GET"><h2 style="margin:0 0 6px">{title}</h2><p style="color:#94a3b8;font-size:13px;margin:0 0 12px">This status page is password-protected.</p>
+<body><form class="card" method="GET"><h2 style="margin:0 0 6px">{title}</h2><p style="color:#94a3b8;font-size:13px;margin:0 0 12px">{_html.escape(str(payload.get("message") or "This status page is password-protected."))}</p>
 <input type="password" name="pw" placeholder="Enter status page password" required autofocus><button type="submit">Unlock Status Page</button></form></body></html>"""
 
     st_map = {"operational": ("#10b981", "All Systems Operational"), "degraded": ("#f59e0b", "Partial Degradation"), "outage": ("#ef4444", "Service Outage")}
@@ -752,111 +753,6 @@ button{{width:100%;padding:10px;border-radius:8px;border:0;background:#0284c7;co
 <div style="color:#64748b;font-size:12px;text-align:center">Powered by {_html.escape(brand_name)} · Updated {_html.escape(str(payload.get('generated_at',''))[:19])} UTC</div></div></body></html>"""
 
 
-# ===========================================================================
-# 17.4 Local AI Root-Cause Correlator (Ollama / Local NPU + Heuristic Fallback)
-# ===========================================================================
-
-def correlate_root_cause(
-    data_dir: Path | str,
-    topology: dict[str, Any] | None = None,
-    rmm_agents: list[dict[str, Any]] | None = None,
-    ollama_url: str = "",
-    ollama_model: str = "",
-) -> dict[str, Any]:
-    nodes = (topology or {}).get("nodes") or []
-    offline_nodes = [n for n in nodes if n.get("online") is False]
-    agents = [a for a in (rmm_agents or []) if not a.get("revoked")]
-    offline_agents = [a for a in agents if not a.get("online")]
-    alert_spikes = []
-    for a in agents:
-        for al in (a.get("alerts") or []):
-            alert_spikes.append({"hostname": a.get("hostname"), "severity": al.get("severity"), "message": al.get("message") or al.get("title")})
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        drifted_devs = []
-        for dev_id, entry in (st.get("config_backups") or {}).items():
-            snaps = entry.get("snapshots") or []
-            if len(snaps) >= 2:
-                base = next((s for s in snaps if s["id"] == entry.get("baseline_id")), snaps[0])
-                if base["sha256"] != snaps[-1]["sha256"]:
-                    drifted_devs.append({"device_id": dev_id, "label": entry.get("device_label") or dev_id})
-
-    # Build deterministic local correlation first (zero cloud leak, instant)
-    signals = []
-    probable_cause = "No active multi-device outage detected; fleet appears healthy."
-    confidence = 0.85
-    remediation_script = "# Fleet healthy — run routine verification\nhostname && uptime"
-
-    if drifted_devs and (offline_nodes or offline_agents):
-        probable_cause = (
-            f"Configuration drift on {drifted_devs[0]['label']} coincides with "
-            f"{len(offline_nodes)} offline network node(s) and {len(offline_agents)} offline RMM agent(s). "
-            "A recent VLAN, ACL, or routing change likely severed upstream connectivity."
-        )
-        confidence = 0.91
-        remediation_script = f"# Inspect recent config diff on {drifted_devs[0]['label']} and verify gateway reachability\nping -c 4 1.1.1.1"
-    elif len(offline_nodes) >= 2 or len(offline_agents) >= 2:
-        sites = sorted({str(n.get("site") or n.get("building") or "Primary") for n in offline_nodes} | {str(a.get("site") or "Primary") for a in offline_agents})
-        probable_cause = (
-            f"Simultaneous outage across {len(offline_nodes) + len(offline_agents)} endpoints in {', '.join(sites[:3])}. "
-            "Pattern indicates an upstream switch, firewall, or ISP/WAN link failure rather than isolated endpoint crashes."
-        )
-        confidence = 0.88
-        remediation_script = "# Check upstream gateway & DNS resolution from an online peer\nip route; ping -c 3 $(ip route | awk '/default/{print $3; exit}')"
-    elif alert_spikes:
-        top = alert_spikes[0]
-        probable_cause = (
-            f"Elevated log/event alert activity ({len(alert_spikes)} active alert(s)), led by "
-            f"{top.get('hostname')}: {top.get('message')}. Check recent patches or auth brute-force attempts."
-        )
-        confidence = 0.82
-        remediation_script = "# Inspect recent critical system logs\njournalctl -p err -n 40 --no-pager 2>/dev/null || wevtutil qe System /c:20 /rd:true /f:text"
-
-    if offline_nodes:
-        signals.append(f"{len(offline_nodes)} offline topology node(s)")
-    if offline_agents:
-        signals.append(f"{len(offline_agents)} offline RMM agent(s)")
-    if alert_spikes:
-        signals.append(f"{len(alert_spikes)} active RMM/log alert(s)")
-    if drifted_devs:
-        signals.append(f"{len(drifted_devs)} switch/router config drift(s)")
-
-    engine = "local_heuristic"
-    # Optional local Ollama refinement (never sends data to cloud)
-    if ollama_url and ollama_url.startswith(("http://127.0.0.1", "http://localhost", "http://192.168.", "http://10.", "http://172.")):
-        try:
-            prompt = (
-                "You are a local NOC root-cause correlator. Given these signals: "
-                f"{json.dumps({'signals': signals, 'offline_nodes': [n.get('label') for n in offline_nodes[:8]], 'offline_agents': [a.get('hostname') for a in offline_agents[:8]], 'alerts': alert_spikes[:6], 'drifted': drifted_devs[:4]})}. "
-                "Reply with a concise 2-sentence root cause summary."
-            )
-            req = urllib.request.Request(
-                ollama_url.rstrip("/") + "/api/generate",
-                data=json.dumps({"model": ollama_model or "llama3.2", "prompt": prompt, "stream": False}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                oj = json.loads(resp.read().decode("utf-8"))
-                if oj.get("response"):
-                    probable_cause = str(oj["response"]).strip()[:1200]
-                    engine = f"ollama:{ollama_model or 'llama3.2'}"
-        except Exception:
-            pass
-
-    return {
-        "ok": True,
-        "engine": engine,
-        "generated_at": _now_iso_utc(),
-        "confidence": confidence,
-        "signals": signals,
-        "impacted_count": len(offline_nodes) + len(offline_agents),
-        "drifted_devices": drifted_devs,
-        "summary": probable_cause,
-        "suggested_script": remediation_script,
-    }
-
-
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def _ticket_scope(req: Any, *customers: Any) -> tuple[bool, list[str] | None]:
     """(go on, the customers the caller's role is limited to or None). Answers 403 when one of these is not among them."""
@@ -884,14 +780,14 @@ def route_v57_tickets_list(req: Any) -> None:
 def route_v57_tickets_create(req: Any) -> None:
     body = req.body(allow_empty=False)
     if _ticket_scope(req, body.get("customer_id"))[0]:
-        req.send_result(create_ticket(req.data_dir, body))
+        req.send_result(create_ticket(req.data_dir, body, actor=req.actor()))
 
 
 def route_v57_tickets_update(req: Any) -> None:
     body = req.body(allow_empty=False)
     now = _ticket_customer(req.data_dir, body.get("id"))
     if _ticket_scope(req, now, body.get("customer_id", now))[0]:
-        req.send_result(update_ticket(req.data_dir, body))
+        req.send_result(update_ticket(req.data_dir, body, actor=req.actor()))
 
 
 def route_v57_tickets_delete(req: Any) -> None:
@@ -916,19 +812,6 @@ def route_v57_status_pages_delete(req: Any) -> None:
     req.send_result(delete_status_page(req.data_dir, str(req.body(allow_empty=False).get("slug") or "")))
 
 
-def route_v57_ai_correlate(req: Any) -> None:
-    from lannoc_rmm_agent import list_rmm_agents
-    ai_s = req.service("local_ai") or {}
-    ag_list = list_rmm_agents(req.data_dir).get("agents") or []
-    req.send(200, correlate_root_cause(
-        req.data_dir,
-        topology=req.topology(),
-        rmm_agents=ag_list,
-        ollama_url=str(ai_s.get("baseUrl") or ""),
-        ollama_model=str(ai_s.get("model") or ""),
-    ))
-
-
 def _route_ticket_inbox(req: Any) -> None:
     """Tickets from a helpdesk system: no sign-in, but the inbound secret of the PSA settings."""
     secret = str(req.headers.get("X-PSA-Secret") or str(req.headers.get("Authorization") or "").replace("Bearer ", "")).strip()
@@ -936,19 +819,37 @@ def _route_ticket_inbox(req: Any) -> None:
     req.send(int(res.pop("_status", 200 if res.get("ok") else 400)), res)
 
 
-def public_status_page(data_dir: Path | str, slug: str, password: str, topology: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    """(HTTP status, payload) of a public status page, for the JSON route and the /status/<slug> page in serve_map."""
+_GUESS_MAX, _GUESS_SEC = 10, 900
+_guesses: dict[tuple[str, str], list[float]] = {}
+
+
+def public_status_page(data_dir: Path | str, slug: str, password: str, topology: dict[str, Any], client: str = "") -> tuple[int, dict[str, Any]]:
+    """(HTTP status, payload) of a public status page, for the JSON route and the /status/<slug> page in serve_map.
+    Ten wrong passwords from one address lock that page for the address for up to 15 minutes."""
+    who, now = (slug, client), time.monotonic()
+    with _STATE_LOCK:
+        wrong = [t for t in _guesses.get(who, []) if now - t < _GUESS_SEC]
+    if password and len(wrong) >= _GUESS_MAX:
+        text = "Too many wrong passwords. Try again in 15 minutes."
+        return 429, {"ok": False, "password_required": True, "error": text, "message": text}
     import lannoc_maintenance  # one store: running or starting within 7 days, banner on
     from lannoc_rmm_agent import list_rmm_agents
     res = build_status_page_payload(data_dir, slug, password=password, rmm_agents=(list_rmm_agents(data_dir).get("agents") or []),
                                     maint_windows=lannoc_maintenance.status_page_windows(data_dir), topology=topology)
+    if password and res.get("password_required"):
+        with _STATE_LOCK:
+            if len(_guesses) > 2000:
+                _guesses.clear()
+            _guesses[who] = [*wrong, now]
+        res["message"] = "Wrong password."
     return int(res.pop("_status", 200 if res.get("ok") else 404)), res
 
 
 def _route_public_status_page(req: Any) -> None:
     """No sign-in: the page is public, or has a password of its own (?pw= or X-Status-Password)."""
     slug = req.path[len("/api/v57/status-pages/"):].strip("/")
-    req.send(*public_status_page(req.data_dir, slug, str(req.query("pw") or req.headers.get("X-Status-Password") or ""), req.topology()))
+    req.send(*public_status_page(req.data_dir, slug, str(req.query("pw") or req.headers.get("X-Status-Password") or ""), req.topology(),
+                                  client=str((req.http.client_address or ("",))[0])))
 
 
 ROUTES = [
@@ -960,7 +861,6 @@ ROUTES = [
     ("GET", "/api/v57/status-pages", route_v57_status_pages_list, "services_view"),
     ("POST", "/api/v57/status-pages/save", route_v57_status_pages_save, "services_view"),
     ("POST", "/api/v57/status-pages/delete", route_v57_status_pages_delete, "services_view"),
-    ("POST", "/api/v57/ai/correlate", route_v57_ai_correlate, None),
     ("POST", "/api/v57/tickets/webhook-inbound", _route_ticket_inbox, None),
     ("GET", "/api/v57/status-pages/*", _route_public_status_page, None),
 ]

@@ -42,8 +42,23 @@ class SwitchPortChangeLogTests(unittest.TestCase):
         self.assertEqual(c["device"], "Core-SW1")
         self.assertEqual(c["category"], "Switch port")
         self.assertIn(c["status"], ("Completed", "Planned"))  # the two values the change-log card offers
-        self.assertIn("documentation only", c["note"])
+        self.assertIn("The switch itself was not changed", c["note"])
         self.assertEqual(c["snapshotNodes"], 2)
+
+    def test_unknown_switch_bad_vlan_and_a_failed_save_are_refused(self):
+        topo = json.loads(json.dumps(TOPOLOGY))
+        go = lambda save=None, **b: lannoc_telemetry.execute_switch_port_action(
+            self.data, {}, topo, {"switchId": "sw1", "port": "3", "action": "set_vlan", "vlan": "20", **b}, save_topology_fn=save)
+        self.assertEqual(go(switchId="gone")["error_key"], "spErrSwitch")
+        for bad in ("", "0", "4095", "ten"):
+            self.assertEqual(go(vlan=bad)["error_key"], "spErrVlan")
+        self.assertFalse(go(action="poe_bounce")["ok"])
+
+        def broken(_topo):
+            raise OSError("disk full")
+        self.assertEqual(go(broken)["error_key"], "spErrSave")
+        self.assertEqual(lannoc_visibility.list_change_requests(self.data)["changes"], [])
+        self.assertTrue(go(lambda t: None)["ok"])
 
     def test_snapshot_hash_matches_a_manual_entry_for_the_same_map(self):
         topo_path = self.data / "topology.json"

@@ -401,6 +401,10 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertTrue(nf.get("ok"))
         self.assertGreaterEqual(nf.get("flowsIngested", 0), 1)
         # 2. Active Switch Port Control -> ITIL Log
+        with self.sm._scan_lock:
+            topo = self.sm.load_topology()
+            topo["nodes"].append({"id": "sw-test", "label": "Core-SW1", "category": "switch", "ips": ["192.0.2.2"]})
+            self.sm.save_topology(topo)
         # a PoE bounce is never sent to a switch, so it must say so instead of reporting success
         try:
             bad = self._post_json("/api/v52/switch/port-action", {"switchId": "sw-test", "switchName": "Core-SW1", "port": "4", "action": "poe_bounce"})
@@ -424,11 +428,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
         st, raw, _ = self._get("/api/v52/isp-sla/report.csv")
         self.assertEqual(st, 200)
         self.assertIn(b"timestamp_utc", raw)
-        # 5. Dual-PSU & UPS A/B Redundancy Planner
-        red = self._get_json("/api/v52/rack-redundancy?simulate=pdu-a")
-        self.assertTrue(red.get("ok"))
-        self.assertEqual(red.get("simulateFailure"), "pdu-a")
-        # 6. TrueNAS & Google Drive Cloud Backup config + ZIP bundle
+        # 5. TrueNAS & Google Drive Cloud Backup config + ZIP bundle
         cb = self._post_json("/api/v52/cloud-backup/config", {"scheduleEnabled": True, "scheduleTime": "03:30", "truenasMode": "webdav"})
         self.assertTrue(cb.get("ok"))
         st, raw, ct = self._get("/api/v52/cloud-backup/download.zip")

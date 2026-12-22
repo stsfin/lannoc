@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso, read_json, to_float, write_json
+from lannoc_common import csv_cell, now_iso, read_json, to_float, write_json
 from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, map_nodes
 
 # Price per month and seat. Z9 can't tell which endpoints are backed up, so backups aren't counted.
@@ -86,13 +86,8 @@ def export_msp_billing_csv(data_dir: Path, topology: dict[str, Any] | None = Non
     w = csv.writer(buf)
     w.writerow(["Month", "Customer ID", "Customer Name", "Servers", "Workstations", "Network Gear", "MDM Devices", "Total Seats", f"Monthly Total ({data['currency']})"])
 
-    def safe(v: Any) -> str:
-        s = str(v or "")
-        # A spreadsheet would run a cell that starts like a formula.
-        return ("'" + s) if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
-
     for r in data["customers"]:
-        w.writerow([data["month"], safe(r["customer_id"]), safe(r["customer_name"]) or "No customer", *(r[seat] for seat, _ in SEATS),
+        w.writerow([data["month"], csv_cell(r["customer_id"]), csv_cell(r["customer_name"]) or "No customer", *(r[seat] for seat, _ in SEATS),
                     r["total_seats"], f"{r['monthly_total']:.2f}"])
     return buf.getvalue()
 

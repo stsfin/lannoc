@@ -12,7 +12,11 @@ Where part of an item already exists, the entry says what exists and what is lef
   - Tests with generated datagrams for each format.
   - When it ships, put the format names back in the card titles ("NetFlow / sFlow / IPFIX Traffic Matrix") in all 31 language packs, and update the manual page.
 - **Blast radius: services, VLANs and customers** [31.4]: *exists*: the map's **💥 Blast Radius** mode shows the downstream devices and links behind a chosen node. *To do*: open it from the node's right-click menu ("Simulate outage"), and list the affected VLANs, services and customers as well as devices.
-- **Switch front-panel faceplate in Rack view** [32.1]: *exists*: PoE bounce, access VLAN change and port label from the switch patch panel (MikroTik / UniFi / Aruba / OPNsense). *To do*: draw the switch front panel in Rack view with live port LEDs (link up, alerting, off) and per-port PoE watts, with **Bounce PoE** on each port.
+- **Switch front-panel faceplate in Rack view** [32.1]: *exists*: the switch patch panel notes the VLAN and label of a port on the map and in the change log. Nothing is sent to the switch. *To do*: change the VLAN, label and PoE on the switch itself, starting with the makes Z9 already signs in to, and draw the switch front panel in Rack view with live port LEDs (link up, alerting, off) and per-port PoE watts, with **Bounce PoE** on each port.
+- **Multi-WAN checks through each line**: *exists*: every line has its own address to check, but all checks leave by the server's current route. *To do*: send each check from the address or interface of its line, so that any address can be used.
+- **Locks for flows and self-healing**: *exists*: a war room lock stops the power buttons and endpoint restarts. *To do*: let flows and self-healing respect it too, and link a smart plug to the device it powers, so that a lock on the device covers its plug.
+- **SFTP backup: check the server's key**: *exists*: the offsite backup can send its ZIP over SFTP, but it does not check who answers. *To do*: show the key on the first run, save it, and refuse another one.
+- **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup, each with its own settings. *To do*: make them one.
 - **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
 - **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
 - **Floor plan walls**: *exists*: walls and their signal loss can be saved through the API. *To do*: drawing them on the floor plan.
@@ -69,6 +73,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
+- **Status pages and helpdesk settings on the page**: *exists*: customer status pages and the helpdesk webhook work through the API. *To do*: a form for both, a password box that does not put the password in the address, and the public page in the visitor's language.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
 - **Support requests need the agent's token**: the route behind the tray icon's *Request Remote Support* (`/api/v56/rmm-agent/support-request`) has no authentication, so anyone who can reach the server can raise a support alert on any endpoint they name by agent id or host name. It can be used to spam alerts, but it cannot run anything. The fix needs the agent to send its token with the request, which means an agent update.

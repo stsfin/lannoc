@@ -519,7 +519,7 @@
       });
       card.querySelector("#v59-nf-toggle")?.addEventListener("click", async () => {
         try {
-          await fetchJson("/api/v59/netflow/control", { method: "POST", headers: authHeaders(), body: JSON.stringify({ action: nf.running ? "stop" : "start", port: 2055 }) });
+          await fetchJson("/api/v59/netflow/control", { method: "POST", headers: authHeaders(), body: JSON.stringify({ action: nf.running ? "stop" : "start", port: nf.port || 2055 }) });
           renderNetIntelAuditCard();
         } catch (e) { toast(e.message, "err"); }
       });

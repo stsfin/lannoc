@@ -6243,6 +6243,7 @@ def migrate_agent_maintenance_windows(data_dir: Path) -> int | None:
 def export_fleet_compliance_csv(data_dir: Path, only_agents: set[str] | None = None) -> str:
     """only_agents: the endpoints the caller's role may see, None for all."""
     import csv, io
+    from lannoc_common import csv_cell
     res = list_rmm_agents(data_dir)
     buf = io.StringIO()
     w = csv.writer(buf)
@@ -6258,7 +6259,7 @@ def export_fleet_compliance_csv(data_dir: Path, only_agents: set[str] | None = N
         inv = a.get("inventory") or {}
         war = a.get("warranty") if isinstance(a.get("warranty"), dict) else {}
         pms = ", ".join(a.get("package_managers") or []) if isinstance(a.get("package_managers"), list) else ""
-        w.writerow([
+        w.writerow(csv_cell(v) for v in [
             a.get("hostname", ""),
             a.get("customer_name", ""),
             a.get("site", ""),
@@ -6708,11 +6709,19 @@ fi
 """
 
 
+def _failover_flag(urls: list[str] | None) -> str:
+    """The enroll option with the standby servers, or nothing. The callers pass checked addresses only."""
+    from lannoc_ha_reports import SERVER_URL_RE
+    csv_urls = ",".join(u.strip().rstrip("/") for u in urls or [] if SERVER_URL_RE.fullmatch(str(u).strip()))
+    return f" --failover-urls '{csv_urls}'" if csv_urls else ""
+
+
 def generate_linux_installer_sh(
     server_url: str,
     enroll_token: str,
     cert_sha256: str = "",
     allow_remote_exec: bool = False,
+    failover_urls: list[str] | None = None,
 ) -> str:
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
@@ -6746,7 +6755,7 @@ chmod 0755 /usr/local/bin/lannoc-agent
 
 mkdir -p /etc/lannoc-agent
 chmod 0700 /etc/lannoc-agent
-/usr/local/bin/lannoc-agent enroll --server '{srv}' --token '{enroll_token}' --config /etc/lannoc-agent/config.json{pin_flag}{exec_flag}
+/usr/local/bin/lannoc-agent enroll --server '{srv}' --token '{enroll_token}' --config /etc/lannoc-agent/config.json{pin_flag}{exec_flag}{_failover_flag(failover_urls)}
 chmod 0600 /etc/lannoc-agent/config.json
 
 cat >/etc/systemd/system/lannoc-agent.service <<'UNIT'
@@ -6779,6 +6788,7 @@ def generate_windows_installer_ps1(
     allow_remote_exec: bool = False,
     uninstall_pin_hash: str = "",
     virtual_display: bool = False,
+    failover_urls: list[str] | None = None,
 ) -> str:
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_arg = f' --pin-sha256 "{cert_sha256}"' if cert_sha256 else ""
@@ -6831,7 +6841,7 @@ $IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
 try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile $IconFile -TimeoutSec 10 }} catch {{}}
 
 $CfgPath = Join-Path $DataDir 'config.json'
-& $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}
+& $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}{_failover_flag(failover_urls)}
 # A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
 # still install and start a service without a config.
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $CfgPath)) {{ throw "Enrollment failed (exit $LASTEXITCODE). Check that the token is valid and not expired." }}
@@ -6995,8 +7005,7 @@ def generate_macos_installer_sh(
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
     exec_flag = " --allow-remote-exec" if allow_remote_exec else ""
-    ha_csv = ",".join(u.strip().rstrip("/") for u in (failover_urls or []) if u and u.strip().startswith(("http://", "https://")))
-    ha_flag = f" --failover-urls '{ha_csv}'" if ha_csv else ""
+    ha_flag = _failover_flag(failover_urls)
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 # Z9 Control Center Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)

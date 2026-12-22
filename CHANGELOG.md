@@ -21,7 +21,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Passwords and Tokens in Addresses**: The lists of cameras, watchdogs, linked sites and shutdown webhooks sent the full address to every signed-in user, with a camera password or a token in it. They show the address without them now. A camera picture can no longer be an SVG or a web page, which could have run code in Z9.
 - **Linked Sites Check the Certificate**: The API key of another Z9 server was sent without checking who answers. The certificate is checked now. A linked site with a self-signed certificate shows as offline after the update until you turn *Check the TLS certificate* off for it.
 
+- **Offsite Backup Passwords**: Every signed-in user could read the NAS password and the Google keys of *TrueNAS & Google Drive Backups*, and download the ZIP, which holds all saved passwords. The passwords stay on the server now, and the ZIP is for administrators.
+- **Helpdesk Secret and Report Recipients**: The secret of the inbound ticket webhook and the e-mail addresses of scheduled reports were sent to every signed-in user.
+- **Status Page Passwords Could Be Guessed**: The password of a public status page could be tried without limit. Ten wrong tries from one address now block it for 15 minutes.
+- **Formulas in CSV Files**: A device or customer name that starts like a formula could run in Excel when an export was opened. The compliance, billing, report and savings exports write such names as text now.
+
 ### Added & Changed
+- **Device Locks Work**: A device that someone locked in the war room could still be restarted. The power buttons, endpoint restarts and bulk restarts now say who holds the lock and ask first. Going on anyway is written to the audit log. Flows and self-healing do not ask.
+- **Multi-WAN Checks Itself**: The lines are checked once a minute while the card is on; before, only the button did it. You can get an alert when a line goes down or comes back. A line that drops the port is tried with ping before it counts as down.
+- **Internet Line Evidence**: Samples can be taken every 10 minutes by themselves, and the report includes your speed tests.
+- **Rack Sensor Alerts**: A sensor that goes over its limit or gets wet sends an alert. You can set the lowest and highest value, and the card shows when each sensor was last read and why a reading failed.
 - **Maintenance Window Form**: You can pick the weekdays, the day of the month and the start of a one-off window. Before, every weekly window ran on Sundays and a one-off window always started at once. Customers, sites, groups and endpoints come from a list instead of an ID typed by hand.
 - **Policy Folder for a Customer**: You can pick the customer when you save a policy folder. Before, a folder made on the page reached no endpoint unless an auto-assignment rule pointed to it, and the endpoint count ignored customers.
 - **Contract Periods on Invoices**: Quarterly and yearly contracts are billed for three and twelve months, and each currency gets its own invoice.
@@ -32,7 +41,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Canary Trap Alerts**: A hit opens a ticket and sends an alert, and names the device. The trap opens again after a restart, and says which ports another program is using.
 - **SMART Disks from the Agents**: The card shows the disks that RMM agents report, next to those you add by hand.
 
+- **Bounce PoE Removed**: The button in the rack view never did anything. The other two say now that they note the VLAN or label on the map and leave the switch as it is. PoE restarts on real switches are on the roadmap.
+- **NetFlow Sample Button Removed**: *Ingest Sample Flows* mixed made-up traffic with the real one.
+
 ### Fixed
+- **Agents Had No Standby Server**: The Linux and Windows installers left out the standby addresses, so those agents could not move when the main server was down. Agents installed after this update get them; install older ones again. An address that is not valid is refused when you save.
+- **Unknown Shown as Good**: Lines that were never checked showed as *Online* with 100 % SLA, an internet line without samples had 100 % uptime and a 1000/500 Mbps contract, sensors that could not be read were green, and remote clients had a response time nobody had measured. They show a dash or *Not checked yet* now.
+- **Ping in Other Languages**: On a Windows server that is not in English the response time was missing, and *Destination host unreachable* counted as an answer.
+- **NetFlow Settings Forgotten**: Two of the three cards did not save the port or that the collector was on.
+- **Ticket Deadlines**: Changing the priority of a ticket left its SLA deadline as it was, and a webhook from the helpdesk emptied the fields it did not send.
+- **Sample Plugin Overwrote Your Changes**: *Create Sample Plugin* wrote over an edited sample. It keeps the file now and says so.
 - **Expired and Self-Signed Certificates Had No Date**: The TLS radar, the reverse proxy list, the service checks and the certificate watch showed no expiry date for a certificate that nobody vouches for, so an expired one was never called expired. The TLS radar also checks its targets at the same time now, not one after another.
 - **Maintenance Windows Did Not Hold Back Endpoint Tickets**: A window for a customer, site, group or endpoint had no effect on RMM alerts. Now the alert still shows, but its ticket waits, and opens after the window if the alert is still there. Critical alerts and support requests open a ticket at once.
 - **Long Maintenance Windows Ended Early**: A weekly or monthly window longer than a day stopped muting after one to two days. A monthly window on day 31 skipped the shorter months; it runs on their last day now.

@@ -3,28 +3,18 @@ Extracted from modules/rmm/lannoc_msp.py.
 """
 from __future__ import annotations
 
-import base64
 import csv
-import datetime
-import hashlib
-import hmac
 import html as _html
-import importlib.util
 import io
-import json
-import os
 import re
 import secrets
-import sys
-import threading
 import time
-import traceback
 import urllib.error
 import urllib.request
-import uuid
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
+from lannoc_common import csv_cell
 from lannoc_msp_ops import (
     SCHEDULABLE_REPORTS,
     _EMAIL_RE,
@@ -58,6 +48,16 @@ def _mask(val: str) -> str:
 
 
 
+# Server addresses end up in install scripts that run as administrator: plain host, port and path only.
+SERVER_URL_RE = re.compile(r"https?://(?:[A-Za-z0-9][A-Za-z0-9._-]{0,252}|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]*)?")
+
+
+def failover_urls(data_dir: Path | str) -> list[str]:
+    """The standby servers a newly installed agent gets, when failover is on."""
+    ha = get_ha_config(data_dir)["ha"]
+    return [u for u in ha.get("standby_urls") or [] if SERVER_URL_RE.fullmatch(str(u))] if ha.get("enabled") else []
+
+
 def get_ha_config(data_dir: Path | str) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -70,21 +70,17 @@ def save_ha_config(data_dir: Path | str, body: dict[str, Any]) -> dict[str, Any]
     if isinstance(raw_sb, str):
         raw_sb = [x.strip() for x in re.split(r"[\r\n,]+", raw_sb) if x.strip()]
     if isinstance(raw_sb, list):
-        for u in raw_sb[:6]:
-            s = str(u).strip().rstrip("/")
-            if s.startswith(("http://", "https://")):
-                standbys.append(s)
+        standbys = [str(u).strip().rstrip("/") for u in raw_sb[:6] if str(u).strip()]
     primary = str(body.get("primary_url") or "").strip().rstrip("/")
-    if primary and not primary.startswith(("http://", "https://")):
-        return {"ok": False, "error": "primary_url must start with http:// or https://"}
+    for u in [primary] * bool(primary) + standbys:
+        if not SERVER_URL_RE.fullmatch(u):
+            return {"ok": False, "error": f"This is no server address: {u[:120]}", "error_key": "haErrUrl", "error_params": {"url": u[:120]}}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ha = st.setdefault("ha_config", _default_state()["ha_config"])
         ha["enabled"] = bool(body.get("enabled", False))
         ha["primary_url"] = primary
         ha["standby_urls"] = standbys
-        ha["failover_threshold"] = max(1, min(10, int(body.get("failover_threshold") or 3)))
-        ha["health_check_sec"] = max(10, min(300, int(body.get("health_check_sec") or 30)))
         _save_state(data_dir, st)
         return {"ok": True, "ha": dict(ha)}
 
@@ -271,7 +267,7 @@ def generate_report(
     customer_id: str = "",
     rmm_agents: list[dict[str, Any]] | None = None,
     rmm_audit: list[dict[str, Any]] | None = None,
-    brand_name: str = "LAN NOC",
+    brand_name: str = "Z9 Control Center",
     terminal_sessions: list[dict[str, Any]] | None = None,
     allowed_customers: Any = None,
 ) -> dict[str, Any]:
@@ -456,7 +452,7 @@ def generate_report(
     if rows:
         writer = csv.DictWriter(csv_buf, fieldnames=list(rows[0].keys()))
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows({k: csv_cell(v) for k, v in r.items()} for r in rows)
     csv_text = csv_buf.getvalue()
 
     th = "".join(f"<th>{_html.escape(str(k).replace('_',' ').title())}</th>" for k in (rows[0].keys() if rows else ["Info"]))
@@ -510,7 +506,10 @@ def route_v57_ui_vis_save(req: Any) -> None:
 
 
 def route_v57_report_schedules_list(req: Any) -> None:
-    req.send(200, list_report_schedules(req.data_dir))
+    res = list_report_schedules(req.data_dir)
+    if not req.http._report_admin_ok():  # the page still shows the schedules, without the e-mail addresses
+        res["schedules"] = [{k: v for k, v in sc.items() if k != "recipients"} for sc in res["schedules"]]
+    req.send(200, res)
 
 
 def route_v57_report_schedules_save(req: Any) -> None:

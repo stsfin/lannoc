@@ -210,7 +210,6 @@ GET /api/v52/probe*
 GET /api/v52/probe/list
 GET /api/v52/probe/script
 GET /api/v52/rack-env
-GET /api/v52/rack-redundancy
 GET /api/v52/switch/port-actions
 GET /api/v53/plugins
 GET /api/v53/remote-edge
@@ -840,7 +839,6 @@ POST /api/v56/tls-radar/targets/delete
 POST /api/v56/wan-speedtest/clear
 POST /api/v56/wan-speedtest/config
 POST /api/v56/wan-speedtest/run
-POST /api/v57/ai/correlate
 POST /api/v57/config-backup/accept-baseline
 POST /api/v57/config-backup/save
 POST /api/v57/ha/config

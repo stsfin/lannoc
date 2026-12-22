@@ -1,60 +1,37 @@
-"""Automated settings & snapshot backup to TrueNAS and Google Drive.
-Extracted from modules/map/lannoc_telemetry.py.
+"""Automatic backup of all Z9 settings to TrueNAS (WebDAV, SFTP, HTTP) and Google Drive (/api/v52/cloud-backup/*).
+
+One ZIP holds every settings file of the data folder, passwords and signing keys included. So the settings, the ZIP and
+the runs are for administrators, and saved passwords are never sent back to the page: it only learns which ones are set.
+The daily run catches up when the server was off at the set time, tells through the alert channel when it fails, and
+deletes the oldest of its own earlier uploads beyond the number to keep. It never deletes a file it did not upload.
 """
 from __future__ import annotations
 
 import base64
-import csv
 import datetime
-import hashlib
-import html
-import html as html_lib
 import io
-import ipaddress
 import json
 import os
-import platform
 import re
 import shutil
-import socket
-import struct
 import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from lannoc_common import now_iso, read_json, write_json
 
-def _now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
-
-# 6. Automated Settings & Snapshot Backup to TrueNAS & Google Drive
-# ══════════════════════════════════════════════════════════════════════════════
-
-def _cloud_backup_file(data_dir: Path) -> Path:
-    return data_dir / "v52_cloud_backup.json"
-
+_LOCK = threading.RLock()
+_EVERY_SEC = 30
+_AGENT = {"User-Agent": "Z9-Control-Center-Backup"}
+SECRETS = ("truenasPass", "truenasApiKey", "gdriveAccessToken", "gdriveClientSecret", "gdriveRefreshToken")
+_NOT_IN_ZIP = {"auth_sessions.json"}  # signed-in sessions: worthless in a restore, dangerous in other hands
 
 _DEFAULT_CLOUD_BACKUP = {
     "scheduleEnabled": False,
@@ -80,36 +57,68 @@ _DEFAULT_CLOUD_BACKUP = {
     "lastGdriveStatus": "",
     "lastGdriveAt": "",
     "history": [],
+    "uploaded": [],  # files this feature uploaded and still keeps: {target, place, name, id}
+    "lastScheduledDay": "",
 }
 
 
+class BackupError(Exception):
+    """A backup that cannot run, with the text key the page translates."""
+
+    def __init__(self, key: str, text: str):
+        super().__init__(text)
+        self.key = key
+
+
+def _cloud_backup_file(data_dir: Path) -> Path:
+    return data_dir / "v52_cloud_backup.json"
+
+
+def _load(data_dir: Path) -> Dict[str, Any]:
+    raw = read_json(_cloud_backup_file(data_dir), {})
+    return {**_DEFAULT_CLOUD_BACKUP, **(raw if isinstance(raw, dict) else {})}
+
+
 def get_cloud_backup_config(data_dir: Path) -> Dict[str, Any]:
-    raw = _read_json(_cloud_backup_file(data_dir), {})
-    cfg = dict(_DEFAULT_CLOUD_BACKUP)
-    if isinstance(raw, dict):
-        cfg.update(raw)
-    return {"ok": True, "config": cfg}
+    """The settings without passwords and tokens; "saved" names the ones that are set."""
+    cfg = _load(data_dir)
+    saved = [k for k in SECRETS if cfg.get(k)]
+    for k in (*SECRETS, "uploaded"):
+        cfg.pop(k, None)
+    return {"ok": True, "config": {**cfg, "saved": saved}}
 
 
-def save_cloud_backup_config(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any]:
-    cur = get_cloud_backup_config(data_dir)["config"]
-    for k in (
-        "scheduleEnabled", "scheduleTime", "retentionCount",
-        "truenasEnabled", "truenasMode", "truenasUrl", "truenasHost", "truenasPort",
-        "truenasUser", "truenasPass", "truenasApiKey", "truenasPath",
-        "gdriveEnabled", "gdriveFolderId", "gdriveAccessToken",
-        "gdriveClientId", "gdriveClientSecret", "gdriveRefreshToken",
-    ):
-        if k in body:
-            cur[k] = body[k]
-    cur["scheduleEnabled"] = bool(cur.get("scheduleEnabled", False))
-    cur["truenasEnabled"] = bool(cur.get("truenasEnabled", False))
-    cur["gdriveEnabled"] = bool(cur.get("gdriveEnabled", False))
-    try:
-        cur["retentionCount"] = max(1, min(90, int(cur.get("retentionCount") or 14)))
-    except Exception:
-        cur["retentionCount"] = 14
-    _write_json(_cloud_backup_file(data_dir), cur)
+def schedule_time(value: Any) -> str:
+    """ "3:00" -> "03:00"; raises BackupError for anything that is no time of day."""
+    m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*", str(value or ""))
+    if not m or int(m[1]) > 23 or int(m[2]) > 59:
+        raise BackupError("cbErrTime", "Enter the time as HH:MM, for example 03:00.")
+    return f"{int(m[1]):02d}:{m[2]}"
+
+
+def save_cloud_backup_config(data_dir: Path, body: Dict[str, Any], now: Optional[datetime.datetime] = None) -> Dict[str, Any]:
+    now = now or datetime.datetime.now()
+    with _LOCK:
+        cur = _load(data_dir)
+        before = (cur["scheduleEnabled"], cur["scheduleTime"])
+        for k in ("truenasMode", "truenasUrl", "truenasHost", "truenasPort", "truenasUser", "truenasPath",
+                  "gdriveFolderId", "gdriveClientId"):
+            if k in body:
+                cur[k] = body[k]
+        for k in SECRETS:  # the page never gets the saved value, so an empty field means "keep it"
+            if body.get(k):
+                cur[k] = str(body[k])
+        for k in ("scheduleEnabled", "truenasEnabled", "gdriveEnabled"):
+            cur[k] = bool(body.get(k, cur[k]))
+        if "scheduleTime" in body:
+            cur["scheduleTime"] = schedule_time(body["scheduleTime"])
+        try:
+            cur["retentionCount"] = max(1, min(90, int(body.get("retentionCount", cur["retentionCount"]))))
+        except (TypeError, ValueError):
+            cur["retentionCount"] = 14
+        if (cur["scheduleEnabled"], cur["scheduleTime"]) != before and now.strftime("%H:%M") >= cur["scheduleTime"]:
+            cur["lastScheduledDay"] = now.strftime("%Y-%m-%d")  # today's time has passed: the first run is tomorrow
+        write_json(_cloud_backup_file(data_dir), cur)
     return get_cloud_backup_config(data_dir)
 
 
@@ -118,227 +127,282 @@ def build_backup_bundle_zip(data_dir: Path) -> Tuple[str, bytes]:
     fname = f"lannoc-backup-{ts}.zip"
     buf = io.BytesIO()
     included: List[str] = []
+    skipped: List[str] = []
+    files = [p for p in sorted(data_dir.glob("*.json")) if p.name not in _NOT_IN_ZIP]
+    brand_dir = data_dir / "v48_branding"
+    if brand_dir.is_dir():
+        files += [p for p in sorted(brand_dir.iterdir()) if p.is_file()]
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for p in sorted(data_dir.glob("*.json")):
+        for p in files:
+            name = p.relative_to(data_dir).as_posix()
             try:
-                zf.write(p, arcname=p.name)
-                included.append(p.name)
-            except Exception:
-                pass
-        brand_dir = data_dir / "v48_branding"
-        if brand_dir.exists():
-            for bp in brand_dir.iterdir():
-                if bp.is_file():
-                    try:
-                        zf.write(bp, arcname=f"v48_branding/{bp.name}")
-                        included.append(f"v48_branding/{bp.name}")
-                    except Exception:
-                        pass
-        manifest = {"createdAt": _now_iso(), "files": included, "version": "5.2"}
-        zf.writestr("manifest.json", json.dumps(manifest, indent=2))
+                zf.writestr(name, p.read_bytes())
+                included.append(name)
+            except OSError:
+                skipped.append(name)
+        zf.writestr("manifest.json", json.dumps({"createdAt": now_iso(), "files": included, "skipped": skipped}, indent=2))
     return fname, buf.getvalue()
 
 
-def _record_backup_run(data_dir: Path, target: str, ok: bool, msg: str, fname: str, size_bytes: int) -> None:
-    cur = get_cloud_backup_config(data_dir)["config"]
-    now = _now_iso()
-    status_line = ("OK: " if ok else "ERR: ") + msg[:180]
-    if target == "truenas":
-        cur["lastTruenasStatus"] = status_line
-        cur["lastTruenasAt"] = now
-    elif target == "gdrive":
-        cur["lastGdriveStatus"] = status_line
-        cur["lastGdriveAt"] = now
-    hist = list(cur.get("history") or [])
-    hist.insert(0, {"ts": now, "target": target, "ok": ok, "file": fname, "bytes": size_bytes, "message": msg[:180]})
-    cur["history"] = hist[:25]
-    _write_json(_cloud_backup_file(data_dir), cur)
+def _record_backup_run(data_dir: Path, target: str, ok: bool, msg: str, fname: str, size_bytes: int, key: str = "",
+                       uploaded: Optional[List[Dict[str, str]]] = None) -> None:
+    name = "Truenas" if target == "truenas" else "Gdrive"
+    with _LOCK:
+        cur = _load(data_dir)
+        now = now_iso()
+        cur[f"last{name}Status"] = ("OK: " if ok else "ERR: ") + msg[:180]
+        cur[f"last{name}At"] = now
+        cur["history"] = [{"ts": now, "target": target, "ok": ok, "file": fname, "bytes": size_bytes, "message": msg[:180],
+                           "error_key": key}, *(cur.get("history") or [])][:25]
+        if uploaded is not None:
+            cur["uploaded"] = uploaded
+        write_json(_cloud_backup_file(data_dir), cur)
 
 
-def run_truenas_backup(data_dir: Path) -> Dict[str, Any]:
-    cfg = get_cloud_backup_config(data_dir)["config"]
-    mode = str(cfg.get("truenasMode") or "webdav").strip().lower()
-    fname, payload = build_backup_bundle_zip(data_dir)
-    rpath = str(cfg.get("truenasPath") or "/lannoc-backups").strip().rstrip("/")
+def _http(url: str, method: str, headers: Dict[str, str], data: Optional[bytes] = None) -> Tuple[int, bytes]:
+    req = urllib.request.Request(url, data=data, headers={**_AGENT, **headers}, method=method)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return resp.status, resp.read()
 
-    try:
+
+class _HttpPlace:
+    """WebDAV with user name and password, or any HTTP address that takes PUT and DELETE with a bearer token."""
+
+    def __init__(self, cfg: Dict[str, Any], mode: str):
+        self.base = str(cfg.get("truenasUrl") or "").strip().rstrip("/")
+        if not self.base.startswith(("http://", "https://")):
+            raise BackupError("cbErrUrl", "Enter the server address first, starting with http:// or https://.")
+        self.headers: Dict[str, str] = {}
+        user, pw = str(cfg.get("truenasUser") or "").strip(), str(cfg.get("truenasPass") or "")
         if mode == "webdav":
-            base = str(cfg.get("truenasUrl") or "").strip().rstrip("/")
-            if not base:
-                return {"ok": False, "error": "TrueNAS WebDAV URL is required (e.g. https://truenas.lan:8081/backups)."}
-            put_url = f"{base}/{fname}"
-            headers = {"Content-Type": "application/zip", "User-Agent": "LAN-NOC-Backup/5.2"}
-            user = str(cfg.get("truenasUser") or "").strip()
-            pw = str(cfg.get("truenasPass") or "")
             if user:
-                tok = base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
-                headers["Authorization"] = f"Basic {tok}"
-            req = urllib.request.Request(put_url, data=payload, headers=headers, method="PUT")
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                msg = f"TrueNAS WebDAV uploaded {fname} ({len(payload)} B, HTTP {resp.status})"
-        elif mode == "sftp":
-            host = str(cfg.get("truenasHost") or "").strip()
-            port = int(cfg.get("truenasPort") or 22)
-            user = str(cfg.get("truenasUser") or "root").strip()
-            pw = str(cfg.get("truenasPass") or "")
-            if not host:
-                return {"ok": False, "error": "TrueNAS SFTP host is required."}
-            try:
-                import paramiko  # type: ignore
-                tr = paramiko.Transport((host, port))
-                tr.connect(username=user, password=pw)
-                sftp = paramiko.SFTPClient.from_transport(tr)
-                try:
-                    with sftp.file(f"{rpath}/{fname}", "wb") as rf:
-                        rf.write(payload)
-                finally:
-                    sftp.close()
-                    tr.close()
-                msg = f"TrueNAS SFTP uploaded {fname} ({len(payload)} B) to {host}:{rpath}"
-            except ImportError:
-                scp_bin = shutil.which("scp")
-                if not scp_bin:
-                    return {"ok": False, "error": "SFTP requires paramiko or OpenSSH scp (or switch TrueNAS mode to WebDAV)."}
-                with tempfile.NamedTemporaryFile(prefix="lannoc_tn_", suffix=".zip", delete=False) as tf:
-                    tf.write(payload)
-                    tmp_path = tf.name
-                try:
-                    dest = f"{user}@{host}:{rpath}/{fname}"
-                    proc = subprocess.run([scp_bin, "-P", str(port), "-o", "BatchMode=yes", tmp_path, dest], capture_output=True, text=True, timeout=20)
-                    if proc.returncode != 0:
-                        raise RuntimeError((proc.stderr or proc.stdout or "scp failed").strip()[:160])
-                    msg = f"TrueNAS SCP uploaded {fname} to {host}:{rpath}"
-                finally:
+                self.headers["Authorization"] = "Basic " + base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
+        elif cfg.get("truenasApiKey") or pw:  # the page has one field for both
+            self.headers["Authorization"] = f"Bearer {cfg.get('truenasApiKey') or pw}"
+        self.place = f"{mode}|{self.base}"
+
+    def put(self, name: str, payload: bytes) -> str:
+        _http(f"{self.base}/{name}", "PUT", {**self.headers, "Content-Type": "application/zip"}, payload)
+        return ""
+
+    def delete(self, item: Dict[str, str]) -> None:
+        _http(f"{self.base}/{item['name']}", "DELETE", self.headers)
+
+
+class _SftpPlace:
+    """SFTP with a password (paramiko), or with the server's own SSH key through the sftp program."""
+
+    def __init__(self, cfg: Dict[str, Any]):
+        self.host, self.user = str(cfg.get("truenasHost") or "").strip(), str(cfg.get("truenasUser") or "root").strip()
+        self.port, self.pw = int(cfg.get("truenasPort") or 22), str(cfg.get("truenasPass") or "")
+        self.path = "/" + str(cfg.get("truenasPath") or "/lannoc-backups").strip().strip("/")
+        if not re.fullmatch(r"[A-Za-z0-9.:_\[\]-]+", self.host) or self.host.startswith("-") \
+                or self.user.startswith("-") or re.search(r'["\\\r\n]', self.path + self.user):
+            raise BackupError("cbErrHost", "Enter the SFTP server first.")
+        self.place = f"sftp|{self.user}@{self.host}:{self.port}{self.path}"
+        self.folders = ["/" + "/".join(self.path.strip("/").split("/")[:i + 1]) for i in range(self.path.strip("/").count("/") + 1)]
+        self.paramiko: Any = None
+        try:
+            import paramiko  # type: ignore
+            self.paramiko = paramiko
+        except ImportError:
+            if not shutil.which("sftp"):
+                raise BackupError("cbErrSftp", "SFTP needs the paramiko package or the sftp program on this server. "
+                                  "WebDAV works without them.") from None
+
+    def _session(self, job: Callable[[Any], None]) -> None:
+        tr = self.paramiko.Transport((self.host, self.port))
+        try:
+            tr.connect(username=self.user, password=self.pw)
+            job(self.paramiko.SFTPClient.from_transport(tr))
+        finally:
+            tr.close()
+
+    def _batch(self, lines: List[str]) -> None:
+        cmd = [str(shutil.which("sftp")), "-b", "-", "-P", str(self.port), "-o", "BatchMode=yes", f"{self.user}@{self.host}"]
+        proc = subprocess.run(cmd, input="\n".join(lines) + "\n", capture_output=True, text=True, timeout=120)
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stderr or proc.stdout or "sftp failed").strip()[:160])
+
+    def put(self, name: str, payload: bytes) -> str:
+        if self.paramiko:
+            def job(sftp: Any) -> None:
+                for folder in self.folders:
                     try:
-                        os.unlink(tmp_path)
+                        sftp.stat(folder)
                     except OSError:
-                        pass
+                        sftp.mkdir(folder)
+                with sftp.file(f"{self.path}/{name}", "wb") as out:
+                    out.write(payload)
+            self._session(job)
+            return ""
+        with tempfile.NamedTemporaryFile(prefix="z9_backup_", suffix=".zip", delete=False) as tf:
+            tf.write(payload)
+        try:  # a leading "-" lets the batch go on when the folder exists already
+            local = tf.name.replace("\\", "/")
+            self._batch([f'-mkdir "{f}"' for f in self.folders] + [f'put "{local}" "{self.path}/{name}"'])
+        finally:
+            os.unlink(tf.name)
+        return ""
+
+    def delete(self, item: Dict[str, str]) -> None:
+        target = f"{self.path}/{item['name']}"
+        if self.paramiko:
+            self._session(lambda sftp: sftp.remove(target))
         else:
-            # TrueNAS API / S3 HTTP endpoint
-            base = str(cfg.get("truenasUrl") or "").strip().rstrip("/")
-            if not base:
-                return {"ok": False, "error": "TrueNAS URL is required."}
-            headers = {"Content-Type": "application/zip"}
-            if cfg.get("truenasApiKey"):
-                headers["Authorization"] = f"Bearer {cfg['truenasApiKey']}"
-            req = urllib.request.Request(f"{base}/{fname}", data=payload, headers=headers, method="PUT")
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                msg = f"TrueNAS uploaded {fname} (HTTP {resp.status})"
-        _record_backup_run(data_dir, "truenas", True, msg, fname, len(payload))
-        return {"ok": True, "message": msg, "file": fname, "bytes": len(payload)}
-    except Exception as exc:
-        err = str(exc)[:200]
-        _record_backup_run(data_dir, "truenas", False, err, fname, len(payload))
-        return {"ok": False, "error": err}
+            self._batch([f'rm "{target}"'])
 
 
 def _refresh_gdrive_token(cfg: Dict[str, Any]) -> str:
-    access = str(cfg.get("gdriveAccessToken") or "").strip()
-    cid = str(cfg.get("gdriveClientId") or "").strip()
-    csec = str(cfg.get("gdriveClientSecret") or "").strip()
-    rtok = str(cfg.get("gdriveRefreshToken") or "").strip()
+    cid, csec, rtok = (str(cfg.get(k) or "").strip() for k in ("gdriveClientId", "gdriveClientSecret", "gdriveRefreshToken"))
     if cid and csec and rtok:
-        form = urllib.parse.urlencode({
-            "client_id": cid, "client_secret": csec, "refresh_token": rtok, "grant_type": "refresh_token"
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            "https://oauth2.googleapis.com/token",
-            data=form,
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            jd = json.loads(resp.read().decode("utf-8", "ignore"))
-            if jd.get("access_token"):
-                return str(jd["access_token"])
-    return access
+        form = urllib.parse.urlencode({"client_id": cid, "client_secret": csec, "refresh_token": rtok,
+                                       "grant_type": "refresh_token"}).encode("utf-8")
+        _, raw = _http("https://oauth2.googleapis.com/token", "POST", {"Content-Type": "application/x-www-form-urlencoded"}, form)
+        token = json.loads(raw.decode("utf-8", "ignore")).get("access_token")
+        if token:
+            return str(token)
+    return str(cfg.get("gdriveAccessToken") or "").strip()
+
+
+class _DrivePlace:
+    def __init__(self, cfg: Dict[str, Any]):
+        self.token = _refresh_gdrive_token(cfg)
+        if not self.token:
+            raise BackupError("cbErrGoogle", "Enter a Google access token, or a client ID, client secret and refresh token.")
+        self.folder = str(cfg.get("gdriveFolderId") or "").strip()
+        self.place = f"gdrive|{self.folder}"
+
+    def put(self, name: str, payload: bytes) -> str:
+        meta: Dict[str, Any] = {"name": name, "mimeType": "application/zip"}
+        if self.folder:
+            meta["parents"] = [self.folder]
+        boundary = f"z9_backup_{int(time.time() * 1000)}"
+        body = (f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{json.dumps(meta)}\r\n"
+                f"--{boundary}\r\nContent-Type: application/zip\r\n\r\n").encode("utf-8") + payload + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        _, raw = _http("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", "POST",
+                       {"Authorization": f"Bearer {self.token}", "Content-Type": f"multipart/related; boundary={boundary}"}, body)
+        return str(json.loads(raw.decode("utf-8", "ignore")).get("id") or "")
+
+    def delete(self, item: Dict[str, str]) -> None:
+        if item.get("id"):
+            _http(f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(item['id'], safe='')}", "DELETE",
+                  {"Authorization": f"Bearer {self.token}"})
+
+
+def _drop_old(place: Any, uploaded: List[Dict[str, str]], keep: int) -> List[Dict[str, str]]:
+    """Deletes the oldest uploads to this place beyond the newest `keep`; one that cannot be deleted is tried again next time."""
+    here = [u for u in uploaded if u.get("place") == place.place]  # newest first
+    gone = []
+    for item in here[keep:]:
+        try:
+            place.delete(item)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (404, 410):
+                continue
+        except FileNotFoundError:
+            pass
+        except Exception:
+            continue
+        gone.append(item)
+    return [u for u in uploaded if u not in gone]
+
+
+def _run(data_dir: Path, target: str) -> Dict[str, Any]:
+    cfg = _load(data_dir)
+    fname, payload = build_backup_bundle_zip(data_dir)
+    try:
+        mode = str(cfg.get("truenasMode") or "webdav").strip().lower()
+        place = _DrivePlace(cfg) if target == "gdrive" else _SftpPlace(cfg) if mode == "sftp" else _HttpPlace(cfg, mode)
+        file_id = place.put(fname, payload)
+        uploaded = [{"target": target, "place": place.place, "name": fname, "id": file_id}, *(cfg.get("uploaded") or [])]
+        uploaded = _drop_old(place, uploaded, int(cfg.get("retentionCount") or 14))
+        msg = f"Uploaded {fname}."
+        _record_backup_run(data_dir, target, True, msg, fname, len(payload), uploaded=uploaded)
+        return {"ok": True, "message": msg, "message_key": "cbUploaded", "file": fname, "bytes": len(payload)}
+    except Exception as exc:
+        err, key = str(exc)[:200], exc.key if isinstance(exc, BackupError) else ""
+        _record_backup_run(data_dir, target, False, err, fname, len(payload), key)
+        return {"ok": False, "error": err, **({"error_key": key} if key else {})}
+
+
+def run_truenas_backup(data_dir: Path) -> Dict[str, Any]:
+    return _run(data_dir, "truenas")
 
 
 def run_gdrive_backup(data_dir: Path) -> Dict[str, Any]:
-    cfg = get_cloud_backup_config(data_dir)["config"]
-    fname, payload = build_backup_bundle_zip(data_dir)
-    try:
-        token = _refresh_gdrive_token(cfg)
-        if not token:
-            return {"ok": False, "error": "Google Drive OAuth2 Access Token or Refresh Token + Client ID/Secret is required."}
-        meta: Dict[str, Any] = {"name": fname, "mimeType": "application/zip"}
-        fid = str(cfg.get("gdriveFolderId") or "").strip()
-        if fid:
-            meta["parents"] = [fid]
-        boundary = f"lannoc_gd_{int(time.time() * 1000)}"
-        body = (
-            f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
-            f"{json.dumps(meta)}\r\n"
-            f"--{boundary}\r\nContent-Type: application/zip\r\n\r\n"
-        ).encode("utf-8") + payload + f"\r\n--{boundary}--\r\n".encode("utf-8")
-        req = urllib.request.Request(
-            "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
-            data=body,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Content-Type": f"multipart/related; boundary={boundary}",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            jd = json.loads(resp.read().decode("utf-8", "ignore"))
-            file_id = jd.get("id") or "uploaded"
-            msg = f"Google Drive uploaded {fname} ({len(payload)} B, id={file_id})"
-        _record_backup_run(data_dir, "gdrive", True, msg, fname, len(payload))
-        return {"ok": True, "message": msg, "file": fname, "bytes": len(payload)}
-    except Exception as exc:
-        err = str(exc)[:200]
-        _record_backup_run(data_dir, "gdrive", False, err, fname, len(payload))
-        return {"ok": False, "error": err}
+    return _run(data_dir, "gdrive")
+
+
+def run_scheduled(data_dir: Path, now: datetime.datetime, notify: Optional[Callable[..., Any]] = None) -> List[str]:
+    """Runs the daily backup once per day, at the set time or as soon after it as the server is up."""
+    with _LOCK:
+        cfg = _load(data_dir)
+        today = now.strftime("%Y-%m-%d")
+        try:
+            due = schedule_time(cfg["scheduleTime"])
+        except BackupError:  # saved before the time was checked
+            due = "03:00"
+        if not cfg["scheduleEnabled"] or cfg["lastScheduledDay"] == today or now.strftime("%H:%M") < due:
+            return []
+        cfg["lastScheduledDay"] = today
+        write_json(_cloud_backup_file(data_dir), cfg)
+    ran = []
+    for target, label in (("truenas", "TrueNAS"), ("gdrive", "Google Drive")):
+        if cfg[f"{target}Enabled"]:
+            res = _run(data_dir, target)
+            ran.append(target)
+            if not res["ok"] and notify:
+                notify("backup_failed", f"cloud-backup-{target}", label, f"Automatic backup to {label} failed: {res['error']}", now_iso())
+    return ran
 
 
 _cloud_sched_started = False
 
 
-def start_cloud_backup_scheduler(data_dir: Path) -> None:
+def start_cloud_backup_scheduler(data_dir: Path, stop_event: Optional[threading.Event] = None,
+                                 notify: Optional[Callable[..., Any]] = None, log: Callable[[str], None] = print) -> None:
     global _cloud_sched_started
     if _cloud_sched_started:
         return
     _cloud_sched_started = True
+    stop = stop_event or threading.Event()
 
     def _loop() -> None:
-        last_day = ""
-        while True:
-            time.sleep(30)
+        while not stop.wait(_EVERY_SEC):
             try:
-                now = datetime.datetime.now()
-                day_key = now.strftime("%Y-%m-%d")
-                if day_key == last_day:
-                    continue
-                cfg = get_cloud_backup_config(data_dir)["config"]
-                if not cfg.get("scheduleEnabled"):
-                    continue
-                hhmm = str(cfg.get("scheduleTime") or "03:00").strip()
-                if now.strftime("%H:%M") != hhmm:
-                    continue
-                last_day = day_key
-                if cfg.get("truenasEnabled"):
-                    run_truenas_backup(data_dir)
-                if cfg.get("gdriveEnabled"):
-                    run_gdrive_backup(data_dir)
-            except Exception:
-                pass
+                run_scheduled(data_dir, datetime.datetime.now(), notify)
+            except Exception as exc:
+                log(f"Automatic backup failed: {exc}")
 
     threading.Thread(target=_loop, name="lannoc-cloud-backup-sched", daemon=True).start()
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# ── HTTP routes (modules/core/lannoc_router.py) ──────────────────────────────
+def _admin(req: Any) -> bool:
+    """Reads are open to every signed-in user by default; these hold every password of the server."""
+    if req.http._report_admin_ok():
+        return True
+    req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
+    return False
+
+
 def route_v52_cloud_backup_get(req: Any) -> None:
-    req.send(200, get_cloud_backup_config(req.data_dir))
+    if _admin(req):
+        req.send(200, get_cloud_backup_config(req.data_dir))
 
 
 def route_v52_cloud_backup_save(req: Any) -> None:
-    req.send(200, save_cloud_backup_config(req.data_dir, req.body()))
+    try:
+        req.send(200, save_cloud_backup_config(req.data_dir, req.body()))
+    except BackupError as exc:
+        req.send(400, {"ok": False, "error": str(exc), "error_key": exc.key})
 
 
 def route_v52_cloud_backup_zip(req: Any) -> None:
-    fname, payload = build_backup_bundle_zip(req.data_dir)
-    req.send_bytes(200, "application/zip", payload, {"Content-Disposition": f'attachment; filename="{fname}"'})
+    if _admin(req):
+        fname, payload = build_backup_bundle_zip(req.data_dir)
+        req.send_bytes(200, "application/zip", payload, {"Content-Disposition": f'attachment; filename="{fname}"'})
 
 
 def route_v52_cloud_backup_truenas(req: Any) -> None:
@@ -356,4 +420,3 @@ ROUTES = [
     ("POST", "/api/v52/cloud-backup/run-truenas", route_v52_cloud_backup_truenas, None),
     ("POST", "/api/v52/cloud-backup/run-gdrive", route_v52_cloud_backup_gdrive, None),
 ]
-

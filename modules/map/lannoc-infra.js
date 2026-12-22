@@ -3641,11 +3641,8 @@
       const msg = card.querySelector("#v33-pwr-msg");
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
-        const res = await fetchJson("/api/v33/power-cycle", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({ kind, target, delaySec }),
-        });
+        const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v33/power-cycle", { kind, target, delaySec, ...extra }, adminHeaders()));
+        if (!res) { if (msg) msg.textContent = ""; return; }
         if (msg) msg.textContent = `✅ ${t("v33PowerOk", "Power-cycle triggered")} (${res.kind}, ${res.delaySec}s)`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
@@ -5657,7 +5654,7 @@
 
 /* ═══ formerly lannoc-v52.js ═══ */
 /* Z9 Control Center v5.2 — Phase 11 UI:
- * 1. NetFlow / sFlow / IPFIX Traffic Collector & Conversation Matrix (Stats)
+ * 1. NetFlow v5 collector and traffic matrix (Stats)
  * 2. Rack Environmental & Leak Sensor Wall (Rack tab)
  * 3. ISP Outage & SLA Dispute Evidence Pack (Audit)
  * 4. Automated Settings & Snapshot Backup to TrueNAS & Google Drive (Settings -> Backups)
@@ -5684,11 +5681,19 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) throw window.LanMapCore.errorFrom(j, r.status);
     return j || {};
   }
 
-  // ── 1. NetFlow / sFlow / IPFIX Collector & Conversation Matrix (Stats) ────
+  const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body || {}) });
+  const when = (ts) => (ts ? window.LanMapI18n?.formatTs?.(ts) ?? ts : "");
+  const say = (el, text) => { if (el) el.textContent = text; };
+  // Runs a button's work and shows what went wrong on the card.
+  const onClick = (card, sel, msgSel, fn) => card.querySelector(sel)?.addEventListener("click", async () => {
+    try { await fn(); } catch (e) { say(card.querySelector(msgSel), "❌ " + trMsg(e.message)); }
+  });
+
+  // ── 1. NetFlow v5 collector and traffic matrix (Stats) ────
   async function mountNetflowCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
@@ -5718,10 +5723,9 @@
       </tr>`).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow v5 Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `LIVE :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
+        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow v5 Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle">${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
-          <button type="button" class="btn xs" id="v52-nf-sample">🧪 ${esc(t("v52NfSample", "Ingest Sample Flows"))}</button>
           <button type="button" class="btn xs" id="v52-nf-refresh">🔄</button>
         </div>
       </div>
@@ -5733,19 +5737,12 @@
         ${d.error ? `<span style="color:#f87171;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(d.error)}</span>` : ""}
       </div>
       ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
-        : `<div class="hint">${esc(t("v52NfEmpty", "No flows recorded yet. Start the UDP collector and point your router's NetFlow v5 export to this host, or click Ingest Sample Flows."))}</div>`}
+        : `<div class="hint">${esc(t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow v5 export to this server."))}</div>`}
+      <div class="hint" id="v52-nf-msg"></div>
     `;
-    card.querySelector("#v52-nf-toggle")?.addEventListener("click", async () => {
-      try {
-        await fetchJson(d.running ? "/api/v52/netflow/stop" : "/api/v52/netflow/start", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ netflowPort: 2055, sflowPort: 6343 }) });
-        await refreshNetflowCard(card);
-      } catch (_) {}
-    });
-    card.querySelector("#v52-nf-sample")?.addEventListener("click", async () => {
-      try {
-        await fetchJson("/api/v52/netflow/ingest", { method: "POST", headers: adminHeaders(), body: "{}" });
-        await refreshNetflowCard(card);
-      } catch (_) {}
+    onClick(card, "#v52-nf-toggle", "#v52-nf-msg", async () => {
+      await post(d.running ? "/api/v52/netflow/stop" : "/api/v52/netflow/start", { netflowPort: d.netflowPort || 2055, sflowPort: d.sflowPort || 6343 });
+      await refreshNetflowCard(card);
     });
     card.querySelector("#v52-nf-refresh")?.addEventListener("click", () => refreshNetflowCard(card));
   }
@@ -5772,19 +5769,24 @@
     try { d = await fetchJson("/api/v52/rack-env"); } catch (_) {}
     const icons = { temp: "🌡️", humidity: "💧", leak: "🌊", door: "🚪" };
     const cardsHtml = (d.sensors || []).map((s) => {
-      const col = s.status === "critical" ? "#ef4444" : (s.status === "warn" ? "#f59e0b" : "#22c55e");
+      const col = { critical: "#ef4444", warn: "#f59e0b", ok: "#22c55e" }[s.status] || "var(--muted,#94a3b8)";
+      const wet = { critical: t("envWet", "Water!"), warn: t("envOpen", "Open"), ok: s.type === "leak" ? t("envDry", "Dry") : t("envClosed", "Closed") };
+      const value = s.type === "leak" || s.type === "door" ? wet[s.status] || "—" : s.value === "" || s.value == null ? "—" : `${s.value}${s.unit || ""}`;
+      const stamp = s.updatedAt ? when(s.updatedAt) : t("notCheckedYet", "Not checked yet");
       return `<div style="padding:10px;border:1px solid ${col};border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:4px">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-weight:700;font-size:12.5px">${icons[s.type] || "📡"} ${esc(s.name)}</span>
           <button type="button" class="btn xs" data-del-env="${esc(s.id)}">✕</button>
         </div>
-        <div style="font-size:20px;font-weight:800;color:${col}">${esc(String(s.value))}${esc(s.unit || "")}</div>
-        <div class="hint" style="font-size:11px">${esc(s.rack)} · ${esc(String(s.source || "manual").toUpperCase())}${s.entityId ? ` · ${esc(s.entityId)}` : ""}</div>
+        <div style="font-size:20px;font-weight:800;color:${col}">${esc(value)}</div>
+        <div class="hint" style="font-size:11px">${esc(s.rack)} · ${esc(s.source === "manual" ? t("v47GwManual", "Manual") : String(s.source).toUpperCase())}${s.entityId ? ` · ${esc(s.entityId.replace(/\/\/[^/@]*@/, "//"))}` : ""}</div>
+        <div class="hint" style="font-size:11px">${esc(stamp)}</div>
+        ${s.lastError ? `<div style="font-size:11px;color:#f59e0b">${esc(t("envErr", "Could not be read: {why}").replace("{why}", s.lastError))}</div>` : ""}
       </div>`;
     }).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌡️ ${esc(t("v52EnvTitle", "Rack Environmental & Leak Sensor Wall"))} ${d.alertCount ? `<span class="badge" style="background:#ef4444;color:#fff">${d.alertCount} Alert(s)</span>` : ""}</h3>
+        <h3>🌡️ ${esc(t("v52EnvTitle", "Rack Environmental & Leak Sensor Wall"))} ${d.alertCount ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("v56RmmFltAlerts", "Alerts"))}: ${d.alertCount}</span>` : ""}</h3>
         <button type="button" class="btn xs" id="v52-env-poll">🔄 ${esc(t("v52EnvPollBtn", "Poll HA / Shelly"))}</button>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v52EnvHint", "Track rack temperature, humidity, water-leak, and cabinet door sensors from Home Assistant, Shelly H&T or SNMP."))}</p>
@@ -5795,36 +5797,33 @@
         <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">${esc(t("v47GwManual", "Manual"))}</option></select>
         <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp · http://shelly/status · snmp://public@10.0.0.5/1.3.6.1…?div=10" style="flex:1;min-width:150px" />
         <input id="v52-env-val" type="text" value="" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
+        <input id="v52-env-min" type="number" step="any" placeholder="${esc(t("envMin", "Lowest OK"))}" style="width:96px" />
+        <input id="v52-env-max" type="number" step="any" placeholder="${esc(t("envMax", "Highest OK"))}" style="width:96px" />
         <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("v24AddBtn", "Add"))}</button>
       </div>
+      <div class="hint" id="v52-env-msg" style="margin-bottom:6px"></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
     `;
-    card.querySelector("#v52-env-add")?.addEventListener("click", async () => {
-      const tp = card.querySelector("#v52-env-type")?.value || "temp";
-      await fetchJson("/api/v52/rack-env", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({
-          name: card.querySelector("#v52-env-name")?.value?.trim() || "Rack Sensor",
-          rack: card.querySelector("#v52-env-rack")?.value?.trim() || "Main Rack",
-          type: tp,
-          source: card.querySelector("#v52-env-src")?.value || "manual",
-          entityId: card.querySelector("#v52-env-eid")?.value?.trim() || "",
-          // no made-up reading: a polled sensor starts empty, a leak / door sensor starts dry / closed
-          value: card.querySelector("#v52-env-val")?.value?.trim() || (tp === "leak" || tp === "door" ? "off" : ""),
-        }),
+    const val = (id) => card.querySelector(id)?.value?.trim() || "";
+    onClick(card, "#v52-env-add", "#v52-env-msg", async () => {
+      const tp = val("#v52-env-type") || "temp";
+      const manual = val("#v52-env-src") === "manual";
+      await post("/api/v52/rack-env", {
+        name: val("#v52-env-name") || card.querySelector("#v52-env-type").selectedOptions[0].textContent, rack: val("#v52-env-rack"), type: tp, source: val("#v52-env-src") || "manual",
+        entityId: val("#v52-env-eid"), minThreshold: val("#v52-env-min"), maxThreshold: val("#v52-env-max"),
+        // no made-up reading: a polled sensor starts empty; one kept by hand starts dry / closed
+        value: val("#v52-env-val") || (manual && (tp === "leak" || tp === "door") ? "off" : ""),
       });
       await refreshRackEnvCard(card);
     });
-    card.querySelector("#v52-env-poll")?.addEventListener("click", async () => {
-      await fetchJson("/api/v52/rack-env/poll", { method: "POST", headers: adminHeaders(), body: "{}" });
+    onClick(card, "#v52-env-poll", "#v52-env-msg", async () => {
+      await post("/api/v52/rack-env/poll");
       await refreshRackEnvCard(card);
     });
-    card.querySelectorAll("[data-del-env]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v52/rack-env/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.delEnv }) });
-        await refreshRackEnvCard(card);
-      });
-    });
+    card.querySelectorAll("[data-del-env]").forEach((b) => onClick(card, `[data-del-env="${CSS.escape(b.dataset.delEnv)}"]`, "#v52-env-msg", async () => {
+      await post("/api/v52/rack-env/delete", { id: b.dataset.delEnv });
+      await refreshRackEnvCard(card);
+    }));
   }
 
   // ── 3. ISP Outage & SLA Dispute Evidence Pack (Audit) ─────────────────────
@@ -5849,7 +5848,7 @@
     const s = d.summary || {};
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>📡 ${esc(t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"))} <span class="badge" style="background:${s.slaMet !== false ? "#16a34a" : "#dc2626"};color:#fff">${s.uptimePct ?? 100}% SLA</span></h3>
+        <h3>📡 ${esc(t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"))} <span class="badge" style="${s.slaMet == null ? "" : `background:${s.slaMet ? "#16a34a" : "#dc2626"};color:#fff`}">${s.uptimePct == null ? esc(t("notCheckedYet", "Not checked yet")) : `${s.uptimePct}% · SLA ${Number(c.slaTargetPct)}%`}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v52-isp-probe">⚡ ${esc(t("v52IspProbeBtn", "Capture WAN Probe"))}</button>
           <a href="/api/v52/isp-sla/report.html" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v52IspPdfBtn", "Evidence PDF"))}</a>
@@ -5859,23 +5858,25 @@
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."))}</p>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v52-isp-name" type="text" value="${esc(c.ispName === "Primary Fiber / Cable ISP" ? "" : (c.ispName || ""))}" placeholder="${esc(t("v52IspNamePh", "ISP Name (e.g. Primary Fiber / Cable ISP)"))}" style="flex:1;min-width:140px" />
+        <input id="v52-isp-name" type="text" value="${esc(c.ispName || "")}" placeholder="${esc(t("v52IspNamePh", "ISP Name (e.g. Primary Fiber / Cable ISP)"))}" style="flex:1;min-width:140px" />
         <input id="v52-isp-cid" type="text" value="${esc(c.circuitId || "")}" placeholder="${esc(t("v52IspCidPh", "Circuit / Account ID"))}" style="width:155px" />
         <input id="v52-isp-gw" type="text" value="${esc(c.wanGateway || "1.1.1.1")}" placeholder="${esc(t("v52IspGwPh", "WAN Probe Target (1.1.1.1)"))}" style="width:130px" />
-        <input id="v52-isp-down" type="number" value="${Number(c.contractDownMbps || 1000)}" title="${esc(t("v52IspDownTip", "Contracted Down Mbps"))}" style="width:82px" />
-        <input id="v52-isp-up" type="number" value="${Number(c.contractUpMbps || 500)}" title="${esc(t("v52IspUpTip", "Contracted Up Mbps"))}" style="width:76px" />
+        <input id="v52-isp-down" type="number" value="${c.contractDownMbps ?? ""}" placeholder="↓ Mbps" title="${esc(t("v52IspDownTip", "Contracted Down Mbps"))}" style="width:86px" />
+        <input id="v52-isp-up" type="number" value="${c.contractUpMbps ?? ""}" placeholder="↑ Mbps" title="${esc(t("v52IspUpTip", "Contracted Up Mbps"))}" style="width:86px" />
         <input id="v52-isp-sla" type="number" step="0.01" value="${Number(c.slaTargetPct || 99.9)}" title="SLA %" style="width:74px" />
         <input id="v52-isp-dbm" type="text" value="${esc(c.opticalDbm || "")}" placeholder="ONT dBm (-18.2)" style="width:110px" />
         <input id="v52-isp-snr" type="text" value="${esc(c.docsisSnrDb || "")}" placeholder="SNR dB (39.5)" style="width:105px" />
       </div>
-      <div class="hint" id="v52-isp-msg" style="font-size:11.5px">${esc(t("v52IspSumm", "Samples"))}: <b>${s.sampleCount || 0}</b> · ${esc(t("v52IspLat", "Avg Latency"))}: <b>${s.avgLatencyMs || 0} ms</b> · ${esc(t("v52IspOut", "Outages"))}: <b>${s.outageSamples || 0}</b></div>
+      <label class="check-row" style="font-size:12px;margin-bottom:6px"><input id="v52-isp-auto" type="checkbox" ${c.autoSample ? "checked" : ""} /> ${esc(t("ispAuto", "Take a sample every 10 minutes (kept for 30 days)"))}</label>
+      <div class="hint" id="v52-isp-msg" style="font-size:11.5px">${esc(t("v52IspSumm", "Samples"))}: <b>${s.sampleCount || 0}</b> · ${esc(t("v52IspLat", "Avg Latency"))}: <b>${s.avgLatencyMs == null ? "—" : `${s.avgLatencyMs} ms`}</b> · ${esc(t("v52IspOut", "Outages"))}: <b>${s.outageSamples || 0}</b></div>
     `;
     const collect = () => ({
       ispName: card.querySelector("#v52-isp-name")?.value?.trim(),
       circuitId: card.querySelector("#v52-isp-cid")?.value?.trim(),
       wanGateway: card.querySelector("#v52-isp-gw")?.value?.trim() || "1.1.1.1",
-      contractDownMbps: Number(card.querySelector("#v52-isp-down")?.value || 1000),
-      contractUpMbps: Number(card.querySelector("#v52-isp-up")?.value || 500),
+      contractDownMbps: card.querySelector("#v52-isp-down")?.value || "",
+      contractUpMbps: card.querySelector("#v52-isp-up")?.value || "",
+      autoSample: !!card.querySelector("#v52-isp-auto")?.checked,
       slaTargetPct: Number(card.querySelector("#v52-isp-sla")?.value || 99.9),
       opticalDbm: card.querySelector("#v52-isp-dbm")?.value?.trim(),
       docsisSnrDb: card.querySelector("#v52-isp-snr")?.value?.trim(),
@@ -5953,22 +5954,30 @@
   async function refreshCloudBackupCard(card) {
     if (!card) return;
     let d = { config: {} };
-    try { d = await fetchJson("/api/v52/cloud-backup/config"); } catch (_) {}
+    let failed = "";
+    try { d = await fetchJson("/api/v52/cloud-backup/config"); } catch (e) { failed = "❌ " + trMsg(e.message); }
     const c = d.config || {};
+    // Saved passwords stay on the server: the field says that there is one, and leaving it empty keeps it.
+    const secretPh = (name, label) => esc((c.saved || []).includes(name) ? `${label} (${t("v82Saved", "Saved")})` : label);
+    const lastRun = (target) => {
+      const run = (c.history || []).find((h) => h.target === target);
+      if (!run) return esc(t("v52CbNotRun", "Not run yet."));
+      return `${run.ok ? "✅" : "❌"} ${esc(when(run.ts))} · ${esc(run.ok ? run.file : window.LanMapCore.serverText(run.error_key, run.message))}`;
+    };
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>☁️ ${esc(t("v52CbTitle", "TrueNAS & Google Drive Automated Backups"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <a href="/api/v52/cloud-backup/download.zip" class="btn xs" style="text-decoration:none">⬇ ${esc(t("v52CbZipBtn", "Download ZIP"))}</a>
+          <button type="button" class="btn xs" id="v52-cb-zip">⬇ ${esc(t("v52CbZipBtn", "Download ZIP"))}</button>
           <button type="button" class="btn xs" id="v52-cb-run-tn">🗄️ ${esc(t("v52CbRunTn", "Backup to TrueNAS"))}</button>
           <button type="button" class="btn xs" id="v52-cb-run-gd">📁 ${esc(t("v52CbRunGd", "Backup to Google Drive"))}</button>
           <button type="button" class="btn xs primary" id="v52-cb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin-bottom:10px">${esc(t("v52CbHint", "Automatically archive settings.json, topology.json, rack layouts, branding logos, and state snapshots into a ZIP bundle pushed to TrueNAS (WebDAV / SFTP / API) and/or Google Drive."))}</p>
+      <p class="hint" style="margin-bottom:10px">${esc(t("v52CbHint", "Automatically archive settings.json, topology.json, rack layouts, branding logos, and state snapshots into a ZIP bundle pushed to TrueNAS (WebDAV / SFTP / API) and/or Google Drive."))} ${esc(t("cbSecretsNote", "The ZIP also holds saved passwords and keys, so keep it in a private place."))}</p>
       <div class="v24-row" style="margin-bottom:10px;gap:10px;align-items:center">
         <label style="cursor:pointer;font-size:12px"><input id="v52-cb-sched" type="checkbox" ${c.scheduleEnabled ? "checked" : ""} /> ${esc(t("v52CbSchedLbl", "Daily Schedule"))}</label>
-        <input id="v52-cb-time" type="text" value="${esc(c.scheduleTime || "03:00")}" placeholder="03:00" style="width:76px" />
+        <input id="v52-cb-time" type="time" value="${esc(c.scheduleTime || "03:00")}" style="width:110px" />
         <span class="hint" style="font-size:11.5px">${esc(t("v52CbRetLbl", "Retention"))}:</span>
         <input id="v52-cb-ret" type="number" min="1" max="90" value="${Number(c.retentionCount || 14)}" style="width:62px" />
       </div>
@@ -5987,9 +5996,9 @@
           </div>
           <div class="v24-row" style="margin-bottom:4px;gap:6px">
             <input id="v52-tn-user" type="text" value="${esc(c.truenasUser || "")}" placeholder="${esc(t("v52GwUserPh", "Username"))}" style="flex:1" />
-            <input id="v52-tn-pass" type="password" value="${esc(c.truenasPass || "")}" placeholder="${esc(t("v52CbPassKeyPh", "Password / API Key"))}" style="flex:1" />
+            <input id="v52-tn-pass" type="password" autocomplete="new-password" placeholder="${secretPh("truenasPass", t("v52CbPassKeyPh", "Password / API Key"))}" style="flex:1" />
           </div>
-          <div class="hint" style="font-size:10.5px">${c.lastTruenasStatus ? esc(c.lastTruenasStatus) : esc(t("v52CbNotRun", "Not run yet."))}</div>
+          <div class="hint" style="font-size:10.5px">${lastRun("truenas")}</div>
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
           <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;margin-bottom:6px;cursor:pointer">
@@ -5999,17 +6008,17 @@
             <input id="v52-gd-fid" type="text" value="${esc(c.gdriveFolderId || "")}" placeholder="${esc(t("v52CbGdFidPh", "Google Drive Folder ID (optional)"))}" style="flex:1" />
           </div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
-            <input id="v52-gd-at" type="password" value="${esc(c.gdriveAccessToken || "")}" placeholder="${esc(t("v52CbGdAtPh", "OAuth2 Access Token"))}" style="flex:1" />
+            <input id="v52-gd-at" type="password" autocomplete="new-password" placeholder="${secretPh("gdriveAccessToken", t("v52CbGdAtPh", "OAuth2 Access Token"))}" style="flex:1" />
           </div>
           <div class="v24-row" style="margin-bottom:4px;gap:6px">
             <input id="v52-gd-cid" type="text" value="${esc(c.gdriveClientId || "")}" placeholder="${esc(t("v52CbGdCidPh", "Client ID (for auto-refresh)"))}" style="flex:1" />
-            <input id="v52-gd-csec" type="password" value="${esc(c.gdriveClientSecret || "")}" placeholder="${esc(t("v52CbGdCsecPh", "Client Secret"))}" style="flex:1" />
-            <input id="v52-gd-rt" type="password" value="${esc(c.gdriveRefreshToken || "")}" placeholder="${esc(t("v52CbGdRtPh", "Refresh Token"))}" style="flex:1" />
+            <input id="v52-gd-csec" type="password" autocomplete="new-password" placeholder="${secretPh("gdriveClientSecret", t("v52CbGdCsecPh", "Client Secret"))}" style="flex:1" />
+            <input id="v52-gd-rt" type="password" autocomplete="new-password" placeholder="${secretPh("gdriveRefreshToken", t("v52CbGdRtPh", "Refresh Token"))}" style="flex:1" />
           </div>
-          <div class="hint" style="font-size:10.5px">${c.lastGdriveStatus ? esc(c.lastGdriveStatus) : esc(t("v52CbNotRun", "Not run yet."))}</div>
+          <div class="hint" style="font-size:10.5px">${lastRun("gdrive")}</div>
         </div>
       </div>
-      <div id="v52-cb-msg" class="hint" style="margin-top:8px"></div>
+      <div id="v52-cb-msg" class="hint" style="margin-top:8px">${esc(failed)}</div>
     `;
     const collect = () => ({
       scheduleEnabled: !!card.querySelector("#v52-cb-sched")?.checked,
@@ -6029,31 +6038,31 @@
       gdriveClientSecret: card.querySelector("#v52-gd-csec")?.value || "",
       gdriveRefreshToken: card.querySelector("#v52-gd-rt")?.value || "",
     });
-    const m = card.querySelector("#v52-cb-msg");
-    card.querySelector("#v52-cb-save")?.addEventListener("click", async () => {
-      try {
-        await fetchJson("/api/v52/cloud-backup/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
-        if (m) m.textContent = t("v24SavedOk", "✓ Saved.");
-      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+    const MSG = "#v52-cb-msg";
+    const save = () => post("/api/v52/cloud-backup/config", collect());
+    onClick(card, "#v52-cb-save", MSG, async () => {
+      await save();
+      await refreshCloudBackupCard(card);
+      say(card.querySelector(MSG), t("v24SavedOk", "✓ Saved."));
     });
-    card.querySelector("#v52-cb-run-tn")?.addEventListener("click", async () => {
-      if (m) m.textContent = "⏳ Uploading to TrueNAS…";
-      try {
-        await fetchJson("/api/v52/cloud-backup/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
-        const r = await fetchJson("/api/v52/cloud-backup/run-truenas", { method: "POST", headers: adminHeaders(), body: "{}" });
-        if (m) m.textContent = `✅ ${r.message}`;
-        await refreshCloudBackupCard(card);
-      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+    onClick(card, "#v52-cb-zip", MSG, async () => {
+      const r = await fetch("/api/v52/cloud-backup/download.zip", { headers: adminHeaders() });
+      if (!r.ok) throw window.LanMapCore.errorFrom(await r.json().catch(() => null), r.status);
+      window.LanMapCore.saveFile((/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "") || [])[1] || "lannoc-backup.zip", await r.blob());
     });
-    card.querySelector("#v52-cb-run-gd")?.addEventListener("click", async () => {
-      if (m) m.textContent = "⏳ Uploading to Google Drive…";
+    const run = (target) => async () => {
+      say(card.querySelector(MSG), "⏳ " + t("offsiteUploading", "Uploading the backup…"));
+      await save();
+      let text;
       try {
-        await fetchJson("/api/v52/cloud-backup/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
-        const r = await fetchJson("/api/v52/cloud-backup/run-gdrive", { method: "POST", headers: adminHeaders(), body: "{}" });
-        if (m) m.textContent = `✅ ${r.message}`;
-        await refreshCloudBackupCard(card);
-      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
-    });
+        const r = await post(`/api/v52/cloud-backup/run-${target}`);
+        text = "✅ " + window.LanMapCore.serverText(r.message_key, r.message, { file: r.file });
+      } catch (e) { text = "❌ " + trMsg(e.message); }
+      await refreshCloudBackupCard(card);
+      say(card.querySelector(MSG), text);
+    };
+    onClick(card, "#v52-cb-run-tn", MSG, run("truenas"));
+    onClick(card, "#v52-cb-run-gd", MSG, run("gdrive"));
   }
 
   function init() {

@@ -7,7 +7,7 @@ Z9 Control Center can receive flow exports from your router or switch, and show 
 Three cards show the same flows:
 
 - **Stats → Live Top Talkers (NetFlow v5)**: traffic per device over the last 5 minutes, with device names from the map.
-- **Stats → NetFlow v5 Traffic Matrix**: conversations, top destination ports and cross-VLAN flows. **Ingest Sample Flows** adds demo flows.
+- **Stats → NetFlow v5 Traffic Matrix**: conversations, top destination ports and cross-VLAN flows.
 - **Audit → Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit**: the flow list, with **Start NetFlow :2055** / **Stop NetFlow**.
 
 There is **one collector**. Starting or stopping it on any card starts or stops it for all three. Flows sent through the API also show on every card.
@@ -27,5 +27,5 @@ There is **one collector**. Starting or stopping it on any card starts or stops 
 ## API
 
 - `GET /api/v25/top-talkers`, `POST /api/v25/netflow/config` (start/stop, port).
-- `GET /api/v52/netflow/matrix`, `POST /api/v52/netflow/start`, `/stop`, `/ingest` (sample or posted flows).
+- `GET /api/v52/netflow/matrix`, `POST /api/v52/netflow/start`, `/stop`, `/ingest` (a list of flow records; an empty list is refused).
 - `GET /api/v59/netflow/top-talkers`, `POST /api/v59/netflow/control`, `POST /api/v59/netflow/ingest` (a list of flow records, at most 1,000 per call).

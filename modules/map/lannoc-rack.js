@@ -170,7 +170,7 @@
     }
     host.innerHTML = cardsHtml || `<div class="hint">${esc(t("ui.rackEmpty", "No switches, routers, or patch panels found in topology."))}</div>`;
 
-    // v5.2 Active Switch Port Control (1-Click PoE Bounce, VLAN Swap & Port Label -> ITIL Log)
+    // v5.2 Active Switch Port Control (VLAN and label of a port, noted on the map and in the change log)
     host.querySelectorAll(".rack-port[data-sw-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const swId = btn.dataset.swId || "";
@@ -191,7 +191,6 @@
               ${peerName ? `<span class="hint"> → ${esc(peerName)}</span>` : `<span class="hint"> (${esc(t("ui.free", "Free"))})</span>`}
             </div>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-              <button type="button" class="btn xs danger" data-pa="poe_bounce">⚡ ${esc(t("ui.v52PoeBounceBtn", "Bounce PoE"))}</button>
               <input type="text" data-pa-vlan value="${esc(curVlan)}" placeholder="VLAN" style="width:62px;font-size:11px;padding:2px 5px" />
               <button type="button" class="btn xs" data-pa="set_vlan">🏷️ ${esc(t("ui.v52SetVlanBtn", "Set VLAN"))}</button>
               <input type="text" data-pa-lbl value="${esc(curLbl)}" placeholder="${esc(t("ui.v52PortLblPh", "Port description"))}" style="width:120px;font-size:11px;padding:2px 5px" />
@@ -225,7 +224,6 @@
             const msgEl = box.querySelector("[data-pa-msg]");
             if (msgEl) msgEl.textContent = "⏳ …";
             try {
-              const hdrs = window.LanMapCore?.adminHeaders?.() || { "Content-Type": "application/json" };
               const payload = {
                 switchId: swId,
                 switchName: swName,
@@ -234,10 +232,10 @@
                 vlan: box.querySelector("[data-pa-vlan]")?.value?.trim() || "",
                 label: box.querySelector("[data-pa-lbl]")?.value?.trim() || "",
               };
-              const r = await fetch("/api/v52/switch/port-action", { method: "POST", headers: hdrs, body: JSON.stringify(payload) });
-              const j = await r.json();
-              if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
-              if (msgEl) msgEl.textContent = `✅ ${j.message} (logged to ITIL Change Log)`;
+              const j = await window.LanMapCore.postJson("/api/v52/switch/port-action", payload);
+              const done = `✅ ${window.LanMapCore.serverText(j.message_key, j.message, j.message_params)}`;
+              if (msgEl) msgEl.textContent = done;
+              window.LanMapCore.toast?.(done, "ok");  // the map reload draws the menu again
               if (act === "set_vlan" || act === "set_label") {
                 await app.reloadTopology?.();
               }

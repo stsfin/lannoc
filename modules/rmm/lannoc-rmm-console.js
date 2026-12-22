@@ -557,6 +557,27 @@
   }
 
   // ── 4. Dual / Multi-ISP Redundant WAN UI (Settings + Stats) & Replay Report Attachment ──
+  const mwRole = (role) => ({ primary: t("mwPrimary", "Primary"), backup: t("mwBackup", "Backup line"), "active-active": t("mwActive", "Active-active"), "lte-5g": "LTE / 5G" }[role] || role);
+
+  // One uplink in the settings card. The server gives a new one its id.
+  function mwRow(isp) {
+    const row = document.createElement("div");
+    row.className = "v55-isp-row";
+    row.dataset.id = isp.id || "";
+    row.dataset.port = isp.probePort || 443;
+    row.style.cssText = "display:grid;grid-template-columns:1.2fr 1fr .9fr 1fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
+    row.innerHTML = `
+      <input type="text" class="v55-isp-name" value="${esc(isp.name || "")}" placeholder="${esc(t("colName", "Name"))}" />
+      <input type="text" class="v55-isp-carrier" value="${esc(isp.carrier || "")}" placeholder="${esc(t("mwCarrier", "Provider"))}" />
+      <select class="v55-isp-role">${["primary", "backup", "active-active", "lte-5g"].map((r) => `<option value="${r}" ${isp.role === r ? "selected" : ""}>${esc(mwRole(r))}</option>`).join("")}</select>
+      <input type="text" class="v55-isp-host" value="${esc(isp.probeHost || "")}" placeholder="${esc(t("mwHost", "Address to check"))}" />
+      <input type="text" class="v55-isp-site" value="${esc(isp.site || "")}" placeholder="${esc(t("siteLabel", "Site"))}" />
+      <button type="button" class="btn xs danger v55-isp-del">✕</button>
+    `;
+    row.querySelector(".v55-isp-del").addEventListener("click", () => row.remove());
+    return row;
+  }
+
   async function renderMultiWanSettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
@@ -574,33 +595,19 @@
       if (r.config) cfg = r.config;
     } catch (_) {}
 
-    const ispRows = (cfg.isps || []).map((isp, idx) => `
-      <div class="v55-isp-row" data-idx="${idx}" style="display:grid;grid-template-columns:1.2fr 1fr .9fr 1fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
-        <input type="text" class="v55-isp-name" value="${esc(isp.name || "")}" placeholder="HQ Primary Fiber" />
-        <input type="text" class="v55-isp-carrier" value="${esc(isp.carrier || "")}" placeholder="Carrier / ISP" />
-        <select class="v55-isp-role">
-          <option value="primary" ${isp.role === "primary" ? "selected" : ""}>Primary</option>
-          <option value="backup" ${isp.role === "backup" ? "selected" : ""}>Backup</option>
-          <option value="active-active" ${isp.role === "active-active" ? "selected" : ""}>Active-Active</option>
-          <option value="lte-5g" ${isp.role === "lte-5g" ? "selected" : ""}>LTE / 5G</option>
-        </select>
-        <input type="text" class="v55-isp-host" value="${esc(isp.probeHost || "1.1.1.1")}" placeholder="1.1.1.1" />
-        <input type="text" class="v55-isp-site" value="${esc(isp.site || "")}" placeholder="Site" />
-        <button type="button" class="btn xs danger v55-isp-del">✕</button>
-      </div>
-    `).join("");
-
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 16)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
-          ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">FAILOVER ACTIVE</span>` : `<span class="badge">${(cfg.isps || []).length} ISP</span>`}
+          ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("mwFailover", "Failover active"))}</span>` : `<span class="badge">${(cfg.isps || []).length} ISP</span>`}
         </div>
         <label class="check-row"><input type="checkbox" id="v55-mw-en" ${cfg.enabled ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v55MwHint", "Monitor 2+ WAN/ISP uplinks independently (Primary, Backup, Active-Active, or LTE/5G failover) with per-carrier latency, jitter, packet loss, and SLA tracking."))}</p>
-      <div id="v55-isp-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">${ispRows || `<div class="hint">${esc(t("v55MwEmpty", "No ISP uplinks configured yet. Click + Add ISP to add Primary & Backup carriers."))}</div>`}</div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("mwRouteHint", "Checked once a minute while this is on. The checks leave by this server's current route, so give each line an address that only answers through it, such as the provider's gateway."))}</p>
+      <div id="v55-isp-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">${(cfg.isps || []).length ? "" : `<div class="hint">${esc(t("v55MwEmpty", "No ISP uplinks configured yet. Click + Add ISP to add Primary & Backup carriers."))}</div>`}</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <label class="check-row" style="flex-basis:100%"><input type="checkbox" id="v55-mw-alert" ${cfg.failoverAlert ? "checked" : ""}/> ${esc(t("mwAlert", "Alert when a line goes down or comes back"))}</label>
         <button type="button" class="btn xs" id="v55-mw-add">+ ${esc(t("v55MwAddBtn", "Add ISP"))}</button>
         <button type="button" class="btn xs primary" id="v55-mw-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
         <button type="button" class="btn xs" id="v55-mw-probe">${ico("activity", 13)}${esc(t("v55MwProbeBtn", "Probe ISPs Now"))}</button>
@@ -608,55 +615,43 @@
       </div>
     `;
 
-    const collectIsps = () => Array.from(card.querySelectorAll(".v55-isp-row")).map((row, idx) => ({
-      id: `isp-${idx + 1}`,
-      name: row.querySelector(".v55-isp-name")?.value?.trim() || `ISP ${idx + 1}`,
-      carrier: row.querySelector(".v55-isp-carrier")?.value?.trim() || "",
-      role: row.querySelector(".v55-isp-role")?.value || "primary",
-      probeHost: row.querySelector(".v55-isp-host")?.value?.trim() || "1.1.1.1",
-      probePort: 443,
-      site: row.querySelector(".v55-isp-site")?.value?.trim() || "",
-    }));
-
-    card.querySelectorAll(".v55-isp-del").forEach((b) => b.addEventListener("click", () => b.closest(".v55-isp-row")?.remove()));
+    const list = card.querySelector("#v55-isp-list");
+    (cfg.isps || []).forEach((isp) => list.appendChild(mwRow(isp)));
+    const msg = (text) => { const el = card.querySelector("#v55-mw-msg"); if (el) el.textContent = text; };
+    const save = () => fetchJson("/api/v55/multi-wan/config", {
+      method: "POST", headers: adminHeaders(),
+      body: JSON.stringify({
+        enabled: Boolean(card.querySelector("#v55-mw-en")?.checked),
+        failoverAlert: Boolean(card.querySelector("#v55-mw-alert")?.checked),
+        isps: Array.from(list.querySelectorAll(".v55-isp-row")).map((row) => ({
+          id: row.dataset.id, name: row.querySelector(".v55-isp-name").value.trim(), carrier: row.querySelector(".v55-isp-carrier").value.trim(),
+          role: row.querySelector(".v55-isp-role").value, probeHost: row.querySelector(".v55-isp-host").value.trim(), probePort: Number(row.dataset.port),
+          site: row.querySelector(".v55-isp-site").value.trim(),
+        })),
+      }),
+    });
     card.querySelector("#v55-mw-add")?.addEventListener("click", () => {
-      const list = card.querySelector("#v55-isp-list");
       const count = list.querySelectorAll(".v55-isp-row").length;
-      if (count === 0) list.innerHTML = "";
-      const row = document.createElement("div");
-      row.className = "v55-isp-row";
-      row.style.cssText = "display:grid;grid-template-columns:1.2fr 1fr .9fr 1fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
-      row.innerHTML = `
-        <input type="text" class="v55-isp-name" value="${count === 0 ? "Primary Fiber" : "Backup 5G"}" placeholder="ISP Name" />
-        <input type="text" class="v55-isp-carrier" value="" placeholder="Carrier" />
-        <select class="v55-isp-role"><option value="primary" ${count === 0 ? "selected" : ""}>Primary</option><option value="backup" ${count > 0 ? "selected" : ""}>Backup</option><option value="active-active">Active-Active</option><option value="lte-5g">LTE / 5G</option></select>
-        <input type="text" class="v55-isp-host" value="${count === 0 ? "1.1.1.1" : "8.8.8.8"}" placeholder="Probe Host" />
-        <input type="text" class="v55-isp-site" value="" placeholder="Site" />
-        <button type="button" class="btn xs danger v55-isp-del">✕</button>
-      `;
-      row.querySelector(".v55-isp-del")?.addEventListener("click", () => row.remove());
-      list.appendChild(row);
+      if (!count) list.innerHTML = "";
+      list.appendChild(mwRow({ role: count ? "backup" : "primary", probeHost: count ? "8.8.8.8" : "1.1.1.1" }));
     });
     card.querySelector("#v55-mw-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v55-mw-msg");
       try {
-        await fetchJson("/api/v55/multi-wan/config", {
-          method: "POST", headers: adminHeaders(),
-          body: JSON.stringify({ enabled: Boolean(card.querySelector("#v55-mw-en")?.checked), isps: collectIsps() }),
-        });
-        if (msg) msg.textContent = "✓ Saved";
+        await save();
+        await renderMultiWanSettingsCard();  // the new lines have their ids now
         renderMultiWanStatsCard();
-      } catch (e) { if (msg) msg.textContent = `✕ ${e.message}`; }
+        msg(t("v24SavedOk", "✓ Saved."));
+      } catch (e) { msg(`✕ ${e.message}`); }
     });
     card.querySelector("#v55-mw-probe")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v55-mw-msg");
-      if (msg) msg.textContent = "Probing…";
+      msg(t("v24Loading", "Loading…"));
       try {
+        await save();
         const r = await fetchJson("/api/v55/multi-wan/probe", { method: "POST", headers: adminHeaders(), body: "{}" });
-        const up = (r.isps || []).filter((x) => x.online).length;
-        if (msg) msg.textContent = `✓ ${up}/${(r.isps || []).length} online${r.failoverActive ? " (FAILOVER ACTIVE)" : ""}`;
+        await renderMultiWanSettingsCard();
         renderMultiWanStatsCard();
-      } catch (e) { if (msg) msg.textContent = `✕ ${e.message}`; }
+        msg(`✓ ${(r.isps || []).filter((x) => x.online).length}/${(r.isps || []).length} ${t("onlineWord", "online")}${r.failoverActive ? ` · ${t("mwFailover", "Failover active")}` : ""}`);
+      } catch (e) { msg(`✕ ${e.message}`); }
     });
 
     // Also render Replay Clip Report Attachment card in Settings -> Backups & Reports
@@ -700,7 +695,7 @@
             replayClipHours: Number(card.querySelector("#v55-rep-clip-hrs")?.value || 6),
           }),
         });
-        if (msg) msg.textContent = "✓ Saved";
+        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) { if (msg) msg.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v55-rep-clip-dl")?.addEventListener("click", async () => {
@@ -740,19 +735,21 @@
       grid.prepend(card);
     }
     const items = (cfg.isps || []).map((isp) => {
-      const up = isp.online !== false;
+      const col = isp.online == null ? "148,163,184" : isp.online ? "34,197,94" : "239,68,68";  // null: not checked yet
+      const state = isp.online == null ? t("notCheckedYet", "Not checked yet") : isp.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline");
+      const num = (v, unit) => (v == null ? "—" : `${v}${unit}`);
       return `
-        <div style="padding:10px 12px;border:1px solid ${up ? "rgba(34,197,94,.45)" : "rgba(239,68,68,.65)"};border-radius:10px;background:var(--surface)">
+        <div style="padding:10px 12px;border:1px solid rgba(${col},.55);border-radius:10px;background:var(--surface)">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
             <strong style="font-size:12.5px">${esc(isp.name)}</strong>
-            <span class="badge" style="background:${up ? "rgba(34,197,94,.18)" : "rgba(239,68,68,.22)"};color:${up ? "#4ade80" : "#f87171"}">${up ? "ONLINE" : "OFFLINE"}</span>
+            <span class="badge" style="background:rgba(${col},.2);color:rgb(${col})">${esc(state)}</span>
           </div>
-          <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(isp.carrier || isp.probeHost)} · ${esc(isp.role)}${isp.site ? ` · ${esc(isp.site)}` : ""}</div>
+          <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(isp.carrier || isp.probeHost)} · ${esc(mwRole(isp.role))}${isp.site ? ` · ${esc(isp.site)}` : ""}</div>
           <div style="display:flex;gap:12px;font-size:11.5px;flex-wrap:wrap">
-            <span>RTT: <b>${isp.latencyMs != null ? `${isp.latencyMs}ms` : "—"}</b></span>
-            <span>Jitter: <b>${isp.jitterMs != null ? `${isp.jitterMs}ms` : "—"}</b></span>
-            <span>Loss: <b>${isp.lossPct ?? 0}%</b></span>
-            <span>SLA: <b>${isp.slaPct ?? 100}%</b></span>
+            <span>RTT: <b>${num(isp.latencyMs, " ms")}</b></span>
+            <span>${esc(t("v24ColJitter", "Jitter"))}: <b>${num(isp.jitterMs, " ms")}</b></span>
+            <span>${esc(t("v24ColLoss", "Loss"))}: <b>${num(isp.lossPct, "%")}</b></span>
+            <span>SLA: <b>${num(isp.slaPct, "%")}</b></span>
           </div>
         </div>
       `;
@@ -760,7 +757,7 @@
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px">
         <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
-        ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">⚠ FAILOVER ACTIVE</span>` : `<span class="badge ok">Healthy</span>`}
+        ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">⚠ ${esc(t("mwFailover", "Failover active"))}</span>` : ""}
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${items}</div>
     `;
@@ -6991,11 +6988,8 @@
         hdrs = { ...hdrs, "X-LanMap-StepUp-Token": tok };
       }
       try {
-        const r = await fetchJson("/api/v56/rmm-agent/bulk-action", {
-          method: "POST",
-          headers: hdrs,
-          body: JSON.stringify({ action, agent_ids: ids, rolling: _rmmBulkRolling, ...extra }),
-        });
+        const r = await window.LanMapCore.sendUnlessLocked((more) => window.LanMapCore.postJson("/api/v56/rmm-agent/bulk-action", { action, agent_ids: ids, rolling: _rmmBulkRolling, ...extra, ...more }, hdrs));
+        if (!r) return;
         showToast(r.rolling
           ? t("v78RollingStarted", "Rolling run started across {n} endpoint(s).").replace("{n}", String(ids.length))
           : t("v78BulkDone", "Bulk action dispatched to {n} endpoint(s).").replace("{n}", String(r.count || 0)));
@@ -7384,12 +7378,12 @@
         const ok = await uiConfirm(t("v68RebootConfirm", "Restart {h}? The computer restarts 60 seconds after the agent receives the command; unsaved work of anyone signed in there is lost.").replace("{h}", sel.hostname || sel.agent_id));
         if (!ok) return;
         const label = `${t("v68RebootBtn", "Restart")} (${sel.hostname || sel.agent_id})`;
-        const send = () => fetchJson("/api/v56/rmm-agent/reboot", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, delay_sec: 60 }) });
+        const send = () => window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v56/rmm-agent/reboot", { agent_id: sel.agent_id, delay_sec: 60, ...extra }, rmmHeaders()));
         // A restart always asks for a fresh PIN / SSO sign-in, even if an earlier step-up is still valid.
         _rmmStepUpToken = ""; _rmmStepUpExp = 0;
         if (!(await ensureRmmStepUp(label))) return;
         try {
-          await send();
+          if (!(await send())) return;
           showToast(t("v68RebootQueued", "Restart queued: the endpoint restarts 60 seconds after its next check-in."));
           _rmmStepUpToken = ""; _rmmStepUpExp = 0;
           renderCmdHistory(1);

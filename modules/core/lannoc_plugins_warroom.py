@@ -1,86 +1,29 @@
-"""Hot-loadable Plugin SDK, Live Incident War Room, device locks, and remote edge peers.
-Extracted from modules/rmm/lannoc_msp.py.
+"""Plugins (/api/v53/plugins*), the war room (/api/v53/warroom*) and the remote edge ring (/api/v53/remote-edge*).
+
+Plugins: Python files in <data dir>/plugins/ are loaded into the server, so only somebody with access to that folder can
+add one. A plugin that fails to load is listed with its error and does not stop the others.
+
+War room: who leads an outage, notes on devices, and device locks. While a device is locked, restarting it or cycling
+its power from here is refused for everybody else (lock_refusal), unless they confirm that they want to go on anyway.
+
+Remote edge: peers typed by hand, VPN devices found on the map, and the peers of the VPN mesh set up in Settings.
 """
 from __future__ import annotations
 
-import base64
-import csv
-import datetime
-import hashlib
-import hmac
-import html as _html
 import importlib.util
-import io
-import json
-import os
 import re
-import secrets
 import sys
 import threading
 import time
 import traceback
-import urllib.error
-import urllib.request
-import uuid
-from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    from lannoc_automation import resolve_secret
-    return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
-
-# ============================================================================
-# LAN NOC v5.3 — Phase 12: Hot-Loadable Plugin SDK (/data/plugins/) & Live Incident War Room
-#   100% Pure Python stdlib (zero external dependencies):
-#   1. LAN NOC Plugin SDK (/data/plugins/):
-#      - Hot-loads drop-in Python plugins from <DATA_DIR>/plugins/*.py or <DATA_DIR>/plugins/<id>/plugin.py
-#      - Isolated module loading with safe error capture (broken plugins never crash LAN NOC)
-#      - Supports custom vendor pollers, Visual Flow Builder blocks, and Stats cards
-#      - 1-click sample plugin scaffolding, enable/disable persistence, and live hot-reload
-#   2. Live Incident War Room (Multi-User Business Mode):
-#      - Incident ownership (open / claim / transfer / resolve) & active engineer presence
-#      - Live War Room notes pinned directly onto affected map nodes
-#      - Exclusive TTL-backed Device Action Locks to prevent two admins from rebooting the same switch simultaneously
-# ============================================================================
-
-
-def _now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
+from lannoc_common import append_audit, node_ips, now_iso as _now_iso, read_json as _read_json, to_float, write_json as _write_json
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 1. LAN NOC Plugin SDK (/data/plugins/)
+# 1. Plugins (/data/plugins/)
 # ══════════════════════════════════════════════════════════════════════════════
 
 _plugin_lock = threading.Lock()
@@ -278,13 +221,13 @@ def run_plugin_action(
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
-_SAMPLE_PLUGIN_SRC = '''"""Sample LAN NOC Drop-In Plugin — Custom Poller, Flow Block & Stats Card"""
+_SAMPLE_PLUGIN_SRC = '''"""Sample Z9 Control Center Drop-In Plugin — Custom Poller, Flow Block & Stats Card"""
 
 PLUGIN_META = {
     "id": "sample_ping_health",
     "name": "Sample Latency & Inventory Plugin",
     "version": "1.0.0",
-    "author": "LAN NOC SDK",
+    "author": "Z9 Control Center",
     "description": "Demonstrates a custom poller, Visual Flow Builder block, and Stats card in /data/plugins/.",
 }
 
@@ -329,9 +272,11 @@ def run_flow_block(block_id, params, ctx):
 def scaffold_sample_plugin(data_dir: Path, topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     pdir = _plugins_dir(data_dir)
     target = pdir / "sample_ping_health.py"
-    target.write_text(_SAMPLE_PLUGIN_SRC, encoding="utf-8")
+    kept = target.exists()  # it may have been edited since: never write over it
+    if not kept:
+        target.write_text(_SAMPLE_PLUGIN_SRC, encoding="utf-8")
     res = reload_plugins(data_dir, topology=topology)
-    res["created"] = str(target)
+    res.update(created=target.name, kept=kept)
     return res
 
 
@@ -390,9 +335,15 @@ def get_warroom_state(data_dir: Path) -> Dict[str, Any]:
         }
 
 
+def _who(req: Any, typed: Any) -> str:
+    """The signed-in user. Everybody with the shared Admin PIN is the same user, so there the typed name counts."""
+    actor = req.actor()
+    return actor if actor != "Admin PIN" else str(typed or "").strip()[:60] or "Admin"
+
+
 def open_or_update_warroom(data_dir: Path, body: Dict[str, Any], actor: str = "Admin") -> Dict[str, Any]:
     action = str(body.get("action") or "open").strip().lower()
-    who = str(body.get("owner") or body.get("actor") or actor or "Admin").strip()[:60]
+    who = actor
     now = _now_iso()
     with _wr_lock:
         state = _read_json(_warroom_file(data_dir), _default_warroom())
@@ -439,9 +390,9 @@ def pin_warroom_note(data_dir: Path, body: Dict[str, Any], actor: str = "Admin")
     node_id = str(body.get("nodeId") or "").strip()
     node_label = str(body.get("nodeLabel") or node_id or "General").strip()[:80]
     text = str(body.get("text") or "").strip()[:300]
-    author = str(body.get("author") or actor or "Admin").strip()[:60]
+    author = actor
     if not text:
-        return {"ok": False, "error": "Note text is required."}
+        return {"ok": False, "error": "Note text is required.", "error_key": "wrErrText"}
     with _wr_lock:
         state = _read_json(_warroom_file(data_dir), _default_warroom())
         notes = list(state.get("notes") or [])
@@ -466,11 +417,48 @@ def delete_warroom_note(data_dir: Path, note_id: str) -> Dict[str, Any]:
     return get_warroom_state(data_dir)
 
 
+def _locked_answer(lock: Dict[str, Any]) -> Dict[str, Any]:
+    device, owner = str(lock.get("nodeLabel") or lock.get("nodeId")), str(lock.get("owner"))
+    left = max(1, round((float(lock.get("expiresEpoch") or 0) - time.time()) / 60))
+    return {"ok": False, "conflict": True, "lock": lock, "error": f"{device} is locked by {owner} ({left} min left).",
+            "error_key": "wrLocked", "error_params": {"device": device, "owner": owner, "min": left}}
+
+
+def _names(node: Dict[str, Any]) -> set[str]:
+    return {str(v).strip().lower() for v in (node.get("id"), node.get("label"), node.get("name"), node.get("hostname"), *node_ips(node)) if v}
+
+
+def find_device_lock(data_dir: Path, topology: Dict[str, Any], devices: List[Any], owner: str) -> Optional[Dict[str, Any]]:
+    """Somebody else's lock on one of the devices, each given by map id, name or address."""
+    locks = [lk for lk in get_warroom_state(data_dir)["locks"] if lk.get("owner") != owner]
+    asked = {str(d).strip().lower() for d in devices if d}
+    if not locks or not asked:
+        return None
+    for node in (topology or {}).get("nodes") or []:
+        if isinstance(node, dict) and _names(node) & asked:
+            asked |= _names(node)
+    return next((lk for lk in locks if {str(lk.get("nodeId")).lower(), str(lk.get("nodeLabel")).lower()} & asked), None)
+
+
+def lock_refusal(req: Any, body: Dict[str, Any], *devices: Any) -> bool:
+    """For routes that restart a device or cut its power: True after answering 409 because somebody else locked it.
+    "override_lock": true goes on anyway, which the audit log keeps."""
+    who = _who(req, body.get("engineer"))
+    lock = find_device_lock(req.data_dir, req.topology(), list(devices), who)
+    if not lock:
+        return False
+    if body.get("override_lock") is True:
+        append_audit(req.data_dir, "device_lock_overridden", who, "", f"{lock.get('nodeLabel')}, locked by {lock.get('owner')}")
+        return False
+    req.send(409, _locked_answer(lock))
+    return True
+
+
 def acquire_device_lock(data_dir: Path, body: Dict[str, Any], actor: str = "Admin") -> Dict[str, Any]:
     """Acquire an exclusive TTL lock on a switch/router to prevent simultaneous reboots."""
     node_id = str(body.get("nodeId") or "").strip()
     node_label = str(body.get("nodeLabel") or node_id).strip()[:80]
-    owner = str(body.get("owner") or actor or "Admin").strip()[:60]
+    owner = actor
     action = str(body.get("action") or "Maintenance / Reboot").strip()[:80]
     ttl = max(30, min(1800, int(body.get("ttlSec") or 300)))
     if not node_id:
@@ -482,13 +470,7 @@ def acquire_device_lock(data_dir: Path, body: Dict[str, Any], actor: str = "Admi
         locks = dict(state.get("locks") or {})
         existing = locks.get(node_id)
         if existing and existing.get("owner") != owner:
-            rem = max(1, int(float(existing.get("expiresEpoch") or 0) - time.time()))
-            return {
-                "ok": False,
-                "conflict": True,
-                "error": f"Device '{node_label}' is locked by {existing.get('owner')} ({existing.get('action')}, {rem}s remaining). Wait or coordinate before rebooting.",
-                "lock": existing,
-            }
+            return _locked_answer(existing)
         locks[node_id] = {
             "nodeId": node_id,
             "nodeLabel": node_label,
@@ -511,26 +493,12 @@ def release_device_lock(data_dir: Path, node_id: str, actor: str = "Admin", forc
         _prune_expired_locks(state)
         locks = dict(state.get("locks") or {})
         existing = locks.get(nid)
-        if existing and not force and existing.get("owner") != actor and actor != "Admin":
-            return {"ok": False, "error": f"Lock held by {existing.get('owner')}; pass force=true to override."}
+        if existing and not force and existing.get("owner") != actor:
+            return _locked_answer(existing)
         locks.pop(nid, None)
         state["locks"] = locks
         _write_json(_warroom_file(data_dir), state)
     return get_warroom_state(data_dir)
-
-
-def check_device_lock_conflict(data_dir: Path, node_id: str, actor: str = "Admin") -> Optional[str]:
-    """Return an error string if another engineer currently holds an active lock on `node_id`."""
-    if not node_id:
-        return None
-    with _wr_lock:
-        state = _read_json(_warroom_file(data_dir), _default_warroom())
-        _prune_expired_locks(state)
-        lk = (state.get("locks") or {}).get(str(node_id))
-        if lk and lk.get("owner") and lk.get("owner") != actor:
-            rem = max(1, int(float(lk.get("expiresEpoch") or 0) - time.time()))
-            return f"War Room lock conflict: '{lk.get('nodeLabel') or node_id}' is currently locked by {lk.get('owner')} ({lk.get('action')}, {rem}s left)."
-    return None
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -541,101 +509,93 @@ def _remote_edge_file(data_dir: Path) -> Path:
     return data_dir / "v53_remote_edge.json"
 
 
-def get_remote_edge_peers(data_dir: Path, saved: Optional[Dict[str, Any]] = None, topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    raw = _read_json(_remote_edge_file(data_dir), {"enabled": False, "peers": []})
-    if not isinstance(raw, dict):
-        raw = {"enabled": False, "peers": []}
-    re_enabled = bool(raw.get("enabled", False))
-    peers: List[Dict[str, Any]] = list(raw.get("peers") or [])
-    seen = {str(p.get("tunnelIp") or p.get("name") or "").lower() for p in peers}
+_MESH_KEEP_SEC = 120
+_mesh_cache: Dict[str, Any] = {"at": 0.0, "for": None, "peers": []}
 
-    # Check if Tailscale/Headscale/NetBird or Cloudflare integration is enabled in Settings
+
+def _mesh_peers(saved: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The devices of the VPN mesh set up in Settings, asked at most every two minutes."""
+    cfg = saved.get("vpnMesh")
+    if _mesh_cache["for"] != cfg or time.monotonic() - _mesh_cache["at"] > _MESH_KEEP_SEC:
+        from lannoc_vpn_peers import fetch_vpn_mesh_peers
+        try:
+            peers = fetch_vpn_mesh_peers(saved).get("peers") or []
+        except Exception:
+            peers = []  # the VPN Mesh card shows why
+        _mesh_cache.update({"at": time.monotonic(), "for": cfg, "peers": peers})
+    return _mesh_cache["peers"]
+
+
+def get_remote_edge_peers(data_dir: Path, saved: Optional[Dict[str, Any]] = None, topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """online, latencyMs and handshakeSec are None when nothing has measured them."""
+    raw = _read_json(_remote_edge_file(data_dir), {})
+    raw = raw if isinstance(raw, dict) else {}
     s = saved if isinstance(saved, dict) else {}
     vpn_cfg = s.get("vpnMesh") if isinstance(s.get("vpnMesh"), dict) else {}
     cf_cfg = s.get("cloudflare") if isinstance(s.get("cloudflare"), dict) else {}
-    vpn_enabled = bool(vpn_cfg.get("enabled") and (vpn_cfg.get("apiToken") or vpn_cfg.get("baseUrl")))
+    vpn_enabled = bool(vpn_cfg.get("enabled") and vpn_cfg.get("apiToken"))
     cf_enabled = bool(cf_cfg.get("enabled") and cf_cfg.get("apiToken"))
+    nodes = [n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict)]
+    by_ip = {ip: n for n in nodes for ip in node_ips(n)}
 
-    # Auto-discover WireGuard / Tailscale / WARP / ZeroTier peers from topology nodes if present
-    for n in ((topology or {}).get("nodes") or []):
-        if not isinstance(n, dict):
-            continue
+    def on_map(node: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        m = (node or {}).get("metrics") or {}
+        online = (node or {}).get("online")
+        return {"online": online if isinstance(online, bool) else None, "handshakeSec": to_float(m.get("handshakeSec")),
+                "latencyMs": to_float(m.get("latencyMs")) or to_float((node or {}).get("latencyMs"))}
+
+    found: List[Dict[str, Any]] = [
+        {"id": f"mesh-{p.get('id')}", "name": str(p.get("name") or p.get("ip"))[:64], "provider": str(p.get("kind") or vpn_cfg.get("provider") or ""),
+         "tunnelIp": str(p.get("ip") or ""), "online": bool(p.get("online")), "latencyMs": None, "handshakeSec": None, "auto": True}
+        for p in (_mesh_peers(s) if vpn_enabled else [])]
+    for p in raw.get("peers") or []:
+        seen = on_map(by_ip.get(str(p.get("tunnelIp") or "")))
+        found.append({**p, "online": seen["online"], "handshakeSec": seen["handshakeSec"], "latencyMs": seen["latencyMs"]})
+    for n in nodes:
         txt = f"{n.get('label', '')} {n.get('vendor', '')} {n.get('notes', '')} {n.get('category', '')}".lower()
-        prov = ""
-        if "wireguard" in txt or "wg0" in txt:
-            prov = "wireguard"
-        elif "tailscale" in txt:
-            prov = "tailscale"
-        elif "cloudflare" in txt and ("warp" in txt or "tunnel" in txt):
-            prov = "warp"
-        elif "zerotier" in txt:
-            prov = "zerotier"
-        if not prov:
-            continue
-        tip = str((n.get("ips") or [n.get("ip") or ""])[0] or "")
-        key = (tip or str(n.get("label") or "")).lower()
-        if key and key not in seen:
-            seen.add(key)
-            peers.append({
-                "id": f"auto-{n.get('id')}",
-                "name": str(n.get("label") or n.get("id") or "Remote Peer")[:64],
-                "provider": prov,
-                "tunnelIp": tip,
-                "endpoint": str((n.get("metrics") or {}).get("endpoint") or ""),
-                "handshakeSec": int((n.get("metrics") or {}).get("handshakeSec") or 45),
-                "latencyMs": float((n.get("metrics") or {}).get("latencyMs") or n.get("latencyMs") or 18.0),
-                "online": n.get("online") is not False,
-                "auto": True,
-            })
-
-    online_cnt = sum(1 for p in peers if p.get("online", True))
-    active = bool(re_enabled or vpn_enabled or cf_enabled or len(peers) > 0)
+        prov = "wireguard" if "wireguard" in txt or "wg0" in txt else "tailscale" if "tailscale" in txt else \
+            "warp" if "cloudflare" in txt and ("warp" in txt or "tunnel" in txt) else "zerotier" if "zerotier" in txt else ""
+        if prov:
+            found.append({"id": f"auto-{n.get('id')}", "name": str(n.get("label") or n.get("id") or "")[:64], "provider": prov,
+                          "tunnelIp": next(iter(node_ips(n)), ""), **on_map(n), "auto": True})
+    peers: Dict[str, Dict[str, Any]] = {}
+    for p in found:  # the first source that knows an address wins: the mesh, then typed by hand, then the map
+        key = str(p.get("tunnelIp") or p.get("name") or "").lower()
+        if key:
+            peers.setdefault(key, p)
+    chosen = raw.get("enabled")  # None: never switched here, so it shows as soon as there is something to show
     return {
         "ok": True,
-        "enabled": re_enabled,
-        "active": active,
+        "enabled": bool(chosen),
+        "active": bool(chosen) if chosen is not None else bool(vpn_enabled or cf_enabled or peers),
         "integrations": {"vpnMesh": vpn_enabled, "cloudflare": cf_enabled},
-        "peers": peers[:50],
-        "onlineCount": online_cnt,
+        "peers": list(peers.values())[:50],
+        "onlineCount": sum(p.get("online") is True for p in peers.values()),
         "totalCount": len(peers),
     }
 
 
 def save_remote_edge_peer(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any]:
-    raw = _read_json(_remote_edge_file(data_dir), {"enabled": False, "peers": []})
-    if not isinstance(raw, dict):
-        raw = {"enabled": False, "peers": []}
-    if "enabled" in body and not body.get("name"):
+    raw = _read_json(_remote_edge_file(data_dir), {})
+    raw = raw if isinstance(raw, dict) else {}
+    name, address = str(body.get("name") or "").strip()[:64], str(body.get("tunnelIp") or "").strip()[:64]
+    if "enabled" in body and not name:
         raw["enabled"] = bool(body.get("enabled"))
-        _write_json(_remote_edge_file(data_dir), raw)
-        return get_remote_edge_peers(data_dir)
-    peers = list(raw.get("peers") or [])
-    pid = str(body.get("id") or f"re-{int(time.time() * 1000)}").strip()
-    prov = str(body.get("provider") or "wireguard").strip().lower()
-    if prov not in ("wireguard", "tailscale", "warp", "zerotier"):
-        prov = "wireguard"
-    item = {
-        "id": pid,
-        "name": str(body.get("name") or "Remote Client").strip()[:64],
-        "provider": prov,
-        "tunnelIp": str(body.get("tunnelIp") or "").strip()[:64],
-        "endpoint": str(body.get("endpoint") or "").strip()[:120],
-        "handshakeSec": max(0, int(body.get("handshakeSec") or 30)),
-        "latencyMs": max(0.0, float(body.get("latencyMs") or 22.0)),
-        "online": bool(body.get("online", True)),
-        "auto": False,
-        "updatedAt": _now_iso(),
-    }
-    peers = [p for p in peers if p.get("id") != pid]
-    peers.append(item)
-    raw["peers"] = peers[:50]
-    raw["enabled"] = True
+    elif not name or not address:
+        return {"ok": False, "error": "Enter the peer's name and its VPN address.", "error_key": "reErrFields"}
+    else:
+        prov = str(body.get("provider") or "").strip().lower()
+        item = {"id": str(body.get("id") or f"re-{int(time.time() * 1000)}").strip(), "name": name, "tunnelIp": address,
+                "provider": prov if prov in ("wireguard", "tailscale", "warp", "zerotier") else "wireguard",
+                "auto": False, "updatedAt": _now_iso()}
+        raw["peers"] = [*(p for p in raw.get("peers") or [] if p.get("id") != item["id"]), item][-50:]
+        raw["enabled"] = True
     _write_json(_remote_edge_file(data_dir), raw)
     return get_remote_edge_peers(data_dir)
 
 
 def delete_remote_edge_peer(data_dir: Path, peer_id: str) -> Dict[str, Any]:
-    raw = _read_json(_remote_edge_file(data_dir), {"peers": []})
+    raw = _read_json(_remote_edge_file(data_dir), {})
     raw["peers"] = [p for p in (raw.get("peers") or []) if p.get("id") != peer_id]
     _write_json(_remote_edge_file(data_dir), raw)
     return get_remote_edge_peers(data_dir)
@@ -643,7 +603,11 @@ def delete_remote_edge_peer(data_dir: Path, peer_id: str) -> Dict[str, Any]:
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def route_v53_plugins_list(req: Any) -> None:
-    req.send(200, list_plugins(req.data_dir, topology=req.topology()))
+    res = list_plugins(req.data_dir, topology=req.topology())
+    if not req.http._report_admin_ok():  # paths and tracebacks tell about the server
+        res["plugins"] = [{k: v for k, v in p.items() if k not in ("error", "traceback")} for p in res["plugins"]]
+        res["pluginsDir"] = ""
+    req.send(200, res)
 
 
 def route_v53_plugins_reload(req: Any) -> None:
@@ -675,31 +639,32 @@ def route_v53_warroom_get(req: Any) -> None:
 
 
 def route_v53_warroom_incident(req: Any) -> None:
-    req.send(200, open_or_update_warroom(req.data_dir, req.body()))
+    body = req.body()
+    req.send(200, open_or_update_warroom(req.data_dir, body, actor=_who(req, body.get("owner") or body.get("actor"))))
 
 
 def route_v53_warroom_note(req: Any) -> None:
-    req.send_result(pin_warroom_note(req.data_dir, req.body()))
+    body = req.body()
+    req.send_result(pin_warroom_note(req.data_dir, body, actor=_who(req, body.get("author"))))
 
 
 def route_v53_warroom_note_delete(req: Any) -> None:
     req.send(200, delete_warroom_note(req.data_dir, str(req.body().get("id") or "")))
 
 
+def _send_lock_result(req: Any, res: Dict[str, Any]) -> None:
+    req.send(200 if res.get("ok") else (409 if res.get("conflict") else 400), res)
+
+
 def route_v53_warroom_lock(req: Any) -> None:
-    res = acquire_device_lock(req.data_dir, req.body())
-    code = 200 if res.get("ok") else (409 if res.get("conflict") else 400)
-    req.send(code, res)
+    body = req.body()
+    _send_lock_result(req, acquire_device_lock(req.data_dir, body, actor=_who(req, body.get("owner"))))
 
 
 def route_v53_warroom_unlock(req: Any) -> None:
     body = req.body()
-    req.send_result(release_device_lock(
-        req.data_dir,
-        str(body.get("nodeId") or ""),
-        actor=str(body.get("owner") or "Admin"),
-        force=bool(body.get("force", True)),
-    ))
+    _send_lock_result(req, release_device_lock(req.data_dir, str(body.get("nodeId") or ""),
+                                               actor=_who(req, body.get("owner")), force=body.get("force") is True))
 
 
 def route_v53_remote_edge_get(req: Any) -> None:
@@ -707,7 +672,7 @@ def route_v53_remote_edge_get(req: Any) -> None:
 
 
 def route_v53_remote_edge_save(req: Any) -> None:
-    req.send(200, save_remote_edge_peer(req.data_dir, req.body()))
+    req.send_result(save_remote_edge_peer(req.data_dir, req.body()))
 
 
 def route_v53_remote_edge_delete(req: Any) -> None:

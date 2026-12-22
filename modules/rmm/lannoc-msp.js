@@ -989,7 +989,7 @@
           <h2>${ico("refresh", 15)} ${esc(t("ui.p17HaTitle", "Active-Passive HA Failover"))}</h2>
           <span class="badge">${esc(t("ui.p17HaBadge", "Agent Failover"))}</span>
         </div>
-        <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby Z9 Control Center server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
+        <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Enter the main server and its standby servers. Agents that you install after saving move to a standby server by themselves when the main one does not answer; agents installed earlier need a new install."))}</p>
         <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
           <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "This card only tells the agents which server to try next. Nothing keeps two servers in step: a Business Mode database shares the map and the users, but not the endpoints or the tickets. To bring a standby server up to date, download a copy here and load it there. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
         </div>
@@ -1018,7 +1018,7 @@
           primary_url: document.getElementById("p17-ha-primary").value.trim(),
           standby_urls: document.getElementById("p17-ha-standby").value.trim(),
         });
-        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : window.LanMapCore.serverText(res.error_key, res.error || "Error", res.error_params);
       });
       document.getElementById("p17-ha-probe").addEventListener("click", async () => {
         const st = document.getElementById("p17-ha-status");

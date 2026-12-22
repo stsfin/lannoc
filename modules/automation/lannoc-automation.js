@@ -3225,9 +3225,15 @@ volumes:
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) throw window.LanMapCore.errorFrom(j, r.status);
     return j || {};
   }
+
+  const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body || {}) });
+  // Runs a button's work and shows on the card what went wrong.
+  const onClick = (card, el, msgSel, fn) => el?.addEventListener("click", async () => {
+    try { await fn(); } catch (e) { const m = card.querySelector(msgSel); if (m) m.textContent = `❌ ${e.message}`; }
+  });
 
   // ── 1. Z9 Control Center Plugin SDK Manager (Settings -> Automation) ────────────────
   async function mountPluginSdkCard() {
@@ -3301,7 +3307,7 @@ volumes:
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v53PlugHint", "Drop Python plugins into /data/plugins/*.py to add custom vendor pollers, Stats cards, and Visual Flow Builder blocks (use the 🧩 Plugin SDK Block node in Flows) without modifying core files."))}</p>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-        <div class="hint" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 13, true) : ""}</span><code>${esc(d.pluginsDir || "/data/plugins")}</code>${fbTxt ? ` · <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("zap", 13, true) : ""}</span>Flow Blocks: ${fbTxt}` : ""}</div>
+        <div class="hint" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 13, true) : ""}</span><code>${esc(d.pluginsDir || "plugins/")}</code>${fbTxt ? ` · <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("zap", 13, true) : ""}</span>${esc(t("v53CapFlowBlock", "Flow Block"))}: ${fbTxt}` : ""}</div>
         <label class="check-row" style="font-size:12px"><input type="checkbox" id="v53-hide-sample-stats" ${isHideSampleStats() ? "checked" : ""}/> ${esc(t("v53HideSampleStats", "Hide sample SDK card from Stats"))}</label>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v53PlugEmpty", "No drop-in plugins found yet. Click Create Sample Plugin to scaffold a working starter plugin."))}</div>`}</div>
@@ -3313,25 +3319,19 @@ volumes:
       mountPluginStatsCards();
     });
     card.querySelector("#v53-plug-guide")?.addEventListener("click", () => openPluginSdkModal());
-    card.querySelector("#v53-plug-reload")?.addEventListener("click", async () => {
-      await fetchJson("/api/v53/plugins/reload", { method: "POST", headers: adminHeaders(), body: "{}" });
-      await refreshPluginSdkCard(card);
-      mountPluginStatsCards();
+    const PM = "#v53-plug-msg";
+    const again = async () => { await refreshPluginSdkCard(card); mountPluginStatsCards(); };
+    onClick(card, card.querySelector("#v53-plug-reload"), PM, async () => { await post("/api/v53/plugins/reload"); await again(); });
+    onClick(card, card.querySelector("#v53-plug-scaffold"), PM, async () => {
+      const r = await post("/api/v53/plugins/scaffold");
+      await again();
+      const text = r.kept ? t("plKept", "{file} is already there and was not changed.") : t("plCreated", "{file} was created and loaded.");
+      card.querySelector(PM).textContent = `✅ ${text.replace("{file}", r.created)}`;
     });
-    card.querySelector("#v53-plug-scaffold")?.addEventListener("click", async () => {
-      const r = await fetchJson("/api/v53/plugins/scaffold", { method: "POST", headers: adminHeaders(), body: "{}" });
-      await refreshPluginSdkCard(card);
-      mountPluginStatsCards();
-      const m2 = card.querySelector("#v53-plug-msg");
-      if (m2) m2.textContent = `✅ Created ${r.created || "sample_ping_health.py"} & hot-loaded.`;
-    });
-    card.querySelectorAll("[data-plug-tog]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v53/plugins/toggle", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.plugTog, enabled: b.dataset.plugEn === "1" }) });
-        await refreshPluginSdkCard(card);
-        mountPluginStatsCards();
-      });
-    });
+    card.querySelectorAll("[data-plug-tog]").forEach((b) => onClick(card, b, PM, async () => {
+      await post("/api/v53/plugins/toggle", { id: b.dataset.plugTog, enabled: b.dataset.plugEn === "1" });
+      await again();
+    }));
     card.querySelectorAll("[data-plug-run]").forEach((b) => {
       b.addEventListener("click", async () => {
         try {
@@ -3392,7 +3392,7 @@ volumes:
     const mapView = document.getElementById("map-view");
     if (!mapView) return;
     let bar = document.getElementById("v53-map-warroom-overlay");
-    const hasStuff = d.active || (d.locks || []).length > 0 || (d.notes || []).length > 0;
+    const hasStuff = d.active || (d.locks || []).length > 0;  // old notes stay on the card, not over the map
     if (!hasStuff) {
       if (bar) bar.remove();
       return;
@@ -3404,7 +3404,7 @@ volumes:
       mapView.appendChild(bar);
     }
     const inc = d.incident;
-    const lockHtml = (d.locks || []).map((l) => `<div style="font-size:11px;color:#fbbf24">🔒 <b>${esc(l.nodeLabel)}</b> locked by ${esc(l.owner)} (${l.remainingSec}s)</div>`).join("");
+    const lockHtml = (d.locks || []).map((l) => `<div style="font-size:11px;color:#fbbf24">🔒 ${esc(window.LanMapCore.serverText("wrLocked", "{device} is locked by {owner} ({min} min left).", { device: l.nodeLabel, owner: l.owner, min: Math.max(1, Math.round(l.remainingSec / 60)) }))}</div>`).join("");
     const noteHtml = (d.notes || []).slice(0, 4).map((n) => `<div style="font-size:11px;margin-top:3px;cursor:pointer" data-wr-jump="${esc(n.nodeId)}">📌 <b>${esc(n.nodeLabel)}</b>: ${esc(n.text)} <span class="hint">(${esc(n.author)})</span></div>`).join("");
     bar.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
@@ -3468,7 +3468,7 @@ volumes:
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("lock", 13)} ${esc(t("v53WrLocksHdr", "Device Action Collision Locks (Anti-Double-Reboot)"))}</div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
-            <select id="v53-wr-lock-node" class="btn xs" style="flex:1">${nodeOpts || `<option value="core-sw1">Core Switch</option>`}</select>
+            <select id="v53-wr-lock-node" class="btn xs" style="flex:1">${nodeOpts}</select>
             <input id="v53-wr-lock-act" type="text" value="${esc(t("v53WrDefaultAct", "Reboot / Maintenance"))}" style="width:135px" />
             <button type="button" class="btn xs danger" id="v53-wr-lock-btn" style="display:inline-flex;align-items:center;gap:4px">${ico("lock", 12)} ${esc(t("v53WrLockBtn", "Lock (5m)"))}</button>
           </div>
@@ -3477,7 +3477,7 @@ volumes:
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("pin", 13)} ${esc(t("v53WrNotesHdr", "Pinned Map-Node War Room Notes"))}</div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
-            <select id="v53-wr-note-node" class="btn xs" style="width:140px">${nodeOpts || `<option value="general">General</option>`}</select>
+            <select id="v53-wr-note-node" class="btn xs" style="width:140px"><option value="">—</option>${nodeOpts}</select>
             <input id="v53-wr-note-txt" type="text" placeholder="${esc(t("v53WrNotePh", "Pin live status note onto node…"))}" style="flex:1" />
             <button type="button" class="btn xs primary" id="v53-wr-note-btn" style="display:inline-flex;align-items:center;gap:4px">${ico("pin", 12)} ${esc(t("v53WrPinBtn", "Pin"))}</button>
           </div>
@@ -3493,38 +3493,31 @@ volumes:
       return a;
     };
     const msg = card.querySelector("#v53-wr-msg");
-    card.querySelector("#v53-wr-open")?.addEventListener("click", async () => {
-      await fetchJson("/api/v53/warroom/incident", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: "open", owner: getActor(), title: card.querySelector("#v53-wr-title")?.value?.trim() || "Active Network Outage" }) });
+    const WM = "#v53-wr-msg";
+    const incident = (action, more) => async () => {
+      await post("/api/v53/warroom/incident", { action, owner: getActor(), ...(more ? more() : {}) });
+      await refreshWarRoomCard(card);
+    };
+    onClick(card, card.querySelector("#v53-wr-open"), WM, incident("open", () => ({ title: card.querySelector("#v53-wr-title")?.value?.trim() || t("wrOutage", "Network outage") })));
+    onClick(card, card.querySelector("#v53-wr-claim"), WM, incident("claim"));
+    onClick(card, card.querySelector("#v53-wr-resolve"), WM, incident("resolve"));
+    const picked = (sel) => { const el = card.querySelector(sel); return { nodeId: el?.value || "", nodeLabel: el?.selectedOptions?.[0]?.dataset?.lbl || el?.value || "" }; };
+    onClick(card, card.querySelector("#v53-wr-lock-btn"), WM, async () => {
+      await post("/api/v53/warroom/lock", { ...picked("#v53-wr-lock-node"), owner: getActor(), action: card.querySelector("#v53-wr-lock-act")?.value?.trim(), ttlSec: 300 });
       await refreshWarRoomCard(card);
     });
-    card.querySelector("#v53-wr-claim")?.addEventListener("click", async () => {
-      await fetchJson("/api/v53/warroom/incident", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: "claim", owner: getActor() }) });
+    card.querySelectorAll("[data-wr-unlock]").forEach((b) => onClick(card, b, WM, async () => {
+      const unlock = (force) => post("/api/v53/warroom/unlock", { nodeId: b.dataset.wrUnlock, owner: getActor(), force });
+      try { await unlock(false); } catch (e) {
+        if (e.key !== "wrLocked") throw e;
+        const ask = `${e.message} ${t("wrLockAnyway", "Do it anyway?")}`;
+        if (!(window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask, { danger: true }) : window.confirm(ask))) return;
+        await unlock(true);
+      }
       await refreshWarRoomCard(card);
-    });
-    card.querySelector("#v53-wr-resolve")?.addEventListener("click", async () => {
-      await fetchJson("/api/v53/warroom/incident", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: "resolve", owner: getActor() }) });
-      await refreshWarRoomCard(card);
-    });
-    card.querySelector("#v53-wr-lock-btn")?.addEventListener("click", async () => {
-      const sel = card.querySelector("#v53-wr-lock-node");
-      const opt = sel?.selectedOptions?.[0];
-      try {
-        await fetchJson("/api/v53/warroom/lock", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ nodeId: sel?.value, nodeLabel: opt?.dataset?.lbl || sel?.value, owner: getActor(), action: card.querySelector("#v53-wr-lock-act")?.value?.trim() || "Maintenance", ttlSec: 300 }) });
-        await refreshWarRoomCard(card);
-      } catch (e) { if (msg) msg.textContent = `⚠️ ${e.message}`; }
-    });
-    card.querySelectorAll("[data-wr-unlock]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v53/warroom/unlock", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ nodeId: b.dataset.wrUnlock, owner: getActor(), force: true }) });
-        await refreshWarRoomCard(card);
-      });
-    });
-    card.querySelector("#v53-wr-note-btn")?.addEventListener("click", async () => {
-      const sel = card.querySelector("#v53-wr-note-node");
-      const opt = sel?.selectedOptions?.[0];
-      const txt = card.querySelector("#v53-wr-note-txt")?.value?.trim();
-      if (!txt) return;
-      await fetchJson("/api/v53/warroom/note", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ nodeId: sel?.value, nodeLabel: opt?.dataset?.lbl || sel?.value, author: getActor(), text: txt }) });
+    }));
+    onClick(card, card.querySelector("#v53-wr-note-btn"), WM, async () => {
+      await post("/api/v53/warroom/note", { ...picked("#v53-wr-note-node"), author: getActor(), text: card.querySelector("#v53-wr-note-txt")?.value?.trim() || "" });
       await refreshWarRoomCard(card);
     });
     card.querySelectorAll("[data-wr-report]").forEach((b) => {
@@ -3540,16 +3533,17 @@ volumes:
         } catch (e) { page?.close(); if (msg) msg.textContent = e.message; }
       });
     });
-    card.querySelectorAll("[data-wr-delnote]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v53/warroom/note/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.wrDelnote }) });
-        await refreshWarRoomCard(card);
-      });
-    });
+    card.querySelectorAll("[data-wr-delnote]").forEach((b) => onClick(card, b, WM, async () => {
+      await post("/api/v53/warroom/note/delete", { id: b.dataset.wrDelnote });
+      await refreshWarRoomCard(card);
+    }));
   }
 
   // ── 4. Zero-Trust Remote Edge Ring (Settings Card + Conditional Map Viewer) ──
   let _reExpanded = false;
+  const RE_COLOR = { wireguard: "#38bdf8", tailscale: "#a78bfa", headscale: "#a78bfa", netbird: "#fb7185", warp: "#fb923c", zerotier: "#facc15" };
+  const reDot = (p) => (p.online == null ? "#94a3b8" : p.online ? "#22c55e" : "#ef4444");  // grey: nobody has measured it
+  const reFacts = (p) => [p.tunnelIp, p.handshakeSec == null ? "" : `${p.handshakeSec} s`, p.latencyMs == null ? "" : `${p.latencyMs} ms`].filter(Boolean).join(" · ") || "—";
 
   async function mountRemoteEdgeSettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -3565,12 +3559,11 @@ volumes:
     let d = { enabled: false, active: false, peers: [], onlineCount: 0, totalCount: 0 };
     try { d = await fetchJson("/api/v53/remote-edge"); } catch (_) {}
     const isAct = Boolean(d.active);
-    const provCol = { wireguard: "#38bdf8", tailscale: "#a78bfa", warp: "#fb923c", zerotier: "#facc15" };
     const peerRows = (d.peers || []).map((p) => {
-      const col = provCol[p.provider] || "#38bdf8";
+      const col = RE_COLOR[p.provider] || "#38bdf8";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;margin-bottom:4px">
-        <span><b style="color:${p.online === false ? "#ef4444" : "#22c55e"}">●</b> <b>${esc(p.name)}</b> <span class="badge" style="font-size:9.5px;border-color:${col};color:${col}">${esc(p.provider)}</span></span>
-        <span class="hint">${esc(p.tunnelIp)} · ${p.latencyMs}ms ${!p.auto ? `<button type="button" class="btn xs danger" data-sre-del="${esc(p.id)}" style="padding:1px 5px">✕</button>` : ""}</span>
+        <span><b style="color:${reDot(p)}">●</b> <b>${esc(p.name)}</b> <span class="badge" style="font-size:9.5px;border-color:${col};color:${col}">${esc(p.provider)}</span></span>
+        <span class="hint">${esc(reFacts(p))} ${!p.auto ? `<button type="button" class="btn xs danger" data-sre-del="${esc(p.id)}" style="padding:1px 5px">✕</button>` : ""}</span>
       </div>`;
     }).join("");
 
@@ -3582,7 +3575,7 @@ volumes:
         </div>
       </div>
       <p class="hint">${esc(t("v53ReSettingsHint", "Display a WireGuard, Tailscale, Cloudflare WARP, or ZeroTier Remote Edge Ring on the Map. Auto-activates when VPN Mesh or Cloudflare is enabled, or manage manual edge peers below."))}</p>
-      <label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="v53-sre-en" ${d.enabled ? "checked" : ""} /><span>${esc(t("v53ReEnable", "Show Remote Edge Ring on Map"))}</span></label>
+      <label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="v53-sre-en" ${isAct ? "checked" : ""} /><span>${esc(t("v53ReEnable", "Show Remote Edge Ring on Map"))}</span></label>
       <div class="v24-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <input id="v53-sre-name" type="text" placeholder="${esc(t("v53ReNamePh", "Peer name"))}" style="flex:1;min-width:110px" />
         <select id="v53-sre-prov" style="width:115px"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option><option value="warp">WARP</option><option value="zerotier">ZeroTier</option></select>
@@ -3590,34 +3583,25 @@ volumes:
         <button type="button" class="btn xs primary" id="v53-sre-add">＋</button>
       </div>
       <div style="max-height:150px;overflow:auto">${peerRows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
+      <div class="hint" id="v53-sre-msg"></div>
     `;
+    const RM = "#v53-sre-msg";
+    const again = async () => { await mountRemoteEdgeSettingsCard(); await mountRemoteEdgeRing(); };
     card.querySelector("#v53-sre-en")?.addEventListener("change", async (e) => {
-      await fetchJson("/api/v53/remote-edge", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({ enabled: Boolean(e.target.checked) }),
-      });
-      await mountRemoteEdgeSettingsCard();
-      await mountRemoteEdgeRing();
+      try { await post("/api/v53/remote-edge", { enabled: Boolean(e.target.checked) }); await again(); } catch (err) { card.querySelector(RM).textContent = `❌ ${err.message}`; }
     });
-    card.querySelector("#v53-sre-add")?.addEventListener("click", async () => {
-      await fetchJson("/api/v53/remote-edge", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({
-          name: card.querySelector("#v53-sre-name")?.value?.trim() || "Remote Laptop",
-          provider: card.querySelector("#v53-sre-prov")?.value || "wireguard",
-          tunnelIp: card.querySelector("#v53-sre-ip")?.value?.trim() || "10.8.0.2",
-        }),
+    onClick(card, card.querySelector("#v53-sre-add"), RM, async () => {
+      await post("/api/v53/remote-edge", {
+        name: card.querySelector("#v53-sre-name")?.value?.trim(),
+        provider: card.querySelector("#v53-sre-prov")?.value,
+        tunnelIp: card.querySelector("#v53-sre-ip")?.value?.trim(),
       });
-      await mountRemoteEdgeSettingsCard();
-      await mountRemoteEdgeRing();
+      await again();
     });
-    card.querySelectorAll("[data-sre-del]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v53/remote-edge/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.sreDel }) });
-        await mountRemoteEdgeSettingsCard();
-        await mountRemoteEdgeRing();
-      });
-    });
+    card.querySelectorAll("[data-sre-del]").forEach((b) => onClick(card, b, RM, async () => {
+      await post("/api/v53/remote-edge/delete", { id: b.dataset.sreDel });
+      await again();
+    }));
   }
 
   async function mountRemoteEdgeRing() {
@@ -3648,23 +3632,22 @@ volumes:
       host.querySelector("#v53-re-toggle")?.addEventListener("click", () => { _reExpanded = true; mountRemoteEdgeRing(); });
       return;
     }
-    const provCol = { wireguard: "#38bdf8", tailscale: "#a78bfa", warp: "#fb923c", zerotier: "#facc15" };
     const peers = d.peers || [];
     const cx = 110, cy = 82, rad = 58;
     const svgNodes = peers.slice(0, 12).map((p, idx) => {
       const ang = (idx / Math.max(1, Math.min(12, peers.length))) * Math.PI * 2 - Math.PI / 2;
       const x = cx + Math.cos(ang) * rad;
       const y = cy + Math.sin(ang) * rad;
-      const col = p.online === false ? "#ef4444" : (provCol[p.provider] || "#38bdf8");
+      const col = p.online ? (RE_COLOR[p.provider] || "#38bdf8") : reDot(p);
       return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-opacity="0.45" stroke-dasharray="3 3"/>
         <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${col}"/>
-        <title>${esc(p.name)} (${esc(p.provider)} · ${esc(p.tunnelIp)} · ${p.latencyMs}ms)</title>`;
+        <title>${esc(p.name)} (${esc(p.provider)} · ${esc(reFacts(p))})</title>`;
     }).join("");
     const rows = peers.map((p) => {
-      const col = provCol[p.provider] || "#38bdf8";
+      const col = RE_COLOR[p.provider] || "#38bdf8";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,.15);font-size:11px">
-        <span><b style="color:${p.online === false ? "#ef4444" : "#22c55e"}">●</b> <b>${esc(p.name)}</b> <span class="badge" style="font-size:9px;border-color:${col};color:${col}">${esc(p.provider)}</span></span>
-        <span class="hint">${esc(p.tunnelIp)} · ${p.handshakeSec}s · ${p.latencyMs}ms</span>
+        <span><b style="color:${reDot(p)}">●</b> <b>${esc(p.name)}</b> <span class="badge" style="font-size:9px;border-color:${col};color:${col}">${esc(p.provider)}</span></span>
+        <span class="hint">${esc(reFacts(p))}</span>
       </div>`;
     }).join("");
 
@@ -3792,7 +3775,7 @@ def run_flow_block(block_id, params, ctx):
           <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
             <b>1. ${esc(t("v53SdkStep1Title", "Drop Plugin File"))}</b>
             <div class="hint" style="margin-top:4px">${esc(t("v53SdkStep1Desc", "Save any .py file into your plugins directory and click Hot-Reload — zero restart needed:"))}</div>
-            <code style="display:block;margin-top:5px;font-size:11px;word-break:break-all">${esc(d.pluginsDir || "/data/plugins")}</code>
+            <code style="display:block;margin-top:5px;font-size:11px;word-break:break-all">${esc(d.pluginsDir || "plugins/")}</code>
           </div>
           <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
             <b>2. ${esc(t("v53SdkStep2Title", "Export SDK Hooks"))}</b>

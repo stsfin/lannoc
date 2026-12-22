@@ -200,6 +200,11 @@ def append_audit(data_dir: Path, action: str, actor: str = "admin", agent_id: st
         pass
 
 
+def csv_cell(value: Any) -> Any:
+    """Text for a CSV cell: a leading = + - @ would run as a formula in a spreadsheet, so it gets a ' in front."""
+    return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
 def first_node_ip(node: dict[str, Any]) -> str:
     if not isinstance(node, dict):
         return ""
