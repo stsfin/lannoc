@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Lingwa tal-Interfaċċja",
       "🌐 Localization Settings": "🌐 Settings tal-Lokalizzazzjoni",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Agħżel il-lingwa tal-interfaċċja, il-format tal-arloġġ, u l-format tad-data preferuti tiegħek. Issejvjat awtomatikament fil-brawżer tiegħek.",
-      "📡 Router / AiMesh API": "📡 API tar-Router / AiMesh",
+      "📡 Router / Mesh API": "📡 API tar-Router / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Preferenzi tal-Iskanner u tal-Wiri",
       "⚙️ Scanner Preferences": "⚙️ Preferenzi tal-Iskanner",
       "🎨 Display Preferences": "🎨 Preferenzi tal-Wiri",
@@ -6373,5 +6373,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Il-backup estern ittella'",
   "offsiteErrFolder": "Daħħal il-folder fejn jiġu ssejvjati l-backups.",
   "offsiteErrWebdav": "Daħħal il-URL tal-WebDAV.",
-  "offsiteErrS3": "Daħħal l-endpoint S3, il-bucket, iċ-ċavetta tal-aċċess u ċ-ċavetta sigrieta."
+  "offsiteErrS3": "Daħħal l-endpoint S3, il-bucket, iċ-ċavetta tal-aċċess u ċ-ċavetta sigrieta.",
+  "routerReading": "Qed jinqara r-router…",
+  "routerSynced": "{brand} sinkronizzat",
+  "routerSaved": "Is-settings tar-router u tal-iskaner ġew issejvjati.",
+  "routerSyncFailed": "Is-sinkronizzazzjoni tar-router falliet",
+  "routerLastError": "L-aħħar żball tas-sinkronizzazzjoni tar-router",
+  "routerPassPh": "Password tar-router jew sigriet API",
+  "routerLiveAsusOnly": "Iċ-ċifri diretti huma disponibbli biss għar-routers ASUS.",
+  "routerHintUnifi": "Uża amministratur UniFi lokali mingħajr dħul b'żewġ fatturi. Il-consoles UniFi OS jużaw il-port 443, il-controller eqdem 8443.",
+  "routerHintOmada": "Uża kont tal-Omada Controller. Il-port tas-soltu huwa 8043.",
+  "routerHintFritz": "Uża utent tal-FRITZ!Box li jista' jibdel is-settings, u ħalli l-aċċess għall-apps fis-settings tan-netwerk tal-FRITZ!Box.",
+  "routerHintOpnsense": "Daħħal ċavetta API bħala l-isem tal-utent u s-sigriet tagħha bħala l-password (OPNsense: System › Access › Users)."
 });

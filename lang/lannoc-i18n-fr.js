@@ -4874,7 +4874,7 @@
       "🌐 Interface Language / Kieli": "🌐 Langue de l'interface / Language",
       "🌐 Localization Settings": "🌐 Paramètres de localisation",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Sélectionnez la langue de l'interface, le format d'heure et le format de date. Enregistré automatiquement dans votre navigateur.",
-      "📡 Router / AiMesh API": "📡 API Routeur / AiMesh",
+      "📡 Router / Mesh API": "📡 API Routeur / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Préférences Scanner & Affichage",
       "⚙️ Scanner Preferences": "⚙️ Préférences du scanner",
       "🎨 Display Preferences": "🎨 Préférences d'affichage",
@@ -6705,5 +6705,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Sauvegarde externe envoyée",
   "offsiteErrFolder": "Indiquez le dossier où enregistrer les sauvegardes.",
   "offsiteErrWebdav": "Indiquez l'URL WebDAV.",
-  "offsiteErrS3": "Indiquez le point de terminaison S3, le bucket, la clé d'accès et la clé secrète."
+  "offsiteErrS3": "Indiquez le point de terminaison S3, le bucket, la clé d'accès et la clé secrète.",
+  "routerReading": "Lecture du routeur…",
+  "routerSynced": "{brand} synchronisé",
+  "routerSaved": "Paramètres du routeur et du scanner enregistrés.",
+  "routerSyncFailed": "Échec de la synchronisation du routeur",
+  "routerLastError": "Dernière erreur de synchronisation du routeur",
+  "routerPassPh": "Mot de passe du routeur ou secret API",
+  "routerLiveAsusOnly": "Les valeurs en direct ne sont disponibles que pour les routeurs ASUS.",
+  "routerHintUnifi": "Utilisez un administrateur UniFi local sans connexion à deux facteurs. Les consoles UniFi OS utilisent le port 443, l'ancien contrôleur le port 8443.",
+  "routerHintOmada": "Utilisez un compte de l'Omada Controller. Son port habituel est 8043.",
+  "routerHintFritz": "Utilisez un utilisateur FRITZ!Box autorisé à modifier les paramètres et autorisez l'accès des applications dans les paramètres réseau de la FRITZ!Box.",
+  "routerHintOpnsense": "Saisissez une clé API comme nom d'utilisateur et son secret comme mot de passe (OPNsense : System › Access › Users)."
 });

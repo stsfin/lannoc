@@ -153,7 +153,6 @@ from lannoc_ops import (
     build_openapi_spec,
     diff_golden_baseline,
     discover_ssdp_services,
-    fetch_alt_router_test,
     fetch_dns_guard_stats,
     fetch_docker_containers,
     fetch_nut_ups,
@@ -3336,6 +3335,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
         "asusSupported": bool(_asus is not None),
         "settingsPath": str(SETTINGS_PATH),
         "asus": {
+            "routerType": _lannoc_asus_sync_mod.router_type(_read_settings_file()),
             "enabled": bool((_read_settings_file().get("asus") or {}).get("enabled", bool(_asus and _asus.is_configured))),
             "host": _asus.cfg.host if _asus else "",
             "port": _asus.cfg.port if _asus else 8443,
@@ -3708,6 +3708,10 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             elif "password" in inc and inc["password"] is not None and str(inc["password"]) != "":
                 sa["password"] = str(inc["password"])
 
+            if "routerType" in inc:
+                sa["routerType"] = _lannoc_asus_sync_mod.clean_router_type(inc["routerType"])
+            if (sa.get("host"), _lannoc_asus_sync_mod.router_type({"asus": sa})) != (cur_cfg.host if cur_cfg else "", _lannoc_asus_sync_mod.router_type(saved)):
+                _last_asus_status.update({"connected": False, "lastSyncAt": None, "router": None})  # another router: nothing known yet
             saved["asus"] = sa
             _last_asus_status["lastError"] = None
 
@@ -4708,7 +4712,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         # 2. Read kernel neighbor/ARP table + OS discovery tools (nmap) when router API is not connected
         arp_by_ip = read_linux_arp(network)
         os_tools_by_ip: dict[str, dict[str, Any]] = {}
-        if not (_asus and _asus.is_configured):
+        if not (_asus and _asus.is_configured) or _lannoc_asus_sync_mod.router_type(_read_settings_file()) != "asus":
             os_tools_by_ip = run_os_discovery_tools(network)
             for ip, info in os_tools_by_ip.items():
                 if info.get("mac") and ip not in arp_by_ip:
@@ -4885,7 +4889,18 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         offline_count = 0
         asus_info: dict[str, Any] = {"configured": bool(_asus and _asus.is_configured), "synced": False, "roamed": [], "error": None}
 
-        if _asus and _asus.is_configured:
+        router_brand = _lannoc_asus_sync_mod.router_type(_read_settings_file())
+        if router_brand != "asus" and _asus and _asus.is_configured:
+            try:
+                alt = _lannoc_asus_sync_mod.read_alt_router({"client": _asus, "status": _last_asus_status, "normalize_mac": normalize_mac}, router_brand, topo, now_iso)
+                if not alt.get("ok"):
+                    raise RuntimeError(str(alt.get("error") or "no answer"))
+                seen_ids |= alt["ids"]
+                asus_info.update({"synced": True, "matchedClients": alt["matched"], "router": alt["router"]})
+            except Exception as exc:
+                asus_info["error"] = str(exc)
+                log(f"Router enrichment of the scan skipped ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
+        elif _asus and _asus.is_configured:
             try:
                 snap = _asus.fetch_snapshot()
                 asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
@@ -5748,7 +5763,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "dirigera",
             ]
             if _asus and _asus.is_configured:
-                caps.extend(["asus-sync", "asus-live"])
+                caps.append("asus-sync")
+                if _lannoc_asus_sync_mod.router_type(_read_settings_file()) == "asus":
+                    caps.append("asus-live")
             self._send_json(HTTPStatus.OK, {
                 "ok": True,
                 "service": "lanmap",

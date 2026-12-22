@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Jazyk rozhrania",
       "🌐 Localization Settings": "🌐 Nastavenia lokalizácie",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Vyberte preferovaný jazyk rozhrania, formát času a formát dátumu. Ukladá sa automaticky vo vašom prehliadači.",
-      "📡 Router / AiMesh API": "📡 API smerovača / AiMesh",
+      "📡 Router / Mesh API": "📡 API smerovača / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Predvoľby skenera a zobrazenia",
       "⚙️ Scanner Preferences": "⚙️ Predvoľby skenera",
       "🎨 Display Preferences": "🎨 Predvoľby zobrazenia",
@@ -6371,5 +6371,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Externá záloha nahraná",
   "offsiteErrFolder": "Zadajte priečinok, do ktorého sa majú ukladať zálohy.",
   "offsiteErrWebdav": "Zadajte adresu URL WebDAV.",
-  "offsiteErrS3": "Zadajte koncový bod S3, bucket, prístupový kľúč a tajný kľúč."
+  "offsiteErrS3": "Zadajte koncový bod S3, bucket, prístupový kľúč a tajný kľúč.",
+  "routerReading": "Načítava sa router…",
+  "routerSynced": "{brand}: synchronizované",
+  "routerSaved": "Nastavenia routera a skenera sú uložené.",
+  "routerSyncFailed": "Synchronizácia routera zlyhala",
+  "routerLastError": "Posledná chyba synchronizácie routera",
+  "routerPassPh": "Heslo routera alebo tajný kľúč API",
+  "routerLiveAsusOnly": "Živé údaje sú dostupné iba pre routery ASUS.",
+  "routerHintUnifi": "Použite lokálneho správcu UniFi bez dvojfaktorového prihlásenia. Konzoly UniFi OS používajú port 443, starší kontrolér 8443.",
+  "routerHintOmada": "Použite účet z Omada Controllera. Jeho obvyklý port je 8043.",
+  "routerHintFritz": "Použite používateľa FRITZ!Boxu, ktorý môže meniť nastavenia, a v sieťových nastaveniach FRITZ!Boxu povoľte prístup pre aplikácie.",
+  "routerHintOpnsense": "Zadajte kľúč API ako používateľské meno a jeho tajný kľúč ako heslo (OPNsense: System › Access › Users)."
 });

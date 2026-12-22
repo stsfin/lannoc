@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 इंटरफ़ेस भाषा",
       "🌐 Localization Settings": "🌐 स्थानीयकरण सेटिंग्स",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "अपनी पसंदीदा इंटरफ़ेस भाषा, घड़ी प्रारूप और तिथि प्रारूप चुनें। आपके ब्राउज़र में स्वचालित रूप से सहेजा जाता है।",
-      "📡 Router / AiMesh API": "📡 राउटर / AiMesh API",
+      "📡 Router / Mesh API": "📡 राउटर / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ स्कैनर और डिस्प्ले प्राथमिकताएँ",
       "⚙️ Scanner Preferences": "⚙️ स्कैनर प्राथमिकताएँ",
       "🎨 Display Preferences": "🎨 डिस्प्ले प्राथमिकताएँ",
@@ -6373,5 +6373,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "ऑफ़साइट बैकअप अपलोड हुआ",
   "offsiteErrFolder": "वह फ़ोल्डर दर्ज करें जिसमें बैकअप सहेजने हैं।",
   "offsiteErrWebdav": "WebDAV URL दर्ज करें।",
-  "offsiteErrS3": "S3 एंडपॉइंट, बकेट, एक्सेस कुंजी और गुप्त कुंजी दर्ज करें।"
+  "offsiteErrS3": "S3 एंडपॉइंट, बकेट, एक्सेस कुंजी और गुप्त कुंजी दर्ज करें।",
+  "routerReading": "राउटर पढ़ा जा रहा है…",
+  "routerSynced": "{brand} सिंक हुआ",
+  "routerSaved": "राउटर और स्कैनर सेटिंग सहेजी गईं।",
+  "routerSyncFailed": "राउटर सिंक विफल रहा",
+  "routerLastError": "पिछली राउटर सिंक त्रुटि",
+  "routerPassPh": "राउटर पासवर्ड या API सीक्रेट",
+  "routerLiveAsusOnly": "लाइव आँकड़े केवल ASUS राउटर के लिए उपलब्ध हैं।",
+  "routerHintUnifi": "दो-चरणीय साइन-इन के बिना स्थानीय UniFi एडमिन का उपयोग करें। UniFi OS कंसोल पोर्ट 443 और पुराना कंट्रोलर 8443 का उपयोग करता है।",
+  "routerHintOmada": "Omada Controller के खाते का उपयोग करें। इसका सामान्य पोर्ट 8043 है।",
+  "routerHintFritz": "ऐसे FRITZ!Box उपयोगकर्ता का उपयोग करें जो सेटिंग बदल सके, और FRITZ!Box की नेटवर्क सेटिंग में ऐप्स की पहुँच की अनुमति दें।",
+  "routerHintOpnsense": "API कुंजी को उपयोगकर्ता नाम और उसके सीक्रेट को पासवर्ड के रूप में दर्ज करें (OPNsense: System › Access › Users)।"
 });

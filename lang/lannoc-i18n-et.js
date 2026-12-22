@@ -4874,7 +4874,7 @@
       "🌐 Interface Language / Kieli": "🌐 Liidese keel / Language",
       "🌐 Localization Settings": "🌐 Lokaliseerimise seaded",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Valige eelistatud kasutajaliidese keel, kellaaja- ja kuupäevavorming. Salvestatakse automaatselt brauseris.",
-      "📡 Router / AiMesh API": "📡 Ruuteri / AiMesh API",
+      "📡 Router / Mesh API": "📡 Ruuteri / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skanneri & Kuva eelistused",
       "⚙️ Scanner Preferences": "⚙️ Skanneri eelistused",
       "🎨 Display Preferences": "🎨 Kuva eelistused",
@@ -6702,5 +6702,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Väline varukoopia üles laaditud",
   "offsiteErrFolder": "Sisesta kaust, kuhu varukoopiad salvestada.",
   "offsiteErrWebdav": "Sisesta WebDAV-i URL.",
-  "offsiteErrS3": "Sisesta S3 otspunkt, bucket, pääsuvõti ja salavõti."
+  "offsiteErrS3": "Sisesta S3 otspunkt, bucket, pääsuvõti ja salavõti.",
+  "routerReading": "Ruuteri lugemine…",
+  "routerSynced": "{brand} sünkroonitud",
+  "routerSaved": "Ruuteri ja skanneri seaded salvestatud.",
+  "routerSyncFailed": "Ruuteri sünkroonimine ebaõnnestus",
+  "routerLastError": "Viimane ruuteri sünkroonimise viga",
+  "routerPassPh": "Ruuteri parool või API saladus",
+  "routerLiveAsusOnly": "Reaalajas andmed on saadaval ainult ASUS-e ruuteritele.",
+  "routerHintUnifi": "Kasuta kohalikku UniFi administraatorit ilma kaheastmelise sisselogimiseta. UniFi OS-i konsoolid kasutavad porti 443, vanem kontroller 8443.",
+  "routerHintOmada": "Kasuta Omada Controlleri kontot. Selle tavaline port on 8043.",
+  "routerHintFritz": "Kasuta FRITZ!Boxi kasutajat, kes tohib seadeid muuta, ja luba FRITZ!Boxi võrguseadetes rakenduste juurdepääs.",
+  "routerHintOpnsense": "Sisesta API võti kasutajanimeks ja selle saladus parooliks (OPNsense: System › Access › Users)."
 });

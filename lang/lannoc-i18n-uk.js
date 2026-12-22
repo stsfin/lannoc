@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Мова інтерфейсу",
       "🌐 Localization Settings": "🌐 Налаштування локалізації",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Оберіть бажану мову інтерфейсу, формат часу та формат дати. Зберігається автоматично у вашому браузері.",
-      "📡 Router / AiMesh API": "📡 API роутера / AiMesh",
+      "📡 Router / Mesh API": "📡 API роутера / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Налаштування сканера та відображення",
       "⚙️ Scanner Preferences": "⚙️ Налаштування сканера",
       "🎨 Display Preferences": "🎨 Налаштування відображення",
@@ -6374,5 +6374,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Зовнішню резервну копію завантажено",
   "offsiteErrFolder": "Введіть папку, у якій зберігати копії.",
   "offsiteErrWebdav": "Введіть URL-адресу WebDAV.",
-  "offsiteErrS3": "Введіть кінцеву точку S3, bucket, ключ доступу та секретний ключ."
+  "offsiteErrS3": "Введіть кінцеву точку S3, bucket, ключ доступу та секретний ключ.",
+  "routerReading": "Читання маршрутизатора…",
+  "routerSynced": "{brand}: синхронізовано",
+  "routerSaved": "Налаштування маршрутизатора та сканера збережено.",
+  "routerSyncFailed": "Не вдалося синхронізувати маршрутизатор",
+  "routerLastError": "Остання помилка синхронізації маршрутизатора",
+  "routerPassPh": "Пароль маршрутизатора або секрет API",
+  "routerLiveAsusOnly": "Поточні показники доступні лише для маршрутизаторів ASUS.",
+  "routerHintUnifi": "Використовуйте локального адміністратора UniFi без двофакторного входу. Консолі UniFi OS використовують порт 443, старіший контролер – 8443.",
+  "routerHintOmada": "Використовуйте обліковий запис Omada Controller. Його звичайний порт – 8043.",
+  "routerHintFritz": "Використовуйте користувача FRITZ!Box, який може змінювати налаштування, і дозвольте доступ для застосунків у мережевих налаштуваннях FRITZ!Box.",
+  "routerHintOpnsense": "Введіть ключ API як ім'я користувача, а його секрет – як пароль (OPNsense: System › Access › Users)."
 });

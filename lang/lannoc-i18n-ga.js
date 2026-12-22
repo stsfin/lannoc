@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Teanga an Chomhéadain",
       "🌐 Localization Settings": "🌐 Socruithe Logánaithe",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Roghnaigh teanga an chomhéadain, formáid an chloig, agus formáid an dáta is fearr leat. Sábháiltear go huathoibríoch i do bhrabhsálaí.",
-      "📡 Router / AiMesh API": "📡 API Ródaire / AiMesh",
+      "📡 Router / Mesh API": "📡 API Ródaire / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Sainroghanna Scanóra & Taispeána",
       "⚙️ Scanner Preferences": "⚙️ Sainroghanna Scanóra",
       "🎨 Display Preferences": "🎨 Sainroghanna Taispeána",
@@ -6373,5 +6373,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Uaslódáladh an cúltaca seachtrach",
   "offsiteErrFolder": "Cuir isteach an fillteán ina sábhálfar na cúltacaí.",
   "offsiteErrWebdav": "Cuir isteach URL WebDAV.",
-  "offsiteErrS3": "Cuir isteach críochphointe S3, bucket, eochair rochtana agus eochair rúnda."
+  "offsiteErrS3": "Cuir isteach críochphointe S3, bucket, eochair rochtana agus eochair rúnda.",
+  "routerReading": "An ródaire á léamh…",
+  "routerSynced": "{brand} sioncronaithe",
+  "routerSaved": "Sábháladh socruithe an ródaire agus an scanóra.",
+  "routerSyncFailed": "Theip ar shioncronú an ródaire",
+  "routerLastError": "An earráid sioncronaithe ródaire is déanaí",
+  "routerPassPh": "Pasfhocal an ródaire nó rún API",
+  "routerLiveAsusOnly": "Níl figiúirí beo ar fáil ach do ródairí ASUS.",
+  "routerHintUnifi": "Úsáid riarthóir UniFi logánta gan síniú isteach dhá chéim. Úsáideann consóil UniFi OS port 443, agus an rialaitheoir níos sine 8443.",
+  "routerHintOmada": "Úsáid cuntas ón Omada Controller. Is é 8043 an gnáthphort.",
+  "routerHintFritz": "Úsáid úsáideoir FRITZ!Box a bhfuil cead aige na socruithe a athrú, agus ceadaigh rochtain d'aipeanna i socruithe líonra an FRITZ!Box.",
+  "routerHintOpnsense": "Cuir isteach eochair API mar ainm úsáideora agus a rún mar phasfhocal (OPNsense: System › Access › Users)."
 });

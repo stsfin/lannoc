@@ -4798,7 +4798,7 @@
       "🌐 Interface Language / Kieli": "🌐 인터페이스 언어",
       "🌐 Localization Settings": "🌐 지역화 설정",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "원하는 인터페이스 언어, 시간 형식 및 날짜 형식을 선택하세요. 브라우저에 자동으로 저장됩니다.",
-      "📡 Router / AiMesh API": "📡 라우터 / AiMesh API",
+      "📡 Router / Mesh API": "📡 라우터 / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ 스캐너 및 화면 설정",
       "⚙️ Scanner Preferences": "⚙️ 스캐너 설정",
       "🎨 Display Preferences": "🎨 화면 설정",
@@ -6378,5 +6378,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "오프사이트 백업 업로드됨",
   "offsiteErrFolder": "백업을 저장할 폴더를 입력하세요.",
   "offsiteErrWebdav": "WebDAV URL을 입력하세요.",
-  "offsiteErrS3": "S3 엔드포인트, 버킷, 액세스 키, 비밀 키를 입력하세요."
+  "offsiteErrS3": "S3 엔드포인트, 버킷, 액세스 키, 비밀 키를 입력하세요.",
+  "routerReading": "라우터 읽는 중…",
+  "routerSynced": "{brand} 동기화됨",
+  "routerSaved": "라우터 및 스캐너 설정이 저장되었습니다.",
+  "routerSyncFailed": "라우터 동기화 실패",
+  "routerLastError": "마지막 라우터 동기화 오류",
+  "routerPassPh": "라우터 비밀번호 또는 API 시크릿",
+  "routerLiveAsusOnly": "실시간 수치는 ASUS 라우터에서만 제공됩니다.",
+  "routerHintUnifi": "2단계 로그인이 없는 로컬 UniFi 관리자를 사용하세요. UniFi OS 콘솔은 포트 443, 이전 컨트롤러는 8443을 사용합니다.",
+  "routerHintOmada": "Omada Controller 계정을 사용하세요. 일반적인 포트는 8043입니다.",
+  "routerHintFritz": "설정을 변경할 수 있는 FRITZ!Box 사용자를 사용하고 FRITZ!Box 네트워크 설정에서 앱 액세스를 허용하세요.",
+  "routerHintOpnsense": "사용자 이름에 API 키를, 비밀번호에 해당 시크릿을 입력하세요(OPNsense: System › Access › Users)."
 });

@@ -4806,7 +4806,7 @@
       "🌐 Interface Language / Kieli": "🌐 Käyttöliittymän kieli / Language",
       "🌐 Localization Settings": "🌐 Lokalisointiasetukset",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Valitse haluamasi käyttöliittymän kieli, kellonaika- ja päivämäärämuoto. Tallennetaan automaattisesti selaimeesi.",
-      "📡 Router / AiMesh API": "📡 Reititin / AiMesh API",
+      "📡 Router / Mesh API": "📡 Reititin / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skannerin & näytön asetukset",
       "⚙️ Scanner Preferences": "⚙️ Skannerin asetukset",
       "🎨 Display Preferences": "🎨 Näyttöasetukset",
@@ -6374,5 +6374,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Ulkoinen varmuuskopio lähetetty",
   "offsiteErrFolder": "Anna kansio, johon varmuuskopiot tallennetaan.",
   "offsiteErrWebdav": "Anna WebDAV-osoite.",
-  "offsiteErrS3": "Anna S3-päätepiste, bucket, käyttöavain ja salainen avain."
+  "offsiteErrS3": "Anna S3-päätepiste, bucket, käyttöavain ja salainen avain.",
+  "routerReading": "Luetaan reititintä…",
+  "routerSynced": "{brand} synkronoitu",
+  "routerSaved": "Reitittimen ja skannerin asetukset tallennettu.",
+  "routerSyncFailed": "Reitittimen synkronointi epäonnistui",
+  "routerLastError": "Viimeisin reitittimen synkronointivirhe",
+  "routerPassPh": "Reitittimen salasana tai API-salaisuus",
+  "routerLiveAsusOnly": "Reaaliaikaiset lukemat ovat saatavilla vain ASUS-reitittimille.",
+  "routerHintUnifi": "Käytä paikallista UniFi-ylläpitäjää ilman kaksivaiheista kirjautumista. UniFi OS -konsolit käyttävät porttia 443, vanhempi ohjain porttia 8443.",
+  "routerHintOmada": "Käytä Omada Controllerin tiliä. Sen tavallinen portti on 8043.",
+  "routerHintFritz": "Käytä FRITZ!Box-käyttäjää, joka saa muuttaa asetuksia, ja salli sovellusten pääsy FRITZ!Boxin verkkoasetuksissa.",
+  "routerHintOpnsense": "Anna API-avain käyttäjätunnukseksi ja sen salaisuus salasanaksi (OPNsense: System › Access › Users)."
 });

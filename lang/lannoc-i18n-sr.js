@@ -4792,7 +4792,7 @@
       "🌐 Interface Language / Kieli": "🌐 Jezik interfejsa",
       "🌐 Localization Settings": "🌐 Podešavanja lokalizacije",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Izaberite željeni jezik interfejsa, format sata i format datuma. Automatski se čuva u vašem pregledaču.",
-      "📡 Router / AiMesh API": "📡 API rutera / AiMesh",
+      "📡 Router / Mesh API": "📡 API rutera / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Postavke skenera i prikaza",
       "⚙️ Scanner Preferences": "⚙️ Postavke skenera",
       "🎨 Display Preferences": "🎨 Postavke prikaza",
@@ -6373,5 +6373,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Спољна копија је отпремљена",
   "offsiteErrFolder": "Унесите фасциклу у коју се чувају копије.",
   "offsiteErrWebdav": "Унесите WebDAV URL.",
-  "offsiteErrS3": "Унесите S3 крајњу тачку, bucket, приступни кључ и тајни кључ."
+  "offsiteErrS3": "Унесите S3 крајњу тачку, bucket, приступни кључ и тајни кључ.",
+  "routerReading": "Читање рутера…",
+  "routerSynced": "{brand}: синхронизовано",
+  "routerSaved": "Подешавања рутера и скенера су сачувана.",
+  "routerSyncFailed": "Синхронизација рутера није успела",
+  "routerLastError": "Последња грешка синхронизације рутера",
+  "routerPassPh": "Лозинка рутера или API тајна",
+  "routerLiveAsusOnly": "Подаци уживо доступни су само за ASUS рутере.",
+  "routerHintUnifi": "Користите локалног UniFi администратора без двофакторске пријаве. UniFi OS конзоле користе порт 443, старији контролер 8443.",
+  "routerHintOmada": "Користите налог из Omada Controller-а. Уобичајени порт је 8043.",
+  "routerHintFritz": "Користите FRITZ!Box корисника који сме да мења подешавања и дозволите приступ апликацијама у мрежним подешавањима FRITZ!Box-а.",
+  "routerHintOpnsense": "Унесите API кључ као корисничко име, а његову тајну као лозинку (OPNsense: System › Access › Users)."
 });

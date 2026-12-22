@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -17,86 +18,6 @@ from lannoc_common import (
     http_get_text as _http_get_text,
     make_ssl_ctx as _make_ssl_ctx,
 )
-
-
-def fetch_alt_router_test(router_type: str, host: str, port: int, use_https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
-    """Test MikroTik RouterOS, OPNsense/pfSense, UniFi Network, TP-Link Omada, or Fritz!Box API connectivity."""
-    rt = str(router_type or "asus").strip().lower()
-    scheme = "https" if use_https else "http"
-    base = f"{scheme}://{host}:{int(port or (443 if use_https else 80))}"
-    token = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
-    headers = {"Authorization": f"Basic {token}", "Accept": "application/json"}
-    if rt == "mikrotik":
-        raw = _http_get_text(f"{base}/rest/system/resource", headers=headers, timeout_sec=3.0, insecure_ssl=not verify_ssl, secret_to_redact=password)
-        d = json.loads(raw)
-        return {"ok": True, "routerType": "mikrotik", "model": d.get("board-name") or "MikroTik", "version": d.get("version") or ""}
-    if rt in ("opnsense", "pfsense"):
-        raw = _http_get_text(f"{base}/api/diagnostics/interface/getArp", headers=headers, timeout_sec=3.0, insecure_ssl=not verify_ssl, secret_to_redact=password)
-        d = json.loads(raw)
-        cnt = len(d) if isinstance(d, list) else 0
-        return {"ok": True, "routerType": rt, "arpCount": cnt}
-    if rt == "unifi":
-        opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(),
-            urllib.request.HTTPSHandler(context=_make_ssl_ctx(not verify_ssl)),
-        )
-        login_body = json.dumps({"username": user, "password": password}).encode("utf-8")
-        unifi_os = False
-        for login_path in ("/api/auth/login", "/api/login"):
-            try:
-                req = urllib.request.Request(
-                    f"{base}{login_path}",
-                    data=login_body,
-                    method="POST",
-                    headers={"Content-Type": "application/json", "Accept": "application/json"},
-                )
-                with opener.open(req, timeout=4.0) as resp:
-                    if 200 <= int(getattr(resp, "status", 200)) < 300:
-                        unifi_os = login_path.startswith("/api/auth")
-                        break
-            except Exception:
-                if login_path == "/api/login":
-                    raise
-        prefix = "/proxy/network/api/s/default" if unifi_os else "/api/s/default"
-        with opener.open(urllib.request.Request(f"{base}{prefix}/stat/sta", headers={"Accept": "application/json"}), timeout=4.0) as r1:
-            sta = json.loads(r1.read().decode("utf-8", errors="replace")).get("data") or []
-        poe_watts = 0.0
-        ap_count = 0
-        try:
-            with opener.open(urllib.request.Request(f"{base}{prefix}/stat/device", headers={"Accept": "application/json"}), timeout=4.0) as r2:
-                devs = json.loads(r2.read().decode("utf-8", errors="replace")).get("data") or []
-                ap_count = len(devs)
-                for dv in devs:
-                    for pt in (dv.get("port_table") or []):
-                        if isinstance(pt, dict) and pt.get("poe_power"):
-                            try:
-                                poe_watts += float(pt["poe_power"])
-                            except Exception:
-                                pass
-        except Exception:
-            pass
-        return {
-            "ok": True,
-            "routerType": "unifi",
-            "clientCount": len(sta),
-            "apCount": ap_count,
-            "poeWatts": round(poe_watts, 1),
-        }
-    if rt == "omada":
-        raw = _http_get_text(f"{base}/api/info", headers={"Accept": "application/json"}, timeout_sec=3.5, insecure_ssl=not verify_ssl, secret_to_redact=password)
-        d = json.loads(raw)
-        res = d.get("result") if isinstance(d, dict) else {}
-        return {
-            "ok": True,
-            "routerType": "omada",
-            "model": (res or {}).get("controllerVer") or "TP-Link Omada",
-            "cid": (res or {}).get("omadacId") or "",
-        }
-    if rt == "fritzbox":
-        raw = _http_get_text(f"{base}/login_sid.lua?version=2", headers={"Accept": "application/xml,text/xml"}, timeout_sec=3.5, insecure_ssl=not verify_ssl, secret_to_redact=password)
-        has_challenge = "<Challenge>" in raw
-        return {"ok": True, "routerType": "fritzbox", "challengeReady": has_challenge}
-    return {"ok": False, "error": f"Unsupported router type: {rt}"}
 
 
 def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
@@ -219,6 +140,8 @@ def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: boo
         )
         with opener.open(login_req, timeout=5.0) as rlog:
             lres = json.loads(rlog.read().decode("utf-8", errors="replace"))
+        if (lres or {}).get("errorCode"):
+            return {"ok": False, "error": f"Omada sign-in failed: {(lres or {}).get('msg') or lres['errorCode']}"}
         tok = str(((lres or {}).get("result") or {}).get("token") or "")
         o_hdrs = {"Accept": "application/json"}
         if tok:
@@ -244,45 +167,41 @@ def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: boo
         return {"ok": True, "routerType": "omada", "clients": clients, "leases": leases, "aps": aps, "wan": wan}
 
     if rt == "fritzbox":
-        raw = _http_get_text(f"{base}/login_sid.lua?version=2", headers={"Accept": "application/xml,text/xml"}, timeout_sec=4.0, insecure_ssl=not verify_ssl, secret_to_redact=password)
-        if "<Challenge>" not in raw:
-            return {"ok": False, "error": "Fritz!Box login challenge not found"}
-        tr_port = 49443 if use_https else 49000
-        tr_base = f"{scheme}://{host}:{tr_port}"
-        soap_hdrs = {
-            "Content-Type": 'text/xml; charset="utf-8"',
-            "SoapAction": '"urn:dslforum-org:service:Hosts:1#GetHostNumberOfEntries"',
-        }
-        soap_body = '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetHostNumberOfEntries xmlns:u="urn:dslforum-org:service:Hosts:1"/></s:Body></s:Envelope>'
+        # TR-064 asks for HTTP digest sign-in; it never accepts Basic.
+        tr_base = f"{scheme}://{host}:{49443 if use_https else 49000}"
+        pwm = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+        pwm.add_password(None, tr_base, user, password)
+        opener = urllib.request.build_opener(urllib.request.HTTPDigestAuthHandler(pwm), urllib.request.HTTPSHandler(context=_make_ssl_ctx(not verify_ssl)))
+
+        def soap(action: str, args: str = "") -> str:
+            body = ('<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
+                    's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
+                    f'<u:{action} xmlns:u="urn:dslforum-org:service:Hosts:1">{args}</u:{action}></s:Body></s:Envelope>')
+            req = urllib.request.Request(f"{tr_base}/upnp/control/hosts", data=body.encode("utf-8"), method="POST", headers={
+                "Content-Type": 'text/xml; charset="utf-8"', "SoapAction": f'"urn:dslforum-org:service:Hosts:1#{action}"'})
+            with opener.open(req, timeout=4.0) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+
+        def tag(name: str, xml_txt: str) -> str:
+            m = re.search(rf"<{name}>([^<]*)</{name}>", xml_txt)
+            return m.group(1).strip() if m else ""
+
         try:
-            req = urllib.request.Request(f"{tr_base}/upnp/control/hosts", data=soap_body.encode("utf-8"), headers={**soap_hdrs, "Authorization": f"Basic {token}"}, method="POST")
-            with urllib.request.urlopen(req, timeout=4.0, context=_make_ssl_ctx(not verify_ssl) if use_https else None) as rfb:
-                xml_txt = rfb.read().decode("utf-8", errors="replace")
-            m_cnt = re.search(r"<NewHostNumberOfEntries>(\d+)</NewHostNumberOfEntries>", xml_txt)
-            cnt = min(100, int(m_cnt.group(1))) if m_cnt else 0
-            for idx in range(cnt):
-                ent_hdrs = {
-                    "Content-Type": 'text/xml; charset="utf-8"',
-                    "SoapAction": '"urn:dslforum-org:service:Hosts:1#GetGenericHostEntry"',
-                    "Authorization": f"Basic {token}",
-                }
-                ent_body = f'<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetGenericHostEntry xmlns:u="urn:dslforum-org:service:Hosts:1"><NewIndex>{idx}</NewIndex></u:GetGenericHostEntry></s:Body></s:Envelope>'
-                er = urllib.request.Request(f"{tr_base}/upnp/control/hosts", data=ent_body.encode("utf-8"), headers=ent_hdrs, method="POST")
-                with urllib.request.urlopen(er, timeout=2.5, context=_make_ssl_ctx(not verify_ssl) if use_https else None) as eresp:
-                    ex = eresp.read().decode("utf-8", errors="replace")
-                act = re.search(r"<NewActive>(\d)</NewActive>", ex)
-                if act and act.group(1) == "1":
-                    mac_m = re.search(r"<NewMACAddress>([^<]*)</NewMACAddress>", ex)
-                    ip_m = re.search(r"<NewIPAddress>([^<]*)</NewIPAddress>", ex)
-                    hn_m = re.search(r"<NewHostName>([^<]*)</NewHostName>", ex)
-                    clients.append({
-                        "mac": (mac_m.group(1) if mac_m else "").upper(),
-                        "ip": (ip_m.group(1) if ip_m else "").strip(),
-                        "hostname": (hn_m.group(1) if hn_m else "").strip(),
-                        "wired": True,
-                    })
-        except Exception:
-            pass
+            count = tag("NewHostNumberOfEntries", soap("GetHostNumberOfEntries"))
+        except urllib.error.HTTPError as exc:
+            if exc.code == 401:
+                return {"ok": False, "error": "FRITZ!Box sign-in failed: check the user name and password."}
+            raise
+        except ValueError:  # urllib raises this for a digest it does not know
+            return {"ok": False, "error": "FRITZ!Box sign-in failed: check the user name and password."}
+        for idx in range(min(256, int(count) if count.isdigit() else 0)):
+            try:
+                ent = soap("GetGenericHostEntry", f"<NewIndex>{idx}</NewIndex>")
+            except urllib.error.HTTPError:
+                continue  # the list can get shorter while it is read
+            if tag("NewActive", ent) == "1":
+                clients.append({"mac": tag("NewMACAddress", ent).upper(), "ip": tag("NewIPAddress", ent), "hostname": tag("NewHostName", ent),
+                                "wired": tag("NewInterfaceType", ent) != "802.11"})
         return {"ok": True, "routerType": "fritzbox", "clients": clients, "leases": leases, "aps": aps, "wan": wan}
 
     return {"ok": False, "error": f"Unsupported router type: {rt}"}

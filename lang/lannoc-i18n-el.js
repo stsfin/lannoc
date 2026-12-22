@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Γλώσσα διεπαφής / Γλώσσα",
       "🌐 Localization Settings": "🌐 Ρυθμίσεις τοπικοποίησης",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Επιλέξτε τη γλώσσα διεπαφής, τη μορφή ώρας και τη μορφή ημερομηνίας που προτιμάτε. Αποθηκεύεται αυτόματα στο πρόγραμμα περιήγησης.",
-      "📡 Router / AiMesh API": "📡 Router / AiMesh API",
+      "📡 Router / Mesh API": "📡 Router / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Προτιμήσεις σαρωτή & εμφάνισης",
       "⚙️ Scanner Preferences": "⚙️ Προτιμήσεις σαρωτή",
       "🎨 Display Preferences": "🎨 Προτιμήσεις εμφάνισης",
@@ -6401,5 +6401,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Το εξωτερικό αντίγραφο μεταφορτώθηκε",
   "offsiteErrFolder": "Εισαγάγετε τον φάκελο όπου θα αποθηκεύονται τα αντίγραφα.",
   "offsiteErrWebdav": "Εισαγάγετε τη διεύθυνση URL του WebDAV.",
-  "offsiteErrS3": "Εισαγάγετε το τελικό σημείο S3, το bucket, το κλειδί πρόσβασης και το μυστικό κλειδί."
+  "offsiteErrS3": "Εισαγάγετε το τελικό σημείο S3, το bucket, το κλειδί πρόσβασης και το μυστικό κλειδί.",
+  "routerReading": "Ανάγνωση του δρομολογητή…",
+  "routerSynced": "{brand}: συγχρονίστηκε",
+  "routerSaved": "Οι ρυθμίσεις δρομολογητή και σαρωτή αποθηκεύτηκαν.",
+  "routerSyncFailed": "Ο συγχρονισμός του δρομολογητή απέτυχε",
+  "routerLastError": "Τελευταίο σφάλμα συγχρονισμού δρομολογητή",
+  "routerPassPh": "Κωδικός δρομολογητή ή μυστικό API",
+  "routerLiveAsusOnly": "Ζωντανά στοιχεία υπάρχουν μόνο για δρομολογητές ASUS.",
+  "routerHintUnifi": "Χρησιμοποιήστε τοπικό διαχειριστή UniFi χωρίς σύνδεση δύο παραγόντων. Οι κονσόλες UniFi OS χρησιμοποιούν τη θύρα 443, ο παλαιότερος controller την 8443.",
+  "routerHintOmada": "Χρησιμοποιήστε λογαριασμό του Omada Controller. Η συνήθης θύρα του είναι η 8043.",
+  "routerHintFritz": "Χρησιμοποιήστε χρήστη του FRITZ!Box που μπορεί να αλλάζει ρυθμίσεις και επιτρέψτε την πρόσβαση εφαρμογών στις ρυθμίσεις δικτύου του FRITZ!Box.",
+  "routerHintOpnsense": "Εισαγάγετε ένα κλειδί API ως όνομα χρήστη και το μυστικό του ως κωδικό (OPNsense: System › Access › Users)."
 });

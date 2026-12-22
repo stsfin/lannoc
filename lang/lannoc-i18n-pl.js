@@ -4883,7 +4883,7 @@
       "🌐 Interface Language / Kieli": "🌐 Język interfejsu / Language",
       "🌐 Localization Settings": "🌐 Ustawienia lokalizacji",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Wybierz preferowany język interfejsu, format czasu i daty. Zapisywane automatycznie w przeglądarce.",
-      "📡 Router / AiMesh API": "📡 API Routera / AiMesh",
+      "📡 Router / Mesh API": "📡 API Routera / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Preferencje Skanera & Wyświetlania",
       "⚙️ Scanner Preferences": "⚙️ Preferencje skanera",
       "🎨 Display Preferences": "🎨 Preferencje wyświetlania",
@@ -6715,5 +6715,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Przesłano kopię zewnętrzną",
   "offsiteErrFolder": "Podaj folder, w którym mają być zapisywane kopie.",
   "offsiteErrWebdav": "Podaj adres URL WebDAV.",
-  "offsiteErrS3": "Podaj punkt końcowy S3, bucket, klucz dostępu i klucz tajny."
+  "offsiteErrS3": "Podaj punkt końcowy S3, bucket, klucz dostępu i klucz tajny.",
+  "routerReading": "Odczytywanie routera…",
+  "routerSynced": "{brand}: zsynchronizowano",
+  "routerSaved": "Zapisano ustawienia routera i skanera.",
+  "routerSyncFailed": "Synchronizacja routera nie powiodła się",
+  "routerLastError": "Ostatni błąd synchronizacji routera",
+  "routerPassPh": "Hasło routera lub sekret API",
+  "routerLiveAsusOnly": "Dane na żywo są dostępne tylko dla routerów ASUS.",
+  "routerHintUnifi": "Użyj lokalnego administratora UniFi bez logowania dwuskładnikowego. Konsole UniFi OS używają portu 443, starszy kontroler 8443.",
+  "routerHintOmada": "Użyj konta z Omada Controller. Zwykle używa portu 8043.",
+  "routerHintFritz": "Użyj użytkownika FRITZ!Box, który może zmieniać ustawienia, i zezwól na dostęp aplikacji w ustawieniach sieci FRITZ!Box.",
+  "routerHintOpnsense": "Podaj klucz API jako nazwę użytkownika, a jego sekret jako hasło (OPNsense: System › Access › Users)."
 });

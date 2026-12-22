@@ -4792,7 +4792,7 @@
       "🌐 Interface Language / Kieli": "🌐 Gjuha e ndërfaqes",
       "🌐 Localization Settings": "🌐 Cilësimet e lokalizimit",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Zgjidhni gjuhën e preferuar të ndërfaqes, formatin e orës dhe formatin e datës. Ruhen automatikisht në shfletuesin tuaj.",
-      "📡 Router / AiMesh API": "📡 Ruter / AiMesh API",
+      "📡 Router / Mesh API": "📡 Ruter / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Preferencat e skanerit dhe shfaqjes",
       "⚙️ Scanner Preferences": "⚙️ Preferencat e skanerit",
       "🎨 Display Preferences": "🎨 Preferencat e shfaqjes",
@@ -6373,5 +6373,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Kopja e jashtme u ngarkua",
   "offsiteErrFolder": "Shkruani dosjen ku do të ruhen kopjet.",
   "offsiteErrWebdav": "Shkruani URL-në e WebDAV.",
-  "offsiteErrS3": "Shkruani pikën fundore S3, bucket-in, çelësin e aksesit dhe çelësin sekret."
+  "offsiteErrS3": "Shkruani pikën fundore S3, bucket-in, çelësin e aksesit dhe çelësin sekret.",
+  "routerReading": "Po lexohet routeri…",
+  "routerSynced": "{brand} u sinkronizua",
+  "routerSaved": "Cilësimet e routerit dhe skanerit u ruajtën.",
+  "routerSyncFailed": "Sinkronizimi i routerit dështoi",
+  "routerLastError": "Gabimi i fundit i sinkronizimit të routerit",
+  "routerPassPh": "Fjalëkalimi i routerit ose sekreti API",
+  "routerLiveAsusOnly": "Shifrat e drejtpërdrejta janë të disponueshme vetëm për routerët ASUS.",
+  "routerHintUnifi": "Përdorni një administrator lokal UniFi pa hyrje me dy faktorë. Konsolat UniFi OS përdorin portën 443, kontrolluesi më i vjetër 8443.",
+  "routerHintOmada": "Përdorni një llogari të Omada Controller. Porta e zakonshme është 8043.",
+  "routerHintFritz": "Përdorni një përdorues të FRITZ!Box që mund të ndryshojë cilësimet dhe lejoni hyrjen e aplikacioneve te cilësimet e rrjetit të FRITZ!Box.",
+  "routerHintOpnsense": "Shkruani një çelës API si emër përdoruesi dhe sekretin e tij si fjalëkalim (OPNsense: System › Access › Users)."
 });

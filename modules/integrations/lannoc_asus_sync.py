@@ -23,13 +23,28 @@ from asus_client import AsusConfig
 from lannoc_alt_router import fetch_alt_router_sync
 from lannoc_ops import diff_golden_baseline
 
-ALT_ROUTERS = ("unifi", "opnsense", "pfsense", "omada", "fritzbox")
+BRANDS = {"asus": "ASUS", "unifi": "UniFi", "opnsense": "OPNsense", "pfsense": "pfSense", "omada": "TP-Link Omada", "fritzbox": "FRITZ!Box"}
 _LIVE_CACHE_SEC = 1.5  # viewers of the live figures share one request to the router
 
 _live_fetch_lock = threading.Lock()
 _live_cache_lock = threading.Lock()
 _live_ts = 0.0
 _live_payload: dict[str, Any] | None = None
+
+
+def router_type(settings: dict[str, Any]) -> str:
+    """The brand chosen on the router card: a key of BRANDS, "asus" when none or an unknown one is saved."""
+    saved = settings.get("asus")
+    rt = str((saved if isinstance(saved, dict) else {}).get("routerType") or "asus").strip().lower()
+    return rt if rt in BRANDS else "asus"
+
+
+def clean_router_type(value: Any) -> str:
+    """The brand from a settings save; raises ValueError for one that is not supported."""
+    rt = str(value or "asus").strip().lower()
+    if rt not in BRANDS:
+        raise ValueError(f"Unsupported router type: {rt}")
+    return rt
 
 
 def forget_live() -> None:
@@ -50,6 +65,9 @@ def live_payload(req: Any) -> dict[str, Any]:
     asus, last, hist = rt["client"], rt["status"], req.service("history")
     if not asus or not asus.is_configured:
         return {"ok": False, "configured": False, "platform": sys.platform, "error": "ASUS router not configured"}
+    if router_type(req.settings()) != "asus":  # never try the ASUS sign-in on another brand's router
+        return {"ok": False, "configured": False, "platform": sys.platform, "error": "Live figures are only available for ASUS routers.",
+                "error_key": "routerLiveAsusOnly"}
     hit = _cached_live()
     if hit:
         return hit
@@ -82,8 +100,9 @@ def _stamp_and_save(req: Any, topo: dict[str, Any], now_iso: str) -> int:
     return meta["version"]
 
 
-def _merge_alt_router(topo: dict[str, Any], res: dict[str, Any], now_iso: str, normalize_mac: Any) -> int:
-    """Puts the clients, leases and WAN traffic of a UniFi, OPNsense, ... router on the map; returns the matched clients."""
+def _merge_alt_router(topo: dict[str, Any], res: dict[str, Any], now_iso: str, normalize_mac: Any) -> tuple[int, set[str]]:
+    """Puts the clients, leases and WAN traffic of a UniFi, OPNsense, ... router on the map; returns how many clients were
+    matched, and the ids of their devices."""
     nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict)]
     by_mac: dict[str, dict[str, Any]] = {}
     by_ip: dict[str, dict[str, Any]] = {}
@@ -100,12 +119,13 @@ def _merge_alt_router(topo: dict[str, Any], res: dict[str, Any], now_iso: str, n
         ip = str(item.get("ip") or "").strip()
         return by_mac.get(normalize_mac(item.get("mac") or "")) or (by_ip.get(ip) if ip else None), ip
 
-    matched = 0
+    matched, ids = 0, set()
     for c in res.get("clients") or []:
         node, cip = find(c)
         if not node:
             continue
         matched += 1
+        ids.add(str(node.get("id") or ""))
         node["online"] = True
         node["lastSeen"] = now_iso
         if c.get("rssi") is not None:
@@ -126,32 +146,41 @@ def _merge_alt_router(topo: dict[str, Any], res: dict[str, Any], now_iso: str, n
         for key, field in (("rxMbps", "wanRxMbps"), ("txMbps", "wanTxMbps")):
             if wan.get(key) is not None:
                 gw[field] = wan[key]
-    return matched
+    return matched, ids
 
 
-def _sync_alt_router(req: Any, router_type: str) -> dict[str, Any]:
+def read_alt_router(rt: dict[str, Any], brand: str, topo: dict[str, Any], now_iso: str) -> dict[str, Any]:
+    """Reads a UniFi, OPNsense, ... router and merges it into topo, for the sync and the scan. Adds "matched", "ids" and
+    "router" to the router's answer, or gives its {"ok": False, "error"}; the status follows. Raises what the connection
+    raises."""
+    cfg, last = rt["client"].cfg, rt["status"]
+    try:
+        res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
+    except Exception as exc:
+        last.update({"connected": False, "lastError": str(exc)})
+        raise
+    if not res.get("ok"):
+        last.update({"connected": False, "lastError": str(res.get("error") or "")})
+        return res
+    matched, ids = _merge_alt_router(topo, res, now_iso, rt["normalize_mac"])
+    wan = res.get("wan") or {}
+    router = {"model": BRANDS[brand], "wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps")}
+    last.update({"connected": True, "lastError": None, "lastSyncAt": now_iso, "router": router})
+    return {**res, "matched": matched, "ids": ids, "router": router}
+
+
+def _sync_alt_router(req: Any, brand: str) -> dict[str, Any]:
     rt = req.service("home_router")
-    cfg = rt["client"].cfg if rt["client"] else AsusConfig.from_env()
-    if not cfg.host:
-        return {"ok": False, "configured": False, "error": f"{router_type} router host/IP is not configured"}
-    last = rt["status"]
+    if not rt["client"] or not rt["client"].cfg.host:
+        return {"ok": False, "configured": False, "error": f"{BRANDS[brand]}: enter the router's address in Settings first."}
     with req.service("scan_lock"):
         t0 = time.monotonic()
         topo = req.topology()
         now_iso = _now_iso()
-        try:
-            res = fetch_alt_router_sync(router_type, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
-        except Exception as exc:
-            last.update({"connected": False, "lastError": str(exc)})
-            raise
+        res = read_alt_router(rt, brand, topo, now_iso)
         if not res.get("ok"):
-            last.update({"connected": False, "lastError": str(res.get("error") or "")})
             return res
-        matched = _merge_alt_router(topo, res, now_iso, rt["normalize_mac"])
         version = _stamp_and_save(req, topo, now_iso)
-        wan = res.get("wan") or {}
-        router = {"wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps")}
-        last.update({"connected": True, "lastError": None, "lastSyncAt": now_iso, "router": router})
         nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict)]
         return {
             "ok": True,
@@ -162,14 +191,14 @@ def _sync_alt_router(req: Any, router_type: str) -> dict[str, Any]:
             "version": version,
             "online": sum(1 for n in nodes if n.get("online") is True),
             "offline": sum(1 for n in nodes if n.get("online") is False),
-            "matchedClients": matched,
+            "matchedClients": res["matched"],
             "roamed": [],
             "ipChanges": [],
             "newMacs": req.service("new_macs")[0](),
-            "router": router,
+            "router": res["router"],
             "topology": topo,
-            "routerType": router_type,
-            "matched": matched,
+            "routerType": brand,
+            "matched": res["matched"],
             "clientCount": len(res.get("clients") or []),
             "apCount": len(res.get("aps") or []),
             "leasesCount": len(res.get("leases") or []),
@@ -210,10 +239,9 @@ def _remember_new_macs(req: Any, found: list[dict[str, Any]], now_iso: str) -> N
 
 def run_sync(req: Any) -> dict[str, Any]:
     """A live sync with the router set up in Settings."""
-    saved = req.settings().get("asus")
-    router_type = str((saved or {}).get("routerType") or "asus").strip().lower()
-    if router_type in ALT_ROUTERS:
-        return _sync_alt_router(req, router_type)
+    brand = router_type(req.settings())
+    if brand != "asus":
+        return _sync_alt_router(req, brand)
     rt, hist = req.service("home_router"), req.service("history")
     asus, last = rt["client"], rt["status"]
     if not asus or not asus.is_configured:
@@ -268,6 +296,7 @@ def _route_status(req: Any) -> None:
         "configured": bool(asus and asus.is_configured),
         "host": asus.cfg.host if asus else "",
         "autoRoam": bool(asus and asus.cfg.auto_roam),
+        "routerType": router_type(req.settings()),
         "connected": bool(last.get("connected")),
         "lastSyncAt": last.get("lastSyncAt"),
         "lastError": last.get("lastError"),
@@ -324,7 +353,8 @@ def _route_test(req: Any) -> None:
             port = 0
         port = port if 1 <= port <= 65535 else (8443 if https else 80)
     typed_pw = "" if inc.get("password") is None else str(inc["password"])
-    req.send(200, asus.test_connection(AsusConfig(
+    brand = clean_router_type(inc["routerType"]) if inc.get("routerType") else router_type(req.settings())
+    cfg = AsusConfig(
         host=str(inc["host"] or "").strip() if "host" in inc else cur.host,
         https=https,
         port=port,
@@ -333,7 +363,19 @@ def _route_test(req: Any) -> None:
         password="" if inc.get("clearPassword") is True else (typed_pw or cur.password),
         timeout_sec=cur.timeout_sec,
         auto_roam=bool(inc["autoRoam"]) if "autoRoam" in inc else cur.auto_roam,
-    )))
+    )
+    if brand == "asus":
+        req.send(200, asus.test_connection(cfg))
+        return
+    if not cfg.host:
+        req.send(400, {"ok": False, "error": f"{BRANDS[brand]}: enter the router's address in Settings first."})
+        return
+    # The full read, without the map: it signs in, so a wrong password shows here and not at the first sync.
+    res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
+    if res.get("ok"):
+        res = {"ok": True, "routerType": brand, "model": BRANDS[brand], "clientCount": len(res.get("clients") or []),
+               "apCount": len(res.get("aps") or []), "leasesCount": len(res.get("leases") or [])}
+    req.send_result(res)
 
 
 ROUTES = [

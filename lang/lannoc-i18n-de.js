@@ -4847,7 +4847,7 @@
       "🌐 Interface Language / Kieli": "🌐 Sprache der Oberfläche / Language",
       "🌐 Localization Settings": "🌐 Lokalisierungseinstellungen",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Wählen Sie die gewünschte Sprache, das Zeitformat und das Datumsformat. Wird automatisch im Browser gespeichert.",
-      "📡 Router / AiMesh API": "📡 Router / AiMesh API",
+      "📡 Router / Mesh API": "📡 Router / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Scanner- & Anzeigeeinstellungen",
       "⚙️ Scanner Preferences": "⚙️ Scanner-Einstellungen",
       "🎨 Display Preferences": "🎨 Anzeigeeinstellungen",
@@ -6705,5 +6705,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Externes Backup hochgeladen",
   "offsiteErrFolder": "Geben Sie den Ordner für die Backups ein.",
   "offsiteErrWebdav": "Geben Sie die WebDAV-URL ein.",
-  "offsiteErrS3": "Geben Sie S3-Endpunkt, Bucket, Zugriffsschlüssel und geheimen Schlüssel ein."
+  "offsiteErrS3": "Geben Sie S3-Endpunkt, Bucket, Zugriffsschlüssel und geheimen Schlüssel ein.",
+  "routerReading": "Router wird gelesen…",
+  "routerSynced": "{brand} synchronisiert",
+  "routerSaved": "Router- und Scanner-Einstellungen gespeichert.",
+  "routerSyncFailed": "Router-Synchronisierung fehlgeschlagen",
+  "routerLastError": "Letzter Fehler der Router-Synchronisierung",
+  "routerPassPh": "Router-Passwort oder API-Secret",
+  "routerLiveAsusOnly": "Live-Werte gibt es nur für ASUS-Router.",
+  "routerHintUnifi": "Verwenden Sie einen lokalen UniFi-Administrator ohne Zwei-Faktor-Anmeldung. UniFi-OS-Konsolen nutzen Port 443, der ältere Controller 8443.",
+  "routerHintOmada": "Verwenden Sie ein Konto des Omada Controllers. Üblicher Port: 8043.",
+  "routerHintFritz": "Verwenden Sie einen FRITZ!Box-Benutzer, der die Einstellungen ändern darf, und erlauben Sie in den Netzwerkeinstellungen der FRITZ!Box den Zugriff für Anwendungen.",
+  "routerHintOpnsense": "Geben Sie einen API-Schlüssel als Benutzernamen und sein Secret als Passwort ein (OPNsense: System › Access › Users)."
 });

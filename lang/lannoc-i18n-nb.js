@@ -4800,7 +4800,7 @@
       "🌐 Interface Language / Kieli": "🌐 Grensesnittspråk",
       "🌐 Localization Settings": "🌐 Språk- og regioninnstillinger",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Velg foretrukket grensesnittspråk, klokkeformat og datoformat. Lagres automatisk i nettleseren.",
-      "📡 Router / AiMesh API": "📡 Ruter / AiMesh API",
+      "📡 Router / Mesh API": "📡 Ruter / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skanner- og visningsinnstillinger",
       "⚙️ Scanner Preferences": "⚙️ Skannerinnstillinger",
       "🎨 Display Preferences": "🎨 Visningsinnstillinger",
@@ -6382,5 +6382,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Ekstern sikkerhetskopi lastet opp",
   "offsiteErrFolder": "Angi mappen sikkerhetskopiene skal lagres i.",
   "offsiteErrWebdav": "Angi WebDAV-URL-en.",
-  "offsiteErrS3": "Angi S3-endepunkt, bucket, tilgangsnøkkel og hemmelig nøkkel."
+  "offsiteErrS3": "Angi S3-endepunkt, bucket, tilgangsnøkkel og hemmelig nøkkel.",
+  "routerReading": "Leser ruteren…",
+  "routerSynced": "{brand} synkronisert",
+  "routerSaved": "Ruter- og skannerinnstillinger lagret.",
+  "routerSyncFailed": "Rutersynkronisering mislyktes",
+  "routerLastError": "Siste feil ved rutersynkronisering",
+  "routerPassPh": "Ruterpassord eller API-hemmelighet",
+  "routerLiveAsusOnly": "Sanntidstall er bare tilgjengelige for ASUS-rutere.",
+  "routerHintUnifi": "Bruk en lokal UniFi-administrator uten tofaktorpålogging. UniFi OS-konsoller bruker port 443, den eldre kontrolleren 8443.",
+  "routerHintOmada": "Bruk en konto fra Omada Controller. Vanlig port er 8043.",
+  "routerHintFritz": "Bruk en FRITZ!Box-bruker som kan endre innstillinger, og tillat tilgang for apper i nettverksinnstillingene på FRITZ!Box.",
+  "routerHintOpnsense": "Skriv inn en API-nøkkel som brukernavn og hemmeligheten som passord (OPNsense: System › Access › Users)."
 });

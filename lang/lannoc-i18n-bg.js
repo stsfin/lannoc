@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Език на интерфейса",
       "🌐 Localization Settings": "🌐 Настройки за локализация",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Изберете предпочитания език на интерфейса, формат на часа и формат на датата. Запазва се автоматично в браузъра.",
-      "📡 Router / AiMesh API": "📡 Рутер / AiMesh API",
+      "📡 Router / Mesh API": "📡 Рутер / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Настройки на скенера и изгледа",
       "⚙️ Scanner Preferences": "⚙️ Настройки на скенера",
       "🎨 Display Preferences": "🎨 Настройки на изгледа",
@@ -6401,5 +6401,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Външният архив е качен",
   "offsiteErrFolder": "Въведете папката, в която да се записват архивите.",
   "offsiteErrWebdav": "Въведете WebDAV URL адреса.",
-  "offsiteErrS3": "Въведете S3 адрес, bucket, ключ за достъп и таен ключ."
+  "offsiteErrS3": "Въведете S3 адрес, bucket, ключ за достъп и таен ключ.",
+  "routerReading": "Четене на рутера…",
+  "routerSynced": "{brand}: синхронизирано",
+  "routerSaved": "Настройките на рутера и скенера са запазени.",
+  "routerSyncFailed": "Синхронизирането на рутера е неуспешно",
+  "routerLastError": "Последна грешка при синхронизиране на рутера",
+  "routerPassPh": "Парола на рутера или API тайна",
+  "routerLiveAsusOnly": "Данни на живо има само за рутери ASUS.",
+  "routerHintUnifi": "Използвайте локален администратор на UniFi без двуфакторно влизане. Конзолите UniFi OS използват порт 443, по-старият контролер – 8443.",
+  "routerHintOmada": "Използвайте акаунт от Omada Controller. Обичайният му порт е 8043.",
+  "routerHintFritz": "Използвайте потребител на FRITZ!Box с право да променя настройките и разрешете достъпа за приложения в мрежовите настройки на FRITZ!Box.",
+  "routerHintOpnsense": "Въведете API ключ като потребителско име и тайната му като парола (OPNsense: System › Access › Users)."
 });

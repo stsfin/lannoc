@@ -4874,7 +4874,7 @@
       "🌐 Interface Language / Kieli": "🌐 Sąsajos kalba / Language",
       "🌐 Localization Settings": "🌐 Lokalizavimo nustatymai",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Pasirinkite pageidaujamą sąsajos kalbą, laiko ir datos formatą. Automatiškai išsaugoma naršyklėje.",
-      "📡 Router / AiMesh API": "📡 Maršrutizatoriaus / AiMesh API",
+      "📡 Router / Mesh API": "📡 Maršrutizatoriaus / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skenerio & Ekrano nustatymai",
       "⚙️ Scanner Preferences": "⚙️ Skenerio nuostatos",
       "🎨 Display Preferences": "🎨 Ekrano nuostatos",
@@ -6705,5 +6705,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Išorinė kopija įkelta",
   "offsiteErrFolder": "Įveskite aplanką, kuriame saugoti kopijas.",
   "offsiteErrWebdav": "Įveskite WebDAV URL.",
-  "offsiteErrS3": "Įveskite S3 galinį tašką, „bucket“, prieigos raktą ir slaptąjį raktą."
+  "offsiteErrS3": "Įveskite S3 galinį tašką, „bucket“, prieigos raktą ir slaptąjį raktą.",
+  "routerReading": "Skaitomas maršrutizatorius…",
+  "routerSynced": "{brand} sinchronizuotas",
+  "routerSaved": "Maršrutizatoriaus ir skaitytuvo nustatymai išsaugoti.",
+  "routerSyncFailed": "Maršrutizatoriaus sinchronizuoti nepavyko",
+  "routerLastError": "Paskutinė maršrutizatoriaus sinchronizavimo klaida",
+  "routerPassPh": "Maršrutizatoriaus slaptažodis arba API paslaptis",
+  "routerLiveAsusOnly": "Tiesioginiai rodmenys pasiekiami tik ASUS maršrutizatoriams.",
+  "routerHintUnifi": "Naudokite vietinį UniFi administratorių be dviejų veiksnių prisijungimo. UniFi OS konsolės naudoja 443 prievadą, senesnis valdiklis – 8443.",
+  "routerHintOmada": "Naudokite Omada Controller paskyrą. Įprastas jos prievadas – 8043.",
+  "routerHintFritz": "Naudokite FRITZ!Box naudotoją, galintį keisti nustatymus, ir FRITZ!Box tinklo nustatymuose leiskite programų prieigą.",
+  "routerHintOpnsense": "Įveskite API raktą kaip naudotojo vardą, o jo paslaptį kaip slaptažodį (OPNsense: System › Access › Users)."
 });

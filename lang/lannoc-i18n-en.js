@@ -5584,5 +5584,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Offsite backup uploaded",
   "offsiteErrFolder": "Enter the folder to save the backups in.",
   "offsiteErrWebdav": "Enter the WebDAV URL.",
-  "offsiteErrS3": "Enter the S3 endpoint, bucket, access key and secret key."
+  "offsiteErrS3": "Enter the S3 endpoint, bucket, access key and secret key.",
+  "routerReading": "Reading the router…",
+  "routerSynced": "{brand} synced",
+  "routerSaved": "Router and scanner settings saved.",
+  "routerSyncFailed": "Router sync failed",
+  "routerLastError": "Last router sync error",
+  "routerPassPh": "Router password or API secret",
+  "routerLiveAsusOnly": "Live figures are only available for ASUS routers.",
+  "routerHintUnifi": "Use a local UniFi admin without two-factor sign-in. UniFi OS consoles use port 443, the older controller 8443.",
+  "routerHintOmada": "Use an account of the Omada Controller. Its usual port is 8043.",
+  "routerHintFritz": "Use a FRITZ!Box user that may change the settings, and allow access for apps in the FRITZ!Box network settings.",
+  "routerHintOpnsense": "Enter an API key as the username and its secret as the password (OPNsense: System › Access › Users)."
 });

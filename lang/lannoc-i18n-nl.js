@@ -4800,7 +4800,7 @@
       "🌐 Interface Language / Kieli": "🌐 Interfacetaal / Taal",
       "🌐 Localization Settings": "🌐 Lokalisatie-instellingen",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Selecteer je voorkeurstaal, tijdnotatie en datumnotatie. Wordt automatisch opgeslagen in je browser.",
-      "📡 Router / AiMesh API": "📡 Router / AiMesh API",
+      "📡 Router / Mesh API": "📡 Router / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Scanner- & weergavevoorkeuren",
       "⚙️ Scanner Preferences": "⚙️ Scannervoorkeuren",
       "🎨 Display Preferences": "🎨 Weergavevoorkeuren",
@@ -6382,5 +6382,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Externe back-up geüpload",
   "offsiteErrFolder": "Voer de map in waarin de back-ups moeten komen.",
   "offsiteErrWebdav": "Voer de WebDAV-URL in.",
-  "offsiteErrS3": "Voer S3-eindpunt, bucket, toegangssleutel en geheime sleutel in."
+  "offsiteErrS3": "Voer S3-eindpunt, bucket, toegangssleutel en geheime sleutel in.",
+  "routerReading": "Router uitlezen…",
+  "routerSynced": "{brand} gesynchroniseerd",
+  "routerSaved": "Router- en scannerinstellingen opgeslagen.",
+  "routerSyncFailed": "Routersynchronisatie mislukt",
+  "routerLastError": "Laatste fout bij routersynchronisatie",
+  "routerPassPh": "Routerwachtwoord of API-geheim",
+  "routerLiveAsusOnly": "Live waarden zijn alleen beschikbaar voor ASUS-routers.",
+  "routerHintUnifi": "Gebruik een lokale UniFi-beheerder zonder tweestapsaanmelding. UniFi OS-consoles gebruiken poort 443, de oudere controller 8443.",
+  "routerHintOmada": "Gebruik een account van de Omada Controller. De gebruikelijke poort is 8043.",
+  "routerHintFritz": "Gebruik een FRITZ!Box-gebruiker die instellingen mag wijzigen en sta toegang voor apps toe in de netwerkinstellingen van de FRITZ!Box.",
+  "routerHintOpnsense": "Voer een API-sleutel in als gebruikersnaam en het geheim als wachtwoord (OPNsense: System › Access › Users)."
 });

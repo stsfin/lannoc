@@ -36,7 +36,6 @@ from typing import Any
 
 from lannoc_alt_router import (  # noqa: F401
     fetch_alt_router_sync,
-    fetch_alt_router_test,
 )
 from lannoc_auth import AuthManager  # noqa: F401
 from lannoc_common import (  # noqa: F401

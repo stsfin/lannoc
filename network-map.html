@@ -1612,7 +1612,7 @@
     <div class="settings-card" id="settings-asus-card" data-v26-cat="network">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
-          <h2>📡 Router / AiMesh API</h2>
+          <h2>📡 Router / Mesh API</h2>
           <span class="badge" id="set-asus-badge">Checking…</span>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -1621,15 +1621,15 @@
             <option value="asus">ASUSWRT / AiMesh</option>
             <option value="unifi">UniFi Network Controller</option>
             <option value="omada">TP-Link Omada Controller</option>
-            <option value="fritzbox">AVM Fritz!Box</option>
-            <option value="mikrotik">MikroTik RouterOS</option>
-            <option value="opnsense">OPNsense / pfSense</option>
+            <option value="fritzbox">AVM FRITZ!Box</option>
+            <option value="opnsense">OPNsense</option>
           </select>
         </div>
       </div>
       <p class="hint">
         Configure router credentials here to pull live Wi-Fi signal (RSSI), AiMesh node roaming, DHCP hostnames, and WAN/CPU/RAM telemetry without editing <code>.env</code>. Settings are saved in server-side <code>settings.json</code> (chmod <code>0600</code> in Docker) and never sent back in plaintext.
       </p>
+      <p class="hint" id="set-router-brand-hint" style="display:none"></p>
       <div class="row-2">
         <div class="field">
           <label>Router Host / IP</label>
@@ -1648,7 +1648,7 @@
         <div class="field">
           <label>Admin Password</label>
           <div class="pw-wrap">
-            <input type="password" id="set-asus-pass" placeholder="Enter ASUS router admin password" autocomplete="new-password" />
+            <input type="password" id="set-asus-pass" placeholder="Router password or API secret" autocomplete="new-password" />
             <button type="button" class="btn" id="btn-toggle-pw" title="Show or hide password">👁</button>
           </div>
         </div>
@@ -1657,7 +1657,7 @@
       <div style="display:flex;flex-wrap:wrap;gap:14px 20px">
         <label class="check-row"><input type="checkbox" id="set-asus-https" checked /> Use HTTPS</label>
         <label class="check-row"><input type="checkbox" id="set-asus-verify" /> Verify TLS Certificate</label>
-        <label class="check-row"><input type="checkbox" id="set-asus-roam" checked /> Auto-update Wi-Fi AP parent on AiMesh roam</label>
+        <label class="check-row" id="set-asus-roam-row"><input type="checkbox" id="set-asus-roam" checked /> Auto-update Wi-Fi AP parent on AiMesh roam</label>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn primary" id="btn-save-settings">💾 Save Settings</button>
@@ -6195,6 +6195,42 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     el.textContent = window.LanMapI18n?.translateMsg?.(text) ?? text;
   }
 
+  // Router brands of the router card: the names, their usual port and the hint for signing in
+  const ROUTER_BRANDS = {
+    asus: { name: "ASUS", port: 8443 },
+    unifi: { name: "UniFi", port: 443, hint: ["routerHintUnifi", "Use a local UniFi admin without two-factor sign-in. UniFi OS consoles use port 443, the older controller 8443."] },
+    omada: { name: "TP-Link Omada", port: 8043, hint: ["routerHintOmada", "Use an account of the Omada Controller. Its usual port is 8043."] },
+    fritzbox: { name: "FRITZ!Box", port: 443, hint: ["routerHintFritz", "Use a FRITZ!Box user that may change the settings, and allow access for apps in the FRITZ!Box network settings."] },
+    opnsense: { name: "OPNsense", port: 443, hint: ["routerHintOpnsense", "Enter an API key as the username and its secret as the password (OPNsense: System › Access › Users)."] },
+    pfsense: { name: "pfSense", port: 443 }
+  };
+  const routerBrand = () => {
+    const v = document.getElementById("set-router-type")?.value || "asus";
+    return ROUTER_BRANDS[v] ? v : "asus";
+  };
+  function updateRouterBrandUi() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const brand = routerBrand();
+    const hint = ROUTER_BRANDS[brand].hint;
+    const hintEl = document.getElementById("set-router-brand-hint");
+    if (hintEl) {
+      hintEl.textContent = hint ? t(hint[0], hint[1]) : "";
+      hintEl.style.display = hint ? "" : "none";
+    }
+    const roamRow = document.getElementById("set-asus-roam-row");
+    if (roamRow) roamRow.style.display = brand === "asus" ? "" : "none";
+  }
+  document.getElementById("set-router-type")?.addEventListener("change", () => {
+    const portEl = document.getElementById("set-asus-port");
+    const usual = Object.values(ROUTER_BRANDS).map((b) => String(b.port));
+    if (portEl && (portEl.value === "80" || usual.includes(portEl.value))) {
+      portEl.value = String(ROUTER_BRANDS[routerBrand()].port);
+      document.getElementById("set-asus-https").checked = true;
+    }
+    updateRouterBrandUi();
+  });
+  window.addEventListener("lanmap:langchange", updateRouterBrandUi);
+
   let lastSettingsUiPayload = null;
   function applySettingsUi(res, badgesOnly = false) {
     if (res && typeof res === "object") lastSettingsUiPayload = res;
@@ -6213,6 +6249,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const scanSel = document.getElementById("set-scan-interval");
     const srvInfoEl = document.getElementById("set-server-info");
 
+    const typeEl = document.getElementById("set-router-type");
+    if (typeEl) {
+      const brand = ROUTER_BRANDS[asus.routerType] ? asus.routerType : "asus";
+      if (![...typeEl.options].some((o) => o.value === brand)) typeEl.add(new Option(ROUTER_BRANDS[brand].name, brand)); // set by hand in settings.json
+      typeEl.value = brand;
+      updateRouterBrandUi();
+    }
     const useHttps = asus.https !== undefined ? Boolean(asus.https) : true;
     if (enabledEl) enabledEl.checked = asus.enabled !== undefined ? Boolean(asus.enabled) : Boolean(asus.configured);
     if (hostEl) hostEl.value = asus.host || "";
@@ -6228,8 +6271,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       passEl.value = "";
       passEl.placeholder = hasPw
         ? t("ui.macKeySavedPh", "•••••••• (saved — leave blank to keep)")
-        : "Enter ASUS router admin password";
-      passEl.dataset.i18nPhOrig = hasPw ? "•••••••• (saved — leave blank to keep)" : "Enter ASUS router admin password";
+        : t("routerPassPh", "Router password or API secret");
+      passEl.dataset.i18nPhOrig = hasPw ? "•••••••• (saved — leave blank to keep)" : "Router password or API secret";
     }
     if (pwHintEl) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -6310,7 +6353,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
     if (btnAsusSync) {
       btnAsusSync.title = asus.configured
-        ? `ASUS router API connected (${asus.host}${asus.lastSyncAt ? " · synced " + formatScanTime(asus.lastSyncAt) : ""})`
+        ? `${(ROUTER_BRANDS[asus.routerType] || ROUTER_BRANDS.asus).name}: ${asus.host}${asus.lastSyncAt ? " · " + formatScanTime(asus.lastSyncAt) : ""}`
         : "ASUS router API not configured — click to open Settings";
     }
 
@@ -6335,7 +6378,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const res = await resp.json();
       applySettingsUi(res);
       if (!opts.preserveMsg && res.asus?.lastError) {
-        showSettingsMsg("set-asus-msg", "err", `Last ASUS sync error: ${res.asus.lastError}`);
+        showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${res.asus.lastError}`);
       }
     } catch (err) {
       const badgeEl = document.getElementById("set-asus-badge");
@@ -6603,9 +6646,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       btnSettingsAsusSync.textContent = t("ui.syncingBtn", "⏳ Syncing...");
     }
     if (fromSettings) {
-      showSettingsMsg("set-asus-msg", "info", t("ui.asusQuerying", "Querying ASUS GT-AX6000 / AiMesh telemetry..."));
+      showSettingsMsg("set-asus-msg", "info", t("routerReading", "Reading the router…"));
     } else {
-      showBanner(t("ui.asusQuerying", "Querying ASUS GT-AX6000 / AiMesh telemetry..."));
+      showBanner(t("routerReading", "Reading the router…"));
     }
     try {
       const resp = await fetch(`${apiBase()}/api/asus-sync`, { method: "POST" });
@@ -6644,7 +6687,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       renderInspector();
       if (activeTab === "settings") renderCustomIconsGallery();
 
-      const parts = [`${t("ui.asusSynced", "📡 ASUS synced")} (${(res.durationMs / 1000).toFixed(1)}s): ${res.matchedClients} ${t("ui.clientsLower", "clients")}`];
+      const parts = [`📡 ${t("routerSynced", "{brand} synced").replace("{brand}", () => (ROUTER_BRANDS[res.routerType] || ROUTER_BRANDS.asus).name)} (${(res.durationMs / 1000).toFixed(1)}s): ${res.matchedClients} ${t("ui.clientsLower", "clients")}`];
       if (res.roamed && res.roamed.length) parts.push(`${res.roamed.length} ${t("ui.roamedWord", "roamed")}`);
       if (res.router?.wanRxMbps != null) parts.push(`WAN ↓${res.router.wanRxMbps} ↑${res.router.wanTxMbps} Mbps`);
       const summary = parts.join(" · ");
@@ -6657,7 +6700,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
     } catch (err) {
       if (fromSettings) {
-        showSettingsMsg("set-asus-msg", "err", `ASUS sync failed: ${err.message}`);
+        showSettingsMsg("set-asus-msg", "err", `${t("routerSyncFailed", "Router sync failed")}: ${err.message}`);
       } else {
         flashBanner(`⚠ ASUS sync failed: ${err.message}`, 6500);
       }
@@ -6690,6 +6733,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const autoRoam = document.getElementById("set-asus-roam").checked;
     return {
       enabled,
+      routerType: routerBrand(),
       host,
       port,
       https,
@@ -6745,7 +6789,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         "set-asus-msg",
         "ok",
         res.asusSupported
-          ? t("ui.asusScannerSaved", "✓ ASUS & scanner settings saved.")
+          ? `✓ ${t("routerSaved", "Router and scanner settings saved.")}`
           : t("ui.asusDockerSaved", "✓ Settings saved to settings.json (live ASUS polling runs in Linux/Docker).")
       );
     } catch (err) {
@@ -6817,6 +6861,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         res.model || "ASUS Router",
         res.fwver ? `FW ${res.fwver}` : "",
         upFmt ? `${t("ui.uptimeWord", "uptime")} ${upFmt}` : "",
+        res.clientCount !== undefined ? `${res.clientCount} ${t("ui.clientsLower", "clients")}` : "",
         res.aimeshTotal ? `AiMesh ${res.aimeshOnline ?? 0}/${res.aimeshTotal} ${t("ui.onlineWord", "online")}` : ""
       ].filter(Boolean).join(" · ");
       showSettingsMsg("set-asus-msg", "ok", `✓ ${t("ui.connectedLabel", "Connected")}: ${details}`);

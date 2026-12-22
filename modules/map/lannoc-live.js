@@ -224,8 +224,8 @@
       if (plat === "windows") {
         setLiveState("windows", payload.error || t("ui.liveAsusWinMsg", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)"));
       } else {
-        setLiveState("unconfigured", payload.error || t("ui.asusNotConfigured", "ASUS router not configured"));
-        scheduleSlowRetry(30000);
+        setLiveState("unconfigured", (payload.error_key && t(payload.error_key, payload.error)) || payload.error || t("ui.asusNotConfigured", "ASUS router not configured"));
+        if (!payload.error_key) scheduleSlowRetry(30000);
       }
       return;
     }
@@ -333,6 +333,10 @@
       if (!lastSettings.asus?.configured) {
         setLiveState("unconfigured", t("ui.asusNotConfigured", "ASUS router not configured"));
         scheduleSlowRetry(30000);
+        return;
+      }
+      if ((lastSettings.asus.routerType || "asus") !== "asus") {
+        setLiveState("unconfigured", t("routerLiveAsusOnly", "Live figures are only available for ASUS routers."));
         return;
       }
     }
@@ -1922,7 +1926,7 @@
     if (!res || typeof res !== "object") return;
     try { syncMenuFollowsIntegrations(res); } catch (_) {}
     const prevConfigured = Boolean(lastSettings?.asus?.configured);
-    const prevHost = String(lastSettings?.asus?.host || "");
+    const prevHost = String(lastSettings?.asus?.host || "") + "|" + String(lastSettings?.asus?.routerType || "asus");
     const prevSupported = lastSettings ? lastSettings.asusSupported !== false : null;
     const prevPoll = livePollSeconds;
 
@@ -2003,7 +2007,7 @@
 
     // Reconnect live telemetry if configuration or poll rate changed
     const nextConfigured = Boolean(res.asus?.configured);
-    const nextHost = String(res.asus?.host || "");
+    const nextHost = String(res.asus?.host || "") + "|" + String(res.asus?.routerType || "asus");
     const nextSupported = res.asusSupported !== false;
     if (initialized && (prevConfigured !== nextConfigured || prevHost !== nextHost || prevSupported !== nextSupported || prevPoll !== livePollSeconds || (nextConfigured && liveMode === "error"))) {
       connectLiveTransport();

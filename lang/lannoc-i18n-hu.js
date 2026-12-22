@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Felület nyelve",
       "🌐 Localization Settings": "🌐 Honosítási beállítások",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Válassza ki a kívánt felületi nyelvet, óra- és dátumformátumot. Automatikusan mentésre kerül a böngészőben.",
-      "📡 Router / AiMesh API": "📡 Router / AiMesh API",
+      "📡 Router / Mesh API": "📡 Router / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Kereső és megjelenítési beállítások",
       "⚙️ Scanner Preferences": "⚙️ Kereső beállításai",
       "🎨 Display Preferences": "🎨 Megjelenítési beállítások",
@@ -6371,5 +6371,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Külső mentés feltöltve",
   "offsiteErrFolder": "Adja meg a mappát, ahová a mentések kerüljenek.",
   "offsiteErrWebdav": "Adja meg a WebDAV URL-címét.",
-  "offsiteErrS3": "Adja meg az S3-végpontot, a bucketet, a hozzáférési kulcsot és a titkos kulcsot."
+  "offsiteErrS3": "Adja meg az S3-végpontot, a bucketet, a hozzáférési kulcsot és a titkos kulcsot.",
+  "routerReading": "Router olvasása…",
+  "routerSynced": "{brand} szinkronizálva",
+  "routerSaved": "A router és a szkenner beállításai elmentve.",
+  "routerSyncFailed": "A router szinkronizálása sikertelen",
+  "routerLastError": "Legutóbbi routerszinkronizálási hiba",
+  "routerPassPh": "Router jelszava vagy API-titok",
+  "routerLiveAsusOnly": "Élő adatok csak ASUS routerekhez érhetők el.",
+  "routerHintUnifi": "Használjon helyi UniFi-rendszergazdát kétlépcsős bejelentkezés nélkül. A UniFi OS konzolok a 443-as portot, a régebbi vezérlő a 8443-ast használja.",
+  "routerHintOmada": "Használja az Omada Controller egyik fiókját. Szokásos portja a 8043.",
+  "routerHintFritz": "Használjon olyan FRITZ!Box-felhasználót, aki módosíthatja a beállításokat, és engedélyezze az alkalmazások hozzáférését a FRITZ!Box hálózati beállításaiban.",
+  "routerHintOpnsense": "Adjon meg egy API-kulcsot felhasználónévként, a titkát pedig jelszóként (OPNsense: System › Access › Users)."
 });

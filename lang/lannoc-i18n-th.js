@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 ภาษาอินเทอร์เฟซ",
       "🌐 Localization Settings": "🌐 การตั้งค่าภาษาและภูมิภาค",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "เลือกภาษาอินเทอร์เฟซ รูปแบบเวลา และรูปแบบวันที่ที่ต้องการ บันทึกอัตโนมัติในเบราว์เซอร์ของคุณ",
-      "📡 Router / AiMesh API": "📡 API เราเตอร์ / AiMesh",
+      "📡 Router / Mesh API": "📡 API เราเตอร์ / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ การตั้งค่าตัวสแกนและการแสดงผล",
       "⚙️ Scanner Preferences": "⚙️ การตั้งค่าตัวสแกน",
       "🎨 Display Preferences": "🎨 การตั้งค่าการแสดงผล",
@@ -6373,5 +6373,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "อัปโหลดข้อมูลสำรองนอกสถานที่แล้ว",
   "offsiteErrFolder": "ป้อนโฟลเดอร์ที่จะเก็บข้อมูลสำรอง",
   "offsiteErrWebdav": "ป้อน URL ของ WebDAV",
-  "offsiteErrS3": "ป้อนปลายทาง S3, bucket, คีย์การเข้าถึง และคีย์ลับ"
+  "offsiteErrS3": "ป้อนปลายทาง S3, bucket, คีย์การเข้าถึง และคีย์ลับ",
+  "routerReading": "กำลังอ่านเราเตอร์…",
+  "routerSynced": "ซิงค์ {brand} แล้ว",
+  "routerSaved": "บันทึกการตั้งค่าเราเตอร์และตัวสแกนแล้ว",
+  "routerSyncFailed": "ซิงค์เราเตอร์ไม่สำเร็จ",
+  "routerLastError": "ข้อผิดพลาดการซิงค์เราเตอร์ล่าสุด",
+  "routerPassPh": "รหัสผ่านเราเตอร์หรือข้อมูลลับ API",
+  "routerLiveAsusOnly": "ค่าสดมีเฉพาะเราเตอร์ ASUS เท่านั้น",
+  "routerHintUnifi": "ใช้ผู้ดูแล UniFi ในเครื่องที่ไม่มีการลงชื่อเข้าใช้สองขั้นตอน คอนโซล UniFi OS ใช้พอร์ต 443 ส่วนตัวควบคุมรุ่นเก่าใช้ 8443",
+  "routerHintOmada": "ใช้บัญชีของ Omada Controller พอร์ตปกติคือ 8043",
+  "routerHintFritz": "ใช้ผู้ใช้ FRITZ!Box ที่เปลี่ยนการตั้งค่าได้ และอนุญาตการเข้าถึงของแอปในการตั้งค่าเครือข่ายของ FRITZ!Box",
+  "routerHintOpnsense": "ป้อนคีย์ API เป็นชื่อผู้ใช้และข้อมูลลับของคีย์เป็นรหัสผ่าน (OPNsense: System › Access › Users)"
 });

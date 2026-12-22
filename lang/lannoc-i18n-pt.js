@@ -4792,7 +4792,7 @@
       "🌐 Interface Language / Kieli": "🌐 Idioma da Interface",
       "🌐 Localization Settings": "🌐 Configurações de Localização",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Selecione o idioma da interface, o formato de hora e o formato de data preferidos. Salvo automaticamente no seu navegador.",
-      "📡 Router / AiMesh API": "📡 API de Roteador / AiMesh",
+      "📡 Router / Mesh API": "📡 API de Roteador / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Preferências de Scanner & Exibição",
       "⚙️ Scanner Preferences": "⚙️ Preferências do Scanner",
       "🎨 Display Preferences": "🎨 Preferências de Exibição",
@@ -6369,5 +6369,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Cópia externa enviada",
   "offsiteErrFolder": "Indique a pasta onde guardar as cópias.",
   "offsiteErrWebdav": "Indique o URL WebDAV.",
-  "offsiteErrS3": "Indique o endpoint S3, o bucket, a chave de acesso e a chave secreta."
+  "offsiteErrS3": "Indique o endpoint S3, o bucket, a chave de acesso e a chave secreta.",
+  "routerReading": "A ler o router…",
+  "routerSynced": "{brand} sincronizado",
+  "routerSaved": "Definições do router e do scanner guardadas.",
+  "routerSyncFailed": "A sincronização do router falhou",
+  "routerLastError": "Último erro de sincronização do router",
+  "routerPassPh": "Palavra-passe do router ou segredo da API",
+  "routerLiveAsusOnly": "Os valores em direto só estão disponíveis para routers ASUS.",
+  "routerHintUnifi": "Use um administrador UniFi local sem início de sessão de dois fatores. As consolas UniFi OS usam a porta 443 e o controlador antigo a 8443.",
+  "routerHintOmada": "Use uma conta do Omada Controller. A porta habitual é a 8043.",
+  "routerHintFritz": "Use um utilizador da FRITZ!Box que possa alterar as definições e permita o acesso de aplicações nas definições de rede da FRITZ!Box.",
+  "routerHintOpnsense": "Introduza uma chave API como nome de utilizador e o respetivo segredo como palavra-passe (OPNsense: System › Access › Users)."
 });

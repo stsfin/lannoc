@@ -4856,7 +4856,7 @@
       "🌐 Interface Language / Kieli": "🌐 Jazyk rozhraní / Language",
       "🌐 Localization Settings": "🌐 Nastavení lokalizace",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Vyberte preferovaný jazyk rozhraní, formát času a data. Ukládá se automaticky ve vašem prohlížeči.",
-      "📡 Router / AiMesh API": "📡 API Routeru / AiMesh",
+      "📡 Router / Mesh API": "📡 API Routeru / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Předvolby skeneru a zobrazení",
       "⚙️ Scanner Preferences": "⚙️ Předvolby skeneru",
       "🎨 Display Preferences": "🎨 Předvolby zobrazení",
@@ -6711,5 +6711,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Externí záloha nahrána",
   "offsiteErrFolder": "Zadejte složku, do které se mají zálohy ukládat.",
   "offsiteErrWebdav": "Zadejte adresu URL WebDAV.",
-  "offsiteErrS3": "Zadejte koncový bod S3, bucket, přístupový klíč a tajný klíč."
+  "offsiteErrS3": "Zadejte koncový bod S3, bucket, přístupový klíč a tajný klíč.",
+  "routerReading": "Načítání routeru…",
+  "routerSynced": "{brand}: synchronizováno",
+  "routerSaved": "Nastavení routeru a skeneru uloženo.",
+  "routerSyncFailed": "Synchronizace routeru selhala",
+  "routerLastError": "Poslední chyba synchronizace routeru",
+  "routerPassPh": "Heslo routeru nebo tajný klíč API",
+  "routerLiveAsusOnly": "Živé údaje jsou dostupné jen pro routery ASUS.",
+  "routerHintUnifi": "Použijte místního správce UniFi bez dvoufázového přihlášení. Konzole UniFi OS používají port 443, starší kontroler 8443.",
+  "routerHintOmada": "Použijte účet z Omada Controlleru. Jeho obvyklý port je 8043.",
+  "routerHintFritz": "Použijte uživatele FRITZ!Boxu, který smí měnit nastavení, a v síťovém nastavení FRITZ!Boxu povolte přístup pro aplikace.",
+  "routerHintOpnsense": "Zadejte klíč API jako uživatelské jméno a jeho tajný klíč jako heslo (OPNsense: System › Access › Users)."
 });

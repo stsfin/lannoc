@@ -165,6 +165,47 @@ class RouterClientRouteTests(LiveServerCase):
         self.assertEqual(self.call("POST", "/api/asus-sync", {}), (400, {"ok": False, "error": "Synthetic login refused"}))
         self.assertEqual(self.call("GET", "/api/asus-status")[1]["lastError"], "Synthetic login refused")
 
+    def test_brand_choice_is_saved_and_used_everywhere(self) -> None:
+        save = lambda **kw: self.call("POST", "/api/settings", {"asus": {"host": "192.0.2.1", "port": 443, "https": True, "user": "syn", "password": "syn-pw", **kw}})
+        self.assertEqual(self.call("GET", "/api/settings")[1]["asus"]["routerType"], "asus")
+        self.assertEqual(save(routerType="unifi")[1]["asus"]["routerType"], "unifi")
+        self.assertEqual(save(routerType="fax")[0], 400)
+        self.assertEqual(save()[1]["asus"]["routerType"], "unifi")  # an older page that does not send it keeps it
+        self.assertEqual(self.call("GET", "/api/asus-status")[1]["routerType"], "unifi")
+        asus_calls = []
+        for name in ("fetch_live_stats", "fetch_snapshot", "test_connection"):
+            self.patch(name, lambda *a: asus_calls.append(a) or {})
+        calls = self.alt({"ok": True, "clients": [{"mac": "02:00:00:00:00:05", "ip": "192.0.2.5"}], "leases": [], "aps": [{}], "wan": {}})
+        # test: reads the router typed in the form, without touching the map
+        st, res = self.call("POST", "/api/asus-test", {"asus": {"routerType": "omada", "host": "192.0.2.9", "port": 8043}})
+        self.assertEqual((st, res["model"], res["clientCount"], res["apCount"]), (200, "TP-Link Omada", 1, 1), res)
+        self.assertEqual(calls[-1], ("omada", "192.0.2.9", 8043, True, False, "syn", "syn-pw"))
+        self.assertIs(self.node("pc")["online"], False)
+        self.assertEqual(self.call("POST", "/api/asus-test", {"routerType": "fax"})[0], 400)
+        # live figures: a clear answer
+        self.assertEqual(self.call("GET", "/api/asus-live")[1]["error_key"], "routerLiveAsusOnly")
+        # sync and scan use the saved brand
+        self.assertEqual(self.call("POST", "/api/asus-sync", {})[1]["router"]["model"], "UniFi")
+        n = len(calls)
+        self.sm._update_settings_under_lock(lambda cur: cur["asus"].update({"host": "192.0.2.1"}))
+        topo = self.sm.load_topology()
+        for node in topo["nodes"]:
+            node["online"] = False
+        self.sm.save_topology(topo)
+        with mock.patch.object(self.sm, "get_local_host_entries", lambda net: {}), mock.patch.object(self.sm, "ping_one", lambda ip: (ip, None)), \
+                mock.patch.object(self.sm, "check_internet_connectivity", lambda: (True, 5)), mock.patch.object(self.sm, "read_linux_arp", lambda net: {}), \
+                mock.patch.object(self.sm, "run_os_discovery_tools", lambda net: {}):
+            st, res = self.call("POST", "/api/quick-scan", {})
+        self.assertEqual((st, len(calls)), (200, n + 1), res)
+        self.assertEqual(calls[-1][0], "unifi")
+        self.assertIs(self.node("pc")["online"], True)
+        self.assertEqual(asus_calls, [])  # the ASUS sign-in was never tried on it
+        # another brand: what was known about the old router is forgotten
+        self.assertIs(self.call("GET", "/api/asus-status")[1]["connected"], True)
+        save(routerType="opnsense")
+        self.assertIs(self.call("GET", "/api/asus-status")[1]["connected"], False)
+        save(routerType="asus")
+
     # --- Nokia SR OS ---------------------------------------------------------------------------------------------
     def test_nokia_settings_test_and_sync(self) -> None:
         import nokia_client

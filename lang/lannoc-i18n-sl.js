@@ -4793,7 +4793,7 @@
       "🌐 Interface Language / Kieli": "🌐 Jezik vmesnika",
       "🌐 Localization Settings": "🌐 Nastavitve lokalizacije",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Izberite želeni jezik vmesnika, obliko ure in obliko datuma. Samodejno shranjeno v brskalniku.",
-      "📡 Router / AiMesh API": "📡 API usmerjevalnika / AiMesh",
+      "📡 Router / Mesh API": "📡 API usmerjevalnika / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Nastavitve pregledovalnika in prikaza",
       "⚙️ Scanner Preferences": "⚙️ Nastavitve pregledovalnika",
       "🎨 Display Preferences": "🎨 Nastavitve prikaza",
@@ -6371,5 +6371,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Zunanja varnostna kopija naložena",
   "offsiteErrFolder": "Vnesite mapo, v katero naj se shranjujejo kopije.",
   "offsiteErrWebdav": "Vnesite URL WebDAV.",
-  "offsiteErrS3": "Vnesite končno točko S3, bucket, dostopni ključ in skrivni ključ."
+  "offsiteErrS3": "Vnesite končno točko S3, bucket, dostopni ključ in skrivni ključ.",
+  "routerReading": "Branje usmerjevalnika…",
+  "routerSynced": "{brand}: sinhronizirano",
+  "routerSaved": "Nastavitve usmerjevalnika in pregledovalnika so shranjene.",
+  "routerSyncFailed": "Sinhronizacija usmerjevalnika ni uspela",
+  "routerLastError": "Zadnja napaka pri sinhronizaciji usmerjevalnika",
+  "routerPassPh": "Geslo usmerjevalnika ali skrivnost API",
+  "routerLiveAsusOnly": "Podatki v živo so na voljo samo za usmerjevalnike ASUS.",
+  "routerHintUnifi": "Uporabite lokalnega skrbnika UniFi brez dvostopenjske prijave. Konzole UniFi OS uporabljajo vrata 443, starejši krmilnik 8443.",
+  "routerHintOmada": "Uporabite račun iz Omada Controllerja. Običajna vrata so 8043.",
+  "routerHintFritz": "Uporabite uporabnika FRITZ!Box, ki sme spreminjati nastavitve, in v omrežnih nastavitvah FRITZ!Box dovolite dostop aplikacijam.",
+  "routerHintOpnsense": "Vnesite ključ API kot uporabniško ime in njegovo skrivnost kot geslo (OPNsense: System › Access › Users)."
 });

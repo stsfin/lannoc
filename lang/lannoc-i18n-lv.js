@@ -4874,7 +4874,7 @@
       "🌐 Interface Language / Kieli": "🌐 Saskarnes valoda / Language",
       "🌐 Localization Settings": "🌐 Lokalizācijas iestatījumi",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Izvēlieties vēlamo saskarnes valodu, laika un datuma formātu. Tiek saglabāts automātiski pārlūkprogrammā.",
-      "📡 Router / AiMesh API": "📡 Maršrutētāja / AiMesh API",
+      "📡 Router / Mesh API": "📡 Maršrutētāja / Mesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skenera & Displeja iestatījumi",
       "⚙️ Scanner Preferences": "⚙️ Skenera preferences",
       "🎨 Display Preferences": "🎨 Displeja preferences",
@@ -6702,5 +6702,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Ārējā dublējumkopija augšupielādēta",
   "offsiteErrFolder": "Ievadiet mapi, kurā saglabāt dublējumkopijas.",
   "offsiteErrWebdav": "Ievadiet WebDAV URL.",
-  "offsiteErrS3": "Ievadiet S3 galapunktu, bucket, piekļuves atslēgu un slepeno atslēgu."
+  "offsiteErrS3": "Ievadiet S3 galapunktu, bucket, piekļuves atslēgu un slepeno atslēgu.",
+  "routerReading": "Nolasa maršrutētāju…",
+  "routerSynced": "{brand} sinhronizēts",
+  "routerSaved": "Maršrutētāja un skenera iestatījumi saglabāti.",
+  "routerSyncFailed": "Maršrutētāja sinhronizācija neizdevās",
+  "routerLastError": "Pēdējā maršrutētāja sinhronizācijas kļūda",
+  "routerPassPh": "Maršrutētāja parole vai API noslēpums",
+  "routerLiveAsusOnly": "Tiešraides rādījumi ir pieejami tikai ASUS maršrutētājiem.",
+  "routerHintUnifi": "Izmantojiet lokālu UniFi administratoru bez divfaktoru pierakstīšanās. UniFi OS konsoles izmanto portu 443, vecākais kontrolleris – 8443.",
+  "routerHintOmada": "Izmantojiet Omada Controller kontu. Tā parastais ports ir 8043.",
+  "routerHintFritz": "Izmantojiet FRITZ!Box lietotāju, kurš drīkst mainīt iestatījumus, un FRITZ!Box tīkla iestatījumos atļaujiet piekļuvi lietotnēm.",
+  "routerHintOpnsense": "Ievadiet API atslēgu kā lietotājvārdu un tās noslēpumu kā paroli (OPNsense: System › Access › Users)."
 });

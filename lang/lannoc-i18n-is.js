@@ -4799,7 +4799,7 @@
       "🌐 Interface Language / Kieli": "🌐 Tungumál viðmóts",
       "🌐 Localization Settings": "🌐 Staðfæringarstillingar",
       "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Veldu tungumál viðmóts, tímasnið og dagsetningarsnið. Vistast sjálfkrafa í vafranum þínum.",
-      "📡 Router / AiMesh API": "📡 API beinis / AiMesh",
+      "📡 Router / Mesh API": "📡 API beinis / Mesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Stillingar skanna og skjás",
       "⚙️ Scanner Preferences": "⚙️ Stillingar skanna",
       "🎨 Display Preferences": "🎨 Skjástillingar",
@@ -6381,5 +6381,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "offsiteSynced": "Ytra öryggisafriti hlaðið upp",
   "offsiteErrFolder": "Sláðu inn möppuna sem vista á afritin í.",
   "offsiteErrWebdav": "Sláðu inn WebDAV-slóðina.",
-  "offsiteErrS3": "Sláðu inn S3-endapunkt, bucket, aðgangslykil og leynilykil."
+  "offsiteErrS3": "Sláðu inn S3-endapunkt, bucket, aðgangslykil og leynilykil.",
+  "routerReading": "Les beininn…",
+  "routerSynced": "{brand} samstillt",
+  "routerSaved": "Stillingar beinis og skanna vistaðar.",
+  "routerSyncFailed": "Samstilling beinis mistókst",
+  "routerLastError": "Síðasta samstillingarvilla beinis",
+  "routerPassPh": "Lykilorð beinis eða API-leyndarmál",
+  "routerLiveAsusOnly": "Rauntímatölur eru aðeins í boði fyrir ASUS-beina.",
+  "routerHintUnifi": "Notaðu staðbundinn UniFi-stjórnanda án tveggja þrepa innskráningar. UniFi OS-stöðvar nota gátt 443, eldri stýringin 8443.",
+  "routerHintOmada": "Notaðu aðgang úr Omada Controller. Venjuleg gátt er 8043.",
+  "routerHintFritz": "Notaðu FRITZ!Box-notanda sem má breyta stillingum og leyfðu forritum aðgang í netstillingum FRITZ!Box.",
+  "routerHintOpnsense": "Sláðu inn API-lykil sem notandanafn og leyndarmál hans sem lykilorð (OPNsense: System › Access › Users)."
 });
