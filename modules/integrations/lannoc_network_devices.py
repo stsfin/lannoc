@@ -1,0 +1,494 @@
+"""Z9 Control Center: the network device list of the Hardware settings page (/api/network-devices/*).
+
+One list for routers, modems, gateways, firewalls and switches of every supported brand. Each row is one device with its
+type, address and sign-in; the type says what Z9 reads from it ("covers"). Test reads a device without touching the map,
+Sync reads it and merges what the type offers into the map.
+
+Where the devices are saved: the first active device of a kind stays in the settings section the rest of Z9 already reads
+(its "home": asus, routerFirewall, fiberOnt, sagemcom, and the lists of routeros, swos and aruba), so the scan, the live
+figures and the Stats cards keep working and older versions can read the settings. Further devices of a kind that has room
+for one, and paused devices, are in settings["networkDevices"]. When a home becomes free, the next active device of that kind
+moves in.
+
+Sign-in and the admin check of the POST routes run in serve_map before the router.
+"""
+from __future__ import annotations
+
+import datetime
+import re
+import secrets
+import threading
+import urllib.parse
+from typing import Any
+
+import lannoc_asus_sync as _home_router
+from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
+from asus_client import AsusClient, AsusConfig
+from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont
+from lannoc_alt_router import fetch_alt_router_sync
+from router_fw_client import fetch_fw_status
+from routeros_client import RouterOsClient, RouterOsConfig, apply_routeros_snapshot
+from sagemcom_client import SagemcomClient, SagemcomConfig, apply_sagemcom_snapshot
+from swos_client import SwosClient, SwosConfig, apply_swos_snapshot
+
+MAX_EXTRA = 64
+
+# type: (name, home, covers, usual port, HTTPS)
+TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
+    "asus": ("ASUS (ASUSWRT / AiMesh)", "asus", ("clients", "wifi", "live"), 8443, True),
+    "unifi": ("Ubiquiti UniFi", "asus", ("clients",), 443, True),
+    "omada": ("TP-Link Omada", "asus", ("clients",), 8043, True),
+    "fritzbox": ("AVM FRITZ!Box", "asus", ("clients",), 443, True),
+    "opnsense": ("OPNsense", "asus", ("clients",), 443, True),
+    "openwrt": ("OpenWrt", "fw", ("status",), 443, True),
+    "pfsense": ("pfSense", "fw", ("status",), 443, True),
+    "vyos": ("VyOS", "fw", ("status",), 443, True),
+    "sagemcom": ("Sagemcom", "sagemcom", ("modem",), 80, False),
+    "routeros": ("MikroTik RouterOS", "routeros", ("ports",), 443, True),
+    "swos": ("MikroTik SwOS", "swos", ("ports",), 80, False),
+    "aruba": ("HP Aruba (ArubaOS-Switch)", "aruba", ("ports",), 443, True),
+}
+_GATEWAY_COVERS = {"google_wifi": ("status",), "tplink_deco": ("status",), "huawei_hilink": ("status",), "airlink_os": ("status",), "huawei_k572": ("status",)}
+for _k, _label in SUPPORTED_MODELS.items():
+    TYPES["gateway_auto" if _k == "auto" else _k] = (_label, "fiber", _GATEWAY_COVERS.get(_k, ("modem",)), 80, False)
+
+_LISTS = {"routeros": "devices", "swos": "switches", "aruba": "switches"}
+_SECTIONS = {"asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagemcom": "sagemcom"}
+_FIREWALLS = ("openwrt", "pfsense", "vyos", "opnsense")
+_FIELDS = ("name", "host", "port", "https", "verifySsl", "user", "password")
+
+_status: dict[str, dict[str, Any]] = {}  # row id -> how the last test or sync went
+_status_lock = threading.Lock()
+
+
+def _section(settings: dict[str, Any], key: str) -> dict[str, Any]:
+    sec = settings.get(key)
+    return dict(sec) if isinstance(sec, dict) else {}
+
+
+def _row(rid: str, rtype: str, src: dict[str, Any], enabled: bool, **over: Any) -> dict[str, Any]:
+    _, _, _, port, https = TYPES[rtype]
+    return {
+        "id": rid, "type": rtype, "enabled": enabled,
+        "name": str(src.get("name") or ""), "host": str(src.get("host") or ""), "port": int(src.get("port") or port),
+        "https": bool(src.get("https", https)), "verifySsl": bool(src.get("verifySsl", False)),
+        "user": str(src.get("user") or ""), "password": str(src.get("password") or ""),
+        "mode": str(src.get("mode") or "rest"), "encryption": str(src.get("encryption") or "auto"),
+        "snmpCommunity": str(src.get("snmpCommunity") or "public"), "autoRoam": bool(src.get("autoRoam", True)), **over,
+    }
+
+
+# --- where the devices are saved --------------------------------------------------------------------------------------
+
+def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """The device in a home that holds one, or None. runtime gives the clients set up through environment variables."""
+    sec = _section(settings, _SECTIONS[home])
+    if home == "asus":
+        client = (runtime or {}).get("asus")
+        if "host" not in sec and client and client.is_configured:
+            c = client.cfg
+            sec = {**sec, "host": c.host, "port": c.port, "https": c.https, "verifySsl": c.verify_ssl, "user": c.user, "password": c.password, "autoRoam": c.auto_roam}
+        return _row("asus:main", _home_router.router_type({"asus": sec}) if sec.get("routerType") != "pfsense" else "opnsense", sec, True) if sec.get("host") else None
+    if home == "sagemcom":
+        client = (runtime or {}).get("sagemcom")
+        if "host" not in sec and client and client.cfg.enabled:
+            c = client.cfg
+            sec = {"enabled": True, "host": c.host, "port": c.port, "https": c.https, "user": c.user, "password": c.password, "encryption": c.encryption}
+        return _row("sagemcom:main", "sagemcom", sec, bool(sec.get("enabled"))) if sec.get("host") and (sec.get("enabled") or sec.get("password")) else None
+    if home == "fw":
+        if not sec.get("host"):
+            return None
+        rtype = str(sec.get("platform") or "openwrt")
+        if rtype not in _FIREWALLS:
+            rtype = "openwrt"
+        router = _section(settings, "asus")
+        if rtype == "opnsense" and router.get("routerType") in ("opnsense", "pfsense") and router.get("host") == sec["host"]:
+            return None  # the same OPNsense, shown once
+        return _row("fw:main", rtype, sec, bool(sec.get("enabled")), user=str(sec.get("username") or ""), password=str(sec.get("secret") or sec.get("password") or ""))
+    if not sec.get("host"):
+        return None
+    model = str(sec.get("model") or "auto")
+    return _row("fiber:main", "gateway_auto" if model not in SUPPORTED_MODELS or model == "auto" else model, sec, bool(sec.get("enabled")), user=str(sec.get("user") or "admin"))
+
+
+def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -> None:
+    sec = _section(settings, _SECTIONS[home])
+    if row is None:
+        sec.update({"enabled": False, "host": "", "password": "", "name": ""})
+        if home == "fw":
+            sec["secret"] = ""
+        settings[_SECTIONS[home]] = sec
+        return
+    sec.update({k: row[k] for k in _FIELDS})
+    sec["enabled"] = True
+    if home == "asus":
+        sec.update({"routerType": row["type"], "autoRoam": row["autoRoam"]})
+        fw = _section(settings, "routerFirewall")
+        if row["type"] == "opnsense" and (not fw.get("host") or fw.get("platform") == "opnsense"):
+            _put_home(settings, "fw", row)  # its version, gateways and updates on the Stats card come from here
+    elif home == "fw":
+        sec.update({"platform": row["type"], "username": row["user"], "secret": row["password"]})
+        sec.pop("password", None)
+        sec.pop("user", None)
+    elif home == "fiber":
+        sec.update({"model": "auto" if row["type"] == "gateway_auto" else row["type"], "snmpCommunity": row["snmpCommunity"], "user": row["user"] or "admin"})
+    else:
+        sec["encryption"] = row["encryption"]
+        sec.setdefault("autoSyncOnScan", True)
+    settings[_SECTIONS[home]] = sec
+
+
+def _extras(settings: dict[str, Any]) -> list[dict[str, Any]]:
+    raw = settings.get("networkDevices")
+    return [_row(f"x:{d.get('id')}", str(d["type"]), d, bool(d.get("enabled"))) for d in (raw if isinstance(raw, list) else [])
+            if isinstance(d, dict) and d.get("type") in TYPES and d.get("id")]
+
+
+def _put_extras(settings: dict[str, Any], rows: list[dict[str, Any]]) -> None:
+    settings["networkDevices"] = [{**r, "id": r["id"].split(":", 1)[1]} for r in rows]
+
+
+def devices(settings: dict[str, Any], runtime: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Every saved network device, passwords included (public() leaves them out)."""
+    rows = [r for r in (_home_row(settings, h, runtime) for h in _SECTIONS) if r]
+    for home, key in _LISTS.items():
+        sec = _section(settings, home)
+        rows += [_row(f"{home}:{d.get('id')}", home, d, bool(sec.get("enabled"))) for d in sec.get(key) or [] if isinstance(d, dict) and d.get("host")]
+    return rows + _extras(settings)
+
+
+def _remove(settings: dict[str, Any], rid: str) -> None:
+    home, _, did = rid.partition(":")
+    if home == "x":
+        _put_extras(settings, [r for r in _extras(settings) if r["id"] != rid])
+    elif home in _LISTS:
+        sec = _section(settings, home)
+        sec[_LISTS[home]] = [d for d in sec.get(_LISTS[home]) or [] if isinstance(d, dict) and str(d.get("id")) != did]
+        settings[home] = sec
+    elif home in _SECTIONS:
+        if home == "asus" and _section(settings, "asus").get("routerType") == "opnsense" and _home_row(settings, "fw") is None:
+            _put_home(settings, "fw", None)  # the copy _put_home() made
+        _put_home(settings, home, None)
+
+
+def _place(settings: dict[str, Any], row: dict[str, Any]) -> str:
+    """Saves a device where it belongs and returns its row id."""
+    home = TYPES[row["type"]][1]
+    if row["enabled"] and home in _LISTS:
+        sec, key = _section(settings, home), _LISTS[home]
+        items = [d for d in sec.get(key) or [] if isinstance(d, dict)]
+        if items and not sec.get("enabled"):  # the others were off with their section: they stay off
+            _put_extras(settings, _extras(settings) + [_row(f"x:{secrets.token_hex(5)}", home, d, False) for d in items])
+            items = []
+        did = secrets.token_hex(5)
+        items.append({"id": did, **{k: row[k] for k in _FIELDS}, "mode": row["mode"], "user": row["user"] or "admin"})
+        sec.update({key: items, "enabled": True})
+        sec.setdefault("autoSyncOnScan", True)
+        settings[home] = sec
+        return f"{home}:{did}"
+    if row["enabled"] and home in _SECTIONS:
+        taken = _home_row(settings, home)
+        if taken is None or not taken["enabled"]:
+            if taken is not None:
+                _put_extras(settings, _extras(settings) + [{**taken, "id": f"x:{secrets.token_hex(5)}"}])
+            _put_home(settings, home, row)
+            return f"{home}:main"
+    extras = _extras(settings)
+    if len(extras) >= MAX_EXTRA:
+        raise ValueError(f"Too many network devices (limit {MAX_EXTRA}).")
+    rid = f"x:{secrets.token_hex(5)}"
+    _put_extras(settings, extras + [{**row, "id": rid}])
+    return rid
+
+
+def _fill_homes(settings: dict[str, Any]) -> None:
+    """Moves the next active device of a kind into its free home, so the scan and the live figures use it."""
+    for home in _SECTIONS:
+        if _home_row(settings, home) is None:
+            nxt = next((r for r in _extras(settings) if r["enabled"] and TYPES[r["type"]][1] == home), None)
+            if nxt:
+                _remove(settings, nxt["id"])
+                _put_home(settings, home, nxt)
+
+
+# --- what the operator typed ------------------------------------------------------------------------------------------
+
+def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
+    """The device from the form over the saved one; raises ValueError with what is wrong."""
+    rtype = str(body.get("type") or (old or {}).get("type") or "")
+    if rtype not in TYPES:
+        raise ValueError(f"Unknown device type: {rtype or '-'}")
+    _, _, _, port, https = TYPES[rtype]
+    row = dict(old) if old else _row("", rtype, {}, True)
+    if old and old["type"] != rtype:
+        row.update({"port": port, "https": https})
+    row["type"] = rtype
+    for k in ("https", "verifySsl", "enabled", "autoRoam"):
+        if k in body:
+            row[k] = bool(body[k])
+    for k, limit in (("name", 80), ("user", 200), ("mode", 10), ("encryption", 10), ("snmpCommunity", 64)):
+        if k in body:
+            row[k] = str(body[k] or "").strip()[:limit]
+    host = str(body["host"] if "host" in body else row["host"]).strip().rstrip("/")
+    if "://" in host:
+        u = urllib.parse.urlsplit(host)
+        host, row["https"] = u.hostname or "", u.scheme == "https"
+        if u.port:
+            body = {**body, "port": u.port}
+    if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,252})|[0-9A-Fa-f:]{2,45}", host):
+        raise ValueError("Enter the device's host name or IP address.")
+    row["host"] = host
+    if body.get("port") not in (None, ""):
+        try:
+            p = int(body["port"])
+        except (TypeError, ValueError):
+            p = 0
+        if not 1 <= p <= 65535:
+            raise ValueError("The port must be a number from 1 to 65535.")
+        row["port"] = p
+    if body.get("clearPassword") is True:
+        row["password"] = ""
+    elif str(body.get("password") or ""):
+        row["password"] = str(body["password"])
+    return row
+
+
+# --- reading a device -------------------------------------------------------------------------------------------------
+
+def _router_cfg(row: dict[str, Any]) -> AsusConfig:
+    return AsusConfig(host=row["host"], https=row["https"], port=row["port"], verify_ssl=row["verifySsl"], user=row["user"] or "admin",
+                      password=row["password"], auto_roam=row["autoRoam"])
+
+
+def _read(row: dict[str, Any]) -> dict[str, Any]:
+    """The device's own answer; raises RuntimeError with the reason when it does not give one."""
+    rtype, home = row["type"], TYPES[row["type"]][1]
+    user = row["user"] or "admin"
+    if rtype == "asus":
+        return AsusClient(_router_cfg(row)).test_connection()
+    if home == "asus":
+        res = fetch_alt_router_sync(rtype, row["host"], row["port"], row["https"], row["verifySsl"], user, row["password"])
+    elif home == "fw":
+        res = fetch_fw_status({"routerFirewall": {"enabled": True, "platform": rtype, "host": row["host"], "port": row["port"], "https": row["https"],
+                                                  "username": row["user"], "secret": row["password"], "verifySsl": row["verifySsl"]}})
+    elif home == "fiber":
+        res = probe_fiber_ont({"model": "auto" if rtype == "gateway_auto" else rtype, "host": row["host"], "port": row["port"], "https": row["https"],
+                               "user": user, "password": row["password"], "snmpCommunity": row["snmpCommunity"]})
+    elif home == "sagemcom":
+        res = SagemcomClient(SagemcomConfig(enabled=True, host=row["host"], port=row["port"], https=row["https"], user=user, password=row["password"],
+                                            encryption=row["encryption"])).fetch_snapshot()
+    elif home == "routeros":
+        res = RouterOsClient(RouterOsConfig()).fetch_snapshot(host=row["host"], port=row["port"], mode=row["mode"], https=row["https"],
+                                                              verify_ssl=row["verifySsl"], user=user, password=row["password"])
+    elif home == "swos":
+        res = SwosClient(SwosConfig()).fetch_snapshot(host_override=row["host"], port_override=row["port"], user_override=user, password_override=row["password"])
+    else:
+        res = ArubaClient(ArubaConfig()).fetch_snapshot(host=row["host"], port=row["port"], https=row["https"], verify_ssl=row["verifySsl"],
+                                                        user=user, password=row["password"])
+    if res.get("ok") is False:
+        raise RuntimeError(str(res.get("error") or "No answer"))
+    return res
+
+
+def _summary(row: dict[str, Any], res: dict[str, Any]) -> dict[str, Any]:
+    """What the list shows about a device, from the different answers of the brands."""
+    first = lambda *keys: next((res[k] for k in keys if res.get(k) not in (None, "")), "")
+    out = {"model": str(first("identity", "name", "hostname", "model", "board")), "version": str(first("version", "firmware", "fwver", "firmwareVersion"))}
+    board = str(first("board", "model"))
+    if board and board != out["model"]:
+        out["model"] = f"{out['model']} ({board})"
+    if isinstance(res.get("clients"), list):
+        out["clients"] = len(res["clients"])
+    for up, total in (("upCount", "portCount"), ("portsUp", "portsTotal")):
+        if res.get(total):
+            out.update({"portsUp": int(res.get(up) or 0), "ports": int(res[total])})
+    if res.get("rxDbm") is not None:
+        out["rxDbm"] = res["rxDbm"]
+    if res.get("dsCount"):
+        out["channels"] = f"{res['dsCount']}/{res.get('usCount') or 0}"
+    if not out["model"]:
+        out["model"] = TYPES[row["type"]][0]
+    return out
+
+
+def _merge(row: dict[str, Any], res: dict[str, Any], topo: dict[str, Any], now_iso: str, rt: dict[str, Any], import_unmatched: bool = False) -> dict[str, Any]:
+    """Merges a device's answer into the map: {"matched", "imported", "unmatched", "ids"}. Status-only types change nothing."""
+    home = TYPES[row["type"]][1]
+    if row["type"] == "asus":
+        kept = dict(rt["status"])  # apply() writes the status of the router in the home
+        ids: set[str] = set()
+        out = rt["apply"](topo, res, now_iso, seen_ids=ids)
+        rt["status"].clear()
+        rt["status"].update(kept)
+        return {"matched": out["matchedClients"], "ids": ids}
+    if home == "asus" or row["type"] == "opnsense":
+        matched, ids = _home_router.merge_alt_router(topo, res, now_iso, rt["normalize_mac"])
+        return {"matched": matched, "ids": ids}
+    apply = {"sagemcom": apply_sagemcom_snapshot, "routeros": apply_routeros_snapshot, "swos": apply_swos_snapshot, "aruba": apply_aruba_snapshot}.get(home)
+    return apply(topo, res, now_iso, host=row["host"], import_unmatched=import_unmatched) if apply else {}
+
+
+def _read_for_map(row: dict[str, Any]) -> dict[str, Any]:
+    if row["type"] == "asus":
+        client = AsusClient(_router_cfg(row))
+        if not client.is_configured:
+            raise RuntimeError("ASUS router host, username, and password are required")
+        return client.fetch_snapshot()
+    if row["type"] == "opnsense":  # also when it was saved on the old firewall card
+        return _read({**row})
+    return _read(row)
+
+
+def _remember(rid: str, ok: bool, error: str = "", summary: dict[str, Any] | None = None) -> None:
+    with _status_lock:
+        old = _status.get(rid) or {}
+        _status[rid] = {"ok": ok, "error": error, "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+                        "summary": summary if summary is not None else old.get("summary") or {}}
+
+
+def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt: dict[str, Any], log: Any) -> set[str]:
+    """For the scan: the further active routers and modems, whose kind has its first one in the home. Returns the ids of the
+    map devices they have seen."""
+    seen: set[str] = set()
+    for row in _extras(settings):
+        if not row["enabled"] or not {"clients", "modem"} & set(TYPES[row["type"]][2]) or TYPES[row["type"]][1] == "fiber":
+            continue
+        try:
+            res = _read_for_map(row)
+            seen |= set(_merge(row, res, topo, now_iso, rt).get("ids") or ())
+            _remember(row["id"], True, summary=_summary(row, res))
+        except Exception as exc:
+            _remember(row["id"], False, str(exc))
+            log(f"{row['name'] or row['host']}: skipped in the scan: {exc}")
+    return seen
+
+
+# --- routes -----------------------------------------------------------------------------------------------------------
+
+def _runtime(req: Any) -> dict[str, Any]:
+    return {"asus": req.service("home_router")["client"], "sagemcom": req.service("network_clients")["sagemcom"]["client"]}
+
+
+def _home_status(req: Any, row: dict[str, Any]) -> dict[str, Any]:
+    """The last known status that the scan and the old routes keep for a device in its home."""
+    home = row["id"].split(":", 1)[0]
+    last = req.service("home_router")["status"] if home == "asus" else (req.service("network_clients").get(home) or {}).get("status") or {}
+    if home in _LISTS and len([r for r in devices(req.settings()) if r["type"] == home]) > 1:
+        return {}  # one status for the whole list says nothing about this device
+    if not (last.get("lastSyncAt") or last.get("lastError")):
+        return {}
+    return {"ok": bool(last.get("connected")), "error": str(last.get("lastError") or ""), "at": last.get("lastSyncAt") or "", "summary": {}}
+
+
+def public(req: Any) -> dict[str, Any]:
+    rows = []
+    for r in devices(req.settings(), _runtime(req)):
+        out = {k: v for k, v in r.items() if k != "password"}
+        with _status_lock:
+            mine = _status.get(r["id"])
+        kept = _home_status(req, r) if r["enabled"] else {}
+        out.update({"hasPassword": bool(r["password"]), "covers": list(TYPES[r["type"]][2]), "typeName": TYPES[r["type"]][0],
+                    "status": max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)})
+        rows.append(out)
+    return {"ok": True, "devices": rows, "types": [{"id": k, "name": v[0], "kind": v[1], "covers": list(v[2]), "port": v[3], "https": v[4]} for k, v in TYPES.items()]}
+
+
+def _find(req: Any, rid: str) -> dict[str, Any] | None:
+    return next((r for r in devices(req.settings(), _runtime(req)) if r["id"] == rid), None)
+
+
+def _route_list(req: Any) -> None:
+    req.send(200, public(req))
+
+
+def _route_save(req: Any) -> None:
+    body = req.body()
+    rid = str(body.get("id") or "")
+    old = _find(req, rid) if rid else None
+    if rid and not old:
+        req.send(404, {"ok": False, "error": "This device is no longer in the list."})
+        return
+    row = _clean(body, old)
+    new_id: list[str] = []
+
+    def _mut(settings: dict[str, Any]) -> None:
+        if old:
+            _remove(settings, rid)
+        new_id.append(_place(settings, row))
+        _fill_homes(settings)
+
+    req.service("update_and_apply_settings")(_mut)
+    with _status_lock:
+        _status.pop(rid, None)
+        _status.pop(new_id[0], None)
+    req.send(200, {**public(req), "id": new_id[0]})
+
+
+def _route_delete(req: Any) -> None:
+    rid = str(req.body().get("id") or "")
+    if not _find(req, rid):
+        req.send(404, {"ok": False, "error": "This device is no longer in the list."})
+        return
+
+    def _mut(settings: dict[str, Any]) -> None:
+        _remove(settings, rid)
+        _fill_homes(settings)
+
+    req.service("update_and_apply_settings")(_mut)
+    with _status_lock:
+        _status.pop(rid, None)
+    req.send(200, public(req))
+
+
+def _route_test(req: Any) -> None:
+    body = req.body()
+    rid = str(body.get("id") or "")
+    row = _clean(body, _find(req, rid) if rid else None)
+    res = _read(row)
+    req.send(200, {"ok": True, "summary": _summary(row, res)})
+
+
+def _route_sync(req: Any) -> None:
+    body = req.body()
+    rid = str(body.get("id") or "")
+    row = _find(req, rid)
+    if not row:
+        req.send(404, {"ok": False, "error": "This device is no longer in the list."})
+        return
+    try:
+        if rid == "asus:main":  # with the history, the new devices and the alerts of the router card
+            res = _home_router.run_sync(req)
+            if not res.get("ok"):
+                raise RuntimeError(str(res.get("error") or "No answer"))
+            summary = {"model": str((res.get("router") or {}).get("model") or TYPES[row["type"]][0]), "version": "",
+                       "clients": res.get("clientCount", res["matchedClients"]), "matched": res["matchedClients"]}
+            out: dict[str, Any] = {"version": res["version"], "topology": res["topology"]}
+        elif TYPES[row["type"]][2] == ("status",) or (TYPES[row["type"]][1] == "fiber"):
+            summary, out = _summary(row, _read(row)), {}  # nothing for the map yet
+        else:
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            with req.service("scan_lock"):
+                snap = _read_for_map(row)
+                topo = req.topology()
+                res = _merge(row, snap, topo, now_iso, req.service("home_router"), bool(body.get("importUnmatched")))
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                req.service("save_topology")(topo)
+            summary = {**_summary(row, snap), "matched": int(res.get("matched") or 0)}
+            out = {"version": meta["version"], "topology": topo, "imported": int(res.get("imported") or 0), "unmatched": int(res.get("unmatched") or 0),
+                   "unmatchedSample": (res.get("unmatchedSample") or [])[:6]}
+    except Exception as exc:
+        _remember(rid, False, str(exc))
+        req.send(400, {"ok": False, "error": str(exc)})
+        return
+    _remember(rid, True, summary=summary)
+    req.send(200, {"ok": True, "summary": summary, **out})
+
+
+ROUTES = [
+    ("GET", "/api/network-devices", _route_list, None),
+    ("POST", "/api/network-devices/save", _route_save, None),
+    ("POST", "/api/network-devices/delete", _route_delete, None),
+    ("POST", "/api/network-devices/test", _route_test, None),
+    ("POST", "/api/network-devices/sync", _route_sync, None),
+]

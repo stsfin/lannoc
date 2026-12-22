@@ -21,6 +21,7 @@ GET /api/history
 GET /api/hue/status
 GET /api/images/*
 GET /api/mac-lookup
+GET /api/network-devices
 GET /api/new-devices
 GET /api/noc/config-backups
 GET /api/noc/config-schedules
@@ -429,6 +430,10 @@ POST /api/mac-cache/clear
 POST /api/mac-enrich
 POST /api/nebula/sync
 POST /api/nebula/test
+POST /api/network-devices/delete
+POST /api/network-devices/save
+POST /api/network-devices/sync
+POST /api/network-devices/test
 POST /api/noc/config-backups
 POST /api/noc/config-schedules
 POST /api/noc/deep-ports

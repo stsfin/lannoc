@@ -962,6 +962,7 @@ import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
 import lannoc_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
 import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
 import lannoc_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
+import lannoc_network_devices as _lannoc_network_devices_mod  # noqa: E402
 import nokia_client as _nokia_client_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
@@ -1119,6 +1120,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_report_mail_routes_mod,
     _lannoc_alert_routes_mod,
     _lannoc_asus_sync_mod,
+    _lannoc_network_devices_mod,
     _nokia_client_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
@@ -1184,6 +1186,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "take_oauth_state": lambda: _take_oauth_state,
         "forget_new_macs_on_map": lambda: _forget_new_macs_on_map,
         "save_runtime_settings": lambda: update_runtime_settings,
+        "update_and_apply_settings": lambda: _update_settings_and_apply,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -1382,6 +1385,10 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/mac-enrich",
     "/api/asus-sync",
     "/api/asus-test",
+    "/api/network-devices/save",
+    "/api/network-devices/delete",
+    "/api/network-devices/test",
+    "/api/network-devices/sync",
     "/api/docker-containers",
     "/api/isp-speedtest",
     "/api/v24/perf/iperf3",
@@ -4922,6 +4929,10 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 asus_info["error"] = str(exc)
                 _last_asus_status.update({"connected": False, "lastError": str(exc)})
                 log(f"ASUS quick-scan enrichment skipped: {exc}")
+
+        seen_ids |= _lannoc_network_devices_mod.sync_extras(
+            _read_settings_file(), topo, now_iso,
+            {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}, log)
 
         dirigera_info: dict[str, Any] = {
             "configured": bool(_dirigera.is_configured),

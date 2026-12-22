@@ -100,7 +100,7 @@ def _stamp_and_save(req: Any, topo: dict[str, Any], now_iso: str) -> int:
     return meta["version"]
 
 
-def _merge_alt_router(topo: dict[str, Any], res: dict[str, Any], now_iso: str, normalize_mac: Any) -> tuple[int, set[str]]:
+def merge_alt_router(topo: dict[str, Any], res: dict[str, Any], now_iso: str, normalize_mac: Any) -> tuple[int, set[str]]:
     """Puts the clients, leases and WAN traffic of a UniFi, OPNsense, ... router on the map; returns how many clients were
     matched, and the ids of their devices."""
     nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict)]
@@ -162,7 +162,7 @@ def read_alt_router(rt: dict[str, Any], brand: str, topo: dict[str, Any], now_is
     if not res.get("ok"):
         last.update({"connected": False, "lastError": str(res.get("error") or "")})
         return res
-    matched, ids = _merge_alt_router(topo, res, now_iso, rt["normalize_mac"])
+    matched, ids = merge_alt_router(topo, res, now_iso, rt["normalize_mac"])
     wan = res.get("wan") or {}
     router = {"model": BRANDS[brand], "wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps")}
     last.update({"connected": True, "lastError": None, "lastSyncAt": now_iso, "router": router})
