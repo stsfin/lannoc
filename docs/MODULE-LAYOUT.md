@@ -124,6 +124,12 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
 - **Python:** shared file and JSON helpers live in `modules/core/lannoc_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `lannoc_comstore_scale.append_compliance_audit(...)`.
 - **One global per UI file**, named after the feature (`window.LanNocMspHub`), exposing only what other files call. A file nobody else calls needs no global at all.
 
+### Icons
+- Icons use the [Lucide](https://lucide.dev) style: line icons on a 24×24 grid, in the text colour. Take them from the shared set with `window.LanMapIcons.svgIcon("name", size)` (`modules/core/lannoc-icons.js`). No emoji as icons in new code, and no icons drawn by hand.
+- If an icon is missing, pull it from the Lucide library (`https://unpkg.com/lucide-static@<version>/icons/<name>.svg`) and add its paths to `ICONS` in that file, under its Lucide name in camelCase.
+- Pick the icon for what the thing is: a network device is `ethernetPort`, not `plug`, which is an electrical plug.
+- Brand logos (`svg/`) are not affected.
+
 ### 5.5 Every feature ships complete
 - No hardcoded UI text: everything goes through `t()` and is translated in all 31 packs; server errors carry `error_key` + `error_params`.
 - No made-up claims in UI or docs (provider counts, "signed with…", "zero ports"): check the code first.
