@@ -4914,8 +4914,12 @@
     }
   }
 
+  // Other cards link to a device through this.
+  window.selectNodeById = (id) => { jumpToDeviceOnMap(id); return true; };
+
   window.LanMapLive = {
     init,
+    jumpToDeviceOnMap,
     onTabChanged,
     onSettingsLoaded: onSettingsLoadedAll,
     refreshBadges: () => { if (lastSettings) onSettingsLoadedAll(lastSettings, true); renderAiMeshList(); },

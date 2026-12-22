@@ -758,6 +758,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     ["rmm_agents", "v61OmniGrpRmm", "RMM Endpoints", "monitor"],
     ["mdm_devices", "v61OmniGrpMdm", "MDM Devices", "smartphone"],
     ["tickets", "v61OmniGrpTkt", "Tickets & Change-Requests", "file"],
+    ["warranties", "v61OmniGrpWar", "Warranties", "shield"],
     ["wiki", "v61OmniGrpWiki", "Runbook Wiki", "book"],
     ["flows", "v61OmniGrpFlows", "Automation Flows", "zap"],
     ["alerts", "v61OmniGrpAlerts", "Alerts & Events", "bell"],
@@ -765,57 +766,51 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     ["settings", "v61OmniGrpSet", "Settings Cards", "settings"],
   ];
 
-  function jumpToOmniItem(item) {
-    closeOmniModal();
-    if (!item) return;
-    if (item.action === "focus_device") {
-      document.getElementById("tab-map")?.click();
-      setTimeout(() => {
-        if (window.LanMapApp?.focusNode) window.LanMapApp.focusNode(item.id);
-        else if (window.selectNodeById) window.selectNodeById(item.id);
-      }, 150);
-    } else if (item.action === "open_rmm_agent" || item.action === "open_rmm" || item.action === "open_customer") {
-      document.getElementById("tab-rmm")?.click();
-      if (item.action === "open_rmm_agent" && item.id) {
-        setTimeout(() => {
-          window.LanMapV56?.selectAgent?.(item.id);
-          const q = document.getElementById("rmm-ep-search") || document.getElementById("v56-rmm-search");
-          if (q && item.title) { q.value = item.title; q.dispatchEvent(new Event("input", { bubbles: true })); }
-        }, 250);
-      }
-    } else if (item.action === "open_tickets" || item.action === "open_audit") {
-      document.getElementById("tab-audit")?.click();
-    } else if (item.action === "open_wiki") {
-      document.getElementById("tab-tools")?.click();
-    } else if (item.action === "open_flows") {
-      document.getElementById("tab-flows")?.click();
-    } else if (item.action === "open_audit_card") {
-      document.getElementById("tab-audit")?.click();
-      setTimeout(() => {
-        const card = document.getElementById(item.id);
-        if (card) {
-          card.scrollIntoView({ behavior: "smooth", block: "center" });
-          card.style.outline = "2px solid var(--accent, #0ea5e9)";
-          setTimeout(() => { card.style.outline = ""; }, 1800);
-        }
-      }, 280);
-    } else if (item.action === "open_settings_card") {
-      document.getElementById("tab-settings")?.click();
-      setTimeout(() => {
-        const target = document.getElementById(item.id);
-        // Open the category the card is really in; "all" if it has none, so it is never hidden.
-        window._openSettingsCategory?.((target && (target.dataset.settingsCat || target.dataset.v26Cat)) || item.cat || "all");
-        setTimeout(() => {
-          const card = document.getElementById(item.id);
-          if (card) {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-            card.style.outline = "2px solid var(--accent, #0ea5e9)";
-            setTimeout(() => { card.style.outline = ""; }, 1800);
-          }
-        }, 200);
-      }, 120);
-    }
+  const showCard = (id) => {
+    const card = document.getElementById(id);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.style.outline = "2px solid var(--accent, #0ea5e9)";
+    setTimeout(() => { card.style.outline = ""; }, 1800);
+  };
+
+  function openSettingsCard(id, cat) {
+    document.getElementById("tab-settings")?.click();
+    setTimeout(() => {
+      const target = document.getElementById(id);
+      // Open the category the card is really in; "all" if it has none, so it is never hidden.
+      window._openSettingsCategory?.((target && (target.dataset.settingsCat || target.dataset.v26Cat)) || cat || "all");
+      setTimeout(() => showCard(id), 200);
+    }, 120);
   }
+
+  function jumpToOmniItem(item) {
+    if (!item || !item.action) return;
+    closeOmniModal();
+    hideMspView();
+    const open = {
+      focus_device: () => window.LanMapLive?.jumpToDeviceOnMap?.(item.id),
+      open_rmm_agent: () => window.LanMapRmmConsole?.openAgent(item.id),
+      open_customer: () => window.LanMapRmmConsole?.openCustomer(item.id),
+      open_wiki: () => window.LanMapV60?.openEnterpriseOpsModal("wiki"),
+      open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapV41?.openFlow?.(item.id), 150); },
+      open_audit_card: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => showCard(item.id), 600); },
+      open_settings_card: () => openSettingsCard(item.id, item.cat),
+    }[item.action];
+    open?.();
+  }
+
+  // The states the server names; others (written by hand, or by another system) are shown as they are.
+  const omniStatus = (s) => ({
+    online: () => t("v61Online", "online"), offline: () => t("v61Offline", "offline"), open: () => t("v61Open", "open"),
+    in_progress: () => t("v47StInProgress", "In Progress"), pending: () => t("v87StPending", "Pending"),
+    resolved: () => t("v61StResolved", "resolved"), closed: () => t("v61StClosed", "closed"), completed: () => t("v61StClosed", "closed"),
+    critical: () => t("v61Critical", "critical"), warning: () => t("v83SevWarn", "warning"), info: () => t("v83SevInfo", "info"),
+    enabled: () => t("v37TotpOn", "Enabled"), disabled: () => t("v37TotpOff", "Disabled"),
+    expired: () => t("v83SevExpired", "expired"), expiring_soon: () => t("v61StExpiring", "expires soon"),
+    compliant: () => t("v61StCompliant", "compliant"), noncompliant: () => t("v61StNoncompliant", "not compliant"),
+  }[s]?.() ?? s);
+  const fill = (text, params) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in params ? params[k] : m));
 
   function closeOmniModal() {
     const bd = document.getElementById("v61-omni-backdrop");
@@ -866,7 +861,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const res = await fetchJson("/api/v61/omni-search?limit=8&q=" + encodeURIComponent(q || ""));
       const groups = res.groups || {};
       const local = searchSettingsCards(q, 10);
-      const audit = (groups.settings || []).filter((it) => it.action === "open_audit_card");
+      const audit = (groups.settings || []).filter((it) => it.action === "open_audit_card")
+        .map((it) => ({ ...it, title: it.id === "v59-dnsbl-audit-card" ? t("v59DnsblTitle", it.title) : it.title }));
       groups.settings = local.concat(audit);
       res.total = Object.values(groups).reduce((n, arr) => n + (arr || []).length, 0);
       if (!res.total) {
@@ -883,13 +879,13 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             </div>
             <div style="display:flex;flex-direction:column;gap:4px">
               ${arr.map((it, idx) => `
-                <button type="button" class="v61-omni-item" data-grp="${esc(key)}" data-idx="${idx}"
-                  style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel-2,#111827);color:var(--text,#e2e8f0);cursor:pointer">
+                <button type="button" class="v61-omni-item" data-grp="${esc(key)}" data-idx="${idx}" ${it.action ? "" : "disabled"}
+                  style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel-2,#111827);color:var(--text,#e2e8f0);cursor:${it.action ? "pointer" : "default"}">
                   <div style="min-width:0">
                     <div style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.title)}</div>
                     ${it.subtitle ? `<div class="hint" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.subtitle)}</div>` : ""}
                   </div>
-                  <span class="badge ${it.status === "online" ? "ok" : (it.status === "offline" || it.status === "critical" ? "err" : "")}" style="font-size:10px;flex-shrink:0">${esc(it.status || "")}</span>
+                  ${it.status ? `<span class="badge ${["online", "compliant"].includes(it.status) ? "ok" : (["offline", "critical", "expired", "noncompliant"].includes(it.status) ? "err" : "")}" style="font-size:10px;flex-shrink:0">${esc(omniStatus(it.status))}</span>` : ""}
                 </button>`).join("")}
             </div>
           </div>`;
@@ -1023,6 +1019,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const op = dash.operations || {};
       const custs = dash.customers || [];
       const bRows = billing.customers || [];
+      // null: no endpoint has reported it yet
+      const pct = (v) => (v == null ? "—" : `${v}%`);
+      const custName = (c, name) => name || (c.customer_id === "default" ? t("v61NoCustomer", "No customer") : c.customer_id);
 
       const kpiCard = (label, val, sub, color) => `
         <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-left:4px solid ${color};border-radius:10px;padding:12px 14px">
@@ -1047,9 +1046,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:18px">
           ${kpiCard(
             t("v61KpiPatch", "Patch Compliance"),
-            `${pa.patch_compliance_pct ?? 100}%`,
-            `${pa.not_updated_pct ?? 0}% ${t("v61NeedUpdates", "need updates")} · ${pa.critical_patches_total ?? 0} ${t("v61Critical", "critical")}`,
-            (pa.not_updated_pct || 0) > 20 ? "#ef4444" : ((pa.not_updated_pct || 0) > 0 ? "#f59e0b" : "#22c55e")
+            pct(pa.patch_compliance_pct),
+            `${pa.agents_needing_updates ?? 0} ${t("v61NeedUpdates", "need updates")}`,
+            pa.patch_compliance_pct == null ? "#94a3b8" : (pa.not_updated_pct || 0) > 20 ? "#ef4444" : ((pa.not_updated_pct || 0) > 0 ? "#f59e0b" : "#22c55e")
           )}
           ${kpiCard(
             t("v61KpiFleet", "Managed Endpoints"),
@@ -1059,9 +1058,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           )}
           ${kpiCard(
             t("v61KpiSec", "AV & Disk Encryption"),
-            `${se.encryption_compliant_pct ?? 100}%`,
-            `AV ${se.av_protected_pct ?? 100}% · ${se.active_critical_alerts ?? 0} ${t("v61CritAlerts", "critical alerts")}`,
-            (se.encryption_compliant_pct || 100) < 80 ? "#f59e0b" : "#22c55e"
+            pct(se.encryption_compliant_pct),
+            `AV ${pct(se.av_protected_pct)} · ${se.active_critical_alerts ?? 0} ${t("v61CritAlerts", "critical alerts")}`,
+            se.encryption_compliant_pct == null ? "#94a3b8" : se.encryption_compliant_pct < 80 ? "#f59e0b" : "#22c55e"
           )}
           ${kpiCard(
             t("v61KpiOps", "Tickets & Warranties"),
@@ -1080,11 +1079,11 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             ${custs.length ? custs.map((c) => `
               <div class="v61-cust-card" data-cid="${esc(c.customer_id)}" style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-radius:10px;padding:12px;cursor:pointer">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                  <strong style="font-size:13px">${esc(c.name)}</strong>
-                  <span class="badge ${c.status === "healthy" ? "ok" : (c.status === "critical" ? "err" : "")}">${c.health_score}%</span>
+                  <strong style="font-size:13px">${esc(custName(c, c.name))}</strong>
+                  <span class="badge ${c.status === "healthy" ? "ok" : (c.status === "critical" ? "err" : "")}">${pct(c.health_score)}</span>
                 </div>
                 <div class="hint" style="font-size:11.5px;margin-top:6px">
-                  ${c.online}/${c.agents} ${esc(t("v61Online", "online"))} · ${esc(t("v61PatchShort", "Patches"))} ${c.patch_compliance_pct}% · ${c.open_tickets} ${esc(t("v61TicketsShort", "tickets"))}
+                  ${c.online}/${c.agents} ${esc(t("v61Online", "online"))} · ${esc(t("v61PatchShort", "Patches"))} ${pct(c.patch_compliance_pct)} · ${c.open_tickets} ${esc(t("v61TicketsShort", "tickets"))}
                 </div>
               </div>`).join("") : `<div class="hint">${esc(t("v61NoCustomers", "No customers or enrolled RMM agents yet. Enroll an endpoint in RMM to populate live fleet health."))}</div>`}
           </div>
@@ -1105,11 +1104,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           <div id="v61-bill-rates-box" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border,#334155);border-radius:8px;background:var(--panel-2,#111827)">
             <div style="font-size:11.5px;font-weight:600;margin-bottom:6px">${esc(t("v62BillRatesHead", "Monthly Unit Prices per Seat"))}</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;font-size:11.5px">
-              <label>Currency<input id="v61-br-cur" type="text" value="${esc(billing.currency || "EUR")}" style="width:100%" /></label>
-              <label>Server<input id="v61-br-srv" type="number" step="0.5" min="0" value="${Number(billing.rates?.server ?? 25)}" style="width:100%" /></label>
-              <label>Workstation<input id="v61-br-wks" type="number" step="0.5" min="0" value="${Number(billing.rates?.workstation ?? 8)}" style="width:100%" /></label>
-              <label>Network Gear<input id="v61-br-net" type="number" step="0.5" min="0" value="${Number(billing.rates?.network_gear ?? 12)}" style="width:100%" /></label>
-              <label>Backup<input id="v61-br-bak" type="number" step="0.5" min="0" value="${Number(billing.rates?.backup_seat ?? 10)}" style="width:100%" /></label>
+              <label>${esc(t("v61BrCurrency", "Currency"))}<input id="v61-br-cur" type="text" value="${esc(billing.currency || "EUR")}" style="width:100%" /></label>
+              <label>${esc(t("v61BrServer", "Server"))}<input id="v61-br-srv" type="number" step="0.5" min="0" value="${Number(billing.rates?.server ?? 25)}" style="width:100%" /></label>
+              <label>${esc(t("v61BrWks", "Workstation"))}<input id="v61-br-wks" type="number" step="0.5" min="0" value="${Number(billing.rates?.workstation ?? 8)}" style="width:100%" /></label>
+              <label>${esc(t("v61BillNet", "Network Gear"))}<input id="v61-br-net" type="number" step="0.5" min="0" value="${Number(billing.rates?.network_gear ?? 12)}" style="width:100%" /></label>
               <label>MDM<input id="v61-br-mdm" type="number" step="0.5" min="0" value="${Number(billing.rates?.mdm_device ?? 4)}" style="width:100%" /></label>
               <button type="button" class="btn xs primary" id="v61-br-save">${esc(t("v24SaveBtn", "Save"))}</button>
             </div>
@@ -1122,7 +1120,6 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
                   <th style="padding:6px 8px">${esc(t("v61BillSrv", "Servers"))}</th>
                   <th style="padding:6px 8px">${esc(t("v61BillWks", "Workstations"))}</th>
                   <th style="padding:6px 8px">${esc(t("v61BillNet", "Network Gear"))}</th>
-                  <th style="padding:6px 8px">${esc(t("v61BillBak", "Backup"))}</th>
                   <th style="padding:6px 8px">MDM</th>
                   <th style="padding:6px 8px">${esc(t("v61BillSeats", "Seats"))}</th>
                   <th style="padding:6px 8px;text-align:right">${esc(t("v61BillTotal", "Monthly"))} (${esc(billing.currency || "EUR")})</th>
@@ -1131,15 +1128,14 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               <tbody>
                 ${bRows.length ? bRows.map((r) => `
                   <tr style="border-bottom:1px solid rgba(148,163,184,0.12)">
-                    <td style="padding:6px 8px;font-weight:600">${esc(r.customer_name)}</td>
+                    <td style="padding:6px 8px;font-weight:600">${esc(custName(r, r.customer_name))}</td>
                     <td style="padding:6px 8px">${r.servers}</td>
                     <td style="padding:6px 8px">${r.workstations}</td>
                     <td style="padding:6px 8px">${r.network_gear}</td>
-                    <td style="padding:6px 8px">${r.backup_seats}</td>
                     <td style="padding:6px 8px">${r.mdm_devices}</td>
                     <td style="padding:6px 8px"><strong>${r.total_seats}</strong></td>
                     <td style="padding:6px 8px;text-align:right;font-weight:700">${Number(r.monthly_total || 0).toFixed(2)}</td>
-                  </tr>`).join("") : `<tr><td colspan="8" class="hint" style="padding:10px">${esc(t("v61BillEmpty", "No billable assets recorded yet."))}</td></tr>`}
+                  </tr>`).join("") : `<tr><td colspan="7" class="hint" style="padding:10px">${esc(t("v61BillEmpty", "No billable assets recorded yet."))}</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -1164,7 +1160,6 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               server: Number(view.querySelector("#v61-br-srv")?.value || 0),
               workstation: Number(view.querySelector("#v61-br-wks")?.value || 0),
               network_gear: Number(view.querySelector("#v61-br-net")?.value || 0),
-              backup_seat: Number(view.querySelector("#v61-br-bak")?.value || 0),
               mdm_device: Number(view.querySelector("#v61-br-mdm")?.value || 0),
             }),
           });
@@ -1174,7 +1169,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       });
       view.querySelectorAll(".v61-cust-card").forEach((c) => c.addEventListener("click", () => {
         hideMspView();
-        document.getElementById("tab-rmm")?.click();
+        window.LanMapRmmConsole?.openCustomer(c.dataset.cid === "default" ? "" : c.dataset.cid);
       }));
     } catch (err) {
       view.innerHTML = `<div class="hint" style="padding:20px;color:#ef4444">${esc(err.message)}</div>`;
@@ -1288,36 +1283,36 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     try { data = await fetchJson("/api/v61/green-energy/schedules"); } catch (_) {}
     const tot = data.totals || {};
     const list = data.schedules || [];
+    const perMonth = (x) => fill(t("v61PerMonth", "{kwh} kWh / {cost} per month"), { kwh: x.monthly_kwh_saved || 0, cost: `${x.monthly_cost_saved || 0} ${tot.currency || "EUR"}` });
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("zap", 16)} ${esc(t("v61GreenTitle", "Green Energy Power Scheduler (Shutdown + Morning WoL)"))}</h3>
-        <span class="badge ok">${tot.monthly_kwh_saved || 0} kWh/mo · ${tot.monthly_cost_saved || 0} ${esc(tot.currency || "EUR")}/mo</span>
+        <h3>${ico("zap", 16)} ${esc(t("v61GreenTitle", "Off-Hours Power Savings Calculator"))}</h3>
+        <span class="badge ok">${esc(perMonth(tot))}</span>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61GreenDesc", "Schedule off-hours shutdown/sleep and morning Wake-on-LAN for lab servers or workstations with estimated kWh, cost, and CO₂ savings."))}</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61GreenDesc", "Works out what switching devices off outside working hours would save in kWh, cost and CO₂. Z9 doesn't switch anything by this list; to do that, build a flow with a schedule trigger."))}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px">
         <input type="text" id="v61-grn-name" placeholder="${esc(t("v61GreenNamePh", "Schedule name"))}" />
         <input type="text" id="v61-grn-targets" placeholder="${esc(t("v61GreenTargetsPh", "MACs or Hostnames (comma-sep)"))}" />
-        <input type="time" id="v61-grn-off" value="20:00" title="Shutdown time" />
-        <input type="time" id="v61-grn-on" value="07:00" title="Wake-on-LAN time" />
-        <input type="number" id="v61-grn-watts" value="65" min="1" placeholder="Watts/dev" />
+        <input type="time" id="v61-grn-off" value="20:00" title="${esc(t("v61GreenOff", "Off from"))}" aria-label="${esc(t("v61GreenOff", "Off from"))}" />
+        <input type="time" id="v61-grn-on" value="07:00" title="${esc(t("v61GreenOn", "On again from"))}" aria-label="${esc(t("v61GreenOn", "On again from"))}" />
+        <input type="number" id="v61-grn-watts" value="65" min="1" title="${esc(t("v61GreenWatts", "Watts per device"))}" aria-label="${esc(t("v61GreenWatts", "Watts per device"))}" />
         <button type="button" class="btn xs primary" id="v61-grn-add">+ ${esc(t("v61GreenAdd", "Add Schedule"))}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:5px">
         ${list.map((s) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border,#334155);border-radius:8px;font-size:11.5px;flex-wrap:wrap">
             <div>
-              <strong>${esc(s.name)}</strong> · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} (${(s.targets || []).length} targets)
-              <span class="badge ok">${s.savings?.monthly_kwh_saved || 0} kWh/mo · ${s.savings?.annual_co2_kg_saved || 0} kg CO₂/yr</span>
+              <strong>${esc(s.name || (s.targets || []).slice(0, 3).join(", "))}</strong> · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} · ${esc(fill(t("v61GreenDevs", "Devices: {n}"), { n: (s.targets || []).length }))}
+              <span class="badge ok">${esc(perMonth(s.savings || {}))} · ${esc(fill(t("v61PerYearCo2", "{kg} kg CO₂ per year"), { kg: s.savings?.annual_co2_kg_saved || 0 }))}</span>
             </div>
             <div style="display:flex;gap:4px">
-              <button type="button" class="btn xs v61-grn-dry" data-id="${esc(s.id)}">${esc(t("v61DryRun", "Dry-Run"))}</button>
               <button type="button" class="btn xs v61-grn-del" data-id="${esc(s.id)}">✕</button>
             </div>
           </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v61GreenEmpty", "No green power schedules yet."))}</div>`}
       </div>`;
     card.querySelector("#v61-grn-add")?.addEventListener("click", async () => {
       const payload = {
-        name: card.querySelector("#v61-grn-name")?.value || "Off-Hours Saver",
+        name: card.querySelector("#v61-grn-name")?.value || "",
         targets: card.querySelector("#v61-grn-targets")?.value || "",
         shutdown_time: card.querySelector("#v61-grn-off")?.value || "20:00",
         wake_time: card.querySelector("#v61-grn-on")?.value || "07:00",
@@ -1329,12 +1324,6 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         renderGreenEnergySettingsCard();
       } catch (e) { toast(e.message); }
     });
-    card.querySelectorAll(".v61-grn-dry").forEach((b) => b.addEventListener("click", async () => {
-      try {
-        const r = await fetchJson("/api/v61/green-energy/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id, action: "wake", dry_run: true }) });
-        toast(`Dry-Run OK: ${r.target_count} target(s) simulated`);
-      } catch (e) { toast(e.message); }
-    }));
     card.querySelectorAll(".v61-grn-del").forEach((b) => b.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v61/green-energy/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
@@ -1378,7 +1367,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border,#334155);border-radius:8px;font-size:11.5px;flex-wrap:wrap">
             <div>
               <strong>${esc(s.site_tag)}</strong> <span class="badge ok">SHA-256 ✓</span>
-              <span class="hint">· ${s.node_count || 0} nodes · ${s.audit_entry_count || 0} audit entries · v${esc(s.app_version || "")}</span>
+              <span class="hint">· ${esc(fill(t("v61AirgapCounts", "Devices: {n} · audit entries: {a}"), { n: s.node_count || 0, a: s.audit_entry_count || 0 }))} · v${esc(s.app_version || "")}</span>
             </div>
             <span class="hint" style="font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(s.imported_at) ?? (s.imported_at || "").slice(0, 19).replace("T", " ")))}</span>
           </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v61AirgapNone", "No air-gapped remote site bundles imported yet."))}</div>`}
@@ -1390,7 +1379,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `lannoc-usb-audit-${tag.replace(/[^a-z0-9_-]/gi, "_")}.json`;
+        a.download = `z9-usb-audit-${tag.replace(/[^a-z0-9_-]/gi, "_")}.json`;
         a.click();
         toast(t("v61AirgapExported", "SHA-256 verified USB Audit Bundle downloaded"));
       } catch (e) { toast(e.message); }
@@ -1400,11 +1389,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       if (!f) return;
       try {
         const txt = await f.text();
-        const obj = JSON.parse(txt);
+        let obj;
+        try { obj = JSON.parse(txt); } catch (_) { throw new Error(t("v61AirgapBad", "This is no complete Z9 audit bundle, or it was changed after the export.")); }
         const res = await fetchJson("/api/v61/airgap/import-audit", { method: "POST", headers: authHeaders(), body: JSON.stringify(obj) });
-        toast(`Imported ${res.site?.site_tag || "site"} (SHA-256 verified)`);
+        toast(fill(t("v61AirgapImported", "Imported {site}; the checksum matches"), { site: res.site?.site_tag || "" }));
         renderAirgapSettingsCard();
-      } catch (e) { toast("Import failed: " + e.message); }
+      } catch (e) { toast(e.message, 6000); }
       ev.target.value = "";
     });
   }
@@ -1435,7 +1425,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     } catch (_) {}
   }
 
-  window.LanMapV61 = { openOmniModal, openMspDashboard };
+  window.LanMapV61 = { openOmniModal, openMspDashboard, openSettingsCard };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 250));
   else setTimeout(init, 250);
 })();;

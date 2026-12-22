@@ -10,12 +10,19 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Read-Only Users Could Save Warranty API Keys**: Saving the Dell, HP and Lenovo credentials did not need administrator rights.
 - **Customer Portal**: A portal without a customer showed the endpoints of all customers, and a ticket could be sent without the portal password. A portal now needs a customer, a ticket needs the password, and 10 wrong passwords in 15 minutes close the portal to that caller. The password can go in the `X-Portal-Password` header, so it stays out of logs.
 - **Gotify Token in the Address**: The mobile push sent the Gotify token as part of the web address, where proxies log it. It goes in a header now.
+- **Search All, the MSP Dashboard and Billing Showed Other Customers**: A role limited to some customers saw the endpoints, tickets, warranties and invoices of all of them. It sees its own customers now.
+- **Air-Gap Export Held Every Customer's Data**: The bundle has the whole map, all tickets and the audit log, and a role limited to some customers could download it. That role is refused now.
+- **Billing File Name**: The month in the address of the CSV export went into the file name unchecked, so it could add its own response headers. Only a month such as *2026-12* is accepted.
 
 ### Added & Changed
 - **Port-Exposure Drift Names the Ports**: The check told only how many devices had changed. It now lists each device with its newly open ports, and *Accept Baseline* takes them as the new normal. Ports are tried side by side, so a check takes seconds.
 - **Warranty Lookup Says What It Found**: The date, that nothing was found, that API credentials are missing, or that the vendor did not answer.
 - **Mobile Push Card**: It says that only the test message is sent this way for now, and where alerts are set up.
 - **Texts in All 31 Languages**: The MDM, warranty and push cards, and the errors of the Step-Up, runbook and packet storm tools, had English texts in the code.
+- **Search All Finds and Opens More**: Warranties are a group of their own. A click opens the endpoint, the customer, the runbook, the flow, the incident or the settings card itself.
+- **Off-Hours Card Says What It Is**: It was called a scheduler and promised to switch devices off and on, but nothing ever did. It is a savings calculator now, and says that a flow with a schedule trigger does the switching. The electricity price comes from the settings.
+- **Explain Log Asks Your AI Model**: The explanation of an endpoint's log entry never used the AI model from the settings. It does now, and shows which model answered; without a model, the built-in explanations stay.
+- **Billing Without Backups**: The *Backup* column and its price are gone, because nothing tells Z9 which endpoints are backed up. It was always 0.
 
 ### Fixed
 - **A Warranty Lookup Erased the Date**: A lookup that found nothing overwrote the warranty that was entered by hand. It stays now. For Dell, the support level comes from the contract that ends last.
@@ -27,6 +34,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Cable Label QR Codes Behind HTTPS**: The codes pointed to `http://`. The page also has the right product name and a heading in your language.
 - **Floor Plan Walls**: A wall with a loss of 0 dB became 3.5 dB, and a wall with an invalid position was saved.
 - **Ask My Network and Portal Numbers**: Updates, disk encryption, antivirus and online state were read from fields that are not stored, so the answers were wrong. Devices without a known state counted as offline.
+- **Search All Missed Whole Groups**: Runbooks, tickets, warranties, MDM devices, flows and incidents were looked up in files that nothing writes, so they were never found.
+- **MSP Dashboard Showed Everything Offline**: Online state, antivirus and disk encryption were read from fields that are not stored. The numbers are real now, revoked endpoints are not counted, and a value nobody has reported shows as "—" instead of 0 or 100 %.
+- **Links to a Device Did Nothing**: A click on a device in the search results, the insights, the operations and the infrastructure cards did not select it on the map.
+- **Flow Builder Hid Integrations That Were Set Up**: The block list looked for files that do not exist. It reads the settings now, and the gear on a block opens the right settings card.
+- **Billing Counted Wrong**: Linux workstations were billed as servers, and revoked endpoints were billed too.
+- **Off-Hours Schedules Lost Fields**: Editing one cleared what was left out, and an empty list still claimed savings.
+- **Air-Gap Bundles Failed Their Own Check**: A bundle saved in the browser was refused at import as changed. It also always said version 5.7.0, held no tickets, and sites with similar names overwrote each other.
 
 ## [5.25.0] — 2026-12-22
 

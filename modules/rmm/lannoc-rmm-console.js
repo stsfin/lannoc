@@ -4438,6 +4438,20 @@
     document.getElementById("tab-rmm")?.click();
   }
 
+  // Opens RMM with only this customer's endpoints ("" for all).
+  function openRmmTabForCustomer(customerId = "") {
+    _rmmCustFilter = customerId;
+    _rmmSearch = "";
+    _rmmSelId = "";
+    openRmmTabForAgent();
+  }
+
+  // For search results and links in other tabs.
+  window.LanMapRmmConsole = {
+    openAgent: (id) => { _rmmCustFilter = ""; _rmmSearch = ""; openRmmTabForAgent(id); },
+    openCustomer: openRmmTabForCustomer,
+  };
+
   function syncRmmTabVisibility(enrolledCount = -1) {
     const enabled = isRmmTabEnabled(enrolledCount);
     const tabsWrap = document.getElementById("tab-map")?.parentElement;

@@ -1,90 +1,74 @@
-"""Shared by Search All, the MSP dashboard, billing and the audit bundle: reads endpoints, customers, tickets and the other stores."""
+"""Shared by Search All, the MSP dashboard, billing and the audit bundle: endpoints, customers, tickets and the other stores.
+
+Every list comes from the module that writes it. scope: the customers the caller's role is limited to, None for all.
+"""
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import read_json as load_json_file
+CLOSED = ("closed", "resolved", "completed", "done", "solved")
 
 
-def _safe_list_agents(data_dir: Path) -> list[dict[str, Any]]:
-    raw = load_json_file(data_dir / "rmm_agents.json", {})
-    if isinstance(raw, dict):
-        if isinstance(raw.get("agents"), list):
-            return [a for a in raw["agents"] if isinstance(a, dict)]
-        if isinstance(raw.get("agents"), dict):
-            return [v for v in raw["agents"].values() if isinstance(v, dict)]
-        # Some builds store agents keyed directly by agent_id
-        vals = [v for v in raw.values() if isinstance(v, dict) and (v.get("agent_id") or v.get("hostname"))]
-        if vals:
-            return vals
-    if isinstance(raw, list):
-        return [a for a in raw if isinstance(a, dict)]
-    return []
+def customer_scope(req: Any) -> list[str] | None:
+    from lannoc_rmm_agent import rmm_group_customer_scope
+    return rmm_group_customer_scope(req.data_dir, req.group())
 
 
-def _safe_list_customers(data_dir: Path) -> list[dict[str, Any]]:
-    # Customers are stored inside rmm_agents.json["customers"] (fallback to legacy rmm_customers.json)
-    out: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for fname in ("rmm_agents.json", "rmm_customers.json"):
-        raw = load_json_file(data_dir / fname, {})
-        items = raw.get("customers") if isinstance(raw, dict) else raw
-        if isinstance(items, list):
-            for c in items:
-                if isinstance(c, dict):
-                    cid = str(c.get("id") or c.get("name") or "")
-                    if cid and cid not in seen:
-                        seen.add(cid)
-                        out.append(c)
+def fleet_agents(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
+    """The enrolled endpoints with what they said at their last check-in (updates_known: it has reported its updates)."""
+    from lannoc_rmm_endpoint_tools import _load_agents, last_check_in
+    out = []
+    for aid, a in (_load_agents(data_dir).get("agents") or {}).items():
+        if a.get("revoked") or (scope is not None and str(a.get("customer_id") or "") not in scope):
+            continue
+        tel = a.get("telemetry") if isinstance(a.get("telemetry"), dict) else {}
+        out.append({**a, "agent_id": aid, **last_check_in(a), "updates_known": tel.get("pending_updates") is not None})
     return out
 
 
-def _safe_list_tickets(data_dir: Path) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
-    for fname in ("tickets.json", "change_requests.json", "v60_portal_tickets.json"):
-        raw = load_json_file(data_dir / fname, [])
-        items = raw.get("tickets") if isinstance(raw, dict) else raw
-        if isinstance(items, list):
-            for it in items:
-                if isinstance(it, dict):
-                    out.append(it)
-    return out
+def fleet_customers(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
+    from lannoc_rmm_agent import list_customers
+    return [c for c in list_customers(data_dir)["customers"] if scope is None or str(c.get("id") or "") in scope]
 
 
-def _safe_list_wiki(data_dir: Path) -> list[dict[str, Any]]:
-    raw = load_json_file(data_dir / "v60_runbook_wiki.json", {})
-    items = raw.get("articles") if isinstance(raw, dict) else raw
-    return [a for a in items if isinstance(a, dict)] if isinstance(items, list) else []
+def fleet_tickets(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
+    """Tickets of the ticket desk, and those sent to a helpdesk (they name no customer: only for a role that sees all)."""
+    from lannoc_branding_psa import list_psa_tickets
+    from lannoc_msp_ops import list_tickets
+    rows = [t for t in list_tickets(data_dir)["tickets"] if scope is None or str(t.get("customer_id") or "") in scope]
+    if scope is None:
+        rows += [{"id": t.get("id"), "title": t.get("subject"), "description": t.get("description"), "status": t.get("status"),
+                  "priority": t.get("priority"), "hostname": t.get("nodeIp") or t.get("nodeId"), "helpdesk": True}
+                 for t in list_psa_tickets(data_dir) if isinstance(t, dict)]
+    return rows
 
 
-def _safe_list_mdm(data_dir: Path) -> list[dict[str, Any]]:
-    raw = load_json_file(data_dir / "v60_mdm_devices.json", {})
-    items = raw.get("devices") if isinstance(raw, dict) else raw
-    return [d for d in items if isinstance(d, dict)] if isinstance(items, list) else []
+def is_open(ticket: dict[str, Any]) -> bool:
+    return str(ticket.get("status") or "open").lower() not in CLOSED
 
 
-def _safe_list_warranties(data_dir: Path) -> list[dict[str, Any]]:
-    raw = load_json_file(data_dir / "v60_hardware_warranties.json", {})
-    items = raw.get("warranties") if isinstance(raw, dict) else raw
-    if isinstance(items, dict):
-        return [v for v in items.values() if isinstance(v, dict)]
-    return [w for w in items if isinstance(w, dict)] if isinstance(items, list) else []
+def fleet_warranties(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
+    from lannoc_hardware_warranty import list_hardware_warranties
+    rows = list_hardware_warranties(data_dir)["items"]
+    if scope is None:
+        return rows
+    mine = {a["agent_id"] for a in fleet_agents(data_dir, scope)}
+    return [r for r in rows if str(r.get("device_id") or "") in mine]
 
 
-def _safe_list_flows(data_dir: Path) -> list[dict[str, Any]]:
-    raw = load_json_file(data_dir / "automation_flows.json", {})
-    items = raw.get("flows") if isinstance(raw, dict) else raw
-    return [f for f in items if isinstance(f, dict)] if isinstance(items, list) else []
+def fleet_mdm_devices(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
+    """Synced phones and tablets. They belong to no customer: only for a role that sees all."""
+    from lannoc_mdm_connectors import list_mdm_devices
+    return [d for d in list_mdm_devices(data_dir)["devices"] if isinstance(d, dict)] if scope is None else []
 
 
-def _safe_list_alerts(data_dir: Path) -> list[dict[str, Any]]:
-    for fname in ("alerts_history.json", "alert_log.json", "events.json"):
-        raw = load_json_file(data_dir / fname, [])
-        items = raw.get("alerts") or raw.get("events") if isinstance(raw, dict) else raw
-        if isinstance(items, list) and items:
-            return [a for a in items if isinstance(a, dict)]
-    return []
+def incidents(data_dir: Path) -> list[dict[str, Any]]:
+    """The incident log, newest first."""
+    from lannoc_incident_log import _load_incidents_raw
+    return sorted(_load_incidents_raw(data_dir), key=lambda x: str(x.get("startedAt") or ""), reverse=True)
 
 
-
+def map_nodes(topology: dict[str, Any] | None) -> list[dict[str, Any]]:
+    nodes = topology.get("nodes") if isinstance(topology, dict) else None
+    return [n for n in nodes if isinstance(n, dict)] if isinstance(nodes, list) else []

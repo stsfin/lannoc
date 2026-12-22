@@ -23,18 +23,18 @@ class FlowIntegrationTests(FleetCase):
     def test_nothing_is_set_up(self) -> None:
         with mock.patch("shutil.which", return_value=None):
             s = self.status()
-        self.assertEqual({k for k in ("proxmox", "ansible", "semaphore", "itglue", "netbox", "jsm", "ai_triage", "email_relay") if s[k]}, set())
+        self.assertEqual({k for k in ("proxmox", "ansible", "semaphore", "itglue", "cmdb", "jsm", "ai_triage", "email_relay") if s[k]}, set())
         self.assertTrue(s["rmm"])
 
     def test_each_one_shows_up_once_it_is_set_up(self) -> None:
         self.set_settings(
             proxmox={"host": "192.0.2.10", "tokenId": "syn@pve!t", "tokenSecret": "syn"},
-            ansibleBridge={"url": "https://semaphore.example", "token": "syn"},
+            ansibleBridge={"provider": "semaphore", "url": "https://semaphore.example", "token": "syn"},
             v48ItGlue={"enabled": True, "apiKey": "syn"}, v49Cmdb={"enabled": True, "baseUrl": "https://netbox.example", "apiToken": "syn"},
             v50JsmAssets={"enabled": True, "workspaceId": "syn", "apiToken": "syn"}, reports={"provider": "smtp", "smtpHost": "mail.example"})
         self.assertEqual(self.call("POST", "/api/v45/ai/config", {"enabled": True, "provider": "ollama", "baseUrl": "http://127.0.0.1:9"})[0], 200)
         s = self.status()
-        self.assertEqual([k for k in ("proxmox", "semaphore", "itglue", "netbox", "jsm", "ai_triage", "email_relay") if not s[k]], [])
+        self.assertEqual([k for k in ("proxmox", "semaphore", "itglue", "cmdb", "jsm", "ai_triage", "email_relay") if not s[k]], [])
         self.assertNotIn("syn@pve", json.dumps(self.call("GET", U)[1]))
 
 

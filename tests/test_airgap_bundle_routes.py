@@ -24,6 +24,17 @@ class AirgapBundleTests(FleetCase):
             self.assertEqual((st, res["site"]["ticket_count"], res["site"]["node_count"]), (200, 2, 2))
         self.assertEqual([s["site_tag"] for s in self.call("GET", A + "/sites")[1]["sites"]], ["Syn Plant"])
 
+    def test_a_bundle_saved_by_the_browser(self) -> None:
+        def as_js(x: object) -> object:  # JavaScript has one kind of number: 100.0 is written as 100
+            if isinstance(x, dict):
+                return {k: as_js(v) for k, v in x.items()}
+            if isinstance(x, list):
+                return [as_js(v) for v in x]
+            return int(x) if isinstance(x, float) and x.is_integer() else x
+        b = self.call("GET", A + "/export-audit")[1]
+        self.assertIn(50.0, b["payload"]["security_summary"].values())
+        self.assertEqual(self.call("POST", A + "/import-audit", as_js(b))[0], 200)
+
     def test_a_damaged_bundle_is_refused(self) -> None:
         b = self.call("GET", A + "/export-audit")[1]
         b["payload"]["site_tag"] = "Other"

@@ -41,6 +41,12 @@ class OmniSearchTests(FleetCase):
         self.assertEqual([x["title"] for x in g["wiki"]], ["Restore syn-a"])
         self.assertEqual(self.as_tech(U + "b-pc")["total"], 0)
 
+    def test_every_result_says_how_to_open_it(self) -> None:
+        g = self.call("GET", U + "syn&limit=25")[1]["groups"]
+        self.assertEqual({x["action"] for x in g["tickets"]}, {"open_customer"})
+        self.assertEqual([(x["id"], x["action"]) for x in self.call("GET", U + "SN-B-PC")[1]["groups"]["warranties"]], [("b-pc", "open_rmm_agent")])
+        self.assertEqual([x["action"] for x in self.call("GET", U + "dnsbl")[1]["groups"]["settings"]], ["open_audit_card"])
+
     def test_an_odd_limit(self) -> None:
         self.assertEqual(self.call("GET", U + "a&limit=abc")[0], 200)
         self.assertEqual(len(self.call("GET", U + "jam&limit=1")[1]["groups"]["tickets"]), 1)

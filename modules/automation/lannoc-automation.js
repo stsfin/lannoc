@@ -287,7 +287,7 @@
     trigger_rmm_endpoint: "rmm",
     trigger_win_event: "rmm",
     pull_itglue: "itglue",
-    pull_cmdb: "netbox",
+    pull_cmdb: "cmdb",
     pull_rmm: "rmm",
     logic_rmm_wait: "rmm",
     rmm_check_disk: "rmm",
@@ -301,13 +301,13 @@
     act_plug: "smart_plugs",
     act_proxmox: "proxmox",
     act_itglue_sync: "itglue",
-    act_cmdb_sync: "netbox",
+    act_cmdb_sync: "cmdb",
     act_jsm_assets_sync: "jsm",
     act_ai_analyze: "ai_triage",
     act_email: "email_relay",
   };
   let _v61IntegStatus = null;
-  let _v61IntegHints = {};
+  let _v61IntegCards = {};
   let _v61ShowAllBlocks = false;
   async function ensureIntegStatus() {
     if (_v61IntegStatus) return _v61IntegStatus;
@@ -315,7 +315,7 @@
       const r = await fetchJson("/api/v61/integrations/status");
       if (r && r.integrations) {
         _v61IntegStatus = r.integrations;
-        _v61IntegHints = r.settings_hints || {};
+        _v61IntegCards = r.settings_cards || {};
       }
     } catch (_) {}
     return _v61IntegStatus || {};
@@ -925,11 +925,10 @@
           ${visibleItems.map((it) => {
             const req = PALETTE_INTEG[it.type];
             const uncfg = req && integMap[req] === false;
-            const hint = _v61IntegHints[req] || {};
             if (uncfg) {
               return `<div style="display:flex;align-items:center;gap:4px;opacity:0.55">
                 <button type="button" class="v41-pal-btn" data-add="${esc(it.type)}" style="flex:1" title="${esc(t("v61FlowNotCfg", "Integration not configured yet"))}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>
-                <button type="button" class="btn xs v61-cfg-jump" data-cat="${esc(hint.cat || "integrations")}" title="${esc(hint.label || "Configure")}" style="padding:2px 6px;font-size:10px">⚙↗</button>
+                ${_v61IntegCards[req] ? `<button type="button" class="btn xs v61-cfg-jump" data-card="${esc(_v61IntegCards[req])}" title="${esc(t("v61PalCfg", "Set this up"))}" aria-label="${esc(t("v61PalCfg", "Set this up"))}" style="padding:2px 6px;font-size:10px">⚙↗</button>` : ""}
               </div>`;
             }
             return `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>`;
@@ -1063,9 +1062,7 @@
     host.querySelectorAll(".v61-cfg-jump").forEach((b) => {
       b.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        const cat = b.dataset.cat || "integrations";
-        document.getElementById("tab-settings")?.click();
-        setTimeout(() => window._openSettingsCategory?.(cat), 130);
+        window.LanMapV61?.openSettingsCard?.(b.dataset.card);
       });
     });
     host.querySelectorAll(".v41-pal-group").forEach((det) => {
@@ -1501,7 +1498,15 @@ volumes:
     refreshPhase1Stats();
   }
 
-  window.LanMapV41 = { renderFlowsView, refreshLanguage, refreshPhase1Stats, relocateAuditAndAutoCards };
+  async function openFlow(id) {
+    const find = () => _flows.findIndex((f) => f.id === id);
+    if (find() < 0) await loadFlowsData();
+    if (find() >= 0) { _curFlowIdx = find(); _selNodeId = null; _traceLog = []; }
+    _flowsSub = "builder";
+    renderFlowsView(false);
+  }
+
+  window.LanMapV41 = { openFlow, renderFlowsView, refreshLanguage, refreshPhase1Stats, relocateAuditAndAutoCards };
 
   function installScrollJumpGuard() {
     ["stats-view", "audit-view"].forEach((vid) => {

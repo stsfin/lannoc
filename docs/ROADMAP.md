@@ -16,6 +16,11 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
 - **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
 - **Floor plan walls**: *exists*: walls and their signal loss can be saved through the API. *To do*: drawing them on the floor plan.
+- **Mark a device as "mobile" (it can leave the premises)**: a switch on the device for laptops, phones and tablets that people take with them. It has nothing to do with the device type "mobile phone": any device can be marked.
+  - A marked device that drops off the Wi-Fi or the network counts as *away*, not as a fault: no offline alarm (alert routing, push, flows, self-healing), no incident in the log, and it doesn't lower the health score or the uptime figures.
+  - The map, the device card and the lists show it as "away" with the time it was last seen, and the switch can be set for several devices at once.
+  - Suggest the mark for devices that come and go often, but never set it without asking.
+  - An endpoint with the RMM agent that is away but still checks in over the internet stays online in RMM.
 - **Ask My Network in other languages**: *exists*: it looks for English keywords. *To do*: understand questions in the language of the page.
 
 ## core: platform
@@ -38,6 +43,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Approve / Deny from the phone notification** [32.6]: *exists*: web push notifications, which open `/mobile` when tapped. *To do*: **Approve** and **Deny** buttons in the notification itself for step-up requests and flow approval gates.
 - **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
 - **Git-backed library of flows and rules** [32.5]: subscribe to a public or private Git repository of flows, ComStore components and compliance rules, and keep them in sync.
+- **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it.
+- **Proxmox in Settings**: *exists*: the flow block that starts and stops a VM or container. *To do*: it needs the host and an API token, and no settings card asks for them, so the block can't work yet.
 - **Alerts over the Mobile Push card**: *exists*: ntfy and Gotify settings with a test message. *To do*: nothing else is sent there; alerts use Alert Routing. Make it one setting, or remove the card.
 
 ## security: detection and hardening
@@ -63,7 +70,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Length limit for events from outside**: `/api/v1/webhook/event` stores `title`, `detail`, `kind` and `nodeId` at any length in the history. It needs admin rights or an API key. Cut each text to a sensible length.
 - **Probe mode of the agent**: the switch in Deep Control is saved, but no agent reads it, so nothing is scanned. Build it into the agents, or take the switch out. Its guide is in English only.
 - **USB guard on macOS, and lasting on Linux**: macOS is refused today. On Linux the 30-minute access does not end if the endpoint restarts in the meantime, and *Disable ALL* affects only devices plugged in later and ends at a restart. No agent reports USB events yet.
-- **Global search and MSP dashboard read the wrong data** (bug, planned for the next split batch): *exists*: both features. *To do*: the search looks for runbooks, tickets, warranties and synced MDM devices in files that nothing writes, so it finds none of them; the MSP dashboard reads endpoint fields that are not stored, so it shows 0 % online. Found by reading the code; test first, then fix. Details in [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md).
+- **Ticket desk page**: *exists*: tickets with priority, SLA and customer (`/api/v57/tickets`), created from the phone page. *To do*: the desktop UI has no page that lists them, so a ticket found with *Search All* opens its endpoint or customer instead.
+- **Billing for backups**: MSP billing counts servers, workstations, network gear and MDM devices. Nothing tells Z9 which endpoints are backed up, so the *Backup* column was always 0 and was removed. Bring it back once the backup state of an endpoint is known.
 - **Runbook secrets**: *exists*: a runbook can hold a secret. *To do*: it is stored unencrypted and cannot be shown again in the page. Encrypt it, and show it after a Step-Up.
 - **MDM connectors**: *exists*: *Sync Now* for Microsoft Intune and Workspace ONE, tested only against made-up answers. *To do*: sync on a schedule, sign in to Workspace ONE with OAuth (it takes a pasted token, which expires), and ask for the token again when the server address changes.
 - **Customer portal page**: *exists*: `/api/v60/portal/*` without a page of its own, next to the older `/api/v56/portal/*`. *To do*: merge the two.

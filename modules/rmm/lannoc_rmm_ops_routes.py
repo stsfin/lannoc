@@ -11,7 +11,6 @@ serve_map before the router. The handlers that check a role or ask for step-up t
 """
 from __future__ import annotations
 
-import json
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
@@ -261,17 +260,11 @@ def _route_log_tail(req: Any) -> None:
 
 def _route_log_explain(req: Any) -> None:
     import lannoc_rmm_fleet as _flt
+    from lannoc_automation import _call_local_llm
     body = req.body()
-    ai_cfg: dict[str, Any] = {}
-    try:
-        p_ai = req.data_dir / "ai_config.json"
-        if p_ai.exists():
-            ai_cfg = json.loads(p_ai.read_text(encoding="utf-8"))
-    except Exception:
-        pass
+    saved = req.settings()
     req.send_result(_flt.explain_log_entry_ai(body.get("entry") if isinstance(body.get("entry"), dict) else body,
-                                              ollama_url=str(ai_cfg.get("ollama_url") or ""),
-                                              ollama_model=str(ai_cfg.get("ollama_model") or "llama3.2"),
+                                              ask=lambda rules, question: _call_local_llm(saved, rules, question, timeout=60),
                                               os_kind=str(body.get("os") or "")))
 
 

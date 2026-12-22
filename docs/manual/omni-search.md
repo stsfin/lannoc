@@ -1,6 +1,6 @@
 # Omni-search
 
-One search box for devices, RMM endpoints, MDM devices, tickets, the runbook wiki, automation flows, alerts, customers and settings.
+One search box for devices, RMM endpoints, MDM devices, tickets and change requests, warranties, the runbook wiki, automation flows, alerts (incidents), customers and settings.
 
 ## Opening it
 
@@ -18,3 +18,17 @@ Settings cards are searched in the page itself, by everything written on them: t
 ## Everything else
 
 Devices, endpoints, tickets and the rest are searched on the server: `GET /api/v61/omni-search?q=…&limit=…`.
+
+What a click opens:
+
+| Result | Opens |
+|---|---|
+| Device | the map, with the device selected |
+| Endpoint, MDM device, warranty | the endpoint's page in RMM, when there is one |
+| Ticket | its endpoint, or else its customer. A ticket with neither opens nothing: the desktop pages have no ticket list yet |
+| Change request, incident | its card on the Audit tab |
+| Runbook | the runbook |
+| Flow | the flow builder with that flow |
+| Customer | RMM, showing only that customer |
+
+A role that is limited to some customers finds only their endpoints, tickets, warranties and customers, plus runbooks written for everyone.

@@ -1,200 +1,119 @@
-"""Search All: one search over devices, endpoints, tickets, runbooks, flows, alerts, customers and cards."""
+"""Search All: one search over devices, endpoints, tickets, runbooks, warranties, flows, incidents, customers and cards.
+
+"action" tells the page how to open a result, "id" what to open; a result without an action has no page of its own.
+"""
 from __future__ import annotations
 
-import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterable
 
-from lannoc_msp_fleet_data import (
-    _safe_list_agents,
-    _safe_list_customers,
-    _safe_list_tickets,
-    _safe_list_wiki,
-    _safe_list_mdm,
-    _safe_list_flows,
-    _safe_list_alerts,
-)
+from lannoc_msp_fleet_data import (customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, fleet_tickets, fleet_warranties,
+                                   incidents, map_nodes)
 
-
+# Cards outside Settings; the page searches its settings cards itself.
 SETTINGS_SEARCH_CATALOG: list[dict[str, str]] = [
     {"id": "v59-dnsbl-audit-card", "cat": "audit", "action": "open_audit_card", "title": "DNSBL, Custom Domain Audit & MXToolbox Results", "keywords": "dnsbl mxtoolbox blacklist spf dmarc mx mailhost audit"},
 ]
 
 
-def omni_search(
-    data_dir: Path,
-    topology: dict[str, Any] | None,
-    query: str,
-    limit_per_group: int = 8,
-) -> dict[str, Any]:
-    """Search simultaneously across devices, RMM agents, MDM, tickets, wiki, flows, alerts, customers, and settings."""
-    q_raw = (query or "").strip()
-    q = q_raw.lower()
-    tokens = [tok for tok in q.split() if tok]
+def _item(item_id: Any, title: Any, about: Iterable[Any], status: Any = "", action: str = "", **more: Any) -> dict[str, Any]:
+    return {"id": str(item_id or ""), "title": str(title or item_id or "")[:120], "status": str(status or "").lower(), "action": action,
+            "subtitle": " · ".join(str(x) for x in about if x)[:160], **more}
 
-    def _matches(*fields: Any) -> bool:
-        if not tokens:
-            return True
-        hay = " ".join(str(f or "") for f in fields).lower()
-        return all(tok in hay for tok in tokens)
 
-    groups: dict[str, list[dict[str, Any]]] = {
-        "devices": [],
-        "rmm_agents": [],
-        "mdm_devices": [],
-        "tickets": [],
-        "wiki": [],
-        "flows": [],
-        "alerts": [],
-        "customers": [],
-        "settings": [],
-    }
+def _online(value: Any) -> str:
+    return {True: "online", False: "offline"}.get(value, "") if isinstance(value, bool) else ""
 
-    # 1. Topology Devices
-    nodes = (topology or {}).get("nodes") if isinstance(topology, dict) else []
-    if isinstance(nodes, list):
-        for n in nodes:
-            if not isinstance(n, dict):
+
+def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, limit_per_group: int = 8,
+                scope: list[str] | None = None, saved: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Every word of the query must be in the item. scope: the customers the caller's role is limited to."""
+    from lannoc_automation import list_flows
+    from lannoc_fed_cam_smart import list_change_requests
+    from lannoc_runbook_wiki import list_runbook_wiki
+    words = (query or "").lower().split()
+
+    def find(rows: Iterable[dict[str, Any]], text: Callable[[dict[str, Any]], Iterable[Any]], item: Callable[[dict[str, Any]], dict[str, Any]]) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            if not isinstance(row, dict):
                 continue
-            ips = n.get("ips") if isinstance(n.get("ips"), list) else []
-            ip_str = str(n.get("ip") or (ips[0] if ips else ""))
-            if _matches(n.get("id"), n.get("label"), n.get("hostname"), ip_str, " ".join(str(x) for x in ips),
-                        n.get("mac"), n.get("vendor"), n.get("type"), n.get("vlan"), n.get("zone"), n.get("notes")):
-                groups["devices"].append({
-                    "id": str(n.get("id") or ""),
-                    "title": str(n.get("label") or n.get("hostname") or ip_str or n.get("id") or "Device"),
-                    "subtitle": " · ".join(x for x in [ip_str, str(n.get("vendor") or ""), str(n.get("type") or "")] if x),
-                    "status": "online" if n.get("online", True) else "offline",
-                    "action": "focus_device",
-                })
-                if len(groups["devices"]) >= limit_per_group:
+            hay = " ".join(" ".join(str(y) for y in x) if isinstance(x, list) else str(x or "") for x in text(row)).lower()
+            if all(word in hay for word in words):
+                out.append(item(row))
+                if len(out) >= limit_per_group:
                     break
+        return out
 
-    # 2. RMM Endpoints
-    _now_ts = time.time()
-    for ag in _safe_list_agents(data_dir):
-        if _matches(ag.get("agent_id"), ag.get("id"), ag.get("hostname"), ag.get("ip"), ag.get("os"), ag.get("site"),
-                    ag.get("customer_id"), ag.get("device_role"), ag.get("serial"), ag.get("version"),
-                    " ".join(ag.get("tags") or [])):
-            _ls = ag.get("last_seen") or ag.get("last_seen_ts") or 0
-            _is_on = bool(ag.get("online")) or (isinstance(_ls, (int, float)) and _ls > 0 and (_now_ts - float(_ls)) < 180)
-            groups["rmm_agents"].append({
-                "id": str(ag.get("agent_id") or ag.get("id") or ""),
-                "title": str(ag.get("hostname") or ag.get("agent_id") or ag.get("id") or "Agent"),
-                "subtitle": " · ".join(x for x in [str(ag.get("ip") or ""), str(ag.get("os") or ""), str(ag.get("site") or "")] if x),
-                "status": "online" if _is_on else "offline",
-                "action": "open_rmm_agent",
-            })
-            if len(groups["rmm_agents"]) >= limit_per_group:
-                break
+    customers = fleet_customers(data_dir, scope)
+    names = {str(c.get("id") or ""): str(c.get("name") or "") for c in customers}
 
-    # 3. MDM Devices (Intune / Workspace ONE)
-    for m in _safe_list_mdm(data_dir):
-        if _matches(m.get("id"), m.get("name"), m.get("serial"), m.get("os"), m.get("user"), m.get("source"), m.get("compliance")):
-            groups["mdm_devices"].append({
-                "id": str(m.get("id") or m.get("serial") or ""),
-                "title": str(m.get("name") or m.get("serial") or "MDM Device"),
-                "subtitle": " · ".join(x for x in [str(m.get("source") or "MDM"), str(m.get("os") or ""), str(m.get("compliance") or "")] if x),
-                "status": str(m.get("compliance") or "unknown").lower(),
-                "action": "open_rmm",
-            })
-            if len(groups["mdm_devices"]) >= limit_per_group:
-                break
+    def customer(row: dict[str, Any]) -> str:
+        return names.get(str(row.get("customer_id") or ""), "") or str(row.get("customer_name") or "")
 
-    # 4. Tickets & Change-Requests
-    for tk in _safe_list_tickets(data_dir):
-        if _matches(tk.get("id"), tk.get("title"), tk.get("subject"), tk.get("description"),
-                    tk.get("device"), tk.get("customer"), tk.get("status"), tk.get("priority")):
-            groups["tickets"].append({
-                "id": str(tk.get("id") or ""),
-                "title": str(tk.get("title") or tk.get("subject") or "Ticket"),
-                "subtitle": " · ".join(x for x in [str(tk.get("status") or "open"), str(tk.get("priority") or ""), str(tk.get("device") or tk.get("customer") or "")] if x),
-                "status": str(tk.get("status") or "open").lower(),
-                "action": "open_tickets",
-            })
-            if len(groups["tickets"]) >= limit_per_group:
-                break
+    def ip(n: dict[str, Any]) -> str:
+        return str(n.get("ip") or next(iter(n["ips"] if isinstance(n.get("ips"), list) else []), "") or "")
 
-    # 5. Runbook Wiki
-    for wk in _safe_list_wiki(data_dir):
-        if _matches(wk.get("id"), wk.get("title"), wk.get("category"), wk.get("content"), wk.get("scope"),
-                    " ".join(wk.get("tags") or [])):
-            groups["wiki"].append({
-                "id": str(wk.get("id") or ""),
-                "title": str(wk.get("title") or "Runbook"),
-                "subtitle": " · ".join(x for x in [str(wk.get("category") or "SOP"), str(wk.get("scope") or "")] if x),
-                "status": "wiki",
-                "action": "open_wiki",
-            })
-            if len(groups["wiki"]) >= limit_per_group:
-                break
+    def ticket(t: dict[str, Any]) -> dict[str, Any]:
+        about = (t.get("id"), t.get("hostname"), customer(t))
+        if t.get("helpdesk"):
+            return _item("settings-v48-ticketing-card", t.get("title"), about, t.get("status") or "open", "open_settings_card", cat="rmm")
+        if t.get("agent_id"):
+            return _item(t["agent_id"], t.get("title"), about, t.get("status"), "open_rmm_agent")
+        return _item(t.get("customer_id"), t.get("title"), about, t.get("status"), "open_customer" if t.get("customer_id") else "")
 
-    # 6. Automation Flows
-    for fl in _safe_list_flows(data_dir):
-        if _matches(fl.get("id"), fl.get("name"), fl.get("description"), fl.get("trigger")):
-            groups["flows"].append({
-                "id": str(fl.get("id") or ""),
-                "title": str(fl.get("name") or "Flow"),
-                "subtitle": str(fl.get("description") or ("Enabled" if fl.get("enabled", True) else "Disabled")),
-                "status": "online" if fl.get("enabled", True) else "offline",
-                "action": "open_flows",
-            })
-            if len(groups["flows"]) >= limit_per_group:
-                break
+    known = {a["agent_id"] for a in fleet_agents(data_dir, scope)}
 
-    # 7. Alerts
-    for al in _safe_list_alerts(data_dir)[:100]:
-        if _matches(al.get("title"), al.get("message"), al.get("device"), al.get("severity"), al.get("category")):
-            groups["alerts"].append({
-                "id": str(al.get("id") or ""),
-                "title": str(al.get("title") or al.get("message") or "Alert")[:100],
-                "subtitle": " · ".join(x for x in [str(al.get("severity") or "info"), str(al.get("device") or ""), str(al.get("ts") or al.get("timestamp") or "")] if x),
-                "status": str(al.get("severity") or "info").lower(),
-                "action": "open_audit",
-            })
-            if len(groups["alerts"]) >= limit_per_group:
-                break
+    def warranty(x: dict[str, Any]) -> dict[str, Any]:
+        about = (x.get("vendor"), x.get("serial"), x.get("warranty_end"))
+        status = {"expired": "expired", "expiring_soon": "expiring_soon"}.get(str(x.get("status") or ""), "")
+        if x.get("device_id") in known:
+            return _item(x["device_id"], x.get("hostname") or x.get("serial"), about, status, "open_rmm_agent")
+        return _item("settings-v60-warranty-card", x.get("hostname") or x.get("serial"), about, status, "open_settings_card", cat="rmm")
 
-    # 8. Customers / Sites
-    for cu in _safe_list_customers(data_dir):
-        if _matches(cu.get("id"), cu.get("name"), cu.get("site"), cu.get("contact"), cu.get("notes")):
-            groups["customers"].append({
-                "id": str(cu.get("id") or ""),
-                "title": str(cu.get("name") or cu.get("id") or "Customer"),
-                "subtitle": str(cu.get("site") or cu.get("contact") or "MSP Tenant"),
-                "status": "tenant",
-                "action": "open_customer",
-            })
-            if len(groups["customers"]) >= limit_per_group:
-                break
-
-    # 9. Settings & Audit Feature Cards
-    for sc in SETTINGS_SEARCH_CATALOG:
-        if _matches(sc["title"], sc["keywords"], sc["cat"], sc["id"]):
-            act = sc.get("action") or "open_settings_card"
-            groups["settings"].append({
-                "id": sc["id"],
-                "title": sc["title"],
-                "subtitle": "Audit Tab" if act == "open_audit_card" else f"Settings → {sc['cat'].upper()}",
-                "cat": sc["cat"],
-                "status": "audit" if act == "open_audit_card" else "settings",
-                "action": act,
-            })
-            if len(groups["settings"]) >= limit_per_group:
-                break
-
-    total = sum(len(v) for v in groups.values())
-    return {
-        "ok": True,
-        "query": q_raw,
-        "total": total,
-        "groups": groups,
+    runbooks = [a for a in list_runbook_wiki(data_dir)["articles"]
+                if scope is None or not a.get("customer_id") or str(a["customer_id"]) in scope]
+    groups = {
+        "devices": find(map_nodes(topology),
+                        lambda n: (n.get("id"), n.get("label"), n.get("hostname"), n.get("ip"), n.get("ips"), n.get("mac"), n.get("macs"), n.get("vendor"),
+                                   n.get("type"), n.get("vlan"), n.get("zone"), n.get("notes")),
+                        lambda n: _item(n.get("id"), n.get("label") or n.get("hostname") or ip(n), (ip(n), n.get("vendor"), n.get("type")), _online(n.get("online")), "focus_device")),
+        "rmm_agents": find(fleet_agents(data_dir, scope),
+                           lambda a: (a.get("agent_id"), a.get("hostname"), a.get("ip"), a.get("os"), a.get("site"), a.get("device_role"), a.get("serial_number"),
+                                      a.get("manufacturer"), a.get("model"), a.get("tags"), customer(a)),
+                           lambda a: _item(a["agent_id"], a.get("hostname"), (a.get("ip"), a.get("os"), customer(a), a.get("site")), _online(a["online"]), "open_rmm_agent")),
+        "mdm_devices": find(fleet_mdm_devices(data_dir, scope),
+                            lambda m: (m.get("id"), m.get("name"), m.get("serial"), m.get("os"), m.get("user"), m.get("provider"), m.get("compliance")),
+                            lambda m: _item("settings-v60-mdm-card", m.get("name") or m.get("serial"), (m.get("os"), m.get("user"), m.get("serial")), m.get("compliance"), "open_settings_card", cat="rmm")),
+        "tickets": find(fleet_tickets(data_dir, scope),
+                        lambda t: (t.get("id"), t.get("title"), t.get("description"), t.get("hostname"), t.get("status"), t.get("priority"), t.get("customer_id"), customer(t)), ticket)
+        + ([] if scope is not None else find(list_change_requests(data_dir)["changes"],
+                                             lambda c: (c.get("id"), c.get("title"), c.get("device"), c.get("category"), c.get("note"), c.get("status")),
+                                             lambda c: _item("v46-changes-card", c.get("title"), (c.get("id"), c.get("device"), c.get("category")), c.get("status"), "open_audit_card"))),
+        "warranties": find(fleet_warranties(data_dir, scope),
+                           lambda x: (x.get("hostname"), x.get("serial"), x.get("vendor"), x.get("support_tier"), x.get("warranty_end")), warranty),
+        "wiki": find(runbooks, lambda a: (a.get("title"), a.get("body_md"), a.get("tags"), customer(a)),
+                     lambda a: _item(a.get("id"), a.get("title"), (customer(a), ", ".join(a.get("tags") or [])), "", "open_wiki")),
+        "flows": find(list_flows(saved or {}), lambda f: (f.get("id"), f.get("name"), f.get("description")),
+                      lambda f: _item(f.get("id"), f.get("name"), (f.get("description"),), "enabled" if f.get("enabled", True) else "disabled", "open_flow")),
+        "alerts": find(incidents(data_dir),
+                       lambda i: (i.get("title"), i.get("severity"), i.get("rootCause"), i.get("resolution"),
+                                  [x.get("label") or x.get("id") if isinstance(x, dict) else x for x in i.get("affectedNodes") or []]),
+                       lambda i: _item("v28-incidents-card", i.get("title"), (str(i.get("startedAt") or "")[:16].replace("T", " "),),
+                                       "resolved" if i.get("status") == "resolved" else i.get("severity"), "open_audit_card")),
+        "customers": find(customers, lambda c: (c.get("id"), c.get("name"), c.get("sites"), c.get("contact"), c.get("notes")),
+                          lambda c: _item(c.get("id"), c.get("name"), c.get("sites") or [], "", "open_customer")),
+        "settings": find(SETTINGS_SEARCH_CATALOG, lambda s: (s["title"], s["keywords"], s["id"]),
+                         lambda s: _item(s["id"], s["title"], (), "", s["action"], cat=s["cat"])),
     }
+    groups["tickets"] = groups["tickets"][:limit_per_group]
+    return {"ok": True, "query": (query or "").strip(), "total": sum(len(v) for v in groups.values()), "groups": groups}
 
 
 def _route_search(req: Any) -> None:
-    lim = int(req.query("limit", "8") or 8)
-    req.send(200, omni_search(req.data_dir, req.topology(), req.query("q"), limit_per_group=max(1, min(25, lim))))
+    limit = req.query("limit", "8")
+    req.send(200, omni_search(req.data_dir, req.topology(), req.query("q"), max(1, min(25, int(limit) if limit.isdecimal() else 8)),
+                              customer_scope(req), req.settings()))
 
 
 ROUTES = [
