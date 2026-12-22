@@ -63,7 +63,6 @@ from lannoc_syslog_traps import (  # noqa: F401
     stop_syslog_trap_listeners,
 )
 from lannoc_network_tools import (  # noqa: F401
-    _parse_iso_date,
     analyze_dhcp_and_dns,
     analyze_firmware_eol,
     build_expiry_calendar,

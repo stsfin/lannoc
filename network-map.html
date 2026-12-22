@@ -8157,6 +8157,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     },
     getActiveTab: () => activeTab,
     getNode,
+    categoryLabel: (k) => { const c = CAT_STYLE[k] || CAT_STYLE.unknown; return `${c.icon} ${c.label}`; },
     getLink,
     isWanNode,
     getNodeOnlineState,

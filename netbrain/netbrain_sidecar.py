@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
 Z9 Control Center "NetBrain" Edge NPU Sidecar (netbrain_sidecar.py)
-Designed for 3 TOPS Edge NPUs (Orange Pi / Rockchip RK3566 / RK3588 with RKNN-Lite or ONNX Runtime INT8),
-with zero-dependency fallback so it runs anywhere on Python 3.8+.
+The small server NetBrain can ask instead of the local AI. It classifies with fixed rules and has no trained model yet, so it does
+not use an NPU: replace analyze_payload() to run your own model (RKNN-Lite, ONNX Runtime). Needs only Python 3.8+.
 
-Run on your Orange Pi / Edge NPU node:
     python3 netbrain_sidecar.py --host 0.0.0.0 --port 8090
-Then point LAN NOC -> Audit -> NetBrain Sidecar URL to: http://<edge-ip>:8090
+Then enter http://<its address>:8090 in Z9: Settings -> Local AI & Copilot -> NetBrain.
 """
 
 from __future__ import annotations
@@ -18,17 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 
-def _detect_runtime() -> str:
-    for mod, label in (("rknnlite.api", "rknn-int8-npu"), ("onnxruntime", "onnx-int8")):
-        try:
-            __import__(mod)
-            return label
-        except Exception:
-            pass
-    return "edge-cpu-int8-fallback"
-
-
-ENGINE_NAME = _detect_runtime()
+ENGINE_NAME = "sidecar-rules"  # shown on the NetBrain card: say what really runs here
 
 
 def analyze_payload(body: dict[str, Any]) -> dict[str, Any]:
@@ -74,7 +63,7 @@ def analyze_payload(body: dict[str, Any]) -> dict[str, Any]:
                 "kind": "latency",
                 "severity": "crit" if pm > 180 else "warn",
                 "metric": f"{round(float(pm), 1)} ms",
-                "detail": f"Edge NPU anomaly radar: RTT > 4× LAN avg ({round(avg_lat, 1)} ms)",
+                "detail": f"RTT > 4× LAN avg ({round(avg_lat, 1)} ms)",
             })
     return {"ok": True, "engine": ENGINE_NAME, "suggestions": suggestions, "anomalies": anomalies}
 
@@ -115,7 +104,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="LAN NOC NetBrain Edge NPU Sidecar")
+    ap = argparse.ArgumentParser(description="Z9 NetBrain sidecar")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8090)
     args = ap.parse_args()

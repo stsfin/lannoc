@@ -2,6 +2,9 @@
 the /api/v24 mesh ping, iperf3 and expiry calendar routes (lannoc_network_tools), through the router, against synthetic data
 in both directions. Pings, container APIs and iperf3 are stubbed: nothing leaves the machine."""
 import _paths  # noqa: F401
+import datetime
+import json
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -12,6 +15,7 @@ import lannoc_containers as containers
 import lannoc_network_tools as nettools
 import lannoc_probe_netbrain as probes
 import lannoc_router
+from lannoc_common import write_json
 
 
 class FakeHttp:
@@ -20,6 +24,9 @@ class FakeHttp:
         self.raw = []
         self._body = body
         self.headers = {}
+
+    def _rmm_group(self, requested=None):
+        return "ugrp_admins"
 
     def _send_json(self, status, payload):
         self.sent.append((int(status), payload))
@@ -168,7 +175,64 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         self.assertEqual((st, res["error"]), (200, "Invalid target IP or hostname"))
         st, res = self.call("GET", "/api/v24/expiry-calendar")
         self.assertEqual((st, res["ok"]), (200, True))
-        self.assertIsInstance(res["events"], list)
+        self.assertEqual(res["events"], [])
+
+    def test_expiry_calendar_collects_what_z9_knows(self):
+        day = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+        self.saved["trackedDomainsCerts"] = [
+            {"type": "ssl", "target": "10.98.0.1", "port": 443, "expiresAt": day(20), "issuer": "Synthetic CA"},
+            {"type": "domain", "target": "example.test", "expiresAt": day(-3) + "T10:00:00Z", "registrar": "Synthetic"},
+            {"type": "domain", "target": "unread.test", "expiresAt": ""}, "junk"]
+        self.topo["nodes"][1]["services"] = [{"name": "HTTPS", "port": 443, "certDaysLeft": 20}]
+        self.topo["nodes"][2]["services"] = [{"name": "HTTPS", "port": 8443, "certDaysLeft": 6, "checkedAt": day(-2) + "T10:00:00"}, {"port": 80}]
+        write_json(self.d / "hardware_warranties.json", {"w": {"id": "w", "hostname": "syn-pc", "vendor": "Synthetic", "warranty_end": day(60)}})
+        _, res = self.call("GET", "/api/v24/expiry-calendar")
+        self.assertEqual([(e["kind"], e["target"], e["daysRemaining"], e["urgency"]) for e in res["events"]], [
+            ("domain", "example.test", -3, "expired"), ("ssl", "Mystery box:8443", 4, "critical"),
+            ("ssl", "10.98.0.1", 20, "warning"), ("warranty", "syn-pc", 60, "ok")], "the tracked certificate is not listed twice")
+
+    def test_mesh_ping_measures_64_and_says_how_many_there_are(self):
+        self.topo["nodes"] = [{"id": f"n{i}", "label": f"n{i}", "ips": [f"10.98.1.{i}"]} for i in range(1, 71)]
+        _, res = self.call("POST", "/api/v24/perf/mesh-ping", {"samples": 1})
+        self.assertEqual((len(res["results"]), res["total"]), (64, 70))
+        self.assertEqual({r["lossPct"] for r in nettools.run_mesh_latency([{"ip": "10.98.0.9"}], lambda ip: (ip, 3), samples=10)}, {0.0})
+        self.assertEqual(nettools.run_mesh_latency(["10.98.0.9", {"ip": "-oops"}, {}], lambda ip: (ip, 3)), [])
+
+    def test_iperf3_measures_both_directions(self):
+        asked = []
+
+        def run(cmd, **kw):
+            asked.append(cmd)
+            bps = 300e6 if "-R" in cmd else 900e6
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"end": {"sum_sent": {"bits_per_second": bps * 1.1, "retransmits": 2}, "sum_received": {"bits_per_second": bps}}}), "")
+        with mock.patch.object(nettools.shutil, "which", return_value="iperf3"), mock.patch.object(nettools.subprocess, "run", side_effect=run):
+            _, res = self.call("POST", "/api/v24/perf/iperf3", {"target": "10.98.0.9", "duration": 1})
+            self.assertEqual((res["uploadMbps"], res["downloadMbps"], res["retransmits"], ["-R" in c for c in asked]), (900.0, 300.0, 2, [False, True]))
+            with mock.patch.object(nettools.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, '{"error": "the server is busy"}', "")):
+                self.assertEqual(self.call("POST", "/api/v24/perf/iperf3", {"target": "10.98.0.9"})[1]["error"], "the server is busy")
+
+    def test_a_kubernetes_token_stays_with_its_address(self):
+        cfg = lambda **b: (self.call("POST", "/api/v24/containers/config", b), self.saved["containers"])[1]
+        cfg(k8sUrl="https://10.98.0.30:6443", k8sToken="synthetic-token", k8sVerifySsl=True)
+        self.assertEqual(cfg(k8sUrl="https://10.98.0.30:6443")["k8sToken"], "synthetic-token")
+        self.assertTrue(self.saved["containers"]["k8sVerifySsl"], "a page that does not send the choice keeps it")
+        self.assertNotIn("k8sToken", cfg(k8sUrl="https://10.98.0.31:6443"))
+        self.assertEqual(cfg(k8sUrl="https://10.98.0.32:6443", k8sToken="other")["k8sToken"], "other")
+
+    def test_another_device_never_shows_this_servers_containers(self):
+        import lannoc_ops as ops
+        own = [{"Id": "abc", "Names": ["/z9"], "Image": "z9", "State": "running"}]
+        with mock.patch.object(ops.socket, "AF_UNIX", 1, create=True), mock.patch.object(ops.os.path, "exists", return_value=True), \
+                mock.patch("urllib.request.urlopen", side_effect=OSError("refused")), mock.patch.object(ops, "_is_own_ip", side_effect=lambda ip: ip == "10.98.0.5"), \
+                mock.patch.object(ops.socket, "socket") as sock:
+            sock.return_value.__enter__.return_value = sock.return_value
+            sock.return_value.recv.side_effect = [b"HTTP/1.0 200 OK\r\n\r\n" + json.dumps(own).encode(), b""]
+            ops.fetch_docker_containers("10.98.0.9", {})
+            self.assertNotIn(mock.call(1, mock.ANY), sock.call_args_list, "the local socket is not opened for another device")
+            ops.fetch_docker_containers("10.98.0.5", {})
+            self.assertIn(1, [c.args[0] for c in sock.call_args_list if c.args])
+        self.assertTrue(ops._is_own_ip("127.0.0.1"))
+        self.assertFalse(ops._is_own_ip("192.0.2.1"))
 
 
 if __name__ == "__main__":

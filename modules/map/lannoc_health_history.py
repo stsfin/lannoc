@@ -270,11 +270,11 @@ def _route_annotations_post(req: Any) -> None:
 
 def _route_health_score(req: Any) -> None:
     from lannoc_net_audit import compute_isp_sla, compute_vlan_and_nat_audit
-    from lannoc_network_tools import build_expiry_calendar
+    from lannoc_network_tools import expiry_events
     topo = req.topology()
     sla = compute_isp_sla(req.settings(), req.service("history").get_payload())
     vlans = compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router"))
-    req.send(200, compute_health_score(topo, sla, vlans, build_expiry_calendar(req.data_dir, topo)))
+    req.send(200, compute_health_score(topo, sla, vlans, expiry_events(req, topo)))
 
 
 def _route_device_history(req: Any) -> None:

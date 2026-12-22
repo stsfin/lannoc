@@ -10,7 +10,7 @@
  * - Nokia NSP RESTCONF & SR Linux Switch API Card
  * - Scheduled Wake-on-LAN & Power Groups
  * - iPerf3 LAN Throughput & Mesh Latency Matrix
- * - Unified SSL/TLS, Domain, Warranty & Firmware EOL Expiry Calendar
+ * - Expiry calendar: certificates, domains and warranties
  * - Mobile PWA Service Worker, Pinch-to-Zoom / Pan Touch Gestures & Mobile Bottom Nav
  */
 (() => {
@@ -777,6 +777,7 @@
             <input id="v24-k8s-url" type="text" placeholder="${esc(t("v24K8sUrlPh", "K8s API URL (e.g. https://192.168.0.101:6443)"))}" style="flex:1;min-width:170px" />
             <input id="v24-k8s-ns" type="text" placeholder="${esc(t("v24K8sNsPh", "Namespace (all)"))}" style="width:115px" />
             <input id="v24-k8s-tok" type="password" placeholder="${esc(t("v24K8sTokenPh", "K8s Bearer Token (optional)"))}" style="flex:1;min-width:140px" />
+            <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" id="v24-k8s-tls" /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
             <button type="button" class="btn xs" id="v24-save-containers">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
           <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
@@ -831,7 +832,7 @@
         id: "v24-expiry-card",
         html: `
           <div class="v24-head">
-            <h3>📅 ${esc(t("v24ExpiryTitle", "Expiry & Warranty Calendar (SSL / Domains / EOL / Warranty)"))}</h3>
+            <h3>📅 ${esc(t("v24ExpiryTitle", "Expiry & Warranty Calendar (SSL / Domains / Warranty)"))}</h3>
             <button type="button" class="btn xs" id="v24-refresh-expiry">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           </div>
           <div id="v24-expiry-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
@@ -885,7 +886,7 @@
         <div style="padding:14px 16px;overflow:auto;font-size:12.5px;line-height:1.55;display:flex;flex-direction:column;gap:12px">
           <div>
             <div style="font-weight:700;margin-bottom:4px">1. ${esc(t("v28K8sHelpInCluster", "Running Z9 Control Center inside Kubernetes / K3s (fixes HTTP 403 Forbidden)"))}</div>
-            <p class="hint" style="margin:0 0 6px">Z9 Control Center automatically uses its pod ServiceAccount token. Grant read-only pod access (replace <code>default:default</code> with <code>&lt;namespace&gt;:&lt;serviceaccount&gt;</code> if needed):</p>
+            <p class="hint" style="margin:0 0 6px">${esc(t("k8sHelpIn", "Z9 signs in with the token of its own pod. These commands let it read pods. Replace default:default with your namespace:serviceaccount if they differ."))}</p>
             <div style="position:relative">
               <pre style="margin:0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;overflow:auto;font-size:11.5px;color:#e2e8f0">${esc(cmdInCluster)}</pre>
               <button type="button" class="btn xs" data-copy-k8s="1" style="position:absolute;top:6px;right:6px">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
@@ -893,7 +894,7 @@
           </div>
           <div>
             <div style="font-weight:700;margin-bottom:4px">2. ${esc(t("v28K8sHelpExternal", "Connecting to an External Kubernetes / K3s Cluster"))}</div>
-            <p class="hint" style="margin:0 0 6px">Create a read-only ServiceAccount token and paste your API URL (e.g. <code>https://192.168.0.101:6443</code>) + Bearer Token into the fields above:</p>
+            <p class="hint" style="margin:0 0 6px">${esc(t("k8sHelpOut", "These commands create an account that can only read pods and print its token. Enter the token and the API address (https://…:6443) on the card."))}</p>
             <div style="position:relative">
               <pre style="margin:0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;overflow:auto;font-size:11.5px;color:#e2e8f0">${esc(cmdExternal)}</pre>
               <button type="button" class="btn xs" data-copy-k8s="2" style="position:absolute;top:6px;right:6px">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
@@ -920,11 +921,12 @@
     const k8sUrl = (document.getElementById("v24-k8s-url")?.value || "").trim();
     const k8sNamespace = (document.getElementById("v24-k8s-ns")?.value || "").trim();
     const k8sToken = (document.getElementById("v24-k8s-tok")?.value || "").trim();
+    const k8sVerifySsl = !!document.getElementById("v24-k8s-tls")?.checked;
     try {
       const r = await fetch("/api/v24/containers/config", {
         method: "POST",
         headers: adminHeaders(),
-        body: JSON.stringify({ dockerEnabled: true, dockerUrl, k8sEnabled: true, k8sUrl, k8sNamespace, k8sToken }),
+        body: JSON.stringify({ dockerEnabled: true, dockerUrl, k8sEnabled: true, k8sUrl, k8sNamespace, k8sToken, k8sVerifySsl }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
@@ -983,6 +985,9 @@
         (c) => `<tr><td>${esc(c.name)}${c.host ? ` <small style="opacity:0.7">(${esc(c.host)})</small>` : ""}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`
       ));
     }
+    // Hosts that do not answer. Without an address the local socket is only tried, so its absence is no error.
+    const dockerErrs = j.docker?.ok ? (j.docker.errors || []) : (j.config?.dockerUrl && j.docker?.error ? [j.docker.error] : []);
+    for (const e of dockerErrs) blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ Docker: ${esc(trMsg(e))}</div>`);
     if (j.kubernetes?.ok) {
       blocks.push(renderPagedTable(
         "k8s",
@@ -1075,7 +1080,9 @@
       const k8sNsInp = document.getElementById("v24-k8s-ns");
       if (k8sNsInp && !k8sNsInp.value && j.config?.k8sNamespace) k8sNsInp.value = j.config.k8sNamespace;
       const k8sTokInp = document.getElementById("v24-k8s-tok");
-      if (k8sTokInp && j.config?.hasK8sToken) k8sTokInp.placeholder = "••••••••";
+      if (k8sTokInp) k8sTokInp.placeholder = j.config?.hasK8sToken ? "••••••••" : t("v24K8sTokenPh", "K8s Bearer Token (optional)");
+      const k8sTlsInp = document.getElementById("v24-k8s-tls");
+      if (k8sTlsInp) k8sTlsInp.checked = !!j.config?.k8sVerifySsl;
       renderContainersPanel();
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -1191,7 +1198,8 @@
       const r = await fetch("/api/v24/perf/mesh-ping", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ samples: 3 }) });
       const j = await r.json();
       const rows = (j.results || []).map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.ip)}</td><td>${x.avgMs ?? "—"} ms</td><td>${x.jitterMs ?? "—"} ms</td><td><span class="v24-pill ${x.lossPct === 0 ? "ok" : "err"}">${x.lossPct}%</span></td></tr>`).join("");
-      out.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>IP</th><th>${esc(t("v24ColAvgRtt", "Avg RTT"))}</th><th>${esc(t("v24ColJitter", "Jitter"))}</th><th>${esc(t("v24ColLoss", "Loss"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+      out.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>IP</th><th>${esc(t("v24ColAvgRtt", "Avg RTT"))}</th><th>${esc(t("v24ColJitter", "Jitter"))}</th><th>${esc(t("v24ColLoss", "Loss"))}</th></tr></thead><tbody>${rows}</tbody></table>`
+        + ((j.results || []).length < (j.total || 0) ? `<div class="hint">${esc(t("meshShown", "{n} of {total} devices with an IP address measured.").replace("{n}", j.results.length).replace("{total}", j.total))}</div>` : "");
     } catch (err) {
       out.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
@@ -1205,12 +1213,13 @@
       const j = await r.json();
       const evs = j.events || [];
       if (!evs.length) {
-        body.textContent = t("v24NoExpiries", "No SSL certs, domains, firmware EOL, or warranty dates tracked yet.");
+        body.textContent = t("v24NoExpiries", "Nothing with an expiry date yet. Certificates and domains come from the domain and certificate tracker and from scans, warranties from RMM.");
         return;
       }
+      const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("v77Warranty", "Warranty") };
       const rows = evs.map((e) => {
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");
-        return `<tr><td>${esc(e.title)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${e.daysRemaining}d</span></td><td>${esc(e.detail)}</td></tr>`;
+        return `<tr><td>${esc(kinds[e.kind] || e.kind)}: ${esc(e.target)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${e.daysRemaining}d</span></td><td>${esc(e.detail)}</td></tr>`;
       }).join("");
       body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColItem", "Item"))}</th><th>${esc(t("v24ColDate", "Date"))}</th><th>${esc(t("v24ColRemaining", "Remaining"))}</th><th>${esc(t("v24ColDetails", "Details"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
@@ -6123,12 +6132,7 @@
     } catch (_) {}
     return h;
   };
-  const fetchJson = async (url, opts) => {
-    const r = await fetch(url, opts);
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || d.ok === false) throw new Error(d.error || `HTTP ${r.status}`);
-    return d;
-  };
+  const fetchJson = (url, opts) => window.LanMapCore.fetchJson(url, opts);
 
   function ensureCardVisibility(card) {
     if (!card) return;
@@ -6139,6 +6143,8 @@
   }
 
   let _lastTokenInfo = null;
+  const shQuote = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
+  const psQuote = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
   async function renderRemoteProbesCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -6154,31 +6160,38 @@
       grid.appendChild(card);
     }
 
-    let data = { probes: [], activeEnrollTokens: [] };
+    let data = { probes: [] };
+    let loadErr = "";
     try {
       data = await fetchJson("/api/v52/probe/list");
-    } catch (_) {}
+      // A command whose token was used or ran out would only fail.
+      if (_lastTokenInfo && !(data.activeEnrollTokens || []).some((x) => x.id === _lastTokenInfo.id)) _lastTokenInfo = null;
+    } catch (e) { loadErr = e.message; }
 
     const origin = window.location.origin;
     const probes = data.probes || [];
     const onlineCount = probes.filter((p) => p.online).length;
 
     const tokenBox = _lastTokenInfo ? (() => {
-      const siteArg = _lastTokenInfo.siteName ? ` --site "${_lastTokenInfo.siteName}"` : "";
-      const subArg = _lastTokenInfo.subnet ? ` --subnet "${_lastTokenInfo.subnet}"` : "";
-      const cmd = `curl -fsSL "${origin}/api/v52/probe/script" -o lannoc-agent.py && python3 lannoc-agent.py --server "${origin}" --enroll "${_lastTokenInfo.enrollToken}"${siteArg}${subArg}`;
+      const args = (q) => ` --server ${q(origin)} --enroll ${q(_lastTokenInfo.enrollToken)}`
+        + (_lastTokenInfo.siteName ? ` --site ${q(_lastTokenInfo.siteName)}` : "") + (_lastTokenInfo.subnet ? ` --subnet ${q(_lastTokenInfo.subnet)}` : "");
+      const cmds = [
+        ["Linux / macOS", `curl -fsSL ${shQuote(`${origin}/api/v52/probe/script`)} -o lannoc-agent.py && python3 lannoc-agent.py${args(shQuote)}`],
+        ["Windows (PowerShell)", `Invoke-WebRequest -UseBasicParsing ${psQuote(`${origin}/api/v52/probe/script`)} -OutFile lannoc-agent.py; py -3 lannoc-agent.py${args(psQuote)}`],
+      ];
       return `
         <div style="margin:10px 0;padding:10px;border:1px solid var(--accent,#38bdf8);border-radius:8px;background:rgba(56,189,248,.07)">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-            <strong style="font-size:12px">${esc(t("v52EnrollReady", "One-Time Enrollment Command (valid 15 min)"))}</strong>
-            <button type="button" class="btn xs primary" id="v54-copy-cmd">${esc(t("v52CopyCmd", "Copy Command"))}</button>
+          <strong style="font-size:12px">${esc(t("v52EnrollReady", "One-Time Enrollment Command (valid 15 min)"))}</strong>
+          ${cmds.map(([os, cmd]) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 4px">
+            <span class="hint" style="margin:0">${esc(os)}</span>
+            <button type="button" class="btn xs primary v54-copy-cmd" data-cmd="${esc(cmd)}">${esc(t("v52CopyCmd", "Copy Command"))}</button>
           </div>
-          <code id="v54-cmd-text" style="display:block;font-size:11px;word-break:break-all;padding:6px 8px;border-radius:6px;background:var(--surface,#0b1120);border:1px solid var(--border)">${esc(cmd)}</code>
+          <code style="display:block;font-size:11px;word-break:break-all;padding:6px 8px;border-radius:6px;background:var(--surface,#0b1120);border:1px solid var(--border)">${esc(cmd)}</code>`).join("")}
         </div>
       `;
     })() : "";
 
-    const probeRows = probes.length ? probes.map((p) => {
+    const probeRows = loadErr ? `<div class="hint" style="margin-top:8px">⚠ ${esc(loadErr)}</div>` : probes.length ? probes.map((p) => {
       const stCol = p.revoked ? "#ef4444" : (p.online ? "#22c55e" : "#94a3b8");
       const stTxt = p.revoked ? t("v52Revoked", "Revoked") : (p.online ? t("onlineWord", "online") : t("offlineWord", "offline"));
       const unm = Number(p.unmatchedCount || 0);
@@ -6192,7 +6205,7 @@
               <span class="badge" style="color:${stCol};border-color:${stCol}">${esc(stTxt)}</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${unm > 0 ? `<button type="button" class="btn xs primary v54-probe-import" data-pid="${esc(p.id)}">${esc(t("nebulaImportBtn", "Import {n} device(s)").replace("{n}", unm))}</button>` : ""}
+              ${unm > 0 && !p.revoked ? `<button type="button" class="btn xs primary v54-probe-import" data-pid="${esc(p.id)}">${esc(t("nebulaImportBtn", "Import {n} device(s)").replace("{n}", unm))}</button>` : ""}
               ${!p.revoked ? `<button type="button" class="btn xs danger v54-probe-revoke" data-pid="${esc(p.id)}">${esc(t("v52RevokeBtn", "Revoke"))}</button>` : ""}
               <button type="button" class="btn xs v54-probe-del" data-pid="${esc(p.id)}">${esc(t("deleteBtn", "Delete"))}</button>
             </div>
@@ -6237,7 +6250,7 @@
           <div><strong>1. ${esc(t("v56ProbeGuideS1", "Quick Enroll & First Run"))}:</strong> ${esc(t("v56ProbeGuideS1D", "Enter a Site name above, click Generate Enrollment Token, and run the copied command on any Python 3.8+ host in the remote subnet. The single-use token automatically saves permanent credentials to ~/.lannoc-probe.json."))}</div>
           <div><strong>2. ${esc(t("v56ProbeGuideS2", "Run Permanently (Linux systemd / cron)"))}:</strong>
             <div style="font-family:monospace;font-size:11px;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);margin-top:4px">
-              python3 /opt/lannoc-agent.py --server https://noc.example.com --interval 60 --state /etc/lannoc-probe.json
+              python3 /opt/lannoc-agent.py --interval 60
             </div>
           </div>
           <div><strong>3. ${esc(t("v56ProbeGuideS3", "Useful CLI Flags"))}:</strong> <code>--subnet 10.20.0.0/24</code> (${esc(t("v56ProbeGuideF1", "override auto-detected CIDR"))}), <code>--no-ports</code> (${esc(t("v56ProbeGuideF2", "ARP/ping only"))}), <code>--tls-pin SHA256</code> (${esc(t("v56ProbeGuideF3", "pin server certificate"))}), <code>--once</code> (${esc(t("v56ProbeGuideF4", "single scan for cron/Task Scheduler"))}).</div>
@@ -6262,15 +6275,7 @@
         if (msg) msg.textContent = `⚠ ${err.message || String(err)}`;
       }
     });
-    card.querySelector("#v54-copy-cmd")?.addEventListener("click", (ev) => {
-      const txt = card.querySelector("#v54-cmd-text")?.textContent || "";
-      if (!txt) return;
-      navigator.clipboard?.writeText(txt).catch(() => {});
-      const b = ev.currentTarget;
-      const orig = b.textContent;
-      b.textContent = "✓";
-      setTimeout(() => { b.textContent = orig; }, 1400);
-    });
+    card.querySelectorAll(".v54-copy-cmd").forEach((b) => b.addEventListener("click", () => window.LanMapCore.copyText(b.dataset.cmd)));
     card.querySelectorAll(".v54-probe-import").forEach((b) => b.addEventListener("click", async () => {
       const msg = card.querySelector("#v54-probe-msg");
       try {
@@ -6280,33 +6285,25 @@
           body: JSON.stringify({ probeId: b.dataset.pid }),
         });
         if (res.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology);
-        if (msg) msg.textContent = `✓ ${t("v52ImportedOk", "Imported {n} remote device(s) onto the map.").replace("{n}", res.imported || 0)}`;
+        window.LanMapCore.toast(t("v52ImportedOk", "Imported {n} remote device(s) onto the map.").replace("{n}", res.imported || 0), "ok");
         renderRemoteProbesCard();
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${err.message || String(err)}`;
       }
     }));
-    card.querySelectorAll(".v54-probe-revoke").forEach((b) => b.addEventListener("click", async () => {
+    card.querySelectorAll(".v54-probe-revoke, .v54-probe-del").forEach((b) => b.addEventListener("click", async () => {
+      const name = probes.find((p) => p.id === b.dataset.pid)?.name || "";
+      const ask = t("prbAskStop", "{name} can no longer report after this and must be enrolled again. Its devices stay on the map. Continue?").replace("{name}", () => name);
+      if (!(await window.LanMapUI.confirm(ask, { danger: true, confirmText: b.textContent }))) return;
       try {
-        await fetchJson("/api/v52/probe/revoke", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ probeId: b.dataset.pid, delete: false }) });
-        renderRemoteProbesCard();
-      } catch (_) {}
-    }));
-    card.querySelectorAll(".v54-probe-del").forEach((b) => b.addEventListener("click", async () => {
-      try {
-        await fetchJson("/api/v52/probe/revoke", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ probeId: b.dataset.pid, delete: true }) });
-        renderRemoteProbesCard();
-      } catch (_) {}
+        await fetchJson("/api/v52/probe/revoke", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ probeId: b.dataset.pid, delete: b.classList.contains("v54-probe-del") }) });
+      } catch (e) { window.LanMapCore.toast(e.message, "err"); }
+      renderRemoteProbesCard();
     }));
   }
 
-  // ── 2. Z9 Control Center "NetBrain" (Disabled until Phase 14 polish & reactivation) ──
-  const NETBRAIN_UI_ENABLED = true;
+  // ── 2. NetBrain: types for unknown devices, and what looks wrong ──
   async function renderNetBrainCard() {
-    if (!NETBRAIN_UI_ENABLED) {
-      document.getElementById("v54-netbrain-card")?.remove();
-      return;
-    }
     const grid = document.getElementById("audit-grid");
     if (!grid) return;
     let card = document.getElementById("v54-netbrain-card");
@@ -6320,21 +6317,26 @@
     try {
       d = await fetchJson("/api/v52/netbrain/analyze");
     } catch (err) {
-      card.innerHTML = `<div class="settings-card-head"><h3>🧠 ${esc(t("v54NbTitle", "NetBrain — Edge NPU Fingerprinter & Anomaly Radar"))}</h3><button type="button" class="btn xs" id="v54-nb-ref">↻</button></div><div class="hint">⚠ ${esc(err.message)}</div>`;
+      card.innerHTML = `<div class="settings-card-head"><h3>🧠 ${esc(t("v54NbTitle", "NetBrain: Device Types & Anomalies"))}</h3><button type="button" class="btn xs" id="v54-nb-ref">↻</button></div><div class="hint">⚠ ${esc(err.message)}</div>`;
       card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
       return;
     }
     if (d && d.disabled) { card.remove(); return; }
     const sugs = d.suggestions || [];
     const anoms = d.anomalies || [];
+    const note = (n) => window.LanMapCore.serverText(n?.key, n?.text || "", n?.params);
+    const catName = (k) => {
+      const label = window.LanMapApp?.categoryLabel?.(k) || k;
+      return window.LanMapI18n?.t?.(`selectOptionMap.${label}`, label) || label;
+    };
 
     const sugRows = sugs.length ? sugs.slice(0, 8).map((s) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;margin-top:5px;font-size:11.5px;flex-wrap:wrap">
         <div>
           <strong>${esc(s.label)}</strong> ${s.ip ? `<span class="hint">(${esc(s.ip)})</span>` : ""}
-          → <span class="badge ok">${esc(s.suggestedCategory)}</span>
+          → <span class="badge ok">${esc(catName(s.suggestedCategory))}</span>
           <span class="badge">${s.confidence}%</span>
-          <div class="hint" style="font-size:10.5px">${esc((s.reasons || []).join(" · "))}</div>
+          <div class="hint" style="font-size:10.5px">${esc((s.reasons || []).map(note).join(" · "))}</div>
         </div>
         <button type="button" class="btn xs primary v54-nb-apply" data-nid="${esc(s.nodeId)}" data-cat="${esc(s.suggestedCategory)}">${esc(t("v54NbApply", "Apply"))}</button>
       </div>
@@ -6342,16 +6344,16 @@
 
     const anomRows = anoms.length ? anoms.slice(0, 8).map((a) => `
       <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-left:3px solid ${a.severity === "crit" ? "#ef4444" : "#f59e0b"};background:var(--surface,var(--panel-2));border-radius:6px;margin-top:5px;font-size:11.5px">
-        <span><strong>${esc(a.label)}</strong> · ${esc(a.detail)}</span>
-        <span class="badge" style="color:${a.severity === "crit" ? "#ef4444" : "#f59e0b"}">${esc(a.metric)}</span>
+        <span><strong>${esc(a.label)}</strong> · ${esc(note(a.note))}</span>
+        <span class="badge" style="color:${a.severity === "crit" ? "#ef4444" : "#f59e0b"}">${esc(a.metric || t("offlineWord", "Offline"))}</span>
       </div>
     `).join("") : `<div class="hint" style="font-size:11.5px;color:#22c55e">✓ ${esc(t("v54NbNoAnom", "No abnormal latency, CPU, thermal, or availability anomalies detected."))}</div>`;
 
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <div class="ln-head-left">
-          <h3>🧠 ${esc(t("v54NbTitle", "NetBrain — Edge NPU Fingerprinter & Anomaly Radar"))}</h3>
-          <span class="badge">${esc(d.engine || "local")}</span>
+          <h3>🧠 ${esc(t("v54NbTitle", "NetBrain: Device Types & Anomalies"))}</h3>
+          <span class="badge">${esc(note(d.engineNote))}</span>
           <span class="badge">${sugs.length} ${esc(t("v54NbSuggestions", "suggestions"))} · ${anoms.length} ${esc(t("v54NbAnomalies", "anomalies"))}</span>
         </div>
         <div class="ln-head-right">
@@ -6374,7 +6376,7 @@
         method: "POST",
         headers: adminHeaders(),
         body: JSON.stringify({ nodeId: b.dataset.nid, category: b.dataset.cat }),
-      }).catch(() => null);
+      }).catch((e) => { window.LanMapCore.toast(e.message, "err"); return null; });
       if (res?.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology);
       renderNetBrainCard();
     }));

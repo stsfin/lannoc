@@ -18,9 +18,20 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alerts for Critical Devices and Taken Addresses**: The switches for *critical device offline* and *rogue ARP / MAC* did nothing. A scan now adds an alert when a critical device goes offline, and when an unknown device answers at the address of the router, the firewall or a critical device.
 - **Wake-on-LAN Schedules**: A schedule can wake a whole group: enter the group's name instead of a MAC address. The card shows when each schedule last ran, and refuses a wrong MAC address or time.
 - **Discovered Devices Inbox**: Ignored devices are counted and can be brought back.
+- **LAN Speed in Both Directions**: The `iperf3` test measures upload and download one after the other; before, it ran one direction and showed it as both. The Docker image now includes `iperf3`, which it needs for this. *Mesh ping* measures 64 devices instead of 24 and says how many there are.
+- **Network Probe Commands**: The enrolment command also comes for Windows (PowerShell) and disappears once it is used. Revoking or deleting a probe asks first. The probe lists its own machine, and finds devices whose firewall drops pings.
+- **Kubernetes Certificate Check**: The *Docker & Kubernetes* card has a switch for checking the TLS certificate. Changing the address of the cluster removes the saved token, so it is never sent to another server.
 - **Removed Webhooks Can Come Back**: A flow whose webhook was removed can get a new one, with a new secret.
 
 ### Fixed
+- **Certificate Alerts for Scanned Services Never Came**: The scan saved the days left under one name and the alert read another. The same mistake left the certificate and the response time out of the service history.
+- **Devices Behind a Network Probe Went Offline at Every Scan**: Z9 cannot reach them itself, so its own scan marked them offline. They now follow the probe's reports, and history and critical alerts work for them. This also covers the site agent's devices.
+- **Two Sites With the Same Addresses**: A device at a remote site could take over a device of yours that has the same private address, and even set it offline. The MAC address now decides, and one probe's devices are not mixed with another's.
+- **Imported Probe Devices on Top of Each Other**: Every site landed on the same spot of the map. Each now gets its own place below the rest.
+- **Network Probe Setup**: A network entered on the page was replaced by the one the probe guessed, enrolling again after a revoke kept using the old token, and the service command in the guide could not find its settings.
+- **Expiry Calendar Was Always Empty**: It read files that nothing writes. It now shows the tracked certificates and domains, the certificates found by scans and the RMM warranties, and the map's health score counts them.
+- **NetBrain Suggestions**: Devices you had given a type were suggested for another one, "Things box" counted as a switch, and answers of the local AI were shown whatever their confidence. Slow answers of devices that are offline are no longer reported. The card is translated, and says which rules or model gave the answer.
+- **Another Device's Containers**: The device panel showed this server's own Docker containers for a device that has no Docker. Errors from Docker hosts are now shown on the card.
 - **Path Tracer Never Found a Path**: *Visual Path & Hop Tracer* looked for the links of the map under a wrong name, so every pair of devices was "not connected". An outside trace says which command is missing instead of showing nothing.
 - **ARP Guard Said "Clean" Without Looking**: On Linux and in Docker the address table could not be read, and the card showed a green tick. It is read now, and an empty table is shown as not checked. Devices with two MAC addresses no longer cause false alarms. The card is now called *ARP Spoof Guard*, because it never looked at DHCP.
 - **Docker Port Map Was Always Empty**: It waited for containers on the map, and nothing puts them there. It now shows the containers and TrueNAS apps of the *Docker & Kubernetes* card, and warns only about the same port on the same host.

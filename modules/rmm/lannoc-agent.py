@@ -8,7 +8,7 @@ Scope: Strictly read-only network probing (ARP/neighbor table + ping sweep + com
 port hints). Zero inbound listening ports. Zero remote command execution.
 
 Usage:
-  1. Enroll once with a short-lived token from LAN NOC Settings -> Network & Discovery:
+  1. Enroll once with a short-lived token from Z9 Control Center Settings -> Network & Discovery:
        python3 lannoc-agent.py --server https://lannoc.example.com --enroll lnen_xxxx --site "Branch Office"
   2. Subsequent runs reuse the per-probe token saved in ~/.lannoc-probe.json (0600):
        python3 lannoc-agent.py --interval 60
@@ -22,6 +22,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import ipaddress
+import itertools
 import json
 import os
 import platform
@@ -33,10 +34,12 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
-AGENT_VERSION = "1.1.0-probe"
+AGENT_VERSION = "1.2.0-probe"
+MAX_HOSTS = 254
 COMMON_PORTS = (22, 80, 443, 445, 3389, 8080, 8443, 9100)
 
 
@@ -86,8 +89,28 @@ def _detect_local_subnet() -> str:
         return "192.168.1.0/24"
 
 
-def _read_arp_table() -> dict[str, str]:
-    """Return {ip: normalized_mac} from OS neighbor/ARP cache."""
+def _own_host() -> dict[str, Any] | None:
+    """This machine itself: it is never in its own neighbour table."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("1.1.1.1", 80))
+            ip = s.getsockname()[0]
+    except OSError:
+        return None
+    mac = ""
+    try:
+        out = subprocess.run(["ip", "route", "get", "192.0.2.1"], capture_output=True, text=True, timeout=5).stdout
+        dev = re.search(r"\bdev\s+(\S+)", out)
+        if dev:
+            mac = _norm_mac(Path(f"/sys/class/net/{dev.group(1)}/address").read_text(encoding="ascii"))
+    except (OSError, subprocess.SubprocessError):
+        node = uuid.getnode()
+        mac = "" if node >> 40 & 1 else _norm_mac(f"{node:012x}")  # that bit marks a made-up number
+    return {"ip": ip, "mac": mac, "hostname": socket.gethostname().split(".")[0], "online": True, "pingMs": 0.0, "openPorts": []}
+
+
+def _read_arp_table(answered: set[str] | None = None) -> dict[str, str]:
+    """Return {ip: normalized_mac} from OS neighbor/ARP cache. Addresses that have just answered go into answered (Linux only)."""
     out: dict[str, str] = {}
     cmds = [["ip", "neigh", "show"], ["arp", "-a"]] if platform.system().lower() != "windows" else [["arp", "-a"]]
     for cmd in cmds:
@@ -102,6 +125,8 @@ def _read_arp_table() -> dict[str, str]:
                     mac = _norm_mac(m_mac.group(1))
                     if mac and mac not in ("FF:FF:FF:FF:FF:FF", "00:00:00:00:00:00"):
                         out[m_ip.group(1)] = mac
+                        if answered is not None and line.rstrip().endswith("REACHABLE"):
+                            answered.add(m_ip.group(1))
             if out:
                 break
         except Exception:
@@ -120,7 +145,8 @@ def _ping_one(ip: str) -> tuple[bool, float | None]:
     t0 = time.monotonic()
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=2.5)
-        if res.returncode == 0:
+        # Windows also reports success when another machine says "Destination host unreachable"; a real answer has a TTL.
+        if res.returncode == 0 and (sys_l != "windows" or "TTL=" in res.stdout.upper()):
             m = re.search(r"time[=<]\s*([\d.]+)\s*ms", res.stdout, re.I)
             ms = round(float(m.group(1)), 2) if m else round((time.monotonic() - t0) * 1000.0, 2)
             return True, ms
@@ -154,7 +180,9 @@ def scan_subnet(subnet_cidr: str, scan_ports: bool = True) -> list[dict[str, Any
     except Exception:
         net = ipaddress.IPv4Network(_detect_local_subnet(), strict=False)
 
-    hosts_to_ping = [str(h) for h in list(net.hosts())[:254]]
+    hosts_to_ping = [str(h) for h in itertools.islice(net.hosts(), MAX_HOSTS)]
+    if net.num_addresses > MAX_HOSTS + 2:
+        print(f"[lannoc-probe] {net} is larger than {MAX_HOSTS} addresses: only the first {MAX_HOSTS} are checked", file=sys.stderr)
     alive: dict[str, float | None] = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=24) as pool:
         futs = {pool.submit(_ping_one, ip): ip for ip in hosts_to_ping}
@@ -164,19 +192,20 @@ def scan_subnet(subnet_cidr: str, scan_ports: bool = True) -> list[dict[str, Any
             if ok:
                 alive[ip] = ms
 
-    arp = _read_arp_table()
+    answered: set[str] = set()  # a machine whose firewall drops pings still answers ARP
+    arp = _read_arp_table(answered)
     all_ips = sorted(set(alive.keys()) | {ip for ip in arp if ipaddress.IPv4Address(ip) in net}, key=lambda x: tuple(int(p) for p in x.split(".")))
 
     results: list[dict[str, Any]] = []
 
     def _enrich(ip: str) -> dict[str, Any]:
-        is_up = ip in alive
-        ports = _probe_ports(ip) if (scan_ports and is_up) else []
+        ports = _probe_ports(ip) if scan_ports else []
+        is_up = ip in alive or ip in answered or bool(ports)
         return {
             "ip": ip,
             "mac": arp.get(ip, ""),
             "hostname": _resolve_name(ip) if is_up else "",
-            "online": is_up or bool(ports),
+            "online": is_up,
             "pingMs": alive.get(ip),
             "openPorts": ports,
         }
@@ -185,6 +214,9 @@ def scan_subnet(subnet_cidr: str, scan_ports: bool = True) -> list[dict[str, Any
         for item in pool.map(_enrich, all_ips):
             if item["online"] or item["mac"]:
                 results.append(item)
+    me = _own_host()
+    if me and ipaddress.IPv4Address(me["ip"]) in net:
+        results = [h for h in results if h["ip"] != me["ip"]] + [me]
     return results
 
 
@@ -287,19 +319,19 @@ def _maybe_self_update(server: str, expected_sha256: str, tls_pin: str = "", ins
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="LAN NOC Remote Network Probe (outbound-only, read-only)")
-    ap.add_argument("--server", default=os.environ.get("LANNOC_SERVER", ""), help="LAN NOC server base URL (e.g. https://noc.example.com)")
+    ap = argparse.ArgumentParser(description="Z9 Remote Network Probe (outbound-only, read-only)")
+    ap.add_argument("--server", default=os.environ.get("LANNOC_SERVER", ""), help="Z9 server base URL (e.g. https://noc.example.com)")
     ap.add_argument("--enroll", default=os.environ.get("LANNOC_ENROLL_TOKEN", ""), help="Short-lived enrollment token (lnen_...)")
     ap.add_argument("--token", default=os.environ.get("LANNOC_PROBE_TOKEN", ""), help="Existing per-probe bearer token (lncp_...)")
     ap.add_argument("--name", default=socket.gethostname(), help="Probe display name")
     ap.add_argument("--site", default=os.environ.get("LANNOC_SITE", ""), help="Remote site name")
     ap.add_argument("--subnet", default=os.environ.get("LANNOC_SUBNET", ""), help="Target CIDR subnet to probe (auto-detected if omitted)")
-    ap.add_argument("--interval", type=int, default=60, help="Reporting interval in seconds (default: 60)")
+    ap.add_argument("--interval", type=int, default=60, help="Reporting interval in seconds (default: 60). With --once: how often your scheduler runs it")
     ap.add_argument("--once", action="store_true", help="Run a single probe cycle and exit")
     ap.add_argument("--no-ports", action="store_true", help="Skip common TCP port probing")
     ap.add_argument("--tls-pin", default=os.environ.get("LANNOC_TLS_PIN", ""), help="Optional SHA-256 server TLS cert fingerprint")
     ap.add_argument("--insecure", action="store_true", help="Skip TLS certificate verification")
-    ap.add_argument("--no-auto-update", action="store_true", help="Disable automatic SHA-256 self-update from LAN NOC server")
+    ap.add_argument("--no-auto-update", action="store_true", help="Disable automatic SHA-256 self-update from the Z9 server")
     ap.add_argument("--state", default=str(_default_state_path()), help="Path to local probe credential state JSON")
     args = ap.parse_args()
 
@@ -315,8 +347,9 @@ def main() -> int:
         print("ERROR: --server URL is required (e.g. --server https://noc.example.com)", file=sys.stderr)
         return 2
 
-    # 1. One-time enrollment exchange
-    if args.enroll and not token:
+    # 1. One-time enrollment exchange. A token that was used already stays in the command line of a service: only a new one enrolls.
+    enroll_id = hashlib.sha256(args.enroll.strip().encode("utf-8")).hexdigest()[:16] if args.enroll else ""
+    if args.enroll and not args.token and (not token or state.get("enrolledWith", "") != enroll_id):
         print(f"[lannoc-probe] Enrolling '{args.name}' with {server} ...")
         reg = _post_json(
             f"{server}/api/v52/probe/register",
@@ -324,7 +357,7 @@ def main() -> int:
                 "enrollToken": args.enroll.strip(),
                 "name": args.name,
                 "siteName": site,
-                "subnet": subnet,
+                "subnet": args.subnet,  # not the guessed one: a network entered on the page counts more
                 "hostname": socket.gethostname(),
                 "os": f"{platform.system()} {platform.release()}",
                 "agentVersion": AGENT_VERSION,
@@ -337,8 +370,8 @@ def main() -> int:
             return 1
         token = reg["token"]
         site = reg.get("siteName") or site
-        subnet = reg.get("subnet") or subnet
-        _save_state(state_path, {"server": server, "token": token, "probeId": reg.get("probeId"), "siteName": site, "subnet": subnet, "tlsPin": tls_pin})
+        subnet = args.subnet or reg.get("subnet") or subnet
+        _save_state(state_path, {"server": server, "token": token, "probeId": reg.get("probeId"), "siteName": site, "subnet": subnet, "tlsPin": tls_pin, "enrolledWith": enroll_id})
         print(f"[lannoc-probe] Enrolled OK! probeId={reg.get('probeId')} site='{site}' subnet={subnet} (credentials saved to {state_path})")
 
     if not token:
@@ -358,6 +391,7 @@ def main() -> int:
                     "siteName": site,
                     "agentVersion": AGENT_VERSION,
                     "scanDurationMs": dt_ms,
+                    "intervalSec": max(15, args.interval),
                     "hosts": hosts,
                 },
                 token=token,

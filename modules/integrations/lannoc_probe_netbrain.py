@@ -12,6 +12,7 @@ import hmac
 import html as _html
 import importlib.util
 import io
+import ipaddress
 import json
 import os
 import re
@@ -26,6 +27,9 @@ import uuid
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from lannoc_common import KeyedError, NumberError, clean_mac as _norm_mac, node_ips, node_macs, number_between, read_json, to_float, url_without_secrets, write_json
+
 
 def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
@@ -55,13 +59,7 @@ def _mask(val: str) -> str:
 # ============================================================================
 
 PROBE_STORE_FILE = "v52_remote_probes.json"
-
-
-def _norm_mac(val: Any) -> str:
-    s = re.sub(r"[^0-9A-Fa-f]", "", str(val or ""))
-    if len(s) != 12:
-        return ""
-    return ":".join(s.upper()[i:i + 2] for i in range(0, 12, 2))
+PROBE_ONLINE_SEC = 300
 
 
 def _hash_token(raw: str) -> str:
@@ -81,23 +79,16 @@ def _alone(fn: Callable[..., Any]) -> Callable[..., Any]:
 
 
 def _load_store(data_dir: Path) -> dict[str, Any]:
-    p = data_dir / PROBE_STORE_FILE
-    if p.exists():
-        try:
-            d = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(d, dict):
-                d.setdefault("probes", [])
-                d.setdefault("enrollTokens", [])
-                return d
-        except Exception:
-            pass
-    return {"probes": [], "enrollTokens": []}
+    d = read_json(data_dir / PROBE_STORE_FILE, {})
+    if not isinstance(d, dict):
+        d = {}
+    d.setdefault("probes", [])
+    d.setdefault("enrollTokens", [])
+    return d
 
 
 def _save_store(data_dir: Path, store: dict[str, Any]) -> None:
-    p = data_dir / PROBE_STORE_FILE
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(store, indent=2), encoding="utf-8")
+    write_json(data_dir / PROBE_STORE_FILE, store)
 
 
 def _prune_enroll_tokens(store: dict[str, Any], now_ts: float) -> None:
@@ -136,6 +127,7 @@ def create_enrollment_token(
     return {
         "ok": True,
         "enrollToken": raw,
+        "id": rec["id"],
         "siteName": rec["siteName"],
         "subnet": rec["subnet"],
         "expiresInSec": ttl,
@@ -232,6 +224,70 @@ def _infer_host_category(hostname: str, open_ports: list[int]) -> str:
     return "unknown"
 
 
+def _clean_host(raw: Any) -> dict[str, Any] | None:
+    """One device of a report with every value checked: what a probe sends ends up on the map."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        ip = str(ipaddress.ip_address(str(raw.get("ip") or "").strip()))
+    except ValueError:
+        ip = ""
+    mac = _norm_mac(raw.get("mac"))
+    if not ip and not mac:
+        return None
+    ping = to_float(raw.get("pingMs"))
+    ports = raw.get("openPorts") if isinstance(raw.get("openPorts"), list) else []
+    return {
+        "ip": ip,
+        "mac": mac,
+        "hostname": str(raw.get("hostname") or "").strip()[:64],
+        "online": bool(raw.get("online", True)),
+        "pingMs": ping if ping is not None and ping >= 0 else None,
+        "openPorts": [int(x) for x in ports if re.fullmatch(r"[0-9]{1,5}", str(x))][:16],
+    }
+
+
+class _MapIndex:
+    """Finds the map device a probe means. Two sites may use the same private addresses, so an address alone is not enough."""
+
+    def __init__(self, nodes: list[Any]) -> None:
+        self.by_mac: dict[str, dict[str, Any]] = {}
+        self.by_ip: dict[str, list[dict[str, Any]]] = {}
+        for n in nodes:
+            if isinstance(n, dict):
+                self.add(n)
+
+    def add(self, node: dict[str, Any]) -> None:
+        for m in node_macs(node):
+            self.by_mac.setdefault(m, node)
+        for ip in node_ips(node):
+            self.by_ip.setdefault(ip, []).append(node)
+
+    def find(self, host: dict[str, Any], probe_id: str) -> dict[str, Any] | None:
+        if host["mac"] in self.by_mac:
+            return self.by_mac[host["mac"]]
+        other = None
+        for n in self.by_ip.get(host["ip"], []):
+            if host["mac"] and node_macs(n):
+                continue  # another MAC address: another device
+            if _probe_of(n) == probe_id:
+                return n
+            if n.get("source") != "remote-probe":  # a device of another probe's site is not this one
+                other = other or n
+        return other
+
+
+def _probe_of(node: dict[str, Any]) -> str:
+    rp = node.get("remoteProbe")
+    return str(rp.get("probeId") or "") if isinstance(rp, dict) else ""
+
+
+def _seconds_between(value: Any) -> int:
+    """How often a probe reports; 60 when it does not say."""
+    num = to_float(value)
+    return int(max(15, min(86400, num))) if num is not None else 60
+
+
 @_alone
 def ingest_probe_report(
     data_dir: Path,
@@ -246,68 +302,65 @@ def ingest_probe_report(
     if not probe or probe.get("revoked"):
         raise PermissionError("Probe not found or revoked")
 
-    hosts = [h for h in (body.get("hosts") or []) if isinstance(h, dict)][:512]
+    now_ts = time.time()
+    every = _seconds_between(body.get("intervalSec"))
+    raw_hosts = body.get("hosts") if isinstance(body.get("hosts"), list) else []
+    hosts = [h for h in map(_clean_host, raw_hosts[:512]) if h]
     nodes = topo.setdefault("nodes", [])
-    by_mac: dict[str, dict[str, Any]] = {}
-    by_ip: dict[str, dict[str, Any]] = {}
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        for m in [n.get("mac"), *(n.get("macs") or [])]:
-            nm = _norm_mac(m)
-            if nm:
-                by_mac[nm] = n
-        for ip in (n.get("ips") or []):
-            by_ip[str(ip).strip()] = n
+    index = _MapIndex(nodes)
 
     matched = 0
     unmatched_hosts: list[dict[str, Any]] = []
+    changed: list[dict[str, Any]] = []  # devices that went online or offline
     online_count = 0
-    # A site set in LAN NOC (probe page) wins over the one the probe was installed with.
+    # A site set in Z9 (probe page) wins over the one the probe was installed with.
     if probe.get("siteSet"):
         site_name = str(probe.get("siteName") or "").strip()[:64]
     else:
         site_name = str(body.get("siteName") or probe.get("siteName") or "").strip()[:64]
     subnet = str(body.get("subnet") or probe.get("subnet") or "").strip()[:32]
 
-    for h in hosts:
-        ip = str(h.get("ip") or "").strip()
-        mac = _norm_mac(h.get("mac"))
-        if not ip and not mac:
-            continue
-        is_up = bool(h.get("online", True))
-        if is_up:
-            online_count += 1
-        target = (by_mac.get(mac) if mac else None) or (by_ip.get(ip) if ip else None)
-        if target is not None:
-            matched += 1
-            target["online"] = is_up
-            if is_up:
-                target["lastSeen"] = now_iso
-            if h.get("pingMs") is not None:
-                target["pingMs"] = h["pingMs"]
-            if mac and not target.get("mac"):
-                target["mac"] = mac
-            target["remoteProbe"] = {
-                "probeId": probe_id,
-                "probeName": probe.get("name") or probe_id,
-                "siteName": site_name,
-                "subnet": subnet,
-                "syncedAt": now_iso,
-            }
-        else:
-            unmatched_hosts.append({
-                "ip": ip,
-                "mac": mac,
-                "hostname": str(h.get("hostname") or "").strip()[:64],
-                "online": is_up,
-                "pingMs": h.get("pingMs"),
-                "openPorts": [int(x) for x in (h.get("openPorts") or []) if str(x).isdigit()][:16],
-            })
+    def _seen(node: dict[str, Any], up: bool) -> None:
+        # agentSeen: this server cannot reach the device itself, so its own scan must not mark it offline.
+        before = node.get("online")
+        node["agentSeen"], node["agentEvery"] = (now_ts if up else 0), every
+        node["online"] = up
+        if up:
+            node["lastSeen"] = now_iso
+        if isinstance(before, bool) and before != up:
+            changed.append(node)
 
-    now_ts = time.time()
+    for h in hosts:
+        up = h["online"]
+        online_count += 1 if up else 0
+        target = index.find(h, probe_id)
+        if target is None:
+            unmatched_hosts.append(h)
+            continue
+        matched += 1
+        theirs = target.get("source") == "remote-probe"
+        if up or theirs or _probe_of(target):
+            _seen(target, up)
+        if h["pingMs"] is not None:
+            target["pingMs"] = h["pingMs"]
+        if h["mac"] and not node_macs(target):
+            target["mac"], target["macs"] = h["mac"], [h["mac"]]
+        if theirs and h["ip"] and h["ip"] not in node_ips(target):
+            target["ips"] = [h["ip"]]  # a new address from its router
+        target["remoteProbe"] = {
+            "probeId": probe_id,
+            "probeName": probe.get("name") or probe_id,
+            "siteName": site_name,
+            "subnet": subnet,
+            "syncedAt": now_iso,
+        }
+    hub = next((n for n in nodes if isinstance(n, dict) and n.get("id") == f"rprobe-{probe_id}"), None)
+    if hub is not None:
+        _seen(hub, True)
+
     probe["lastSeen"] = now_iso
     probe["lastSeenTs"] = now_ts
+    probe["intervalSec"] = every
     probe["sourceIp"] = source_ip or probe.get("sourceIp") or ""
     if subnet:
         probe["subnet"] = subnet
@@ -315,7 +368,7 @@ def ingest_probe_report(
         probe["siteName"] = site_name
     if body.get("agentVersion"):
         probe["agentVersion"] = str(body["agentVersion"])[:32]
-    probe["scanDurationMs"] = int(body.get("scanDurationMs") or 0)
+    probe["scanDurationMs"] = int(max(0, to_float(body.get("scanDurationMs")) or 0))
     probe["hostCount"] = len(hosts)
     probe["onlineCount"] = online_count
     probe["matchedCount"] = matched
@@ -329,6 +382,8 @@ def ingest_probe_report(
         "onlineCount": online_count,
         "matched": matched,
         "unmatched": len(unmatched_hosts),
+        "changed": changed,
+        "hub": hub is not None,
     }
 
 
@@ -338,25 +393,17 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
     probe = next((p for p in (store.get("probes") or []) if isinstance(p, dict) and p.get("id") == probe_id), None)
     if not probe:
         raise ValueError("Probe not found")
+    if probe.get("revoked"):
+        raise KeyedError("prbErrRevoked", "This probe has been revoked, so its devices cannot be added.")
 
     nodes = topo.setdefault("nodes", [])
     links = topo.setdefault("links", [])
     existing_ids = {str(n.get("id") or "") for n in nodes if isinstance(n, dict)}
-    by_mac: dict[str, dict[str, Any]] = {}
-    by_ip: dict[str, dict[str, Any]] = {}
-    primary_gw: str | None = None
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        nid = str(n.get("id") or "")
-        if primary_gw is None and str(n.get("category") or "").lower() == "router":
-            primary_gw = nid
-        for m in [n.get("mac"), *(n.get("macs") or [])]:
-            nm = _norm_mac(m)
-            if nm:
-                by_mac[nm] = n
-        for ip in (n.get("ips") or []):
-            by_ip[str(ip).strip()] = n
+    index = _MapIndex(nodes)
+    primary_gw = next((str(n.get("id") or "") for n in nodes if isinstance(n, dict) and str(n.get("category") or "").lower() == "router"
+                       and n.get("source") != "remote-probe"), None)
+    alive = {"agentSeen": float(probe.get("lastSeenTs") or 0), "agentEvery": _seconds_between(probe.get("intervalSec"))}
+    customer = {"customerId": str(probe["customerId"])} if probe.get("customerId") else {}
 
     site_name = str(probe.get("siteName") or "")
     site_sfx = f" ({site_name})" if site_name else ""
@@ -365,20 +412,23 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
     hub_id = f"rprobe-{probe_id}"
     if hub_id not in existing_ids and (probe.get("unmatchedHosts") or []):
         existing_ids.add(hub_id)
+        # Below everything on the map, or a second site would lie on top of the first one.
+        lowest = max((y for y in (to_float(n.get("y")) for n in nodes if isinstance(n, dict)) if y is not None), default=0.0)
         nodes.append({
+            **customer, **alive,
             "id": hub_id,
             "label": f"{probe.get('name') or 'Remote Probe'}{site_sfx}",
             "category": "router",
             "site": site_name,
             "ips": [],
-            "vendor": "LAN NOC Remote Probe",
+            "vendor": "Z9 Remote Probe",
             "online": True,
             "lastSeen": now_iso,
             "discoveredAt": now_iso,
             "source": "remote-probe",
             "notes": f"Remote Network Probe · {subnet}" if subnet else "Remote Network Probe",
             "x": 220,
-            "y": 980,
+            "y": int(max(980, lowest + 160)),
             "remoteProbe": {"probeId": probe_id, "probeName": probe.get("name"), "siteName": site_name, "subnet": subnet, "isHub": True},
         })
         if primary_gw and primary_gw != hub_id:
@@ -392,12 +442,15 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
                 "source": "remote-probe",
             })
 
+    hub = next((n for n in nodes if isinstance(n, dict) and n.get("id") == hub_id), {})
+    hub_x, hub_y = to_float(hub.get("x")) or 0.0, to_float(hub.get("y")) or 0.0
+    placed = sum(1 for n in nodes if isinstance(n, dict) and n.get("source") == "remote-probe" and _probe_of(n) == probe_id) - 1
+
     imported = 0
     matched = 0
-    for h in list(probe.get("unmatchedHosts") or []):
-        ip = str(h.get("ip") or "").strip()
-        mac = _norm_mac(h.get("mac"))
-        if (mac and mac in by_mac) or (ip and ip in by_ip):
+    for h in filter(None, map(_clean_host, probe.get("unmatchedHosts") or [])):
+        ip, mac = h["ip"], h["mac"]
+        if index.find(h, probe_id) is not None:
             matched += 1
             continue
         hname = str(h.get("hostname") or "").strip()
@@ -409,7 +462,9 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
             new_id = f"rp-{probe_id[-4:]}-{slug}-{c}"
         existing_ids.add(new_id)
         cat = _infer_host_category(hname, h.get("openPorts") or [])
+        slot = max(0, placed) + imported
         new_node: dict[str, Any] = {
+            **customer, **(alive if h["online"] else {"agentSeen": 0}),
             "id": new_id,
             "label": hname or ip or mac or "Remote Device",
             "category": cat,
@@ -424,15 +479,12 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
             "discoveredAt": now_iso,
             "source": "remote-probe",
             "notes": f"Discovered by Remote Probe '{probe.get('name')}'{site_sfx}",
-            "x": 240 + (imported % 6) * 190,
-            "y": 1120 + (imported // 6) * 115,
+            "x": int(hub_x + 20 + (slot % 6) * 190),
+            "y": int(hub_y + 140 + (slot // 6) * 115),
             "remoteProbe": {"probeId": probe_id, "probeName": probe.get("name"), "siteName": site_name, "subnet": subnet, "syncedAt": now_iso},
         }
         nodes.append(new_node)
-        if mac:
-            by_mac[mac] = new_node
-        if ip:
-            by_ip[ip] = new_node
+        index.add(new_node)
         links.append({
             "id": f"rprobe-{hub_id}-{new_id}",
             "from": hub_id,
@@ -473,7 +525,7 @@ def list_probes(data_dir: Path) -> dict[str, Any]:
             "lastSeen": p.get("lastSeen"),
             "sourceIp": p.get("sourceIp"),
             "revoked": bool(p.get("revoked")),
-            "online": (not p.get("revoked")) and (now_ts - last_ts) < 300,
+            "online": (not p.get("revoked")) and (now_ts - last_ts) < max(PROBE_ONLINE_SEC, 3 * _seconds_between(p.get("intervalSec"))),
             "hostCount": int(p.get("hostCount") or 0),
             "onlineCount": int(p.get("onlineCount") or 0),
             "matchedCount": int(p.get("matchedCount") or 0),
@@ -549,7 +601,7 @@ def get_netbrain_config(saved: dict[str, Any]) -> dict[str, Any]:
         # On unless switched off in Settings > Local AI & Copilot (the Audit card was always shown before).
         "enabled": bool(nb.get("enabled", True)),
         "sidecarUrl": str(nb.get("sidecarUrl") or "").strip(),
-        "minConfidence": max(30, min(99, int(nb.get("minConfidence") or 60))),
+        "minConfidence": int(max(30, min(99, to_float(nb.get("minConfidence")) or 60))),
     }
 
 
@@ -560,244 +612,227 @@ def save_netbrain_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[st
     if "sidecarUrl" in body:
         cur["sidecarUrl"] = str(body.get("sidecarUrl") or "").strip().rstrip("/")
     if "minConfidence" in body:
-        cur["minConfidence"] = max(30, min(99, int(body.get("minConfidence") or 60)))
+        conf = to_float(body.get("minConfidence"))
+        if conf is None:
+            raise NumberError("minConfidence", 30, 99)
+        cur["minConfidence"] = int(max(30, min(99, conf)))
     saved["v52NetBrain"] = cur
     return {"ok": True, "config": cur}
 
 
-def _classify_device_local(node: dict[str, Any]) -> dict[str, Any] | None:
-    """Lightweight INT8-compatible feature classifier for unknown / randomized-MAC devices."""
-    cat = str(node.get("category") or "unknown").lower()
-    mac_info = node.get("macInfo") if isinstance(node.get("macInfo"), dict) else {}
-    is_rand = bool(mac_info.get("isRand"))
-    if cat not in ("unknown", "") and not is_rand:
-        return None
+CATEGORIES = ("wan", "modem", "router", "ap", "switch", "unmanaged_switch", "poe_injector", "patch_panel", "server", "ups", "cluster", "pc",
+              "smarthome", "google", "iot", "media", "unknown")
 
-    ports: set[int] = set()
-    for p in (node.get("ports") or []):
-        if isinstance(p, int):
-            ports.add(p)
-        elif isinstance(p, dict) and str(p.get("port") or "").isdigit():
-            ports.add(int(p["port"]))
-        elif str(p).isdigit():
-            ports.add(int(p))
 
-    blob = f"{node.get('label') or ''} {node.get('vendor') or ''} {mac_info.get('company') or ''}".lower()
-    scores: dict[str, tuple[int, list[str]]] = {}
+def _note(key: str, text: str, **params: Any) -> dict[str, Any]:
+    """A reason or a finding the page shows in the user's language."""
+    return {"key": key, "text": text, "params": params}
 
-    def _vote(c: str, pts: int, reason: str) -> None:
+
+def _is_rand(node: dict[str, Any]) -> bool:
+    return bool(isinstance(node.get("macInfo"), dict) and node["macInfo"].get("isRand"))
+
+
+def _is_unknown(node: dict[str, Any]) -> bool:
+    """Only a device nobody has given a type gets a suggestion: one the user chose stays."""
+    return str(node.get("category") or "unknown").lower() == "unknown"
+
+
+def _open_ports(node: dict[str, Any]) -> set[int]:
+    raw = node.get("ports") if isinstance(node.get("ports"), list) else []
+    return {int(p) for p in (str(x.get("port") if isinstance(x, dict) else x) for x in raw) if re.fullmatch(r"[0-9]{1,5}", p)}
+
+
+# Open ports, and words in the name or maker, that tell what a device is: (type, points, ports or words)
+_PORT_RULES = (
+    ("server", 72, {8006, 9090, 32400, 8096, 8123, 5432, 3306, 2049}),
+    ("pc", 70, {3389, 5900}),
+    ("iot", 82, {9100, 631}),
+    ("iot", 78, {554, 8554}),
+    ("media", 75, {8008, 8009}),
+)
+_WORD_RULES = (
+    ("pc", 74, ("apple", "iphone", "ipad", "pixel", "samsung", "oneplus", "xiaomi")),
+    ("iot", 85, ("espressif", "tuya", "shelly", "tasmota", "sonoff", "philips", "hue", "ikea", "prusa")),
+    ("server", 84, ("raspberry", "orange pi", "rockchip", "armbian", "proxmox", "truenas", "synology", "qnap")),
+    ("media", 82, ("roku", "lg", "sony", "sonos", "shield", "appletv", "playstation", "xbox", "nintendo")),
+    ("network", 76, ("ubiquiti", "unifi", "zyxel", "mikrotik", "aruba", "cisco", "tp-link", "netgear")),
+)
+
+
+def _classify_device_local(node: dict[str, Any]) -> tuple[str, int, list[dict[str, Any]]] | None:
+    """The type the built-in rules give an unknown device: (type, confidence, reasons)."""
+    ports = _open_ports(node)
+    info = node.get("macInfo") if isinstance(node.get("macInfo"), dict) else {}
+    blob = f"{node.get('label') or ''} {node.get('vendor') or ''} {info.get('company') or ''}".lower()
+    scores: dict[str, tuple[int, list[dict[str, Any]]]] = {}
+
+    def _vote(c: str, pts: int, reason: dict[str, Any]) -> None:
         cur_p, cur_r = scores.get(c, (0, []))
         scores[c] = (cur_p + pts, cur_r + [reason])
 
-    if ports & {8006, 9090, 32400, 8096, 8123, 5432, 3306, 2049}:
-        _vote("server", 72, f"Server ports {sorted(ports & {8006, 9090, 32400, 8096, 8123, 5432, 3306, 2049})}")
-    if 22 in ports and (80 in ports or 443 in ports or 445 in ports):
-        _vote("server", 45, "SSH + Web/SMB")
-    if 3389 in ports or 5900 in ports:
-        _vote("pc", 70, "RDP/VNC remote desktop port")
-    if 9100 in ports or 631 in ports:
-        _vote("iot", 82, "Printer IPP/RAW port (631/9100)")
-    if 554 in ports or 8554 in ports:
-        _vote("iot", 78, "RTSP camera stream port")
-    if 8008 in ports or 8009 in ports or 8443 in ports and "google" in blob:
-        _vote("media", 75, "Chromecast / media port")
-    if any(k in blob for k in ("apple", "iphone", "ipad", "pixel", "samsung", "oneplus", "xiaomi")) or (is_rand and not ports):
-        _vote("pc", 68 if is_rand else 74, "Randomized MAC / mobile client signature" if is_rand else "Mobile/workstation OUI")
-    if any(k in blob for k in ("espressif", "tuya", "shelly", "tasmota", "sonoff", "philips", "hue", "ikea", "prusa")):
-        _vote("iot", 85, "IoT / smart-device OUI/hostname")
-    if any(k in blob for k in ("raspberry", "orange pi", "rockchip", "armbian", "proxmox", "truenas", "synology", "qnap")):
-        _vote("server", 84, "Server / SBC / NAS signature")
-    if any(k in blob for k in ("roku", "lg ", "sony", "sonos", "shield", "appletv", "playstation", "xbox", "nintendo")):
-        _vote("media", 82, "Media / gaming device signature")
-    if any(k in blob for k in ("ubiquiti", "unifi", "zyxel", "mikrotik", "aruba", "cisco", "tp-link", "netgear")):
-        _vote("switch" if "switch" in blob or "gs" in blob else "ap", 76, "Network gear OUI")
+    def _ports(found: set[int]) -> dict[str, Any]:
+        shown = ", ".join(map(str, sorted(found)))
+        return _note("nbWhyPorts", f"Open ports: {shown}", ports=shown)
 
+    for cat, pts, wanted in _PORT_RULES:
+        if ports & wanted:
+            _vote(cat, pts, _ports(ports & wanted))
+    if 22 in ports and ports & {80, 443, 445}:
+        _vote("server", 45, _ports(ports & {22, 80, 443, 445}))
+    for cat, pts, words in _WORD_RULES:
+        word = next((w for w in words if re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z])" if len(w) < 4 else rf"(?<![a-z0-9]){re.escape(w)}", blob)), "")
+        if word:
+            if cat == "network":
+                cat = "switch" if re.search(r"switch|(?<![a-z0-9])(gs|crs|css|xgs)\d", blob) else "ap"
+            _vote(cat, pts, _note("nbWhyName", f"Name or maker: {word}", word=word))
+    if _is_rand(node) and not ports:
+        _vote("pc", 68, _note("nbWhyRandom", "Random MAC address, as phones and laptops use"))
     if not scores:
         return None
-    best_cat, (best_pts, reasons) = max(scores.items(), key=lambda kv: kv[1][0])
-    if best_cat == cat:
-        return None
-    conf = min(97, max(45, best_pts))
+    cat, (pts, reasons) = max(scores.items(), key=lambda kv: kv[1][0])
+    return cat, min(97, pts), reasons
+
+
+def _suggestions(items: Any, by_id: dict[str, dict[str, Any]], least: int) -> list[dict[str, Any]]:
+    """The answers of a sidecar or an AI that can be used: a device of this map without a type, a known type, and as sure as asked."""
+    out: dict[str, dict[str, Any]] = {}
+    for s in items if isinstance(items, list) else []:
+        if not isinstance(s, dict):
+            continue
+        nid, cat, conf = str(s.get("nodeId") or ""), str(s.get("suggestedCategory") or "").strip().lower(), to_float(s.get("confidence"))
+        if nid not in by_id or nid in out or cat not in CATEGORIES or cat == "unknown" or conf is None or conf < least:
+            continue
+        reasons = s.get("reasons") if isinstance(s.get("reasons"), list) else []
+        out[nid] = _suggestion(by_id[nid], cat, int(min(100, conf)), [r if isinstance(r, dict) else _note("", str(r)[:160]) for r in reasons])
+    return list(out.values())
+
+
+def _suggestion(node: dict[str, Any], cat: str, conf: int, reasons: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "nodeId": str(node.get("id") or ""),
         "label": str(node.get("label") or node.get("id") or ""),
-        "ip": (node.get("ips") or [""])[0],
-        "currentCategory": cat,
-        "suggestedCategory": best_cat,
+        "ip": next(iter(node_ips(node)), ""),
+        "currentCategory": "unknown",
+        "suggestedCategory": cat,
         "confidence": conf,
         "reasons": reasons[:3],
-        "randomizedMac": is_rand,
+        "randomizedMac": _is_rand(node),
     }
 
 
+def _post(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float) -> Any:
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json", "Accept": "application/json", **headers}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def _ask_sidecar(url: str, nodes: list[dict[str, Any]]) -> dict[str, Any]:
+    ext = _post(f"{url}/analyze", {"nodes": [{
+        "id": n.get("id"), "label": n.get("label"), "category": n.get("category"), "ips": node_ips(n), "vendor": n.get("vendor") or "",
+        "ports": sorted(_open_ports(n)), "pingMs": n.get("pingMs") if n.get("online") is not False else None, "online": n.get("online"),
+        "critical": bool(n.get("critical")), "isRand": _is_rand(n),
+    } for n in nodes[:256]]}, {}, 8)
+    if not isinstance(ext, dict) or not ext.get("ok"):
+        raise ValueError("no usable answer")
+    return ext
+
+
+def _ask_ai(ai_cfg: dict[str, Any], nodes: list[dict[str, Any]]) -> Any:
+    base = str(ai_cfg.get("baseUrl")).rstrip("/")
+    sys_p = (
+        "You are Z9 NetBrain. Classify unknown/randomized-MAC devices into one of: "
+        "router, switch, ap, server, pc, iot, media. Return strict JSON: "
+        '{"suggestions":[{"nodeId":"...","suggestedCategory":"...","confidence":80,"reasons":["..."]}]}'
+    )
+    ai_raw = _post(f"{base}/api/chat" if not base.endswith("/v1") else f"{base}/chat/completions", {
+        "model": str(ai_cfg.get("model") or "llama3.2").strip(),
+        "stream": False,
+        "format": "json",
+        "messages": [
+            {"role": "system", "content": sys_p},
+            {"role": "user", "content": json.dumps([{
+                "nodeId": n.get("id"), "label": n.get("label"), "ip": next(iter(node_ips(n)), ""), "vendor": n.get("vendor") or "",
+                "ports": sorted(_open_ports(n)), "isRand": _is_rand(n)} for n in nodes])},
+        ],
+    }, {"Authorization": f"Bearer {ai_cfg['apiKey']}"} if ai_cfg.get("apiKey") else {}, 12)
+    content = (ai_raw.get("message") or {}).get("content") or ((ai_raw.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    return json.loads(content).get("suggestions")
+
+
+def _anomalies(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Critical devices that are offline, slow answers, busy processors and heat."""
+    out: list[dict[str, Any]] = []
+    pings = {id(n): float(n["pingMs"]) for n in nodes  # an offline device keeps the time of its last answer
+             if n.get("online") is not False and isinstance(n.get("pingMs"), (int, float)) and n["pingMs"] > 0}
+    mean = sum(pings.values()) / len(pings) if pings else 0.0
+    std = (sum((x - mean) ** 2 for x in pings.values()) / len(pings)) ** 0.5 if len(pings) > 2 else 0.0
+
+    def add(n: dict[str, Any], kind: str, crit: bool, metric: str, note: dict[str, Any]) -> None:
+        out.append({"nodeId": str(n.get("id") or ""), "label": str(n.get("label") or n.get("id") or ""), "kind": kind,
+                    "severity": "crit" if crit else "warn", "metric": metric, "detail": note["text"], "note": note})
+
+    for n in nodes:
+        if n.get("critical") and n.get("online") is False:
+            add(n, "availability", True, "", _note("nbOffline", "Critical device is offline"))
+        ms = pings.get(id(n))
+        if ms is not None and ((std > 1.0 and ms > mean + 2.5 * std and ms > 40) or ms > 150):
+            add(n, "latency", ms > 150, f"{round(ms, 1)} ms", _note("nbSlow", f"Answers slowly (average {round(mean, 1)} ms)", ms=round(mean, 1)))
+        for field, value, limit, crit, unit, note in (
+            ("routeros", "cpuLoad", 85, 95, "%", _note("nbCpu", "Processor load is high")),
+            ("swos", "tempC", 65, 75, "°C", _note("nbHeat", "Temperature is high")),
+            ("ilo", "maxTempC", 75, 85, "°C", _note("nbHeat", "Temperature is high")),
+        ):
+            num = n[field].get(value) if isinstance(n.get(field), dict) else None
+            if isinstance(num, (int, float)) and num >= limit:
+                add(n, "cpu" if unit == "%" else "thermal", num >= crit, f"{num}{unit}", note)
+    return out
+
+
 def run_netbrain_analysis(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+    """Types for devices without one, from the sidecar or else the local AI, the rest from the built-in rules; and what looks wrong."""
     cfg = get_netbrain_config(saved)
     if not cfg["enabled"]:
         return {"ok": True, "disabled": True, "engine": "off", "analyzedNodes": 0, "suggestions": [], "anomalies": []}
     nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)]
-    engine = "local-heuristic"
+    unknown = {str(n.get("id") or ""): n for n in nodes if n.get("id") and _is_unknown(n)}
+    engine = _note("nbEngineRules", "Built-in rules")
     suggestions: list[dict[str, Any]] = []
-    anomalies: list[dict[str, Any]] = []
-
-    # 1. Try external Edge NPU sidecar (3 TOPS RKNN/ONNX INT8) if configured
-    if cfg.get("sidecarUrl"):
-        try:
-            import urllib.request
-            payload = json.dumps({
-                "nodes": [
-                    {
-                        "id": n.get("id"),
-                        "label": n.get("label"),
-                        "category": n.get("category"),
-                        "ips": n.get("ips") or [],
-                        "vendor": n.get("vendor") or "",
-                        "ports": n.get("ports") or [],
-                        "pingMs": n.get("pingMs"),
-                        "online": n.get("online"),
-                        "critical": bool(n.get("critical")),
-                        "isRand": bool((n.get("macInfo") or {}).get("isRand")),
-                    }
-                    for n in nodes[:256]
-                ]
-            }).encode("utf-8")
-            req = urllib.request.Request(
-                f"{cfg['sidecarUrl']}/analyze",
-                data=payload,
-                headers={"Content-Type": "application/json", "Accept": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                ext = json.loads(resp.read().decode("utf-8", errors="replace"))
-            if isinstance(ext, dict) and ext.get("ok"):
-                suggestions = list(ext.get("suggestions") or [])
-                anomalies = list(ext.get("anomalies") or [])
-                engine = str(ext.get("engine") or "edge-npu-sidecar")
-                return {
-                    "ok": True,
-                    "engine": engine,
-                    "analyzedNodes": len(nodes),
-                    "suggestions": [s for s in suggestions if int(s.get("confidence") or 0) >= cfg["minConfidence"]][:30],
-                    "anomalies": anomalies[:30],
-                    "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                }
-        except Exception:
-            engine = "local-fallback (sidecar unreachable)"
-
-    # 2. Tier-2 Fallback: Ollama / Local AI when no Edge NPU sidecar responded
+    anomalies = _anomalies(nodes)
     ai_cfg = saved.get("ai") if isinstance(saved.get("ai"), dict) else {}
-    if ai_cfg.get("enabled") and str(ai_cfg.get("baseUrl") or "").strip():
-        candidates = [
-            n for n in nodes
-            if (str(n.get("category") or "unknown").lower() in ("unknown", "") or bool((n.get("macInfo") or {}).get("isRand")))
-        ][:12]
-        if candidates:
-            try:
-                import urllib.request
-                base = str(ai_cfg.get("baseUrl")).rstrip("/")
-                model = str(ai_cfg.get("model") or "llama3.2").strip()
-                prompt_items = [
-                    {
-                        "nodeId": n.get("id"),
-                        "label": n.get("label"),
-                        "ip": (n.get("ips") or [""])[0],
-                        "vendor": n.get("vendor") or "",
-                        "ports": n.get("ports") or [],
-                        "isRand": bool((n.get("macInfo") or {}).get("isRand")),
-                    }
-                    for n in candidates
-                ]
-                sys_p = (
-                    "You are LAN NOC NetBrain. Classify unknown/randomized-MAC devices into one of: "
-                    "router, switch, ap, server, pc, iot, media. Return strict JSON: "
-                    '{"suggestions":[{"nodeId":"...","suggestedCategory":"...","confidence":80,"reasons":["..."]}]}'
-                )
-                body = json.dumps({
-                    "model": model,
-                    "stream": False,
-                    "format": "json",
-                    "messages": [
-                        {"role": "system", "content": sys_p},
-                        {"role": "user", "content": json.dumps(prompt_items)},
-                    ],
-                }).encode("utf-8")
-                hdrs = {"Content-Type": "application/json"}
-                if ai_cfg.get("apiKey"):
-                    hdrs["Authorization"] = f"Bearer {ai_cfg['apiKey']}"
-                ep = f"{base}/api/chat" if not base.endswith("/v1") else f"{base}/chat/completions"
-                req = urllib.request.Request(ep, data=body, headers=hdrs, method="POST")
-                with urllib.request.urlopen(req, timeout=12) as resp:
-                    ai_raw = json.loads(resp.read().decode("utf-8", errors="replace"))
-                content = (
-                    ((ai_raw.get("message") or {}).get("content"))
-                    or (((ai_raw.get("choices") or [{}])[0].get("message") or {}).get("content"))
-                    or ""
-                )
-                parsed_ai = json.loads(content) if content.strip().startswith("{") else {}
-                ai_sugs = parsed_ai.get("suggestions") if isinstance(parsed_ai, dict) else []
-                valid_cats = {"router", "switch", "ap", "server", "pc", "iot", "media"}
-                if isinstance(ai_sugs, list) and ai_sugs:
-                    by_id = {str(n.get("id")): n for n in candidates}
-                    for s in ai_sugs:
-                        if not isinstance(s, dict):
-                            continue
-                        nid = str(s.get("nodeId") or "")
-                        sc = str(s.get("suggestedCategory") or "").lower()
-                        if nid in by_id and sc in valid_cats:
-                            n = by_id[nid]
-                            suggestions.append({
-                                "nodeId": nid,
-                                "label": str(n.get("label") or nid),
-                                "ip": (n.get("ips") or [""])[0],
-                                "currentCategory": str(n.get("category") or "unknown"),
-                                "suggestedCategory": sc,
-                                "confidence": max(50, min(98, int(s.get("confidence") or 78))),
-                                "reasons": [str(r) for r in (s.get("reasons") or ["Ollama AI inference"])[:3]],
-                                "randomizedMac": bool((n.get("macInfo") or {}).get("isRand")),
-                            })
-                    if suggestions:
-                        engine = f"ollama-ai ({model})"
-            except Exception:
-                pass
 
-    # 3. Tier-3 Fallback: Local CPU Fingerprinter (fills any remaining nodes)
-    seen_ids = {s.get("nodeId") for s in suggestions}
-    for n in nodes:
-        if str(n.get("id") or "") in seen_ids:
-            continue
-        sug = _classify_device_local(n)
-        if sug and sug["confidence"] >= cfg["minConfidence"]:
-            suggestions.append(sug)
-    suggestions.sort(key=lambda x: -int(x.get("confidence") or 0))
+    if cfg["sidecarUrl"]:
+        try:
+            ext = _ask_sidecar(cfg["sidecarUrl"], nodes)
+            suggestions = _suggestions(ext.get("suggestions"), unknown, cfg["minConfidence"])
+            seen = {(a["nodeId"], a["kind"]) for a in anomalies}
+            for a in ext.get("anomalies") if isinstance(ext.get("anomalies"), list) else []:
+                if isinstance(a, dict) and (str(a.get("nodeId") or ""), a.get("kind")) not in seen:
+                    anomalies.append({"nodeId": str(a.get("nodeId") or ""), "label": str(a.get("label") or ""), "kind": str(a.get("kind") or ""),
+                                      "severity": "crit" if a.get("severity") == "crit" else "warn", "metric": str(a.get("metric") or ""),
+                                      "detail": str(a.get("detail") or ""), "note": _note("", str(a.get("detail") or ""))})
+            engine = _note("", str(ext.get("engine") or "sidecar")[:60])
+        except Exception:
+            engine = _note("nbEngineSilent", "Built-in rules ({name} does not answer)", name=url_without_secrets(cfg["sidecarUrl"]))
+    elif ai_cfg.get("enabled") and str(ai_cfg.get("baseUrl") or "").strip() and unknown:
+        model = str(ai_cfg.get("model") or "llama3.2").strip()
+        try:
+            suggestions = _suggestions(_ask_ai(ai_cfg, list(unknown.values())[:12]), unknown, cfg["minConfidence"])
+            engine = _note("nbEngineAi", f"Local AI: {model}", model=model)
+        except Exception:
+            engine = _note("nbEngineSilent", "Built-in rules ({name} does not answer)", name=model)
 
-    # 3. Cluster & Thermal/Latency Anomaly Radar (statistical Z-score + hard thresholds)
-    latencies = [float(n["pingMs"]) for n in nodes if isinstance(n.get("pingMs"), (int, float)) and float(n["pingMs"]) > 0]
-    mean_lat = (sum(latencies) / len(latencies)) if latencies else 0.0
-    std_lat = (sum((x - mean_lat) ** 2 for x in latencies) / len(latencies)) ** 0.5 if len(latencies) > 2 else 0.0
-
-    for n in nodes:
-        nid = str(n.get("id") or "")
-        lbl = str(n.get("label") or nid)
-        # Critical node offline
-        if n.get("critical") and n.get("online") is False:
-            anomalies.append({"nodeId": nid, "label": lbl, "kind": "availability", "severity": "crit", "metric": "offline", "detail": "Critical device is offline"})
-        # Latency spike (Z-score > 2.5 and > 40ms, or > 150ms absolute)
-        pm = n.get("pingMs")
-        if isinstance(pm, (int, float)) and ((std_lat > 1.0 and pm > mean_lat + 2.5 * std_lat and pm > 40) or pm > 150):
-            anomalies.append({"nodeId": nid, "label": lbl, "kind": "latency", "severity": "crit" if pm > 150 else "warn", "metric": f"{round(float(pm), 1)} ms", "detail": f"Abnormal RTT spike (LAN avg {round(mean_lat, 1)} ms)"})
-        # Thermal / CPU telemetry from RouterOS, SwOS, iLO, Aruba Central
-        ros = n.get("routeros") if isinstance(n.get("routeros"), dict) else {}
-        if isinstance(ros.get("cpuLoad"), (int, float)) and ros["cpuLoad"] >= 85:
-            anomalies.append({"nodeId": nid, "label": lbl, "kind": "cpu", "severity": "crit" if ros["cpuLoad"] >= 95 else "warn", "metric": f"{ros['cpuLoad']}% CPU", "detail": "High RouterOS CPU utilization"})
-        swos = n.get("swos") if isinstance(n.get("swos"), dict) else {}
-        if isinstance(swos.get("tempC"), (int, float)) and swos["tempC"] >= 65:
-            anomalies.append({"nodeId": nid, "label": lbl, "kind": "thermal", "severity": "crit" if swos["tempC"] >= 75 else "warn", "metric": f"{swos['tempC']}°C", "detail": "Elevated switch temperature"})
-        ilo = n.get("ilo") if isinstance(n.get("ilo"), dict) else {}
-        if isinstance(ilo.get("maxTempC"), (int, float)) and ilo["maxTempC"] >= 75:
-            anomalies.append({"nodeId": nid, "label": lbl, "kind": "thermal", "severity": "crit" if ilo["maxTempC"] >= 85 else "warn", "metric": f"{ilo['maxTempC']}°C", "detail": "High server thermal reading (iLO)"})
-
+    done = {s["nodeId"] for s in suggestions}
+    for nid, n in unknown.items():
+        found = _classify_device_local(n) if nid not in done else None
+        if found and found[1] >= cfg["minConfidence"]:
+            suggestions.append(_suggestion(n, *found))
+    suggestions.sort(key=lambda x: -x["confidence"])
     return {
         "ok": True,
-        "engine": engine,
+        "engine": engine["text"].replace("{name}", str(engine["params"].get("name", ""))),
+        "engineNote": engine,
         "analyzedNodes": len(nodes),
         "suggestions": suggestions[:30],
         "anomalies": anomalies[:30],
@@ -808,8 +843,7 @@ def run_netbrain_analysis(saved: dict[str, Any], topology: dict[str, Any]) -> di
 def apply_netbrain_suggestion(topology: dict[str, Any], node_id: str, category: str) -> dict[str, Any]:
     nid = str(node_id or "").strip()
     cat = str(category or "").strip().lower()
-    valid_cats = {"wan", "modem", "router", "ap", "switch", "unmanaged_switch", "poe_injector", "patch_panel", "server", "cluster", "pc", "smarthome", "google", "iot", "media", "unknown"}
-    if not nid or cat not in valid_cats:
+    if not nid or cat not in CATEGORIES:
         raise ValueError("Valid nodeId and category are required")
     for n in (topology.get("nodes") or []):
         if isinstance(n, dict) and str(n.get("id") or "") == nid:
@@ -847,7 +881,7 @@ def _route_probe_enroll_token(req: Any) -> None:
         req.data_dir,
         site_name=str(body.get("siteName") or ""),
         subnet=str(body.get("subnet") or ""),
-        ttl_sec=int(body.get("ttlSec") or 900),
+        ttl_sec=int(number_between("ttlSec", body.get("ttlSec") or 900, 1, 86400)),
     ))
 
 
@@ -920,10 +954,13 @@ def _route_probe_report(req: Any) -> None:
         with req.service("scan_lock"):
             topo = req.topology()
             res = ingest_probe_report(req.data_dir, topo, str(probe["id"]), body, now_iso, source_ip=_peer(req))
-            if res.get("matched", 0) > 0:
+            changed = res.pop("changed")
+            if res["matched"] or res.pop("hub", False):
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
                 req.service("save_topology")(topo)
+        for node in changed:
+            req.service("device_status_changed")(node, now_iso)
     except PermissionError as exc:
         req.send(401, {"ok": False, "error": str(exc)})
         return

@@ -1275,6 +1275,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "stop_event": lambda: _stop_event,
         "history": lambda: _history,
         "alerts": lambda: _alerts,
+        "device_status_changed": lambda: _device_status_changed,
         "wan_latency": lambda: _wan_latency,
         "new_oauth_state": lambda: _new_oauth_state,
         "take_oauth_state": lambda: _take_oauth_state,
@@ -2104,6 +2105,15 @@ def _page_alert(kind: str, label: str, **params: Any) -> None:
             _update_settings_under_lock(lambda cur: _automation_secrets.add_page_alert(cur, kind, label, params))
     except Exception as exc:
         log(f"Page alert not saved: {exc}")
+
+
+def _device_status_changed(node: dict[str, Any], now_iso: str) -> None:
+    """History and alert for a device that another site reported online or offline; a scan of this network does its own."""
+    nid, label, up = str(node.get("id") or ""), str(node.get("label") or node.get("id") or ""), node.get("online") is True
+    _history.add_event("online" if up else "offline", nid, label, "Online" if up else "Device went offline", now_iso)
+    if not up and node.get("critical") is True:
+        _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+        _page_alert("critical_offline", label)
 
 
 def _default_alert_settings() -> dict[str, Any]:
@@ -5191,7 +5201,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     _history.add_event("online", nid, label, detail, now_iso, persist=False)
             elif _site_alerts.seen_by_agent(node):  # behind another site's NAT: its agent knows, this scan does not
                 online_count += 1 if node.get("online") else 0
-            elif node.get("discovered") or has_ip:
+            elif node.get("discovered") or has_ip or nid.startswith("rprobe-"):  # rprobe-: a network probe that stopped reporting
                 node["online"] = False
                 offline_count += 1
                 if prev_status.get(nid) is True:

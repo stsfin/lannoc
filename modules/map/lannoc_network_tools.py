@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip, node_ips, number_between
 from lannoc_ups import get_ups_power_mappings
 
 # ---------------------------------------------------------------------------
@@ -222,18 +222,23 @@ def analyze_firmware_eol(data_dir: Path, topo: dict[str, Any]) -> dict[str, Any]
 # 4. iPerf3 LAN Throughput & Multi-Host Mesh Latency Matrix
 # ---------------------------------------------------------------------------
 
+MESH_MAX_TARGETS = 64
+_HOST_RE = r"[A-Za-z0-9][A-Za-z0-9.:_-]{0,252}"  # never starts with "-": a program would read that as an option
+
+
 def run_mesh_latency(targets: list[dict[str, Any]], ping_fn: Callable[[str], tuple[str, int | None]], samples: int = 3) -> list[dict[str, Any]]:
-    """Run parallel multi-sample ping across up to 24 LAN targets and compute avg RTT, jitter & loss."""
-    clean_targets = [t for t in targets if t.get("ip")][:24]
+    """Pings up to 64 devices at the same time, 1 to 5 times each: average time, jitter and loss."""
+    samples = max(1, min(5, samples))
+    clean_targets = [t for t in targets if isinstance(t, dict) and re.fullmatch(_HOST_RE, str(t.get("ip") or "").strip())][:MESH_MAX_TARGETS]
 
     def _probe(t: dict[str, Any]) -> dict[str, Any]:
         ip = str(t["ip"]).strip()
         rtts: list[int] = []
-        for _ in range(max(1, min(5, samples))):
+        for _ in range(samples):
             _ip, rtt = ping_fn(ip)
             if rtt is not None:
                 rtts.append(int(rtt))
-        loss_pct = round(100.0 * (samples - len(rtts)) / max(1, samples), 1)
+        loss_pct = round(100.0 * (samples - len(rtts)) / samples, 1)
         avg_ms = round(sum(rtts) / len(rtts), 1) if rtts else None
         jitter_ms = round(max(rtts) - min(rtts), 1) if len(rtts) >= 2 else (0.0 if rtts else None)
         return {
@@ -249,45 +254,44 @@ def run_mesh_latency(targets: list[dict[str, Any]], ping_fn: Callable[[str], tup
         }
 
     results: list[dict[str, Any]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
         for res in pool.map(_probe, clean_targets):
             results.append(res)
     return results
 
 
-def run_iperf3_test(target_ip: str, port: int = 5201, duration: int = 5, reverse: bool = False) -> dict[str, Any]:
-    """Run iperf3 JSON client test if installed, otherwise report TCP reachability + install hint."""
+def run_iperf3_test(target_ip: str, port: int = 5201, duration: int = 5) -> dict[str, Any]:
+    """Measures the speed to an iperf3 server and back, one after the other. Without iperf3: only whether the port answers."""
     ip = str(target_ip or "").strip()
     if not ip:
         return {"ok": False, "error": "Target IP is required"}
-    if ip.startswith("-") or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:_-]{0,252}", ip):
+    if not re.fullmatch(_HOST_RE, ip):
         return {"ok": False, "error": "Invalid target IP or hostname"}
-    port = max(1, min(65535, int(port or 5201)))
-    duration = max(1, min(15, int(duration or 5)))
     bin_path = shutil.which("iperf3")
     if bin_path:
-        cmd = [bin_path, "-c", ip, "-p", str(port), "-t", str(duration), "-J"]
-        if reverse:
-            cmd.append("-R")
-        no_win = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
-        try:
-            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=duration + 10, creationflags=no_win)
+        def one_way(*flags: str) -> dict[str, Any]:
+            proc = subprocess.run([bin_path, "-c", ip, "-p", str(port), "-t", str(duration), "-J", *flags], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, timeout=duration + 10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
             data = json.loads(proc.stdout) if proc.stdout.strip() else {}
             if proc.returncode != 0 or data.get("error"):
-                return {"ok": False, "tool": "iperf3", "target": ip, "port": port, "error": data.get("error") or proc.stderr.strip() or f"iperf3 exited {proc.returncode}"}
-            end = data.get("end") or {}
-            sent_bps = (end.get("sum_sent") or {}).get("bits_per_second") or 0
-            recv_bps = (end.get("sum_received") or {}).get("bits_per_second") or 0
+                raise RuntimeError(data.get("error") or proc.stderr.strip() or f"iperf3 exited {proc.returncode}")
+            return data.get("end") or {}
+
+        def mbps(end: dict[str, Any]) -> float:  # what arrived, not what was sent off
+            return round(float((end.get("sum_received") or {}).get("bits_per_second") or 0) / 1_000_000, 2)
+
+        try:
+            up = one_way()
+            down = one_way("-R")  # the other end sends
             return {
                 "ok": True,
                 "tool": "iperf3",
                 "target": ip,
                 "port": port,
                 "duration": duration,
-                "reverse": reverse,
-                "uploadMbps": round(float(sent_bps) / 1_000_000, 2),
-                "downloadMbps": round(float(recv_bps) / 1_000_000, 2),
-                "retransmits": (end.get("sum_sent") or {}).get("retransmits"),
+                "uploadMbps": mbps(up),
+                "downloadMbps": mbps(down),
+                "retransmits": (up.get("sum_sent") or {}).get("retransmits"),
             }
         except Exception as exc:
             return {"ok": False, "tool": "iperf3", "target": ip, "port": port, "error": str(exc)}
@@ -314,83 +318,60 @@ def run_iperf3_test(target_ip: str, port: int = 5201, duration: int = 5, reverse
 
 
 # ---------------------------------------------------------------------------
-# 5. Unified SSL/TLS, Domain, Warranty & Firmware EOL Expiry Calendar
+# 5. Expiry calendar: certificates, domains and warranties
 # ---------------------------------------------------------------------------
 
-def _parse_iso_date(val: str) -> datetime.date | None:
-    s = str(val or "").strip()
-    if not s:
+def _date_of(val: Any) -> datetime.date | None:
+    """The day of 2026-12-31 or 2026-12-31T10:00:00Z."""
+    try:
+        return datetime.date.fromisoformat(str(val or "").strip()[:10])
+    except ValueError:
         return None
-    for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%d-%m-%Y"):
-        try:
-            return datetime.datetime.strptime(s[:len(fmt) + 2].split("+")[0].split("Z")[0][:10], "%Y-%m-%d").date() if fmt == "%Y-%m-%d" else datetime.datetime.strptime(s[:19], fmt).date()
-        except ValueError:
-            continue
-    return None
 
 
-def build_expiry_calendar(data_dir: Path, topo: dict[str, Any]) -> list[dict[str, Any]]:
-    """Aggregate SSL/TLS certs, domain renewals, hardware warranties & firmware EOL into one timeline."""
+def build_expiry_calendar(topo: dict[str, Any], tracked: list[Any], warranties: list[Any]) -> list[dict[str, Any]]:
+    """What runs out, soonest first: tracked certificates and domains, the certificates a scan found on devices, and hardware warranties."""
     today = datetime.date.today()
     events: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()  # certificates listed already, by address and port
 
-    def _push(kind: str, title: str, target: str, exp_date: datetime.date, detail: str = "") -> None:
-        days = (exp_date - today).days
-        if days < 0:
-            urgency = "expired"
-        elif days <= 7:
-            urgency = "critical"
-        elif days <= 30:
-            urgency = "warning"
-        else:
-            urgency = "ok"
+    def add(kind: str, target: str, day: datetime.date | None, detail: str = "") -> None:
+        if day is None:
+            return
+        days = (day - today).days
         events.append({
             "kind": kind,
-            "title": title,
             "target": target,
-            "expiresOn": exp_date.isoformat(),
+            "expiresOn": day.isoformat(),
             "daysRemaining": days,
-            "urgency": urgency,
+            "urgency": "expired" if days < 0 else "critical" if days <= 7 else "warning" if days <= 30 else "ok",
             "detail": detail,
         })
 
-    # 1. Domains & SSL certs (domains_certs.json)
-    dc_file = data_dir / "domains_certs.json"
-    if dc_file.is_file():
-        try:
-            dc_raw = json.loads(dc_file.read_text(encoding="utf-8-sig"))
-            items = dc_raw if isinstance(dc_raw, list) else (dc_raw.get("items") or dc_raw.get("domains") or [])
-            for item in items if isinstance(items, list) else []:
-                dom = str(item.get("domain") or item.get("host") or item.get("name") or "")
-                cert_d = _parse_iso_date(str(item.get("certExpiresAt") or item.get("sslExpiry") or item.get("notAfter") or ""))
-                if cert_d:
-                    _push("ssl", f"TLS Cert: {dom}", dom, cert_d, str(item.get("issuer") or ""))
-                dom_d = _parse_iso_date(str(item.get("domainExpiresAt") or item.get("expiresAt") or ""))
-                if dom_d:
-                    _push("domain", f"Domain: {dom}", dom, dom_d, str(item.get("registrar") or ""))
-        except Exception:
-            pass
-
-    # 2. Firmware EOL (firmware_eol.json)
-    eol_file = data_dir / "firmware_eol.json"
-    if eol_file.is_file():
-        try:
-            eol_raw = json.loads(eol_file.read_text(encoding="utf-8-sig"))
-            items = eol_raw if isinstance(eol_raw, list) else (eol_raw.get("items") or [])
-            for item in items if isinstance(items, list) else []:
-                d = _parse_iso_date(str(item.get("eolDate") or ""))
-                if d:
-                    lbl = str(item.get("label") or item.get("nodeId") or "Device")
-                    _push("eol", f"Firmware EOL: {lbl}", lbl, d, str(item.get("firmware") or ""))
-        except Exception:
-            pass
-
-    # 3. Node warranty dates (topology.json nodes[*].warrantyExpiry)
+    for item in tracked:
+        if not isinstance(item, dict) or not item.get("target"):
+            continue
+        target = str(item["target"])
+        if item.get("type") == "ssl":
+            port = int(item.get("port") or 443)
+            seen.add((target.lower(), port))
+            add("ssl", target if port == 443 else f"{target}:{port}", _date_of(item.get("expiresAt")), str(item.get("issuer") or ""))
+        else:
+            add("domain", target, _date_of(item.get("expiresAt")), str(item.get("registrar") or ""))
     for node in (topo.get("nodes") or []):
-        wd = _parse_iso_date(str(node.get("warrantyExpiry") or ""))
-        if wd:
-            lbl = str(node.get("label") or node.get("id") or "Device")
-            _push("warranty", f"Warranty: {lbl}", lbl, wd, str(node.get("vendor") or ""))
+        if not isinstance(node, dict):
+            continue
+        label = str(node.get("label") or node.get("id") or "")
+        for svc in node.get("services") if isinstance(node.get("services"), list) else []:
+            left = svc.get("certDaysLeft") if isinstance(svc, dict) else None
+            port = int(svc.get("port") or 443) if isinstance(left, int) else 0
+            if isinstance(left, int) and not any((ip, port) in seen for ip in node_ips(node)):
+                checked = _date_of(svc.get("checkedAt")) or today  # the days were counted then
+                add("ssl", f"{label}:{port}", checked + datetime.timedelta(days=left), str(svc.get("name") or ""))
+    for w in warranties:
+        if isinstance(w, dict):
+            add("warranty", str(w.get("hostname") or w.get("serial") or w.get("id") or ""), _date_of(w.get("warranty_end")),
+                " ".join(x for x in (str(w.get("vendor") or ""), str(w.get("model") or "")) if x and x != "Auto"))
 
     events.sort(key=lambda e: e["daysRemaining"])
     return events
@@ -406,25 +387,30 @@ def _route_mesh_ping(req: Any) -> None:
         is_wan_node = req.service("is_wan_node")
         targets = []
         for n in (topo.get("nodes") or []):
-            ips = n.get("ips") or ([n.get("ip")] if n.get("ip") else [])
+            ips = node_ips(n)
             if ips and not is_wan_node(n):
                 targets.append({"id": n.get("id"), "label": n.get("label") or ips[0], "ip": ips[0]})
-    results = run_mesh_latency(targets, req.service("ping_one"), samples=int(body.get("samples") or 3))
-    req.send(200, {"ok": True, "results": results})
+    results = run_mesh_latency(targets, req.service("ping_one"), samples=int(number_between("samples", body.get("samples") or 3, 1, 5)))
+    req.send(200, {"ok": True, "results": results, "total": len(targets)})
 
 
 def _route_iperf3(req: Any) -> None:
     body = req.body(allow_empty=True)
     req.send(200, run_iperf3_test(
         target_ip=str(body.get("target") or ""),
-        port=int(body.get("port") or 5201),
-        duration=int(body.get("duration") or 5),
-        reverse=bool(body.get("reverse")),
+        port=int(number_between("port", body.get("port") or 5201, 1, 65535)),
+        duration=int(number_between("duration", body.get("duration") or 5, 1, 15)),
     ))
 
 
+def expiry_events(req: Any, topo: dict[str, Any]) -> list[dict[str, Any]]:
+    from lannoc_msp_fleet_data import customer_scope, fleet_warranties  # only the warranties the caller may see
+    tracked = req.settings().get("trackedDomainsCerts")
+    return build_expiry_calendar(topo, tracked if isinstance(tracked, list) else [], fleet_warranties(req.data_dir, customer_scope(req)))
+
+
 def _route_expiry_calendar(req: Any) -> None:
-    req.send(200, {"ok": True, "events": build_expiry_calendar(req.data_dir, req.topology())})
+    req.send(200, {"ok": True, "events": expiry_events(req, req.topology())})
 
 
 

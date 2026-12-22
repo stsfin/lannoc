@@ -138,8 +138,8 @@ AGENT_ONLINE_SEC = 300
 def seen_by_agent(node: dict[str, Any]) -> bool:
     """Whether a remote site agent reported this device in the last minutes: this server cannot reach it itself, so its
     own scan must not mark it offline."""
-    try:
-        return time.time() - float(node.get("agentSeen") or 0) < AGENT_ONLINE_SEC
+    try:  # agentEvery: how often a network probe reports, when that is less often than usual
+        return time.time() - float(node.get("agentSeen") or 0) < max(AGENT_ONLINE_SEC, 3 * float(node.get("agentEvery") or 0))
     except (TypeError, ValueError):
         return False
 
@@ -179,6 +179,7 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
             by_ip.setdefault(ip, (n, bool(macs)))
     added = 0
     updated = 0
+    changed: list[dict[str, Any]] = []  # devices that went online or offline
     now = time.time()
     reported: set[str] = set()
     for h in hosts[:MAX_AGENT_HOSTS]:
@@ -196,6 +197,8 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
         up = bool(h.get("online", True))
         if existing:
             reported.add(str(existing.get("id")))
+            if isinstance(existing.get("online"), bool) and existing["online"] != up:
+                changed.append(existing)
             existing["online"] = up
             existing["agentSeen"] = now if up else 0
             updated += 1
@@ -223,8 +226,9 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
         if isinstance(n, dict) and str(n.get("id") or "") == f"{prefix}{str(n.get('ip') or '').replace('.', '-')}" and str(n["id"]) not in reported and n.get("online"):
             n["online"] = False
             n["agentSeen"] = 0
+            changed.append(n)
             gone += 1
-    return {"ok": True, "site": site, "added": added, "offline": gone, "updated": updated, "reported": len(hosts)}
+    return {"ok": True, "site": site, "added": added, "offline": gone, "updated": updated, "reported": len(hosts), "changed": changed}
 
 
 def list_remote_agents() -> list[dict[str, Any]]:
@@ -438,8 +442,11 @@ def _route_agent_report(req: Any) -> None:
     with req.service("scan_lock"):
         topo = req.topology()
         res = ingest_agent_report(body, topo, ip_addr=peer[0] if peer else "")
-        if res.get("added") or res.get("updated"):
+        changed = res.pop("changed")
+        if res.get("added") or res.get("updated") or changed:
             req.service("save_topology")(topo)
+    for node in changed:
+        req.service("device_status_changed")(node, datetime.datetime.now().astimezone().isoformat(timespec="seconds"))
     req.send(200, res)
 
 
