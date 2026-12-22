@@ -6449,6 +6449,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
     load_runtime_settings()
+    set_v51_data_dir(DATA_DIR)  # flows and schedules read the AI settings there, also before anyone opens a page
     if _setup_required():
         # Fresh install or upgrade from a version where the PIN was optional:
         # stay locked and print the one-time setup token.

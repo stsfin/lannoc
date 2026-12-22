@@ -29,7 +29,11 @@ class LanNocApiSmokeTests(unittest.TestCase):
         cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_smoke_")
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
+        cls.sm = serve_map
         serve_map.DATA_DIR = Path(cls._tmp.name)
+        # Its own settings file, so the Admin PIN of this test and of others stay apart.
+        cls._old_settings = serve_map.SETTINGS_PATH
+        serve_map.SETTINGS_PATH = Path(cls._tmp.name) / "settings.json"
         cls.server = serve_map.create_http_server("127.0.0.1", 0)
         cls.port = cls.server.server_address[1]
         cls.base = f"http://127.0.0.1:{cls.port}"
@@ -51,6 +55,8 @@ class LanNocApiSmokeTests(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.server.shutdown()
         cls.server.server_close()
+        cls.sm.SETTINGS_PATH = cls._old_settings
+        cls.sm.load_runtime_settings()
         cls._tmp.cleanup()
 
     def _get(self, path: str) -> tuple[int, bytes, str]:
