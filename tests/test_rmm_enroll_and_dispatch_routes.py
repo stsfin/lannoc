@@ -189,9 +189,10 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
 
     def test_sso_result_goes_once_to_the_user_who_started_it(self) -> None:
         import time
-        with self.sm._SSO_STEP_UP_LOCK:
-            self.sm._SSO_STEP_UP_RESULTS["syn-ticket"] = {"user": "Syn-User", "result": {"ok": True}, "expires_at": time.time() + 60}
-        take = self.sm._take_sso_step_up_result
+        import lannoc_sso_totp as sso
+        with sso._STEP_UP_LOCK:
+            sso._STEP_UP_RESULTS["syn-ticket"] = {"user": "Syn-User", "result": {"ok": True}, "expires_at": time.time() + 60}
+        take = sso.take_step_up_result
         self.assertIsNone(take("syn-ticket", "someone-else"))
         self.assertIsNone(take("syn-ticket", None))
         self.assertEqual(take("syn-ticket", "syn-user")["result"], {"ok": True})

@@ -277,10 +277,6 @@ from business_mode import (
     get_user_prefs as bm_get_user_prefs,
     list_sessions_and_audit as bm_list_sessions_and_audit,
     list_users_and_groups as bm_list_users_and_groups,
-    account_key as bm_account_key,
-    login_or_provision_oidc_user as bm_oidc_login_user,
-    login_user as bm_login_user,
-    logout_session as bm_logout_session,
     migrate_json_to_pg as bm_migrate_json_to_pg,
     pg_load_topology,
     revoke_session_prefix as bm_revoke_session_prefix,
@@ -291,12 +287,8 @@ from business_mode import (
     upsert_user as bm_upsert_user,
 )
 from lannoc_ops_features import (
-    build_oidc_authorize_url,
     build_v35_digest_summary,
-    complete_oidc_callback,
-    get_oidc_public_config,
     get_vpn_mesh_public_config,
-    save_oidc_config,
     save_vpn_mesh_config,
 )
 from lannoc_git_backup import (
@@ -314,12 +306,8 @@ from gcp_client import (
     save_gcp_config,
 )
 from lannoc_ops_features import (
-    disable_user_totp,
-    enable_user_totp,
-    get_user_totp_status,
     run_docker_quick_action,
     run_proxmox_quick_action,
-    setup_user_totp,
 )
 from router_fw_client import (
     fetch_fw_status,
@@ -688,7 +676,6 @@ from lannoc_rmm_agent import (
     delete_user_group,
     export_fleet_compliance_csv,
     install_agent_updates,
-    issue_step_up_token,
     list_customers,
     list_log_alert_rules,
     list_maintenance_windows,
@@ -918,7 +905,6 @@ import lannoc_history as _lannoc_history_mod  # noqa: E402
 import lannoc_demo_replay as _lannoc_demo_replay_mod  # noqa: E402
 import lannoc_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
 import lannoc_sites as _lannoc_sites_mod  # noqa: E402
-from lannoc_sso_totp import LoginCodeError, check_login_code  # noqa: E402
 import lannoc_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
 import lannoc_ping as _lannoc_ping_mod  # noqa: E402
 import lannoc_settings_routes as _lannoc_settings_routes_mod  # noqa: E402
@@ -927,6 +913,8 @@ import lannoc_live_presence as _lannoc_live_presence_mod  # noqa: E402
 import lannoc_map_routes as _lannoc_map_routes_mod  # noqa: E402
 import lannoc_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
 import lannoc_ops as _lannoc_ops_mod  # noqa: E402
+import lannoc_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
+import lannoc_sso_totp as _lannoc_sso_totp_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
@@ -975,6 +963,22 @@ def _smart_home_runtime() -> dict[str, Any]:
         "alert_settings": _get_raw_alert_settings,
         "notify_alert": lambda *a: _alerts.notify(*a),
         "log": log,
+    }
+
+
+def _set_require_login(on: bool) -> None:
+    with _settings_lock:
+        _security_settings["requireLogin"] = on
+
+
+def _sign_in_runtime() -> dict[str, Any]:
+    """The sessions, the limit on tries and the first-run setup, for the sign-in routes. They stay here because the gates
+    in front of the router use them too."""
+    return {
+        "auth": _auth, "throttle": _auth_throttle, "settings_lock": _settings_lock, "security": _get_raw_security_settings,
+        "require_login": _is_require_login, "set_require_login": _set_require_login,
+        "new_setup_token": _get_or_create_setup_token, "check_setup_token": _check_setup_token, "end_setup": _consume_setup_token,
+        "pin_length": (ADMIN_PIN_MIN_LEN, ADMIN_PIN_MAX_LEN), "dev_build": _is_dev_build(),
     }
 
 
@@ -1109,6 +1113,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_map_routes_mod,
     _lannoc_wan_latency_mod,
     _lannoc_ops_mod,
+    _lannoc_admin_pin_routes_mod,
+    _lannoc_sso_totp_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
     _ilo_client_mod,
@@ -1156,7 +1162,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "is_pin_enabled": lambda: _is_pin_enabled(),
         "oidc_enabled": lambda: _oidc_enabled(),
         "admin_token_valid": lambda: _auth.is_valid_token,
-        "sso_step_up_result": lambda: _take_sso_step_up_result,
+        "sign_in": lambda: _sign_in_runtime(),
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
@@ -2066,24 +2072,6 @@ def _is_pin_enabled() -> bool:
         return bool(_security_settings.get("pinHash"))
 
 
-# SSO step-up results, picked up by the Z9 Control Center window through /step-up/sso-result (ticket -> result).
-_SSO_STEP_UP_RESULTS: dict[str, dict[str, Any]] = {}
-_SSO_STEP_UP_LOCK = threading.Lock()
-
-
-def _take_sso_step_up_result(ticket: str, username: str | None) -> dict[str, Any] | None:
-    """The SSO step-up result filed under ticket, handed out once and only to the user who started it."""
-    now = time.time()
-    with _SSO_STEP_UP_LOCK:
-        for k in [k for k, v in _SSO_STEP_UP_RESULTS.items() if v["expires_at"] < now]:
-            _SSO_STEP_UP_RESULTS.pop(k, None)
-        rec = _SSO_STEP_UP_RESULTS.get(ticket) if ticket else None
-        if rec and username is not None and username.lower() == rec["user"].lower():
-            _SSO_STEP_UP_RESULTS.pop(ticket, None)
-            return rec
-    return None
-
-
 def _oidc_enabled() -> bool:
     with _settings_lock:
         o = (_read_settings_file().get("oidc") or {})
@@ -2108,7 +2096,6 @@ def _is_require_login() -> bool:
 
 
 SESSION_COOKIE_NAME = "lanmap_session"
-SSO_COOKIE_NAME = "z9_sso_state"
 
 # Exact origins (scheme://host[:port]) allowed to call the API cross-origin, comma-separated.
 CORS_ALLOWED_ORIGINS = frozenset(
@@ -5449,33 +5436,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return op[:64]
         return "Admin PIN"
 
-    def _send_step_up_result(self, info: dict[str, Any]) -> None:
-        """End of an SSO step-up popup: hand the step-up token to the Z9 Control Center window that opened it."""
-        same_user = str(info.get("username") or "").strip().lower() == str(info.get("stepUpUser") or "").strip().lower()
-        auth_t = info.get("authTime")
-        fresh = auth_t is None or float(auth_t) >= float(info.get("stepUpStartedAt") or 0) - 120
-        if same_user and fresh:
-            res = issue_step_up_token(DATA_DIR, operator=str(info.get("username") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
-            result = {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
-            text = "Verified. You can close this window and return to Z9 Control Center."
-        else:
-            result = {"ok": False, "error": "You signed in as a different user." if not same_user else "The sign-in was not fresh. Try again."}
-            text = "Not verified: " + result["error"]
-        ticket = str(info.get("stepUpTicket") or "")
-        if ticket:
-            with _SSO_STEP_UP_LOCK:
-                _SSO_STEP_UP_RESULTS[ticket] = {"user": str(info.get("stepUpUser") or ""), "result": result, "expires_at": time.time() + 300}
-        nonce = secrets.token_urlsafe(16)
-        page = (
-            "<!DOCTYPE html><meta charset=utf-8><title>Z9 Control Center</title>"
-            f"<p style=\"font-family:sans-serif\">{html.escape(text)}</p>"
-            f"<script nonce=\"{nonce}\">setTimeout(function(){{window.close()}},800)</script>"
-        )
-        self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", page.encode("utf-8"), {
-            "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'",
-            "Referrer-Policy": "no-referrer",
-        })
-
     def _send_bytes(self, status: int, content_type: str, data: bytes, extra_headers: dict[str, str] | None = None) -> None:
         try:
             self.send_response(status)
@@ -5695,101 +5655,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if ROUTER.dispatch(self, "GET", path, qs):
             return
 
-        if path == "/api/auth/status":
-            self._handle_auth_status()
-            return
-
-        if path == "/api/v35/oidc/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            cfg = get_oidc_public_config(saved)
-            if not self._report_admin_ok():  # the sign-in screen needs no more, and anyone can ask
-                cfg = {k: cfg[k] for k in ("enabled", "providerPreset")}
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": cfg})
-            return
-
-        if path == "/api/v35/oidc/login":
-            try:
-                with _settings_lock:
-                    saved = _read_settings_file()
-                host_hdr = self.headers.get("Host") or f"127.0.0.1:{PORT}"
-                proto = "https" if (self.headers.get("X-Forwarded-Proto") == "https" or isinstance(self.connection, ssl.SSLSocket)) else "http"
-                redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
-                url = build_oidc_authorize_url(saved, redir)
-                state = parse_qs(urlparse(url).query)["state"][0]
-                self.send_response(HTTPStatus.FOUND)
-                self.send_header("Location", url)
-                # Only the browser that started a sign-in may finish it.
-                self.send_header("Set-Cookie", f"{SSO_COOKIE_NAME}={state}; Path=/api/v35/oidc; Max-Age=900; HttpOnly; SameSite=Lax{'; Secure' if proto == 'https' else ''}")
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v35/oidc/callback":
-            try:
-                code = str((qs.get("code") or [""])[0])
-                state = str((qs.get("state") or [""])[0])
-                with _settings_lock:
-                    saved = _read_settings_file()
-                info = complete_oidc_callback(saved, code, state, same_browser=self._cookie_token(SSO_COOKIE_NAME) == state)
-                if info.get("stepUpUser"):
-                    self._send_step_up_result(info)
-                    return
-                tok = bm_oidc_login_user(
-                    saved,
-                    info["username"],
-                    info["displayName"],
-                    info["groupName"],
-                    ip_addr=self.client_address[0] if self.client_address else "",
-                    user_agent=str(self.headers.get("User-Agent") or ""),
-                )
-                # The page hands the session to the UI: in an address it would end up in proxy logs and the history.
-                self._set_session_cookie(tok)
-                nonce = secrets.token_urlsafe(16)
-                page = (f"<!DOCTYPE html><meta charset=utf-8><title>Z9 Control Center</title><script nonce=\"{nonce}\">"
-                        f"localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});sessionStorage.removeItem('lanmap_auth_token_v1');location.replace('/')</script>")
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", page.encode("utf-8"),
-                                 {"Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'"})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"OIDC callback failed: {exc}"})
-            return
-
-        if path == "/api/v37/totp/status":
-            with _settings_lock:
-                saved = _read_settings_file()
-            usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
-            uname = str((usr or {}).get("username") or (qs.get("username") or ["admin"])[0]).strip()
-            self._send_json(HTTPStatus.OK, {"ok": True, **get_user_totp_status(saved, uname)})
-            return
-
-        if path == "/api/v37/security/require-login":
-            with _settings_lock:
-                saved = _read_settings_file()
-            sec = saved.get("security") if isinstance(saved.get("security"), dict) else {}
-            bm_en = bool((saved.get("businessMode") or {}).get("enabled"))
-            oidc = saved.get("oidc") if isinstance(saved.get("oidc"), dict) else {}
-            oidc_en = bool(oidc.get("enabled") and oidc.get("issuerUrl") and oidc.get("clientId"))
-            pin_en = bool(sec.get("pinHash"))
-            tok = self.headers.get("X-LanMap-Token")
-            authed = _auth.is_valid_token(tok) or (bm_get_session_user(saved, tok) is not None)
-            # A valid read-only guest link skips the sign-in screen (the server still limits what it may read).
-            guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
-            is_guest = bool(guest_tok and is_valid_guest_token(DATA_DIR, guest_tok))
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "requireLogin": _is_require_login(),
-                "authenticated": authed,
-                "guest": is_guest,
-                "canEnable": bool(bm_en or oidc_en or pin_en),
-                "businessEnabled": bm_en,
-                "oidcEnabled": oidc_en,
-                "oidcPreset": str(oidc.get("providerPreset") or "custom"),
-                "pinEnabled": pin_en,
-            })
-            return
-
         if path == "/mobile" or path == "/mobile/":
             mp = APP_DIR / "mobile.html"
             if mp.is_file():
@@ -5953,109 +5818,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):
             return
 
-        if path == "/api/v34/business/login":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                uname = str(body.get("username") or "")
-                code = str(body.get("totpCode") or "").strip()
-                cur = _read_settings_under_lock()
-                # Per account, so a colleague behind the same proxy can still sign in.
-                key = f"login:{self._client_key()}:{bm_account_key(uname)}"
-                wait = _auth_throttle.begin(key)
-                if wait:
-                    self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
-                    return
-                res = bm_login_user(
-                    cur,
-                    uname,
-                    str(body.get("password") or ""),
-                    ip_addr=self.client_address[0] if self.client_address else "",
-                    user_agent=str(self.headers.get("User-Agent") or ""),
-                    second_factor=lambda name: check_login_code(cur, name, code),
-                )
-                _auth_throttle.success(key)
-                self._send_json(HTTPStatus.OK, res)
-            except ValueError as exc:
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, **({"requiresTotp": True} if isinstance(exc, LoginCodeError) else {}), "error": str(exc),
-                                                           **({"error_key": exc.error_key} if hasattr(exc, "error_key") else {})})
-            except Exception as exc:  # may name the database server
-                log(f"Business Mode login error: {exc}")
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error_key": "signInErrServer",
-                                                                   "error": "Sign-in failed because of a server problem. See the server log."})
-            return
-
-        if path == "/api/v34/business/logout":
-            try:
-                with _settings_lock:
-                    cur = _read_settings_file()
-                bm_logout_session(cur, self.headers.get("X-LanMap-Token"))
-                self._send_json(HTTPStatus.OK, {"ok": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v35/oidc/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_oidc_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path in ("/api/v37/totp/setup", "/api/v37/totp/enable", "/api/v37/totp/disable"):
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                who = _caller(self.headers)
-                uname = str(body.get("username") or who["username"] or "admin").strip()
-                if not (who["admin"] or who["user"]):
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Login required"})
-                    return
-                # Everyone may protect their own account; the account of someone else needs users:manage.
-                if not who["admin"] and uname.lower() != who["username"].lower() and "users:manage" not in who["permissions"]:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Missing permission: users:manage"})
-                    return
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    if path.endswith("/setup"):
-                        res = setup_user_totp(cur, uname)
-                    elif path.endswith("/enable"):
-                        res = enable_user_totp(cur, uname, str(body.get("code") or ""))
-                    else:
-                        res = disable_user_totp(cur, uname)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), **({"error_key": exc.error_key} if hasattr(exc, "error_key") else {})})
-            return
-
-        if path == "/api/v37/security/require-login":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                want = bool(body.get("requireLogin"))
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    sec = cur.setdefault("security", {})
-                    if not isinstance(sec, dict):
-                        sec = {}
-                        cur["security"] = sec
-                    bm_en = bool((cur.get("businessMode") or {}).get("enabled"))
-                    oidc = cur.get("oidc") if isinstance(cur.get("oidc"), dict) else {}
-                    oidc_en = bool(oidc.get("enabled") and oidc.get("issuerUrl") and oidc.get("clientId"))
-                    pin_en = bool(sec.get("pinHash"))
-                    if want and not (bm_en or oidc_en or pin_en):
-                        raise ValueError("Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
-                    sec["requireLogin"] = want
-                    _write_settings_file(cur)
-                    _security_settings["requireLogin"] = want  # take effect now, not after restart
-                self._send_json(HTTPStatus.OK, {"ok": True, "requireLogin": want})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         # Remote file manager (lannoc_file_relay): same rules as the web terminal.
         # --- Phase 19.1 Checkmk REST API v1 Endpoints ---
         def _read_settings_locked() -> dict[str, Any]:
@@ -6064,245 +5826,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if handle_v59_v60_post(self, path, DATA_DIR, load_topology, _read_settings_locked):
             return
 
-        if path == "/api/auth/setup":
-            self._handle_auth_setup()
-            return
-
-        if path == "/api/auth/unlock":
-            self._handle_auth_unlock()
-            return
-
-        if path == "/api/auth/lock":
-            self._handle_auth_lock()
-            return
-
-        if path == "/api/auth/set-pin":
-            self._handle_auth_set_pin()
-            return
-
-        if path == "/api/auth/api-key":
-            try:
-                token = self.headers.get("X-LanMap-Token")
-                if _is_pin_enabled() and not _auth.is_valid_token(token):
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Unlock Admin PIN first to manage API keys"})
-                    return
-                body = self._read_json_body(allow_empty=True) or {}
-                action = str(body.get("action") or "generate").strip().lower()
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    sec = dict(saved.get("security") or {}) if isinstance(saved.get("security"), dict) else {}
-                    if action == "revoke":
-                        sec["apiKeyHash"] = ""
-                        sec["apiKeyPrefix"] = ""
-                        saved["security"] = sec
-                        _write_settings_file(saved)
-                        _apply_runtime_settings_locked(saved)
-                        self._send_json(HTTPStatus.OK, {"ok": True, "hasApiKey": False, "apiKeyPrefix": ""})
-                        return
-                    new_key = "lm_" + secrets.token_urlsafe(24)
-                    sec["apiKeyHash"] = _auth.hash_api_key(new_key)
-                    sec["apiKeyPrefix"] = new_key[:10]
-                    saved["security"] = sec
-                    _write_settings_file(saved)
-                    _apply_runtime_settings_locked(saved)
-                self._send_json(HTTPStatus.OK, {"ok": True, "apiKey": new_key, "apiKeyPrefix": new_key[:10], "hasApiKey": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
 
-    def _handle_auth_status(self) -> None:
-        sec = _get_raw_security_settings()
-        pin_enabled = bool(sec.get("pinHash"))
-        token = self.headers.get("X-LanMap-Token")
-        unlocked = (not pin_enabled) or _auth.is_valid_token(token)
-        if not unlocked and token:
-            with _settings_lock:
-                _st_bm = _read_settings_file()
-            bm_u = bm_get_session_user(_st_bm, token)
-            if bm_u is not None:
-                unlocked = bool({"map:write", "settings:write"} & set(bm_u.get("permissions") or []))
-        if not pin_enabled:
-            _get_or_create_setup_token()
-            unlocked = False
-        self._send_json(HTTPStatus.OK, {
-            "ok": True,
-            "pinEnabled": pin_enabled,
-            "setupRequired": not pin_enabled,
-            "pinMinLength": ADMIN_PIN_MIN_LEN,
-            "devBuild": _is_dev_build(),
-            "readOnlyDefault": bool(sec.get("readOnlyDefault", False)),
-            "requireLogin": _is_require_login(),
-            "unlocked": unlocked,
-        })
-
-    def _handle_auth_setup(self) -> None:
-        """First-run (or post-upgrade) Admin PIN setup. Requires the one-time setup token."""
-        key = "setup:" + self._client_key()
-        wait = _auth_throttle.retry_after(key)
-        if wait:
-            self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
-            return
-        try:
-            body = self._read_json_body(allow_empty=False)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            new_pin = body.get("newPin")
-            if new_pin is None or isinstance(new_pin, bool) or len(str(new_pin)) < ADMIN_PIN_MIN_LEN:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Admin PIN must be at least {ADMIN_PIN_MIN_LEN} characters"})
-                return
-            if len(str(new_pin)) > ADMIN_PIN_MAX_LEN:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Admin PIN is too long"})
-                return
-            with _settings_lock:
-                saved = _read_settings_file()
-                cur_sec = saved.get("security") if isinstance(saved.get("security"), dict) else dict(_security_settings)
-                if str(cur_sec.get("pinHash") or "").strip():
-                    self._send_json(HTTPStatus.CONFLICT, {"ok": False, "error": "Admin PIN is already set. Use Unlock instead."})
-                    return
-                if not _check_setup_token(body.get("setupToken")):
-                    _auth_throttle.failure(key)
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid setup token. Copy it from the server log or setup-token.txt in the data folder."})
-                    return
-                sa_sec = dict(cur_sec)
-                sa_sec.setdefault("readOnlyDefault", bool(_security_settings.get("readOnlyDefault", False)))
-                sa_sec["pinHash"] = _auth.hash_pin(str(new_pin))
-                saved["security"] = sa_sec
-                _write_settings_file(saved)
-                _apply_runtime_settings_locked(saved)
-                # Drop every session issued while the server ran without a PIN.
-                _auth.clear_tokens()
-                fresh_token = _auth.issue_token()
-            _consume_setup_token()
-            _auth_throttle.success(key)
-            log("Admin PIN set via first-run setup; server unlocked")
-            self._send_json(HTTPStatus.OK, {"ok": True, "pinEnabled": True, "token": fresh_token, "expiresInSec": _auth.TOKEN_TTL_SEC})
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Auth setup error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "Internal error"})
-
-    def _handle_auth_unlock(self) -> None:
-        key = "unlock:" + self._client_key()
-        try:
-            body = self._read_json_body(allow_empty=False)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            pin_raw = body.get("pin")
-            sec = _get_raw_security_settings()
-            pin_hash = str(sec.get("pinHash") or "")
-            if not pin_hash:
-                # Never hand out a session without a PIN: the server must be set up first.
-                self._send_setup_required()
-                return
-            wait = _auth_throttle.begin(key)
-            if wait:
-                self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
-                return
-            if pin_raw is None or isinstance(pin_raw, bool) or not _auth.verify_pin(str(pin_raw), pin_hash):
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid PIN"})
-                return
-            _auth_throttle.success(key)
-            token = _auth.issue_token()
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "token": token,
-                "expiresInSec": _auth.TOKEN_TTL_SEC,
-            })
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Auth unlock error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_auth_lock(self) -> None:
-        token = self.headers.get("X-LanMap-Token")
-        _auth.revoke_token(token)
-        cookie_tok = self._cookie_token()
-        if cookie_tok and cookie_tok != token:
-            _auth.revoke_token(cookie_tok)
-        self._set_session_cookie("")
-        self._send_json(HTTPStatus.OK, {"ok": True})
-
-    def _handle_auth_set_pin(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=False)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            token = self.headers.get("X-LanMap-Token")
-            status_code: int = HTTPStatus.OK
-            resp_payload: dict[str, Any] = {}
-
-            with _settings_lock:
-                saved = _read_settings_file()
-                cur_sec = saved.get("security") if isinstance(saved.get("security"), dict) else dict(_security_settings)
-                cur_hash = str(cur_sec.get("pinHash") or "").strip()
-                pin_enabled = bool(cur_hash)
-                throttle_key = "setpin:" + self._client_key()
-
-                if not pin_enabled:
-                    # The first PIN can only be set through /api/auth/setup (requires the setup token).
-                    status_code = HTTPStatus.UNAUTHORIZED
-                    resp_payload = {"ok": False, "setupRequired": True, "error": "Admin PIN setup required"}
-                elif body.get("clearPin") is True:
-                    status_code = HTTPStatus.BAD_REQUEST
-                    resp_payload = {"ok": False, "error": "The Admin PIN is mandatory and cannot be removed. Set a new PIN instead."}
-                elif _auth_throttle.retry_after(throttle_key):
-                    wait = _auth_throttle.retry_after(throttle_key)
-                    status_code = HTTPStatus.TOO_MANY_REQUESTS
-                    resp_payload = {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait}
-                else:
-                    has_token = _auth.is_valid_token(token)
-                    cur_pin = body.get("currentPin")
-                    has_pin = (
-                        cur_pin is not None
-                        and not isinstance(cur_pin, bool)
-                        and _auth.verify_pin(str(cur_pin), cur_hash)
-                    )
-                    if not (has_token or has_pin):
-                        if cur_pin:
-                            _auth_throttle.failure(throttle_key)
-                        status_code = HTTPStatus.UNAUTHORIZED
-                        resp_payload = {
-                            "ok": False,
-                            "locked": True,
-                            "error": "Current PIN or valid admin token required",
-                        }
-
-                if status_code == HTTPStatus.OK:
-                    sa_sec = dict(saved.get("security") or {}) if isinstance(saved.get("security"), dict) else {}
-                    if "readOnlyDefault" not in sa_sec:
-                        sa_sec["readOnlyDefault"] = bool(_security_settings.get("readOnlyDefault", False))
-
-                    new_pin = body.get("newPin")
-                    if new_pin is None or isinstance(new_pin, bool) or len(str(new_pin)) < ADMIN_PIN_MIN_LEN:
-                        status_code = HTTPStatus.BAD_REQUEST
-                        resp_payload = {"ok": False, "error": f"New PIN must be at least {ADMIN_PIN_MIN_LEN} characters"}
-                    elif len(str(new_pin)) > ADMIN_PIN_MAX_LEN:
-                        status_code = HTTPStatus.BAD_REQUEST
-                        resp_payload = {"ok": False, "error": "New PIN is too long"}
-                    else:
-                        sa_sec["pinHash"] = _auth.hash_pin(str(new_pin))
-                        saved["security"] = sa_sec
-                        _write_settings_file(saved)
-                        _apply_runtime_settings_locked(saved)
-                        _auth.clear_tokens()
-                        _auth_throttle.success(throttle_key)
-                        fresh_token = _auth.issue_token()
-                        log("Admin PIN updated")
-                        resp_payload = {"ok": True, "pinEnabled": True, "token": fresh_token}
-
-            self._send_json(status_code, resp_payload)
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Auth set-pin error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
 def _background_enrich_after_onboarding() -> None:
     """Enrich unmapped MACs and topology vendors asynchronously after onboarding completes."""

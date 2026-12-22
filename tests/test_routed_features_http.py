@@ -204,11 +204,14 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         # token, the RMM agent and Tech Companion installers, the support request from the endpoint's tray icon, and
         # the Google Drive and report mailbox sign-in callbacks, which need a one-time state this server handed out, and
         # the setup wizard's status, asked before anyone can sign in, and the enrollment of a probe, which needs a one-time token);
-        # the ping, and the check of a guest share link; a new one must be added here
+        # the ping, and the check of a guest share link; and signing in itself, which checks a PIN, a password, a setup token
+        # or the sign-in provider's answer (test_sign_in_routes); a new one must be added here
         _R = "/api/v56/rmm-agent/"
+        SIGN_IN = ["GET /api/auth/status", "GET /api/v35/oidc/config", "GET /api/v35/oidc/login", "GET /api/v35/oidc/callback",
+                   "GET /api/v37/security/require-login", "POST /api/auth/lock", "POST /api/auth/setup", "POST /api/v34/business/logout"]
         self.assertEqual(sorted(exempt_seen), sorted(["GET /api/ping", "GET /api/noc/guest/check", "GET /api/v52/probe/script", "GET /api/v56/portal/view",
                                                       "GET /api/cloud-backup/oauth-callback", "GET /api/reports/oauth-callback", "GET /api/onboarding/status",
-                                                      "POST /api/v52/probe/register",
+                                                      "POST /api/v52/probe/register", *SIGN_IN,
                                                       "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/rtc/agent-signal",
                                                       "GET " + _R + "install.sh", "GET " + _R + "install.ps1",
                                                       "GET " + _R + "install-mac.sh", "GET " + _R + "install-py.sh",

@@ -193,7 +193,7 @@ class TestServeMapRouter(unittest.TestCase):
         """Services are looked up per request, so a wrong name only fails when a route uses it. Call each one."""
         import serve_map
         svc = serve_map.ROUTER._services
-        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations", "send_wol", "wol_subnet_override", "ping_one", "is_wan_node", "scan_lock", "app_dir", "topology_loader", "history_payload", "backups", "tls_manager", "verify_admin_pin", "session_summary_ai", "is_pin_enabled", "oidc_enabled", "admin_token_valid", "sso_step_up_result", "port", "smart_home", "network_clients", "home_router", "new_macs", "alert_settings", "live_poll_seconds", "stop_event", "log", "caller", "app_version", "build", "shown_settings", "images", "setup_tools", "mac_lookup", "node_macs", "history", "alerts", "wan_latency", "new_oauth_state", "take_oauth_state", "forget_new_macs_on_map", "save_runtime_settings", "update_and_apply_settings"})
+        self.assertEqual(set(svc), {"step_up_available", "verify_step_up", "read_settings", "update_settings", "notify_alert", "load_topology", "topology_path", "netflow", "save_topology", "local_ai", "run_report_schedule", "raw_integrations", "send_wol", "wol_subnet_override", "ping_one", "is_wan_node", "scan_lock", "app_dir", "topology_loader", "history_payload", "backups", "tls_manager", "verify_admin_pin", "session_summary_ai", "is_pin_enabled", "oidc_enabled", "admin_token_valid", "sign_in", "port", "smart_home", "network_clients", "home_router", "new_macs", "alert_settings", "live_poll_seconds", "stop_event", "log", "caller", "app_version", "build", "shown_settings", "images", "setup_tools", "mac_lookup", "node_macs", "history", "alerts", "wan_latency", "new_oauth_state", "take_oauth_state", "forget_new_macs_on_map", "save_runtime_settings", "update_and_apply_settings"})
         state = svc["new_oauth_state"]()("syn", "https://z9.example.com/cb")
         self.assertIsNone(svc["take_oauth_state"]()("other", state))
         self.assertEqual(svc["take_oauth_state"]()("syn", state)[1], "https://z9.example.com/cb")
@@ -202,7 +202,7 @@ class TestServeMapRouter(unittest.TestCase):
         self.assertIsInstance(svc["is_pin_enabled"](), bool)
         self.assertIsInstance(svc["oidc_enabled"](), bool)
         self.assertIs(svc["admin_token_valid"]()("syn-not-a-token"), False)
-        self.assertIsNone(svc["sso_step_up_result"]()("syn-no-ticket", "syn-user"))
+        self.assertIs(svc["sign_in"]()["auth"], serve_map._auth)
         self.assertIsInstance(svc["port"](), int)
         self.assertIsInstance(svc["step_up_available"](), bool)
         self.assertIs(svc["verify_admin_pin"](""), False)

@@ -52,12 +52,6 @@ class BusinessModeRouteTests(unittest.TestCase):
         self.assertTrue(self.router.dispatch(http, method, path, {}), path)
         return http.sent[-1]
 
-    def test_login_and_logout_stay_in_serve_map(self):
-        paths = {p for _m, p, *_ in bm.ROUTES}
-        self.assertEqual(len(bm.ROUTES), 13)
-        self.assertNotIn("/api/v34/business/login", paths)
-        self.assertNotIn("/api/v34/business/logout", paths)
-
     def test_config_users_sessions_and_prefs(self):
         dsn = "sqlite://" + str(self.d / "bm.db").replace("\\", "/")
         st, res = self.call("POST", "/api/v34/business/config", {"dsn": dsn, "enabled": True, "sessionTtlHours": 0})

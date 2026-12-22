@@ -1,5 +1,6 @@
-"""OIDC SSO and TOTP 2FA authentication helpers.
-Extracted from modules/automation/lannoc_ops_features.py.
+"""Z9 Control Center: single sign-on (/api/v35/oidc/*) and 2FA codes of Business Mode accounts (/api/v37/totp/*).
+
+Also the end of an SSO step-up: the callback files the result under the ticket that lannoc_rmm_step_up_routes handed out.
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
-from business_mode import SignInError
+from business_mode import SignInError, get_session_user, login_or_provision_oidc_user
 from lannoc_cloud_hybrid import _ssl_ctx
 
 
@@ -375,3 +376,154 @@ def disable_user_totp(saved: dict[str, Any], username: str) -> dict[str, Any]:
     return {"ok": True, "enabled": False, "username": username}
 
 
+# ── Routes ──────────────────────────────────────────────────────────────────
+
+SSO_COOKIE_NAME = "z9_sso_state"
+
+# SSO step-up results, picked up by the Z9 Control Center window through /step-up/sso-result (ticket -> result).
+_STEP_UP_RESULTS: dict[str, dict[str, Any]] = {}
+_STEP_UP_LOCK = threading.Lock()
+
+
+def take_step_up_result(ticket: str, username: str | None) -> dict[str, Any] | None:
+    """The SSO step-up result filed under ticket, handed out once and only to the user who started it."""
+    now = time.time()
+    with _STEP_UP_LOCK:
+        for k in [k for k, v in _STEP_UP_RESULTS.items() if v["expires_at"] < now]:
+            _STEP_UP_RESULTS.pop(k, None)
+        rec = _STEP_UP_RESULTS.get(ticket) if ticket else None
+        if rec and username is not None and username.lower() == rec["user"].lower():
+            _STEP_UP_RESULTS.pop(ticket, None)
+            return rec
+    return None
+
+
+def callback_url(req: Any) -> str:
+    """Where the provider sends the browser back to: this server, as the browser reached it."""
+    host_hdr = req.headers.get("Host") or f"127.0.0.1:{req.service('port')}"
+    https = req.headers.get("X-Forwarded-Proto") == "https" or isinstance(req.http.connection, ssl.SSLSocket)
+    return f"{'https' if https else 'http'}://{host_hdr}/api/v35/oidc/callback"
+
+
+def _send_script_page(req: Any, script: str, text: str = "") -> None:
+    nonce = secrets.token_urlsafe(16)
+    shown = f'<p style="font-family:sans-serif">{html.escape(text)}</p>' if text else ""
+    page = f'<!DOCTYPE html><meta charset=utf-8><title>Z9 Control Center</title>{shown}<script nonce="{nonce}">{script}</script>'
+    req.send_bytes(200, "text/html; charset=utf-8", page.encode("utf-8"),
+                   {"Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'"})
+
+
+def _send_step_up_result(req: Any, info: dict[str, Any]) -> None:
+    """End of an SSO step-up popup: hand the step-up token to the Z9 Control Center window that opened it."""
+    from lannoc_rmm_agent import issue_step_up_token
+    same_user = str(info.get("username") or "").strip().lower() == str(info.get("stepUpUser") or "").strip().lower()
+    auth_t = info.get("authTime")
+    fresh = auth_t is None or float(auth_t) >= float(info.get("stepUpStartedAt") or 0) - 120
+    if same_user and fresh:
+        res = issue_step_up_token(req.data_dir, operator=str(info.get("username") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
+        result = {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
+        text = "Verified. You can close this window and return to Z9 Control Center."
+    else:
+        result = {"ok": False, "error": "You signed in as a different user." if not same_user else "The sign-in was not fresh. Try again."}
+        text = "Not verified: " + result["error"]
+    ticket = str(info.get("stepUpTicket") or "")
+    if ticket:
+        with _STEP_UP_LOCK:
+            _STEP_UP_RESULTS[ticket] = {"user": str(info.get("stepUpUser") or ""), "result": result, "expires_at": time.time() + 300}
+    _send_script_page(req, "setTimeout(function(){window.close()},800)", text)
+
+
+def _route_oidc_config_get(req: Any) -> None:
+    cfg = get_oidc_public_config(req.settings())
+    if not req.http._report_admin_ok():  # the sign-in screen needs no more, and anyone can ask
+        cfg = {k: cfg[k] for k in ("enabled", "providerPreset")}
+    req.send(200, {"ok": True, "config": cfg})
+
+
+def _route_oidc_config_post(req: Any) -> None:
+    body = req.body()
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_oidc_config(cur, body))})
+
+
+def _route_oidc_login(req: Any) -> None:
+    try:
+        back = callback_url(req)
+        url = build_oidc_authorize_url(req.settings(), back)
+        state = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["state"][0]
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+        return
+    req.send_bytes(302, "text/plain", b"", {
+        "Location": url,
+        # Only the browser that started a sign-in may finish it.
+        "Set-Cookie": f"{SSO_COOKIE_NAME}={state}; Path=/api/v35/oidc; Max-Age=900; HttpOnly; SameSite=Lax{'; Secure' if back.startswith('https:') else ''}",
+    })
+
+
+def _route_oidc_callback(req: Any) -> None:
+    try:
+        saved, state = req.settings(), req.query("state")
+        info = complete_oidc_callback(saved, req.query("code"), state, same_browser=req.http._cookie_token(SSO_COOKIE_NAME) == state)
+        if info.get("stepUpUser"):
+            _send_step_up_result(req, info)
+            return
+        tok = login_or_provision_oidc_user(
+            saved, info["username"], info["displayName"], info["groupName"],
+            ip_addr=req.http.client_address[0] if req.http.client_address else "",
+            user_agent=str(req.headers.get("User-Agent") or ""),
+        )
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": f"OIDC callback failed: {exc}"})
+        return
+    req.http._set_session_cookie(tok)
+    # The page hands the session to the UI: in an address it would end up in proxy logs and the history.
+    _send_script_page(req, f"localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});"
+                           "sessionStorage.removeItem('lanmap_auth_token_v1');location.replace('/')")
+
+
+def _route_totp_status(req: Any) -> None:
+    saved = req.settings()
+    usr = get_session_user(saved, req.headers.get("X-LanMap-Token"))
+    uname = str((usr or {}).get("username") or req.query("username", "admin")).strip()
+    req.send(200, {"ok": True, **get_user_totp_status(saved, uname)})
+
+
+def _change_totp(req: Any, change: Any) -> None:
+    """change(saved, username, body). Everyone may protect their own account; the account of someone else needs users:manage."""
+    body = req.body(allow_empty=True)
+    who = req.service("caller")(req.headers)
+    uname = str(body.get("username") or who["username"] or "admin").strip()
+    if not (who["admin"] or who["user"]):
+        req.send(401, {"ok": False, "error": "Login required"})
+        return
+    if not who["admin"] and uname.lower() != who["username"].lower() and "users:manage" not in who["permissions"]:
+        req.send(403, {"ok": False, "error": "Missing permission: users:manage"})
+        return
+    try:
+        req.send(200, req.update_settings(lambda cur: change(cur, uname, body)))
+    except SignInError as exc:
+        req.send(400, {"ok": False, "error": str(exc), "error_key": exc.error_key})
+
+
+def _route_totp_setup(req: Any) -> None:
+    _change_totp(req, lambda cur, uname, body: setup_user_totp(cur, uname))
+
+
+def _route_totp_enable(req: Any) -> None:
+    _change_totp(req, lambda cur, uname, body: enable_user_totp(cur, uname, str(body.get("code") or "")))
+
+
+def _route_totp_disable(req: Any) -> None:
+    _change_totp(req, lambda cur, uname, body: disable_user_totp(cur, uname))
+
+
+ROUTES = [
+    ("GET",  "/api/v35/oidc/config",   _route_oidc_config_get,  None),
+    ("POST", "/api/v35/oidc/config",   _route_oidc_config_post, None),
+    ("GET",  "/api/v35/oidc/login",    _route_oidc_login,       None),
+    ("GET",  "/api/v35/oidc/callback", _route_oidc_callback,    None),
+    ("GET",  "/api/v37/totp/status",   _route_totp_status,      None),
+    ("POST", "/api/v37/totp/setup",    _route_totp_setup,       None),
+    ("POST", "/api/v37/totp/enable",   _route_totp_enable,      None),
+    ("POST", "/api/v37/totp/disable",  _route_totp_disable,     None),
+]

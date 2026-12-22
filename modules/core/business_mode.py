@@ -700,7 +700,45 @@ def _route_prefs_post(req: Any) -> None:
     req.send(200, {"ok": True, "prefs": clean})
 
 
+def _route_login(req: Any) -> None:
+    from lannoc_sso_totp import LoginCodeError, check_login_code  # it imports this module
+    throttle = req.service("sign_in")["throttle"]
+    try:
+        body = req.body()
+        uname = str(body.get("username") or "")
+        code = str(body.get("totpCode") or "").strip()
+        cur = req.settings()
+        # Per account, so a colleague behind the same proxy can still sign in.
+        key = f"login:{req.http._client_key()}:{account_key(uname)}"
+        wait = throttle.begin(key)
+        if wait:
+            req.send(429, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+            return
+        res = login_user(
+            cur, uname, str(body.get("password") or ""),
+            ip_addr=req.http.client_address[0] if req.http.client_address else "",
+            user_agent=str(req.headers.get("User-Agent") or ""),
+            second_factor=lambda name: check_login_code(cur, name, code),
+        )
+        throttle.success(key)
+        req.send(200, res)
+    except ValueError as exc:
+        req.send(401, {"ok": False, **({"requiresTotp": True} if isinstance(exc, LoginCodeError) else {}), "error": str(exc),
+                       **({"error_key": exc.error_key} if isinstance(exc, SignInError) else {})})
+    except Exception as exc:  # may name the database server
+        req.service("log")(f"Business Mode login error: {exc}")
+        req.send(500, {"ok": False, "error_key": "signInErrServer",
+                       "error": "Sign-in failed because of a server problem. See the server log."})
+
+
+def _route_logout(req: Any) -> None:
+    logout_session(req.settings(), req.headers.get("X-LanMap-Token"))
+    req.send(200, {"ok": True})
+
+
 ROUTES = [
+    ("POST", "/api/v34/business/login",           _route_login,          None),
+    ("POST", "/api/v34/business/logout",          _route_logout,         None),
     ("GET",  "/api/v34/business/config",          _route_config_get,     None),
     ("GET",  "/api/v34/business/me",              _route_me,             None),
     ("GET",  "/api/v34/business/users",           _route_users_get,      None),
