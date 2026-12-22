@@ -63,4 +63,4 @@ How the last test or sync of a row went is kept in memory only, and is empty aft
 ## Not supported
 
 - MikroTik, SwOS and Aruba switches are read by *Sync*, not by the scan.
-- Omada, FRITZ!Box and OPNsense have been tested against synthetic devices, not against real ones. UniFi with an API key has been read on a real UniFi Express 7; the sign-in with a password and the older controller only on synthetic ones.
+- Omada, FRITZ!Box and OPNsense have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.
