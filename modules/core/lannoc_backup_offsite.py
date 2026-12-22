@@ -26,6 +26,14 @@ _MAGIC = b"LNOCBK1\n"
 _SECRET_FIELDS = ("passphrase", "webdav_password", "s3_secret_key")
 
 
+class OffsiteConfigError(ValueError):
+    """A setting the chosen target needs is missing; error_key names the translated message."""
+
+    def __init__(self, message: str, error_key: str) -> None:
+        super().__init__(message)
+        self.error_key = error_key
+
+
 _PASSPHRASE_REQUIRED = {
     "ok": False,
     "error": "Encrypt is on, but no passphrase is set. Set a passphrase or turn Encrypt off.",
@@ -183,7 +191,7 @@ def _s3_put_object(cfg: dict[str, Any], key: str, payload: bytes) -> None:
     access = str(cfg.get("s3_access_key") or "").strip()
     secret = str(cfg.get("s3_secret_key") or "").strip()
     if not endpoint or not bucket or not access or not secret:
-        raise ValueError("S3 endpoint, bucket, access key, and secret key are required")
+        raise OffsiteConfigError("Enter the S3 endpoint, bucket, access key and secret key.", "offsiteErrS3")
     url = f"{endpoint}/{bucket}/{key.lstrip('/')}"
     parsed = urllib.parse.urlparse(url)
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -244,7 +252,7 @@ def sync_backup_offsite(data_dir: Path, topology: dict[str, Any], force: bool = 
         if tt == "local_folder":
             local_path = str(cfg.get("local_path") or "").strip()
             if not local_path:  # Path("") is the working directory, not "no path"
-                raise ValueError("local_path is required for local_folder / SMB target")
+                raise OffsiteConfigError("Enter the folder to save the backups in.", "offsiteErrFolder")
             dest_dir = Path(local_path)
             dest_dir.mkdir(parents=True, exist_ok=True)
             out_path = dest_dir / fname
@@ -258,7 +266,7 @@ def sync_backup_offsite(data_dir: Path, topology: dict[str, Any], force: bool = 
         elif tt == "webdav":
             base_url = str(cfg.get("webdav_url") or "").rstrip("/")
             if not base_url:
-                raise ValueError("webdav_url is required")
+                raise OffsiteConfigError("Enter the WebDAV URL.", "offsiteErrWebdav")
             headers = {"Content-Type": "application/octet-stream"}
             user = str(cfg.get("webdav_user") or "")
             pw = str(cfg.get("webdav_password") or "")
@@ -278,5 +286,6 @@ def sync_backup_offsite(data_dir: Path, topology: dict[str, Any], force: bool = 
         _save_sync_status(data_dir, True, file=fname)
         return {"ok": True, "file": fname, "bytes": len(blob), "encrypted": bool(passphrase), "target_type": tt}
     except Exception as exc:
-        _save_sync_status(data_dir, False, str(exc)[:300])
-        return {"ok": False, "error": str(exc)[:300]}
+        key = getattr(exc, "error_key", "")
+        _save_sync_status(data_dir, False, str(exc)[:300], key)
+        return {"ok": False, "error": str(exc)[:300], **({"error_key": key} if key else {})}

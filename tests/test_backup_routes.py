@@ -183,7 +183,7 @@ class BackupRouteTests(unittest.TestCase):
         for p in written:
             p.unlink()
         self.assertEqual((st, res.get("ok"), written), (400, False, set()), res)
-        self.assertIn("local_path is required", res["error"])
+        self.assertEqual(res["error_key"], "offsiteErrFolder")
 
     def test_offsite_never_falls_back_to_plain_text(self) -> None:
         dest = self.d / "offsite-plain"

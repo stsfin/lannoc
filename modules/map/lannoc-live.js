@@ -2367,6 +2367,7 @@
 
   // A refusal of the offsite backup in the screen's language
   const offsiteErr = (key, text) => (key && window.LanMapI18n?.t?.(key, text)) || text || "";
+  const offsiteT = (key, fb) => window.LanMapI18n?.t?.(key, fb) || fb;
 
   async function loadOffsiteBackupConfig() {
     if (!byId("v78-offsite-type")) return;
@@ -2390,9 +2391,9 @@
       setV("v78-offsite-s3-region", c.s3_region || "us-east-1");
       setV("v78-offsite-s3-ak", c.s3_access_key || "");
       const stEl = byId("v78-offsite-status");
-      if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? "Error" : "Enabled") : "Off";
+      if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? offsiteT("errorLabel", "Error") : offsiteT("v48Enabled", "Enabled")) : offsiteT("v75Off", "Off");
       const lastEl = byId("v78-offsite-last");
-      if (lastEl) lastEl.textContent = c.last_sync_at ? `Last sync: ${c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${offsiteErr(c.last_sync_error_key, c.last_sync_error)}` : ""}` : "";
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${offsiteErr(c.last_sync_error_key, c.last_sync_error)}` : ""}` : "";
       toggleOffsiteTargetFields();
     } catch (_) {}
   }
@@ -2433,7 +2434,7 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
-      showBoxMsg("v78-offsite-msg", "ok", "✓ Offsite backup settings saved.");
+      showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSaved", "Offsite backup settings saved.")}`);
       loadOffsiteBackupConfig();
     } catch (err) {
       showBoxMsg("v78-offsite-msg", "err", err.message);
@@ -2441,14 +2442,14 @@
   }
 
   async function runOffsiteBackupSyncNow() {
-    showBoxMsg("v78-offsite-msg", "info", "Uploading encrypted backup snapshot…");
+    showBoxMsg("v78-offsite-msg", "info", offsiteT("offsiteUploading", "Uploading the backup…"));
     const btn = byId("v78-offsite-sync");
     if (btn) btn.disabled = true;
     try {
       const resp = await fetch(apiUrl("/api/backups/offsite-sync"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
-      showBoxMsg("v78-offsite-msg", "ok", `✓ Synced ${res.file || "backup"} (${res.bytes || 0} B).`);
+      showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSynced", "Offsite backup uploaded")}: ${res.file || ""} (${res.bytes || 0} B)`);
       loadOffsiteBackupConfig();
     } catch (err) {
       showBoxMsg("v78-offsite-msg", "err", err.message);

@@ -14,6 +14,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Cloud Auto Never Ran**: *Cloud Auto: 24h / 7d* on the Topology Backups card was saved, but nothing read it, so no scheduled Google Drive backup was ever made. It now uploads on that schedule, tries again after an hour when an upload fails, and the card shows the last result. **If you had picked 24h or 7d, uploads to your Google Drive start after this update.**
 - **Offsite Backup Skipped Encryption Without Saying So**: With *Encrypt* on and no passphrase, the offsite archive, which holds the settings, was written unencrypted. Z9 now refuses to save or run it that way, in all 31 languages. **If you use offsite backups with Encrypt on and never set a passphrase, set one: they stop until you do.**
 - **Offsite Settings Undone by an Upload**: Offsite settings saved while an upload was running were overwritten when it ended. The upload now writes only its own status. The offsite settings file, which holds the passphrase and passwords, is also readable by its owner only, and a failed scheduled offsite sync is written to the server log.
+- **Settings Cards Stayed in the Old Language**: About 40 settings cards, *Deeper Local AI Features* among them, were drawn once and kept their language when another one was picked, until the page was reloaded. The whole Settings page now switches at once. Input hints also went back to the first language shown a moment after a switch; they follow the current one now.
+- **Offsite Backup Section Only in English**: The *Encrypted Offsite Backup* section, its messages and its refusals had no translations. They are now in all 31 languages, and the example of a network folder shows the right number of backslashes.
 
 ## [5.24.1] — 2026-12-21
 
