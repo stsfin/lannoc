@@ -55,7 +55,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Map and inventory**
 - Finds devices with a ping sweep and the ARP table, looks up their vendors and draws them on a map you can edit: rooms, floors, buildings, sites, cables, switch ports and racks.
 - *Devices* table with search and a column chooser, an IPAM grid per subnet, a rack designer and a services list.
-- Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, and more.
+- Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
 
 **Monitoring and alerts**
 - Online / offline history, WAN latency and speed tests, certificates, UPSes, disks, DNS blockers, SNMP traps and syslog.

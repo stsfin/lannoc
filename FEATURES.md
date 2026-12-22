@@ -4,7 +4,32 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: RMM Role Checks Everywhere, RMM Messages in Every Language and a Repaired Italian Pack (v5.24.1)
+## Latest: One Hardware Page, Safer Sign-In and Deep Control That Asks First (v5.25.0)
+
+### Hardware
+- **One Hardware page** (*Settings → Hardware*): one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type; its row shows what Z9 reads from it and how the last sync went, with *Sync* and *Edit*.
+- **Router brands**: besides ASUS, the router card works with UniFi, TP-Link Omada, FRITZ!Box, OPNsense and pfSense. Live figures come from ASUS routers only.
+
+### Sign-in
+- **Business Mode**: after 5 wrong passwords or 2FA codes an account waits longer each time. Every user can turn on 2FA for their own account.
+- **Single sign-on**: the provider's certificate is checked (can be turned off for a self-signed one), a sign-in ends in the browser that started it, and only a user mapped to *Administrators* can use the built-in admin.
+
+### Endpoints (Deep Control)
+- **Asks first**: files, registry and config files, app installs, the USB guard and FileVault keys need the Admin PIN, a passkey or single sign-on, follow the RMM role and its customers, and are logged with who did it.
+- **Registry / config editor**: changes one value and keeps the rest of the key; a rollback needs the previous value.
+- **USB guard**: Windows and Linux endpoints; not macOS yet.
+
+### Network checks
+- **Blocklists**: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.
+- **Gateway address alarm** with *Accept the new address* for a replaced router, and **unused switch ports**, counted from when Z9 first saw a port without a link.
+
+### Backups and reports
+- **Cloud Auto** uploads the map to Google Drive every 24 hours or 7 days. The map is backed up before an import, the setup wizard, a factory reset and the enterprise demo.
+- **Scheduled reports** that fail are tried again after an hour, and the card shows the reason.
+
+---
+
+## RMM Role Checks Everywhere, RMM Messages in Every Language and a Repaired Italian Pack (v5.24.1)
 
 ### Security
 - **RMM roles on every endpoint action**: *Live log tail*, *Registry*, *Isolate host*, *Deploy ransomware canary* and *Containers* need *Scripting*; local account actions need *Agent admin*; the endpoint event log search and its live stream need *View*.

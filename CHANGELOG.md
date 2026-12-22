@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.25.0] — 2026-12-22
+
 ### Security
 - **The RMM Role Was Not Checked in Deep Control**: The file browser, registry and config editor, app store, USB guard, FileVault keys and the merging of endpoints looked up whether the role allows the action, and then ignored the answer. So a user with *settings:write* and a view-only RMM role could run all of it on the endpoints of the role's customers, and the lists there were open to every signed-in user. The role is checked now, also for the app catalog, reported USB events and probe results.
 - **Deep Control Did Not Ask for a Confirmation**: Reading and writing files, the registry and config files, installing apps, changing the USB guard and showing a FileVault key went through without the Admin PIN, passkey or single sign-on that scripts, the terminal and the file manager ask for. They ask for it now, and the audit log shows who did it instead of always *admin*.
