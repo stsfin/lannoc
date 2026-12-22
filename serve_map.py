@@ -331,11 +331,9 @@ from lannoc_ops_features import (
     apply_discovered_links,
     build_port_matrix,
     build_routing_tunnels_overview,
-    build_status_page_data,
     discover_lldp_cdp_links,
     fetch_uptime_kuma,
     get_status_page_config,
-    render_status_page_html,
     save_status_page_config,
 )
 from lannoc_ops_features import (
@@ -1435,7 +1433,9 @@ _last_ha_status: dict[str, Any] = {
 }
 
 # A Business Mode user needs "devices:power" for these, not "settings:write".
-DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle"})
+DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle", "/api/v37/quick-action"})
+# And "map:write" for these, as for saving the map: they change nothing else.
+MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply"})
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
@@ -1577,6 +1577,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v36/git-backup/restore",
     "/api/v37/gcp/config",
     "/api/v37/gcp/test",
+    "/api/v37/proxmox/config",
     "/api/v37/quick-action",
     "/api/v37/security/require-login",
     "/api/v38/alerts/routing",
@@ -5965,7 +5966,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 if _bm_usr is not None and not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
                     perms = set(_bm_usr.get("permissions") or [])
-                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
+                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
                     if req_perm not in perms:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"Missing permission: {req_perm}"})
                         return

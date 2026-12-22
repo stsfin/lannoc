@@ -79,6 +79,7 @@ GET /api/v30/ansible/bridge
 GET /api/v30/ansible/jobs
 GET /api/v30/ansible/playbooks
 GET /api/v30/rmm
+GET /api/v30/rmm/config
 GET /api/v31/azure
 GET /api/v31/azure/config
 GET /api/v32/fiber
@@ -102,6 +103,7 @@ GET /api/v35/vpn-mesh/config
 GET /api/v36/git-backup/config
 GET /api/v37/gcp/config
 GET /api/v37/gcp/overview
+GET /api/v37/proxmox/config
 GET /api/v37/security/require-login
 GET /api/v37/totp/status
 GET /api/v38/agent/download
@@ -536,6 +538,7 @@ POST /api/v36/git-backup/restore
 POST /api/v36/git-backup/test
 POST /api/v37/gcp/config
 POST /api/v37/gcp/test
+POST /api/v37/proxmox/config
 POST /api/v37/quick-action
 POST /api/v37/security/require-login
 POST /api/v37/totp/disable

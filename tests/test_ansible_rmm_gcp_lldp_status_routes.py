@@ -24,6 +24,10 @@ class FakeHttp:
         self.sent = []
         self._body = body
         self.headers = {}
+        self.admin = True
+
+    def _report_admin_ok(self):
+        return self.admin
 
     def _send_json(self, status, payload):
         self.sent.append((int(status), payload))
@@ -77,7 +81,7 @@ class Batch16RouteTests(unittest.TestCase):
         count = lambda mod, pre: len([r for r in mod.ROUTES if r[1].startswith(pre)])
         self.assertEqual([count(lannoc_ansible, "/api/v30/ansible"), count(rmm_client, "/api/v30/rmm"), count(gcp_client, "/api/v37/gcp"),
                           count(lannoc_ipam_lldp, "/api/v39/"), count(lannoc_status_page, "/api/v39/"), count(lannoc_mesh_actions, "/api/v37/")],
-                         [9, 2, 4, 4, 3, 1])
+                         [9, 3, 4, 4, 3, 3])
 
     def test_ansible_playbooks_jobs_and_node_vars(self):
         st, res = self.call("POST", "/api/v30/ansible/playbooks", {"name": "synthetic play!", "content": "- hosts: all\n"})
@@ -99,7 +103,9 @@ class Batch16RouteTests(unittest.TestCase):
         self.assertEqual(adhoc.call_args.args, ("10.96.0.5", "ping", "", 22))
 
         st, res = self.call("POST", "/api/v30/ansible/node-vars", {"nodeId": "nas", "user": "ops", "port": 99999, "groups": "lab"})
-        self.assertEqual(res["ansible"], {"user": "ops", "port": 65535, "connection": "ssh", "groups": "lab"})
+        self.assertEqual((st, res["error_key"]), (400, "errNumberRange"))
+        st, res = self.call("POST", "/api/v30/ansible/node-vars", {"nodeId": "nas", "user": "ops", "port": 2222, "groups": "lab"})
+        self.assertEqual(res["ansible"], {"user": "ops", "port": 2222, "connection": "ssh", "groups": "lab"})
         self.assertEqual(self.topo["nodes"][1]["ansible"]["user"], "ops")
         self.assertEqual(self.locked, [True], "saved while the scan lock is held")
         for body, err in (({}, "nodeId is required"), ({"nodeId": "nope"}, "Device not found")):
@@ -116,7 +122,7 @@ class Batch16RouteTests(unittest.TestCase):
         self.assertEqual(self.saved["ansibleBridge"]["token"], "synthetic-token", "an empty token keeps the saved one")
         self.assertEqual(fb.call_args.args[0]["ansibleBridge"]["provider"], "awx")
         st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "none"})
-        self.assertEqual(res["bridge"], {"ok": True, "configured": False, "provider": "none"})
+        self.assertEqual(res["bridge"], {"ok": True, "configured": False, "provider": "none", "config": {"provider": "none", "url": "", "projectId": "1", "hasToken": False}})
         self.assertEqual(self.saved["ansibleBridge"]["token"], "")
         st, res = self.call("GET", "/api/v30/ansible/bridge")
         self.assertFalse(res["configured"])
@@ -134,7 +140,8 @@ class Batch16RouteTests(unittest.TestCase):
         self.assertEqual(self.saved["dattoRmm"], {"url": "", "apiKey": "", "apiSecret": ""}, "clearing the URL clears the keys")
         with mock.patch.object(rmm_client, "fetch_syncro_msp", return_value={"configured": True}) as sy, \
              mock.patch.object(rmm_client, "fetch_datto_rmm", return_value={"configured": False}):
-            st, res = self.call("GET", "/api/v30/rmm")
+            self.assertTrue(self.call("GET", "/api/v30/rmm")[1]["syncro"]["ok"], "the answer from saving is still good")
+            st, res = self.call("GET", "/api/v30/rmm", qs={"fresh": ["1"]})
         self.assertEqual(sy.call_args.args[0]["syncroMsp"]["apiKey"], "k1")
         self.assertEqual((st, res["syncro"]["configured"], res["datto"]["configured"]), (200, True, False))
 

@@ -2850,9 +2850,13 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
         pass
 
     try:
-        from lannoc_ops_features import get_status_page_config
+        from lannoc_status_page import DEFAULT_TITLE, get_status_page_config, kuma_for_status_page
         sp_cfg = get_status_page_config(saved)
+        if sp_cfg["title"] != DEFAULT_TITLE:
+            brand_name = sp_cfg["title"]
+        kuma = kuma_for_status_page(saved)
     except Exception:
+        kuma = {}
         sp_cfg = {"filterMode": "all", "showOnline": True, "showOffline": True, "maxDevices": 100, "includeIds": [], "excludeIds": []}
 
     raw_nodes = (topology or {}).get("nodes") or []
@@ -2941,6 +2945,21 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
             f'<span class="pill {pill_cls[st]}">{pill_txt[st]}</span></div></div>'
         )
 
+    kuma_txt = {"up": ("ok", "Operational"), "down": ("bad", "Offline"), "pending": ("unk", "Unknown"), "maintenance": ("warn", "Maintenance window")}
+    kuma_rows = "".join(
+        f'<div class="row"><div><b>{_html.escape(str(m.get("name") or ""))}</b> <span class="muted">{_html.escape(str(m.get("group") or ""))}</span></div>'
+        f'<div style="display:flex;align-items:center;gap:10px"><span class="muted" title="24 h">{"" if m.get("uptime24Pct") is None else str(m.get("uptime24Pct")) + "%"}</span>'
+        f'<span class="pill {kuma_txt.get(m.get("state"), ("unk", "Unknown"))[0]}">{kuma_txt.get(m.get("state"), ("unk", "Unknown"))[1]}</span></div></div>'
+        for m in (kuma.get("monitors") or [])[:100])
+    if kuma and not kuma.get("ok"):
+        kuma_rows = '<div class="row"><span>Uptime Kuma</span><span class="pill unk">Unknown</span></div>'
+    kuma_html = f'<div class="card"><h3 style="margin:0 0 8px;font-size:14px">Uptime Kuma</h3>{kuma_rows}</div>' if kuma_rows else ""
+    kuma_down = sum(1 for m in kuma.get("monitors") or [] if m.get("state") == "down")
+    if kuma_down:
+        all_ok = False
+        banner_col = "#d97706" if len(offline) + kuma_down <= 2 else "#dc2626"
+        banner_txt = f"{len(offline) + kuma_down} Device(s) Currently Offline"
+
     now_str = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{_html.escape(brand_name)} — Status</title>
@@ -2966,8 +2985,9 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 .st-devs label{{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}}
 </style></head><body><div class="wrap">
 <div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted" id="st-sub">{_html.escape(brand_sub)}</div></div></div><div class="muted"><span id="st-upd-lbl">Updated</span> <span id="st-upd-ts" data-ts="{int(time.time())}">{_html.escape(now_str)}</span></div></div>
-<div class="banner"><span id="st-banner" data-all-ok="{"1" if all_ok else "0"}" data-off-cnt="{len(offline)}">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
+<div class="banner"><span id="st-banner" data-all-ok="{"1" if all_ok else "0"}" data-off-cnt="{len(offline) + kuma_down}">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
 <div class="card"><h3 id="st-hdr-infra" style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted" id="st-no-dev">No devices discovered yet.</div>'}</div>
+{kuma_html}
 <div class="card"><h3 id="st-hdr-maint" style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
 </div>
 <button type="button" id="st-gear" title="Status page settings (Admin PIN)" aria-label="Status page settings">⚙</button>
@@ -3021,6 +3041,7 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
             else if (tx === "Online") el.textContent = onTxt;
           }});
           document.querySelectorAll(".pill.bad").forEach(function(el){{ if (el.textContent.trim() === "Offline") el.textContent = offTxt; }});
+          document.querySelectorAll(".pill.warn").forEach(function(el){{ if (el.textContent.trim() === "Maintenance window") el.textContent = tr("v74UpcMaint", "Maintenance window"); }});
           document.querySelectorAll(".pill.unk").forEach(function(el){{ el.textContent = tr("v69StUnknown", "Unknown"); }});
         }} catch(e) {{}}
       }};

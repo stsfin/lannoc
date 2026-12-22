@@ -516,8 +516,8 @@
           <option value="docker">🐳 Docker</option>
           <option value="proxmox">🖥️ Proxmox VE</option>
         </select>
-        <input id="v37-qa-a" type="text" placeholder="Container name / ID (or PVE Node)" style="flex:1;min-width:150px" />
-        <input id="v37-qa-b" type="text" placeholder="Docker Host (optional) / VMID" style="flex:1;min-width:140px" />
+        <input id="v37-qa-a" type="text" placeholder="${esc(t("qaPhContainer", "Container name or ID"))}" style="flex:1;min-width:150px" />
+        <input id="v37-qa-b" type="text" placeholder="${esc(t("qaPhHost", "Docker address (optional), host:port"))}" style="flex:1;min-width:140px" />
         <select id="v37-qa-vt" style="width:95px;display:none">
           <option value="qemu">QEMU</option>
           <option value="lxc">LXC</option>
@@ -529,11 +529,50 @@
         <button type="button" class="btn xs danger" data-qa="stop">⏹ ${esc(t("v37QaStop", "Stop"))}</button>
       </div>
       <div class="hint" id="v37-qa-msg" style="margin-top:6px"></div>
+      <div id="v37-pve" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+        <b style="font-size:12px">${esc(t("pveConn", "Connection to Proxmox"))}</b>
+        <p class="hint">${esc(t("pveHint", "The address and an API token that may start and stop machines (VM.PowerMgmt). Flows and automation rules use the same connection."))}</p>
+        <div class="v24-row">
+          <input id="v37-pve-host" type="text" placeholder="pve.example.com:8006" style="flex:1;min-width:140px" />
+          <input id="v37-pve-tid" type="text" placeholder="root@pam!z9" autocomplete="off" style="flex:1;min-width:120px" />
+          <input id="v37-pve-sec" type="password" autocomplete="new-password" style="flex:1;min-width:140px" />
+          <label class="checkbox-row" style="margin:0;font-size:12px"><input id="v37-pve-tls" type="checkbox" checked /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
+          <button type="button" class="btn xs primary" id="v37-pve-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
     `;
     const tgt = card.querySelector("#v37-qa-target");
     const vt = card.querySelector("#v37-qa-vt");
-    tgt?.addEventListener("change", () => {
-      if (vt) vt.style.display = tgt.value === "proxmox" ? "" : "none";
+    const ph = window.LanMapCore.setPlaceholder;
+    const fillPve = (c) => {
+      card.querySelector("#v37-pve-host").value = c.host ? `${c.host}:${c.port}` : "";
+      card.querySelector("#v37-pve-tid").value = c.tokenId || "";
+      card.querySelector("#v37-pve-tls").checked = c.verifyTls;
+      const sec = card.querySelector("#v37-pve-sec");
+      sec.value = "";
+      ph(sec, c.hasSecret ? t("savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : t("tokenSecretPh", "API Token Secret"));
+    };
+    tgt?.addEventListener("change", async () => {
+      const pve = tgt.value === "proxmox";
+      if (vt) vt.style.display = pve ? "" : "none";
+      card.querySelector("#v37-pve").style.display = pve ? "" : "none";
+      ph(card.querySelector("#v37-qa-a"), pve ? t("qaPhNode", "Proxmox node") : t("qaPhContainer", "Container name or ID"));
+      ph(card.querySelector("#v37-qa-b"), pve ? t("qaPhVmid", "Number of the VM or container") : t("qaPhHost", "Docker address (optional), host:port"));
+      if (!pve) return;
+      try { fillPve((await fetchJson("/api/v37/proxmox/config", { headers: adminHeaders() })).config); } catch (_) {}
+    });
+    card.querySelector("#v37-pve-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v37-qa-msg");
+      try {
+        const r = await window.LanMapCore.postJson("/api/v37/proxmox/config", {
+          host: card.querySelector("#v37-pve-host").value, tokenId: card.querySelector("#v37-pve-tid").value, tokenSecret: card.querySelector("#v37-pve-sec").value,
+          verifyTls: card.querySelector("#v37-pve-tls").checked,
+        });
+        fillPve(r.config);
+        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
     });
     card.querySelectorAll("[data-qa]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -542,18 +581,20 @@
         const a = card.querySelector("#v37-qa-a")?.value?.trim() || "";
         const b = card.querySelector("#v37-qa-b")?.value?.trim() || "";
         let action = btn.dataset.qa;
-        if (target === "proxmox" && action === "restart") action = "reboot";
+        const kind = action;
+        if (target === "proxmox") action = { restart: "reboot", stop: "shutdown" }[action] || action;  // "stop" would cut its power
+        if (kind !== "start") {
+          const name = target === "proxmox" ? `${a} / ${b}` : a;
+          const ask = kind === "stop" ? ["askStop", "Stop {name}?"] : ["askRestart", "Restart {name}?"];
+          if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
+        }
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
           const body = target === "docker"
             ? { target: "docker", container: a, host: b, action }
             : { target: "proxmox", node: a, vmid: b, vmtype: vt?.value || "qemu", action };
-          const res = await fetchJson("/api/v37/quick-action", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify(body),
-          });
-          if (msg) msg.textContent = `✅ ${res.target} ${res.action} OK${res.upid ? " · " + res.upid : ""}`;
+          const res = await window.LanMapCore.postJson("/api/v37/quick-action", body);
+          if (msg) msg.textContent = `✅ ${target === "proxmox" ? `${a} / ${b}` : a}: ${btn.textContent.trim()}${res.upid ? " · " + res.upid : ""}`;
         } catch (e) {
           if (msg) msg.textContent = "❌ " + trMsg(e.message);
         }

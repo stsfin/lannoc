@@ -84,6 +84,25 @@ def number_between(name: str, value: Any, low: float, high: float) -> float:
     return num
 
 
+class Remembered:
+    """Good answers of an outside service, kept for a while so that not every opened page asks it again."""
+
+    def __init__(self, seconds: float) -> None:
+        self.seconds, self._lock, self._last = seconds, threading.Lock(), ("", 0.0, None)
+
+    def get(self, key: Any, make: Callable[[], dict[str, Any]], fresh: bool = False) -> dict[str, Any]:
+        k = json.dumps(key, sort_keys=True, default=str)
+        with self._lock:
+            old, at, val = self._last
+        if not fresh and val is not None and old == k and time.monotonic() - at < self.seconds:
+            return val
+        val = make()
+        if val.get("ok"):
+            with self._lock:
+                self._last = (k, time.monotonic(), val)
+        return val
+
+
 def redact_secret(text: str, secret: str = "") -> str:
     cleaned = str(text or "")
     if secret and len(secret) >= 3:

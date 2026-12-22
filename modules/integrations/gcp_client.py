@@ -11,6 +11,7 @@ Supports:
 from __future__ import annotations
 
 import base64
+import hashlib
 import ipaddress
 import json
 import shutil
@@ -23,9 +24,11 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import node_ips
+from lannoc_common import KeyedError, Remembered, node_ips
 
 _TOKEN_CACHE: dict[str, tuple[str, float]] = {}
+_overview = Remembered(60)
+_SECRETS = ("clientSecret", "refreshToken", "serviceAccountJson", "accessToken")
 
 
 def get_gcp_public_config(saved: dict[str, Any]) -> dict[str, Any]:
@@ -35,7 +38,8 @@ def get_gcp_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "projectId": str(g.get("projectId") or ""),
         "authMode": str(g.get("authMode") or "oauth"),  # oauth | service_account | access_token
         "clientId": str(g.get("clientId") or ""),
-        "hasSecret": bool(g.get("clientSecret") or g.get("refreshToken") or g.get("serviceAccountJson") or g.get("accessToken")),
+        "hasSecret": any(g.get(k) for k in _SECRETS),
+        "saved": {k: bool(g.get(k)) for k in _SECRETS},
     }
 
 
@@ -64,7 +68,13 @@ def _http_json(url: str, *, method: str = "GET", headers: dict[str, str] | None 
             raw = resp.read().decode("utf-8", errors="replace")
             return json.loads(raw) if raw.strip() else {}
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:260]
+        detail = exc.read().decode("utf-8", errors="replace")
+        try:  # Google's own sentence, without the JSON around it
+            j = json.loads(detail)
+            detail = j["error"]["message"] if isinstance(j.get("error"), dict) else j.get("error_description") or detail
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass
+        detail = str(detail)[:260]
         raise RuntimeError(f"GCP HTTP {exc.code}: {detail}") from exc
 
 
@@ -131,7 +141,7 @@ def _mint_sa_jwt_token(sa_json_str: str) -> tuple[str, float]:
 
 def _get_access_token(cfg: dict[str, Any]) -> str:
     mode = cfg.get("authMode") or "oauth"
-    cache_key = f"{mode}:{cfg.get('projectId')}:{cfg.get('clientId')}"
+    cache_key = hashlib.sha256(json.dumps([mode, *(str(cfg.get(k) or "") for k in ("projectId", "clientId", *_SECRETS))]).encode("utf-8")).hexdigest()
     cached = _TOKEN_CACHE.get(cache_key)
     if cached and time.time() < cached[1]:
         return cached[0]
@@ -139,13 +149,13 @@ def _get_access_token(cfg: dict[str, Any]) -> str:
     if mode == "access_token":
         tok = str(cfg.get("accessToken") or "").strip()
         if not tok:
-            raise ValueError("GCP Access Token is required")
+            raise KeyedError("gcpErrCreds", "Fill in the sign-in details of the chosen method.")
         return tok
 
     if mode == "service_account":
         sa_raw = str(cfg.get("serviceAccountJson") or "").strip()
         if not sa_raw:
-            raise ValueError("GCP Service Account JSON is required")
+            raise KeyedError("gcpErrCreds", "Fill in the sign-in details of the chosen method.")
         tok, exp = _mint_sa_jwt_token(sa_raw)
         _TOKEN_CACHE[cache_key] = (tok, exp)
         return tok
@@ -155,7 +165,7 @@ def _get_access_token(cfg: dict[str, Any]) -> str:
     csec = str(cfg.get("clientSecret") or "").strip()
     rtok = str(cfg.get("refreshToken") or "").strip()
     if not cid or not csec or not rtok:
-        raise ValueError("GCP OAuth Client ID, Client Secret, and Refresh Token are required")
+        raise KeyedError("gcpErrCreds", "Fill in the sign-in details of the chosen method.")
     form = urllib.parse.urlencode({
         "grant_type": "refresh_token",
         "client_id": cid,
@@ -175,126 +185,133 @@ def _get_access_token(cfg: dict[str, Any]) -> str:
     return tok
 
 
-def _local_lan_nets(topology: dict[str, Any]) -> list[ipaddress.IPv4Network]:
+def _local_lan_nets(topology: dict[str, Any], cloud_ips: set[str]) -> list[ipaddress.IPv4Network]:
+    """The networks of the map: the ones in its settings, and a /24 around other private addresses. A cloud machine that
+    was put on the map is not a local network."""
+    meta = (topology or {}).get("meta") or {}
     nets: list[ipaddress.IPv4Network] = []
-    seen: set[str] = set()
+    for raw in [x.get("cidr") if isinstance(x, dict) else x for x in (meta.get("networks") or [])] + [meta.get("subnet")]:
+        try:
+            nets.append(ipaddress.IPv4Network(str(raw or "").strip(), strict=False))
+        except ValueError:
+            continue
     for n in (topology or {}).get("nodes") or []:
         for ip_s in node_ips(n):
             try:
                 net = ipaddress.IPv4Network(f"{ip_s}/24", strict=False)
             except ValueError:
                 continue
-            if str(net) not in seen and net.is_private:
-                seen.add(str(net))
+            if ip_s not in cloud_ips and net.is_private and not any(net.subnet_of(x) for x in nets):
                 nets.append(net)
     return nets
+
+
+def _pages(url: str, hdrs: dict[str, str]) -> list[dict[str, Any]]:
+    """Every page of a list, up to ten."""
+    out, token = [], ""
+    for _ in range(10):
+        page = _http_json(url + (f"?pageToken={urllib.parse.quote(token, safe='')}" if token else ""), headers=hdrs)
+        out.append(page)
+        token = str(page.get("nextPageToken") or "")
+        if not token:
+            break
+    return out
+
+
+def _last(value: Any) -> str:
+    return str(value or "").rsplit("/", 1)[-1]
 
 
 def fetch_gcp_overview(saved: dict[str, Any], topology: dict[str, Any], override: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = dict((saved or {}).get("gcp") or {})
     if override:
-        for k in ("projectId", "authMode", "clientId", "clientSecret", "refreshToken", "serviceAccountJson", "accessToken"):
+        for k in ("projectId", "authMode", "clientId", *_SECRETS):
             if override.get(k):
                 cfg[k] = str(override[k]).strip()
-    enabled = bool(cfg.get("enabled", False)) if not override else True
+    enabled = bool(cfg.get("enabled", False)) if override is None else True
     proj = str(cfg.get("projectId") or "").strip()
     if not enabled:
         return {"ok": True, "enabled": False, "configured": False}
     if not proj:
-        return {"ok": True, "enabled": True, "configured": False, "error": "GCP Project ID is required"}
+        raise KeyedError("gcpErrProject", "Enter the Google Cloud project ID.")
 
-    tok = _get_access_token(cfg)
-    hdrs = {"Authorization": f"Bearer {tok}", "Accept": "application/json"}
-    local_nets = _local_lan_nets(topology)
+    hdrs = {"Authorization": f"Bearer {_get_access_token(cfg)}", "Accept": "application/json"}
+    q = urllib.parse.quote(proj, safe="")
+    console = "https://console.cloud.google.com"
+    problems: list[dict[str, str]] = []
 
-    vpcs: list[dict[str, Any]] = []
-    overlaps: list[str] = []
-    vpns: list[dict[str, Any]] = []
-    vms: list[dict[str, Any]] = []
-    gke: list[dict[str, Any]] = []
+    def scoped(kind: str, label: str) -> list[tuple[str, dict[str, Any]]]:
+        """(region or zone, item) of an aggregated Compute Engine list. What cannot be read is told, not shown as empty."""
+        try:
+            return [(place, item) for page in _pages(f"https://compute.googleapis.com/compute/v1/projects/{q}/aggregated/{kind}", hdrs)
+                    for place, part in (page.get("items") or {}).items() for item in part.get(kind) or []]
+        except Exception as exc:
+            problems.append({"what": label, "error": str(exc)})
+            return []
 
-    # 1. Subnets (aggregated)
+    subnets = scoped("subnetworks", "VPC")
+    tunnels = scoped("vpnTunnels", "VPN")
+    machines = scoped("instances", "VM")
     try:
-        sub_res = _http_json(f"https://compute.googleapis.com/compute/v1/projects/{urllib.parse.quote(proj)}/aggregated/subnetworks", headers=hdrs)
-        for region_key, scoped in (sub_res.get("items") or {}).items():
-            for sn in scoped.get("subnetworks") or []:
-                cidr = str(sn.get("ipCidrRange") or "")
-                overlap = False
-                if cidr:
-                    try:
-                        gn = ipaddress.IPv4Network(cidr, strict=False)
-                        for ln in local_nets:
-                            if gn.overlaps(ln):
-                                overlap = True
-                                overlaps.append(f"{sn.get('name')} ({cidr}) overlaps local {ln}")
-                                break
-                    except Exception:
-                        pass
-                vpcs.append({
-                    "name": sn.get("name"),
-                    "network": str(sn.get("network") or "").rsplit("/", 1)[-1],
-                    "region": str(sn.get("region") or region_key).rsplit("/", 1)[-1],
-                    "cidr": cidr,
-                    "overlap": overlap,
-                    "consoleUrl": f"https://console.cloud.google.com/networking/networks/list?project={urllib.parse.quote(proj)}",
-                })
-    except Exception:
-        pass
+        clusters = _http_json(f"https://container.googleapis.com/v1/projects/{q}/locations/-/clusters", headers=hdrs).get("clusters") or []
+    except Exception as exc:
+        clusters = []
+        problems.append({"what": "GKE", "error": str(exc)})
+    if len(problems) == 4:
+        raise RuntimeError(problems[0]["error"])
 
-    # 2. Cloud VPN Tunnels (aggregated)
-    try:
-        vpn_res = _http_json(f"https://compute.googleapis.com/compute/v1/projects/{urllib.parse.quote(proj)}/aggregated/vpnTunnels", headers=hdrs)
-        for region_key, scoped in (vpn_res.get("items") or {}).items():
-            for vt in scoped.get("vpnTunnels") or []:
-                vpns.append({
-                    "name": vt.get("name"),
-                    "status": vt.get("status") or "UNKNOWN",
-                    "peerIp": vt.get("peerIp") or "",
-                    "region": str(vt.get("region") or region_key).rsplit("/", 1)[-1],
-                    "consoleUrl": f"https://console.cloud.google.com/hybrid/vpn/list?project={urllib.parse.quote(proj)}",
-                })
-    except Exception:
-        pass
+    vms = []
+    for place, inst in machines:
+        zone, nic = _last(inst.get("zone") or place), (inst.get("networkInterfaces") or [{}])[0]
+        vms.append({
+            "name": inst.get("name"),
+            "status": inst.get("status") or "UNKNOWN",
+            "zone": zone,
+            "machineType": _last(inst.get("machineType")),
+            "privateIp": str(nic.get("networkIP") or ""),
+            "publicIp": str(((nic.get("accessConfigs") or [{}])[0]).get("natIP") or ""),
+            "consoleUrl": f"{console}/compute/instancesDetail/zones/{urllib.parse.quote(zone)}/instances/{urllib.parse.quote(str(inst.get('name') or ''))}?project={q}",
+        })
+    vms.sort(key=lambda v: (v["status"] != "RUNNING", str(v["name"])))
 
-    # 3. Compute Engine VMs (aggregated)
-    try:
-        vm_res = _http_json(f"https://compute.googleapis.com/compute/v1/projects/{urllib.parse.quote(proj)}/aggregated/instances", headers=hdrs)
-        for zone_key, scoped in (vm_res.get("items") or {}).items():
-            for inst in scoped.get("instances") or []:
-                zone = str(inst.get("zone") or zone_key).rsplit("/", 1)[-1]
-                nics = inst.get("networkInterfaces") or []
-                priv_ip = nics[0].get("networkIP", "") if nics else ""
-                pub_ip = ""
-                if nics and nics[0].get("accessConfigs"):
-                    pub_ip = nics[0]["accessConfigs"][0].get("natIP", "") or ""
-                vms.append({
-                    "name": inst.get("name"),
-                    "status": inst.get("status") or "UNKNOWN",
-                    "zone": zone,
-                    "machineType": str(inst.get("machineType") or "").rsplit("/", 1)[-1],
-                    "privateIp": priv_ip,
-                    "publicIp": pub_ip,
-                    "consoleUrl": f"https://console.cloud.google.com/compute/instancesDetail/zones/{urllib.parse.quote(zone)}/instances/{urllib.parse.quote(str(inst.get('name') or ''))}?project={urllib.parse.quote(proj)}",
-                })
-    except Exception:
-        pass
-
-    # 4. GKE Clusters
-    try:
-        gke_res = _http_json(f"https://container.googleapis.com/v1/projects/{urllib.parse.quote(proj)}/locations/-/clusters", headers=hdrs)
-        for cl in gke_res.get("clusters") or []:
-            gke.append({
-                "name": cl.get("name"),
-                "location": cl.get("location") or "",
-                "status": cl.get("status") or "UNKNOWN",
-                "nodeCount": int(cl.get("currentNodeCount") or 0),
-                "version": cl.get("currentMasterVersion") or "",
-                "endpoint": cl.get("endpoint") or "",
-                "consoleUrl": f"https://console.cloud.google.com/kubernetes/list/overview?project={urllib.parse.quote(proj)}",
-            })
-    except Exception:
-        pass
-
+    local = _local_lan_nets(topology, {ip for v in vms for ip in (v["privateIp"], v["publicIp"]) if ip})
+    vpcs, overlaps = [], []
+    for place, sn in subnets:
+        cidrs = [str(c) for c in (sn.get("ipCidrRange"), *(r.get("ipCidrRange") for r in sn.get("secondaryIpRanges") or [])) if c]
+        hit = False
+        for cidr in cidrs:  # the secondary ranges are those of GKE pods and services
+            try:
+                gn = ipaddress.IPv4Network(cidr, strict=False)
+            except ValueError:
+                continue
+            clash = next((ln for ln in local if gn.overlaps(ln)), None)
+            if clash:
+                hit = True
+                overlaps.append({"name": str(sn.get("name") or ""), "cidr": cidr, "local": str(clash)})
+        vpcs.append({
+            "name": sn.get("name"),
+            "network": _last(sn.get("network")),
+            "region": _last(sn.get("region") or place),
+            "cidr": cidrs[0] if cidrs else "",
+            "overlap": hit,
+            "consoleUrl": f"{console}/networking/networks/list?project={q}",
+        })
+    vpns = [{
+        "name": vt.get("name"),
+        "status": vt.get("status") or "UNKNOWN",
+        "peerIp": vt.get("peerIp") or "",
+        "region": _last(vt.get("region") or place),
+        "consoleUrl": f"{console}/hybrid/vpn/list?project={q}",
+    } for place, vt in tunnels]
+    gke = [{
+        "name": cl.get("name"),
+        "location": cl.get("location") or "",
+        "status": cl.get("status") or "UNKNOWN",
+        "nodeCount": int(cl.get("currentNodeCount") or 0),
+        "version": cl.get("currentMasterVersion") or "",
+        "endpoint": cl.get("endpoint") or "",
+        "consoleUrl": f"{console}/kubernetes/list/overview?project={q}",
+    } for cl in clusters]
     return {
         "ok": True,
         "enabled": True,
@@ -305,6 +322,8 @@ def fetch_gcp_overview(saved: dict[str, Any], topology: dict[str, Any], override
         "vpnTunnels": vpns[:20],
         "vms": vms[:40],
         "gkeClusters": gke[:20],
+        "counts": {"subnets": len(vpcs), "vpnTunnels": len(vpns), "vms": len(vms), "gkeClusters": len(gke)},
+        "problems": problems,
     }
 
 
@@ -322,16 +341,17 @@ def _route_gcp_config_post(req: Any) -> None:
 def _route_gcp_overview(req: Any) -> None:
     try:
         saved = req.settings()
-        req.send(200, fetch_gcp_overview(saved, req.topology()))
+        req.send(200, _overview.get(saved.get("gcp"), lambda: fetch_gcp_overview(saved, req.topology())))
     except Exception as exc:
         # the card shows the error in place, so this answers 200 as it always did
-        req.send(200, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+        told = exc.refusal() if isinstance(exc, KeyedError) else {"error": str(exc)}
+        req.send(200, {**told, "ok": False, "enabled": True, "configured": True})
 
 
 def _route_gcp_test(req: Any) -> None:
     body = req.body(allow_empty=True)
     cur = req.settings()
-    req.send(200, fetch_gcp_overview(cur, req.topology(), body if isinstance(body, dict) else None))
+    req.send(200, fetch_gcp_overview(cur, req.topology(), body))
 
 
 ROUTES = [

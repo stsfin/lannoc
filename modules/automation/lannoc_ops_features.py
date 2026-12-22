@@ -113,10 +113,8 @@ from lannoc_ipam_lldp import (  # noqa: F401
     run_ping_matrix,
 )
 from lannoc_status_page import (  # noqa: F401
-    build_status_page_data,
     fetch_uptime_kuma,
     get_status_page_config,
-    render_status_page_html,
     save_status_page_config,
 )
 from lannoc_ops_advisor import (  # noqa: F401

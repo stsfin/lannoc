@@ -7889,7 +7889,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     startIconUpload({ mode: "new-device" });
   });
   let pendingNewIp = "";
-  function openAddDeviceModal(prefillIp = "") {
+  function openAddDeviceModal(prefillIp = "", known = {}) {
     if (isReadOnly()) {
       if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to add devices.");
       else flashBanner("Read-Only mode active — switch to Admin mode to add devices.", 3500);
@@ -7902,23 +7902,24 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       [...data.nodes]
         .sort((x, y) => String(x.label || x.id || "").localeCompare(String(y.label || y.id || ""), undefined, { numeric: true, sensitivity: "base" }))
         .map(n => `<option value="${escapeHtml(n.id)}" ${n.id==="gw-1"?"selected":""}>${escapeHtml(n.label)}</option>`).join("");
-    document.getElementById("new-label").value = "";
+    document.getElementById("new-label").value = known.label || "";
     document.getElementById("new-room").value = "";
-    document.getElementById("new-vendor").value = "";
-    document.getElementById("new-notes").value = "";
+    document.getElementById("new-vendor").value = known.vendor || "";
+    document.getElementById("new-notes").value = known.notes || "";
+    if (known.category) document.getElementById("new-cat").value = known.category;
     const newIpEl = document.getElementById("new-ip");
     if (newIpEl) newIpEl.value = cleanIp;
     lastNewIconVal = "";
     if (newIconSel) {
       newIconSel.innerHTML = buildIconOptionsHtml("");
-      newIconSel.value = "";
+      newIconSel.value = known.icon || "";
     }
     updateNewIconPreview();
     addModal.classList.add("open");
     document.getElementById("new-label").focus();
   }
-  function openAddDeviceWithIp(ip) {
-    openAddDeviceModal(ip);
+  function openAddDeviceWithIp(ip, known) {
+    openAddDeviceModal(ip, known);
   }
   document.getElementById("btn-add-switch").addEventListener("click", () => openAddDeviceModal(""));
   document.getElementById("btn-cancel-add").addEventListener("click", () => {

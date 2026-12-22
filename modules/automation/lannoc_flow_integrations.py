@@ -11,6 +11,7 @@ from lannoc_msp_fleet_data import fleet_agents
 SETTINGS_CARDS = {
     "ansible": "settings-v30-ansible-card", "semaphore": "settings-v30-ansible-card", "itglue": "settings-v48-itglue-card",
     "cmdb": "settings-v49-cmdb-card", "jsm": "settings-v50-jsm-card", "ai_triage": "settings-v45-ai-card", "email_relay": "settings-reports-card",
+    "proxmox": "settings-v37-quick-actions-card",
 }
 
 

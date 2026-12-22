@@ -32,6 +32,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 from lannoc_cloud_hybrid import _ssl_ctx
+from lannoc_common import KeyedError, number_between
 from lannoc_sso_totp import _http_json
 
 # ── 2. Tailscale / Headscale / NetBird Live VPN Mesh ────────────────────────
@@ -180,6 +181,13 @@ def run_docker_quick_action(
     if not cid:
         raise ValueError("Container ID or name is required")
     path = f"/containers/{cid}/{act}"
+    host = str(host or "").strip()
+    if ":" in host:  # typed as host:port, or as Docker writes it: tcp://host:port
+        try:
+            u = urllib.parse.urlsplit(host if "//" in host else f"//{host}")
+            host, port = u.hostname or "", u.port or port
+        except ValueError:
+            raise KeyedError("qaErrHost", "The Docker address is not valid. Use host or host:port.") from None
     if host and host not in ("unix", "local", "localhost-sock"):
         conn: http.client.HTTPConnection = http.client.HTTPConnection(host, int(port or 2375), timeout=15)
     else:
@@ -191,7 +199,11 @@ def run_docker_quick_action(
         resp = conn.getresponse()
         body = resp.read().decode("utf-8", errors="replace")
         if resp.status not in (200, 204, 304):
-            raise RuntimeError(f"Docker HTTP {resp.status}: {body[:200]}")
+            try:
+                body = json.loads(body)["message"]
+            except (ValueError, KeyError, TypeError):
+                pass
+            raise RuntimeError(f"Docker HTTP {resp.status}: {str(body)[:200]}")
         return {"ok": True, "target": "docker", "container": container_id, "action": act, "status": resp.status}
     finally:
         conn.close()
@@ -203,7 +215,6 @@ def run_proxmox_quick_action(
     vmtype: str,
     vmid: str | int,
     action: str,
-    override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     act = str(action or "").strip().lower()
     if act not in ("start", "stop", "reboot", "shutdown"):
@@ -212,18 +223,16 @@ def run_proxmox_quick_action(
     if vt not in ("qemu", "lxc"):
         raise ValueError("vmtype must be qemu or lxc")
     pve = dict((saved or {}).get("proxmox") or {})
-    if override:
-        pve.update({k: v for k, v in override.items() if v})
     host = str(pve.get("host") or "").strip()
     port = int(pve.get("port") or 8006)
     tok_id = str(pve.get("tokenId") or "").strip()
     tok_sec = str(pve.get("tokenSecret") or "").strip()
     if not host or not tok_id or not tok_sec:
-        raise ValueError("Proxmox VE host and API Token (tokenId + tokenSecret) must be configured")
-    url = f"https://{host}:{port}/api2/json/nodes/{urllib.parse.quote(str(node))}/{vt}/{urllib.parse.quote(str(vmid))}/status/{act}"
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
+        raise KeyedError("pveErrSetup", "Enter the Proxmox address and its API token first (Docker & Proxmox VE).")
+    if not str(node or "").strip() or not str(vmid or "").strip().isdigit():
+        raise KeyedError("pveErrTarget", "Enter the Proxmox node and the number of the VM or container.")
+    url = f"https://{host}:{port}/api2/json/nodes/{urllib.parse.quote(str(node).strip(), safe='')}/{vt}/{str(vmid).strip()}/status/{act}"
+    ctx = _ssl_ctx(pve.get("verifyTls") is not False)
     req = urllib.request.Request(
         url,
         data=b"",
@@ -239,14 +248,57 @@ def run_proxmox_quick_action(
             j = json.loads(raw) if raw.strip() else {}
             return {"ok": True, "target": "proxmox", "node": node, "vmtype": vt, "vmid": vmid, "action": act, "upid": j.get("data")}
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:220]
-        raise RuntimeError(f"Proxmox HTTP {exc.code}: {detail}") from exc
+        raise RuntimeError(f"Proxmox HTTP {exc.code}: {str(exc.reason)[:220]}") from exc  # Proxmox says why in the status line
 
 
-# ============================================================================
+def proxmox_public_config(saved: dict[str, Any]) -> dict[str, Any]:
+    pve = (saved or {}).get("proxmox") if isinstance((saved or {}).get("proxmox"), dict) else {}
+    return {"host": str(pve.get("host") or ""), "port": int(pve.get("port") or 8006), "tokenId": str(pve.get("tokenId") or ""),
+            "hasSecret": bool(pve.get("tokenSecret")), "verifyTls": pve.get("verifyTls") is not False}
 
 
-# ── Routes (/api/v37/quick-action: Docker container and Proxmox VM power actions) ──
+def save_proxmox_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """The Proxmox host that quick actions, flows and rules use. An empty secret keeps the saved one, but only for the
+    same host; an empty host forgets everything."""
+    old = (saved or {}).get("proxmox") if isinstance((saved or {}).get("proxmox"), dict) else {}
+    host = str(body.get("host") or "").strip()
+    port = body.get("port") or 8006
+    if not host:
+        saved.pop("proxmox", None)
+        return proxmox_public_config(saved)
+    if "/" in host or ":" in host:  # copied from the browser: https://pve:8006/#v1
+        try:
+            u = urllib.parse.urlsplit(host if "//" in host else f"//{host}")
+            host, port = u.hostname or "", u.port or port
+        except ValueError:
+            host = ""
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,253}", host):
+        raise KeyedError("pveErrHost", "The Proxmox address is not valid. Use a host name or an IP address.")
+    tok = str(body.get("tokenId") or "").strip()
+    if not re.fullmatch(r"[^\s!=@]+@[^\s!=@]+![^\s!=@]+", tok):
+        raise KeyedError("pveErrToken", "The token ID has the form user@realm!name, for example root@pam!z9.")
+    same = host == old.get("host")
+    secret = str(body.get("tokenSecret") or "").strip() or (str(old.get("tokenSecret") or "") if same else "")
+    if not secret or not secret.isprintable():
+        raise KeyedError("pveErrSecret", "Enter the secret of the API token.")
+    saved["proxmox"] = {"host": host, "port": int(number_between("Port", port, 1, 65535)), "tokenId": tok, "tokenSecret": secret,
+                        "verifyTls": body.get("verifyTls") is not False}
+    return proxmox_public_config(saved)
+
+
+# ── Routes (/api/v37: Docker container and Proxmox VM power actions, the Proxmox host they use) ──
+
+def _route_proxmox_config_get(req: Any) -> None:
+    if not req.is_admin():
+        req.send(403, {"ok": False, "error": "Missing permission: settings:write"})
+        return
+    req.send(200, {"ok": True, "config": proxmox_public_config(req.settings())})
+
+
+def _route_proxmox_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_proxmox_config(cur, body))})
+
 
 def _route_quick_action(req: Any) -> None:
     body = req.body(allow_empty=False)
@@ -266,7 +318,6 @@ def _route_quick_action(req: Any) -> None:
             str(body.get("vmtype") or "qemu"),
             body.get("vmid") or "",
             action,
-            override=body.get("override") if isinstance(body.get("override"), dict) else None,
         )
     else:
         raise ValueError("target must be docker or proxmox")
@@ -301,6 +352,8 @@ def _route_vpn_overlay_save(req: Any) -> None:
 
 ROUTES = [
     ("POST", "/api/v37/quick-action",  _route_quick_action,  None),
+    ("GET",  "/api/v37/proxmox/config",  _route_proxmox_config_get,   None),
+    ("POST", "/api/v37/proxmox/config",  _route_proxmox_config_post,  None),
     ("GET",  "/api/v35/vpn-mesh/config",  _route_vpn_mesh_config_get,   None),
     ("GET",  "/api/v35/digest-preview",   _route_digest_preview,        None),
     ("POST", "/api/v35/vpn-mesh/config",  _route_vpn_mesh_config_post,  None),

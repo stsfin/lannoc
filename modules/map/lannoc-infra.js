@@ -4381,7 +4381,11 @@
         const res = await fetchJson("/api/v39/lldp/discover");
         const links = res.links || [];
         if (!links.length) {
-          if (out) out.textContent = `✓ ${t("v39LldpNone", "Probed switches — no new unwired LLDP/CDP links found.")} (${res.probedSwitches || 0})`;
+          if (out && res.probedSwitches && !res.answered) {
+            out.textContent = `⚠ ${window.LanMapCore.serverText("lldpNoAnswer", "None of the {n} network devices answered over SNMP. Turn SNMP on in them and check the community in Settings.", { n: res.probedSwitches })}`;
+            return;
+          }
+          if (out) out.textContent = `✓ ${t("v39LldpNone", "Probed switches — no new unwired LLDP/CDP links found.")} (${res.answered || 0} / ${res.probedSwitches || 0})`;
           return;
         }
         const rows = links.map((l, idx) => `
@@ -4500,9 +4504,9 @@
       grid.appendChild(card);
     }
     const mons = d.monitors || [];
-    const rows = mons.slice(0, 12).map((m) => `
+    const rows = mons.map((m) => `
       <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-        <span>${m.up ? "🟢" : "🔴"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
+        <span title="${esc({ maintenance: t("v74UpcMaint", "Maintenance window"), pending: t("v44DriftPending", "Pending"), unknown: t("v69StUnknown", "Unknown") }[m.state] || "")}">${{ up: "🟢", down: "🔴", maintenance: "🔧" }[m.state] || "⚪"} <b>${esc(m.name)}</b> <span class="hint">${esc(m.group || "")}</span></span>
         <span class="hint">${m.uptime24Pct != null ? `${m.uptime24Pct}%` : ""}${m.pingMs != null ? ` · ${m.pingMs}ms` : ""}</span>
       </div>
     `).join("");
@@ -4511,7 +4515,7 @@
         <h3>🟢 Uptime Kuma</h3>
         <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ /status</a>
       </div>
-      ${d.error ? `<p class="hint">❌ ${esc(d.error)}</p>` : (rows || `<p class="hint">—</p>`)}
+      ${d.error ? `<p class="hint">❌ ${esc(d.error)}</p>` : (rows ? `<div style="max-height:320px;overflow:auto">${rows}</div>` : `<p class="hint">—</p>`)}
     `;
   }
 
@@ -4659,16 +4663,16 @@
         const qj = await fetchJson(`/api/v39/port-matrix?qr=1&base=${encodeURIComponent(base)}`);
         (qj.rows || []).forEach((r) => { if (r.qr) qrById[r.cableId] = r.qr; });
       } catch (_) {}
-      const labels = filtered.slice(0, 60).map((r) => `
+      const labels = filtered.map((r) => `
         <div class="lbl">${qrById[r.cableId] ? `<div style="float:right;margin-left:6px">${qrById[r.cableId]}</div>` : ""}
           <div class="id">${esc(r.cableId)} · ${esc(r.vlan || r.type)}</div>
           <div class="line"><b>${esc(r.srcName)}</b> (${esc(r.srcPort)}) → <b>${esc(r.dstName)}</b></div>
           <div class="sub">${esc(r.dstIp || "")} · ${esc(base)}/?node=${esc(r.dstId)}</div>
         </div>
       `).join("");
-      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Z9 Control Center Cable Labels</title>
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(t("v39MatrixTitle", "Patch-Panel & QR Cable Label Matrix"))}</title>
         <style>body{font-family:system-ui,sans-serif;margin:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lbl{border:1px dashed #334155;border-radius:6px;padding:8px;font-size:11px}.id{font-weight:800;color:#0284c7;margin-bottom:3px}.sub{color:#64748b;font-size:9.5px;margin-top:3px;word-break:break-all}@media print{.np{display:none}}</style>
-        </head><body><div class="np" style="margin-bottom:10px"><button onclick="window.print()">🖨 Print Labels</button></div><div class="grid">${labels}</div></body></html>`);
+        </head><body><div class="np" style="margin-bottom:10px"><button onclick="window.print()">🖨 ${esc(t("v39MatrixPrintBtn", "Print QR Cable Labels"))}</button></div><div class="grid">${labels}</div></body></html>`);
       w.document.close();
     });
   }

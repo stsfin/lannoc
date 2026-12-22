@@ -8,26 +8,18 @@
 
   const GCP_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><path d="M12.2 5.2a5.2 5.2 0 0 1 4.9 3.4l2.4-1.4A7.8 7.8 0 0 0 5.4 8.7l2.5 1.4a5.2 5.2 0 0 1 4.3-4.9z" fill="currentColor" opacity=".85"/><path d="M18.6 10.6h-6.4v2.6h3.7a3.6 3.6 0 0 1-3.6 3.1 4 4 0 0 1-3.9-2.8L5.9 15a6.6 6.6 0 0 0 6.4 4.1c3.8 0 6.6-2.6 6.6-6.5 0-.7-.1-1.4-.3-2z" fill="currentColor"/><path d="M8.4 13.5a3.9 3.9 0 0 1 0-2.6L5.9 9.5a6.6 6.6 0 0 0 0 5.5l2.5-1.5z" fill="currentColor" opacity=".6"/><path d="M12.3 16.3a3.8 3.8 0 0 1-3.9-2.8L5.9 15a6.6 6.6 0 0 0 6.4 4.1c1.8 0 3.4-.6 4.6-1.7l-2.3-1.8a4 4 0 0 1-2.3.7z" fill="currentColor" opacity=".75"/></svg>`;
 
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1");
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const core = () => window.LanMapCore;
+  const adminHeaders = () => core().authHeaders();
+  const fetchJson = (url, opts) => core().fetchJson(url, { headers: adminHeaders(), ...(opts || {}) });
+  const says = (r) => core().serverText(r?.error_key, r?.error || "", r?.error_params);
 
   let _cfg = null;
   let _lastData = null;
+
+  const countsLine = (d) => `${d.counts.subnets} VPC · ${d.counts.vpnTunnels} VPN · ${d.counts.vms} VM · ${d.counts.gkeClusters} GKE`;
+  // What Google refused to show is not the same as "there is none".
+  const problemsLine = (d) => ((d.problems || []).length
+    ? ` — ${core().serverText("gcpParts", "Could not be read: {list}", { list: d.problems.map((p) => `${p.what} (${p.error})`).join("; ") })}` : "");
 
   function mountSettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -48,6 +40,7 @@
     const c = _cfg || {};
     const mode = c.authMode || "oauth";
     const active = Boolean(c.enabled);
+    const kept = c.saved || {};
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -72,17 +65,17 @@
       <div id="v37-gcp-oauth-box" style="${mode === "oauth" ? "" : "display:none"};margin-top:6px">
         <div class="v24-row">
           <input id="v37-gcp-cid" type="text" placeholder="${esc(t("v31AzureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:150px" />
-          <input id="v37-gcp-csec" type="password" placeholder="${esc(c.hasSecret ? t("v31AzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret"))}" style="flex:1;min-width:150px" />
+          <input id="v37-gcp-csec" type="password" placeholder="${esc(kept.clientSecret ? t("v31AzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret"))}" style="flex:1;min-width:150px" />
         </div>
         <div class="v24-row" style="margin-top:6px">
-          <input id="v37-gcp-rtok" type="password" placeholder="${esc(c.hasSecret ? t("v37GcpSecretSavedPh", "Refresh Token (saved)") : t("v37GcpRefreshPh", "OAuth2 Refresh Token"))}" style="flex:1;min-width:200px" />
+          <input id="v37-gcp-rtok" type="password" placeholder="${esc(kept.refreshToken ? t("v37GcpSecretSavedPh", "Refresh Token (saved)") : t("v37GcpRefreshPh", "OAuth2 Refresh Token"))}" style="flex:1;min-width:200px" />
         </div>
       </div>
       <div id="v37-gcp-sa-box" style="${mode === "service_account" ? "" : "display:none"};margin-top:6px">
-        <textarea id="v37-gcp-sa" rows="3" placeholder="${esc(c.hasSecret ? t("v37GcpSaSavedPh", "Service Account JSON (saved — paste to replace)") : '{"type":"service_account","client_email":"...","private_key":"..."}')}" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:11px"></textarea>
+        <textarea id="v37-gcp-sa" rows="3" placeholder="${esc(kept.serviceAccountJson ? t("v37GcpSaSavedPh", "Service Account JSON (saved — paste to replace)") : '{"type":"service_account","client_email":"...","private_key":"..."}')}" style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:11px"></textarea>
       </div>
       <div id="v37-gcp-tok-box" style="${mode === "access_token" ? "" : "display:none"};margin-top:6px">
-        <input id="v37-gcp-atok" type="password" placeholder="${esc(c.hasSecret ? t("v37GcpTokSavedPh", "Access Token (saved)") : "ya29.a0...")}" style="width:100%" />
+        <input id="v37-gcp-atok" type="password" placeholder="${esc(kept.accessToken ? t("v37GcpTokSavedPh", "Access Token (saved)") : "ya29.a0...")}" style="width:100%" />
       </div>
       <div class="hint" id="v37-gcp-msg" style="margin-top:6px"></div>
     `;
@@ -113,7 +106,9 @@
           body: JSON.stringify(collect()),
         });
         _cfg = res.config || _cfg;
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        mountSettingsCard();
+        const done = document.getElementById("v37-gcp-msg");
+        if (done) done.textContent = t("v24SavedOk", "✓ Saved.");
         refreshStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
@@ -128,7 +123,7 @@
           headers: adminHeaders(),
           body: JSON.stringify(collect()),
         });
-        if (msg) msg.textContent = `✅ ${res.projectId}: ${(res.subnets || []).length} subnets · ${(res.vms || []).length} VMs · ${(res.gkeClusters || []).length} GKE · ${(res.vpnTunnels || []).length} VPN`;
+        if (msg) msg.textContent = `${(res.problems || []).length ? "⚠" : "✅"} ${res.projectId}: ${countsLine(res)}${problemsLine(res)}`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
@@ -150,44 +145,41 @@
       grid.appendChild(card);
     }
     if (data.error) {
-      card.innerHTML = `<div class="settings-card-head" style="margin-bottom:6px"><h3>${GCP_SVG} Google Cloud (${esc(data.projectId || "")})</h3></div><p class="hint">❌ ${esc(data.error)}</p>`;
+      card.innerHTML = `<div class="settings-card-head" style="margin-bottom:6px"><h3>${GCP_SVG} Google Cloud</h3></div><p class="hint">❌ ${esc(trMsg(says(data)))}</p>`;
       return;
     }
-    const subs = data.subnets || [];
     const vpns = data.vpnTunnels || [];
     const vms = data.vms || [];
     const gkes = data.gkeClusters || [];
     const ov = data.overlaps || [];
     const ovHtml = ov.length
-      ? `<div style="margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);font-size:11.5px;color:#fbbf24">⚠️ ${ov.map(esc).join("<br/>")}</div>`
+      ? `<div style="margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);font-size:11.5px;color:#fbbf24">⚠️ ${ov.map((o) => esc(core().serverText("gcpOverlap", "{name} ({cidr}) uses the same addresses as your network {local}", o))).join("<br/>")}</div>`
       : "";
-    const vmRows = vms.slice(0, 8).map((v) => {
+    const vmRows = vms.map((v) => {
       const ok = String(v.status).toUpperCase() === "RUNNING";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span>${ok ? "🟢" : "⚪"} <a href="${esc(v.consoleUrl)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;font-weight:600">${esc(v.name)}</a> <span style="color:var(--muted)">(${esc(v.zone)})</span></span>
-        <span style="display:flex;align-items:center;gap:6px"><code style="font-size:10.5px">${esc(v.privateIp || v.publicIp || "")}</code><button type="button" class="btn xs v37-gcp-add" data-name="${esc(v.name)}" data-ip="${esc(v.privateIp || v.publicIp || "")}">＋</button></span>
+        <span style="display:flex;align-items:center;gap:6px"><code style="font-size:10.5px">${esc(v.privateIp || v.publicIp || "")}</code><button type="button" class="btn xs v37-gcp-add" title="${esc(t("v31AzureAddMapBtn", "Add to Map"))}" data-name="${esc(v.name)}" data-ip="${esc(v.privateIp || v.publicIp || "")}">＋</button></span>
       </div>`;
     }).join("");
-    const gkeRows = gkes.slice(0, 4).map((cl) =>
-      `<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0"><span>☸️ <a href="${esc(cl.consoleUrl)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">${esc(cl.name)}</a> (${esc(cl.location)})</span><span style="color:var(--muted)">${cl.nodeCount} nodes · v${esc(cl.version)}</span></div>`
+    const gkeRows = gkes.map((cl) =>
+      `<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0"><span>☸️ <a href="${esc(cl.consoleUrl)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">${esc(cl.name)}</a> (${esc(cl.location)})</span><span style="color:var(--muted)">${esc(core().serverText("gcpNodes", "Nodes: {n}", { n: cl.nodeCount }))} · v${esc(cl.version)}</span></div>`
     ).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h3>${GCP_SVG} Google Cloud · ${esc(data.projectId || "")}</h3>
-        <span class="badge">${subs.length} VPC · ${vpns.length} VPN · ${vms.length} VM · ${gkes.length} GKE</span>
+        <span class="badge">${countsLine(data)}</span>
       </div>
       ${ovHtml}
-      ${vmRows || `<p class="hint">${esc(t("v37GcpNoVms", "No Compute Engine VMs returned."))}</p>`}
+      ${(data.problems || []).length ? `<p class="hint">⚠${esc(problemsLine(data).replace(" —", ""))}</p>` : ""}
+      ${vpns.map((v) => `<div style="font-size:11.5px;padding:2px 0">${v.status === "ESTABLISHED" ? "🟢" : "🔴"} VPN <a href="${esc(v.consoleUrl)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;font-weight:600">${esc(v.name)}</a> <span style="color:var(--muted)">${esc(v.peerIp)} · ${esc(v.status)}</span></div>`).join("")}
+      ${vmRows ? `<div style="max-height:300px;overflow:auto">${vmRows}</div>` : (data.problems || []).some((p) => p.what === "VM") ? "" : `<p class="hint">${esc(t("v37GcpNoVms", "No Compute Engine VMs returned."))}</p>`}
       ${gkeRows ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">${gkeRows}</div>` : ""}
     `;
     card.querySelectorAll(".v37-gcp-add").forEach((btn) => {
       btn.addEventListener("click", () => {
-        window.LanMapApp?.addQuickNode?.({
-          name: btn.dataset.name || "GCP VM",
-          ip: btn.dataset.ip || "",
-          category: "server",
-          customIcon: "gcp",
-          notes: `Google Cloud (${data.projectId || ""})`,
+        window.LanMapApp?.openAddDeviceWithIp?.(btn.dataset.ip || "", {
+          label: btn.dataset.name || "", category: "server", icon: "gcp", vendor: "Google Cloud", notes: data.projectId || "",
         });
       });
     });

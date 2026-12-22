@@ -8,8 +8,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Accounts, Sessions and Secrets Were Open to Read-Only Users**: In Business Mode every signed-in user could read the list of accounts, the sessions with their addresses, the audit log and the masked database address. The webhook card gave them the secrets that start flows, and the *External Secrets Bridge* the names of environment variables. These now need the matching permission or an administrator.
 - **Part of the Database Password Was Shown**: The masked database address showed part of a password that contains `@`, and all of one written after the `?`.
 - **A New Password Left Old Sessions Signed In**: Changing a password or turning an account off now signs that account out everywhere else.
+- **Playbooks and Their Output Were Open to Everyone**: Any signed-in user could read the Ansible playbooks and what they printed, often with passwords. They are now for users who may run playbooks. A user who may only run them can no longer point the Semaphore / AWX bridge, and its saved token, at another server.
+- **Ansible User Names Could Carry Options**: A user name with a space could add settings to `hosts.ini`. Such names are refused.
+- **Syncro and Datto Lists Ignored Customer Limits**: A role limited to some customers saw every managed device. It no longer sees these lists.
+- **Quick Actions Could Send the Proxmox Token Elsewhere**: The request could name another host for the saved token. That is gone.
 
 ### Added & Changed
+- **Proxmox Connection**: *Docker & Proxmox VE Quick-Actions* has fields for the Proxmox address and its API token. Nothing asked for them before, so the quick actions, the Proxmox block in flows and the self-healing rule could never work. The TLS certificate is checked; turn the switch off for a self-signed one.
+- **Stop and Restart Ask First**: The quick actions ask before stopping or restarting. *Stop* shuts a Proxmox machine down cleanly instead of cutting its power. Engineers can use them too, as the card said.
+- **Uptime Kuma on the Status Page**: `/status` shows the Kuma monitors and the title you gave it. Before, both settings were saved and nothing showed them.
 - **3D Printer on the Map**: Hovering over the PrusaLink printer shows its state, temperatures and print progress, and the side panel shows the same card as the Stats tab, with the files, upload, pause and stop. The values renew every 15 seconds while they are in sight.
 - **A Device With a New Address**: When a scan finds a device at a new address and a setting still has the old one, Z9 asks whether to change the setting too. The *Do you want to merge these devices?* dialog offers the same for a device with a new MAC address, and *Device Merging & Duplicates* lists what was left for later.
 - **Business Mode Turns On Only When Someone Can Sign In**: Turning it on before *Init Schema & Migrate* locked everyone out of a server without an Admin PIN. The card now says what to do first.
@@ -24,6 +31,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Removed Webhooks Can Come Back**: A flow whose webhook was removed can get a new one, with a new secret.
 
 ### Fixed
+- **Ansible and Syncro / Datto Settings Opened Empty**: The cards never showed what was saved, and pressing *Save* then wiped the bridge or the other service's keys.
+- **Long Playbooks Were Cut**: The editor got only the first 20,000 characters, so saving lost the rest. Changing the playbook in the list now also changes the editor.
+- **Ansible Actions on a Device**: The section was missing on servers without Ansible, although it also works over plain SSH. Two jobs started at the same moment mixed their output, and the page stopped following a playbook after three minutes.
+- **Only the First Page of Syncro and Datto**: Devices beyond the first page were missing, devices without an agent counted as online, and a refused alert query looked like "no alerts".
+- **Google Cloud Said ✅ When Everything Was Refused**: The card now says what could not be read, reads every page of the lists and counts all of them. A changed secret is tried at once, the ＋ button opens the new device with its details, and a cloud machine on the map no longer causes a false address warning.
+- **Uptime Kuma States**: Monitors in maintenance or pending were shown as down, and an address without `http://` failed.
+- **LLDP / CDP Discovery** said how many devices it asked, not how many answered. It now says so when none answers over SNMP. Users who may edit the map can add the found links.
+- **Docker Quick Actions With a Port**: `host:2376` was taken as a host name. Printed cable labels stopped at 60.
 - **Certificate Alerts for Scanned Services Never Came**: The scan saved the days left under one name and the alert read another. The same mistake left the certificate and the response time out of the service history.
 - **Devices Behind a Network Probe Went Offline at Every Scan**: Z9 cannot reach them itself, so its own scan marked them offline. They now follow the probe's reports, and history and critical alerts work for them. This also covers the site agent's devices.
 - **Two Sites With the Same Addresses**: A device at a remote site could take over a device of yours that has the same private address, and even set it offline. The MAC address now decides, and one probe's devices are not mixed with another's.

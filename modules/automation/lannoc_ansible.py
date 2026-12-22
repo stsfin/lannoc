@@ -12,15 +12,22 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
+import shlex
 import shutil
 import ssl
 import subprocess
 import tempfile
 import threading
 import time
+import ipaddress
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+from business_mode import get_session_user
+from lannoc_common import KeyedError, node_macs, number_between, replace_file, url_without_secrets
 
 
 _jobs_lock = threading.Lock()
@@ -28,7 +35,7 @@ _jobs: dict[str, dict[str, Any]] = {}
 
 STARTER_PLAYBOOKS: dict[str, str] = {
     "ping-all.yml": """---
-- name: Ping all LAN NOC managed hosts
+- name: Ping all managed hosts
   hosts: all
   gather_facts: false
   tasks:
@@ -66,6 +73,14 @@ def _safe_group(s: str) -> str:
     return g or "ungrouped"
 
 
+def _login_name(user: Any) -> str:
+    """A user name for SSH or Ansible: DOMAIN\\user and user@realm are fine, spaces and options are not."""
+    s = str(user or "").strip()
+    if s and not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.@$\\-]{0,63}", s):
+        raise KeyedError("ansErrUser", "The user name has characters that are not allowed.")
+    return s
+
+
 def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
     """Generate an Ansible-compatible dynamic inventory JSON from topology nodes."""
     hostvars: dict[str, dict[str, Any]] = {}
@@ -90,10 +105,11 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
             "lanmap_id": str(n.get("id") or ""),
             "lanmap_category": str(n.get("category") or ""),
             "lanmap_room": str(n.get("room") or ""),
-            "lanmap_mac": str(n.get("mac") or ""),
+            "lanmap_mac": (node_macs(n) or [""])[0],
             "lanmap_vendor": str(n.get("vendor") or ""),
-            "lanmap_online": bool(n.get("online", True)),
         }
+        if isinstance(n.get("online"), bool):  # unknown until a scan has looked
+            hostvars[host_key]["lanmap_online"] = n["online"]
         ans = n.get("ansible") if isinstance(n.get("ansible"), dict) else {}
         if ans.get("user"):
             hostvars[host_key]["ansible_user"] = str(ans["user"]).strip()
@@ -144,7 +160,7 @@ def build_ansible_ini(topology: dict[str, Any]) -> str:
             hv = hostvars.get(h) or {}
             extras = []
             if hv.get("ansible_user"):
-                extras.append(f"ansible_user={hv['ansible_user']}")
+                extras.append(f"ansible_user={shlex.quote(hv['ansible_user'])}")
             if hv.get("ansible_port") and int(hv["ansible_port"]) != 22:
                 extras.append(f"ansible_port={hv['ansible_port']}")
             if hv.get("ansible_connection"):
@@ -175,7 +191,7 @@ def list_playbooks(data_dir: Path) -> dict[str, Any]:
             items.append({
                 "name": fp.name,
                 "size": fp.stat().st_size,
-                "content": content[:20000],
+                "content": content,
             })
         except OSError:
             continue
@@ -194,12 +210,15 @@ def save_playbook(data_dir: Path, raw_name: str, content: str) -> dict[str, Any]
     if not name.endswith((".yml", ".yaml")):
         name += ".yml"
     d = _playbooks_dir(data_dir)
-    (d / name).write_text(str(content or ""), encoding="utf-8")
+    fd, tmp = tempfile.mkstemp(prefix=".", suffix=".tmp", dir=str(d))
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(str(content or "").replace("\r\n", "\n").encode("utf-8"))
+    replace_file(tmp, d / name)
     return {"ok": True, "name": name}
 
 
 def _create_job(kind: str, target: str, label: str) -> dict[str, Any]:
-    jid = f"job-{int(time.time() * 1000)}"
+    jid = f"job-{int(time.time() * 1000)}-{secrets.token_hex(3)}"
     job = {
         "id": jid,
         "kind": kind,
@@ -240,6 +259,8 @@ def _run_subprocess_into_job(job_id: str, cmd: list[str], env: dict[str, str] | 
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             env=env,
         )
         chunks: list[str] = []
@@ -293,7 +314,8 @@ def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: 
     if not pb_bin:
         return {
             "ok": False,
-            "error": "ansible-playbook is not installed on this host. Install Ansible or connect Semaphore UI / AWX in Settings.",
+            "error_key": "ansErrNone",
+            "error": "Ansible is not installed on this server. Install it, or connect Semaphore UI or AWX in Settings.",
         }
     d = _playbooks_dir(data_dir)
     safe_name = Path(playbook_name).name
@@ -328,13 +350,15 @@ def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: 
 def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> dict[str, Any]:
     """Run quick ad-hoc action (ping, facts, uptime, apt-check, reboot) via ansible CLI or ssh fallback."""
     safe_ip = str(ip or "").strip()
-    if not re.match(r"^\d{1,3}(?:\.\d{1,3}){3}$", safe_ip):
-        raise ValueError("Valid IPv4 address is required")
+    try:
+        ipaddress.IPv4Address(safe_ip)
+    except ValueError:
+        raise KeyedError("ansErrIpv4", "This needs the device's IPv4 address.") from None
     act = str(action or "ping").strip().lower()
     if act not in ("ping", "facts", "uptime", "apt-check", "reboot"):
         raise ValueError("Unsupported ad-hoc action")
-    safe_user = re.sub(r"[^a-zA-Z0-9._-]", "", str(user or "").strip())
-    safe_port = max(1, min(65535, int(port or 22)))
+    safe_user = _login_name(user)
+    safe_port = int(number_between("Port", port or 22, 1, 65535))
 
     ansible_bin = shutil.which("ansible")
     if ansible_bin:
@@ -363,7 +387,7 @@ def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> di
     # Zero-dependency SSH fallback (works inside Alpine container with openssh-client!)
     ssh_bin = shutil.which("ssh")
     if not ssh_bin:
-        return {"ok": False, "error": "Neither ansible nor ssh is installed on this host."}
+        return {"ok": False, "error_key": "ansErrNoTool", "error": "Neither Ansible nor SSH is installed on this server."}
 
     remote_cmd = {
         "ping": "echo PONG && hostname",
@@ -409,7 +433,7 @@ def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
     provider = str(cfg.get("provider") or "none").strip().lower()
     url = str(cfg.get("url") or "").strip().rstrip("/")
     token = str(cfg.get("token") or "").strip()
-    project_id = str(cfg.get("projectId") or "1").strip() or "1"
+    project_id = urllib.parse.quote(str(cfg.get("projectId") or "1").strip() or "1", safe="")
 
     if provider not in ("semaphore", "awx") or not url or not token:
         return {"ok": False, "configured": False, "provider": "none", "templates": [], "runs": []}
@@ -455,9 +479,9 @@ def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
                     "status": str(rn.get("status") or ""),
                     "created": str(rn.get("created") or ""),
                 })
-        return {"ok": True, "configured": True, "provider": provider, "url": url, "templates": templates, "runs": runs}
+        return {"ok": True, "configured": True, "provider": provider, "url": url_without_secrets(url), "templates": templates, "runs": runs}
     except Exception as exc:
-        return {"ok": False, "configured": True, "provider": provider, "url": url, "error": str(exc), "templates": [], "runs": []}
+        return {"ok": False, "configured": True, "provider": provider, "url": url_without_secrets(url), "error": str(exc), "templates": [], "runs": []}
 
 
 def trigger_bridge_template(settings: dict[str, Any], template_id: Any) -> dict[str, Any]:
@@ -465,7 +489,7 @@ def trigger_bridge_template(settings: dict[str, Any], template_id: Any) -> dict[
     provider = str(cfg.get("provider") or "none").strip().lower()
     url = str(cfg.get("url") or "").strip().rstrip("/")
     token = str(cfg.get("token") or "").strip()
-    project_id = str(cfg.get("projectId") or "1").strip() or "1"
+    project_id = urllib.parse.quote(str(cfg.get("projectId") or "1").strip() or "1", safe="")
     if provider not in ("semaphore", "awx") or not url or not token:
         raise ValueError("Semaphore / AWX bridge is not configured")
     if not url.startswith(("http://", "https://")):
@@ -481,8 +505,27 @@ def trigger_bridge_template(settings: dict[str, Any], template_id: Any) -> dict[
 # ── Routes (/api/v30/ansible: playbooks, jobs, ad-hoc actions, per-device vars, Semaphore/AWX bridge) ──
 # serve_map's Business Mode gate asks for the "ansible:run" permission on every /api/v30/ansible path.
 
+def _may_run(req: Any) -> bool:
+    """Playbooks and what they print may hold passwords: only for who may run them. The gate above covers POSTs only."""
+    if req.is_admin():
+        return True
+    saved = req.settings()
+    cookie = getattr(req.http, "_cookie_token", None)
+    users = (get_session_user(saved, tok) for tok in (str(req.headers.get("X-LanMap-Token") or ""), cookie() if cookie else "") if tok)
+    return any("ansible:run" in (u.get("permissions") or []) for u in users if u)
+
+
+def _no_permission(req: Any, perm: str) -> None:
+    req.send(403, {"ok": False, "error": f"Missing permission: {perm}"})
+
+
 def _route_playbooks_get(req: Any) -> None:
-    req.send(200, list_playbooks(req.data_dir))
+    res = list_playbooks(req.data_dir)
+    res["canRun"] = _may_run(req)
+    if not res["canRun"]:
+        for p in res["playbooks"]:
+            p.pop("content", None)
+    req.send(200, res)
 
 
 def _route_playbooks_post(req: Any) -> None:
@@ -491,6 +534,9 @@ def _route_playbooks_post(req: Any) -> None:
 
 
 def _route_jobs(req: Any) -> None:
+    if not _may_run(req):
+        _no_permission(req, "ansible:run")
+        return
     jid = req.query("id").strip()
     if jid:
         j = get_job(jid)
@@ -519,7 +565,7 @@ def _route_adhoc(req: Any) -> None:
         str(body.get("ip") or ""),
         str(body.get("action") or "ping"),
         str(body.get("user") or ""),
-        int(body.get("port") or 22),
+        body.get("port") or 22,
     ))
 
 
@@ -528,26 +574,41 @@ def _route_node_vars(req: Any) -> None:
     nid = str(body.get("nodeId") or "").strip()
     if not nid:
         raise ValueError("nodeId is required")
+    conn = str(body.get("connection") or "ssh").strip().lower()
+    ans = {
+        "user": _login_name(body.get("user")),
+        "port": int(number_between("Port", body.get("port") or 22, 1, 65535)),
+        "connection": conn if conn in ("ssh", "winrm", "local") else "ssh",
+        "groups": str(body.get("groups") or "").strip()[:200],
+    }
     with req.service("scan_lock"):
         topo = req.topology()
         target = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id") == nid), None)
         if not target:
             raise ValueError("Device not found")
-        target["ansible"] = {
-            "user": str(body.get("user") or "").strip()[:64],
-            "port": max(1, min(65535, int(body.get("port") or 22))),
-            "connection": str(body.get("connection") or "ssh").strip().lower(),
-            "groups": str(body.get("groups") or "").strip()[:200],
-        }
+        target["ansible"] = ans
         req.service("save_topology")(topo)
     req.send(200, {"ok": True, "ansible": target["ansible"]})
 
 
+def _bridge_public(saved: dict[str, Any]) -> dict[str, Any]:
+    cfg = saved.get("ansibleBridge") if isinstance(saved.get("ansibleBridge"), dict) else {}
+    return {"provider": str(cfg.get("provider") or "none"), "url": str(cfg.get("url") or ""),
+            "projectId": str(cfg.get("projectId") or "1"), "hasToken": bool(cfg.get("token"))}
+
+
 def _route_bridge_get(req: Any) -> None:
-    req.send(200, fetch_bridge_status(req.settings()))
+    saved = req.settings()
+    res = fetch_bridge_status(saved)
+    if req.is_admin():
+        res = {**res, "config": _bridge_public(saved)}
+    req.send(200, res)
 
 
 def _route_bridge_config(req: Any) -> None:
+    if not req.is_admin():  # who may only run playbooks could otherwise send the saved token to a server of their own
+        _no_permission(req, "settings:write")
+        return
     body = req.body(allow_empty=False)
     prov = str(body.get("provider") or "none").strip().lower()
     if prov not in ("none", "semaphore", "awx"):
@@ -565,7 +626,7 @@ def _route_bridge_config(req: Any) -> None:
         return cur
     cur = req.update_settings(_mut)
     st = fetch_bridge_status(cur) if prov != "none" else {"ok": True, "configured": False, "provider": "none"}
-    req.send(200, {"ok": True, "bridge": st})
+    req.send(200, {"ok": True, "bridge": {**st, "config": _bridge_public(cur)}})
 
 
 def _route_bridge_trigger(req: Any) -> None:

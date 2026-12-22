@@ -6,27 +6,37 @@
   const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1");
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const core = () => window.LanMapCore;
+  const adminHeaders = () => core().authHeaders();
+  const fetchJson = (url, opts) => core().fetchJson(url, { headers: adminHeaders(), ...(opts || {}) });
+  const says = (r) => core().serverText(r?.error_key, r?.error || "", r?.error_params);
 
   const MSP_SVG = `<svg class="ln-svg-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.5 16V8l4.5 5 4.5-5v8"/></svg>`;
   const SYNCRO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0A2240" stroke="#00BFA5" stroke-width="1.5"/><path d="M16.2 8.2A5.4 5.4 0 0 0 7.4 8.8M7.8 15.8A5.4 5.4 0 0 0 16.6 15.2" fill="none" stroke="#00BFA5" stroke-width="2" stroke-linecap="round"/><path d="M16.6 5.8v2.8h-2.8M7.4 18.2v-2.8h2.8" fill="none" stroke="#00BFA5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const DATTO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><circle cx="12" cy="12" r="9.4" fill="#199ED9"/><text x="12" y="15.8" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="12">d</text></svg>`;
+
+  // The card used to open empty, and saving one service then forgot the other one's keys.
+  let _cfg = null;
+  function fillSettingsCard(cfg) {
+    if (cfg) _cfg = cfg;
+    const card = document.getElementById("settings-v30-rmm-card");
+    if (!card || !_cfg) return;
+    const kept = t("savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)");
+    const key = (id, has, ph) => { const el = card.querySelector(id); el.value = ""; core().setPlaceholder(el, has ? kept : ph); };
+    card.querySelector("#v30-syncro-url").value = _cfg.syncro.url;
+    card.querySelector("#v30-datto-url").value = _cfg.datto.url;
+    key("#v30-syncro-key", _cfg.syncro.hasKey, t("v30SyncroKeyPh", "Syncro API Key"));
+    key("#v30-datto-key", _cfg.datto.hasKey, t("v30DattoKeyPh", "API Key"));
+    key("#v30-datto-sec", _cfg.datto.hasSecret, t("v30DattoSecPh", "API Secret Key"));
+    const on = _cfg.syncro.hasKey || _cfg.datto.hasKey;
+    const b = card.querySelector("#v30-rmm-badge");
+    b.className = on ? "badge ok" : "badge";
+    b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+  }
+
+  async function loadSettingsCard() {
+    try { fillSettingsCard((await fetchJson("/api/v30/rmm/config")).config); } catch (_) {}
+  }
 
   function mountRmmSettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -58,6 +68,7 @@
       <div class="hint" id="v30-rmm-msg"></div>
     `;
     grid.appendChild(card);
+    fillSettingsCard();
 
     card.querySelector("#v30-rmm-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v30-rmm-msg");
@@ -78,9 +89,9 @@
             },
           }),
         });
-        const parts = [];
-        if (res.syncro?.configured) parts.push(res.syncro.ok ? `Syncro ✓ (${res.syncro.total} assets)` : `Syncro ⚠ ${res.syncro.error}`);
-        if (res.datto?.configured) parts.push(res.datto.ok ? `Datto ✓ (${res.datto.total} devices)` : `Datto ⚠ ${res.datto.error}`);
+        fillSettingsCard(res.config);
+        const parts = [["Syncro", res.syncro], ["Datto", res.datto]].filter(([, d]) => d?.configured)
+          .map(([name, d]) => (d.ok ? `${name} ✓ (${d.total})` : `${name} ⚠ ${trMsg(d.error)}`));
         if (msg) msg.textContent = parts.length ? parts.join(" · ") : t("v24SavedOk", "✓ Saved.");
         renderRmmStatsCard(res);
       } catch (err) {
@@ -107,29 +118,34 @@
     `;
     statsGrid.appendChild(card);
     card.querySelector("#v30-rmm-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("rmm"));
-    card.querySelector("#v30-rmm-refresh")?.addEventListener("click", loadRmmStats);
+    card.querySelector("#v30-rmm-refresh")?.addEventListener("click", () => loadRmmStats(true));
   }
 
   function renderRmmBlock(title, data) {
     if (!data || !data.configured) return "";
-    if (!data.ok) return `<div class="v24-pill warn" style="margin-bottom:6px">⚠ ${esc(title)}: ${esc(trMsg(data.error || "Unavailable"))}</div>`;
-    const devs = (data.devices || []).slice(0, 12);
+    if (!data.ok) return `<div class="v24-pill warn" style="margin-bottom:6px">⚠ ${esc(title)}: ${esc(trMsg(data.error || ""))}</div>`;
+    const devs = data.devices || [];
+    const state = (d) => (d.online === true ? ["ok", t("v56OnlineLbl", "Online")] : d.online === false ? ["err", t("v56OfflineLbl", "Offline")] : ["", t("v69StUnknown", "Unknown")]);
     const rows = devs.map((d) => `
       <tr>
         <td><b>${esc(d.name)}</b>${d.site ? ` <small class="hint">(${esc(d.site)})</small>` : ""}</td>
         <td style="font-family:ui-monospace,monospace">${esc(d.ip || "—")}</td>
-        <td><span class="v24-pill ${d.online ? "ok" : "err"}">${d.online ? "online" : "offline"}</span>${d.rebootRequired ? ` <span class="v24-pill warn">reboot</span>` : ""}</td>
-        <td style="text-align:right">${d.portalUrl ? `<a class="btn xs" href="${esc(d.portalUrl)}" target="_blank" rel="noopener noreferrer">↗</a>` : ""}</td>
+        <td><span class="v24-pill ${state(d)[0]}">${esc(state(d)[1])}</span>${d.rebootRequired ? ` <span class="v24-pill warn">${esc(t("v69RebootPending", "Reboot pending"))}</span>` : ""}</td>
+        <td style="text-align:right">${core().safeHttpUrl(d.portalUrl) ? `<a class="btn xs" href="${esc(core().safeHttpUrl(d.portalUrl))}" target="_blank" rel="noopener noreferrer">↗</a>` : ""}</td>
       </tr>
     `).join("");
-    const alHtml = (data.alerts || []).length
-      ? `<div style="margin-top:6px"><span class="v24-pill err">🚨 ${data.alerts.length} active (window.LanMapUI ? window.LanMapUI.alert : alert)(s)</span></div>`
-      : "";
+    const alerts = data.alerts || [];
+    const alHtml = data.alertsError
+      ? `<div style="margin-top:6px"><span class="v24-pill warn">⚠ ${esc(core().serverText("rmmAlertsErr", "The alerts could not be read: {error}", { error: trMsg(data.alertsError) }))}</span></div>`
+      : alerts.length
+        ? `<details style="margin-top:6px"><summary style="cursor:pointer"><span class="v24-pill err">🚨 ${esc(core().serverText("rmmAlertsN", "Active alerts: {n}", { n: alerts.length }))}</span></summary>${alerts.map((a) => `<div style="font-size:11.5px;padding:3px 0"><b>${esc(a.device)}</b> ${esc(a.message)}</div>`).join("")}</details>`
+        : "";
     const iconSvg = title.includes("Syncro") ? SYNCRO_SVG : DATTO_SVG;
     return `
       <div style="margin-bottom:10px">
         <div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px">${iconSvg} ${esc(title)} (${data.online}/${data.total})</div>
-        <table class="v24-table"><thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>IP</th><th>${esc(t("v24ColState", "State"))}</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table>
+        <div style="max-height:320px;overflow:auto"><table class="v24-table"><thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>IP</th><th>${esc(t("v24ColState", "State"))}</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table></div>
+        ${data.total > devs.length ? `<div class="hint">${esc(core().serverText("shownOf", "{n} of {total} shown", { n: devs.length, total: data.total }))}</div>` : ""}
         ${alHtml}
       </div>
     `;
@@ -145,9 +161,9 @@
     body.innerHTML = renderRmmBlock("Syncro MSP", j.syncro) + renderRmmBlock("Datto RMM", j.datto);
   }
 
-  async function loadRmmStats() {
+  async function loadRmmStats(fresh) {
     try {
-      const j = await fetchJson("/api/v30/rmm");
+      const j = await fetchJson(`/api/v30/rmm${fresh === true ? "?fresh=1" : ""}`);
       renderRmmStatsCard(j);
     } catch (_) {}
   }
@@ -166,6 +182,9 @@
     mountRmmSettingsCard();
     mountRmmStatsCard();
     loadRmmStats();
+    loadSettingsCard();
+    core().onTabOpen("tab-settings", loadSettingsCard);
+    core().onTabOpen("tab-stats", loadRmmStats);
   }
 
   if (document.readyState === "loading") {
