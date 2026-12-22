@@ -6739,5 +6739,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Ajouter {n} à la carte",
   "hwErrHost": "Saisissez le nom d'hôte ou l'adresse IP de l'équipement.",
   "hwErrPort": "Le port doit être un nombre de 1 à 65535.",
-  "v39UpdBackupFailed": "La sauvegarde de sécurité n’a pas pu être créée, la mise à jour n’a donc pas été lancée."
+  "v39UpdBackupFailed": "La sauvegarde de sécurité n’a pas pu être créée, la mise à jour n’a donc pas été lancée.",
+  "signInErrWrong": "Nom d’utilisateur ou mot de passe incorrect.",
+  "signInErrDisabled": "Ce compte est désactivé.",
+  "signInErrCodeNeeded": "Saisissez votre code 2FA.",
+  "signInErrCodeWrong": "Code 2FA incorrect.",
+  "signInErrServer": "La connexion a échoué à cause d’un problème du serveur. Consultez le journal du serveur."
 });

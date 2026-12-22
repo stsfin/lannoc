@@ -6408,5 +6408,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Lisää {n} kartalle",
   "hwErrHost": "Anna laitteen isäntänimi tai IP-osoite.",
   "hwErrPort": "Portin on oltava luku väliltä 1–65535.",
-  "v39UpdBackupFailed": "Varmuuskopiota ei voitu tehdä, joten päivitystä ei aloitettu."
+  "v39UpdBackupFailed": "Varmuuskopiota ei voitu tehdä, joten päivitystä ei aloitettu.",
+  "signInErrWrong": "Väärä käyttäjätunnus tai salasana.",
+  "signInErrDisabled": "Tämä tili on poistettu käytöstä.",
+  "signInErrCodeNeeded": "Syötä 2FA-koodisi.",
+  "signInErrCodeWrong": "Väärä 2FA-koodi.",
+  "signInErrServer": "Kirjautuminen epäonnistui palvelinongelman vuoksi. Katso palvelimen loki."
 });

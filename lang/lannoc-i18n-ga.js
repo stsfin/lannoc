@@ -6407,5 +6407,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Cuir {n} leis an léarscáil",
   "hwErrHost": "Cuir isteach óstainm nó seoladh IP an ghléis.",
   "hwErrPort": "Caithfidh an port a bheith ina uimhir ó 1 go 65535.",
-  "v39UpdBackupFailed": "Níorbh fhéidir an cúltaca sábháilteachta a dhéanamh, mar sin níor tosaíodh an nuashonrú."
+  "v39UpdBackupFailed": "Níorbh fhéidir an cúltaca sábháilteachta a dhéanamh, mar sin níor tosaíodh an nuashonrú.",
+  "signInErrWrong": "Ainm úsáideora nó pasfhocal mícheart.",
+  "signInErrDisabled": "Tá an cuntas seo díchumasaithe.",
+  "signInErrCodeNeeded": "Cuir isteach do chód 2FA.",
+  "signInErrCodeWrong": "Cód 2FA mícheart.",
+  "signInErrServer": "Theip ar an síniú isteach de bharr fadhb leis an bhfreastalaí. Féach log an fhreastalaí."
 });

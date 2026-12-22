@@ -6739,5 +6739,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Lägg till {n} på kartan",
   "hwErrHost": "Ange enhetens värdnamn eller IP-adress.",
   "hwErrPort": "Porten måste vara ett tal från 1 till 65535.",
-  "v39UpdBackupFailed": "Säkerhetskopian kunde inte skapas, så uppdateringen startades inte."
+  "v39UpdBackupFailed": "Säkerhetskopian kunde inte skapas, så uppdateringen startades inte.",
+  "signInErrWrong": "Fel användarnamn eller lösenord.",
+  "signInErrDisabled": "Det här kontot är inaktiverat.",
+  "signInErrCodeNeeded": "Ange din 2FA-kod.",
+  "signInErrCodeWrong": "Fel 2FA-kod.",
+  "signInErrServer": "Inloggningen misslyckades på grund av ett serverproblem. Se serverloggen."
 });

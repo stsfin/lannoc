@@ -6405,5 +6405,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Pridať {n} na mapu",
   "hwErrHost": "Zadajte názov hostiteľa alebo IP adresu zariadenia.",
   "hwErrPort": "Port musí byť číslo od 1 do 65535.",
-  "v39UpdBackupFailed": "Bezpečnostnú zálohu sa nepodarilo vytvoriť, preto sa aktualizácia nespustila."
+  "v39UpdBackupFailed": "Bezpečnostnú zálohu sa nepodarilo vytvoriť, preto sa aktualizácia nespustila.",
+  "signInErrWrong": "Nesprávne používateľské meno alebo heslo.",
+  "signInErrDisabled": "Tento účet je zakázaný.",
+  "signInErrCodeNeeded": "Zadajte svoj kód 2FA.",
+  "signInErrCodeWrong": "Nesprávny kód 2FA.",
+  "signInErrServer": "Prihlásenie zlyhalo pre problém servera. Pozrite si denník servera."
 });

@@ -11,7 +11,8 @@ import os
 import re
 import secrets
 import time
-from typing import Any
+import unicodedata
+from typing import Any, Callable
 
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
@@ -303,7 +304,23 @@ def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_ve
         return new_ver
 
 
-def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: str = "", user_agent: str = "") -> dict[str, Any]:
+class SignInError(ValueError):
+    """A refused sign-in, with the key of its translation."""
+
+    def __init__(self, text: str, error_key: str) -> None:
+        super().__init__(text)
+        self.error_key = error_key
+
+
+def account_key(username: str) -> str:
+    """One key for all spellings of a name that a database may take for the same (case, accents, spaces)."""
+    plain = unicodedata.normalize("NFKD", str(username or "").strip().casefold())
+    return "".join(c for c in plain if not unicodedata.combining(c))[:64]
+
+
+def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: str = "", user_agent: str = "",
+               second_factor: Callable[[str], None] | None = None) -> dict[str, Any]:
+    """second_factor gets the account name after the password was right, and raises to refuse; only then is there a session."""
     dsn = _get_dsn(saved)
     u = (username or "").strip()
     p = password or ""
@@ -314,13 +331,19 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
         rows = pg.query(f"SELECT id, username, display_name, password_hash, is_active FROM lanmap_users WHERE username = {sql_lit(u)};")
         if not rows or not _verify_password(p, rows[0]["password_hash"]):
             log_audit(pg, None, u, "auth.login_failed", ip_addr, {})
-            raise ValueError("Invalid username or password")
+            raise SignInError("Wrong username or password.", "signInErrWrong")
         usr = rows[0]
         if usr["username"] == "admin" and p == "admin":
             log_audit(pg, int(usr["id"]), u, "auth.login_refused_default_password", ip_addr, {})
             raise ValueError(DEFAULT_ADMIN_PW_REFUSED)
         if not usr["is_active"]:
-            raise ValueError("Account is disabled")
+            raise SignInError("This account is disabled.", "signInErrDisabled")
+        if second_factor:
+            try:
+                second_factor(str(usr["username"]))
+            except ValueError:
+                log_audit(pg, int(usr["id"]), usr["username"], "auth.login_refused_2fa", ip_addr, {})
+                raise
         tok = "lmb_" + secrets.token_urlsafe(32)
         tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
         pg.query(
@@ -439,6 +462,9 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
 
 
 def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
+    # It would get this user's group, and the real administrator would lose theirs.
+    if account_key(username) == "admin" and group_name != "Administrators":
+        raise ValueError("The built-in admin account is not open to this single sign-on user")
     dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
     with open_db_client(dsn) as pg:

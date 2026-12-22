@@ -6407,5 +6407,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Shto {n} në hartë",
   "hwErrHost": "Shkruani emrin e hostit ose adresën IP të pajisjes.",
   "hwErrPort": "Porta duhet të jetë një numër nga 1 deri në 65535.",
-  "v39UpdBackupFailed": "Kopja rezervë e sigurisë nuk u krijua dot, prandaj përditësimi nuk filloi."
+  "v39UpdBackupFailed": "Kopja rezervë e sigurisë nuk u krijua dot, prandaj përditësimi nuk filloi.",
+  "signInErrWrong": "Emër përdoruesi ose fjalëkalim i gabuar.",
+  "signInErrDisabled": "Kjo llogari është çaktivizuar.",
+  "signInErrCodeNeeded": "Shkruani kodin tuaj 2FA.",
+  "signInErrCodeWrong": "Kod 2FA i gabuar.",
+  "signInErrServer": "Hyrja dështoi për shkak të një problemi të serverit. Shihni regjistrin e serverit."
 });

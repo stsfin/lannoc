@@ -6749,5 +6749,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Dodaj {n} do mapy",
   "hwErrHost": "Podaj nazwę hosta lub adres IP urządzenia.",
   "hwErrPort": "Port musi być liczbą od 1 do 65535.",
-  "v39UpdBackupFailed": "Nie udało się utworzyć kopii zapasowej, dlatego aktualizacja nie została rozpoczęta."
+  "v39UpdBackupFailed": "Nie udało się utworzyć kopii zapasowej, dlatego aktualizacja nie została rozpoczęta.",
+  "signInErrWrong": "Nieprawidłowa nazwa użytkownika lub hasło.",
+  "signInErrDisabled": "To konto jest wyłączone.",
+  "signInErrCodeNeeded": "Wpisz swój kod 2FA.",
+  "signInErrCodeWrong": "Nieprawidłowy kod 2FA.",
+  "signInErrServer": "Logowanie nie powiodło się z powodu problemu z serwerem. Sprawdź dziennik serwera."
 });

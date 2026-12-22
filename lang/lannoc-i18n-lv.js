@@ -6736,5 +6736,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Pievienot {n} kartei",
   "hwErrHost": "Ievadiet ierīces resursdatora nosaukumu vai IP adresi.",
   "hwErrPort": "Portam jābūt skaitlim no 1 līdz 65535.",
-  "v39UpdBackupFailed": "Neizdevās izveidot drošības dublējumu, tāpēc atjaunināšana netika sākta."
+  "v39UpdBackupFailed": "Neizdevās izveidot drošības dublējumu, tāpēc atjaunināšana netika sākta.",
+  "signInErrWrong": "Nepareizs lietotājvārds vai parole.",
+  "signInErrDisabled": "Šis konts ir atspējots.",
+  "signInErrCodeNeeded": "Ievadiet savu 2FA kodu.",
+  "signInErrCodeWrong": "Nepareizs 2FA kods.",
+  "signInErrServer": "Pierakstīšanās neizdevās servera problēmas dēļ. Skatiet servera žurnālu."
 });

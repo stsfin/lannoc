@@ -6736,5 +6736,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Lisa {n} kaardile",
   "hwErrHost": "Sisesta seadme hostinimi või IP-aadress.",
   "hwErrPort": "Port peab olema arv vahemikus 1–65535.",
-  "v39UpdBackupFailed": "Varukoopiat ei õnnestunud luua, seega uuendamist ei alustatud."
+  "v39UpdBackupFailed": "Varukoopiat ei õnnestunud luua, seega uuendamist ei alustatud.",
+  "signInErrWrong": "Vale kasutajanimi või parool.",
+  "signInErrDisabled": "See konto on keelatud.",
+  "signInErrCodeNeeded": "Sisesta oma 2FA-kood.",
+  "signInErrCodeWrong": "Vale 2FA-kood.",
+  "signInErrServer": "Sisselogimine ebaõnnestus serveri probleemi tõttu. Vaata serveri logi."
 });

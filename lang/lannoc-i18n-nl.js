@@ -6416,5 +6416,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "{n} aan de kaart toevoegen",
   "hwErrHost": "Voer de hostnaam of het IP-adres van het apparaat in.",
   "hwErrPort": "De poort moet een getal van 1 tot 65535 zijn.",
-  "v39UpdBackupFailed": "De veiligheidsback-up kon niet worden gemaakt, dus de update is niet gestart."
+  "v39UpdBackupFailed": "De veiligheidsback-up kon niet worden gemaakt, dus de update is niet gestart.",
+  "signInErrWrong": "Onjuiste gebruikersnaam of onjuist wachtwoord.",
+  "signInErrDisabled": "Dit account is uitgeschakeld.",
+  "signInErrCodeNeeded": "Voer uw 2FA-code in.",
+  "signInErrCodeWrong": "Onjuiste 2FA-code.",
+  "signInErrServer": "Aanmelden is mislukt door een serverprobleem. Zie het serverlogboek."
 });

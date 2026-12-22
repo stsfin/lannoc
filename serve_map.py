@@ -277,6 +277,7 @@ from business_mode import (
     get_user_prefs as bm_get_user_prefs,
     list_sessions_and_audit as bm_list_sessions_and_audit,
     list_users_and_groups as bm_list_users_and_groups,
+    account_key as bm_account_key,
     login_or_provision_oidc_user as bm_oidc_login_user,
     login_user as bm_login_user,
     logout_session as bm_logout_session,
@@ -316,11 +317,9 @@ from lannoc_ops_features import (
     disable_user_totp,
     enable_user_totp,
     get_user_totp_status,
-    is_user_totp_enabled,
     run_docker_quick_action,
     run_proxmox_quick_action,
     setup_user_totp,
-    verify_user_totp_login,
 )
 from router_fw_client import (
     fetch_fw_status,
@@ -919,6 +918,7 @@ import lannoc_history as _lannoc_history_mod  # noqa: E402
 import lannoc_demo_replay as _lannoc_demo_replay_mod  # noqa: E402
 import lannoc_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
 import lannoc_sites as _lannoc_sites_mod  # noqa: E402
+from lannoc_sso_totp import LoginCodeError, check_login_code  # noqa: E402
 import lannoc_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
 import lannoc_ping as _lannoc_ping_mod  # noqa: E402
 import lannoc_settings_routes as _lannoc_settings_routes_mod  # noqa: E402
@@ -1480,9 +1480,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v36/git-backup/restore",
     "/api/v37/gcp/config",
     "/api/v37/gcp/test",
-    "/api/v37/totp/setup",
-    "/api/v37/totp/enable",
-    "/api/v37/totp/disable",
     "/api/v37/quick-action",
     "/api/v37/security/require-login",
     "/api/v38/alerts/routing",
@@ -2111,6 +2108,7 @@ def _is_require_login() -> bool:
 
 
 SESSION_COOKIE_NAME = "lanmap_session"
+SSO_COOKIE_NAME = "z9_sso_state"
 
 # Exact origins (scheme://host[:port]) allowed to call the API cross-origin, comma-separated.
 CORS_ALLOWED_ORIGINS = frozenset(
@@ -2261,6 +2259,20 @@ class _AuthThrottle:
             if fails > self.FREE_ATTEMPTS:
                 delay = float(min(self.MAX_DELAY_SEC, 2 ** (fails - self.FREE_ATTEMPTS)))
             self._state[key] = (fails, time.monotonic() + delay)
+
+    def begin(self, key: str) -> int:
+        """Counts a try before it is checked, so many at the same moment cannot all slip through. Gives the seconds to
+        wait, or 0 to go on; success() forgets the count."""
+        with self._lock:
+            now = time.monotonic()
+            fails, until = self._state.get(key, (0, 0.0))
+            if until > now:
+                return int(until - now) + 1
+            if len(self._state) > 5000:  # names are typed by anyone
+                self._state = {k: v for k, v in self._state.items() if now - v[1] < 3600}
+            fails += 1
+            self._state[key] = (fails, now + (float(min(self.MAX_DELAY_SEC, 2 ** (fails - self.FREE_ATTEMPTS))) if fails > self.FREE_ATTEMPTS else 0.0))
+        return 0
 
     def success(self, key: str) -> None:
         with self._lock:
@@ -5245,11 +5257,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, X-LanMap-Token, X-Api-Key, Authorization")
 
-    def _cookie_token(self) -> str:
+    def _cookie_token(self, name: str = SESSION_COOKIE_NAME) -> str:
         raw = self.headers.get("Cookie") or ""
         for part in raw.split(";"):
             k, _, v = part.strip().partition("=")
-            if k == SESSION_COOKIE_NAME:
+            if k == name:
                 return v.strip()
         return ""
 
@@ -5288,10 +5300,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""))
         if api_key and _auth.is_valid_api_key(api_key):
             return True
-        if tok:
-            with _settings_lock:
-                return bm_get_session_user(_read_settings_file(), tok) is not None
-        return False
+        return bool(tok) and bm_get_session_user(_read_settings_under_lock(), tok) is not None  # asks the database: not under the lock
 
     def _login_gate_ok(self, qs: dict[str, list[str]]) -> bool:
         """True when this GET may read data under require-login.
@@ -5308,8 +5317,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 continue
             ok = _auth.is_valid_token(tok)
             if not ok:
-                with _settings_lock:
-                    ok = bm_get_session_user(_read_settings_file(), tok) is not None
+                ok = bm_get_session_user(_read_settings_under_lock(), tok) is not None  # asks the database: not under the lock
             if ok:
                 if from_header and tok != cookie_tok:
                     self._set_session_cookie(tok)
@@ -5694,7 +5702,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v35/oidc/config":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_oidc_public_config(saved)})
+            cfg = get_oidc_public_config(saved)
+            if not self._report_admin_ok():  # the sign-in screen needs no more, and anyone can ask
+                cfg = {k: cfg[k] for k in ("enabled", "providerPreset")}
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": cfg})
             return
 
         if path == "/api/v35/oidc/login":
@@ -5705,8 +5716,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 proto = "https" if (self.headers.get("X-Forwarded-Proto") == "https") else "http"
                 redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
                 url = build_oidc_authorize_url(saved, redir)
+                state = parse_qs(urlparse(url).query)["state"][0]
                 self.send_response(HTTPStatus.FOUND)
                 self.send_header("Location", url)
+                # Only the browser that started a sign-in may finish it.
+                self.send_header("Set-Cookie", f"{SSO_COOKIE_NAME}={state}; Path=/api/v35/oidc; Max-Age=900; HttpOnly; SameSite=Lax{'; Secure' if proto == 'https' else ''}")
+                self.send_header("Content-Length", "0")
                 self.end_headers()
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -5718,7 +5733,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 state = str((qs.get("state") or [""])[0])
                 with _settings_lock:
                     saved = _read_settings_file()
-                info = complete_oidc_callback(saved, code, state)
+                info = complete_oidc_callback(saved, code, state, same_browser=self._cookie_token(SSO_COOKIE_NAME) == state)
                 if info.get("stepUpUser"):
                     self._send_step_up_result(info)
                     return
@@ -5730,9 +5745,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     ip_addr=self.client_address[0] if self.client_address else "",
                     user_agent=str(self.headers.get("User-Agent") or ""),
                 )
-                self.send_response(HTTPStatus.FOUND)
-                self.send_header("Location", f"/?bm_token={urllib.parse.quote(tok)}")
-                self.end_headers()
+                # The page hands the session to the UI: in an address it would end up in proxy logs and the history.
+                self._set_session_cookie(tok)
+                nonce = secrets.token_urlsafe(16)
+                page = (f"<!DOCTYPE html><meta charset=utf-8><title>Z9 Control Center</title><script nonce=\"{nonce}\">"
+                        f"localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});sessionStorage.removeItem('lanmap_auth_token_v1');location.replace('/')</script>")
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", page.encode("utf-8"),
+                                 {"Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'"})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"OIDC callback failed: {exc}"})
             return
@@ -5938,28 +5957,31 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 uname = str(body.get("username") or "")
-                totp_code = str(body.get("totpCode") or "").strip()
-                with _settings_lock:
-                    cur = _read_settings_file()
+                code = str(body.get("totpCode") or "").strip()
+                cur = _read_settings_under_lock()
+                # Per account, so a colleague behind the same proxy can still sign in.
+                key = f"login:{self._client_key()}:{bm_account_key(uname)}"
+                wait = _auth_throttle.begin(key)
+                if wait:
+                    self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+                    return
                 res = bm_login_user(
                     cur,
                     uname,
                     str(body.get("password") or ""),
                     ip_addr=self.client_address[0] if self.client_address else "",
                     user_agent=str(self.headers.get("User-Agent") or ""),
+                    second_factor=lambda name: check_login_code(cur, name, code),
                 )
-                if is_user_totp_enabled(cur, uname):
-                    if not totp_code:
-                        bm_logout_session(cur, res.get("token"))
-                        self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requiresTotp": True, "error": "2FA code required"})
-                        return
-                    if not verify_user_totp_login(cur, uname, totp_code):
-                        bm_logout_session(cur, res.get("token"))
-                        self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requiresTotp": True, "error": "Invalid 2FA code"})
-                        return
+                _auth_throttle.success(key)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
+            except ValueError as exc:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, **({"requiresTotp": True} if isinstance(exc, LoginCodeError) else {}), "error": str(exc),
+                                                           **({"error_key": exc.error_key} if hasattr(exc, "error_key") else {})})
+            except Exception as exc:  # may name the database server
+                log(f"Business Mode login error: {exc}")
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error_key": "signInErrServer",
+                                                                   "error": "Sign-in failed because of a server problem. See the server log."})
             return
 
         if path == "/api/v34/business/logout":
@@ -5984,46 +6006,30 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v37/totp/setup":
+        if path in ("/api/v37/totp/setup", "/api/v37/totp/enable", "/api/v37/totp/disable"):
             try:
                 body = self._read_json_body(allow_empty=True) or {}
+                who = _caller(self.headers)
+                uname = str(body.get("username") or who["username"] or "admin").strip()
+                if not (who["admin"] or who["user"]):
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Login required"})
+                    return
+                # Everyone may protect their own account; the account of someone else needs users:manage.
+                if not who["admin"] and uname.lower() != who["username"].lower() and "users:manage" not in who["permissions"]:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Missing permission: users:manage"})
+                    return
                 with _settings_lock:
                     cur = _read_settings_file()
-                    usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                    uname = str(body.get("username") or (usr or {}).get("username") or "admin").strip()
-                    res = setup_user_totp(cur, uname)
+                    if path.endswith("/setup"):
+                        res = setup_user_totp(cur, uname)
+                    elif path.endswith("/enable"):
+                        res = enable_user_totp(cur, uname, str(body.get("code") or ""))
+                    else:
+                        res = disable_user_totp(cur, uname)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v37/totp/enable":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                    uname = str(body.get("username") or (usr or {}).get("username") or "admin").strip()
-                    res = enable_user_totp(cur, uname, str(body.get("code") or ""))
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v37/totp/disable":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
-                    uname = str(body.get("username") or (usr or {}).get("username") or "admin").strip()
-                    res = disable_user_totp(cur, uname)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), **({"error_key": exc.error_key} if hasattr(exc, "error_key") else {})})
             return
 
         if path == "/api/v37/security/require-login":
@@ -6116,9 +6122,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 _st_bm = _read_settings_file()
             bm_u = bm_get_session_user(_st_bm, token)
             if bm_u is not None:
-                perms = set(bm_u.get("permissions") or [])
-                if not perms or "*" in perms or "admin" in perms or "settings:write" in perms or "edit" in perms or "topology:write" in perms:
-                    unlocked = True
+                unlocked = bool({"map:write", "settings:write"} & set(bm_u.get("permissions") or []))
         if not pin_enabled:
             _get_or_create_setup_token()
             unlocked = False
@@ -6183,10 +6187,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
     def _handle_auth_unlock(self) -> None:
         key = "unlock:" + self._client_key()
-        wait = _auth_throttle.retry_after(key)
-        if wait:
-            self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
-            return
         try:
             body = self._read_json_body(allow_empty=False)
             if not isinstance(body, dict):
@@ -6199,8 +6199,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 # Never hand out a session without a PIN: the server must be set up first.
                 self._send_setup_required()
                 return
+            wait = _auth_throttle.begin(key)
+            if wait:
+                self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+                return
             if pin_raw is None or isinstance(pin_raw, bool) or not _auth.verify_pin(str(pin_raw), pin_hash):
-                _auth_throttle.failure(key)
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid PIN"})
                 return
             _auth_throttle.success(key)
@@ -6479,6 +6482,7 @@ def _caller(headers: Any) -> dict[str, Any]:
     return {
         "admin": bool((tok and _auth.is_valid_token(tok)) or (key and _auth.is_valid_api_key(key))),
         "user": usr is not None,
+        "username": str((usr or {}).get("username") or ""),
         "permissions": list((usr or {}).get("permissions") or []),
         "groups": list((usr or {}).get("groups") or []),
     }

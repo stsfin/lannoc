@@ -6405,5 +6405,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "{n} hozzáadása a térképhez",
   "hwErrHost": "Adja meg az eszköz gazdanevét vagy IP-címét.",
   "hwErrPort": "A port 1 és 65535 közötti szám legyen.",
-  "v39UpdBackupFailed": "A biztonsági mentés nem készült el, ezért a frissítés nem indult el."
+  "v39UpdBackupFailed": "A biztonsági mentés nem készült el, ezért a frissítés nem indult el.",
+  "signInErrWrong": "Hibás felhasználónév vagy jelszó.",
+  "signInErrDisabled": "Ez a fiók le van tiltva.",
+  "signInErrCodeNeeded": "Adja meg a 2FA-kódját.",
+  "signInErrCodeWrong": "Hibás 2FA-kód.",
+  "signInErrServer": "A bejelentkezés szerverhiba miatt nem sikerült. Lásd a szerver naplóját."
 });

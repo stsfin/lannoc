@@ -6740,5 +6740,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Aggiungi {n} alla mappa",
   "hwErrHost": "Inserisci il nome host o l'indirizzo IP del dispositivo.",
   "hwErrPort": "La porta deve essere un numero da 1 a 65535.",
-  "v39UpdBackupFailed": "Non è stato possibile creare il backup di sicurezza, quindi l’aggiornamento non è stato avviato."
+  "v39UpdBackupFailed": "Non è stato possibile creare il backup di sicurezza, quindi l’aggiornamento non è stato avviato.",
+  "signInErrWrong": "Nome utente o password errati.",
+  "signInErrDisabled": "Questo account è disattivato.",
+  "signInErrCodeNeeded": "Inserisci il tuo codice 2FA.",
+  "signInErrCodeWrong": "Codice 2FA errato.",
+  "signInErrServer": "Accesso non riuscito per un problema del server. Consulta il registro del server."
 });

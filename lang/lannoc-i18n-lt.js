@@ -6739,5 +6739,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Pridėti {n} į žemėlapį",
   "hwErrHost": "Įveskite įrenginio pavadinimą arba IP adresą.",
   "hwErrPort": "Prievadas turi būti skaičius nuo 1 iki 65535.",
-  "v39UpdBackupFailed": "Nepavyko sukurti atsarginės kopijos, todėl naujinimas nebuvo pradėtas."
+  "v39UpdBackupFailed": "Nepavyko sukurti atsarginės kopijos, todėl naujinimas nebuvo pradėtas.",
+  "signInErrWrong": "Neteisingas naudotojo vardas arba slaptažodis.",
+  "signInErrDisabled": "Ši paskyra išjungta.",
+  "signInErrCodeNeeded": "Įveskite savo 2FA kodą.",
+  "signInErrCodeWrong": "Neteisingas 2FA kodas.",
+  "signInErrServer": "Prisijungti nepavyko dėl serverio problemos. Žr. serverio žurnalą."
 });

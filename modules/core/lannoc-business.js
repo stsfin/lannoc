@@ -36,7 +36,7 @@
       const txt = await r.text();
       let j = null;
       try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-      if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+      if (!r.ok) throw new Error((j && ((j.error_key && t(j.error_key, j.error)) || j.error || j.message)) || `HTTP ${r.status}`);
       return j || {};
     } finally {
       if (timer) clearTimeout(timer);
@@ -186,7 +186,7 @@
               totpEl.style.display = "";
               totpEl.focus();
             }
-            throw new Error(res.error || `HTTP ${r.status}`);
+            throw new Error((res.error_key && t(res.error_key, res.error)) || res.error || `HTTP ${r.status}`);
           }
           if (res.token) {
             try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
@@ -575,7 +575,7 @@
               totpEl.style.display = "";
               totpEl.focus();
             }
-            throw new Error(res.error || `HTTP ${r.status}`);
+            throw new Error((res.error_key && t(res.error_key, res.error)) || res.error || `HTTP ${r.status}`);
           }
           if (res.token) {
             try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
@@ -728,7 +728,7 @@
           body: JSON.stringify({ code: card.querySelector("#v37-totp-verify-in")?.value?.trim() || "" }),
         });
         await loadTotpStatus();
-        if (msg) msg.textContent = "✅ 2FA enabled.";
+        if (msg) msg.textContent = `✅ ${t("v37TotpOn", "Enabled")}`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }

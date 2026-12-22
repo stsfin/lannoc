@@ -34,17 +34,6 @@
     return j || {};
   }
 
-  // Handle OIDC callback token (?bm_token=...)
-  try {
-    const u = new URL(window.location.href);
-    const bmTok = u.searchParams.get("bm_token");
-    if (bmTok && bmTok.startsWith("lmb_")) {
-      localStorage.setItem("lanmap_admin_token_v1", bmTok);
-      u.searchParams.delete("bm_token");
-      window.history.replaceState({}, "", u.pathname + u.search + u.hash);
-    }
-  } catch (_) {}
-
   let _oidcCfg = null;
   let _vpnCfg = null;
   let _vpnData = null;
@@ -83,6 +72,7 @@
       <p class="hint">${esc(t("v35OidcHint", "Allow users to sign in via Google, Microsoft Entra ID, or any OpenID Connect (PKCE) IdP with domain filtering and automatic RBAC group/email mapping."))}</p>
       <div class="v24-row" style="justify-content:space-between;margin:4px 0 8px">
         <label class="chk"><input type="checkbox" id="v35-oidc-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v35OidcEnable", "Enable OIDC / SSO Sign-In"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v35-oidc-tls" ${c.verifySsl !== false ? "checked" : ""} /><span>${esc(t("hwVerify", "Check the TLS certificate"))}</span></label>
         <select id="v35-oidc-preset" style="width:210px">
           <option value="google" ${preset === "google" ? "selected" : ""}>Google / Google Workspace</option>
           <option value="entra" ${preset === "entra" ? "selected" : ""}>Microsoft Entra ID (Azure AD)</option>
@@ -129,6 +119,7 @@
           headers: adminHeaders(),
           body: JSON.stringify({
             enabled: Boolean(card.querySelector("#v35-oidc-en")?.checked),
+            verifySsl: Boolean(card.querySelector("#v35-oidc-tls")?.checked),
             providerPreset: card.querySelector("#v35-oidc-preset")?.value || "custom",
             issuerUrl: card.querySelector("#v35-oidc-iss")?.value?.trim() || "",
             clientId: card.querySelector("#v35-oidc-cid")?.value?.trim() || "",
@@ -573,7 +564,7 @@
   async function loadConfigs() {
     try {
       const [o, v, g] = await Promise.all([
-        fetchJson("/api/v35/oidc/config"),
+        fetchJson("/api/v35/oidc/config", { headers: adminHeaders() }),
         fetchJson("/api/v35/vpn-mesh/config"),
         fetchJson("/api/v36/git-backup/config"),
       ]);

@@ -6415,5 +6415,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Bæta {n} við kortið",
   "hwErrHost": "Sláðu inn hýsilheiti eða IP-tölu tækisins.",
   "hwErrPort": "Gáttin verður að vera tala frá 1 til 65535.",
-  "v39UpdBackupFailed": "Ekki tókst að taka öryggisafrit og því var uppfærslan ekki ræst."
+  "v39UpdBackupFailed": "Ekki tókst að taka öryggisafrit og því var uppfærslan ekki ræst.",
+  "signInErrWrong": "Rangt notandanafn eða lykilorð.",
+  "signInErrDisabled": "Þessi reikningur er óvirkur.",
+  "signInErrCodeNeeded": "Sláðu inn 2FA-kóðann þinn.",
+  "signInErrCodeWrong": "Rangur 2FA-kóði.",
+  "signInErrServer": "Innskráning mistókst vegna vandamáls á þjóninum. Sjá annál þjónsins."
 });

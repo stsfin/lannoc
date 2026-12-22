@@ -6412,5 +6412,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "{n}개를 지도에 추가",
   "hwErrHost": "장치의 호스트 이름 또는 IP 주소를 입력하세요.",
   "hwErrPort": "포트는 1에서 65535 사이의 숫자여야 합니다.",
-  "v39UpdBackupFailed": "안전 백업을 만들 수 없어 업데이트를 시작하지 않았습니다."
+  "v39UpdBackupFailed": "안전 백업을 만들 수 없어 업데이트를 시작하지 않았습니다.",
+  "signInErrWrong": "사용자 이름 또는 비밀번호가 잘못되었습니다.",
+  "signInErrDisabled": "이 계정은 비활성화되어 있습니다.",
+  "signInErrCodeNeeded": "2FA 코드를 입력하세요.",
+  "signInErrCodeWrong": "2FA 코드가 잘못되었습니다.",
+  "signInErrServer": "서버 문제로 로그인하지 못했습니다. 서버 로그를 확인하세요."
 });

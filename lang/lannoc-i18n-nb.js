@@ -6416,5 +6416,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Legg {n} til på kartet",
   "hwErrHost": "Skriv inn enhetens vertsnavn eller IP-adresse.",
   "hwErrPort": "Porten må være et tall fra 1 til 65535.",
-  "v39UpdBackupFailed": "Sikkerhetskopien kunne ikke lages, så oppdateringen ble ikke startet."
+  "v39UpdBackupFailed": "Sikkerhetskopien kunne ikke lages, så oppdateringen ble ikke startet.",
+  "signInErrWrong": "Feil brukernavn eller passord.",
+  "signInErrDisabled": "Denne kontoen er deaktivert.",
+  "signInErrCodeNeeded": "Skriv inn 2FA-koden din.",
+  "signInErrCodeWrong": "Feil 2FA-kode.",
+  "signInErrServer": "Innloggingen mislyktes på grunn av et serverproblem. Se serverloggen."
 });

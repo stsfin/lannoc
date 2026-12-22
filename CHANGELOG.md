@@ -10,6 +10,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **One Probe Token Could Enroll Several Probes**: A one-time enrollment token was accepted more than once when several probes used it at the same moment. It lets exactly one in now.
 - **Read-Only Users Could Change the Map Through the Site Agent Report**: `/api/v38/agent/report` took a report from any signed-in Business Mode user. It needs *map:write*, the Admin PIN or an API key now.
 - **Read-Only Users Could See the Update Webhook**: The Watchtower / Portainer address, which is enough by itself to start an update, was shown to every signed-in user. Only administrators see it now.
+- **Unlimited Guesses at Business Mode Passwords and 2FA Codes**: The Business Mode login had no limit, so passwords and 6-digit codes could be tried without end. After 5 tries an account now waits longer each time, as the Admin PIN does. Many PIN guesses sent at the same moment no longer get past that limit either.
+- **Single Sign-On Did Not Check the Provider's Certificate**: Someone between Z9 and the sign-in provider could pose as it and sign in as an administrator. The certificate is checked now. **If your provider has a self-signed certificate**, sign in with the Admin PIN and turn off *Check the TLS certificate* on the OIDC / SSO card.
+- **Single Sign-On Session in the Address**: The session was passed in the page address, where it could end up in proxy logs and the browser history. It is not any more. A sign-in can also only be finished in the browser that started it.
+- **Single Sign-On Could Take Over the Built-In Admin**: A provider user named *admin* was signed in to the built-in account and replaced its groups. Only a user mapped to *Administrators* can use it now.
+- **Administrator E-Mail Addresses Visible Before Sign-In**: The single sign-on settings, with the administrator addresses and group names, could be read without signing in. The sign-in page gets only what it needs.
+- **2FA of Someone Else Could Be Turned Off**: The right to change settings was enough. It now takes the Admin PIN, an API key or *users:manage*.
+- **2FA Skipped for Another Spelling of a Name**: MySQL and SQL Server take *änn* for *ann*, but Z9 looked for the 2FA of the name as typed, so the code was not asked.
 
 ### Added & Changed
 - **One Hardware Page With One Device List**: *Routers & Modems* and *Switches & Wi-Fi APs* are now one page, **Settings → Hardware**, with one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type, and its row shows what Z9 reads from it, how the last sync went, and *Sync*, *Edit*, *Pause* and *Remove*. Several devices of every type can be added. Devices saved before appear by themselves, and older versions can still read the settings. See the [manual page](docs/manual/network-devices.md).
@@ -54,6 +61,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **What's New Offered the Wrong Windows Download**: The *Windows installer* link could point to the RMM agent instead of Z9 Control Center.
 - **Self-Update Without Its Safety Backup**: When the backup before an update failed, the update ran anyway without a word. It is not started now, and says why. Two requests at once no longer run two updates.
 - **Speedtest Tracker Asked an Address Nobody Entered**: With no host saved, the card showed and tested a made-up address. The field is empty now, and *Test* asks for a host.
+- **Only Settings Administrators Could Turn On 2FA**: Every Business Mode user can now protect their own account.
+- **Network Engineers Were Locked Out of the Map Editor**: The page treated users with *map:write* as read-only, and users without any right as administrators, although the server refused what they tried.
+- **A Slow Database Stopped the Whole Server**: In Business Mode, Z9 held the settings lock while it asked the database who is signed in.
+- **Sign-In Errors Only in English**: Wrong password, disabled account and the 2FA messages are now in all 31 languages. A database failure no longer shows the database server's address on the sign-in page.
+- **A Missing or Wrong 2FA Code Was Logged as a Sign-In**: The audit log now says that it was refused.
 
 ## [5.24.1] — 2026-12-21
 

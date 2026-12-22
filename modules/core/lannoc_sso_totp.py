@@ -31,6 +31,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+from business_mode import SignInError
 from lannoc_cloud_hybrid import _ssl_ctx
 
 
@@ -73,6 +74,7 @@ def get_oidc_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "issuerUrl": str(o.get("issuerUrl") or ""),
         "clientId": str(o.get("clientId") or ""),
         "hasSecret": bool(o.get("clientSecret")),
+        "verifySsl": o.get("verifySsl") is not False,
         "scopes": str(o.get("scopes") or ""),
         "allowedDomain": str(o.get("allowedDomain") or ""),
         "adminEmails": str(o.get("adminEmails") or ""),
@@ -94,6 +96,8 @@ def save_oidc_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, A
             o[k] = str(body.get(k) or "").strip()
     if "enabled" in body:
         o["enabled"] = bool(body.get("enabled"))
+    if "verifySsl" in body:
+        o["verifySsl"] = body["verifySsl"] is not False
     if body.get("clientSecret"):
         o["clientSecret"] = str(body.get("clientSecret")).strip()
     saved["oidc"] = o
@@ -111,7 +115,7 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str, step_up_u
     if not issuer or not cid:
         raise ValueError("OIDC Issuer URL and Client ID are required")
 
-    disc = _http_json(f"{issuer}/.well-known/openid-configuration", verify_ssl=False)
+    disc = _http_json(f"{issuer}/.well-known/openid-configuration", verify_ssl=o.get("verifySsl") is not False)
     auth_ep = disc.get("authorization_endpoint")
     token_ep = disc.get("token_endpoint")
     userinfo_ep = disc.get("userinfo_endpoint")
@@ -157,9 +161,10 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str, step_up_u
     return f"{auth_ep}{'&' if '?' in auth_ep else '?'}{qs}"
 
 
-def complete_oidc_callback(saved: dict[str, Any], code: str, state: str) -> dict[str, Any]:
+def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_browser: bool = True) -> dict[str, Any]:
+    """same_browser: whether this browser started the sign-in. A step-up has its own ticket and user check instead."""
     st = _OIDC_STATES.pop(state, None)
-    if not st:
+    if not st or not (same_browser or st.get("stepUpUser")):
         raise ValueError("Invalid or expired OIDC state")
     o = (saved or {}).get("oidc") or {}
     form = {
@@ -177,7 +182,7 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str) -> dict
         method="POST",
         headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
         body=urllib.parse.urlencode(form).encode("utf-8"),
-        verify_ssl=False,
+        verify_ssl=o.get("verifySsl") is not False,
     )
     claims: dict[str, Any] = {}
     id_tok = str(tok_res.get("id_token") or "")
@@ -195,7 +200,7 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str) -> dict
             ui = _http_json(
                 st["userinfoEndpoint"],
                 headers={"Authorization": f"Bearer {access_tok}", "Accept": "application/json"},
-                verify_ssl=False,
+                verify_ssl=o.get("verifySsl") is not False,
             )
             claims.update(ui)
         except Exception:
@@ -324,6 +329,16 @@ def verify_user_totp_login(saved: dict[str, Any], username: str, code: str) -> b
     return verify_totp(str(rec["secret"]), code)
 
 
+class LoginCodeError(SignInError):
+    """The password was right, but the 2FA code is missing or wrong."""
+
+
+def check_login_code(saved: dict[str, Any], username: str, code: str) -> None:
+    """username as the database has it, not as typed: a database may take different spellings for the same name."""
+    if is_user_totp_enabled(saved, username) and not (code and verify_user_totp_login(saved, username, code)):
+        raise LoginCodeError(*(("Wrong 2FA code.", "signInErrCodeWrong") if code else ("Enter your 2FA code.", "signInErrCodeNeeded")))
+
+
 def setup_user_totp(saved: dict[str, Any], username: str) -> dict[str, Any]:
     u = str(username or "").strip().lower()
     if not u:
@@ -345,7 +360,7 @@ def enable_user_totp(saved: dict[str, Any], username: str, code: str) -> dict[st
     if not secret:
         raise ValueError("Run TOTP setup first")
     if not verify_totp(secret, code):
-        raise ValueError("Invalid 6-digit TOTP verification code")
+        raise SignInError("Wrong 2FA code.", "signInErrCodeWrong")
     rec["secret"] = secret
     rec["enabled"] = True
     rec.pop("pendingSecret", None)

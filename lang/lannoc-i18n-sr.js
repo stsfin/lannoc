@@ -6407,5 +6407,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Додај {n} на мапу",
   "hwErrHost": "Унесите име хоста или IP адресу уређаја.",
   "hwErrPort": "Порт мора бити број од 1 до 65535.",
-  "v39UpdBackupFailed": "Безбедносна копија није могла да се направи, па ажурирање није покренуто."
+  "v39UpdBackupFailed": "Безбедносна копија није могла да се направи, па ажурирање није покренуто.",
+  "signInErrWrong": "Погрешно корисничко име или лозинка.",
+  "signInErrDisabled": "Овај налог је онемогућен.",
+  "signInErrCodeNeeded": "Унесите свој 2FA код.",
+  "signInErrCodeWrong": "Погрешан 2FA код.",
+  "signInErrServer": "Пријава није успела због проблема са сервером. Погледајте дневник сервера."
 });

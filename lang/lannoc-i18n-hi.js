@@ -6407,5 +6407,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "{n} को मैप में जोड़ें",
   "hwErrHost": "डिवाइस का होस्ट नाम या IP पता दर्ज करें।",
   "hwErrPort": "पोर्ट 1 से 65535 के बीच की संख्या होनी चाहिए।",
-  "v39UpdBackupFailed": "सुरक्षा बैकअप नहीं बनाया जा सका, इसलिए अपडेट शुरू नहीं किया गया।"
+  "v39UpdBackupFailed": "सुरक्षा बैकअप नहीं बनाया जा सका, इसलिए अपडेट शुरू नहीं किया गया।",
+  "signInErrWrong": "उपयोगकर्ता नाम या पासवर्ड गलत है।",
+  "signInErrDisabled": "यह खाता अक्षम है।",
+  "signInErrCodeNeeded": "अपना 2FA कोड दर्ज करें।",
+  "signInErrCodeWrong": "2FA कोड गलत है।",
+  "signInErrServer": "सर्वर की समस्या के कारण साइन-इन विफल रहा। सर्वर लॉग देखें।"
 });

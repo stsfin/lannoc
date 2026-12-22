@@ -6408,5 +6408,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Додати {n} на карту",
   "hwErrHost": "Введіть ім'я хоста або IP-адресу пристрою.",
   "hwErrPort": "Порт має бути числом від 1 до 65535.",
-  "v39UpdBackupFailed": "Не вдалося створити резервну копію, тому оновлення не було розпочато."
+  "v39UpdBackupFailed": "Не вдалося створити резервну копію, тому оновлення не було розпочато.",
+  "signInErrWrong": "Неправильне ім’я користувача або пароль.",
+  "signInErrDisabled": "Цей обліковий запис вимкнено.",
+  "signInErrCodeNeeded": "Введіть свій код 2FA.",
+  "signInErrCodeWrong": "Неправильний код 2FA.",
+  "signInErrServer": "Не вдалося ввійти через проблему із сервером. Перегляньте журнал сервера."
 });

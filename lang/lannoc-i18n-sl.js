@@ -6405,5 +6405,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Dodaj {n} na zemljevid",
   "hwErrHost": "Vnesite ime gostitelja ali naslov IP naprave.",
   "hwErrPort": "Vrata morajo biti število od 1 do 65535.",
-  "v39UpdBackupFailed": "Varnostne kopije ni bilo mogoče ustvariti, zato se posodobitev ni začela."
+  "v39UpdBackupFailed": "Varnostne kopije ni bilo mogoče ustvariti, zato se posodobitev ni začela.",
+  "signInErrWrong": "Napačno uporabniško ime ali geslo.",
+  "signInErrDisabled": "Ta račun je onemogočen.",
+  "signInErrCodeNeeded": "Vnesite svojo kodo 2FA.",
+  "signInErrCodeWrong": "Napačna koda 2FA.",
+  "signInErrServer": "Prijava ni uspela zaradi težave s strežnikom. Oglejte si dnevnik strežnika."
 });

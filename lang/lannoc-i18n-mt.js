@@ -6407,5 +6407,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Żid {n} mal-mappa",
   "hwErrHost": "Daħħal l-isem tal-host jew l-indirizz IP tal-apparat.",
   "hwErrPort": "Il-port irid ikun numru minn 1 sa 65535.",
-  "v39UpdBackupFailed": "Il-backup tas-sigurtà ma setax isir, għalhekk l-aġġornament ma nbediex."
+  "v39UpdBackupFailed": "Il-backup tas-sigurtà ma setax isir, għalhekk l-aġġornament ma nbediex.",
+  "signInErrWrong": "Isem tal-utent jew password ħażina.",
+  "signInErrDisabled": "Dan il-kont huwa diżattivat.",
+  "signInErrCodeNeeded": "Daħħal il-kodiċi 2FA tiegħek.",
+  "signInErrCodeWrong": "Kodiċi 2FA ħażin.",
+  "signInErrServer": "Id-dħul falla minħabba problema tas-server. Ara l-log tas-server."
 });

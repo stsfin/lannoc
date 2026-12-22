@@ -6443,5 +6443,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "Føj {n} til kortet",
   "hwErrHost": "Angiv enhedens værtsnavn eller IP-adresse.",
   "hwErrPort": "Porten skal være et tal fra 1 til 65535.",
-  "v39UpdBackupFailed": "Sikkerhedskopien kunne ikke oprettes, så opdateringen blev ikke startet."
+  "v39UpdBackupFailed": "Sikkerhedskopien kunne ikke oprettes, så opdateringen blev ikke startet.",
+  "signInErrWrong": "Forkert brugernavn eller adgangskode.",
+  "signInErrDisabled": "Denne konto er deaktiveret.",
+  "signInErrCodeNeeded": "Indtast din 2FA-kode.",
+  "signInErrCodeWrong": "Forkert 2FA-kode.",
+  "signInErrServer": "Login mislykkedes på grund af et serverproblem. Se serverloggen."
 });

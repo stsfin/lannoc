@@ -6407,5 +6407,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "hwImport": "{n} 件をマップに追加",
   "hwErrHost": "機器のホスト名または IP アドレスを入力してください。",
   "hwErrPort": "ポートは 1～65535 の数値にしてください。",
-  "v39UpdBackupFailed": "安全バックアップを作成できなかったため、更新は開始されませんでした。"
+  "v39UpdBackupFailed": "安全バックアップを作成できなかったため、更新は開始されませんでした。",
+  "signInErrWrong": "ユーザー名またはパスワードが違います。",
+  "signInErrDisabled": "このアカウントは無効になっています。",
+  "signInErrCodeNeeded": "2FAコードを入力してください。",
+  "signInErrCodeWrong": "2FAコードが違います。",
+  "signInErrServer": "サーバーの問題によりサインインできませんでした。サーバーログを確認してください。"
 });
