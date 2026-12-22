@@ -2,11 +2,17 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Any
 
+from lannoc_common import read_json, to_float, write_json
 
-def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 30) -> dict[str, Any]:
-    """Cross-reference switches, ports, VLANs, and last-seen timestamps to find unused ports (>stale_days) & VLAN mismatches."""
+
+def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 30, data_dir: Path | None = None) -> dict[str, Any]:
+    """Switch ports without a link for more than stale_days, and links between two devices in different VLANs.
+
+    The map only says whether a port is up now, so the first time each port was seen down is kept in data_dir. A port that
+    is down but not for that long yet is only counted (down_count)."""
     nodes = (topology.get("nodes") or []) if isinstance(topology, dict) else []
     links = (topology.get("links") or []) if isinstance(topology, dict) else []
     node_by_id = {str(n.get("id") or ""): n for n in nodes if isinstance(n, dict) and n.get("id")}
@@ -14,6 +20,10 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
     cutoff_sec = max(1, int(stale_days or 30)) * 86400
 
     unused_ports: list[dict[str, Any]] = []
+    path = data_dir / "switch_port_down_since.json" if data_dir else None
+    before = read_json(path, {}) if path else {}
+    before = before if isinstance(before, dict) else {}
+    down_since: dict[str, float] = {}
     vlan_mismatches: list[dict[str, Any]] = []
 
     # 1. Inspect switch port tables (if present on switch nodes)
@@ -30,15 +40,18 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
                 if not isinstance(pt, dict):
                     continue
                 link_up = bool(pt.get("up") or pt.get("linkUp") or str(pt.get("status") or "").lower() in ("up", "active", "connected"))
-                last_up_ts = pt.get("lastUpTs") or 0
-                stale = (not link_up) and (not last_up_ts or (now_ts - float(last_up_ts)) >= cutoff_sec)
-                if stale:
+                if link_up:
+                    continue
+                name = str(pt.get("name") or pt.get("port") or pt.get("id") or "?")
+                key = f"{n.get('id')}|{name}"
+                since = down_since[key] = to_float(pt.get("lastUpTs")) or to_float(before.get(key)) or now_ts
+                if now_ts - since >= cutoff_sec:
                     unused_ports.append({
                         "switch_id": n.get("id"),
                         "switch_label": sw_label,
-                        "port": str(pt.get("name") or pt.get("port") or pt.get("id") or "?"),
+                        "port": name,
                         "vlan": str(pt.get("vlan") or ""),
-                        "reason": f"Link down >{stale_days}d (reclaimable)",
+                        "down_since": int(since),
                     })
 
     # 2. Check link VLAN mismatches (two connected nodes with different non-empty VLAN tags on an access link)
@@ -62,8 +75,11 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
                 "port": str(lk.get("port") or lk.get("sourcePort") or ""),
             })
 
+    if path and down_since != before:
+        write_json(path, down_since)
     return {
         "ok": True,
+        "down_count": len(down_since) - len(unused_ports),
         "stale_days": stale_days,
         "unused_ports": unused_ports,
         "unused_count": len(unused_ports),
@@ -75,7 +91,8 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
 # --- routes --------------------------------------------------------------------------------------------------------
 
 def _route_audit(req: Any) -> None:
-    req.send(200, run_vlan_and_unused_port_audit(req.topology(), stale_days=int(req.query("stale_days", "30") or 30)))
+    days = max(1, min(3650, int(to_float(req.query("stale_days")) or 30)))
+    req.send(200, run_vlan_and_unused_port_audit(req.topology(), stale_days=days, data_dir=req.data_dir))
 
 
 ROUTES = [

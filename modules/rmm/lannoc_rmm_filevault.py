@@ -4,7 +4,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from lannoc_rmm_endpoint_tools import _LOCK, _audit, _now_iso, _read_json, _write_json, allowed
+from lannoc_rmm_endpoint_tools import (
+    _LOCK, _audit, _now_iso, _read_json, _write_json,
+    allowed, confirmed_actor, visible,
+)
 
 
 def _fv_path(data_dir: Path) -> Path:
@@ -80,7 +83,9 @@ def get_macos_posture_summary(data_dir: Path) -> dict[str, Any]:
 
 def _route_posture(req: Any) -> None:
     if allowed(req, "rmm_view", [req.query("agent_id")]):
-        req.send(200, get_macos_posture_summary(req.data_dir))
+        res = get_macos_posture_summary(req.data_dir)
+        items = visible(req, res["items"])
+        req.send(200, {**res, "items": items, "count": len(items)})
 
 
 def _route_escrow(req: Any) -> None:
@@ -89,14 +94,14 @@ def _route_escrow(req: Any) -> None:
     if allowed(req, "rmm_agent_admin", [aid]):
         flags = {k: bool(body.get(k, k != "mdm_enrolled")) for k in ("filevault_enabled", "sip_enabled", "gatekeeper_enabled", "firewall_enabled", "mdm_enrolled")}
         req.send_result(store_filevault_escrow(req.data_dir, aid, recovery_key=str(body.get("recovery_key") or ""),
-                                               mdm_vendor=str(body.get("mdm_vendor") or ""), **flags))
+                                               mdm_vendor=str(body.get("mdm_vendor") or ""), actor=req.actor(), **flags))
 
 
 def _route_reveal(req: Any) -> None:
     body = req.body()
     aid = str(body.get("agent_id") or "")
-    if allowed(req, "rmm_agent_admin", [aid]):
-        req.send_result(reveal_filevault_key(req.data_dir, aid, reason=str(body.get("reason") or "")))
+    if allowed(req, "rmm_agent_admin", [aid]) and (who := confirmed_actor(req, body)):
+        req.send_result(reveal_filevault_key(req.data_dir, aid, actor=who, reason=str(body.get("reason") or "")))
 
 
 ROUTES = [

@@ -41,8 +41,20 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) throw new Error(errText(j, (j && (j.error || j.message)) || `HTTP ${r.status}`));
     return j || {};
+  }
+
+  const fill = (text, params) => String(text).replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? String(params[k]) : m));
+  // Server texts come with a key and its values: <name>_key and <name>_params.
+  const errText = (o, fb, name = "error") => (o && o[`${name}_key`] ? fill(t(o[`${name}_key`], fb), o[`${name}_params`]) : fb);
+
+  // For what reaches into an endpoint: asks for the Admin PIN, a passkey or SSO first (once every few minutes).
+  // null when the user cancels.
+  async function postConfirmed(url, body, label) {
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    const tok = window.getRmmStepUpToken?.() || "";
+    return fetchJson(url, { method: "POST", headers: { ...authHeaders(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
 
   // ── 1. Dynamic Stats & Audit Card Visibility + Audit Header Bar ───────────
@@ -265,6 +277,18 @@
   }
 
   // ── 2. Phase 19.8 — DNSBL, Custom Domain Audit & MXToolbox API (Audit Tab) ─
+  // No answer is neither listed nor clean.
+  const dnsblOpen = (r) => !r.resolved_ip || (r.unchecked_zones || []).length > 0;
+  const dnsblColor = (r) => (r.listed ? "#ef4444" : dnsblOpen(r) ? "#f59e0b" : "#22c55e");
+  const dnsblText = (r) => {
+    if (r.listed) return fill(t("dnsblListed", "Listed: {zones}"), { zones: (r.listed_zones || []).join(", ") });
+    if (!r.resolved_ip) return t("dnsblNoAddress", "The name has no address");
+    const parts = [];
+    if (r.dnsbl_checked) parts.push(fill(t("dnsblClean", "Not listed ({n} blocklists)"), { n: r.dnsbl_checked }) + (r.mxtoolbox?.ok ? " + MXToolbox" : ""));
+    if ((r.unchecked_zones || []).length) parts.push(fill(t("dnsblUnchecked", "No answer from: {zones}"), { zones: r.unchecked_zones.join(", ") }));
+    return parts.join(" · ");
+  };
+
   async function renderDnsblAuditCard() {
     const grid = document.getElementById("audit-grid");
     if (!grid) return;
@@ -284,22 +308,22 @@
       const rows = (d.results || []).map((r) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
           <span><b>${esc(r.target)}</b> ${r.resolved_ip && r.resolved_ip !== r.target ? `<span class="hint">(${esc(r.resolved_ip)})</span>` : ""} <span class="badge" style="font-size:10px">${esc(r.kind)}</span></span>
-          <span style="color:${r.listed ? "#ef4444" : "#22c55e"};font-weight:700">${r.listed ? `LISTED (${esc((r.listed_zones || []).join(", "))})` : `Clean (${r.dnsbl_checked || 0} RBLs${r.mxtoolbox?.ok ? " + MXToolbox" : ""})`}</span>
+          <span style="color:${dnsblColor(r)};font-weight:700">${esc(dnsblText(r))}</span>
         </div>
-      `).join("") || `<div class="hint" style="font-size:12px">${esc(t("v59DnsblEmpty", "Add domains or mailhosts below and click Run Audit to check Spamhaus, SpamCop, Barracuda, SORBS, and MXToolbox."))}</div>`;
+      `).join("") || `<div class="hint" style="font-size:12px">${esc(t("v59DnsblEmpty", "Add domains or mailhosts below and click Run Audit to check Spamhaus, SpamCop, Barracuda, and MXToolbox."))}</div>`;
 
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 15)} ${esc(t("v59DnsblTitle", "BGP / ASN, DNSBL & Mailhost Blacklist Audit"))}</h3>
-            <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${d.total_listed || 0} listed</span>
-            ${d.asn_changed ? `<span class="badge warn">ASN Changed!</span>` : ""}
+            <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${esc(fill(t("dnsblListedCount", "{n} listed"), { n: d.total_listed || 0 }))}</span>
+            ${d.asn_changed ? `<span class="badge warn">${esc(t("dnsblAsnChanged", "The provider (ASN) changed"))}</span>` : ""}
           </div>
           <button type="button" class="btn xs primary" id="v59-dnsbl-run">${ico("search", 12)} ${esc(t("v59RunAuditBtn", "Run Audit"))}</button>
         </div>
         <div class="hint" style="font-size:11.5px;margin-bottom:8px">
           ${d.wan_ip ? `WAN IP: <b>${esc(d.wan_ip)}</b> · ASN: <b>${esc(d.wan_asn || "—")}</b> · ` : ""}
-          MXToolbox API: <b>${cfg.mxtoolbox_configured ? "Configured ✓" : "Optional"}</b>
+          MXToolbox API: <b>${esc(cfg.mxtoolbox_configured ? t("configured", "Configured") : t("optionalLabel", "optional"))}</b>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px">
           <input id="v59-dnsbl-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
@@ -365,23 +389,23 @@
       card.innerHTML = `
         <div class="settings-card-head">
           <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 16)} ${esc(t("v59DnsblTitle", "DNSBL, Custom Domain & MXToolbox API"))}</h3>
-          <span class="badge ${cfg.mxtoolbox_configured ? "ok" : ""}">${cfg.mxtoolbox_configured ? "API Key Configured ✓" : "Optional (Free RBLs Active)"}</span>
+          <span class="badge ${cfg.mxtoolbox_configured ? "ok" : ""}">MXToolbox: ${esc(cfg.mxtoolbox_configured ? t("configured", "Configured") : t("optionalLabel", "optional"))}</span>
         </div>
-        <div class="hint" style="font-size:12px;margin-bottom:8px">Configure your paid MXToolbox API key (<code>api.mxtoolbox.com/api/v1/Lookup/blacklist</code> &amp; <code>/mx</code>) and custom mailhosts/domains to monitor alongside built-in Spamhaus/RBL checks.</div>
+        <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v59DnsblEmpty", "Add domains or mailhosts below and click Run Audit to check Spamhaus, SpamCop, Barracuda, and MXToolbox."))}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span>MXToolbox API Key</span>
+            <span>${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}</span>
             <input id="v59-set-mxt-key" type="password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span>Monitored Domains / Mailhosts</span>
+            <span>${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}</span>
             <input id="v59-set-mxt-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
           </label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn xs primary" id="v59-set-mxt-save">${esc(t("saveBtn", "Save"))}</button>
           <button type="button" class="btn xs" id="v59-set-mxt-run">${ico("search", 12)} ${esc(t("v59RunAuditBtn", "Run Audit"))}</button>
-          <button type="button" class="btn xs" id="v59-set-mxt-audit">Open in Audit ↗</button>
+          <button type="button" class="btn xs" id="v59-set-mxt-audit">${esc(t("v46OpenAuditBtn", "Open in Audit ↗"))}</button>
         </div>
       `;
       card.querySelector("#v59-set-mxt-save")?.addEventListener("click", async () => {
@@ -459,7 +483,8 @@
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
             <b>${esc(t("v59NiDhcpTitle", "DHCP Pools & ARP Guard"))}</b>
             <div class="hint" style="margin-top:4px">${(dhcp.pools || []).slice(0, 4).map((p) => `${esc(p.cidr)}: ${p.used}/${p.pool_size} (${p.utilization_pct}%)`).join("<br>") || esc(t("v59NiNoSubnets", "No subnets detected"))}</div>
-            ${(dhcp.alerts || []).slice(0, 3).map((a) => `<div style="color:#f87171;margin-top:3px">⚠ ${esc(a.detail)}</div>`).join("")}
+            ${(dhcp.alerts || []).slice(0, 3).map((a) => `<div style="color:#f87171;margin-top:3px">⚠ ${esc(errText(a, a.detail, "detail"))}${a.type === "arp_spoof_gateway"
+              ? ` <button type="button" class="btn xs" data-gw-ip="${esc(a.detail_params.ip)}" data-gw-mac="${esc(a.detail_params.new)}">${esc(t("netGwAccept", "Accept the new address"))}</button>` : ""}</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
             <b>${esc(t("v59NiTrapsTitle", "SNMP Traps → Flows"))}</b>
@@ -474,11 +499,18 @@
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
             <b>${esc(t("v59NiVlanTitle", "VLAN & Unused Ports >30d"))}</b>
             <div class="hint" style="margin-top:4px">${esc(t("v59NiUnusedLbl", "Unused ports"))}: <b>${vlan.unused_count || 0}</b> · ${esc(t("v59NiMismatchLbl", "VLAN mismatches"))}: <b>${vlan.mismatch_count || 0}</b></div>
+            ${vlan.down_count ? `<div class="hint" style="margin-top:3px">${esc(fill(t("netPortsDownNow", "{n} more ports are down, but for less than {days} days since Z9 first saw it."), { n: vlan.down_count, days: vlan.stale_days }))}</div>` : ""}
             ${(vlan.vlan_mismatches || []).slice(0, 2).map((m) => `<div style="color:#f59e0b;margin-top:3px">⚠ ${esc(m.source)} (VLAN ${esc(m.source_vlan)}) ↔ ${esc(m.target)} (VLAN ${esc(m.target_vlan)})</div>`).join("")}
           </div>
         </div>
       `;
       card.querySelector("#v59-ni-refresh")?.addEventListener("click", renderNetIntelAuditCard);
+      card.querySelectorAll("[data-gw-ip]").forEach((b) => b.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v59/dhcp-arp/config", { method: "POST", headers: authHeaders(), body: JSON.stringify({ accept_gateway_macs: { [b.dataset.gwIp]: b.dataset.gwMac } }) });
+          renderNetIntelAuditCard();
+        } catch (e) { toast(e.message, "err"); }
+      }));
       card.querySelector("#v59-trap-toggle")?.addEventListener("click", async () => {
         try {
           await fetchJson("/api/v59/traps/control", { method: "POST", headers: authHeaders(), body: JSON.stringify({ action: traps.running ? "stop" : "start", port: 1162 }) });
@@ -606,7 +638,8 @@
         `;
         const runFileOp = async (url, body) => {
           try {
-            const r = await fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
+            const r = await postConfirmed(url, body, t("v59FilesTitle", "Remote File Browser & Transfer"));
+            if (!r) return;
             box.querySelector("#v59-fl-out").textContent = `✓ ${t("v74DcQueuedOp", "Queued ({op}) — cmd {id}").replace("{op}", r.op || "ok").replace("{id}", r.command_id || t("v74DcDispatched", "dispatched"))}`;
             toast(t("v74DcToastFileQueued", "File operation queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
@@ -658,20 +691,23 @@
         `;
         box.querySelector("#v59-cf-read")?.addEventListener("click", async () => {
           try {
-            await fetchJson("/api/v59/config/read", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value }) });
+            const r = await postConfirmed("/api/v59/config/read", { agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value }, t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor"));
+            if (!r) return;
             toast(t("v74DcToastCfgRead", "Config read queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelector("#v59-cf-write")?.addEventListener("click", async () => {
           try {
-            await fetchJson("/api/v59/config/write", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value, old_value: box.querySelector("#v59-cf-old")?.value, new_value: box.querySelector("#v59-cf-new")?.value }) });
+            const r = await postConfirmed("/api/v59/config/write", { agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value, old_value: box.querySelector("#v59-cf-old")?.value, new_value: box.querySelector("#v59-cf-new")?.value }, t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor"));
+            if (!r) return;
             toast(t("v74DcToastCfgWrite", "Config write queued + snapshot saved"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelectorAll("[data-v59-rb]").forEach((b) => b.addEventListener("click", async () => {
           try {
-            await fetchJson("/api/v59/config/rollback", { method: "POST", headers: authHeaders(), body: JSON.stringify({ snapshot_id: b.dataset.v59Rb }) });
+            const r = await postConfirmed("/api/v59/config/rollback", { snapshot_id: b.dataset.v59Rb }, t("v74DcRollback", "Rollback"));
+            if (!r) return;
             toast(t("v74DcToastRollback", "Rollback queued"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
@@ -748,11 +784,9 @@
           const origTxt = btn.textContent;
           btn.disabled = true; btn.textContent = "⏳ …";
           try {
-            const r = await fetchJson("/api/v59/software/deploy", {
-              method: "POST", headers: authHeaders(),
-              body: JSON.stringify(Object.assign({ action: "install", custom_pkg: pkg, pkg_manager: mgr }, tgt)),
-            });
-            const n = (r.deployment?.results || []).length;
+            const r = await postConfirmed("/api/v59/software/deploy", Object.assign({ action: "install", custom_pkg: pkg, pkg_manager: mgr }, tgt), t("v59AppsTitle", "Zero-Touch Software Deployment Catalog"));
+            if (!r) { btn.textContent = origTxt; btn.disabled = false; return; }
+            const n = (r.deployment?.results || []).filter((x) => x.status === "queued").length;
             showAppStatus(t("v74DcToastQueuedPkgInstall", "Queued {mgr} install {pkg} on {n} endpoint(s)").replace("{mgr}", mgr).replace("{pkg}", pkg).replace("{n}", n), true);
             btn.textContent = `✓ (${n})`;
             setTimeout(() => { btn.textContent = origTxt; btn.disabled = false; }, 2500);
@@ -778,12 +812,10 @@
           const origTxt = b.textContent;
           b.disabled = true; b.textContent = "⏳ …";
           try {
-            const r = await fetchJson("/api/v59/software/deploy", {
-              method: "POST", headers: authHeaders(),
-              body: JSON.stringify(Object.assign({ app_id: b.dataset.appId, action: b.dataset.appAct }, tgt)),
-            });
-            const n = (r.deployment?.results || []).length;
-            showAppStatus(t("v74DcToastQueuedAct", "Queued {act} on {n} endpoint(s)").replace("{act}", b.dataset.appAct).replace("{n}", n), true);
+            const r = await postConfirmed("/api/v59/software/deploy", Object.assign({ app_id: b.dataset.appId, action: b.dataset.appAct }, tgt), t("v59AppsTitle", "Zero-Touch Software Deployment Catalog"));
+            if (!r) { b.textContent = origTxt; b.disabled = false; return; }
+            const n = (r.deployment?.results || []).filter((x) => x.status === "queued").length;
+            showAppStatus(t("v74DcToastQueuedAct", "Queued {act} on {n} endpoint(s)").replace("{act}", origTxt).replace("{n}", n), true);
             b.textContent = `✓ (${n})`;
             setTimeout(() => { b.textContent = origTxt; b.disabled = false; }, 2500);
           } catch (e) {
@@ -827,14 +859,16 @@
         });
         box.querySelectorAll("[data-usb-act]").forEach((b) => b.addEventListener("click", async () => {
           try {
-            await fetchJson("/api/v59/usb/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, action: b.dataset.usbAct }) });
-            toast(t("v74DcToastUsbQueued", "USB policy queued: {act}").replace("{act}", b.dataset.usbAct), "ok");
+            const r = await postConfirmed("/api/v59/usb/policy", { agent_id: box.querySelector("#v59-usb-agent")?.value, action: b.dataset.usbAct }, b.textContent.trim());
+            if (!r) return;
+            toast(t("v74DcToastUsbQueued", "USB policy queued: {act}").replace("{act}", b.textContent.trim()), "ok");
           } catch (e) { toast(e.message, "err"); }
         }));
         box.querySelector("#v59-usb-full-off")?.addEventListener("click", async () => {
           const ok = Boolean(box.querySelector("#v59-usb-hid-chk")?.checked);
           try {
-            await fetchJson("/api/v59/usb/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, action: "disable_all_usb_server", confirm_hid_lockout: ok }) });
+            const r = await postConfirmed("/api/v59/usb/policy", { agent_id: box.querySelector("#v59-usb-agent")?.value, action: "disable_all_usb_server", confirm_hid_lockout: ok }, t("v74DcUsbDisableAll", "Disable ALL USB Ports (Server Only)"));
+            if (!r) return;
             toast(t("v74DcToastUsbFullQueued", "Server-only full USB disable queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
@@ -860,7 +894,8 @@
         `;
         box.querySelectorAll("[data-fv-rev]").forEach((b) => b.addEventListener("click", async () => {
           try {
-            const r = await fetchJson("/api/v59/macos/filevault/reveal", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: b.dataset.fvRev, reason: "RMM Console Reveal" }) });
+            const r = await postConfirmed("/api/v59/macos/filevault/reveal", { agent_id: b.dataset.fvRev, reason: "RMM Console Reveal" }, "FileVault");
+            if (!r) return;
             (window.LanMapUI?.alert || alert)(`FileVault PRK (${r.agent_id}):\n${r.recovery_key}`);
           } catch (e) { toast(e.message, "err"); }
         }));

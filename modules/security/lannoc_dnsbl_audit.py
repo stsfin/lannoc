@@ -20,7 +20,6 @@ DNSBL_ZONES = [
     "zen.spamhaus.org",
     "bl.spamcop.net",
     "b.barracudacentral.org",
-    "dnsbl.sorbs.net",
 ]
 
 
@@ -73,26 +72,34 @@ def save_dnsbl_audit_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
     return {"ok": True, "config": get_dnsbl_audit_config(data_dir, redact=True)}
 
 
-def _check_ip_dnsbls(ip_str: str) -> list[dict[str, Any]]:
-    hits = []
+# "There is no such name" is a blocklist's way to say "not listed". Any other failure says nothing.
+_NOT_LISTED = {getattr(socket, n) for n in ("EAI_NONAME", "EAI_NODATA") if hasattr(socket, n)} | {11001, 11004}
+
+
+def lookup_dnsbl(ip_str: str, zone: str) -> tuple[bool | None, str]:
+    """(listed, answer): None when the list did not answer, or refused to (127.255.x: it blocks big public DNS servers)."""
     try:
-        ip_obj = ipaddress.IPv4Address(ip_str)
-    except Exception:
-        return hits
-    rev = ".".join(reversed(str(ip_obj).split(".")))
+        ans = socket.gethostbyname(".".join(reversed(ip_str.split("."))) + "." + zone)
+    except OSError as exc:
+        return (False if getattr(exc, "errno", None) in _NOT_LISTED else None), ""
+    return (ans.startswith("127.") if not ans.startswith("127.255.") else None), ans
+
+
+def _check_ip_dnsbls(ip_str: str) -> list[dict[str, Any]]:
+    try:
+        ip = str(ipaddress.IPv4Address(ip_str))
+    except ValueError:
+        return []
+    rows = []
     for zone in DNSBL_ZONES:
-        q = f"{rev}.{zone}"
-        try:
-            ans = socket.gethostbyname(q)
-            hits.append({"zone": zone, "listed": True, "result": ans})
-        except Exception:
-            hits.append({"zone": zone, "listed": False, "result": ""})
-    return hits
+        listed, ans = lookup_dnsbl(ip, zone)
+        rows.append({"zone": zone, "listed": bool(listed), "checked": listed is not None, "result": ans})
+    return rows
 
 
 def _query_mxtoolbox_blacklist(target: str, api_key: str) -> dict[str, Any]:
     url = f"https://api.mxtoolbox.com/api/v1/Lookup/blacklist/{urllib.parse.quote(target)}"
-    req = urllib.request.Request(url, headers={"Authorization": api_key, "Accept": "application/json", "User-Agent": "LAN-NOC/5.9"})
+    req = urllib.request.Request(url, headers={"Authorization": api_key, "Accept": "application/json", "User-Agent": "Z9-Control-Center"})
     try:
         with urllib.request.urlopen(req, timeout=8.0) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
@@ -160,7 +167,7 @@ def run_dnsbl_and_domain_audit(
         mxt_res = _query_mxtoolbox_blacklist(target, mxt_key) if mxt_key else None
         if mxt_res and mxt_res.get("ok") and mxt_res.get("listed_on"):
             for lz in mxt_res["listed_on"]:
-                if lz not in listed_zones:
+                if f"MXToolbox:{lz}" not in listed_zones:
                     listed_zones.append(f"MXToolbox:{lz}")
         if listed_zones:
             total_listed += 1
@@ -170,7 +177,8 @@ def run_dnsbl_and_domain_audit(
             "resolved_ip": resolved_ip,
             "listed": bool(listed_zones),
             "listed_zones": listed_zones,
-            "dnsbl_checked": len(dnsbl_rows),
+            "dnsbl_checked": sum(1 for r in dnsbl_rows if r["checked"]),
+            "unchecked_zones": [r["zone"] for r in dnsbl_rows if not r["checked"]],
             "mxtoolbox": mxt_res,
         })
 

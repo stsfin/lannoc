@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import threading
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,12 @@ _LOCK = threading.Lock()
 
 def _dhcp_arp_path(data_dir: Path) -> Path:
     return data_dir / "dhcp_arp_guard.json"
+
+
+def _mac(raw: Any) -> str:
+    """AA:BB:CC:DD:EE:FF from any way of writing it, "" when it is no MAC address."""
+    h = re.sub(r"[^0-9A-F]", "", str(raw or "").upper())
+    return ":".join(h[i:i + 2] for i in range(0, 12, 2)) if len(h) == 12 else ""
 
 
 def get_dhcp_arp_config(data_dir: Path) -> dict[str, Any]:
@@ -48,6 +55,9 @@ def save_dhcp_arp_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, A
             cur["pools"] = clean_pools
         if "exhaustion_threshold_pct" in payload:
             cur["exhaustion_threshold_pct"] = max(50, min(99, int(payload["exhaustion_threshold_pct"] or 85)))
+        if isinstance(payload.get("accept_gateway_macs"), dict):  # a router that was replaced: this address is the right one now
+            cur["gateway_mac_baseline"] = {**(cur.get("gateway_mac_baseline") or {}),
+                                           **{str(ip).strip(): m for ip, v in payload["accept_gateway_macs"].items() if (m := _mac(v))}}
         _write_json(_dhcp_arp_path(data_dir), cur)
     return {"ok": True, "config": cur}
 
@@ -105,6 +115,8 @@ def evaluate_dhcp_and_arp_guard(
                     "type": "dhcp_exhaustion",
                     "severity": "critical" if pct >= 95 else "warn",
                     "detail": f"DHCP pool {pool['name']} ({pool['cidr']}) is {pct}% full ({used}/{cap})",
+                    "detail_key": "netDhcpPoolFull",
+                    "detail_params": {"name": pool["name"], "pct": pct, "used": used, "size": cap},
                     "ts": _now_iso(),
                 })
             pool_reports.append({**pool, "used": used, "utilization_pct": pct, "exhausted": exhausted})
@@ -117,6 +129,8 @@ def evaluate_dhcp_and_arp_guard(
                     "type": "rogue_dhcp",
                     "severity": "critical",
                     "detail": f"Rogue DHCP server detected at {s_ip} (not in authorized list)",
+                    "detail_key": "netDhcpRogue",
+                    "detail_params": {"ip": s_ip},
                     "ts": _now_iso(),
                 })
 
@@ -129,15 +143,18 @@ def evaluate_dhcp_and_arp_guard(
             if not is_gw:
                 continue
             ip_s = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "").strip()
-            mac_s = str(n.get("mac") or "").strip().upper()
-            if not ip_s or not mac_s:
+            macs = [m for m in map(_mac, [n.get("mac"), *(n["macs"] if isinstance(n.get("macs"), list) else [])]) if m]
+            if not ip_s or not macs:
                 continue
-            prev_mac = gw_base.get(ip_s)
-            if prev_mac and prev_mac != mac_s:
+            mac_s = macs[0]
+            prev_mac = _mac(gw_base.get(ip_s))
+            if prev_mac and prev_mac not in macs:
                 alerts.append({
                     "type": "arp_spoof_gateway",
                     "severity": "critical",
-                    "detail": f"Gateway {ip_s} MAC changed from {prev_mac} to {mac_s} (possible ARP spoofing!)",
+                    "detail": f"Gateway {ip_s} changed its MAC address from {prev_mac} to {mac_s}: ARP spoofing, or a replaced router.",
+                    "detail_key": "netGwMacChanged",
+                    "detail_params": {"ip": ip_s, "old": prev_mac, "new": mac_s},
                     "ts": _now_iso(),
                 })
             elif not prev_mac:

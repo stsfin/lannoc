@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_rmm_endpoint_tools import (
-    _LOCK, _audit, _load_agents, _now_iso, _read_json, _save_agents, _write_json, allowed,
+    _agents_lock, _audit, _load_agents, _now_iso, _read_json,
+    _save_agents, _write_json, allowed, visible,
 )
 
 
@@ -20,13 +21,13 @@ def get_probe_vs_agent_guide() -> dict[str, Any]:
             "Remote Probe on network segments that already have a Server RMM Agent."
         ),
         "when_use_server_agent": [
-            "You already have a Windows or Linux Server running the LAN NOC RMM Agent in that subnet/VLAN.",
+            "You already have a Windows or Linux Server running the Z9 agent in that subnet/VLAN.",
             "You want single-agent simplicity (telemetry, patching, scripts, and local LAN discovery in one binary).",
         ],
         "when_use_standalone_probe": [
             "No Server RMM Agent exists in that remote network segment or DMZ.",
             "Servers in that segment are strictly firewalled and cannot perform outbound LAN ARP/ICMP/SNMP scans.",
-            "You only use LAN NOC's network mapping & monitoring tools and prefer not to enable RMM endpoint management.",
+            "You only use Z9's network mapping & monitoring tools and prefer not to enable RMM endpoint management.",
         ],
     }
 
@@ -41,7 +42,7 @@ def toggle_agent_probe_mode(
     aid = str(agent_id or "").strip()
     if not aid:
         return {"ok": False, "error": "agent_id is required"}
-    with _LOCK:
+    with _agents_lock():
         store = _load_agents(data_dir)
         agents = store.get("agents") or {}
         ag = agents.get(aid)
@@ -83,7 +84,7 @@ def ingest_server_agent_probe(
     if not isinstance(hosts, list):
         return {"ok": False, "error": "hosts must be a list"}
     now = _now_iso()
-    with _LOCK:
+    with _agents_lock():
         store = _load_agents(data_dir)
         ag = (store.get("agents") or {}).get(aid)
         if not isinstance(ag, dict):
@@ -140,14 +141,16 @@ def _route_guide(req: Any) -> None:
 
 def _route_discoveries(req: Any) -> None:
     if allowed(req, "rmm_view", [req.query("agent_id")]):
-        req.send(200, list_server_probe_discoveries(req.data_dir))
+        res = list_server_probe_discoveries(req.data_dir)
+        res["hosts"] = visible(req, res["hosts"], "reported_by_agent")
+        req.send(200, {**res, "count": len(res["hosts"])})
 
 
 def _route_toggle(req: Any) -> None:
     body = req.body()
     aid = str(body.get("agent_id") or "")
     if allowed(req, "rmm_agent_admin", [aid]):
-        req.send_result(toggle_agent_probe_mode(req.data_dir, aid, bool(body.get("enabled")), subnet_cidr=str(body.get("subnet_cidr") or "")))
+        req.send_result(toggle_agent_probe_mode(req.data_dir, aid, bool(body.get("enabled")), subnet_cidr=str(body.get("subnet_cidr") or ""), actor=req.actor()))
 
 
 def _route_ingest(req: Any) -> None:

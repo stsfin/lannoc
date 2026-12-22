@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_rmm_endpoint_tools import (
-    _LOCK, _agent_os_kind, _audit, _load_agents, _now_iso, _queue_agent_cmd, _read_json, _write_json, allowed,
+    _LOCK, _agent_os_kind, _audit, _load_agents, _now_iso, _queue_agent_cmd,
+    _read_json, _write_json, allowed, confirmed_actor, scoped_agent_ids,
 )
 
 
@@ -80,7 +81,9 @@ def deploy_catalog_app(
     pkg_manager: str = "",
     os_filter: str = "",
     role_filter: str = "",
+    only_agents: set[str] | None = None,
 ) -> dict[str, Any]:
+    """agent_ids None means every endpoint the filters leave; only_agents limits that to the ones the caller may touch."""
     from lannoc_rmm_agent import WINGET_RESOLVE_PS, _SAFE_INSTALL_PKG_RE, brew_as_owner_sh, resolve_group_agent_ids
     act = "uninstall" if str(action).lower() == "uninstall" else "install"
     custom_pkg = str(custom_pkg or "").strip()
@@ -113,7 +116,7 @@ def deploy_catalog_app(
             return {"ok": False, "error": f"Asset group '{group_id}' not found"}
         group_members = set(resolve_group_agent_ids(store, grp))
     targets: list[tuple[str, dict[str, Any]]] = []
-    if agent_ids:
+    if agent_ids is not None:
         for aid in agent_ids:
             if aid in all_agents and not all_agents[aid].get("revoked"):
                 targets.append((aid, all_agents[aid]))
@@ -131,8 +134,10 @@ def deploy_catalog_app(
                 continue
             targets.append((aid, ag))
 
+    if only_agents is not None:
+        targets = [t for t in targets if t[0] in only_agents]
     if not targets:
-        return {"ok": False, "error": "No matching target endpoints found"}
+        return {"ok": False, "error_key": "epErrNoTargets", "error": "No endpoint matches. Select at least one."}
 
     results = []
     for aid, ag in targets:
@@ -207,7 +212,8 @@ def deploy_catalog_app(
             cmd = "if " + "; elif ".join(branches) + "; else echo 'No supported Linux package manager (apt/dnf/pacman/zypper/apk/flatpak/snap) for this package' >&2; exit 1; fi"
 
         q = _queue_agent_cmd(data_dir, aid, f"App {act.title()}: {app['name']}", shell, cmd, actor=actor)
-        results.append({"agent_id": aid, "hostname": ag.get("hostname") or aid, "status": "queued" if q.get("ok") else "failed", "command_id": q.get("command_id"), "error": q.get("error")})
+        results.append({"agent_id": aid, "hostname": ag.get("hostname") or aid, "status": "queued" if q.get("ok") else "failed", "command_id": q.get("command_id"), "error": q.get("error"),
+                        **{k: q[k] for k in ("error_key", "error_params") if q.get(k)}})
 
     dep_rec = {
         "id": "dep_" + secrets.token_hex(5),
@@ -225,6 +231,11 @@ def deploy_catalog_app(
         deploys.append(dep_rec)
         _write_json(data_dir / "rmm_app_deployments.json", deploys[-200:])
     _audit(data_dir, f"rmm_app_{act}", actor=actor, detail=f"{app['name']} -> {len(results)} endpoint(s)")
+    if not any(r["status"] == "queued" for r in results):
+        failed = next((r for r in results if r["status"] == "failed"), None)
+        why = ({k: failed[k] for k in ("error", "error_key", "error_params") if failed.get(k)} if failed else
+               {"error_key": "epErrNoPackage", "error": "The app has no package for the system of the selected endpoints."})
+        return {"ok": False, **why, "deployment": dep_rec}
     return {"ok": True, "deployment": dep_rec}
 
 
@@ -232,7 +243,11 @@ def deploy_catalog_app(
 
 def _route_catalog(req: Any) -> None:
     if allowed(req, "rmm_view", [req.query("agent_id")]):
-        req.send(200, list_software_catalog(req.data_dir))
+        res, ids = list_software_catalog(req.data_dir), scoped_agent_ids(req)
+        if ids is not None:
+            own = [{**d, "results": [r for r in d.get("results") or [] if r.get("agent_id") in ids]} for d in res["deployments"]]
+            res["deployments"] = [d for d in own if d["results"]]
+        req.send(200, res)
 
 
 def _route_save(req: Any) -> None:
@@ -244,7 +259,7 @@ def _route_save(req: Any) -> None:
 def _route_deploy(req: Any) -> None:
     body = req.body()
     ids = body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else None
-    if not allowed(req, "rmm_updates", [body.get("agent_id"), *(ids or [])]):
+    if not allowed(req, "rmm_updates", [body.get("agent_id"), *(ids or [])]) or not (who := confirmed_actor(req, body)):
         return
     req.send_result(deploy_catalog_app(
         req.data_dir,
@@ -257,6 +272,8 @@ def _route_deploy(req: Any) -> None:
         pkg_manager=str(body.get("pkg_manager") or ""),
         os_filter=str(body.get("os_filter") or ""),
         role_filter=str(body.get("role_filter") or ""),
+        actor=who,
+        only_agents=scoped_agent_ids(req),
     ))
 
 

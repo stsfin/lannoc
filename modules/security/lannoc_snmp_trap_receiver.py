@@ -114,6 +114,14 @@ def get_snmp_traps_status(data_dir: Path) -> dict[str, Any]:
     }
 
 
+def _close_listener() -> None:
+    """Call with _TRAP_LOCK held."""
+    global _TRAP_SOCK, _TRAP_RUNNING
+    old, _TRAP_SOCK, _TRAP_RUNNING = _TRAP_SOCK, None, False
+    if old is not None:
+        old.close()
+
+
 def start_snmp_trap_listener(
     data_dir: Path,
     port: int = 1162,
@@ -123,27 +131,11 @@ def start_snmp_trap_listener(
 ) -> dict[str, Any]:
     global _TRAP_SOCK, _TRAP_RUNNING, _TRAP_PORT
     p = max(1, min(65535, int(port or 1162)))
-    if remember:  # start again after a restart
-        _write_json(_trap_cfg_path(data_dir), {"autoStart": True, "port": p})
-    with _TRAP_LOCK:
-        if _TRAP_RUNNING:
-            return {"ok": True, "running": True, "port": _TRAP_PORT}
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind(("0.0.0.0", p))
-            s.settimeout(1.0)
-            _TRAP_SOCK = s
-            _TRAP_PORT = p
-            _TRAP_RUNNING = True
-        except Exception as exc:
-            return {"ok": False, "error": f"Failed to bind UDP :{p}: {exc}"}
-
-    def _loop() -> None:
-        global _TRAP_RUNNING
-        while _TRAP_RUNNING and _TRAP_SOCK is not None:
+    def _loop(sock: socket.socket) -> None:
+        # Its own socket: a listener that was stopped ends itself, never the one started after it.
+        while _TRAP_SOCK is sock:
             try:
-                raw, addr = _TRAP_SOCK.recvfrom(65535)
+                raw, addr = sock.recvfrom(65535)
                 src = addr[0]
                 from nokia_sros_mib import decode_snmp_trap, describe_trap, inform_response
                 trap = decode_snmp_trap(raw)
@@ -155,7 +147,7 @@ def start_snmp_trap_listener(
                     resp = inform_response(raw)
                     if resp:
                         try:
-                            _TRAP_SOCK.sendto(resp, addr)
+                            sock.sendto(resp, addr)
                         except Exception:
                             pass
                 summary, sev = describe_trap(trap)
@@ -169,11 +161,28 @@ def start_snmp_trap_listener(
                                  trigger_flows=saved is not None, saved=saved, topology=topo, varbinds=trap.get("varbinds"))
             except socket.timeout:
                 continue
-            except Exception:
-                break
-        _TRAP_RUNNING = False
+            except Exception as exc:  # one bad packet, or Windows reporting that an answer was not received
+                if _TRAP_SOCK is sock:
+                    print(f"SNMP trap receiver: {exc}", flush=True)
+                    time.sleep(0.2)
 
-    threading.Thread(target=_loop, daemon=True, name=f"snmp-trap-{p}").start()
+    with _TRAP_LOCK:
+        if not (_TRAP_RUNNING and _TRAP_PORT == p):
+            _close_listener()  # it listens on another port
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                # Linux keeps the port of a closed socket until its thread wakes up: without this, stop and start at once fails.
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind(("0.0.0.0", p))
+                s.settimeout(0.5)
+            except OSError as exc:
+                s.close()
+                return {"ok": False, "error_key": "netTrapBind", "error_params": {"port": p, "reason": str(exc)},
+                        "error": f"Could not listen on UDP port {p}: {exc}"}
+            _TRAP_SOCK, _TRAP_PORT, _TRAP_RUNNING = s, p, True
+            threading.Thread(target=_loop, args=(s,), daemon=True, name=f"snmp-trap-{p}").start()
+    if remember:  # start again after a restart
+        _write_json(_trap_cfg_path(data_dir), {"autoStart": True, "port": p})
     return {"ok": True, "running": True, "port": p}
 
 
@@ -185,17 +194,10 @@ def autostart_snmp_trap_listener(data_dir: Path, settings_loader=None, topo_load
 
 
 def stop_snmp_trap_listener(data_dir: Path | None = None) -> dict[str, Any]:
-    global _TRAP_SOCK, _TRAP_RUNNING
     if data_dir is not None:
         _write_json(_trap_cfg_path(data_dir), {"autoStart": False, "port": _TRAP_PORT})
     with _TRAP_LOCK:
-        _TRAP_RUNNING = False
-        if _TRAP_SOCK is not None:
-            try:
-                _TRAP_SOCK.close()
-            except Exception:
-                pass
-            _TRAP_SOCK = None
+        _close_listener()
     return {"ok": True, "running": False}
 
 
@@ -215,7 +217,7 @@ def _route_control(req: Any) -> None:
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send_result(record_snmp_trap(req.data_dir, str(body.get("source_ip") or "192.168.0.1"), str(body.get("oid") or "1.3.6.1.6.3.1.1.5.3"),
+    req.send_result(record_snmp_trap(req.data_dir, str(body.get("source_ip") or "127.0.0.1"), str(body.get("oid") or "1.3.6.1.6.3.1.1.5.3"),
                                      str(body.get("summary") or "linkDown test trap"), severity=str(body.get("severity") or "warn"),
                                      trigger_flows=True, saved=req.settings(), topology=req.topology()))
 

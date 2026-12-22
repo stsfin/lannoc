@@ -247,7 +247,6 @@ DNSBL_ZONES = [
     ("Spamhaus ZEN", "zen.spamhaus.org"),
     ("SpamCop", "bl.spamcop.net"),
     ("Barracuda", "b.barracudacentral.org"),
-    ("SORBS", "dnsbl.sorbs.net"),
 ]
 
 
@@ -298,20 +297,10 @@ def check_public_net_intel() -> dict[str, Any]:
 
     dnsbl: list[dict[str, Any]] = []
     if ipv4 and len(ipv4.split(".")) == 4:
-        rev = ".".join(reversed(ipv4.split(".")))
+        from lannoc_dnsbl_audit import lookup_dnsbl
         for label, zone in DNSBL_ZONES:
-            q = f"{rev}.{zone}"
-            listed = False
-            code = ""
-            try:
-                ans = socket.gethostbyname(q)
-                # Ignore Spamhaus open-resolver 127.255.255.x informational codes
-                if ans.startswith("127.") and not ans.startswith("127.255."):
-                    listed = True
-                    code = ans
-            except OSError:
-                listed = False
-            dnsbl.append({"name": label, "zone": zone, "listed": listed, "code": code})
+            listed, ans = lookup_dnsbl(ipv4, zone)
+            dnsbl.append({"name": label, "zone": zone, "listed": bool(listed), "checked": listed is not None, "code": ans if listed else ""})
 
     return {
         "ok": True,

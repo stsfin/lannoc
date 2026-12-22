@@ -1811,7 +1811,9 @@
     try {
       const d = await fetchJson("/api/v44/net-intel");
       const blBadges = (d.dnsbl || []).map((b) =>
-        `<span class="badge" style="color:${b.listed ? "#f87171" : "#22c55e"};border-color:${b.listed ? "#ef4444" : "#22c55e"}">${b.listed ? "⚠" : "✓"} ${esc(b.name)}</span>`
+        b.checked === false
+          ? `<span class="badge" title="${esc(t("dnsblUnchecked", "No answer from: {zones}").replace("{zones}", b.zone))}">? ${esc(b.name)}</span>`
+          : `<span class="badge" style="color:${b.listed ? "#f87171" : "#22c55e"};border-color:${b.listed ? "#ef4444" : "#22c55e"}">${b.listed ? "⚠" : "✓"} ${esc(b.name)}</span>`
       ).join(" ") || `<span class="hint">—</span>`;
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">

@@ -4,57 +4,39 @@ The role check of their routes, and the helpers they use to read endpoints, queu
 """
 from __future__ import annotations
 
-import json
 import sys as _sys
 import threading
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json  # noqa: F401
 
 _LOCK = threading.Lock()
 
 
-def _now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.is_file():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
-
-
 def _audit(data_dir: Path, action: str, actor: str = "admin", agent_id: str = "", detail: str = "") -> None:
+    from lannoc_rmm_agent import _append_audit
     try:
-        from lannoc_rmm_agent import _append_audit  # type: ignore
-        _append_audit(data_dir, action, agent_id=agent_id, actor=actor, detail=detail)
-    except Exception:
-        try:
-            p = data_dir / "rmm_audit.jsonl"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            entry = {"ts": _now_iso(), "action": action, "agent_id": agent_id, "actor": actor, "detail": detail}
-            with p.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        except Exception:
-            pass
+        _append_audit(data_dir, {"action": action, "agent_id": agent_id, "actor": actor, "detail": detail})
+    except OSError:
+        pass
+
+
+def _agents_lock() -> Any:
+    """The lock of rmm_agents.json. Hold it from _load_agents to _save_agents: every check-in writes that file too."""
+    from lannoc_rmm_agent import _STATE_LOCK
+    return _STATE_LOCK
 
 
 def _load_agents(data_dir: Path) -> dict[str, Any]:
-    return _read_json(data_dir / "rmm_agents.json", {"agents": {}})
+    from lannoc_rmm_agent import _load_state
+    with _agents_lock():
+        return _load_state(data_dir)
 
 
 def _save_agents(data_dir: Path, store: dict[str, Any]) -> None:
-    _write_json(data_dir / "rmm_agents.json", store)
+    from lannoc_rmm_agent import _save_state
+    _save_state(data_dir, store)
 
 
 def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin") -> dict[str, Any]:
@@ -109,6 +91,28 @@ def allowed(req: Any, permission: str, agent_ids: Any = ()) -> bool:
         return False
     why = rmm_scope_refusal(req.data_dir, req.group(), [a for a in agent_ids if isinstance(a, str) and a.strip()])
     if why:
-        req.send(403, {"ok": False, "error": why})
+        req.send(403, {"ok": False, "error_key": "epErrScope", "error": why})
         return False
     return True
+
+
+def visible(req: Any, rows: list[dict[str, Any]], key: str = "agent_id") -> list[dict[str, Any]]:
+    """The rows about endpoints that the caller's role may see: a role can be limited to some customers."""
+    ids = scoped_agent_ids(req)
+    return rows if ids is None else [r for r in rows if isinstance(r, dict) and str(r.get(key) or "") in ids]
+
+
+def scoped_agent_ids(req: Any) -> set[str] | None:
+    """The endpoints of the customers the caller's role is limited to, or None when it sees every customer."""
+    from lannoc_rmm_agent import rmm_group_customer_scope
+    scope = rmm_group_customer_scope(req.data_dir, req.group())
+    if scope is None:
+        return None
+    return {aid for aid, a in (_load_agents(req.data_dir).get("agents") or {}).items() if str(a.get("customer_id") or "") in scope}
+
+
+def confirmed_actor(req: Any, body: dict[str, Any]) -> str:
+    """Who is acting, once the step-up for this request is there; "" after answering 403. What reaches into an endpoint
+    needs a fresh confirmation, as scripts, the terminal and the file manager do."""
+    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
+    return req.actor(step_up) if ok else ""
