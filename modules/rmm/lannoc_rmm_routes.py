@@ -1,6 +1,6 @@
-"""Z9 Control Center Modular HTTP Sub-Router for /api/v62/* and /api/v63/*.
+"""Z9 Control Center Modular HTTP Sub-Router for /api/v63/*.
 
-Keeps serve_map.py lean by delegating the v62 and v63 GET and POST endpoints
+Keeps serve_map.py lean by delegating the v63 GET and POST endpoints
 to this self-contained router. Returns True if the path was handled, else False.
 """
 from __future__ import annotations
@@ -12,24 +12,6 @@ from typing import Any, Callable
 
 from lannoc_rmm_agent import check_rmm_permission, rmm_permission_error
 
-from lannoc_telemetry import (
-    calculate_subnet_cidr,
-    export_dns_zone,
-    find_stale_reserved_ips,
-    get_app_patching_policy,
-    get_bufferbloat_history,
-    get_last_wan_traceroute,
-    get_private_ca_status,
-    init_private_ca,
-    issue_internal_cert,
-    list_pcap_captures,
-    record_bufferbloat_sample,
-    revoke_internal_cert,
-    run_app_patching_dry_or_live,
-    run_wan_traceroute,
-    save_app_patching_policy,
-    start_pcap_capture,
-)
 from lannoc_rmm_features import (
     compute_rack_thermal_power,
     delete_custom_dashboard,
@@ -74,45 +56,6 @@ def handle_v59_v60_get(
     data_dir: Path,
     load_topology: Callable[[], dict[str, Any]],
 ) -> bool:
-    # --- Phase 20 (v62) GET Routes ---
-    if path == "/api/v62/pcap/list":
-        handler._send_json(HTTPStatus.OK, list_pcap_captures(data_dir))
-        return True
-    if path == "/api/v62/ca/status":
-        handler._send_json(HTTPStatus.OK, get_private_ca_status(data_dir))
-        return True
-    if path == "/api/v62/app-patching/policy":
-        handler._send_json(HTTPStatus.OK, get_app_patching_policy(data_dir))
-        return True
-    if path == "/api/v62/wan-trace/last":
-        handler._send_json(HTTPStatus.OK, get_last_wan_traceroute(data_dir))
-        return True
-    if path == "/api/v62/bufferbloat/history":
-        handler._send_json(HTTPStatus.OK, get_bufferbloat_history(data_dir))
-        return True
-    if path == "/api/v62/ipam/calc":
-        cidr = str((qs.get("cidr") or ["192.168.1.0/24"])[0])
-        sp_raw = str((qs.get("split") or [""])[0]).strip()
-        sp = int(sp_raw) if sp_raw.isdigit() else None
-        res = calculate_subnet_cidr(cidr, split_prefix=sp)
-        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-        return True
-    if path == "/api/v62/ipam/stale":
-        sd = int((qs.get("days") or ["60"])[0] or 60)
-        handler._send_json(HTTPStatus.OK, find_stale_reserved_ips(load_topology(), stale_days=sd))
-        return True
-    if path == "/api/v62/ipam/export-dns":
-        fmt = str((qs.get("format") or ["bind"])[0])
-        dom = str((qs.get("domain") or ["lan.local"])[0])
-        ns = str((qs.get("ns") or [""])[0])[:64]
-        txt, ctype = export_dns_zone(load_topology(), fmt=fmt, domain=dom, ns_host=ns)
-        raw = txt.encode("utf-8")
-        handler.send_response(HTTPStatus.OK)
-        handler.send_header("Content-Type", ctype)
-        handler.send_header("Content-Length", str(len(raw)))
-        handler.end_headers()
-        handler.wfile.write(raw)
-        return True
     # --- Phase 20 (v63) GET Routes (20.16–20.28) ---
     if path == "/api/v63/replays":
         handler._send_json(HTTPStatus.OK, list_session_replays(data_dir))
@@ -193,7 +136,7 @@ def handle_v59_v60_post(
     load_topology: Callable[[], dict[str, Any]],
     read_settings_fn: Callable[[], dict[str, Any]],
 ) -> bool:
-    if not (path.startswith("/api/v62/") or path.startswith("/api/v63/")):
+    if not path.startswith("/api/v63/"):
         return False
     try:
         body = handler._read_json_body(allow_empty=False) or {}
@@ -222,33 +165,8 @@ def handle_v59_v60_post(
                         handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
                         return True
 
-        if path == "/api/v62/pcap/start":
-            res = start_pcap_capture(
-                data_dir,
-                str(body.get("agent_id") or ""),
-                interface=str(body.get("interface") or "any"),
-                bpf_filter=str(body.get("bpf_filter") or ""),
-                duration_sec=int(body.get("duration_sec") or 20),
-                max_mb=int(body.get("max_mb") or 10),
-                os_hint=str(body.get("os") or "linux"),
-            )
-        elif path == "/api/v62/ca/init":
-            res = init_private_ca(data_dir, root_cn=str(body.get("root_cn") or "LAN NOC Internal Root CA"), valid_days=int(body.get("valid_days") or 3650))
-        elif path == "/api/v62/ca/issue":
-            res = issue_internal_cert(data_dir, str(body.get("common_name") or ""), sans=body.get("sans"), device_label=str(body.get("device_label") or ""), valid_days=int(body.get("valid_days") or 397))
-        elif path == "/api/v62/ca/revoke":
-            res = revoke_internal_cert(data_dir, str(body.get("cert_id") or ""))
-        elif path == "/api/v62/app-patching/policy":
-            res = save_app_patching_policy(data_dir, body)
-        elif path == "/api/v62/app-patching/run":
-            res = run_app_patching_dry_or_live(data_dir, os_target=str(body.get("os") or "windows"), dry_run=bool(body.get("dry_run", True)),
-                                               actor=str(getattr(handler, "_rmm_actor", lambda: "admin")()) if handler is not None else "admin")
-        elif path == "/api/v62/wan-trace/run":
-            res = run_wan_traceroute(data_dir, target=str(body.get("target") or "1.1.1.1"), max_hops=int(body.get("max_hops") or 12))
-        elif path == "/api/v62/bufferbloat/record":
-            res = record_bufferbloat_sample(data_dir, float(body.get("download_mbps") or 0), float(body.get("upload_mbps") or 0), float(body.get("unloaded_ms") or 0), float(body.get("loaded_ms") or 0), isp=str(body.get("isp") or ""))
         # --- Phase 20 (v63) POST Routes (20.16–20.28) ---
-        elif path == "/api/v63/replays/record":
+        if path == "/api/v63/replays/record":
             res = record_session_replay_event(data_dir, str(body.get("session_id") or ""), kind=str(body.get("kind") or "rd"), agent_id=str(body.get("agent_id") or ""), operator=str(body.get("operator") or "Admin"), payload=body.get("payload") if isinstance(body.get("payload"), dict) else {})
         elif path == "/api/v63/golden-templates/save":
             res = save_golden_template(data_dir, body)

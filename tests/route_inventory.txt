@@ -910,7 +910,6 @@ POST /api/v61/green-energy/run
 POST /api/v61/green-energy/save
 POST /api/v61/home-view
 POST /api/v61/msp-billing/rates
-POST /api/v62/*
 POST /api/v62/app-patching/policy
 POST /api/v62/app-patching/run
 POST /api/v62/bufferbloat/record

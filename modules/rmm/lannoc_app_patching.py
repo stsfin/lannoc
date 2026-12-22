@@ -1,59 +1,12 @@
-"""Third-party application patching policy and scheduler.
-Extracted from modules/map/lannoc_telemetry.py.
-"""
+"""Updates of third-party apps on the endpoints: which apps, when, and the run itself."""
 from __future__ import annotations
 
-import base64
-import csv
 import datetime
-import hashlib
-import html
-import html as html_lib
-import io
-import ipaddress
-import json
-import os
-import platform
 import re
-import shutil
-import socket
-import struct
-import subprocess
-import tempfile
-import threading
-import time
-import urllib.parse
-import urllib.request
-import uuid
-import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from lannoc_common import now_iso, read_json, write_json
-
-
-def _now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
-
-# ---------------------------------------------------------------------------
-# 20.12 Third-Party App Auto-Patching (winget / apt / brew)
-# ---------------------------------------------------------------------------
 
 DEFAULT_THIRD_PARTY_APPS: list[dict[str, Any]] = [
     {"id": "google-chrome", "name": "Google Chrome", "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome", "cve_urgency": "high", "rule": "allow"},
@@ -173,3 +126,24 @@ def evaluate_due_app_patching(data_dir: Path) -> dict[str, Any] | None:
         pass
     return run_app_patching_dry_or_live(data_dir, dry_run=False, actor="app-patching schedule")
 
+
+# --- routes --------------------------------------------------------------------------------------------------------
+
+def _route_policy(req: Any) -> None:
+    req.send(200, get_app_patching_policy(req.data_dir))
+
+
+def _route_policy_save(req: Any) -> None:
+    req.send_result(save_app_patching_policy(req.data_dir, req.body()))
+
+
+def _route_run(req: Any) -> None:
+    body = req.body()
+    req.send_result(run_app_patching_dry_or_live(req.data_dir, os_target=str(body.get("os") or "windows"), dry_run=bool(body.get("dry_run", True)), actor=req.actor()))
+
+
+ROUTES = [
+    ("GET",  "/api/v62/app-patching/policy", _route_policy, "rmm"),
+    ("POST", "/api/v62/app-patching/policy", _route_policy_save, "rmm"),
+    ("POST", "/api/v62/app-patching/run",    _route_run, "rmm"),
+]
