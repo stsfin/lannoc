@@ -107,8 +107,11 @@ def _run_step(data_dir: Path, seq_name: str, st: dict[str, Any]) -> tuple[bool, 
         with urllib.request.urlopen(req, timeout=8) as resp:
             return True, f"HTTP {resp.status}"
     from lannoc_automation import run_remote_script
-    res = run_remote_script(data_dir, st.get("host") or "", st.get("command") or "sudo shutdown -h now",
-                            user=st.get("user") or "root", key_id=st.get("keyId") or "")
+    host, command = st.get("host") or "", st.get("command") or "sudo shutdown -h now"
+    who = {"user": st.get("user") or "root", "key_id": st.get("keyId") or ""}
+    res = run_remote_script(data_dir, host, command, **who)
+    if not res.get("ok") and "'bash'" in str(res.get("stderr") or ""):  # a Windows server without bash: nothing has run yet
+        res = run_remote_script(data_dir, host, command, mode="powershell_ssh", **who)
     said = (res.get("stderr") or res.get("stdout") or "").strip()
     # The host may close the connection before the command has answered: it is going down, as asked.
     gone = res.get("exitCode") == 255 and "closed by remote host" in said.lower()

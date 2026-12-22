@@ -385,7 +385,7 @@ def probe_topology_services(
     expiring_tls: list[dict[str, Any]] = []
     for nid, node in node_by_id.items():
         for svc in (node.get("services") or []):
-            days = svc.get("tlsDaysLeft")
+            days = svc.get("certDaysLeft")
             if isinstance(days, int) and days < 14:
                 expiring_tls.append({
                     "nodeId": nid,

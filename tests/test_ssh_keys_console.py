@@ -2,6 +2,7 @@
 import _paths  # noqa: F401
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -98,6 +99,34 @@ class ConsoleTests(Case):
     def test_local_powershell_keeps_letters_and_has_clean_errors(self):
         r = auto.run_remote_script(self.d, "", "Write-Progress x; Write-Output 'Ärjy-€'", mode="powershell_local", timeout=60)
         self.assertEqual((r["ok"], r["stdout"].strip(), r["stderr"].strip()), (True, "Ärjy-€", ""))
+
+    @unittest.skipUnless(shutil.which("powershell") or shutil.which("pwsh"), "PowerShell is not installed")
+    def test_local_powershell_scripts_of_any_length_and_their_exit_codes(self):
+        def run(script):
+            r = auto.run_remote_script(self.d, "", script, mode="powershell_local", timeout=60)
+            return r["exitCode"], r["stdout"].strip(), r["stderr"]
+        self.assertEqual(run("# " + "x" * 40000 + "\nparam($x = 'Ä')\n\"$x\"")[:2], (0, "Ä"))
+        self.assertEqual(run("'a'; exit 3")[:2], (3, "a"))
+        self.assertEqual(run(f"& '{sys.executable}' -c 'raise SystemExit(5)'")[0], 5)
+        self.assertEqual(run("begin { 'b' } process { } end { 'e' }")[:2], (0, "b\ne"))
+        code, _, err = run("Get-Item syn-does-not-exist -ErrorAction Stop")
+        self.assertEqual(code, 1)
+        self.assertIn("syn-does-not-exist", err)
+        self.assertNotIn("CLIXML", err)
+
+    def test_shutdown_step_on_a_windows_server(self):
+        import lannoc_shutdown_seq as seq
+        no_bash = {"ok": False, "exitCode": 1, "stdout": "", "stderr": "'bash' is not recognized as an internal or external command"}
+        for first, calls in ((no_bash, 2), ({**no_bash, "stderr": "shutdown: need to be root"}, 1)):
+            with mock.patch.object(auto, "run_remote_script", side_effect=[first, {"ok": True, "exitCode": 0, "stdout": "done", "stderr": ""}]) as run:
+                ok, _ = seq._run_step(self.d, "syn", {"host": "192.0.2.4", "command": "shutdown /s"})
+            self.assertEqual((ok, run.call_count), (calls == 2, calls))
+        self.assertNotIn("mode", run.call_args.kwargs)
+
+    def test_errors_from_windows_are_plain_text(self):
+        raw = b'plain\n#< CLIXML\r\n<Objs Version="1.1.0.1"><Obj S="progress"/><S S="Error">Can\'t find &lt;x&gt;_x000D__x000A_</S><S S="Error">line 2</S></Objs>'
+        self.assertEqual(auto._powershell_errors(raw), b"plain\nCan't find <x>\r\nline 2")
+        self.assertEqual(auto._powershell_errors(b"why"), b"why")
 
 
 if __name__ == "__main__":

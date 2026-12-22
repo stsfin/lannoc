@@ -84,6 +84,25 @@ def number_between(name: str, value: Any, low: float, high: float) -> float:
     return num
 
 
+class Remembered:
+    """Good answers of an outside service, kept for a while so that not every opened page asks it again."""
+
+    def __init__(self, seconds: float) -> None:
+        self.seconds, self._lock, self._last = seconds, threading.Lock(), ("", 0.0, None)
+
+    def get(self, key: Any, make: Callable[[], dict[str, Any]], fresh: bool = False) -> dict[str, Any]:
+        k = json.dumps(key, sort_keys=True, default=str)
+        with self._lock:
+            old, at, val = self._last
+        if not fresh and val is not None and old == k and time.monotonic() - at < self.seconds:
+            return val
+        val = make()
+        if val.get("ok"):
+            with self._lock:
+                self._last = (k, time.monotonic(), val)
+        return val
+
+
 def redact_secret(text: str, secret: str = "") -> str:
     cleaned = str(text or "")
     if secret and len(secret) >= 3:
@@ -238,6 +257,31 @@ def node_ips(node: Any) -> list[str]:
         return []
     more = node.get("ips") if isinstance(node.get("ips"), list) else []
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
+
+
+def clean_mac(raw: Any) -> str:
+    """AA:BB:CC:DD:EE:FF from any usual way to write it, or "" when it is no device's address."""
+    s = str(raw or "").strip().upper()
+    if not re.fullmatch(r"[0-9A-F]{2}([:-]?[0-9A-F]{2}){5}|[0-9A-F]{4}(\.[0-9A-F]{4}){2}", s):
+        return ""
+    h = re.sub(r"[^0-9A-F]", "", s)
+    return "" if h in ("0" * 12, "F" * 12) else ":".join(h[i:i + 2] for i in range(0, 12, 2))
+
+
+def node_macs(node: Any) -> list[str]:
+    """Every MAC address of a map device. "macs" is the list; "mac" may hold several, as "A / B"."""
+    if not isinstance(node, dict):
+        return []
+    more = node.get("macs") if isinstance(node.get("macs"), list) else []
+    return list(dict.fromkeys(m for m in map(clean_mac, [*more, *re.split(r"[/,;\s]+", str(node.get("mac") or ""))]) if m))
+
+
+def main_ip_follows(topo: dict[str, Any]) -> None:
+    """A scan and the editor change "ips" only. A main address ("ip") that is no longer among them becomes the first of its kind
+    (IPv4 or IPv6) there; with none of its kind it stays."""
+    for node in topo.get("nodes") or []:
+        if isinstance(node, dict) and node.get("ip") and isinstance(node.get("ips"), list) and node["ip"] not in node["ips"]:
+            node["ip"] = next((ip for ip in node["ips"] if ip and (":" in str(ip)) == (":" in str(node["ip"]))), node["ip"])
 
 
 def url_without_secrets(url: Any) -> str:

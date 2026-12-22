@@ -34,6 +34,11 @@ from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_js
 from lannoc_common import UnixHTTPConnection as _UnixHTTPConnection  # noqa: E402  (shared Docker socket helper)
 
 
+def _why(exc: Exception) -> str:
+    """The reason itself: urllib wraps it as <urlopen error ...>."""
+    return str(getattr(exc, "reason", "") or exc) if not hasattr(exc, "code") else str(exc)
+
+
 def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str, Any]], str]:
     """Fetch raw container list from a single Unix socket or HTTP/TCP Docker Engine URL."""
     u = url.strip()
@@ -51,7 +56,7 @@ def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str,
             raw = json.loads(body) if body.strip() else []
             return (raw if isinstance(raw, list) else []), ""
         except Exception as exc:
-            return [], str(exc)
+            return [], _why(exc)
         finally:
             try:
                 conn.close()
@@ -71,7 +76,7 @@ def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str,
                 raw = json.loads(r.read().decode("utf-8", errors="replace"))
                 return (raw if isinstance(raw, list) else []), ""
         except Exception as exc:
-            return [], str(exc)
+            return [], _why(exc)
 
 
 def fetch_docker_containers(docker_url: str = "", timeout: float = 4.0) -> dict[str, Any]:
@@ -132,6 +137,7 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
     """Query Kubernetes API (in-cluster ServiceAccount or explicit URL + Bearer token)."""
     base = (api_url or "").strip().rstrip("/")
     tok = (token or "").strip()
+    ca_file = None
     if not base and os.environ.get("KUBERNETES_SERVICE_HOST"):
         kh = os.environ["KUBERNETES_SERVICE_HOST"]
         kp = os.environ.get("KUBERNETES_SERVICE_PORT", "443")
@@ -139,6 +145,8 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
         sa_tok = Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
         if not tok and sa_tok.is_file():
             tok = sa_tok.read_text(encoding="utf-8").strip()
+        ca = sa_tok.with_name("ca.crt")  # the cluster gives every pod its own certificate authority
+        ca_file = str(ca) if ca.is_file() else None
     if not base:
         return {"ok": False, "source": "kubernetes", "error": "Kubernetes API URL not configured", "pods": []}
 
@@ -148,8 +156,8 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
     hdrs = {"Accept": "application/json"}
     if tok:
         hdrs["Authorization"] = f"Bearer {tok}"
-    ctx = ssl.create_default_context()
-    if not verify_ssl:
+    ctx = ssl.create_default_context(cafile=ca_file)
+    if not verify_ssl and not ca_file:
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
     req = urllib.request.Request(url, headers=hdrs)
@@ -157,7 +165,7 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
         with urllib.request.urlopen(req, timeout=timeout, context=ctx if url.startswith("https://") else None) as r:
             data = json.loads(r.read().decode("utf-8", errors="replace"))
     except Exception as exc:
-        return {"ok": False, "source": "kubernetes", "error": str(exc), "pods": []}
+        return {"ok": False, "source": "kubernetes", "error": _why(exc), "pods": []}
 
     pods: list[dict[str, Any]] = []
     for item in (data.get("items") or []):
@@ -286,6 +294,21 @@ def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[st
     }
 
 
+def build_port_map(containers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The ports open to the network on every host, and who has them. Two names on one port cannot run at the same time."""
+    ports: dict[tuple[str, int, str], list[str]] = {}
+    for c in containers:
+        host = str(c.get("host") or "local")
+        host = host.rsplit(":", 1)[0] if re.fullmatch(r"[^:]+:\d+", host) else host
+        for p in c.get("ports") or []:
+            m = re.fullmatch(r"(\d+)->\d*/(\w+)", str(p))
+            if m:
+                names = ports.setdefault((host, int(m.group(1)), m.group(2)), [])
+                if c.get("name") not in names:
+                    names.append(c.get("name"))
+    return [{"host": h, "port": p, "proto": proto, "names": names} for (h, p, proto), names in sorted(ports.items())]
+
+
 # ── Routes (/api/v24/containers: Docker, Kubernetes and TrueNAS apps) ──
 
 def _route_containers(req: Any) -> None:
@@ -310,6 +333,7 @@ def _route_containers(req: Any) -> None:
             "k8sEnabled": cc.get("k8sEnabled", True),
             "k8sUrl": str(cc.get("k8sUrl") or ""),
             "k8sNamespace": str(cc.get("k8sNamespace") or ""),
+            "k8sVerifySsl": bool(cc.get("k8sVerifySsl")),
             "hasK8sToken": bool(cc.get("k8sToken")),
             "truenasEnabled": cc.get("truenasEnabled", True),
             "truenasConfigured": bool(tn_host and tn_key),
@@ -318,6 +342,7 @@ def _route_containers(req: Any) -> None:
         "docker": docker_res,
         "kubernetes": k8s_res,
         "truenas": tn_res,
+        "portMap": build_port_map((docker_res.get("containers") or []) + (tn_res.get("apps") or [])),
     })
 
 
@@ -329,7 +354,12 @@ def _route_containers_config(req: Any) -> None:
         cc["dockerEnabled"] = bool(body.get("dockerEnabled", True))
         cc["dockerUrl"] = str(body.get("dockerUrl") or "").strip()
         cc["k8sEnabled"] = bool(body.get("k8sEnabled", True))
-        cc["k8sUrl"] = str(body.get("k8sUrl") or "").strip()
+        url = str(body.get("k8sUrl") or "").strip()
+        if url != str(cc.get("k8sUrl") or ""):
+            cc.pop("k8sToken", None)  # a token belongs to one cluster: never send it to another address
+        cc["k8sUrl"] = url
+        if "k8sVerifySsl" in body:
+            cc["k8sVerifySsl"] = body["k8sVerifySsl"] is True
         cc["k8sNamespace"] = str(body.get("k8sNamespace") or "").strip()
         cc["truenasEnabled"] = bool(body.get("truenasEnabled", True))
         if str(body.get("k8sToken") or "").strip():

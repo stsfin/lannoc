@@ -118,6 +118,7 @@ class ReceiverTests(RuleCase):
         bad = flow("bad", [{"id": "t", **trig, "cfg": "not settings"}])
         s = {"v41Flows": [bad, good]}
         rules.save_syslog_rule(s, {"name": "Traps", "pattern": "linkDown"})
+        auto._FLOW_SOUNDS.clear()  # other test files run in the same process
         self.addCleanup(auto._FLOW_SOUNDS.clear)
         ev = snmp.record_snmp_trap(self.d, "127.0.0.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", saved=s, topology=TOPO)["trap"]
         self.assertEqual([x["flow_id"] for x in ev["triggered_flows"]], ["good"])

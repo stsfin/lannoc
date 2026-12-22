@@ -1,7 +1,7 @@
 FROM python:3.12-alpine
 
-# iputils (ICMP ping), iproute2 (`ip neigh` / `ip addr`), openssh-client + sshpass (Windows Server PowerShell metrics), openssl (Google Cloud service accounts)
-RUN apk add --no-cache iputils iproute2 tzdata openssh-client sshpass openssl
+# iputils (ICMP ping), iproute2 (`ip neigh` / `ip addr`), openssh-client + sshpass (Windows Server PowerShell metrics), openssl (Google Cloud service accounts), iperf3 (LAN speed test)
+RUN apk add --no-cache iputils iproute2 tzdata openssh-client sshpass openssl iperf3
 
 WORKDIR /app
 

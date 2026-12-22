@@ -516,8 +516,8 @@
           <option value="docker">🐳 Docker</option>
           <option value="proxmox">🖥️ Proxmox VE</option>
         </select>
-        <input id="v37-qa-a" type="text" placeholder="Container name / ID (or PVE Node)" style="flex:1;min-width:150px" />
-        <input id="v37-qa-b" type="text" placeholder="Docker Host (optional) / VMID" style="flex:1;min-width:140px" />
+        <input id="v37-qa-a" type="text" placeholder="${esc(t("qaPhContainer", "Container name or ID"))}" style="flex:1;min-width:150px" />
+        <input id="v37-qa-b" type="text" placeholder="${esc(t("qaPhHost", "Docker address (optional), host:port"))}" style="flex:1;min-width:140px" />
         <select id="v37-qa-vt" style="width:95px;display:none">
           <option value="qemu">QEMU</option>
           <option value="lxc">LXC</option>
@@ -529,11 +529,50 @@
         <button type="button" class="btn xs danger" data-qa="stop">⏹ ${esc(t("v37QaStop", "Stop"))}</button>
       </div>
       <div class="hint" id="v37-qa-msg" style="margin-top:6px"></div>
+      <div id="v37-pve" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+        <b style="font-size:12px">${esc(t("pveConn", "Connection to Proxmox"))}</b>
+        <p class="hint">${esc(t("pveHint", "The address and an API token that may start and stop machines (VM.PowerMgmt). Flows and automation rules use the same connection."))}</p>
+        <div class="v24-row">
+          <input id="v37-pve-host" type="text" placeholder="pve.example.com:8006" style="flex:1;min-width:140px" />
+          <input id="v37-pve-tid" type="text" placeholder="root@pam!z9" autocomplete="off" style="flex:1;min-width:120px" />
+          <input id="v37-pve-sec" type="password" autocomplete="new-password" style="flex:1;min-width:140px" />
+          <label class="checkbox-row" style="margin:0;font-size:12px"><input id="v37-pve-tls" type="checkbox" checked /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
+          <button type="button" class="btn xs primary" id="v37-pve-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
     `;
     const tgt = card.querySelector("#v37-qa-target");
     const vt = card.querySelector("#v37-qa-vt");
-    tgt?.addEventListener("change", () => {
-      if (vt) vt.style.display = tgt.value === "proxmox" ? "" : "none";
+    const ph = window.LanMapCore.setPlaceholder;
+    const fillPve = (c) => {
+      card.querySelector("#v37-pve-host").value = c.host ? `${c.host}:${c.port}` : "";
+      card.querySelector("#v37-pve-tid").value = c.tokenId || "";
+      card.querySelector("#v37-pve-tls").checked = c.verifyTls;
+      const sec = card.querySelector("#v37-pve-sec");
+      sec.value = "";
+      ph(sec, c.hasSecret ? t("savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : t("tokenSecretPh", "API Token Secret"));
+    };
+    tgt?.addEventListener("change", async () => {
+      const pve = tgt.value === "proxmox";
+      if (vt) vt.style.display = pve ? "" : "none";
+      card.querySelector("#v37-pve").style.display = pve ? "" : "none";
+      ph(card.querySelector("#v37-qa-a"), pve ? t("qaPhNode", "Proxmox node") : t("qaPhContainer", "Container name or ID"));
+      ph(card.querySelector("#v37-qa-b"), pve ? t("qaPhVmid", "Number of the VM or container") : t("qaPhHost", "Docker address (optional), host:port"));
+      if (!pve) return;
+      try { fillPve((await fetchJson("/api/v37/proxmox/config", { headers: adminHeaders() })).config); } catch (_) {}
+    });
+    card.querySelector("#v37-pve-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v37-qa-msg");
+      try {
+        const r = await window.LanMapCore.postJson("/api/v37/proxmox/config", {
+          host: card.querySelector("#v37-pve-host").value, tokenId: card.querySelector("#v37-pve-tid").value, tokenSecret: card.querySelector("#v37-pve-sec").value,
+          verifyTls: card.querySelector("#v37-pve-tls").checked,
+        });
+        fillPve(r.config);
+        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
     });
     card.querySelectorAll("[data-qa]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -542,18 +581,20 @@
         const a = card.querySelector("#v37-qa-a")?.value?.trim() || "";
         const b = card.querySelector("#v37-qa-b")?.value?.trim() || "";
         let action = btn.dataset.qa;
-        if (target === "proxmox" && action === "restart") action = "reboot";
+        const kind = action;
+        if (target === "proxmox") action = { restart: "reboot", stop: "shutdown" }[action] || action;  // "stop" would cut its power
+        if (kind !== "start") {
+          const name = target === "proxmox" ? `${a} / ${b}` : a;
+          const ask = kind === "stop" ? ["askStop", "Stop {name}?"] : ["askRestart", "Restart {name}?"];
+          if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
+        }
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
           const body = target === "docker"
             ? { target: "docker", container: a, host: b, action }
             : { target: "proxmox", node: a, vmid: b, vmtype: vt?.value || "qemu", action };
-          const res = await fetchJson("/api/v37/quick-action", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify(body),
-          });
-          if (msg) msg.textContent = `✅ ${res.target} ${res.action} OK${res.upid ? " · " + res.upid : ""}`;
+          const res = await window.LanMapCore.postJson("/api/v37/quick-action", body);
+          if (msg) msg.textContent = `✅ ${target === "proxmox" ? `${a} / ${b}` : a}: ${btn.textContent.trim()}${res.upid ? " · " + res.upid : ""}`;
         } catch (e) {
           if (msg) msg.textContent = "❌ " + trMsg(e.message);
         }
@@ -623,7 +664,7 @@
 /* ═══ formerly lannoc-v42.js ═══ */
 /* Z9 Control Center v4.2 — Phase 2 Visibility, Security & Operations UI:
  * 1. SSL/TLS Certificate Watchtower (Stats)
- * 2. Rogue DHCP & ARP Spoof Guard (Stats)
+ * 2. ARP Spoof Guard (Audit)
  * 3. WAN Speedtest Tracker w/ SVG Sparkline (Stats)
  * 4. Docker Compose & Port-Map Visualizer (Stats)
  * 5. Incident Timeline & Device Runbooks (Stats)
@@ -646,14 +687,8 @@
     return h;
   }
 
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const fetchJson = (url, opts) => window.LanMapCore.fetchJson(url, opts);
+  const fill = (key, en, params) => window.LanMapCore.serverText(key, en, params);
 
   function openModal(id, title, bodyHtml) {
     let m = document.getElementById(id);
@@ -706,29 +741,33 @@
     document.getElementById("v42-ssl-card")?.remove();
   }
 
-  // ── 2. Rogue DHCP & ARP Spoof Guard Card (Audit) ──────────────────────────
+  // ── 2. ARP Spoof Guard Card (Audit) ──────────────────────────
   async function renderArpGuardCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
-    const titleHtml = `🛡️ ${esc(t("v42ArpTitle", "Rogue DHCP & ARP Spoof Guard"))}`;
+    const titleHtml = `🛡️ ${esc(t("v42ArpTitle", "ARP Spoof Guard"))}`;
     const card = ensureCard(grid, "v42-arp-card", titleHtml);
     try {
       const d = await fetchJson("/api/v42/arp-guard");
       const alerts = d.alerts || [];
-      const col = alerts.length ? "#ef4444" : "#22c55e";
+      const none = !d.liveArpCount;  // nothing to compare is not "clean"
+      const col = alerts.length ? "#ef4444" : none ? "#f59e0b" : "#22c55e";
+      const about = (a) => a.type === "ARP_FLIP"
+        ? fill("v42ArpFlip", "{ip} answers from {new}, but it should be {old}.", { ip: a.ip, new: a.seenMac, old: a.expectedMac })
+        : fill("v42ArpMulti", "{mac} answers for {n} addresses: {ips}. Normal for a router or a server with virtual machines, otherwise suspicious.", { mac: a.mac, n: a.count, ips: (a.ips || []).join(", ") });
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:8px">
-            <h3>🛡️ ${esc(t("v42ArpTitle", "Rogue DHCP & ARP Spoof Guard"))}</h3>
-            <span class="badge" style="color:${col};border-color:${col}">${alerts.length ? `${alerts.length} ${esc(t("v42AlertsWord", "Alerts"))}` : esc(t("v42CleanWord", "Clean"))}</span>
+            <h3>🛡️ ${esc(t("v42ArpTitle", "ARP Spoof Guard"))}</h3>
+            <span class="badge" style="color:${col};border-color:${col}">${alerts.length ? `${alerts.length} ${esc(t("v42AlertsWord", "Alerts"))}` : none ? "—" : esc(t("v42CleanWord", "Clean"))}</span>
           </div>
           <button type="button" class="btn xs" id="v42-arp-ok">✓ ${esc(t("v42ArpApprove", "Approve Baseline"))}</button>
         </div>
         <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(t("v42ArpBaseLbl", "Baseline"))}: ${d.baselineCount} · ${esc(t("v42ArpLiveLbl", "Live ARP"))}: ${d.liveArpCount}</div>
-        ${alerts.length ? alerts.slice(0, 6).map((a) => `<div style="font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border);color:#f59e0b">⚠️ ${esc(a.detail)}</div>`).join("") : `<div class="hint">✅ ${esc(t("v42ArpClean", "No MAC flips or suspicious ARP spoofing detected."))}</div>`}
+        ${alerts.length ? alerts.slice(0, 6).map((a) => `<div style="font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border);color:#f59e0b">⚠️ ${esc(about(a))}</div>`).join("") : none ? `<div class="hint">⚠️ ${esc(t("v42ArpNone", "The address table of the Z9 server is empty, so nothing was checked."))}</div>` : `<div class="hint">✅ ${esc(t("v42ArpClean", "No MAC flips or suspicious ARP spoofing detected."))}</div>`}
       `;
       card.querySelector("#v42-arp-ok")?.addEventListener("click", async () => {
-        await fetchJson("/api/v42/arp-guard/approve", { method: "POST", headers: adminHeaders(), body: "{}" });
+        try { await fetchJson("/api/v42/arp-guard/approve", { method: "POST", headers: adminHeaders(), body: "{}" }); } catch (e) { window.LanMapCore.toast(e.message, "err"); return; }
         renderArpGuardCard();
       });
       mountDependencyChips(true);
@@ -789,27 +828,31 @@
   }
 
   // ── 4. Docker Compose & Port-Map Visualizer Card (Stats) ──────────────────
-  async function renderDockerMapCard() {
+  // Drawn from what the Docker & Kubernetes card fetched, so the hosts are asked once for both.
+  let lastContainers = null;
+  window.addEventListener("lanmap:containers", (e) => { lastContainers = e.detail; renderDockerMapCard(); });
+
+  function renderDockerMapCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
     const titleHtml = `🐳 ${esc(t("v42DockerTitle", "Docker Compose & Port-Map"))}`;
     const card = ensureCard(grid, "v42-docker-card", titleHtml);
-    try {
-      const d = await fetchJson("/api/v42/docker-map");
-      const cols = d.collisions || [];
-      const cs = d.containers || [];
-      card.innerHTML = `
-        <div class="settings-card-head" style="margin-bottom:6px">
-          <h3>🐳 ${esc(t("v42DockerTitle", "Docker Compose & Port-Map"))}</h3>
-          <span class="badge ${cols.length ? "warn" : "ok"}">${cs.length} containers${cols.length ? ` · ${cols.length} collisions` : ""}</span>
-        </div>
-        ${cols.map((c) => `<div style="font-size:11.5px;color:#f59e0b;margin-bottom:4px">⚠️ Port ${esc(c.port)} shared by ${esc(c.containers.join(", "))}</div>`).join("")}
-        ${cs.slice(0, 8).map((c) => `<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-          <span><b>${esc(c.name)}</b> <span class="hint">(${esc(c.network)})</span></span>
-          <code>${esc((c.ports || []).slice(0, 4).join(", ") || c.ip || "internal")}</code>
-        </div>`).join("") || `<div class="hint">${esc(t("v42DockerEmpty", "No Docker containers synced into topology yet."))}</div>`}
-      `;
-    } catch (e) { renderCardError(card, titleHtml, e, renderDockerMapCard); }
+    if (!lastContainers) return;
+    const ports = lastContainers.portMap || [];
+    const count = (lastContainers.docker?.containers || []).length + (lastContainers.truenas?.apps || []).length;
+    const clashes = ports.filter((p) => p.names.length > 1);
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>${titleHtml}</h3>
+        <span class="badge ${clashes.length ? "warn" : "ok"}">${esc(fill("dockerCount", "{n} containers", { n: count }))}</span>
+      </div>
+      ${clashes.map((c) => `<div style="font-size:11.5px;color:#f59e0b;margin-bottom:4px">⚠️ ${esc(fill("dockerClash", "Port {port} on {host} is used by {names}", { port: `${c.port}/${c.proto}`, host: c.host, names: c.names.join(", ") }))}</div>`).join("")}
+      <div style="max-height:230px;overflow:auto">${ports.map((p) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><b>${esc(p.names.join(", "))}</b> <span class="hint">(${esc(p.host)})</span></span>
+        <code>${esc(p.port)}/${esc(p.proto)}</code>
+      </div>`).join("")}</div>
+      ${count ? "" : `<div class="hint">${esc(t("v42DockerEmpty", "No containers found. Enter the Docker address on the Docker & Kubernetes card."))}</div>`}
+    `;
   }
 
   // ── 5. Incident Timeline & Device Runbooks Card (Audit) ───────────────────
@@ -824,7 +867,7 @@
       const incs = (il.incidents || []).filter((i) => !i.closed);
       const rbs = d.runbooks || {};
       const incTs = (i) => window.LanMapI18n?.formatDateTime?.(i.startedAt) || String(i.startedAt || "").replace("T", " ").slice(0, 16);
-      const nodes = window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
+      const send = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) }).catch((e) => { window.LanMapCore.toast(e.message, "err"); return null; });
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
           <h3>🧾 ${esc(t("v42RunbooksTitle", "Incident Timeline & Runbooks"))}</h3>
@@ -842,21 +885,20 @@
       card.querySelector("#v42-inc-add")?.addEventListener("click", async () => {
         const title = card.querySelector("#v42-inc-t")?.value?.trim();
         if (!title) return;
-        await fetchJson("/api/v28/incidents", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title }) });
-        renderRunbooksCard();
+        if (await send("/api/v28/incidents", { title })) renderRunbooksCard();
       });
       card.querySelectorAll(".v42-inc-res").forEach((b) => b.addEventListener("click", async () => {
-        await fetchJson("/api/v28/incidents", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, status: b.dataset.status }) });
-        renderRunbooksCard();
+        if (await send("/api/v28/incidents", { id: b.dataset.id, status: b.dataset.status })) renderRunbooksCard();
       }));
       card.querySelector("#v42-rb-open")?.addEventListener("click", () => {
+        const nodes = [...(window.LanMapApp?.getData?.()?.nodes || [])].sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
         const opts = nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.id)}</option>`).join("");
         const m = openModal("v42-rb-modal", `📖 ${esc(t("v42RunbooksTitle", "Device Recovery Runbooks"))}`, `
           <div class="v24-row">
             <select id="v42-rb-sel" style="flex:1">${opts}</select>
             <button type="button" class="btn xs primary" id="v42-rb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
-          <textarea id="v42-rb-md" rows="10" placeholder="${esc(t("v42RbMdPh", "# Recovery Steps\n1. Check power & fiber LED\n2. Run Fiber ONT Auto-Recovery Flow")).replace(/\n/g, "&#10;")}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px"></textarea>
+          <textarea id="v42-rb-md" rows="10" maxlength="8000" placeholder="${esc(t("v42RbMdPh", "# Recovery Steps\n1. Check power & fiber LED\n2. Run Fiber ONT Auto-Recovery Flow")).replace(/\n/g, "&#10;")}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px"></textarea>
           <div id="v42-rb-msg" class="hint"></div>
         `);
         const sel = m.querySelector("#v42-rb-sel");
@@ -867,9 +909,9 @@
         m.querySelector("#v42-rb-save")?.addEventListener("click", async () => {
           const nid = sel?.value;
           if (!nid) return;
-          const res = await fetchJson("/api/v42/runbooks/save", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ nodeId: nid, markdown: ta.value }) });
-          rbs[nid] = ta.value;
-          m.querySelector("#v42-rb-msg").textContent = res.ok ? `✓ ${t("v42RbSaved", "Runbook saved.")}` : t("v42RbSaveErr", "Could not save the runbook.");
+          const res = await send("/api/v42/runbooks/save", { nodeId: nid, markdown: ta.value });
+          if (res) rbs[nid] = ta.value;
+          m.querySelector("#v42-rb-msg").textContent = res ? `✓ ${t("v42RbSaved", "Runbook saved.")}` : t("v42RbSaveErr", "Could not save the runbook.");
         });
       });
     } catch (e) { renderCardError(card, titleHtml, e, renderRunbooksCard); }
@@ -950,7 +992,7 @@
   }
 
   function openPathTracerModal() {
-    const nodes = window.LanMapApp?.getData?.()?.nodes || window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
+    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
     const opts = nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.id)}${window.LanMapCore.nodeIp(n) ? ` (${esc(window.LanMapCore.nodeIp(n))})` : ""}</option>`).join("");
     const m = openModal("v42-pt-modal", `📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}`, `
       <div class="v24-row">
@@ -966,34 +1008,42 @@
       <div id="v42-pt-out" class="hint">${esc(t("v47PtHint", "Pick two topology nodes or enter an external IP/domain."))}</div>
     `);
     const out = m.querySelector("#v42-pt-out");
+    const trace = async (body) => {
+      try { return await fetchJson("/api/v42/path-trace", { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) }); } catch (e) { out.textContent = `❌ ${trMsg(e.message)}`; return null; }
+    };
     m.querySelector("#v42-pt-go")?.addEventListener("click", async () => {
       out.textContent = t("v47TracingMsg", "Tracing…");
-      const res = await fetchJson("/api/v42/path-trace", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ fromId: m.querySelector("#v42-pt-a").value, toId: m.querySelector("#v42-pt-b").value }) });
+      const res = await trace({ fromId: m.querySelector("#v42-pt-a").value, toId: m.querySelector("#v42-pt-b").value });
+      if (!res) return;
       out.innerHTML = res.reachable
         ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${(res.hops || []).map((h, i) => `${i ? "<span>→</span>" : ""}<span class="badge ok">${esc(h.label)}</span>`).join("")}</div>`
         : `<div style="color:#f59e0b">${esc(t("v47PtNoPath", "No connected L2/L3 edge path found between those nodes."))}</div>`;
     });
     m.querySelector("#v42-pt-ext-go")?.addEventListener("click", async () => {
       out.textContent = t("v47RunningTraceMsg", "Running traceroute…");
-      const res = await fetchJson("/api/v42/path-trace", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ externalHost: m.querySelector("#v42-pt-ext").value.trim() }) });
-      out.innerHTML = (res.hops || []).map((h) => `<div style="font-size:12px">Hop ${h.hop}: <code>${esc(h.ip)}</code> (${esc(h.ms)} ms)</div>`).join("") || `<div class="hint">${esc(res.error || t("v47PtNoHops", "No hops returned."))}</div>`;
+      const res = await trace({ externalHost: m.querySelector("#v42-pt-ext").value.trim() || " " });
+      if (!res) return;
+      out.innerHTML = (res.hops || []).map((h) => `<div style="font-size:12px">${h.hop}. <code>${esc(h.ip)}</code>${h.ms === "*" ? "" : ` (${esc(h.ms)} ms)`}</div>`).join("") || `<div class="hint">${esc(t("v47PtNoHops", "No hops returned."))}</div>`;
     });
   }
 
   async function openDiscoveryInboxModal() {
-    const d = await fetchJson("/api/v42/inbox");
+    let d;
+    try { d = await fetchJson("/api/v42/inbox"); } catch (e) { window.LanMapCore.toast(e.message, "err"); return; }
     const items = d.items || [];
     const svgI = (n, sz = 14) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(n, sz, true) : "");
-    const m = openModal("v42-inbox-modal", `${svgI("inbox", 15)} ${esc(t("v42InboxTitle", "Discovered Devices Inbox"))} (${items.length})`, items.length ? items.map((it) => `
+    const m = openModal("v42-inbox-modal", `${svgI("inbox", 15)} ${esc(t("v42InboxTitle", "Discovered Devices Inbox"))} (${d.total || 0})`, (items.length ? items.map((it) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <span><b>${esc(it.ip)}</b> · <code>${esc(it.mac)}</code></span>
         <button type="button" class="btn xs v42-inb-ign" data-k="${esc(it.mac)}">✕ ${esc(t("v47IgnoreBtn", "Ignore"))}</button>
       </div>
-    `).join("") : `<div class="hint" style="display:flex;align-items:center;gap:6px">${svgI("check", 14)}<span>${esc(t("v42InboxEmpty", "No unplaced LAN devices waiting in the inbox!"))}</span></div>`);
-    m.querySelectorAll(".v42-inb-ign").forEach((b) => b.addEventListener("click", async () => {
-      await fetchJson("/api/v42/inbox/ignore", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ key: b.dataset.k }) });
+    `).join("") : `<div class="hint" style="display:flex;align-items:center;gap:6px">${svgI("check", 14)}<span>${esc(t("v42InboxEmpty", "No unplaced LAN devices waiting in the inbox!"))}</span></div>`) + (d.ignoredCount ? `<div><button type="button" class="btn xs" id="v42-inb-reset">${esc(t("resetIgnored", "↺ Reset Ignored"))} (${d.ignoredCount})</button></div>` : ""));
+    const ignore = async (body) => {
+      try { await fetchJson("/api/v42/inbox/ignore", { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) }); } catch (e) { window.LanMapCore.toast(e.message, "err"); return; }
       openDiscoveryInboxModal();
-    }));
+    };
+    m.querySelector("#v42-inb-reset")?.addEventListener("click", () => ignore({ reset: true }));
+    m.querySelectorAll(".v42-inb-ign").forEach((b) => b.addEventListener("click", () => ignore({ key: b.dataset.k })));
   }
 
   // Wi-Fi Coverage Heatmap Overlay (SVG rings over AP / router nodes)

@@ -237,6 +237,11 @@
   function translateElementsByTextMap(selectors, map) {
     document.querySelectorAll(selectors).forEach(el => {
       if (el.classList?.contains("settings-subtab-btn")) return;
+      // A button in the middle of a test says "Testing…": that is not its name, and must not be remembered as such.
+      if (!el.dataset.i18nOrig) {
+        const now = el.textContent.replace(LEADING_EMOJI_RE, "").trim();
+        if ([t("ui.testingBtn"), TRANSLATIONS.en?.ui?.testingBtn].some((w) => w && String(w).replace(LEADING_EMOJI_RE, "").trim() === now)) return;
+      }
       if (el.id && el.id.endsWith("-badge")) {
         const cur = el.textContent.trim();
         if (!el.dataset.i18nBadgeOrig && (cur === "Not Paired" || cur === "Not Configured")) {
@@ -830,6 +835,7 @@
     try { window.LanMapV48?.refreshLanguage?.(); } catch {}
     try { window.LanMapV49?.refreshLanguage?.(); } catch {}
     try { window.LanMapV50?.refreshLanguage?.(); } catch {}
+    try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
     try { window.LanMapV51?.refreshLanguage?.(); } catch {}
     try { window.LanMapV54?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}

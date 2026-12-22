@@ -74,6 +74,7 @@ def _route_restore(req: Any) -> None:
         name = str(body["name"]).strip()
         with req.service("scan_lock"):
             restored = backups.restore_backup(name, req.topology())
+            (restored.get("meta") or {}).pop("pgVersion", None)
             req.service("save_topology")(restored)
             req.service("forget_new_macs_on_map")(restored)
             items = backups.list_backups()

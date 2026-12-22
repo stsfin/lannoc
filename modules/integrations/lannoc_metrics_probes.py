@@ -536,31 +536,21 @@ def _probe_truenas(base_url: str, api_key: str) -> dict[str, Any] | None:
     return out
 
 
-def _pick_target_node_id(
-    nodes: list[dict[str, Any]],
-    host_name: str,
-    fallback_ids: tuple[str, ...],
-    fallback_suffixes: tuple[str, ...],
-    fallback_prefixes: tuple[str, ...] = (),
-) -> str | None:
+def node_of_integration(nodes: Any, host_name: str, word: str) -> str | None:
+    """The device on the map that an integration talks to: by its address or name, else the only device whose name or
+    maker has the word in it (its address on the map may be an old one)."""
     if not host_name:
         return None
-    for node in nodes:
+    named = []
+    for node in nodes if isinstance(nodes, list) else []:
         if not isinstance(node, dict) or not node.get("id"):
             continue
-        ips = [str(ip).strip().lower() for ip in (node.get("ips") or []) if str(ip).strip()]
-        if host_name in ips:
+        known = [*(node.get("ips") or []), node.get("ip"), node.get("hostname")]
+        if host_name.lower() in {str(x).strip().lower() for x in known if x}:
             return str(node["id"])
-    for node in nodes:
-        if not isinstance(node, dict) or not node.get("id"):
-            continue
-        nid = str(node["id"])
-        ips = [str(ip).strip() for ip in (node.get("ips") or []) if str(ip).strip()]
-        if nid in fallback_ids or any(nid.startswith(pfx) for pfx in fallback_prefixes):
-            return nid
-        if any(ip.endswith(sfx) for ip in ips for sfx in fallback_suffixes):
-            return nid
-    return None
+        if word in f"{node.get('label') or ''} {node.get('vendor') or ''}".lower():
+            named.append(str(node["id"]))
+    return named[0] if len(named) == 1 else None
 
 
 def plan_metrics_targets(
@@ -588,12 +578,8 @@ def plan_metrics_targets(
     win_pass = str(integrations_cfg.get("windowsPass") or "").strip()
     win_hosts = {h.strip().lower() for h in re.split(r"[,;\s]+", win_host_raw) if h.strip()}
 
-    prusa_nid = _pick_target_node_id(nodes, prusa_host_name, ("iot-183",), (".183",)) if prusa_url else None
-    truenas_nid = (
-        _pick_target_node_id(nodes, truenas_host_name, ("srv-nas",), (".2", ".3"), ("nas-",))
-        if truenas_url
-        else None
-    )
+    prusa_nid = node_of_integration(nodes, prusa_host_name, "prusa")
+    truenas_nid = node_of_integration(nodes, truenas_host_name, "truenas")
 
     jobs: list[dict[str, Any]] = []
     for node in candidates:

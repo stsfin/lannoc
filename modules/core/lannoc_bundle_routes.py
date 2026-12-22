@@ -40,6 +40,7 @@ def _route_import(req: Any) -> None:
     if topo is not None:
         with req.service("scan_lock"):
             backup_before_replacing(req, "a bundle import")
+            (topo.get("meta") or {}).pop("pgVersion", None)
             req.service("save_topology")(topo)
     if settings is not None:
         req.service("update_and_apply_settings")(lambda cur: merge_bundle_settings(cur, settings))
@@ -94,6 +95,7 @@ def _route_import_zip(req: Any) -> None:
                 backup_before_replacing(req, "a bundle import")
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
+                meta.pop("pgVersion", None)
                 req.service("save_topology")(topo)
             img_dir = req.data_dir / "images"
             img_dir.mkdir(parents=True, exist_ok=True)

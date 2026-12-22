@@ -11,6 +11,7 @@ import urllib.request
 from typing import Any
 
 from lannoc_common import KeyedError
+from lannoc_metrics_probes import node_of_integration
 from lannoc_ops import test_integration_connection
 
 
@@ -74,7 +75,9 @@ def _route_prusa_status(req: Any) -> None:
             job_info = {"id": job.get("id"), "state": str(job.get("state") or ""), "fileName": str(fobj.get("display_name") or fobj.get("name") or ""),
                         "fileSize": int(fobj.get("size") or 0), "progress": job.get("progress"),
                         "timeRemaining": job.get("time_remaining"), "timePrinting": job.get("time_printing")}
-    req.send(200, {"ok": bool(res.get("ok")), "active": True, "host": host, "url": _prusa_base_url(host),
+    url = _prusa_base_url(host)
+    node_id = node_of_integration(req.topology().get("nodes"), urllib.parse.urlsplit(url).hostname or "", "prusa")
+    req.send(200, {"ok": bool(res.get("ok")), "active": True, "host": host, "url": url, "nodeId": node_id or "", "offline": bool(res.get("offline")),
                    "details": res.get("details") or {}, "jobInfo": job_info, "error": res.get("error") or ""})
 
 

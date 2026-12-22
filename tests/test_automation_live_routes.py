@@ -21,6 +21,24 @@ class AutomationLiveRouteTests(LiveServerCase):
         self.rec = Recorder(printer)
         self.addCleanup(self.rec.close)
 
+    def test_the_printer_is_found_on_the_map(self):
+        self.prusa()
+        host = self.rec.url.split("//")[1].split(":")[0]
+        for nodes, want in (([{"id": "a", "ips": ["192.0.2.8"]}, {"id": "b", "ips": [host]}], "b"),            # by its address
+                            ([{"id": "a", "ips": ["192.0.2.8"]}, {"id": "p", "label": "Prusa MK4", "ips": ["192.0.2.9"]}], "p"),  # the map has an old one
+                            ([{"id": "p", "label": "Prusa A"}, {"id": "q", "vendor": "Prusa Research"}], ""),      # which of the two?
+                            ([{"id": "iot-9", "ips": ["192.0.2.8"]}], "")):
+            self.save_map({"nodes": [{"label": "", **n} for n in nodes], "links": []})
+            self.assertEqual(self.call("GET", "/api/v50/prusa/status")[1]["nodeId"], want)
+
+    def test_nas_values_go_only_to_the_nas(self):
+        from lannoc_metrics_probes import plan_metrics_targets
+        cfg = {"truenasHost": "https://192.0.2.50"}
+        jobs = lambda *nodes: [j["nodeId"] for j in plan_metrics_targets({"nodes": list(nodes)}, cfg)]
+        self.assertEqual(jobs({"id": "tv", "ips": ["192.0.2.2"]}, {"id": "nas-old", "ips": ["192.0.2.7"]}), [])
+        self.assertEqual(jobs({"id": "tv", "ips": ["192.0.2.2"]}, {"id": "n", "ips": ["192.0.2.50"]}), ["n"])
+        self.assertEqual(jobs({"id": "tv", "ips": ["192.0.2.2"]}, {"id": "n", "label": "TrueNAS"}), ["n"])
+
     def prusa(self, on=True):
         self.sm._update_settings_under_lock(lambda s: s.update({"integrations": {"prusaEnabled": on, "prusaHost": self.rec.url, "prusaApiKey": "synthetic-key"}}))
 

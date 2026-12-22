@@ -2,6 +2,7 @@
 and the /api/v43 ones (flow webhooks, secrets, risers, quick actions, push alerts)
 answered by lannoc_automation.ROUTES through the router, against synthetic settings (both directions)."""
 import _paths  # noqa: F401
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +13,8 @@ import lannoc_router
 
 
 class FakeHttp:
-    def __init__(self, body=None):
+    def __init__(self, body=None, admin=True):
+        self._report_admin_ok = lambda: admin
         self.sent = []
         self._body = body
         self.headers = {}
@@ -27,6 +29,8 @@ class FakeHttp:
 
 
 class AutomationRouteTests(unittest.TestCase):
+    FLOW = {"name": "Synthetic hook flow", "nodes": [{"id": "t", "type": "trigger_webhook", "cfg": {}}], "edges": []}
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="z9_v41_")
         self.addCleanup(tmp.cleanup)
@@ -42,7 +46,8 @@ class AutomationRouteTests(unittest.TestCase):
             return res
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update,
-            "load_topology": lambda: {"nodes": [{"id": "nas", "label": "Synthetic NAS", "ip": "127.0.0.5", "category": "nas"}], "links": []},
+            "load_topology": lambda: {"nodes": [{"id": "nas", "label": "Synthetic NAS", "ip": "127.0.0.5", "category": "nas"},
+                                                {"id": "sw", "label": "Synthetic switch", "category": "switch", "floor": "Attic"}], "links": []},
         })
         self.router.add(auto)
 
@@ -151,6 +156,12 @@ class AutomationRouteTests(unittest.TestCase):
         writes = self.writes
         st, _ = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "nas"})
         self.assertEqual((st, self.writes), (400, writes))
+        st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "gone", "fromFloor": "1", "toFloor": "2"})
+        self.assertEqual((st, res["error_key"]), (400, "v43ErrRiserNodes"))
+        st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw"})  # the NAS has no floor on the map
+        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "v43ErrRiserFloor", {"name": "Synthetic NAS"}))
+        st, res = self.call("POST", "/api/v43/risers", {"fromNodeId": "nas", "toNodeId": "sw", "fromFloor": "1"})
+        self.assertEqual((res["riser"]["toFloor"], res["riser"]["medium"], res["riser"]["speed"]), ("Attic", "", ""))
 
         st, res = self.call("POST", "/api/v43/push/config", {"notifyRogueArp": False})
         self.assertFalse(res["notifyRogueArp"])
@@ -159,7 +170,57 @@ class AutomationRouteTests(unittest.TestCase):
         st, res = self.call("GET", "/api/v43/push/config")
         self.assertEqual(len(res["inbox"]), 1)
         st, res = self.call("GET", "/api/v43/quick-actions")
-        self.assertEqual((st, res["summary"]["total"]), (200, 1))
+        self.assertEqual((st, res["summary"]["total"]), (200, 2))
+
+    def test_secret_refusals_can_be_translated(self):
+        for ref, key in (("nothing", "v43SecErrFormat"), ("${ENV:OTHER_NAME}", "v43SecErrPrefix"), ("${ENV:LANNOC_SYN_NONE}", "v43SecErrUnset"), ("${VAULT:a#b}", "v43SecErrOff")):
+            res = self.call("POST", "/api/v43/secrets/test", {"ref": ref})[1]
+            self.assertEqual((res["ok"], res["error_key"]), (False, key), ref)
+
+    def test_password_managers_get_no_terminal(self):
+        """A locked bw waits for a password on the terminal, which would hold the request."""
+        seen = []
+
+        def run(cmd, **kw):
+            seen.append((cmd, kw.get("stdin")))
+            return subprocess.CompletedProcess(cmd, 0, '{"login": {"password": "synthetic"}}' if "get" in cmd else "synthetic", "")
+        self.saved["v43Secrets"] = {"bwEnabled": True, "opEnabled": True}
+        with mock.patch.object(auto.shutil, "which", lambda n: n), mock.patch.object(auto.subprocess, "run", run):
+            got = [auto.resolve_secret_ref(r, self.saved)[0] for r in ("${BW:--help#password}", "${OP:op://v/i/f}")]
+        self.assertEqual(got, ["synthetic"] * 2)
+        self.assertEqual([s for _, s in seen], [subprocess.DEVNULL] * 2)
+        self.assertLess(seen[0][0].index("--"), seen[0][0].index("--help"))  # a name, not an option
+
+    def test_readers_get_no_webhook_secret_or_variable_names(self):
+        self.call("POST", "/api/v41/flows", self.FLOW)
+        wh = self.call("GET", "/api/v43/flow-webhooks")[1]["webhooks"]
+        self.assertTrue(wh and all(w["secret"] for w in wh))
+        writes = self.writes
+        http = FakeHttp(admin=False)
+        self.router.dispatch(http, "GET", "/api/v43/flow-webhooks", {})
+        self.assertEqual([w["secret"] for w in http.sent[-1][1]["webhooks"]], [""] * len(wh))
+        self.assertEqual(self.writes, writes)  # looking at the list saves nothing
+        with mock.patch.dict("os.environ", {"LANNOC_SYN": "x"}):
+            http = FakeHttp(admin=False)
+            self.router.dispatch(http, "GET", "/api/v43/secrets/config", {})
+        self.assertEqual(http.sent[-1][1]["matchingEnvVars"], [])
+
+    def test_removed_webhook_can_come_back(self):
+        fid = self.call("POST", "/api/v41/flows", self.FLOW)[1]["flow"]["id"]
+        old = next(w for w in self.call("GET", "/api/v43/flow-webhooks")[1]["webhooks"] if w["flowId"] == fid)["secret"]
+        self.call("POST", "/api/v43/flow-webhooks/delete", {"flowId": fid})
+        res = self.call("GET", "/api/v43/flow-webhooks")[1]
+        self.assertEqual([w["flowId"] for w in res["removed"]], [fid])
+        self.call("POST", "/api/v43/flow-webhooks/toggle", {"flowId": fid, "enabled": True})
+        res = self.call("GET", "/api/v43/flow-webhooks")[1]
+        new = next(w for w in res["webhooks"] if w["flowId"] == fid)
+        self.assertTrue(new["webhookEnabled"] and new["secret"] and new["secret"] != old and not res["removed"])
+        for path in ("rotate", "toggle", "delete"):
+            st, res = self.call("POST", f"/api/v43/flow-webhooks/{path}", {"flowId": "syn-gone"})
+            self.assertEqual((st, res["error_key"]), (400, "v43ErrFlowGone"))
+        self.assertNotIn("syn-gone", self.saved["v43FlowWebhooks"])
+        self.call("POST", "/api/v41/flows/delete", {"id": fid})
+        self.assertNotIn(fid, self.saved["v43FlowWebhooks"])
 
 
 if __name__ == "__main__":

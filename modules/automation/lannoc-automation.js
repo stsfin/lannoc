@@ -1690,7 +1690,7 @@ volumes:
  * 1. Inbound Webhook & Event Trigger Bus for Visual Flows (Automation tab)
  * 2. External Secrets Bridge (Env / HashiCorp Vault / Bitwarden / 1Password — Settings > Security)
  * 3. Multi-Floor / Multi-Building Riser Links (Map Tools modal + Map Riser Portal bar)
- * 4. PWA Mobile Quick-Actions & Web Push Alerts (Settings > Alerts + /mobile launcher)
+ * 4. Mobile page & browser alerts (Settings > Alerts + /mobile launcher)
  */
 (() => {
   "use strict";
@@ -1739,6 +1739,9 @@ volumes:
     return m;
   }
 
+  const core = () => window.LanMapCore;
+  const guard = (fn) => async (ev) => { try { await fn(ev); } catch (e) { core().toast(e.message, "err"); } };
+
   function copyText(txt, btn) {
     navigator.clipboard?.writeText(txt).then(() => {
       if (!btn) return;
@@ -1778,7 +1781,7 @@ volumes:
     let card = ensureCard();
     if (!card) return;
     try {
-      const d = await fetchJson("/api/v43/flow-webhooks");
+      const d = await fetchJson("/api/v43/flow-webhooks", { headers: adminHeaders() });
       if (seq !== _whRenderSeq) return;
       card = ensureCard();
       if (!card) return;
@@ -1793,7 +1796,7 @@ volumes:
                 <b style="font-size:12.5px">⚡ ${esc(w.flowName)}</b>
                 <span class="badge" style="color:${w.webhookEnabled ? "#22c55e" : "#94a3b8"};border-color:${w.webhookEnabled ? "#22c55e" : "var(--border)"}">${w.webhookEnabled ? esc(t("v43WhActive", "Active")) : esc(t("v43WhPaused", "Paused"))}</span>
               </div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <div style="display:${w.secret ? "flex" : "none"};gap:5px;flex-wrap:wrap">
                 <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("v43WhCopyUrl", "Copy URL"))}</button>
                 <button type="button" class="btn xs v43-wh-copy-curl" data-val="${esc(curlCmd)}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("terminal", 13, false) : ""}${esc(t("v43WhCopyCurl", "Copy cURL"))}</button>
                 <button type="button" class="btn xs v43-wh-test" data-fid="${esc(w.flowId)}" data-sec="${esc(w.secret)}">▶ ${esc(t("v43WhTest", "Test"))}</button>
@@ -1803,15 +1806,18 @@ volumes:
               </div>
             </div>
             <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all">
-              POST ${esc(fullUrl)} · <span style="color:var(--accent)">X-Webhook-Secret:</span> ${esc(w.secret.slice(0, 8))}••••••••
+              POST ${esc(fullUrl)} · <span style="color:var(--accent)">X-Webhook-Secret:</span> ${esc((w.secret || "").slice(0, 8))}••••••••
             </div>
           </div>`;
       }).join("") || `<div class="hint">${esc(t("v43WhEmpty", "Create a Visual Flow above to generate its inbound webhook trigger URL."))}</div>`;
 
+      const removed = (d.removed || []).map((w) => `
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px"><span class="hint">${esc(w.flowName)}</span>
+          <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="1">＋ ${esc(t("v43WhRestore", "Create webhook"))}</button></div>`).join("");
       const logRows = (d.log || []).slice(0, 6).map((l) => `
         <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
           <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("v45DryRunBtn", "Dry-Run"))}</span>` : ""}</span>
-          <span class="hint">${l.steps} steps · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
+          <span class="hint">${esc(core().serverText("v43WhSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
         </div>`).join("");
 
       card.innerHTML = `
@@ -1820,25 +1826,25 @@ volumes:
           <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
         </div>
         <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v43WhSub", "Trigger Z9 Control Center Visual Flows automatically from Home Assistant, UPS NUT, Grafana Alerts, Zabbix, or Uptime Kuma using per-flow secret tokens."))}</div>
-        ${rows}
+        ${removed && !(d.webhooks || []).length ? "" : rows}${removed}
         <div id="v43-wh-msg" class="hint" style="font-size:11.5px;margin:4px 0"></div>
         ${logRows ? `<div style="margin-top:8px"><div class="hint" style="font-weight:700;margin-bottom:4px">📜 ${esc(t("v43WhRecent", "Recent Inbound Triggers"))}</div>${logRows}</div>` : ""}
       `;
       card.querySelector("#v43-wh-ref")?.addEventListener("click", renderFlowWebhooksCard);
       card.querySelectorAll(".v43-wh-copy-url,.v43-wh-copy-curl").forEach((b) => b.addEventListener("click", () => copyText(b.dataset.val, b)));
-      card.querySelectorAll(".v43-wh-rotate").forEach((b) => b.addEventListener("click", async () => {
+      card.querySelectorAll(".v43-wh-rotate").forEach((b) => b.addEventListener("click", guard(async () => {
         await fetchJson("/api/v43/flow-webhooks/rotate", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
-      }));
-      card.querySelectorAll(".v43-wh-toggle").forEach((b) => b.addEventListener("click", async () => {
+      })));
+      card.querySelectorAll(".v43-wh-toggle").forEach((b) => b.addEventListener("click", guard(async () => {
         await fetchJson("/api/v43/flow-webhooks/toggle", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ flowId: b.dataset.fid, enabled: b.dataset.en === "1" }) });
         renderFlowWebhooksCard();
-      }));
-      card.querySelectorAll(".v43-wh-del").forEach((b) => b.addEventListener("click", async () => {
-        if (!window.confirm(t("v43WhDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"))) return;
+      })));
+      card.querySelectorAll(".v43-wh-del").forEach((b) => b.addEventListener("click", guard(async () => {
+        if (!(await window.LanMapUI.confirm(t("v43WhDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"), { danger: true }))) return;
         await fetchJson("/api/v43/flow-webhooks/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
-      }));
+      })));
       card.querySelectorAll(".v43-wh-test").forEach((b) => b.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-wh-msg");
         try {
@@ -1847,8 +1853,9 @@ volumes:
             headers: { "Content-Type": "application/json", "X-Webhook-Secret": b.dataset.sec },
             body: JSON.stringify({ source: "ui-test", event: "dry-run-test", dryRun: true }),
           });
-          if (msg) msg.textContent = `✓ ${r.flowName}: ${(r.trace || []).length} steps traced`;
-          renderFlowWebhooksCard();
+          await renderFlowWebhooksCard();  // draws the message line again too
+          const line = document.getElementById("v43-wh-msg");
+          if (line) line.textContent = `✓ ${r.flowName}: ${core().serverText("v43WhSteps", "Steps: {n}", { n: (r.trace || []).length })}`;
         } catch (e) {
           if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`;
         }
@@ -1862,7 +1869,7 @@ volumes:
           <h3>🪝 ${esc(t("v43WhTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
           <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
         </div>
-        <div class="hint" style="font-size:11.5px;color:var(--danger-text,#f87171)">⚠ ${esc(trMsg(err?.message || "Failed to load flow webhooks"))}</div>
+        <div class="hint" style="font-size:11.5px;color:var(--danger-text,#f87171)">⚠ ${esc(trMsg(err?.message || ""))}</div>
       `;
       card.querySelector("#v43-wh-ref")?.addEventListener("click", renderFlowWebhooksCard);
     }
@@ -1891,7 +1898,7 @@ volumes:
       grid.appendChild(card);
     }
     try {
-      const d = await fetchJson("/api/v43/secrets/config");
+      const d = await fetchJson("/api/v43/secrets/config", { headers: adminHeaders() });
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>🔐 ${esc(t("v43SecTitle", "External Secrets Bridge"))}</h2>
@@ -1899,14 +1906,14 @@ volumes:
         </div>
         <div class="hint" style="margin-bottom:8px">${esc(t("v43SecSub", "Reference secrets dynamically via ${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, or ${OP:op://vault/item/field} so plaintext tokens never sit in settings.json."))}</div>
         <div style="display:grid;gap:8px;font-size:12px">
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-env" ${d.envEnabled ? "checked" : ""} /> <b>ENV</b> <input id="v43-sec-prefix" type="text" value="${esc(d.envPrefix || "LANNOC_")}" placeholder="LANNOC_" style="width:120px;padding:3px 6px;font-size:11.5px" /> <span class="hint">${(d.matchingEnvVars || []).length} ${esc(t("v43SecVarsFound", "vars"))}</span></label>
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-vault" ${d.vaultEnabled ? "checked" : ""} /> <b>HashiCorp Vault</b> ${d.hasVaultToken ? `<span class="badge" style="color:#22c55e;border-color:#22c55e">Token OK</span>` : ""}</label>
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-env" ${d.envEnabled ? "checked" : ""} /> <b>ENV</b> <input id="v43-sec-prefix" type="text" value="${esc(d.envPrefix ?? "LANNOC_")}" placeholder="LANNOC_" style="width:120px;padding:3px 6px;font-size:11.5px" /> <span class="hint">${(d.matchingEnvVars || []).length} ${esc(t("v43SecVarsFound", "vars"))}</span></label>
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-vault" ${d.vaultEnabled ? "checked" : ""} /> <b>HashiCorp Vault</b> ${d.hasVaultToken ? `<span class="badge" style="color:#22c55e;border-color:#22c55e">${esc(t("v61Saved", "Saved"))}</span>` : ""}</label>
           <div style="display:grid;grid-template-columns:1fr 90px 100px;gap:6px">
             <input id="v43-sec-vurl" type="text" value="${esc(d.vaultUrl || "")}" placeholder="https://vault.lan:8200" style="padding:4px 7px;font-size:11.5px" />
             <input id="v43-sec-vmount" type="text" value="${esc(d.vaultMount || "secret")}" placeholder="secret" style="padding:4px 7px;font-size:11.5px" />
             <input id="v43-sec-vns" type="text" value="${esc(d.vaultNamespace || "")}" placeholder="namespace" style="padding:4px 7px;font-size:11.5px" />
           </div>
-          <input id="v43-sec-vtok" type="password" placeholder="${d.hasVaultToken ? "•••••••• (saved — leave blank to keep)" : "hvs.•••••••• (Vault Token or VAULT_TOKEN env)"}" style="padding:4px 7px;font-size:11.5px" />
+          <input id="v43-sec-vtok" type="password" placeholder="${d.hasVaultToken ? "•••••••• · " + esc(t("v43SecTokSavedPh", "saved, leave empty to keep it")) : "hvs.•••••••• / VAULT_TOKEN"}" style="padding:4px 7px;font-size:11.5px" />
           <div style="display:flex;gap:14px;flex-wrap:wrap">
             <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v43-sec-bw" ${d.bwEnabled ? "checked" : ""} /> Bitwarden CLI (<code>bw</code>: ${d.bwCliAvailable ? "✓" : "–"})</label>
             <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v43-sec-op" ${d.opEnabled ? "checked" : ""} /> 1Password CLI (<code>op</code>: ${d.opCliAvailable ? "✓" : "–"})</label>
@@ -1945,7 +1952,8 @@ volumes:
         const ref = card.querySelector("#v43-sec-test-in")?.value?.trim() || "";
         try {
           const r = await fetchJson("/api/v43/secrets/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ref }) });
-          if (msg) msg.textContent = r.ok ? `✓ [${r.provider}] ${r.masked} (${r.length} chars)` : `⚠ [${r.provider}] ${r.error}`;
+          if (msg) msg.textContent = r.ok ? `✓ [${r.provider}] ${core().serverText("v43SecTestOk", "{masked} (characters: {n})", { masked: r.masked, n: r.length })}`
+            : `⚠ ${r.error_key ? core().serverText(r.error_key, r.error, r.error_params || {}) : trMsg(r.error)}`;
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });
     } catch (_) {}
@@ -1989,7 +1997,7 @@ volumes:
       }
       strip.innerHTML = risers.slice(0, 6).map((r) => `
         <button type="button" class="btn xs v43-riser-jump" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}" title="${esc(r.medium)} ${esc(r.speed)}" style="background:var(--panel);border-color:var(--accent)">
-          🏢 ${esc(r.fromFloor)} → ${esc(r.toFloor)}: <b>${esc(r.toLabel)}</b> ↗
+          🏢 ${esc(r.fromFloor || r.fromLabel)} → ${esc(r.toFloor || "")}: <b>${esc(r.toLabel)}</b> ↗
         </button>`).join("");
       strip.querySelectorAll(".v43-riser-jump").forEach((b) => {
         b.addEventListener("click", () => jumpToFloorNode(b.dataset.floor, b.dataset.nid));
@@ -2008,8 +2016,8 @@ volumes:
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--surface,var(--panel-2))">
             <div style="font-size:12px">
               <b>${esc(r.label || `${r.fromFloor} ↔ ${r.toFloor}`)}</b>
-              ${r.auto ? `<span class="badge">Auto</span>` : ""}
-              <div class="hint" style="font-size:11px">${esc(r.fromLabel)} (${esc(r.fromFloor)}) ⇄ ${esc(r.toLabel)} (${esc(r.toFloor)}) · ${esc(r.medium)} ${esc(r.speed)}</div>
+              ${r.auto ? `<span class="badge">${esc(t("autoWord", "Auto"))}</span>` : ""}
+              <div class="hint" style="font-size:11px">${esc(r.fromLabel)} (${esc(r.fromFloor || "–")}) ⇄ ${esc(r.toLabel)} (${esc(r.toFloor || "–")}) · ${esc(r.medium)} ${esc(r.speed)}</div>
             </div>
             <div style="display:flex;gap:5px">
               <button type="button" class="btn xs v43-r-go" data-floor="${esc(r.fromFloor)}" data-nid="${esc(r.fromNodeId)}">↗ ${esc(r.fromFloor)}</button>
@@ -2025,9 +2033,9 @@ volumes:
             <select id="v43-r-to" style="padding:5px">${nodeOpts}</select>
             <input id="v43-r-ff" type="text" placeholder="${esc(t("v43RiserFromFl", "From Floor / Building (e.g. Floor 1)"))}" style="padding:5px" />
             <input id="v43-r-tf" type="text" placeholder="${esc(t("v43RiserToFl", "To Floor / Building (e.g. Floor 2)"))}" style="padding:5px" />
-            <input id="v43-r-med" type="text" value="10G SFP+ Fiber" placeholder="Medium" style="padding:5px" />
+            <input id="v43-r-med" type="text" placeholder="10G SFP+ Fiber" style="padding:5px" />
             <div style="display:flex;gap:6px">
-              <input id="v43-r-spd" type="text" value="10 Gbps" placeholder="Speed" style="flex:1;padding:5px" />
+              <input id="v43-r-spd" type="text" placeholder="10 Gbps" style="flex:1;padding:5px" />
               <button type="button" class="btn xs primary" id="v43-r-add">＋ ${esc(t("v43RiserAdd", "Add Riser"))}</button>
             </div>
           </div>
@@ -2043,21 +2051,21 @@ volumes:
               body: JSON.stringify({
                 fromNodeId: body.querySelector("#v43-r-from")?.value,
                 toNodeId: body.querySelector("#v43-r-to")?.value,
-                fromFloor: body.querySelector("#v43-r-ff")?.value || "Floor 1",
-                toFloor: body.querySelector("#v43-r-tf")?.value || "Floor 2",
-                medium: body.querySelector("#v43-r-med")?.value || "10G SFP+ Fiber",
-                speed: body.querySelector("#v43-r-spd")?.value || "10 Gbps",
+                fromFloor: body.querySelector("#v43-r-ff")?.value || "",
+                toFloor: body.querySelector("#v43-r-tf")?.value || "",
+                medium: body.querySelector("#v43-r-med")?.value || "",
+                speed: body.querySelector("#v43-r-spd")?.value || "",
               }),
             });
             refresh();
             renderMapRiserStrip();
           } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
         });
-        body.querySelectorAll(".v43-r-del").forEach((b) => b.addEventListener("click", async () => {
+        body.querySelectorAll(".v43-r-del").forEach((b) => b.addEventListener("click", guard(async () => {
           await fetchJson("/api/v43/risers/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
           refresh();
           renderMapRiserStrip();
-        }));
+        })));
         body.querySelectorAll(".v43-r-go").forEach((b) => b.addEventListener("click", () => {
           m.remove();
           jumpToFloorNode(b.dataset.floor, b.dataset.nid);
@@ -2067,7 +2075,36 @@ volumes:
     refresh();
   }
 
-  // ── 4. PWA Mobile Quick-Actions & Web Push Card (Settings > Alerts/Backups)
+  // ── 4. Mobile page and browser alerts (Settings > Alerts/Backups)
+  // The text of an alert, in the user's language: {titleKey, messageKey, params} next to the English text.
+  function alertText(ev) {
+    const say = (key, english) => (key ? core().serverText(key, english, ev.params || {}) : english || "");
+    return { title: say(ev.titleKey, ev.title), message: say(ev.messageKey, ev.message) };
+  }
+
+  // Browser alerts work while a Z9 page is open: the page looks for new alerts and shows them.
+  const ALERTS_ON = "z9_browser_alerts", ALERTS_SEEN = "z9_browser_alerts_seen";
+  let alertTimer = null;
+  async function showNewAlerts() {
+    if (!("Notification" in window) || Notification.permission !== "granted" || localStorage.getItem(ALERTS_ON) !== "1") return;
+    try {
+      const inbox = (await fetchJson("/api/v43/push/config", { headers: adminHeaders() })).inbox || [];
+      const seen = localStorage.getItem(ALERTS_SEEN);
+      if (inbox.length) localStorage.setItem(ALERTS_SEEN, inbox[0].id);
+      if (seen === null) return;  // the first look: what is there already is not new
+      const at = inbox.findIndex((ev) => ev.id === seen);
+      inbox.slice(0, at < 0 ? 5 : at).reverse().forEach((ev) => {
+        const txt = alertText(ev);
+        new Notification(txt.title, { body: txt.message, tag: ev.id, icon: "/svg/z9-logo.svg" });
+      });
+    } catch (_) {}
+  }
+  function watchAlerts() {
+    if (alertTimer) return;
+    alertTimer = setInterval(showNewAlerts, 30000);
+    showNewAlerts();
+  }
+
   async function renderPushCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
@@ -2086,10 +2123,10 @@ volumes:
       const mobileUrl = `${window.location.origin}/mobile`;
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2>📱 ${esc(t("v43PushTitle", "PWA Mobile Quick-Actions & Web Push"))}</h2>
+          <h2>📱 ${esc(t("v43PushTitle", "Mobile page & browser alerts"))}</h2>
           <a href="/mobile" target="_blank" rel="noopener" class="btn xs">📱 ${esc(t("v43OpenMobile", "Open /mobile"))} ↗</a>
         </div>
-        <div class="hint" style="margin-bottom:8px">${esc(t("v43PushSub", "Install Z9 Control Center on your phone home screen for 1-tap WoL, Smart Plugs, Flows & instant browser push alerts."))}</div>
+        <div class="hint" style="margin-bottom:8px">${esc(t("v43PushSub", "Add the mobile page to your phone's home screen: Wake-on-LAN, flows and alerts. Browser alerts appear while a Z9 page is open."))}</div>
         <div style="display:grid;gap:7px;font-size:12px">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <code style="font-size:11px;padding:3px 7px;border-radius:6px;background:var(--surface,var(--panel-2))">${esc(mobileUrl)}</code>
@@ -2124,23 +2161,22 @@ volumes:
       });
       card.querySelector("#v43-p-perm")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
-        if (!("Notification" in window)) { if (msg) msg.textContent = "Browser notifications not supported"; return; }
+        if (!("Notification" in window)) { if (msg) msg.textContent = t("v43NoNotif", "This browser cannot show notifications here. They need an HTTPS address."); return; }
         const perm = await Notification.requestPermission();
         if (perm === "granted") {
-          await fetchJson("/api/v43/push/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "desktop").slice(0, 48) }, ua: navigator.userAgent }) }).catch(() => {});
-          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser push alerts enabled");
+          localStorage.setItem(ALERTS_ON, "1");
+          watchAlerts();
+          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open");
         } else if (msg) {
-          msg.textContent = `Permission: ${perm}`;
+          msg.textContent = t("v43NotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");
         }
       });
       card.querySelector("#v43-p-test")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
         try {
-          const r = await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "Z9 Control Center Alert", message: "Web Push & Mobile Quick-Actions test OK!" }) });
-          if (window.Notification && Notification.permission === "granted") {
-            try { new Notification(r.event.title, { body: r.event.message }); } catch (_) {}
-          }
-          if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test push alert recorded");
+          await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }) });
+          showNewAlerts();
+          if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test alert sent");
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });
     } catch (_) {}
@@ -2214,6 +2250,7 @@ volumes:
   function boot() {
     updateDevVersionBadge();
     setTimeout(refreshAll, 500);
+    watchAlerts();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderSecretsCard(); renderPushCard(); mountUnifiedReportCenter(); }, 120));
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(renderMapRiserStrip, 120));
   }
@@ -3034,181 +3071,6 @@ volumes:
     document.getElementById("v50-iso-slide")?.remove();
   }
 
-  // ── 10. Conditional PrusaLink 3D Printer Stats Card (only when active) ───
-
-  function fmtSec(sec) {
-    const s = Math.max(0, Math.round(Number(sec || 0)));
-    if (!s) return "—";
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-    return h ? `${h}h ${m}m` : `${m}m`;
-  }
-
-  async function mountPrusaStatsCard() {
-    let d = null;
-    try { d = await fetchJson("/api/v50/prusa/status"); } catch (_) { return; }
-    const existing = document.getElementById("v50-prusa-stats-card");
-    if (!d || !d.active) {
-      if (existing) existing.remove();
-      return;
-    }
-    const card = ensureCard("stats-grid", "v50-prusa-stats-card");
-    if (!card) return;
-    const pr = (d.details && d.details.printer) || d.details || {};
-    const jSt = (d.details && d.details.job) || {};
-    const jInfo = d.jobInfo || {};
-    const hasJob = Boolean(jInfo.fileName || jInfo.progress != null || jSt.progress != null);
-    const state = d.ok ? String(pr.state || jInfo.state || "ONLINE") : "OFFLINE";
-    const stCol = state === "PRINTING" ? "#38bdf8" : (d.ok ? "#22c55e" : "#ef4444");
-    const noz = pr.temp_nozzle != null ? `${Math.round(pr.temp_nozzle)}° / ${Math.round(pr.target_nozzle || 0)}°C` : "—";
-    const bed = pr.temp_bed != null ? `${Math.round(pr.temp_bed)}° / ${Math.round(pr.target_bed || 0)}°C` : "—";
-    const spd = pr.speed != null ? `${pr.speed}% / ${pr.flow ?? 100}%` : "—";
-    const zVal = pr.axis_z != null ? `${Number(pr.axis_z).toFixed(1)} mm` : "—";
-    const rawProg = jInfo.progress != null ? jInfo.progress : jSt.progress;
-    const prog = rawProg != null ? Math.max(0, Math.min(100, Number(rawProg))) : null;
-    const remSec = jInfo.timeRemaining != null ? jInfo.timeRemaining : jSt.time_remaining;
-    const elapSec = jInfo.timePrinting != null ? jInfo.timePrinting : jSt.time_printing;
-    const etaStr = remSec ? new Date(Date.now() + Number(remSec) * 1000).toTimeString().slice(0, 5) : "—";
-    const jobId = jInfo.id != null ? jInfo.id : jSt.id;
-    const isPaused = state.toUpperCase() === "PAUSED";
-    const isPrinting = state.toUpperCase() === "PRINTING";
-    const sizeStr = jInfo.fileSize ? (jInfo.fileSize > 1048576 ? `${(jInfo.fileSize / 1048576).toFixed(1)} MB` : `${Math.round(jInfo.fileSize / 1024)} KB`) : "";
-    card.innerHTML = `
-      <div class="settings-card-head" style="margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:6px;min-width:0">
-          <h3>🖨️ ${esc(t("v50PrusaTitle", "PrusaLink 3D Printer"))}</h3>
-          <span class="badge" style="color:${stCol};border-color:${stCol};font-weight:700">${esc(state)}</span>
-        </div>
-        <div style="display:flex;gap:4px">
-          ${d.ok ? `<button type="button" class="btn xs" id="v50-prusa-files-btn">📂 ${esc(t("v50PrusaFilesBtn", "Files"))}</button>` : ""}
-          ${d.url ? `<a class="btn xs" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.host)}">↗</a>` : ""}
-          <button type="button" class="btn xs" id="v50-prusa-ref">↻</button>
-        </div>
-      </div>
-      ${d.ok ? `
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaNozzle", "Nozzle"))}</div><b>${esc(noz)}</b></div>
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaBed", "Bed"))}</div><b>${esc(bed)}</b></div>
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaSpeed", "Speed/Flow"))}</div><b>${esc(spd)}</b></div>
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">Z</div><b>${esc(zVal)}</b></div>
-        </div>
-        ${hasJob ? `
-          ${jInfo.fileName ? `<div style="font-size:12px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(jInfo.fileName)}">📄 ${esc(jInfo.fileName)} ${sizeStr ? `<span class="hint">(${esc(sizeStr)})</span>` : ""}</div>` : ""}
-          <div style="margin-bottom:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
-            <span><b>${prog != null ? prog.toFixed(1) + "%" : "—"}</b> ${esc(t("v50PrusaProgress", "Print Progress"))}</span>
-            <span class="hint">⏳ ${esc(t("v50PrusaElapsed", "Elapsed"))}: ${esc(fmtSec(elapSec))} · ⏱ ${esc(fmtSec(remSec))} ${esc(t("v50PrusaLeft", "left"))} · ${esc(t("v50PrusaEta", "ETA"))} ${esc(etaStr)}</span>
-          </div>
-          ${prog != null ? `<div style="height:8px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${prog}%;background:#38bdf8;transition:width .3s"></div></div>` : ""}
-          ${jobId != null ? `
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-              ${isPrinting ? `<button type="button" class="btn xs v50-pr-act" data-act="pause" title="${esc(t("v50PrusaPauseTip", "Pause running job (can be resumed later)"))}">⏸ ${esc(t("v50PrusaPause", "Pause"))}</button>` : ""}
-              ${isPaused ? `<button type="button" class="btn xs primary v50-pr-act" data-act="resume" title="${esc(t("v50PrusaResumeTip", "Resume paused job"))}">▶ ${esc(t("v50PrusaResume", "Resume"))}</button>` : ""}
-              <button type="button" class="btn xs v50-pr-act" data-act="stop" style="border-color:#ef4444;color:#ef4444" title="${esc(t("v50PrusaStopTip", "Stop job permanently (cannot be resumed)"))}">⏹ ${esc(t("v50PrusaStop", "Stop"))}</button>
-              <span class="hint" id="v50-pr-msg" style="font-size:11px"></span>
-            </div>
-          ` : ""}
-        ` : `<div class="hint" style="font-size:11.5px">${esc(d.host)} · ${esc(t("v50PrusaIdle", "No active print job."))}</div>`}
-        <div id="v50-prusa-files-drawer" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"></div>
-      ` : `<div class="hint" style="color:#ef4444;font-size:11.5px">✕ ${esc(d.error || "")}</div>`}
-    `;
-    card.querySelector("#v50-prusa-ref")?.addEventListener("click", mountPrusaStatsCard);
-    card.querySelector("#v50-prusa-files-btn")?.addEventListener("click", () => {
-      const dr = card.querySelector("#v50-prusa-files-drawer");
-      if (!dr) return;
-      if (dr.style.display === "block") { dr.style.display = "none"; return; }
-      dr.style.display = "block";
-      let curStorage = "usb";
-      let curPath = "";
-      const renderDrawer = async () => {
-        dr.innerHTML = `<div class="hint" style="font-size:11px">${esc(t("v24Loading", "Loading…"))}</div>`;
-        const stRes = await fetchJson("/api/v50/prusa/storage").catch((e) => ({ error: e.message }));
-        const storages = stRes.storage_list || [];
-        if (storages.length && !storages.some((s) => (s.path || "").replace(/^\/+|\/+$/g, "") === curStorage)) {
-          curStorage = (storages[0].path || "usb").replace(/^\/+|\/+$/g, "") || "usb";
-        }
-        const fRes = await fetchJson(`/api/v50/prusa/files?storage=${encodeURIComponent(curStorage)}&path=${encodeURIComponent(curPath)}`).catch((e) => ({ error: e.message }));
-        const items = fRes.children || [];
-        const fmtB = (b) => b > 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round((b || 0) / 1024)} KB`);
-        dr.innerHTML = `
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
-            <select id="v50-pr-stor" style="padding:2px 6px;font-size:11px">
-              ${(storages.length ? storages : [{ path: "/usb", name: "USB" }]).map((s) => {
-                const sid = (s.path || "usb").replace(/^\/+|\/+$/g, "") || "usb";
-                const freeTxt = s.free_space != null ? ` (${core().t("v50PrusaFree", "{size} free", { size: fmtB(s.free_space) })})` : "";
-                return `<option value="${esc(sid)}" ${sid === curStorage ? "selected" : ""}>💾 ${esc(s.name || sid)}${esc(freeTxt)}</option>`;
-              }).join("")}
-            </select>
-            ${curPath ? `<button type="button" class="btn xs" id="v50-pr-up">⬆ ..</button>` : ""}
-            <label class="btn xs primary" style="cursor:pointer;margin-left:auto">📤 ${esc(t("v50PrusaUploadBtn", "Upload G-Code"))}<input id="v50-pr-upfile" type="file" accept=".gcode,.bgcode,.gco" style="display:none" /></label>
-            <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v50-pr-pau" /> ${esc(t("v50PrusaPrintAfter", "Auto-print"))}</label>
-          </div>
-          <div id="v50-pr-upmsg" class="hint" style="font-size:11px;margin-bottom:4px">${curPath ? `/${esc(curStorage)}/${esc(curPath)}` : `/${esc(curStorage)}/`}</div>
-          <div style="max-height:160px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:11.5px">
-            ${items.length ? items.map((it) => {
-              const isDir = String(it.type || "").toUpperCase() === "FOLDER";
-              const name = it.display_name || it.name || "";
-              const fullP = curPath ? `${curPath}/${it.name}` : it.name;
-              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border)">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${isDir ? "📁" : "📄"} ${isDir ? `<a href="#" class="v50-pr-dir" data-p="${esc(fullP)}" style="color:var(--accent)">${esc(name)}</a>` : esc(name)} ${it.size ? `<span class="hint">(${fmtB(it.size)})</span>` : ""}</span>
-                ${!isDir ? `<button type="button" class="btn xs v50-pr-print" data-p="${esc(fullP)}">▶</button>` : ""}
-              </div>`;
-            }).join("") : `<div class="hint">${esc(fRes.error ? core().serverText(fRes.error_key, fRes.error, fRes.error_params) : t("v50PrusaNoFiles", "No files in this folder."))}</div>`}
-          </div>
-        `;
-        dr.querySelector("#v50-pr-stor")?.addEventListener("change", (e) => { curStorage = e.target.value; curPath = ""; renderDrawer(); });
-        dr.querySelector("#v50-pr-up")?.addEventListener("click", () => { curPath = curPath.split("/").slice(0, -1).join("/"); renderDrawer(); });
-        dr.querySelectorAll(".v50-pr-dir").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); curPath = a.dataset.p; renderDrawer(); }));
-        dr.querySelectorAll(".v50-pr-print").forEach((b) => onClick(b, async () => {
-          if (!(await ask(core().t("v50PrusaAskStart", "Start printing {name}?", { name: b.dataset.p })))) return;
-          await fetchJson("/api/v50/prusa/start-print", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ storage: curStorage, path: b.dataset.p }) });
-          setTimeout(mountPrusaStatsCard, 700);
-        }));
-        dr.querySelector("#v50-pr-upfile")?.addEventListener("change", (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const upmsg = dr.querySelector("#v50-pr-upmsg");
-          const maxMb = 11;  // the server takes 16 MB, and a file grows by a third on the way
-          if (file.size > maxMb * 1048576) {
-            if (upmsg) upmsg.textContent = `✕ ${core().t("v50PrusaTooBig", "The file is too large: {max} MB at most.", { max: maxMb })}`;
-            return;
-          }
-          if (upmsg) upmsg.textContent = `⏳ ${file.name}`;
-          const fr = new FileReader();
-          fr.onload = async () => {
-            try {
-              const b64 = String(fr.result || "").split(",")[1] || "";
-              const targetPath = curPath ? `${curPath}/${file.name}` : file.name;
-              await fetchJson("/api/v50/prusa/upload", {
-                method: "POST", headers: adminHeaders(),
-                body: JSON.stringify({ storage: curStorage, path: targetPath, contentBase64: b64, printAfterUpload: Boolean(dr.querySelector("#v50-pr-pau")?.checked) }),
-              });
-              core().toast(`✓ ${file.name}`, "ok");
-              renderDrawer();
-            } catch (err) {
-              if (upmsg) upmsg.textContent = `✕ ${err.message}`;
-            }
-          };
-          fr.readAsDataURL(file);
-        });
-      };
-      renderDrawer();
-    });
-    card.querySelectorAll(".v50-pr-act").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const act = btn.dataset.act;
-        if (act === "stop" && !window.confirm(t("v50PrusaStopConfirm", "Stop this print job permanently? It cannot be resumed."))) return;
-        const msg = card.querySelector("#v50-pr-msg");
-        if (msg) msg.textContent = "…";
-        try {
-          await fetchJson("/api/v50/prusa/job-action", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: act, jobId }) });
-          if (msg) msg.textContent = "✓";
-          setTimeout(mountPrusaStatsCard, 600);
-        } catch (err) {
-          if (msg) msg.textContent = `✕ ${err.message}`;
-        }
-      });
-    });
-  }
-
   function boot() {
     mountSchedulerCard();
     mountJsmAssetsCard();
@@ -3218,8 +3080,6 @@ volumes:
     mountSyslogRulesCard();
     mountDrDrillCard();
     mountTcoCard();
-    mountPrusaStatsCard();
-    setTimeout(mountPrusaStatsCard, 1200);
     document.getElementById("tab-audit")?.addEventListener("click", () => {
       mountQuarantineCard();
       mountSyslogRulesCard();
@@ -3227,11 +3087,6 @@ volumes:
     });
     document.getElementById("tab-stats")?.addEventListener("click", () => {
       mountTcoCard();
-      mountPrusaStatsCard();
-      setTimeout(mountPrusaStatsCard, 450);
-    });
-    document.querySelectorAll(".btn-save-integ-alias").forEach((b) => {
-      b.addEventListener("click", () => setTimeout(mountPrusaStatsCard, 800));
     });
   }
 
@@ -3242,8 +3097,7 @@ volumes:
     openIsometricModal,
     openIsometricSlide,
     closeIsometricSlide,
-    refreshPrusa: mountPrusaStatsCard,
-    refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); mountPrusaStatsCard(); },
+    refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); },
   };
 })();;
 

@@ -108,7 +108,7 @@
         if (l.type === "poe") poeLinks++;
         const peerName = peer ? peer.label : peerId;
         const customLbl = (sw.portLabels && sw.portLabels[String(portNum)]) || "";
-        const tip = `${portWord} ${portNum} → ${peerName} (${l.label || l.type})${pvTip}${customLbl ? ` · ${customLbl}` : ""}${peerOnline === false ? offlineBadge : ""}`;
+        const tip = `${portWord} ${portNum} → ${peerName}${l.label || l.type ? ` (${l.label || l.type})` : ""}${pvTip}${customLbl ? ` · ${customLbl}` : ""}${peerOnline === false ? offlineBadge : ""}`;
         return `<button type="button" class="rack-port used" data-sw-id="${esc(sw.id)}" data-sw-name="${esc(sw.label)}" data-port-num="${portNum}" data-peer-id="${esc(peerId)}" data-peer-name="${esc(peerName)}" data-port-lbl="${esc(customLbl)}" data-port-vlan="${esc(pv?.vlan || "")}" title="${esc(tip)}" style="border-color:${ledColor}55">
           <span class="rack-led" style="background:${ledColor}"></span>
           <span class="rack-pnum">${portNum}</span>
@@ -187,7 +187,7 @@
         box.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <div>
-              <b>🔌 ${esc(swName)} · ${esc(t("ui.portWord", "Port"))} ${esc(portNum)}</b>
+              <b>${window.LanMapIcons?.svgIcon?.("ethernetPort", 14) || ""} ${esc(swName)} · ${esc(t("ui.portWord", "Port"))} ${esc(portNum)}</b>
               ${peerName ? `<span class="hint"> → ${esc(peerName)}</span>` : `<span class="hint"> (${esc(t("ui.free", "Free"))})</span>`}
             </div>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">

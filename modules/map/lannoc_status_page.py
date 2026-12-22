@@ -32,8 +32,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 from lannoc_cloud_hybrid import _ssl_ctx
+from lannoc_common import build_base_url
 
 # ── 2. Built-in /status Page & Uptime Kuma Sync ──────────────────────────────
+
+DEFAULT_TITLE = "Z9 Control Center System Status"
+_KUMA_STATE = {0: "down", 1: "up", 2: "pending", 3: "maintenance"}
+
 
 def get_status_page_config(saved: dict[str, Any]) -> dict[str, Any]:
     sp = (saved or {}).get("statusPage") or {}
@@ -49,7 +54,7 @@ def get_status_page_config(saved: dict[str, Any]) -> dict[str, Any]:
     return {
         "enabled": bool(sp.get("enabled", True)),
         "publicAccess": bool(sp.get("publicAccess", True)),
-        "title": str(sp.get("title") or "Z9 Control Center System Status"),
+        "title": str(sp.get("title") or DEFAULT_TITLE),
         "kumaEnabled": bool(sp.get("kumaEnabled", False)),
         "kumaUrl": str(sp.get("kumaUrl") or ""),
         "kumaSlug": str(sp.get("kumaSlug") or ""),
@@ -87,11 +92,12 @@ def save_status_page_config(saved: dict[str, Any], body: dict[str, Any]) -> dict
     return get_status_page_config(saved)
 
 
-def fetch_uptime_kuma(saved: dict[str, Any]) -> dict[str, Any]:
+def fetch_uptime_kuma(saved: dict[str, Any], timeout: float = 10) -> dict[str, Any]:
     cfg = get_status_page_config(saved)
     if not cfg.get("kumaEnabled"):
         return {"ok": True, "enabled": False, "monitors": []}
-    base = str(cfg.get("kumaUrl") or "").rstrip("/")
+    raw = str(cfg.get("kumaUrl") or "").strip().rstrip("/")
+    base = raw if raw.startswith(("http://", "https://")) else build_base_url(raw, "http")[0]
     slug = str(cfg.get("kumaSlug") or "").strip("/")
     if not base or not slug:
         return {"ok": True, "enabled": True, "configured": False, "monitors": []}
@@ -100,9 +106,9 @@ def fetch_uptime_kuma(saved: dict[str, Any]) -> dict[str, Any]:
     ctx.verify_mode = ssl.CERT_NONE
     req1 = urllib.request.Request(f"{base}/api/status-page/{urllib.parse.quote(slug)}", headers={"Accept": "application/json"})
     req2 = urllib.request.Request(f"{base}/api/status-page/heartbeat/{urllib.parse.quote(slug)}", headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req1, timeout=10, context=ctx if base.startswith("https://") else None) as r1:
+    with urllib.request.urlopen(req1, timeout=timeout, context=ctx if base.startswith("https://") else None) as r1:
         meta = json.loads(r1.read().decode("utf-8", errors="replace"))
-    with urllib.request.urlopen(req2, timeout=10, context=ctx if base.startswith("https://") else None) as r2:
+    with urllib.request.urlopen(req2, timeout=timeout, context=ctx if base.startswith("https://") else None) as r2:
         hb = json.loads(r2.read().decode("utf-8", errors="replace"))
     hb_list = hb.get("heartbeatList") or {}
     uptime_list = hb.get("uptimeList") or {}
@@ -117,109 +123,41 @@ def fetch_uptime_kuma(saved: dict[str, Any]) -> dict[str, Any]:
                 "id": mid,
                 "name": m.get("name") or f"Monitor #{mid}",
                 "group": grp.get("name") or "",
-                "up": int(last.get("status", 0)) == 1 if last else None,
+                "up": last.get("status") == 1 if last else None,
+                "state": _KUMA_STATE.get(last.get("status"), "unknown") if last else "unknown",
                 "pingMs": last.get("ping"),
                 "uptime24Pct": round(float(up24) * 100.0, 2) if up24 is not None else None,
             })
     return {"ok": True, "enabled": True, "configured": True, "monitors": monitors}
 
 
-def build_status_page_data(saved: dict[str, Any], topology: dict[str, Any], data_dir: pathlib.Path) -> dict[str, Any]:
+_kuma_lock = threading.Lock()
+_kuma_last: dict[str, Any] = {"key": None, "at": 0.0, "res": {}}
+
+
+def kuma_for_status_page(saved: dict[str, Any]) -> dict[str, Any]:
+    """The Uptime Kuma monitors for /status, asked at most every 30 seconds: anybody may open and reload that page."""
     cfg = get_status_page_config(saved)
-    nodes = (topology or {}).get("nodes") or []
-    critical = [n for n in nodes if n.get("critical") or n.get("category") in ("router", "modem", "switch", "server")]
-    if not critical:
-        critical = nodes[:20]
-    items = []
-    down_cnt = 0
-    for n in critical[:30]:
-        up = bool(n.get("online"))
-        if not up:
-            down_cnt += 1
-        items.append({
-            "name": str(n.get("label") or n.get("name") or n.get("id") or "?"),
-            "category": str(n.get("category") or "device"),
-            "room": str(n.get("room") or ""),
-            "online": up,
-            "pingMs": n.get("pingMs"),
-        })
-    kuma_monitors = []
-    if cfg.get("kumaEnabled"):
-        try:
-            kuma_monitors = fetch_uptime_kuma(saved).get("monitors") or []
-        except Exception:
-            pass
-    incidents = []
-    inc_path = data_dir / "incidents.json"
-    if inc_path.is_file():
-        try:
-            raw_inc = json.loads(inc_path.read_text(encoding="utf-8"))
-            if isinstance(raw_inc, list):
-                incidents = raw_inc[:5]
-        except Exception:
-            pass
-    return {
-        "ok": True,
-        "title": cfg["title"],
-        "overall": "degraded" if down_cnt > 0 else "operational",
-        "onlineCount": len(items) - down_cnt,
-        "totalCount": len(items),
-        "services": items,
-        "kumaMonitors": kuma_monitors,
-        "incidents": incidents,
-        "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-    }
-
-
-def render_status_page_html(data: dict[str, Any]) -> str:
-    title = html.escape(str(data.get("title") or "Z9 Control Center System Status"))
-    ok = data.get("overall") == "operational"
-    banner_bg = "rgba(34,197,94,0.14)" if ok else "rgba(239,68,68,0.14)"
-    banner_col = "#4ade80" if ok else "#f87171"
-    banner_txt = "All Systems Operational" if ok else f"Partial Outage ({data.get('totalCount', 0) - data.get('onlineCount', 0)} down)"
-    rows = []
-    for s in data.get("services") or []:
-        st_col = "#22c55e" if s["online"] else "#ef4444"
-        st_txt = "Operational" if s["online"] else "Offline"
-        ms_txt = f"{s['pingMs']} ms" if s.get("pingMs") is not None else ""
-        rows.append(
-            f'<div class="row"><div><b>{html.escape(s["name"])}</b> <span class="muted">{html.escape(s["room"])}</span></div>'
-            f'<div class="right"><span class="muted">{html.escape(ms_txt)}</span><span class="pill" style="color:{st_col};border-color:{st_col}">● {st_txt}</span></div></div>'
-        )
-    for km in data.get("kumaMonitors") or []:
-        st_col = "#22c55e" if km.get("up") else "#ef4444"
-        up_s = f"{km['uptime24Pct']}%" if km.get("uptime24Pct") is not None else ""
-        rows.append(
-            f'<div class="row"><div><b>{html.escape(str(km.get("name")))}</b> <span class="muted">Uptime Kuma</span></div>'
-            f'<div class="right"><span class="muted">{html.escape(up_s)}</span><span class="pill" style="color:{st_col};border-color:{st_col}">● {"Up" if km.get("up") else "Down"}</span></div></div>'
-        )
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="30">
-<title>{title}</title>
-<style>
-  body{{margin:0;background:#0f1115;color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}}
-  .wrap{{max-width:780px;margin:32px auto;padding:0 16px}}
-  .banner{{padding:16px 20px;border-radius:12px;background:{banner_bg};border:1px solid {banner_col};color:{banner_col};font-weight:700;font-size:17px;display:flex;justify-content:space-between;align-items:center}}
-  .card{{margin-top:16px;background:#161922;border:1px solid #262b38;border-radius:12px;overflow:hidden}}
-  .row{{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid #262b38;font-size:13.5px}}
-  .row:last-child{{border-bottom:none}}
-  .right{{display:flex;align-items:center;gap:10px}}
-  .muted{{color:#94a3b8;font-size:12px}}
-  .pill{{font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid;font-weight:600}}
-  .foot{{margin-top:14px;text-align:center;color:#64748b;font-size:12px}}
-</style></head><body><div class="wrap">
-  <h1 style="margin:0 0 14px;font-size:22px">🗺️ {title}</h1>
-  <div class="banner"><span>{banner_txt}</span><span style="font-size:13px">{data.get('onlineCount',0)} / {data.get('totalCount',0)} online</span></div>
-  <div class="card">{''.join(rows) or '<div class="row"><span class="muted">No monitored services yet.</span></div>'}</div>
-  <div class="foot">Powered by Z9 Control Center · Updated {html.escape(str(data.get('updatedAt') or ''))} · Auto-refreshes every 30s</div>
-</div></body></html>"""
+    if not cfg["kumaEnabled"] or not cfg["kumaUrl"] or not cfg["kumaSlug"]:
+        return {"ok": True, "monitors": []}
+    key = (cfg["kumaUrl"], cfg["kumaSlug"])
+    with _kuma_lock:
+        if _kuma_last["key"] != key or time.monotonic() - _kuma_last["at"] > 30:
+            try:
+                res = fetch_uptime_kuma(saved, timeout=4)
+            except Exception:  # the reason may name the address of the Kuma server
+                res = {"ok": False, "monitors": []}
+            _kuma_last.update(key=key, at=time.monotonic(), res=res)
+        return _kuma_last["res"]
 
 
 # ── Routes (/api/v39: public status page settings, Uptime Kuma) ──
 
 def _route_status_config_get(req: Any) -> None:
-    req.send(200, {"ok": True, "config": get_status_page_config(req.settings())})
+    cfg = get_status_page_config(req.settings())
+    if not req.is_admin():  # guests may read this: not where the Kuma server is, nor which devices are hidden
+        cfg = {k: v for k, v in cfg.items() if k not in ("kumaUrl", "kumaSlug", "includeIds", "excludeIds")}
+    req.send(200, {"ok": True, "config": cfg})
 
 
 def _route_status_config_post(req: Any) -> None:

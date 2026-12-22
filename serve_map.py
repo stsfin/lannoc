@@ -142,7 +142,7 @@ from ha_client import (
 )
 
 from lannoc_auth import AuthManager
-from lannoc_common import read_text_file, replace_file
+from lannoc_common import main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -278,7 +278,9 @@ from business_mode import (
     list_sessions_and_audit as bm_list_sessions_and_audit,
     list_users_and_groups as bm_list_users_and_groups,
     migrate_json_to_pg as bm_migrate_json_to_pg,
+    MapConflict,
     pg_load_topology,
+    pg_store_server_map,
     revoke_session_prefix as bm_revoke_session_prefix,
     save_business_config,
     save_user_prefs as bm_save_user_prefs,
@@ -329,11 +331,9 @@ from lannoc_ops_features import (
     apply_discovered_links,
     build_port_matrix,
     build_routing_tunnels_overview,
-    build_status_page_data,
     discover_lldp_cdp_links,
     fetch_uptime_kuma,
     get_status_page_config,
-    render_status_page_html,
     save_status_page_config,
 )
 from lannoc_ops_features import (
@@ -376,18 +376,14 @@ from lannoc_automation import (
 from lannoc_visibility import (
     add_incident_entry,
     approve_arp_baseline,
-    build_docker_port_map,
     check_arp_dhcp_guard,
     diff_timetravel_snapshot,
     ignore_discovery_item,
     list_discovery_inbox,
     list_runbooks_and_incidents,
-    list_speed_history,
     list_timetravel_snapshots,
     resolve_incident_entry,
-    run_speedtest_now,
     save_device_runbook,
-    save_ssl_watch_targets,
     scan_ssl_watchtower,
     trace_visual_path,
 )
@@ -755,7 +751,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.26.2"
+APP_VERSION = "5.27.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -852,6 +848,7 @@ import lannoc_status_page as _status_page_mod  # noqa: E402
 import lannoc_mesh_actions as _mesh_actions_mod  # noqa: E402
 import lannoc_dns_ha_truenas as _dns_ha_truenas_mod  # noqa: E402
 import lannoc_health_history as _health_history_mod  # noqa: E402
+import lannoc_moved_device as _moved_device_mod  # noqa: E402
 import lannoc_net_audit as _net_audit_mod  # noqa: E402
 import lannoc_device_poll as _device_poll_mod  # noqa: E402
 import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
@@ -1102,6 +1099,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _mesh_actions_mod,
     _dns_ha_truenas_mod,
     _health_history_mod,
+    _moved_device_mod,
     _net_audit_mod,
     _device_poll_mod,
     _vendor_clients_mod,
@@ -1229,6 +1227,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "verify_admin_pin": lambda pin: _verify_admin_pin(pin),
         "read_settings": lambda: _read_settings_under_lock(),
         "update_settings": _update_settings_under_lock,
+        "apply_settings": lambda: _update_settings_and_apply,
         "notify_alert": lambda *a: _alerts.notify(*a),
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
@@ -1274,6 +1273,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "stop_event": lambda: _stop_event,
         "history": lambda: _history,
         "alerts": lambda: _alerts,
+        "device_status_changed": lambda: _device_status_changed,
         "wan_latency": lambda: _wan_latency,
         "new_oauth_state": lambda: _new_oauth_state,
         "take_oauth_state": lambda: _take_oauth_state,
@@ -1433,7 +1433,9 @@ _last_ha_status: dict[str, Any] = {
 }
 
 # A Business Mode user needs "devices:power" for these, not "settings:write".
-DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle"})
+DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle", "/api/v37/quick-action"})
+# And "map:write" for these, as for saving the map: they change nothing else.
+MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply"})
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
@@ -1575,6 +1577,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v36/git-backup/restore",
     "/api/v37/gcp/config",
     "/api/v37/gcp/test",
+    "/api/v37/proxmox/config",
     "/api/v37/quick-action",
     "/api/v37/security/require-login",
     "/api/v38/alerts/routing",
@@ -1608,7 +1611,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v41/boot-seq/run",
     "/api/v41/power-cost/rate",
     "/api/v41/power/cost",
-    "/api/v42/ssl/targets",
     "/api/v42/arp-guard/approve",
     "/api/v42/speedtest/run",
     "/api/v42/path-trace",
@@ -2097,6 +2099,24 @@ STATIC_ASSET_ALLOWLIST = frozenset({
 } | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
+def _page_alert(kind: str, label: str, **params: Any) -> None:
+    """An alert for the mobile page and the browser alerts, if the *Mobile page* card asks for this kind."""
+    try:
+        if _automation_secrets.wants_page_alert(_read_settings_under_lock(), kind):
+            _update_settings_under_lock(lambda cur: _automation_secrets.add_page_alert(cur, kind, label, params))
+    except Exception as exc:
+        log(f"Page alert not saved: {exc}")
+
+
+def _device_status_changed(node: dict[str, Any], now_iso: str) -> None:
+    """History and alert for a device that another site reported online or offline; a scan of this network does its own."""
+    nid, label, up = str(node.get("id") or ""), str(node.get("label") or node.get("id") or ""), node.get("online") is True
+    _history.add_event("online" if up else "offline", nid, label, "Online" if up else "Device went offline", now_iso)
+    if not up and node.get("critical") is True:
+        _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+        _page_alert("critical_offline", label)
+
+
 def _default_alert_settings() -> dict[str, Any]:
     return {
         "enabled": False,
@@ -2222,7 +2242,6 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/ping",
     "/api/auth/status",
     "/api/onboarding/status",
-    "/api/v34/business/status",
     "/api/v35/oidc/config",
     "/api/v35/oidc/login",
     "/api/v35/oidc/callback",
@@ -2738,20 +2757,6 @@ def ip_sort_key(ip: str) -> tuple[int, ...]:
         return (999, 999, 999, 999)
 
 
-def get_node_mac_list(node: dict[str, Any]) -> list[str]:
-    found: list[str] = []
-    for m in node.get("macs") or []:
-        nm = normalize_mac(m)
-        if nm and nm not in found:
-            found.append(nm)
-    mac_str = node.get("mac") or ""
-    for part in re.split(r"[/,;\s]+", mac_str):
-        nm = normalize_mac(part)
-        if nm and nm not in found:
-            found.append(nm)
-    return found
-
-
 def ensure_topology_file() -> None:
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     if not TOPOLOGY_PATH.exists():
@@ -2775,7 +2780,16 @@ def load_topology() -> dict[str, Any]:
     return json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
 
 
-def save_topology(topo: dict[str, Any]) -> None:
+def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
+    """Saves the map. In Business Mode the database holds it, so it goes there first (unless in_database: it did already);
+    that raises MapConflict when someone saved a newer one."""
+    main_ip_follows(topo)
+    if not in_database:
+        kept = pg_store_server_map(_read_settings_under_lock(), topo)
+        if kept:
+            topo.setdefault("meta", {})["pgVersion"] = kept[0]
+            if kept[1]:
+                _lannoc_live_presence_mod.map_saved(kept[0], "Z9")
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
         if TOPOLOGY_PATH.is_file():
@@ -2812,6 +2826,17 @@ def save_topology(topo: dict[str, Any]) -> None:
         maybe_schedule_auto_push(_load_st, _save_st, topo, DATA_DIR, settings_updater=_update_settings_under_lock)
     except Exception:
         pass
+
+
+def _save_scanned_map(topo: dict[str, Any]) -> None:
+    """save_topology() for background work, which goes on when the database does not take the map."""
+    try:
+        save_topology(topo)
+    except MapConflict as exc:
+        log(f"The map was edited during the scan, so the scan's changes to it are dropped: {exc}")
+    except Exception as exc:
+        log(f"The database did not take the map, saving it to the file only: {exc}")
+        save_topology(topo, in_database=True)
 
 
 def get_local_host_entries(network: ipaddress.IPv4Network) -> dict[str, dict[str, Any]]:
@@ -5151,6 +5176,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
+                            _page_alert("critical_offline", label)
             elif is_mesh_child_node(node):
                 cur_on = node.get("online")
                 if cur_on is True:
@@ -5165,6 +5191,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         _history.add_event("offline", nid, label, "Unreachable (Mesh/DIRIGERA)", now_iso, persist=False)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+                            _page_alert("critical_offline", label)
             elif nid in seen_ids:
                 node["online"] = True
                 online_count += 1
@@ -5175,7 +5202,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     _history.add_event("online", nid, label, detail, now_iso, persist=False)
             elif _site_alerts.seen_by_agent(node):  # behind another site's NAT: its agent knows, this scan does not
                 online_count += 1 if node.get("online") else 0
-            elif node.get("discovered") or has_ip:
+            elif node.get("discovered") or has_ip or nid.startswith("rprobe-"):  # rprobe-: a network probe that stopped reporting
                 node["online"] = False
                 offline_count += 1
                 if prev_status.get(nid) is True:
@@ -5183,6 +5210,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     _history.add_event("offline", nid, label, "Device went offline", now_iso, persist=False)
                     if node.get("critical") is True:
                         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+                        _page_alert("critical_offline", label)
 
         for item in new_macs:
             mac = item.get("mac") or ""
@@ -5192,6 +5220,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             vendor = item.get("vendor") or "Unknown"
             ip_text = ", ".join(item.get("ips") or [])
             if mac not in prev_new_macs_set:
+                taken = _automation_secrets.important_device_at(topo, item.get("ips") or [])
+                if taken:
+                    _page_alert("rogue_arp", taken["label"], ip=taken["ip"], mac=mac)
                 _history.add_event("new_mac", mac, item_label, f"{mac} · {vendor}", now_iso, persist=False)
             _alerts.notify("new_mac", mac, item_label, f"Unknown MAC {mac} ({vendor}, IP {ip_text or 'n/a'})", now_iso)
 
@@ -5234,7 +5265,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         meta = topo.setdefault("meta", {})
         meta["scannedAt"] = now_iso
         meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
+        _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
             try:
@@ -5935,7 +5966,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 if _bm_usr is not None and not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
                     perms = set(_bm_usr.get("permissions") or [])
-                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
+                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
                     if req_perm not in perms:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"Missing permission: {req_perm}"})
                         return
@@ -6001,7 +6032,7 @@ def _background_enrich_after_onboarding() -> None:
             if changed:
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
+                _save_scanned_map(topo)
         _startup_mac_enrich()
     except Exception as exc:
         log(f"Post-onboarding MAC enrichment skipped: {exc}")
@@ -6020,7 +6051,7 @@ def _startup_mac_enrich() -> None:
             topo = load_topology()
             res = _mac_lookup.enrich_topology(topo, only_missing=True, stop_event=_stop_event)
             if res.get("enriched", 0) > 0:
-                save_topology(topo)
+                _save_scanned_map(topo)
                 log(
                     f"Startup MAC enrichment done: {res['enriched']} enriched "
                     f"({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)"
@@ -6320,6 +6351,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
                     _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
                     if node.get("critical") is True:
                         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
+                        _page_alert("critical_offline", label)
 
         if any_went_down:
             _alerts.notify("wan_down", "wan", "WAN Uplink", "Internet connection lost", now_iso)
@@ -6327,7 +6359,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         _history.flush()
         meta = topo.setdefault("meta", {})
         meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
+        _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
             try:
@@ -6505,10 +6537,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
-                sub = str((topo.get("meta") or {}).get("subnet") or SUBNET_OVERRIDE or "192.168.0.0/24")
-                fired = evaluate_due_wol_schedules(DATA_DIR, topo, send_wol, sub)
-                for f in fired:
-                    log(f"Scheduled WoL fired: {f.get('name')} ({f.get('sent')} packets)")
+                try:
+                    sub = str(SUBNET_OVERRIDE or (topo.get("meta") or {}).get("subnet") or "192.168.0.0/24")
+                    for f in evaluate_due_wol_schedules(DATA_DIR, topo, send_wol, sub):
+                        log(f"Scheduled Wake-on-LAN {f.get('name')}: {f.get('sent')} device(s)" + (f", not sent to {', '.join(f['failed'])}" if f.get("failed") else ""))
+                except Exception as wol_exc:
+                    log(f"Wake-on-LAN schedule error: {wol_exc}")
                 def _run_sched_flow(fid: str) -> dict[str, Any]:
                     with _settings_lock:
                         cur = _read_settings_file()

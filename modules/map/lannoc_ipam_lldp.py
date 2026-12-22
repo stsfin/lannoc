@@ -34,7 +34,7 @@ from typing import Any
 
 from lannoc_common import csv_cell, node_ips
 from lannoc_lldp import _index as _device_index, _port_number
-from snmp_client import poll_lldp_cdp_neighbors
+from snmp_client import poll_lldp_cdp_neighbors, snmp_get
 
 # ── 3. IPAM Pro (Utilization, Next Free IP, Conflicts & NetBox CSV) ──────────
 
@@ -411,17 +411,22 @@ def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None
     discovered: list[dict[str, Any]] = []
     infra = [(n, node_ips(n)[0]) for n in nodes if n.get("category") in ("switch", "router", "ap", "unmanaged_switch") and node_ips(n)][:24]
 
-    def neighbours(host: str) -> list[dict[str, str]]:
+    def neighbours(host: str) -> list[dict[str, str]] | None:
+        """None: the device does not answer over SNMP. The poll itself gives an empty list for that too."""
+        opts = ask or {"timeout": 1.2}
         try:
-            return poll_lldp_cdp_neighbors(host, **(ask or {"timeout": 1.2}))
+            found = poll_lldp_cdp_neighbors(host, **opts)
+            if not found:
+                snmp_get(host, ["1.3.6.1.2.1.1.3.0"], **opts)
+            return found
         except Exception:  # no answer, or an address SNMP cannot use
-            return []
+            return None
 
     # 1a. Neighbour tables, several devices at a time: one that does not answer costs seconds
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         answers = list(pool.map(neighbours, [ip for _, ip in infra]))
     for (sw, _ip), found in zip(infra, answers):
-        for nb in found:
+        for nb in found or []:
             name = str(nb.get("remoteName") or "").strip().lower()
             target = by_mac.get(norm(nb.get("remoteMac") or "") or "-") or (by_name.get(name) or by_name.get(name.split(".")[0]) if name else None)
             if not target or target.get("id") == sw.get("id"):
@@ -465,12 +470,12 @@ def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None
             seen_p.add(k)
             unique.append(d)
 
-    return {"ok": True, "probedSwitches": len(infra), "links": unique}
+    return {"ok": True, "probedSwitches": len(infra), "answered": sum(1 for a in answers if a is not None), "links": unique}
 
 
 def apply_discovered_links(topology: dict[str, Any], to_add: list[dict[str, Any]]) -> dict[str, Any]:
     links = topology.setdefault("links", [])
-    existing = {tuple(sorted((str(lk.get("from") or ""), str(lk.get("to") or "")))) for lk in links}
+    existing = {tuple(sorted((str(lk.get("from") or lk.get("source") or ""), str(lk.get("to") or lk.get("target") or "")))) for lk in links if isinstance(lk, dict)}
     known = {str(n.get("id")) for n in (topology.get("nodes") or []) if isinstance(n, dict)}
     added = 0
     for item in to_add if isinstance(to_add, list) else []:
@@ -652,8 +657,12 @@ def _route_port_matrix(req: Any) -> None:
         # QR codes for printed cable labels (scan opens the far-end device)
         from lannoc_ops_features import qr_svg as _qr_svg
         base = req.query("base")[:120]
-        for r in (res.get("rows") or [])[:120]:
-            r["qr"] = _qr_svg(f"{base}/?node={r.get('dstId')}", 72)
+        made: dict[str, str] = {}
+        for r in (res.get("rows") or [])[:1000]:
+            dst = str(r.get("dstId") or "")
+            if dst not in made:
+                made[dst] = _qr_svg(f"{base}/?node={urllib.parse.quote(dst, safe='')}", 72)
+            r["qr"] = made[dst]
     req.send(200, res)
 
 ROUTES = [

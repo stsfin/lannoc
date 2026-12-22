@@ -1056,6 +1056,7 @@
       if (dnsCli) {
         rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("shield")}DNS</span><b>${Number(dnsCli.queries).toLocaleString()} q</b></div>`;
       }
+      rows += window.LanMapPrusa?.hoverHtml?.(node) || "";
       const dotCol = node.online === false ? "#ef4444" : "#22c55e";
       tip.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700">

@@ -9,7 +9,7 @@ from unittest import mock
 import lannoc_automation as auto
 from lannoc_common import KeyedError
 
-NOW = "logic_time_window"  # a block that only says yes
+NOW = "logic_time_window"  # a block that only says yes: node() opens the window all day
 
 
 def flow(fid, nodes, edges=(), **more):
@@ -17,6 +17,8 @@ def flow(fid, nodes, edges=(), **more):
 
 
 def node(nid, ntype, label="", **cfg):
+    if ntype == NOW:
+        cfg = {"startHHMM": "00:00", "endHHMM": "23:59", **cfg}
     return {"id": nid, "type": ntype, "label": label or nid, "cfg": cfg}
 
 

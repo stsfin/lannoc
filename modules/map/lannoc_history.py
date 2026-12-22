@@ -103,10 +103,10 @@ class HistoryStore:
                         "name": str(svc.get("name") or svc["port"]),
                         "port": int(svc["port"]),
                         "ok": bool(svc.get("ok")),
-                        "ms": int(svc.get("ms") or 0),
+                        "ms": int(svc.get("latencyMs") or 0),
                     }
-                    if svc.get("tlsDaysLeft") is not None:
-                        entry["tlsDaysLeft"] = int(svc["tlsDaysLeft"])
+                    if svc.get("certDaysLeft") is not None:
+                        entry["tlsDaysLeft"] = int(svc["certDaysLeft"])
                     bucket.append(entry)
                     if len(bucket) > 48:
                         del bucket[:-48]

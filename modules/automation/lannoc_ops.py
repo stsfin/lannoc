@@ -78,7 +78,6 @@ from lannoc_metrics_probes import (  # noqa: F401
     PROM_LINE_RE,
     OpsNodeNotFoundError,
     _parse_prom_labels,
-    _pick_target_node_id,
     _probe_node_exporter,
     _probe_prusalink,
     _probe_truenas,
@@ -160,6 +159,15 @@ def _fetch_truenas_apps(base_url: str, api_key: str) -> list[dict[str, Any]] | N
     return out
 
 
+def _is_own_ip(ip: str) -> bool:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.bind((ip, 0))  # the system allows this only for an address of its own
+        return True
+    except OSError:
+        return False
+
+
 def fetch_docker_containers(raw_ip: Any = "", truenas_cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     """Query Docker Engine containers via TCP :2375, TrueNAS SCALE `app.query`, or local `/var/run/docker.sock`."""
     ip_norm = ""
@@ -186,7 +194,8 @@ def fetch_docker_containers(raw_ip: Any = "", truenas_cfg: dict[str, Any] | None
             if tn_apps is not None:
                 return {"ok": True, "source": f"truenas://{tn_hostname} (app.query)", "containers": tn_apps}
 
-    if not raw_json and hasattr(socket, "AF_UNIX") and os.path.exists("/var/run/docker.sock"):
+    # This server's own containers: only when it is the device that was asked about, never as another device's.
+    if not raw_json and (not ip_norm or _is_own_ip(ip_norm)) and hasattr(socket, "AF_UNIX") and os.path.exists("/var/run/docker.sock"):
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
             sock.settimeout(2.0)

@@ -1,4 +1,4 @@
-"""SSL/TLS Watchtower, ARP/DHCP Guard, Docker port map, Time-Travel diff, Visual Path Tracer, Discovery Inbox, and Runbooks.
+"""ARP guard, path tracer, discovery inbox, runbooks, and the certificate check of the compliance pack.
 Extracted from modules/map/lannoc_visibility.py.
 """
 from __future__ import annotations
@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Optional
 
 from lannoc_cert_info import days_left as cert_days_left, decode_certificate
 
-from lannoc_common import first_node_ip, node_ips
+from lannoc_common import KeyedError, clean_mac, first_node_ip, node_ips, node_macs
 
 # ── 1. SSL/TLS Certificate & Domain Watchtower ───────────────────────────────
 
@@ -68,16 +68,12 @@ def _inspect_tls(host: str, port: int = 443, timeout: float = 3.5) -> dict[str, 
 
 
 def list_ssl_watch_targets(saved: dict[str, Any]) -> list[str]:
-    arr = (saved or {}).get("v42SslTargets")
-    if isinstance(arr, list) and arr:
-        return [str(x) for x in arr[:25]]
-    return ["github.com:443", "cloudflare.com:443"]
-
-
-def save_ssl_watch_targets(saved: dict[str, Any], targets: list[str]) -> list[str]:
-    clean = [str(t).strip() for t in (targets or []) if str(t).strip()][:25]
-    saved["v42SslTargets"] = clean
-    return clean
+    """host:port of the certificates tracked on the Domains & SSL card, and of targets saved by an older version."""
+    saved = saved or {}
+    tracked = [f"{x['target']}:{x.get('port') or 443}" for x in saved.get("trackedDomainsCerts") or []
+               if isinstance(x, dict) and x.get("target") and str(x.get("type") or "").lower() == "ssl"]
+    old = saved.get("v42SslTargets") if isinstance(saved.get("v42SslTargets"), list) else []
+    return list(dict.fromkeys([*tracked, *(str(x).strip() for x in old if str(x).strip())]))[:25]
 
 
 def scan_ssl_watchtower(saved: dict[str, Any]) -> dict[str, Any]:
@@ -89,124 +85,66 @@ def scan_ssl_watchtower(saved: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "targets": list_ssl_watch_targets(saved), "results": results}
 
 
-# ── 2. Rogue DHCP & ARP Spoof Guard ──────────────────────────────────────────
+# ── 2. ARP Spoof Guard ───────────────────────────────────────────────────────
+
+def _parse_arp(text: str) -> list[dict[str, str]]:
+    """The devices in the output of "arp -a" (Windows, Linux, macOS), "ip neigh" or /proc/net/arp; no groups or broadcasts."""
+    rows: dict[str, str] = {}
+    for line in str(text or "").splitlines():
+        ip = re.search(r"\((\d{1,3}(?:\.\d{1,3}){3})\)", line) or re.search(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", line)
+        hw = re.search(r"(?<![\w:-])[0-9a-fA-F]{1,2}(?:[:-][0-9a-fA-F]{1,2}){5}(?![\w:-])", line)
+        mac = clean_mac(":".join(x.zfill(2) for x in re.split("[:-]", hw.group(0)))) if hw else ""  # macOS writes 2:0:0:0:0:1
+        if ip and mac and not int(mac[:2], 16) & 1:
+            rows.setdefault(ip.group(1), mac)
+    return [{"ip": ip, "mac": mac} for ip, mac in rows.items()]
+
 
 def _read_arp_table() -> list[dict[str, str]]:
-    out: list[dict[str, str]] = []
+    cmds = [["arp", "-a"]] if platform.system() == "Windows" else [["ip", "-4", "neigh", "show"], ["arp", "-an"]]
+    for cmd in cmds:
+        try:
+            rows = _parse_arp(subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=4).stdout)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if rows:
+            return rows
     try:
-        cp = subprocess.run(["arp", "-a"], capture_output=True, text=True, timeout=4)
-        for line in (cp.stdout or "").splitlines():
-            m = re.search(r"(\d{1,3}(?:\.\d{1,3}){3})\s+([0-9a-fA-F:-]{17})", line)
-            if m:
-                out.append({"ip": m.group(1), "mac": m.group(2).replace("-", ":").upper()})
-    except Exception:
-        pass
-    return out
+        return _parse_arp(Path("/proc/net/arp").read_text(encoding="utf-8"))
+    except OSError:
+        return []
 
 
 def check_arp_dhcp_guard(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
-    baseline: dict[str, str] = dict((saved or {}).get("v42ArpBaseline") or {})
-    if not baseline:
+    """Compares the address table of the Z9 server with the approved baseline, or with the map until one is approved."""
+    approved = (saved or {}).get("v42ArpBaseline")
+    baseline: dict[str, list[str]] = {}
+    if isinstance(approved, dict) and approved:
+        baseline = {str(ip): [clean_mac(m) for m in str(macs).split(" / ") if clean_mac(m)] for ip, macs in approved.items()}
+        baseline = {ip: macs for ip, macs in baseline.items() if macs}
+    else:
         for n in (topology or {}).get("nodes") or []:
-            mac = str(n.get("mac") or "").strip().replace("-", ":").upper()
-            baseline.update({ip: mac for ip in node_ips(n) if mac})
+            for ip in node_ips(n) if node_macs(n) else ():
+                baseline.setdefault(ip, []).extend(node_macs(n))
 
     live = _read_arp_table()
     alerts: list[dict[str, Any]] = []
-    seen_macs: dict[str, list[str]] = {}
+    owners: dict[str, list[str]] = {}
     for row in live:
         ip, mac = row["ip"], row["mac"]
-        if mac in ("FF:FF:FF:FF:FF:FF", "00:00:00:00:00:00"):
-            continue
-        seen_macs.setdefault(mac, []).append(ip)
-        if ip in baseline and baseline[ip] != mac:
-            alerts.append({"severity": "high", "type": "ARP_FLIP", "ip": ip, "expectedMac": baseline[ip], "seenMac": mac, "detail": f"IP {ip} changed MAC {baseline[ip]} → {mac}"})
-
-    # Flag potential ARP spoof (same MAC claiming >3 distinct LAN IPs)
-    for mac, ips in seen_macs.items():
-        if len(set(ips)) >= 4:
-            alerts.append({"severity": "warn", "type": "MULTI_IP_MAC", "mac": mac, "ips": sorted(set(ips))[:6], "detail": f"MAC {mac} owns {len(set(ips))} IPs (router/VM host or ARP spoof)"})
-
+        owners.setdefault(mac, []).append(ip)
+        if ip in baseline and mac not in baseline[ip]:
+            alerts.append({"severity": "high", "type": "ARP_FLIP", "ip": ip, "expectedMac": " / ".join(baseline[ip]), "seenMac": mac})
+    for mac, ips in owners.items():
+        if len(ips) >= 4:
+            alerts.append({"severity": "warn", "type": "MULTI_IP_MAC", "mac": mac, "count": len(ips), "ips": sorted(ips)[:6]})
     return {"ok": True, "baselineCount": len(baseline), "liveArpCount": len(live), "alerts": alerts}
 
 
 def approve_arp_baseline(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
-    base: dict[str, str] = {}
-    for n in (topology or {}).get("nodes") or []:
-        mac = str(n.get("mac") or "").strip().replace("-", ":").upper()
-        base.update({ip: mac for ip in node_ips(n) if mac})
-    for row in _read_arp_table():
-        if row["mac"] not in ("FF:FF:FF:FF:FF:FF", "00:00:00:00:00:00"):
-            base[row["ip"]] = row["mac"]
+    base = {ip: " / ".join(node_macs(n)) for n in (topology or {}).get("nodes") or [] if node_macs(n) for ip in node_ips(n)}
+    base.update({row["ip"]: row["mac"] for row in _read_arp_table() if row["mac"] not in base.get(row["ip"], "")})
     saved["v42ArpBaseline"] = base
     return {"ok": True, "baselineCount": len(base)}
-
-
-# ── 3. Scheduled WAN & LAN Speedtest Tracker ─────────────────────────────────
-
-def list_speed_history(saved: dict[str, Any]) -> list[dict[str, Any]]:
-    arr = (saved or {}).get("v42SpeedHistory")
-    return list(arr) if isinstance(arr, list) else []
-
-
-def run_speedtest_now(saved: dict[str, Any]) -> dict[str, Any]:
-    t0 = time.monotonic()
-    ping_ms = 0.0
-    try:
-        with socket.create_connection(("1.1.1.1", 443), timeout=3.0):
-            ping_ms = round((time.monotonic() - t0) * 1000.0, 1)
-    except Exception:
-        ping_ms = -1.0
-
-    dl_mbps = 0.0
-    err_note = ""
-    ctx = ssl._create_unverified_context()
-    for url in (
-        "https://speed.cloudflare.com/__down?bytes=5000000",
-        "https://proof.ovh.net/files/1Mb.dat",
-    ):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "LAN-NOC/4.2"})
-            d0 = time.monotonic()
-            with urllib.request.urlopen(req, timeout=12, context=ctx) as resp:
-                data = resp.read()
-            dt = max(0.05, time.monotonic() - d0)
-            if len(data) > 10000:
-                dl_mbps = round((len(data) * 8.0) / (dt * 1_000_000.0), 1)
-                err_note = ""
-                break
-        except Exception as exc:
-            err_note = str(exc)[:100]
-
-    rec = {
-        "ts": time.strftime("%Y-%m-%d %H:%M", time.localtime()),
-        "pingMs": ping_ms,
-        "downMbps": dl_mbps,
-        "error": err_note,
-    }
-    hist = list_speed_history(saved)
-    hist.append(rec)
-    saved["v42SpeedHistory"] = hist[-24:]
-    return {"ok": True, "latest": rec, "history": saved["v42SpeedHistory"]}
-
-
-# ── 4. Docker Compose & Port-Map Visualizer ──────────────────────────────────
-
-def build_docker_port_map(topology: dict[str, Any]) -> dict[str, Any]:
-    containers: list[dict[str, Any]] = []
-    port_owners: dict[str, list[str]] = {}
-    for n in (topology or {}).get("nodes") or []:
-        if str(n.get("category") or "") == "docker" or n.get("dockerContainer") or "docker" in str(n.get("source") or "").lower():
-            cname = str(n.get("label") or n.get("id") or "container")
-            ports = n.get("ports") if isinstance(n.get("ports"), list) else []
-            net = str(n.get("vlan") or n.get("network") or "bridge")
-            status = str(n.get("status") or "online")
-            for p in ports:
-                port_owners.setdefault(str(p), []).append(cname)
-            containers.append({"id": n.get("id"), "name": cname, "network": net, "status": status, "ports": ports, "ip": first_node_ip(n)})
-
-    collisions = [{"port": p, "containers": cs} for p, cs in port_owners.items() if len(cs) > 1]
-    return {"ok": True, "containers": containers[:60], "collisions": collisions}
 
 
 # ── 5. Topology Time-Travel / Visual Diff ────────────────────────────────────
@@ -227,33 +165,38 @@ def diff_timetravel_snapshot(data_dir: Path, current_topo: dict[str, Any], sha: 
 
 def trace_visual_path(topology: dict[str, Any], from_id: str, to_id: str, external_host: str = "") -> dict[str, Any]:
     if external_host:
-        safe_h = re.sub(r"[^a-zA-Z0-9._:-]", "", external_host.strip())
+        safe_h = re.sub(r"[^a-zA-Z0-9._:-]", "", external_host.strip()).lstrip("-")
         if not safe_h:
-            raise ValueError("External host is required")
+            raise KeyedError("v47PtHint", "Enter an address or a host name.")
         is_win = platform.system().lower() == "windows"
         cmd = ["tracert", "-d", "-h", "10", "-w", "800", safe_h] if is_win else ["traceroute", "-n", "-m", "10", "-w", "1", safe_h]
         try:
-            cp = subprocess.run(cmd, capture_output=True, text=True, timeout=12)
-            hops = []
-            for ln in (cp.stdout or "").splitlines():
-                m = re.search(r"^\s*(\d+)\s+.*?(\d{1,3}(?:\.\d{1,3}){3})", ln)
-                if m:
-                    ms_m = re.search(r"(\d+(?:\.\d+)?)\s*ms", ln)
-                    hops.append({"hop": int(m.group(1)), "ip": m.group(2), "ms": ms_m.group(1) if ms_m else "*"})
-            return {"ok": True, "mode": "external", "target": safe_h, "hops": hops}
-        except Exception as exc:
-            return {"ok": False, "mode": "external", "error": str(exc), "hops": []}
+            out: Any = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=25).stdout
+        except subprocess.TimeoutExpired as exc:  # the hops found so far
+            out = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else exc.stdout
+        except FileNotFoundError:
+            raise KeyedError("v43SecErrCli", f"The command {cmd[0]} is not installed on the Z9 server.", {"name": cmd[0]}) from None
+        hops = []
+        for ln in str(out or "").splitlines():
+            m = re.match(r"\s*(\d+)\s+\S", ln)
+            if m:
+                ip = re.search(r"\d{1,3}(?:\.\d{1,3}){3}", ln[m.end(1):])
+                ms = re.search(r"(\d+(?:\.\d+)?)\s*ms", ln)
+                hops.append({"hop": int(m.group(1)), "ip": ip.group(0) if ip else "*", "ms": ms.group(1) if ms else "*"})
+        while hops and hops[-1]["ip"] == "*":
+            hops.pop()
+        return {"ok": True, "mode": "external", "target": safe_h, "hops": hops}
 
     nodes = {str(n.get("id")): n for n in ((topology or {}).get("nodes") or [])}
     adj: dict[str, list[str]] = {k: [] for k in nodes}
-    for e in (topology or {}).get("edges") or []:
-        u, v = str(e.get("from") or e.get("source") or ""), str(e.get("to") or e.get("target") or "")
+    for e in (topology or {}).get("links") or []:
+        u, v = str(e.get("from") or ""), str(e.get("to") or "")
         if u in adj and v in adj:
             adj[u].append(v)
             adj[v].append(u)
 
-    if from_id not in nodes or to_id not in nodes:
-        raise ValueError("Select both source and destination devices")
+    if from_id not in nodes or to_id not in nodes or from_id == to_id:
+        raise KeyedError("v43ErrRiserNodes", "Choose two different devices that are on the map.")
     q: list[list[str]] = [[from_id]]
     seen = {from_id}
     found: list[str] = []
@@ -274,25 +217,17 @@ def trace_visual_path(topology: dict[str, Any], from_id: str, to_id: str, extern
 # ── 7. Discovered Devices Inbox ──────────────────────────────────────────────
 
 def list_discovery_inbox(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
-    known_ips = {ip for n in ((topology or {}).get("nodes") or []) for ip in node_ips(n)}
-    known_macs = {str(n.get("mac") or "").strip().replace("-", ":").upper() for n in ((topology or {}).get("nodes") or []) if n.get("mac")}
+    nodes = (topology or {}).get("nodes") or []
+    known = {x for n in nodes for x in (*node_ips(n), *node_macs(n))}
     ignored = set((saved or {}).get("v42IgnoredDiscovery") or [])
-    items = []
-    for row in _read_arp_table():
-        ip, mac = row["ip"], row["mac"]
-        if mac in ("FF:FF:FF:FF:FF:FF", "00:00:00:00:00:00") or ip.endswith(".255") or ip.startswith(("224.", "239.")):
-            continue
-        if ip in known_ips or mac in known_macs or mac in ignored or ip in ignored:
-            continue
-        items.append({"ip": ip, "mac": mac})
-    return {"ok": True, "items": items[:40], "ignoredCount": len(ignored)}
+    items = [row for row in _read_arp_table() if not {row["ip"], row["mac"]} & (known | ignored)]
+    return {"ok": True, "items": items[:40], "total": len(items), "ignoredCount": len(ignored)}
 
 
-def ignore_discovery_item(saved: dict[str, Any], key: str) -> dict[str, Any]:
-    arr = list(set((saved or {}).get("v42IgnoredDiscovery") or []))
-    if key:
-        arr.append(str(key).strip().upper())
-    saved["v42IgnoredDiscovery"] = sorted(set(arr))[:200]
+def ignore_discovery_item(saved: dict[str, Any], key: str, reset: bool = False) -> dict[str, Any]:
+    old = [] if reset else [str(x) for x in (saved or {}).get("v42IgnoredDiscovery") or []]
+    key = str(key or "").strip().upper()
+    saved["v42IgnoredDiscovery"] = ([x for x in old if x != key] + ([key] if key else []))[-500:]
     return {"ok": True, "ignoredCount": len(saved["v42IgnoredDiscovery"])}
 
 
@@ -321,6 +256,8 @@ def save_device_runbook(saved: dict[str, Any], node_id: str, markdown: str) -> d
         raise ValueError("Device ID is required")
     rbs = dict((saved or {}).get("v42Runbooks") or {})
     rbs[nid] = str(markdown or "")[:8000]
+    if not rbs[nid].strip():
+        del rbs[nid]
     saved["v42Runbooks"] = rbs
     return {"ok": True, "nodeId": nid, "runbooks": rbs}
 
@@ -337,20 +274,7 @@ def resolve_incident_entry(data_dir: Path, inc_id: str) -> list[dict[str, Any]]:
     return toggle_runbook_incident(Path(data_dir), inc_id)
 
 
-# ── Routes (/api/v42: SSL watchtower, ARP/DHCP guard, Docker port map, path trace, discovery inbox, runbooks) ──
-
-def _route_ssl(req: Any) -> None:
-    req.send(200, scan_ssl_watchtower(req.settings()))
-
-
-def _route_ssl_targets(req: Any) -> None:
-    body = req.body(allow_empty=False)
-
-    def _mut(cur: dict[str, Any]) -> dict[str, Any]:
-        save_ssl_watch_targets(cur, body.get("targets") or [])
-        return cur
-    req.send(200, scan_ssl_watchtower(req.update_settings(_mut)))
-
+# ── Routes (/api/v42: ARP guard, path trace, discovery inbox, runbooks) ──
 
 def _route_arp_guard(req: Any) -> None:
     saved = req.settings()
@@ -360,10 +284,6 @@ def _route_arp_guard(req: Any) -> None:
 def _route_arp_guard_approve(req: Any) -> None:
     topo = req.topology()
     req.send(200, req.update_settings(lambda cur: approve_arp_baseline(cur, topo)))
-
-
-def _route_docker_map(req: Any) -> None:
-    req.send(200, build_docker_port_map(req.topology()))
 
 
 def _route_path_trace(req: Any) -> None:
@@ -378,7 +298,7 @@ def _route_inbox(req: Any) -> None:
 
 def _route_inbox_ignore(req: Any) -> None:
     body = req.body(allow_empty=False)
-    req.send(200, req.update_settings(lambda cur: ignore_discovery_item(cur, str(body.get("key") or ""))))
+    req.send(200, req.update_settings(lambda cur: ignore_discovery_item(cur, str(body.get("key") or ""), bool(body.get("reset")))))
 
 
 def _route_runbooks(req: Any) -> None:
@@ -400,12 +320,9 @@ def _route_incidents_resolve(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET",  "/api/v42/ssl",                _route_ssl,                None),
     ("GET",  "/api/v42/arp-guard",          _route_arp_guard,          None),
-    ("GET",  "/api/v42/docker-map",         _route_docker_map,         None),
     ("GET",  "/api/v42/inbox",              _route_inbox,              None),
     ("GET",  "/api/v42/runbooks",           _route_runbooks,           None),
-    ("POST", "/api/v42/ssl/targets",        _route_ssl_targets,        None),
     ("POST", "/api/v42/arp-guard/approve",  _route_arp_guard_approve,  None),
     ("POST", "/api/v42/path-trace",         _route_path_trace,         None),
     ("POST", "/api/v42/inbox/ignore",       _route_inbox_ignore,       None),

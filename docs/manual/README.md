@@ -4,6 +4,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 
 | Page | Where in the UI |
 |---|---|
+| [Business Mode](business-mode.md) | Settings → Business Mode |
 | [Maintenance windows](maintenance-windows.md) | Tools → Operations Suite → Maintenance & Uptime, and RMM → Ops & Radars → Maintenance Windows |
 | [Incident timeline & post-mortem log](incident-log.md) | Audit → Incident Timeline & Post-Mortem Log |
 | [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |

@@ -36,7 +36,7 @@
       const txt = await r.text();
       let j = null;
       try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-      if (!r.ok) throw new Error((j && ((j.error_key && t(j.error_key, j.error)) || j.error || j.message)) || `HTTP ${r.status}`);
+      if (!r.ok) throw window.LanMapCore.errorFrom(j, r.status);
       return j || {};
     } finally {
       if (timer) clearTimeout(timer);
@@ -97,8 +97,8 @@
     }
     btn.style.display = "";
     if (_me?.user) {
-      btn.innerHTML = `${PG_SVG} ${esc(_me.user.username)} <span class="badge ok" style="margin-left:4px">${esc((_me.user.groups || [])[0] || "User")}</span>`;
-      btn.title = `Signed in as ${_me.user.displayName}`;
+      btn.innerHTML = `${PG_SVG} ${esc(_me.user.username)} <span class="badge ok" style="margin-left:4px">${esc((_me.user.groups || [])[0] || t("v34NoGroup", "No group"))}</span>`;
+      btn.title = _me.user.displayName;
     } else {
       btn.innerHTML = `${PG_SVG} ${esc(t("v34SignInBtn", "Sign In"))}`;
       btn.title = t("v34SignInTitle", "Sign in to Business Mode");
@@ -255,13 +255,13 @@
           <option value="sqlite" ${curEngine === "sqlite" ? "selected" : ""}>📦 ${esc(t("v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)"))}</option>
         </select>
         <button type="button" class="btn xs" id="v34-db-help" title="${esc(t("v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons"))}">❓</button>
-        <input id="v34-pg-ttl" type="number" min="1" max="720" value="${esc(cfg.sessionTtlHours || 24)}" title="Session TTL (hours)" style="width:74px" />
+        <input id="v34-pg-ttl" type="number" min="1" max="720" value="${esc(cfg.sessionTtlHours || 24)}" title="${esc(t("v34TtlLbl", "How long a sign-in lasts (hours)"))}" style="width:74px" />
       </div>
       <div id="v34-sqlite-warn" style="display:${curEngine === "sqlite" ? "block" : "none"};margin:0 0 8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:#fbbf24;font-size:11.5px;line-height:1.45">
         ⚠️ ${esc(t("v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."))}
       </div>
       <div class="v24-row" id="v34-pg-dsn-row" style="display:${curEngine === "sqlite" ? "none" : "flex"}">
-        <input id="v34-pg-dsn" type="${curEngine === "sqlite" ? "text" : "password"}" value="${curEngine === "sqlite" ? esc(cfg.dsnMasked || "sqlite://business.db") : ""}" placeholder="${esc(cfg.hasDsn ? (cfg.dsnMasked + " (saved — enter new to replace)") : "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer")}" style="flex:1;min-width:240px" />
+        <input id="v34-pg-dsn" type="${curEngine === "sqlite" ? "text" : "password"}" value="${curEngine === "sqlite" ? esc(cfg.dsnMasked || "sqlite://business.db") : ""}" placeholder="${esc(cfg.hasDsn ? t("v34DsnSavedPh", "{dsn} (saved; type a new one to replace it)").replace("{dsn}", cfg.dsnMasked || "••••") : enginePlaceholder(curEngine))}" style="flex:1;min-width:240px" />
       </div>
       <div class="v24-row" style="margin-top:8px">
         <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("v34MigrateBtn", "Init Schema & Migrate JSON → SQL"))}</button>
@@ -408,7 +408,7 @@
 
     if (ugBody) {
       try {
-        const j = await fetchJson("/api/v34/business/users");
+        const j = await fetchJson("/api/v34/business/users", { headers: adminHeaders() });
         const groups = j.groups || [];
         const users = j.users || [];
         const gOpts = groups.map((g) => `<label class="chk" style="margin:0"><input type="checkbox" class="v34-u-grp" value="${g.id}" /><span>${esc(g.name)}</span></label>`).join("");
@@ -421,14 +421,19 @@
             <input id="v34-nu-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" style="width:120px" />
             <button type="button" class="btn xs primary" id="v34-nu-save">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">${gOpts}</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">${gOpts}</div>
+          <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="v34-nu-active" checked /><span>${esc(t("v34ActiveLbl", "The account is on"))}</span></label>
+          <div class="hint" id="v34-nu-msg" style="margin-bottom:10px"></div>
           <div style="font-weight:700;margin-bottom:4px">${esc(t("v34UsersListLbl", "Accounts"))} (${users.length})</div>
           <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px">
             ${users.map((u) => {
               const gNames = (u.groupIds || []).map((gid) => (groups.find((g) => g.id === gid) || {}).name || gid).join(", ");
               return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08)">
-                <span><b>${esc(u.username)}</b> (${esc(u.display_name || "")}) · <span class="badge">${esc(gNames || t("v34NoGroup", "No group"))}</span></span>
-                ${u.username !== "admin" ? `<button type="button" class="btn xs danger v34-u-del" data-id="${u.id}">🗑</button>` : ""}
+                <span><b>${esc(u.username)}</b> (${esc(u.display_name || "")}) · <span class="badge">${esc(gNames || t("v34NoGroup", "No group"))}</span>${u.is_active ? "" : ` <span class="badge">${esc(t("v37TotpOff", "Disabled"))}</span>`}</span>
+                <span style="display:flex;gap:4px">
+                  <button type="button" class="btn xs v34-u-edit" data-name="${esc(u.username)}" title="${esc(t("v74RoleEdit", "Edit"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("edit", 13, false) : "✎"}</button>
+                  ${u.username !== "admin" ? `<button type="button" class="btn xs danger v34-u-del" data-id="${u.id}" data-name="${esc(u.username)}" title="${esc(t("v24DelBtn", "Delete"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("trash", 13, false) : "🗑"}</button>` : ""}
+                </span>
               </div>`;
             }).join("")}
           </div>
@@ -437,6 +442,23 @@
             ${groups.map((g) => `<div style="padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px"><b>${esc(g.name)}</b> — <code>${esc((g.permissions || []).join(", "))}</code></div>`).join("")}
           </div>
         `;
+        const el = (id) => ugBody.querySelector(id);
+        // Saving writes the groups that are ticked, so an existing account is shown with its own first.
+        const showUser = (name) => {
+          const u = users.find((x) => x.username === String(name || "").trim());
+          el("#v34-nu-pass").placeholder = u ? t("v34PwKeepPh", "New password (empty: no change)") : t("v34PassPh", "Password");
+          if (!u) return;
+          el("#v34-nu-name").value = u.username;
+          el("#v34-nu-disp").value = u.display_name || "";
+          el("#v34-nu-active").checked = Boolean(u.is_active);
+          ugBody.querySelectorAll(".v34-u-grp").forEach((cb) => { cb.checked = (u.groupIds || []).includes(Number(cb.value)); });
+        };
+        el("#v34-nu-name").addEventListener("change", (e) => showUser(e.target.value));
+        ugBody.querySelectorAll(".v34-u-edit").forEach((b) => b.addEventListener("click", () => {
+          showUser(b.dataset.name);
+          el("#v34-nu-pass").focus();
+        }));
+        const failed = (e) => { el("#v34-nu-msg").textContent = "❌ " + trMsg(e.message); };
         ugBody.querySelector("#v34-nu-save")?.addEventListener("click", async () => {
           const groupIds = [...ugBody.querySelectorAll(".v34-u-grp:checked")].map((cb) => Number(cb.value));
           try {
@@ -448,14 +470,16 @@
                 displayName: ugBody.querySelector("#v34-nu-disp")?.value?.trim() || "",
                 password: ugBody.querySelector("#v34-nu-pass")?.value || "",
                 groupIds,
-                isActive: true,
+                isActive: Boolean(el("#v34-nu-active")?.checked),
               }),
             });
             loadAdminPanels();
-          } catch (e) { (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(e.message)); }
+          } catch (e) { failed(e); }
         });
         ugBody.querySelectorAll(".v34-u-del").forEach((b) => {
           b.addEventListener("click", async () => {
+            const ask = t("v34DelConfirm", "Delete the account {name}? It is signed out everywhere at once.").replace("{name}", b.dataset.name);
+            if (!(await window.LanMapUI.confirm(ask, { danger: true }))) return;
             try {
               await fetchJson("/api/v34/business/users/delete", {
                 method: "POST",
@@ -463,7 +487,7 @@
                 body: JSON.stringify({ id: Number(b.dataset.id) }),
               });
               loadAdminPanels();
-            } catch (e) { (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(e.message)); }
+            } catch (e) { failed(e); }
           });
         });
       } catch (e) {
@@ -473,7 +497,7 @@
 
     if (saBody) {
       try {
-        const j = await fetchJson("/api/v34/business/sessions");
+        const j = await fetchJson("/api/v34/business/sessions", { headers: adminHeaders() });
         const sess = j.sessions || [];
         const aud = j.audit || [];
         saBody.innerHTML = `
@@ -753,7 +777,7 @@
 
   async function loadConfig() {
     try {
-      const j = await fetchJson("/api/v34/business/config");
+      const j = await fetchJson("/api/v34/business/config", { headers: adminHeaders() });
       _cfg = j.config || {};
       mountBusinessSettingsCards();
       mountSecurityGateCard();

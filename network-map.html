@@ -944,7 +944,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.26.2</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.27.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -2960,7 +2960,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v5.26.2</span>
+        <span class="badge ok">v5.27.0</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -3175,6 +3175,7 @@ ASUS_AUTO_ROAM=true</textarea>
       <div class="merge-arrow" title="Secondary absorbed into Primary">⬅</div>
       <div class="merge-dev-card" id="merge-card-secondary"></div>
     </div>
+    <div id="merge-address-row"></div>
     <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
       <button type="button" class="btn" id="btn-merge-swap" title="Swap which device stays Primary">⇄ Swap Primary</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3327,8 +3328,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/iot/lannoc-dirigera.js"></script>
 <script src="modules/iot/lannoc-hue.js"></script>
 <script src="modules/iot/lannoc-ha.js"></script>
+<script src="modules/iot/lannoc-prusa.js"></script>
 <script src="modules/map/lannoc-rack.js"></script>
 <script src="modules/map/lannoc-merge.js"></script>
+<script src="modules/map/lannoc-moved-device.js"></script>
 <script src="modules/map/lannoc-flyby.js"></script>
 <script src="modules/map/lannoc-replay.js"></script>
 <script src="modules/core/lannoc-onboarding.js"></script>
@@ -5907,6 +5910,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapMedia?.bindInspectorPhoto?.(inspBody, node);
       window.LanMapMerge?.bindInspectorMerged?.(inspBody, node);
       window.LanMapPro?.bindInspectorPro?.(inspBody, node);
+      window.LanMapPrusa?.bindInspector?.(inspBody, node);
       window.LanMapV28?.bindInspectorRmm?.(inspBody, node);
     } else if (selected.kind === "link") {
       const link = getLink(selected.id);
@@ -6606,6 +6610,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       dismissedMergePairs: dismissedSet.size ? [...dismissedSet] : data.meta?.dismissedMergePairs
     });
     window.LanMapMerge?.onDataLoaded?.();
+    window.LanMapMovedDevice?.check?.();
   }
 
   btnQuickScan.addEventListener("click", async () => {
@@ -6935,8 +6940,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         flashBanner("🔒 Admin PIN required to save topology", 3500);
         return;
       }
-      if (!resp.ok) throw new Error(res.error || ("HTTP " + resp.status));
-      if (!res.ok) throw new Error(res.error || "Save failed");
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       data.meta = Object.assign({}, data.meta || {}, { version: res.version }, res.pgVersion ? { pgVersion: res.pgVersion } : {});
       window.LanMapSavedPgVersion = res.pgVersion || 0;  // our own save: no reload for it (lannoc-security.js)
       setDirty(false);
@@ -7885,7 +7889,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     startIconUpload({ mode: "new-device" });
   });
   let pendingNewIp = "";
-  function openAddDeviceModal(prefillIp = "") {
+  function openAddDeviceModal(prefillIp = "", known = {}) {
     if (isReadOnly()) {
       if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to add devices.");
       else flashBanner("Read-Only mode active — switch to Admin mode to add devices.", 3500);
@@ -7898,23 +7902,24 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       [...data.nodes]
         .sort((x, y) => String(x.label || x.id || "").localeCompare(String(y.label || y.id || ""), undefined, { numeric: true, sensitivity: "base" }))
         .map(n => `<option value="${escapeHtml(n.id)}" ${n.id==="gw-1"?"selected":""}>${escapeHtml(n.label)}</option>`).join("");
-    document.getElementById("new-label").value = "";
+    document.getElementById("new-label").value = known.label || "";
     document.getElementById("new-room").value = "";
-    document.getElementById("new-vendor").value = "";
-    document.getElementById("new-notes").value = "";
+    document.getElementById("new-vendor").value = known.vendor || "";
+    document.getElementById("new-notes").value = known.notes || "";
+    if (known.category) document.getElementById("new-cat").value = known.category;
     const newIpEl = document.getElementById("new-ip");
     if (newIpEl) newIpEl.value = cleanIp;
     lastNewIconVal = "";
     if (newIconSel) {
       newIconSel.innerHTML = buildIconOptionsHtml("");
-      newIconSel.value = "";
+      newIconSel.value = known.icon || "";
     }
     updateNewIconPreview();
     addModal.classList.add("open");
     document.getElementById("new-label").focus();
   }
-  function openAddDeviceWithIp(ip) {
-    openAddDeviceModal(ip);
+  function openAddDeviceWithIp(ip, known) {
+    openAddDeviceModal(ip, known);
   }
   document.getElementById("btn-add-switch").addEventListener("click", () => openAddDeviceModal(""));
   document.getElementById("btn-cancel-add").addEventListener("click", () => {
@@ -8153,6 +8158,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     },
     getActiveTab: () => activeTab,
     getNode,
+    categoryLabel: (k) => { const c = CAT_STYLE[k] || CAT_STYLE.unknown; return `${c.icon} ${c.label}`; },
     getLink,
     isWanNode,
     getNodeOnlineState,

@@ -4,6 +4,69 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.27.0] — 2026-12-22
+
+### Security
+- **Accounts, Sessions and Secrets Were Open to Read-Only Users**: In Business Mode every signed-in user could read the list of accounts, the sessions with their addresses, the audit log and the masked database address. The webhook card gave them the secrets that start flows, and the *External Secrets Bridge* the names of environment variables. These now need the matching permission or an administrator.
+- **Part of the Database Password Was Shown**: The masked database address showed part of a password that contains `@`, and all of one written after the `?`.
+- **A New Password Left Old Sessions Signed In**: Changing a password or turning an account off now signs that account out everywhere else.
+- **Playbooks and Their Output Were Open to Everyone**: Any signed-in user could read the Ansible playbooks and what they printed, often with passwords. They are now for users who may run playbooks. A user who may only run them can no longer point the Semaphore / AWX bridge, and its saved token, at another server.
+- **Ansible User Names Could Carry Options**: A user name with a space could add settings to `hosts.ini`. Such names are refused.
+- **Syncro and Datto Lists Ignored Customer Limits**: A role limited to some customers saw every managed device. It no longer sees these lists.
+- **Quick Actions Could Send the Proxmox Token Elsewhere**: The request could name another host for the saved token. That is gone.
+
+### Added & Changed
+- **Proxmox Connection**: *Docker & Proxmox VE Quick-Actions* has fields for the Proxmox address and its API token. Nothing asked for them before, so the quick actions, the Proxmox block in flows and the self-healing rule could never work. The TLS certificate is checked; turn the switch off for a self-signed one.
+- **Stop and Restart Ask First**: The quick actions ask before stopping or restarting. *Stop* shuts a Proxmox machine down cleanly instead of cutting its power. Engineers can use them too, as the card said.
+- **Uptime Kuma on the Status Page**: `/status` shows the Kuma monitors and the title you gave it. Before, both settings were saved and nothing showed them.
+- **3D Printer on the Map**: Hovering over the PrusaLink printer shows its state, temperatures and print progress, and the side panel shows the same card as the Stats tab, with the files, upload, pause and stop. The values renew every 15 seconds while they are in sight.
+- **A Device With a New Address**: When a scan finds a device at a new address and a setting still has the old one, Z9 asks whether to change the setting too. The *Do you want to merge these devices?* dialog offers the same for a device with a new MAC address, and *Device Merging & Duplicates* lists what was left for later.
+- **Business Mode Turns On Only When Someone Can Sign In**: Turning it on before *Init Schema & Migrate* locked everyone out of a server without an Admin PIN. The card now says what to do first.
+- **Accounts Can Be Edited**: The *Users & Security Groups* card has an edit button and a switch for turning an account off. The last account that can manage users and settings cannot be deleted, turned off or lose its groups.
+- **Browser Alerts While Z9 Is Open**: *Enable Browser Alerts* never showed anything. Open Z9 pages now show new alerts as browser notifications (this needs HTTPS). Alerts with Z9 closed are on the roadmap, and the texts no longer promise them.
+- **Alerts for Critical Devices and Taken Addresses**: The switches for *critical device offline* and *rogue ARP / MAC* did nothing. A scan now adds an alert when a critical device goes offline, and when an unknown device answers at the address of the router, the firewall or a critical device.
+- **Wake-on-LAN Schedules**: A schedule can wake a whole group: enter the group's name instead of a MAC address. The card shows when each schedule last ran, and refuses a wrong MAC address or time.
+- **Discovered Devices Inbox**: Ignored devices are counted and can be brought back.
+- **LAN Speed in Both Directions**: The `iperf3` test measures upload and download one after the other; before, it ran one direction and showed it as both. The Docker image now includes `iperf3`, which it needs for this. *Mesh ping* measures 64 devices instead of 24 and says how many there are.
+- **Network Probe Commands**: The enrolment command also comes for Windows (PowerShell) and disappears once it is used. Revoking or deleting a probe asks first. The probe lists its own machine, and finds devices whose firewall drops pings.
+- **Kubernetes Certificate Check**: The *Docker & Kubernetes* card has a switch for checking the TLS certificate. Changing the address of the cluster removes the saved token, so it is never sent to another server.
+- **Removed Webhooks Can Come Back**: A flow whose webhook was removed can get a new one, with a new secret.
+
+### Fixed
+- **Ansible and Syncro / Datto Settings Opened Empty**: The cards never showed what was saved, and pressing *Save* then wiped the bridge or the other service's keys.
+- **Long Playbooks Were Cut**: The editor got only the first 20,000 characters, so saving lost the rest. Changing the playbook in the list now also changes the editor.
+- **Ansible Actions on a Device**: The section was missing on servers without Ansible, although it also works over plain SSH. Two jobs started at the same moment mixed their output, and the page stopped following a playbook after three minutes.
+- **Only the First Page of Syncro and Datto**: Devices beyond the first page were missing, devices without an agent counted as online, and a refused alert query looked like "no alerts".
+- **Google Cloud Said ✅ When Everything Was Refused**: The card now says what could not be read, reads every page of the lists and counts all of them. A changed secret is tried at once, the ＋ button opens the new device with its details, and a cloud machine on the map no longer causes a false address warning.
+- **Uptime Kuma States**: Monitors in maintenance or pending were shown as down, and an address without `http://` failed.
+- **LLDP / CDP Discovery** said how many devices it asked, not how many answered. It now says so when none answers over SNMP. Users who may edit the map can add the found links.
+- **Docker Quick Actions With a Port**: `host:2376` was taken as a host name. Printed cable labels stopped at 60.
+- **Certificate Alerts for Scanned Services Never Came**: The scan saved the days left under one name and the alert read another. The same mistake left the certificate and the response time out of the service history.
+- **Devices Behind a Network Probe Went Offline at Every Scan**: Z9 cannot reach them itself, so its own scan marked them offline. They now follow the probe's reports, and history and critical alerts work for them. This also covers the site agent's devices.
+- **Two Sites With the Same Addresses**: A device at a remote site could take over a device of yours that has the same private address, and even set it offline. The MAC address now decides, and one probe's devices are not mixed with another's.
+- **Imported Probe Devices on Top of Each Other**: Every site landed on the same spot of the map. Each now gets its own place below the rest.
+- **Network Probe Setup**: A network entered on the page was replaced by the one the probe guessed, enrolling again after a revoke kept using the old token, and the service command in the guide could not find its settings.
+- **Expiry Calendar Was Always Empty**: It read files that nothing writes. It now shows the tracked certificates and domains, the certificates found by scans and the RMM warranties, and the map's health score counts them.
+- **NetBrain Suggestions**: Devices you had given a type were suggested for another one, "Things box" counted as a switch, and answers of the local AI were shown whatever their confidence. Slow answers of devices that are offline are no longer reported. The card is translated, and says which rules or model gave the answer.
+- **Another Device's Containers**: The device panel showed this server's own Docker containers for a device that has no Docker. Errors from Docker hosts are now shown on the card.
+- **Path Tracer Never Found a Path**: *Visual Path & Hop Tracer* looked for the links of the map under a wrong name, so every pair of devices was "not connected". An outside trace says which command is missing instead of showing nothing.
+- **ARP Guard Said "Clean" Without Looking**: On Linux and in Docker the address table could not be read, and the card showed a green tick. It is read now, and an empty table is shown as not checked. Devices with two MAC addresses no longer cause false alarms. The card is now called *ARP Spoof Guard*, because it never looked at DHCP.
+- **Docker Port Map Was Always Empty**: It waited for containers on the map, and nothing puts them there. It now shows the containers and TrueNAS apps of the *Docker & Kubernetes* card, and warns only about the same port on the same host.
+- **Wake-on-LAN Schedules Could Be Skipped**: A schedule ran only if the server looked during that exact minute. It now has ten minutes. One broken entry also stopped the RMM schedules, log scans and canary checks that come after it. Devices with two MAC addresses are woken, and "WoL sent (0)" is now an error.
+- **Compliance Pack Checked Other People's Websites**: Without own targets it reported the certificates of github.com and cloudflare.com as evidence. It now uses the certificates tracked on the *Domains & SSL* card, and the ARP check no longer passes when nothing could be read.
+- **Rack Designer**: A kWh price above 10 was cut to 10, which is wrong in yen or forints. Quickly added devices got a made-up 15 W, and showed as mounted even if saving failed. A port without a link type said "(undefined)".
+- **Runbooks and Inbox Buttons Failed Silently**: They now say why when something cannot be saved.
+- **Test Buttons Stuck on "Testing…"**: If the page translated itself during a test, a settings button kept "Testing…" as its name for good.
+- **Old Main Address After a Move**: A device from an import that only sets one address kept its old address as the main one after a scan found it at a new address, so Z9 went on using the old one.
+- **Values on the Wrong Device**: *Node Metrics* could put the values of the 3D printer or the NAS on another device, because it also went by the last digits of an address. They now go to the device with the address in the settings, or to the only one with Prusa or TrueNAS in its name.
+- **Business Mode Lost Changes Made by the Server**: Scans, device syncs, imports and restores were saved to the file only, while the map was read from the database. Restoring a backup changed nothing, and the online status never moved. The database now gets them too, without blocking people who are editing the map.
+- **Setting the Admin Password Took the Admin's Rights Away**: Saving a new password in the *Add / Update User* form without ticking the groups removed them. What is not sent now stays as it was.
+- **Riser Links Accepted Anything**: A riser could point to a device that is not on the map, and empty fields became "Floor 1", "Floor 2" and "10 Gbps". The floor now comes from the device, or the card asks for it.
+- **Password Managers Could Hang a Request**: A locked Bitwarden or 1Password command waited for a password on a terminal nobody sees.
+- **PowerShell over SSH on Windows Servers**: Scripts longer than about 3,000 characters failed with "The command line is too long", errors came back as XML, scripts that start with `param` got broken letters, and the exit code of a program was always 1. Found and checked on a real Windows Server 2025.
+- **Shutdown Sequences on Windows Servers**: The step needs bash, which Windows does not have, so it always failed. Z9 now runs the command in PowerShell there.
+- **Serbian in One Alphabet**: 620 lines of the Serbian language pack were in Cyrillic while the rest is in Latin letters.
+
 ## [5.26.2] — 2026-12-22
 
 ### Security

@@ -180,5 +180,8 @@
     return ok;
   }
 
-  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText };
+  // The translator remembers the first placeholder of a field and would put it back over a new one.
+  const setPlaceholder = (el, text) => { delete el.dataset.i18nPhOrig; el.placeholder = text; };
+
+  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
 })();

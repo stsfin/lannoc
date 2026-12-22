@@ -47,6 +47,7 @@ GET /api/reports/oauth-callback
 GET /api/reports/oauth-url
 GET /api/reports/settings
 GET /api/settings
+GET /api/settings/device-address
 GET /api/tls/status
 GET /api/topology
 GET /api/v1/devices
@@ -78,6 +79,7 @@ GET /api/v30/ansible/bridge
 GET /api/v30/ansible/jobs
 GET /api/v30/ansible/playbooks
 GET /api/v30/rmm
+GET /api/v30/rmm/config
 GET /api/v31/azure
 GET /api/v31/azure/config
 GET /api/v32/fiber
@@ -101,6 +103,7 @@ GET /api/v35/vpn-mesh/config
 GET /api/v36/git-backup/config
 GET /api/v37/gcp/config
 GET /api/v37/gcp/overview
+GET /api/v37/proxmox/config
 GET /api/v37/security/require-login
 GET /api/v37/totp/status
 GET /api/v38/agent/download
@@ -137,11 +140,9 @@ GET /api/v41/power/cost
 GET /api/v41/scripts
 GET /api/v41/ssh-keys
 GET /api/v42/arp-guard
-GET /api/v42/docker-map
 GET /api/v42/inbox
 GET /api/v42/runbooks
 GET /api/v42/speedtest
-GET /api/v42/ssl
 GET /api/v42/timetravel
 GET /api/v43/flow-webhooks
 GET /api/v43/push/config
@@ -463,6 +464,7 @@ POST /api/sagemcom/test
 POST /api/save-topology
 POST /api/service-check
 POST /api/settings
+POST /api/settings/device-address
 POST /api/snmp/sync
 POST /api/snmp/test
 POST /api/speedtest-tracker/sync
@@ -536,6 +538,7 @@ POST /api/v36/git-backup/restore
 POST /api/v36/git-backup/test
 POST /api/v37/gcp/config
 POST /api/v37/gcp/test
+POST /api/v37/proxmox/config
 POST /api/v37/quick-action
 POST /api/v37/security/require-login
 POST /api/v37/totp/disable
@@ -583,7 +586,6 @@ POST /api/v42/incidents/resolve
 POST /api/v42/path-trace
 POST /api/v42/runbooks/save
 POST /api/v42/speedtest/run
-POST /api/v42/ssl/targets
 POST /api/v43/flow-webhooks/delete
 POST /api/v43/flow-webhooks/rotate
 POST /api/v43/flow-webhooks/toggle

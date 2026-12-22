@@ -225,12 +225,13 @@ def _probe_ssh_host(host: str, port: int = 22, timeout: float = 2.5) -> dict[str
 
 
 def run_crypto_audit(saved: dict[str, Any], topology: dict[str, Any], custom_targets: list[str] | None = None) -> dict[str, Any]:
+    from lannoc_watchtower_arp import list_ssl_watch_targets
     tls_hosts: list[tuple[str, int]] = []
     ssh_hosts: list[tuple[str, int]] = []
     seen_tls: set[str] = set()
     seen_ssh: set[str] = set()
 
-    for raw in list(custom_targets or []) + list((saved or {}).get("v42SslTargets") or []):
+    for raw in list(custom_targets or []) + list_ssl_watch_targets(saved):
         s = str((raw.get("host") or raw.get("target")) if isinstance(raw, dict) else raw or "").strip()
         if not s:
             continue
