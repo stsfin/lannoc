@@ -23,6 +23,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Connecting a Report Mailbox Froze the Server**: Z9 waited for Google or Microsoft, up to 12 seconds, while it held the settings lock, so every other request that reads settings waited too. The mailbox sign-in also accepts only sign-ins that were started for a mailbox.
 - **A Wrong Report Schedule Broke the Card**: The API saved any value as the report schedule or SMTP port, and one that was not a number made the *Automated Reports & Email* card fail from then on. Such values are refused, and a card that already has one opens again.
 - **A Switch That Did Not Answer Showed "Synced"**: Syncing a MikroTik RouterOS, SwOS or HP Aruba switch that was off or had the wrong password showed a green *Synced* message, because the server answered "ok" and the page left out the errors. A sync where nothing answers now fails with the reason and does not touch the map, SNMP included, and *Sync all* lists the devices that did not answer.
+- **Sync of a UniFi, OPNsense, pfSense, Omada or FRITZ!Box Router Showed Nonsense**: The sync itself worked, but its answer lacked what the page shows, so it read "synced (NaNs): undefined clients" and the map on screen did not update. It answers like an ASUS sync now, and the router card's status follows it.
 
 ## [5.24.1] — 2026-12-21
 

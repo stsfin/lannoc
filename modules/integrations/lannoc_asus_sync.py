@@ -134,16 +134,40 @@ def _sync_alt_router(req: Any, router_type: str) -> dict[str, Any]:
     cfg = rt["client"].cfg if rt["client"] else AsusConfig.from_env()
     if not cfg.host:
         return {"ok": False, "configured": False, "error": f"{router_type} router host/IP is not configured"}
+    last = rt["status"]
     with req.service("scan_lock"):
+        t0 = time.monotonic()
         topo = req.topology()
         now_iso = _now_iso()
-        res = fetch_alt_router_sync(router_type, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
+        try:
+            res = fetch_alt_router_sync(router_type, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
+        except Exception as exc:
+            last.update({"connected": False, "lastError": str(exc)})
+            raise
         if not res.get("ok"):
+            last.update({"connected": False, "lastError": str(res.get("error") or "")})
             return res
         matched = _merge_alt_router(topo, res, now_iso, rt["normalize_mac"])
-        _stamp_and_save(req, topo, now_iso)
+        version = _stamp_and_save(req, topo, now_iso)
+        wan = res.get("wan") or {}
+        router = {"wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps")}
+        last.update({"connected": True, "lastError": None, "lastSyncAt": now_iso, "router": router})
+        nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict)]
         return {
             "ok": True,
+            "configured": True,
+            # the same fields as an ASUS sync: the page shows both the same way
+            "syncedAt": now_iso,
+            "durationMs": int((time.monotonic() - t0) * 1000),
+            "version": version,
+            "online": sum(1 for n in nodes if n.get("online") is True),
+            "offline": sum(1 for n in nodes if n.get("online") is False),
+            "matchedClients": matched,
+            "roamed": [],
+            "ipChanges": [],
+            "newMacs": req.service("new_macs")[0](),
+            "router": router,
+            "topology": topo,
             "routerType": router_type,
             "matched": matched,
             "clientCount": len(res.get("clients") or []),

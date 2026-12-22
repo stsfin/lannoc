@@ -157,6 +157,13 @@ class RouterClientRouteTests(LiveServerCase):
         pc = self.node("pc")
         self.assertEqual((pc["online"], pc["rssi"], pc["dhcpStatic"], "192.0.2.55" in pc["ips"]), (True, -50, True, True))
         self.assertEqual(self.node("gw")["wanRxMbps"], 9)
+        # what the page reads after a sync, as for an ASUS router
+        self.assertEqual((res["matchedClients"], res["router"]["wanRxMbps"], res["version"], res["topology"]["meta"]["version"]), (1, 9, 2, 2))
+        self.assertTrue(res["syncedAt"] and res["durationMs"] >= 0 and res["newMacs"] == [])
+        self.assertIs(self.call("GET", "/api/asus-status")[1]["connected"], True)
+        self.alt({"ok": False, "error": "Synthetic login refused"})
+        self.assertEqual(self.call("POST", "/api/asus-sync", {}), (400, {"ok": False, "error": "Synthetic login refused"}))
+        self.assertEqual(self.call("GET", "/api/asus-status")[1]["lastError"], "Synthetic login refused")
 
     # --- Nokia SR OS ---------------------------------------------------------------------------------------------
     def test_nokia_settings_test_and_sync(self) -> None:
