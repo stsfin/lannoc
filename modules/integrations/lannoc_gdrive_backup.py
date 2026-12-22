@@ -125,7 +125,9 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
     )
     ts_tag = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
     zip_name = f"Lannoc-cloud-{ts_tag}.zip"
-    zip_path = os.path.join(tempfile.gettempdir(), zip_name)
+    # Its own folder, readable only by this user: the zip holds the settings, and another upload may run in the same minute.
+    tmp_dir = tempfile.mkdtemp(prefix="z9_gdrive_")
+    zip_path = os.path.join(tmp_dir, zip_name)
     try:
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for fn in ("topology.json", "settings.json", "history.json"):
@@ -182,11 +184,7 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
     finally:
-        try:
-            if os.path.exists(zip_path):
-                os.remove(zip_path)
-        except Exception:
-            pass
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 # ── Scheduled upload ("Cloud Auto" on the Topology Backups card) ─────────────
