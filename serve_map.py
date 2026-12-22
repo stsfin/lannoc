@@ -158,7 +158,6 @@ from lannoc_ops import (
     OpsNodeNotFoundError,
     WanLatencyMonitor,
     apply_metrics_results,
-    build_digest_summary,
     build_openapi_spec,
     diff_golden_baseline,
     discover_ssdp_services,
@@ -181,12 +180,7 @@ from lannoc_ops import (
 from cert_domain_tracker import check_tracked_items
 from report_mailer import (
     build_pdf_report,
-    build_xml_report,
-    exchange_oauth_code,
-    get_oauth_url,
     send_report_email,
-    clean_report_numbers,
-    number_or,
 )
 from lannoc_services import (
     ALERT_PROVIDERS,
@@ -977,6 +971,8 @@ import lannoc_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E4
 import lannoc_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
 import lannoc_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
 import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
+import lannoc_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
+import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _update_settings_and_apply(mutator: Any) -> Any:
@@ -1107,6 +1103,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_smart_home_routes_mod,
     _lannoc_backup_routes_mod,
     _lannoc_gdrive_backup_mod,
+    _lannoc_report_mail_routes_mod,
+    _lannoc_alert_routes_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1150,6 +1148,9 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
+        "history": lambda: _history,
+        "alerts": lambda: _alerts,
+        "wan_latency": lambda: _wan_latency,
         "new_oauth_state": lambda: _new_oauth_state,
         "take_oauth_state": lambda: _take_oauth_state,
         "forget_new_macs_on_map": lambda: _forget_new_macs_on_map,
@@ -6087,14 +6088,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _history.get_payload())
             return
 
-        if path == "/api/alerts/history":
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "alerts": _history.get_alerts(100),
-                "serviceHistory": _history.get_service_history(),
-            })
-            return
-
         if path == "/api/domains-certs":
             saved = _read_settings_file()
             items = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
@@ -6149,136 +6142,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "items": inv})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/reports/settings":
-            saved = _read_settings_file()
-            rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "reports": {
-                    "enabled": bool(rep.get("enabled", False)),
-                    "provider": str(rep.get("provider") or "smtp"),
-                    "mode": str(rep.get("mode") or "executive"),
-                    "format": str(rep.get("format") or "pdf"),
-                    "scheduleHours": number_or(rep.get("scheduleHours"), 0),
-                    "to": str(rep.get("to") or ""),
-                    "from": str(rep.get("from") or ""),
-                    "smtpHost": str(rep.get("smtpHost") or ""),
-                    "smtpPort": number_or(rep.get("smtpPort"), 587),
-                    "username": str(rep.get("username") or ""),
-                    "clientId": str(rep.get("clientId") or ""),
-                    "tenantId": str(rep.get("tenantId") or "common"),
-                    "hasPassword": bool(rep.get("password")),
-                    "hasClientSecret": bool(rep.get("clientSecret")),
-                    "hasRefreshToken": bool(rep.get("refreshToken")),
-                    "lastSentAt": str(rep.get("lastSentAt") or ""),
-                    "lastError": str(rep.get("lastError") or ""),
-                },
-            })
-            return
-
-        if path == "/api/reports/download":
-            try:
-                fmt = str((qs.get("format") or ["pdf"])[0]).strip().lower()
-                mode_raw = str((qs.get("mode") or ["executive"])[0]).strip().lower()
-                mode = re.sub(r"[^a-z0-9_-]", "", mode_raw) or "executive"
-                topo = load_topology()
-                hist = _history.get_payload()
-                saved = _read_settings_file()
-                tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
-                wan_lat = (_wan_latency.snapshot() or None)
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
-                if fmt == "xml":
-                    raw_b = build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)
-                    self.send_response(HTTPStatus.OK)
-                    self.send_header("Content-Type", "application/xml; charset=utf-8")
-                    self.send_header("Content-Disposition", f'attachment; filename="lannoc-{mode}-report.xml"')
-                    self.send_header("Content-Length", str(len(raw_b)))
-                    self.end_headers()
-                    self.wfile.write(raw_b)
-                else:
-                    raw_b = build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)
-                    self.send_response(HTTPStatus.OK)
-                    self.send_header("Content-Type", "application/pdf")
-                    self.send_header("Content-Disposition", f'attachment; filename="lannoc-{mode}-report.pdf"')
-                    self.send_header("Content-Length", str(len(raw_b)))
-                    self.end_headers()
-                    self.wfile.write(raw_b)
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/reports/oauth-url":
-            prov = str((qs.get("provider") or ["gmail"])[0]).strip().lower()
-            saved = _read_settings_file()
-            rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
-            cid = str((qs.get("clientId") or [""])[0] or rep.get("clientId") or "").strip()
-            ten = str((qs.get("tenantId") or [""])[0] or rep.get("tenantId") or "common").strip()
-            proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
-            host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
-            origin = str((qs.get("origin") or [""])[0] or f"{proto}://{host_hdr}").rstrip("/")
-            redirect_uri = f"{origin}/api/reports/oauth-callback"
-            if not cid:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": "Save OAuth2 Client ID first.", "redirectUri": redirect_uri})
-                return
-            if not self._report_admin_ok():
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Only an administrator can connect the report mailbox."})
-                return
-            try:
-                # One-time state: the callback only accepts a sign-in that this server started (no login CSRF,
-                # which could otherwise link someone else's mailbox and send the reports from it).
-                state = f"report_{prov}_{secrets.token_urlsafe(24)}"
-                with _REPORT_OAUTH_LOCK:
-                    now_t = time.time()
-                    for k in [k for k, v in _REPORT_OAUTH_STATES.items() if v[2] < now_t]:
-                        _REPORT_OAUTH_STATES.pop(k, None)
-                    _REPORT_OAUTH_STATES[state] = (prov, redirect_uri, now_t + 900)
-                url = get_oauth_url(prov, cid, redirect_uri, ten, state=state)
-                self._send_json(HTTPStatus.OK, {"ok": True, "url": url, "redirectUri": redirect_uri})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/reports/oauth-callback":
-            err = str((qs.get("error") or [""])[0]).strip()
-            code = str((qs.get("code") or [""])[0]).strip()
-            state = str((qs.get("state") or [""])[0]).strip()
-            with _REPORT_OAUTH_LOCK:
-                st_rec = _REPORT_OAUTH_STATES.pop(state, None) if state.startswith("report_") else None
-            if not st_rec or st_rec[2] < time.time():
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from Z9 Control Center (Settings, Automated Reports).</p>")
-                return
-            prov, started_redirect = st_rec[0], st_rec[1]
-            if err:
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", f"<html><body><h3>Sign-In Cancelled</h3><p>{_html_escape(err[:300])}</p></body></html>".encode("utf-8"))
-                return
-            if not code:
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"Missing authorization code")
-                return
-            try:
-                saved = _read_settings_under_lock()
-                rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
-                cid = str(rep.get("clientId") or "").strip()
-                csec = str(rep.get("clientSecret") or "").strip()
-                ten = str(rep.get("tenantId") or "common").strip()
-                # Outside the settings lock: every other request that reads settings would wait for the provider.
-                toks = exchange_oauth_code(prov, code, cid, csec, started_redirect, ten)
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
-                    rep["provider"] = prov
-                    if toks.get("refresh_token"):
-                        rep["refreshToken"] = toks["refresh_token"]
-                    if toks.get("access_token"):
-                        rep["accessToken"] = toks["access_token"]
-                    saved["reports"] = rep
-                    _write_settings_file(saved)
-                html = "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to Z9 Control Center.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>"
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
-            except Exception as exc:
-                self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/html; charset=utf-8", f"<h3>OAuth Error</h3><pre>{_html_escape(str(exc)[:500])}</pre>".encode("utf-8"))
             return
 
         if path == "/api/export-bundle":
@@ -7647,17 +7510,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
             return
 
-        if path == "/api/alerts/digest":
-            try:
-                topo = load_topology()
-                msg = build_digest_summary(topo, _wan_latency.snapshot())
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
-                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/node-metrics":
             self._handle_node_metrics()
             return
@@ -7682,22 +7534,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_service_check()
             return
 
-        if path == "/api/alerts/test":
-            self._handle_test_alert()
-            return
-
-        if path == "/api/alerts/ack":
-            try:
-                body = self._read_json_body(allow_empty=True)
-                aid = str(body.get("id") or "").strip() if isinstance(body, dict) else ""
-                ok = _history.acknowledge_alert(aid) if aid else False
-                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
-            except ValueError as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
         if path in ("/api/domains-certs", "/api/domains-certs/check"):
             try:
                 body = self._read_json_body(allow_empty=True)
@@ -7711,66 +7547,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 for exp in (res.get("expiring") or []):
                     _alerts.notify("tls_expiring", exp.get("target", ""), exp.get("target", ""), f"{str(exp.get('type','')).upper()} {exp.get('target')} expires in {exp.get('daysLeft')}d", now_iso)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/reports/settings":
-            try:
-                body = clean_report_numbers(self._read_json_body(allow_empty=True) or {})
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
-                    for k in ("enabled", "provider", "mode", "format", "scheduleHours", "to", "from", "smtpHost", "smtpPort", "username", "clientId", "tenantId"):
-                        if k in body:
-                            rep[k] = body[k]
-                    if body.get("password"):
-                        rep["password"] = str(body["password"])
-                    if body.get("clientSecret"):
-                        rep["clientSecret"] = str(body["clientSecret"])
-                    saved["reports"] = rep
-                    _write_settings_file(saved)
-                self._send_json(HTTPStatus.OK, {"ok": True})
-            except ValueError as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/reports/send":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                saved = _read_settings_file()
-                rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
-                mode = str(body.get("mode") or rep.get("mode") or "executive").strip().lower()
-                fmt = str(body.get("format") or rep.get("format") or "pdf").strip().lower()
-                topo = load_topology()
-                hist = _history.get_payload()
-                tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
-                wan_lat = (_wan_latency.snapshot() or None)
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
-                atts = []
-                if fmt in ("pdf", "both"):
-                    atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-                if fmt in ("xml", "both"):
-                    atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-                subj = f"[Z9 Control Center] {mode.title()} Network Report"
-                try:
-                    res = send_report_email(rep, subj, f"Attached is your automated Z9 Control Center {mode} report.", atts)
-                except Exception as exc:  # wrong password, connection refused, timeout: shown on the card too
-                    res = {"ok": False, "error": str(exc) or type(exc).__name__}
-                with _settings_lock:
-                    s2 = _read_settings_file()
-                    r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
-                    if res.get("ok"):
-                        r2["lastSentAt"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                        r2["lastError"] = ""
-                    else:
-                        r2["lastError"] = str(res.get("error") or "")
-                    s2["reports"] = r2
-                    _write_settings_file(s2)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
@@ -8173,37 +7949,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             log(f"Service check error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_test_alert(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid alerts JSON"})
-                return
-            override: dict[str, Any] | None = None
-            if isinstance(body.get("alerts"), dict):
-                override = body["alerts"]
-            elif any(
-                k in body
-                for k in (
-                    "provider",
-                    "webhookUrl",
-                    "clearWebhookUrl",
-                    "telegramChatId",
-                    "authToken",
-                    "clearAuthToken",
-                )
-            ):
-                override = body
-            ok, detail = _alerts.send_test_alert(override)
-            if ok:
-                self._send_json(HTTPStatus.OK, {"ok": True, "detail": detail})
-            else:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": detail})
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
 
     def _handle_mac_lookup(self) -> None:
         qs = parse_qs(urlparse(self.path).query)
@@ -9620,35 +9365,14 @@ def _maybe_run_scheduled_report_locked() -> None:
         _last_sched_report_ts = now
         mode = str(rep.get("mode") or "executive").strip().lower()
         fmt = str(rep.get("format") or "pdf").strip().lower()
-        topo = load_topology()
-        hist = _history.get_payload()
-        tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
-        wan_lat = (_wan_latency.snapshot() or None)
-        base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-        bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
-        atts = []
-        if fmt in ("pdf", "both"):
-            atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-        if fmt in ("xml", "both"):
-            atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
-        try:
-            res = send_report_email(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
-        except Exception as exc:  # wrong password, connection refused, timeout: the mailer raises these
-            res = {"ok": False, "error": str(exc) or type(exc).__name__}
-            log(f"Scheduled report could not be sent: {res['error']}")
+        rm = _lannoc_report_mail_routes_mod
+        atts = rm.attachments(fmt, mode, load_topology(), _history.get_payload(), saved, _wan_latency.snapshot() or None, TOPOLOGY_PATH)
+        res = rm.send(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
         if not res.get("ok"):
+            log(f"Scheduled report could not be sent: {res.get('error')}")
             # Try again in an hour instead of waiting a whole day / week after a failed send.
             _last_sched_report_ts = now - hours * 3600 + 3600
-        with _settings_lock:
-            s2 = _read_settings_file()
-            r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
-            if res.get("ok"):
-                r2["lastSentAt"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                r2["lastError"] = ""
-            else:
-                r2["lastError"] = str(res.get("error") or "")
-            s2["reports"] = r2
-            _write_settings_file(s2)
+        rm.remember_result(_update_settings_under_lock, res)
     except Exception as exc:
         log(f"Scheduled report error: {exc}")
 
