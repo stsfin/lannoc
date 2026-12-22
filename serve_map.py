@@ -926,6 +926,17 @@ import lannoc_dhcp_arp_guard as _lannoc_dhcp_arp_guard_mod  # noqa: E402
 import lannoc_snmp_trap_receiver as _lannoc_snmp_trap_receiver_mod  # noqa: E402
 import lannoc_port_vlan_audit as _lannoc_port_vlan_audit_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
+import lannoc_customer_portal as _lannoc_customer_portal_mod  # noqa: E402
+import lannoc_stepup_policy as _lannoc_stepup_policy_mod  # noqa: E402
+import lannoc_hardware_warranty as _lannoc_hardware_warranty_mod  # noqa: E402
+import lannoc_runbook_wiki as _lannoc_runbook_wiki_mod  # noqa: E402
+import lannoc_port_exposure as _lannoc_port_exposure_mod  # noqa: E402
+import lannoc_cable_labels as _lannoc_cable_labels_mod  # noqa: E402
+import lannoc_floorplan_walls as _lannoc_floorplan_walls_mod  # noqa: E402
+import lannoc_ask_network as _lannoc_ask_network_mod  # noqa: E402
+import lannoc_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
+import lannoc_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
+import lannoc_mdm_connectors as _lannoc_mdm_connectors_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
 import swos_client as _swos_client_mod  # noqa: E402
@@ -1136,6 +1147,17 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_snmp_trap_receiver_mod,
     _lannoc_port_vlan_audit_mod,
     _sagemcom_client_mod,
+    _lannoc_customer_portal_mod,
+    _lannoc_stepup_policy_mod,
+    _lannoc_hardware_warranty_mod,
+    _lannoc_runbook_wiki_mod,
+    _lannoc_port_exposure_mod,
+    _lannoc_cable_labels_mod,
+    _lannoc_floorplan_walls_mod,
+    _lannoc_ask_network_mod,
+    _lannoc_mobile_push_mod,
+    _lannoc_packet_storm_mod,
+    _lannoc_mdm_connectors_mod,
     _snmp_client_mod,
     _ilo_client_mod,
     _swos_client_mod,

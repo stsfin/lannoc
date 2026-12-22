@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import lannoc_time_travel as tt
-import lannoc_warranty_wiki as warranty_wiki
+import lannoc_rmm_features as rmm_features
 import lannoc_watchtower_arp as watchtower
 
 TOPO_A = {
@@ -61,7 +61,7 @@ class TimeTravelTests(unittest.TestCase):
         self.assertEqual(_ids(back["came_online"]), ["sw"])
         self.assertEqual(back["links_added"], ["sw->nas"])
         # the MSP hub's old name gives the same answer
-        self.assertEqual(warranty_wiki.diff_topology_snapshots(self.d, a, b)["added"], fwd["added"])
+        self.assertEqual(rmm_features.diff_topology_snapshots(self.d, a, b)["added"], fwd["added"])
 
     def test_snapshot_against_live_map(self):
         a = self._snap(TOPO_A)

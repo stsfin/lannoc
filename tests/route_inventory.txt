@@ -885,7 +885,6 @@ POST /api/v59/traps/control
 POST /api/v59/traps/test
 POST /api/v59/usb/event
 POST /api/v59/usb/policy
-POST /api/v60/*
 POST /api/v60/mdm/config
 POST /api/v60/mdm/sync
 POST /api/v60/mobile-push/config

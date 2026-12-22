@@ -1,115 +1,19 @@
-"""Hardware warranty & lifecycle tracker, runbook/KB wiki, firewall drift audit, and time-machine topology diff.
-Extracted from modules/rmm/lannoc_rmm_features.py.
-"""
+"""Hardware warranties: entered by hand or looked up at Dell, HP, Lenovo and ASUS by serial number."""
 from __future__ import annotations
 
-import base64
-import difflib
-import hashlib
-import html as _html
-import html as html_lib
-import ipaddress
 import json
-import math
 import re
-import secrets
-import socket
-import sys as _sys
 import threading
-import time
-import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-from lannoc_portal_passkeys import _PORTAL_LOCK
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 _LOCK = threading.Lock()
 
-
-def _now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.is_file():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
-
-
-def _audit(data_dir: Path, action: str, actor: str = "admin", agent_id: str = "", detail: str = "") -> None:
-    try:
-        from lannoc_rmm_agent import _append_audit  # type: ignore
-        _append_audit(data_dir, action, agent_id=agent_id, actor=actor, detail=detail)
-    except Exception:
-        try:
-            p = data_dir / "rmm_audit.jsonl"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            entry = {"ts": _now_iso(), "action": action, "agent_id": agent_id, "actor": actor, "detail": detail}
-            with p.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        except Exception:
-            pass
-
-
-def _load_agents(data_dir: Path) -> dict[str, Any]:
-    return _read_json(data_dir / "rmm_agents.json", {"agents": {}})
-
-
-def _save_agents(data_dir: Path, store: dict[str, Any]) -> None:
-    _write_json(data_dir / "rmm_agents.json", store)
-
-
-def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin") -> dict[str, Any]:
-    _fac = _sys.modules.get("lannoc_rmm_features")
-    _ov = getattr(_fac, "_queue_agent_cmd", None) if _fac is not None else None
-    if _ov is not None and _ov is not _queue_agent_cmd:
-        return _ov(data_dir, agent_id, title, shell, script, actor=actor)
-    try:
-        from lannoc_rmm_agent import dispatch_signed_command  # type: ignore
-        res = dispatch_signed_command(
-            data_dir,
-            agent_id,
-            script=script,
-            shell=shell,
-            script_name=title,
-            timeout_sec=300,
-            actor=actor,
-            inject_sdk=False,
-        )
-        if res.get("ok") and not res.get("command_id"):
-            res["command_id"] = res.get("cmd_id") or (res.get("command") or {}).get("cmd_id")
-        return res
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
-
-
-def _agent_os_kind(agent: dict[str, Any]) -> str:
-    os_s = str(agent.get("os") or agent.get("platform") or "").lower()
-    # Check macOS first: "darwin" contains "win".
-    if "mac" in os_s or "darwin" in os_s:
-        return "macos"
-    if "win" in os_s:
-        return "windows"
-    return "linux"
-
-
-
-# ---------------------------------------------------------------------------
-# 19.15 Hardware Warranty & Lifecycle Tracker (Dell / HP / Lenovo + Manual)
-# ---------------------------------------------------------------------------
 
 def _warranty_path(data_dir: Path) -> Path:
     return data_dir / "hardware_warranties.json"
@@ -138,7 +42,7 @@ def get_warranty_api_config(data_dir: Path, redact: bool = True) -> dict[str, An
 
 
 def save_warranty_api_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    with _PORTAL_LOCK:
+    with _LOCK:
         cur = get_warranty_api_config(data_dir, redact=False)
         if "dell_client_id" in payload:
             cur["dell_client_id"] = str(payload.get("dell_client_id") or "").strip()[:160]
@@ -231,7 +135,7 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
         "updated_at": _now_iso(),
     }
     rec["status"] = _compute_warranty_status(rec["warranty_end"], needs_key)
-    with _PORTAL_LOCK:
+    with _LOCK:
         db = _read_json(_warranty_path(data_dir), {})
         if not isinstance(db, dict):
             db = {}
@@ -576,151 +480,51 @@ def lookup_hardware_warranty(
     }
 
 
-# ---------------------------------------------------------------------------
-# 19.16 Runbook & Knowledge Base Wiki Linked to Devices & Customers
-# ---------------------------------------------------------------------------
-
-def _wiki_path(data_dir: Path) -> Path:
-    return data_dir / "runbook_wiki.json"
+def _route_list(req: Any) -> None:
+    req.send(200, list_hardware_warranties(req.data_dir))
 
 
-def list_runbook_wiki(data_dir: Path, query: str = "", customer_id: str = "", device_id: str = "") -> dict[str, Any]:
-    rows = _read_json(_wiki_path(data_dir), [])
-    q = str(query or "").strip().lower()
-    out = []
-    for r in rows if isinstance(rows, list) else []:
-        if not isinstance(r, dict):
-            continue
-        if customer_id and str(r.get("customer_id") or "") != customer_id:
-            continue
-        if device_id and str(r.get("device_id") or "") != device_id:
-            continue
-        if q and q not in (str(r.get("title") or "") + " " + str(r.get("body_md") or "") + " " + " ".join(r.get("tags") or [])).lower():
-            continue
-        safe = dict(r)
-        if safe.get("secret_snippet"):
-            safe["has_secret_snippet"] = True
-            safe["secret_snippet"] = "••••••••"
-        out.append(safe)
-    return {"ok": True, "articles": list(reversed(out))}
+def _route_config(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_warranty_api_config(req.data_dir, redact=True)})
 
 
-def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
-    title = str(payload.get("title") or "").strip()
-    if not title:
-        return {"ok": False, "error": "Runbook title is required"}
-    aid = str(payload.get("id") or ("kb_" + secrets.token_hex(4))).strip()
-    tags_raw = payload.get("tags") or []
-    if isinstance(tags_raw, str):
-        tags_raw = [x.strip() for x in tags_raw.split(",") if x.strip()]
-    with _PORTAL_LOCK:
-        rows = _read_json(_wiki_path(data_dir), [])
-        if not isinstance(rows, list):
-            rows = []
-        prev = next((r for r in rows if isinstance(r, dict) and r.get("id") == aid), {})
-        sec = str(payload.get("secret_snippet") or "")
-        if sec == "••••••••":
-            sec = str(prev.get("secret_snippet") or "")
-        rec = {
-            "id": aid,
-            "title": title,
-            "body_md": str(payload.get("body_md") or ""),
-            "customer_id": str(payload.get("customer_id") or "").strip(),
-            "device_id": str(payload.get("device_id") or "").strip(),
-            "tags": [str(x).strip() for x in tags_raw if str(x).strip()][:12],
-            "secret_snippet": sec,
-            "updated_by": actor,
-            "updated_at": _now_iso(),
-        }
-        rows = [r for r in rows if isinstance(r, dict) and r.get("id") != aid]
-        rows.append(rec)
-        _write_json(_wiki_path(data_dir), rows)
-    return {"ok": True, "article": {**rec, "secret_snippet": "••••••••" if sec else "", "has_secret_snippet": bool(sec)}}
+def _route_config_save(req: Any) -> None:
+    req.send_result(save_warranty_api_config(req.data_dir, req.body()))
 
 
-def delete_runbook_wiki(data_dir: Path, article_id: str) -> dict[str, Any]:
-    with _PORTAL_LOCK:
-        rows = _read_json(_wiki_path(data_dir), [])
-        rows = [r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("id") != article_id]
-        _write_json(_wiki_path(data_dir), rows)
-    return {"ok": True}
+def _to_endpoint(req: Any, body: dict[str, Any], res: dict[str, Any]) -> None:
+    """Copies the entry to the endpoint it belongs to, whose page shows it."""
+    if res.get("ok") and body.get("device_id"):
+        from lannoc_rmm_agent import sync_agent_warranty
+        sync_agent_warranty(req.data_dir, str(body.get("device_id") or ""), res.get("item") or {})
 
 
-# ---------------------------------------------------------------------------
-# 19.17 Automated Firewall & Port-Exposure Drift Audit
-# ---------------------------------------------------------------------------
-
-HIGH_RISK_PORTS = [21, 22, 23, 25, 80, 135, 139, 443, 445, 1433, 3306, 3389, 5432, 5900, 8080]
-
-
-def _exposure_path(data_dir: Path) -> Path:
-    return data_dir / "port_exposure_audit.json"
+def _route_save(req: Any) -> None:
+    body = req.body()
+    res = save_hardware_warranty(req.data_dir, body)
+    _to_endpoint(req, body, res)
+    req.send_result(res)
 
 
-def run_port_exposure_audit(
-    data_dir: Path,
-    targets: list[dict[str, Any]],
-    scanner_fn: Any = None,
-) -> dict[str, Any]:
-    """Scan targets for unexpected newly exposed TCP ports compared to approved baseline."""
-    prev = _read_json(_exposure_path(data_dir), {"baselines": {}, "history": []})
-    baselines = dict(prev.get("baselines") or {})
-    results = []
-    drift_count = 0
-
-    def _default_probe(ip: str, ports: list[int]) -> list[int]:
-        open_p = []
-        for p in ports:
-            try:
-                with socket.create_connection((ip, int(p)), timeout=0.35):
-                    open_p.append(int(p))
-            except Exception:
-                pass
-        return open_p
-
-    probe = scanner_fn or _default_probe
-    for tg in targets[:32]:
-        if not isinstance(tg, dict):
-            continue
-        ip = str(tg.get("ip") or "").strip()
-        if not ip:
-            continue
-        ports_to_check = [int(p) for p in (tg.get("ports") or HIGH_RISK_PORTS)]
-        open_ports = sorted(set(probe(ip, ports_to_check)))
-        base_ports = baselines.get(ip)
-        if base_ports is None:
-            baselines[ip] = open_ports
-            unexpected: list[int] = []
-        else:
-            unexpected = [p for p in open_ports if p not in set(base_ports)]
-        if unexpected:
-            drift_count += 1
-        results.append({
-            "ip": ip,
-            "label": str(tg.get("label") or ip),
-            "open_ports": open_ports,
-            "baseline_ports": baselines[ip],
-            "unexpected_ports": unexpected,
-            "drifted": bool(unexpected),
-        })
-
-    prev["baselines"] = baselines
-    prev["last_run_at"] = _now_iso()
-    prev["last_results"] = results
-    _write_json(_exposure_path(data_dir), prev)
-    return {"ok": True, "checked_at": prev["last_run_at"], "drift_count": drift_count, "results": results}
+def _route_lookup(req: Any) -> None:
+    body = req.body()
+    res = lookup_hardware_warranty(
+        req.data_dir,
+        str(body.get("vendor") or "auto"),
+        str(body.get("serial") or ""),
+        device_id=str(body.get("device_id") or ""),
+        hostname=str(body.get("hostname") or ""),
+        api_key=str(body.get("api_key") or ""),
+        manufacturer=str(body.get("manufacturer") or ""),
+    )
+    _to_endpoint(req, body, res)
+    req.send_result(res)
 
 
-# ---------------------------------------------------------------------------
-# 19.18 Time-Machine Topology Diff & Historical Replay
-# ---------------------------------------------------------------------------
-
-# Moved to modules/map/lannoc_time_travel.py (one diff for snapshots, Git backup commits and the live map).
-from lannoc_time_travel import (  # noqa: E402,F401
-    _snapshots_path as _tm_path,
-    diff_topology_snapshots,
-    list_topology_snapshots,
-    save_topology_snapshot,
-)
-
-
+ROUTES = [
+    ("GET", "/api/v60/warranties",        _route_list, "rmm"),
+    ("GET", "/api/v60/warranties/config", _route_config, "rmm"),
+    ("POST", "/api/v60/warranties/config", _route_config_save, "rmm"),
+    ("POST", "/api/v60/warranties/save",   _route_save, "rmm"),
+    ("POST", "/api/v60/warranties/lookup", _route_lookup, "rmm"),
+]

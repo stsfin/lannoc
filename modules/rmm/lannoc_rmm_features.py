@@ -12,9 +12,17 @@ Split into dedicated single-feature modules:
 - modules/security/lannoc_snmp_trap_receiver.py
 - modules/security/lannoc_port_vlan_audit.py
 - modules/security/lannoc_net_sensors.py
-- modules/core/lannoc_portal_passkeys.py
-- modules/rmm/lannoc_warranty_wiki.py
-- modules/map/lannoc_floorplan_push_mdm.py
+- modules/rmm/lannoc_customer_portal.py
+- modules/security/lannoc_stepup_policy.py
+- modules/rmm/lannoc_hardware_warranty.py
+- modules/rmm/lannoc_runbook_wiki.py
+- modules/security/lannoc_port_exposure.py
+- modules/map/lannoc_cable_labels.py
+- modules/map/lannoc_floorplan_walls.py
+- modules/map/lannoc_ask_network.py
+- modules/automation/lannoc_mobile_push.py
+- modules/security/lannoc_packet_storm.py
+- modules/integrations/lannoc_mdm_connectors.py
 - modules/rmm/lannoc_fleet_intel.py
 - modules/rmm/lannoc_ha_honeypot_ai.py
 """
@@ -197,81 +205,76 @@ from lannoc_net_sensors import (  # noqa: F401
     start_netflow_collector,
     stop_netflow_collector,
 )
-from lannoc_portal_passkeys import (  # noqa: F401
+from lannoc_customer_portal import (  # noqa: F401
+    get_customer_portal_data,
+    list_customer_portals,
+    save_customer_portal,
+    submit_portal_ticket_hybrid,
+)
+from lannoc_stepup_policy import (  # noqa: F401
     DEFAULT_STEPUP_ACTIONS,
-    _PORTAL_LOCK,
     _WEBAUTHN_CHALLENGES,
-    _audit_portal,
-    _b64url_decode,
-    _consume_webauthn_challenge,
-    _hash_pw,
-    _portals_path,
     _stepup_path,
-    _usable_passkeys,
-    _verify_pw,
     create_webauthn_challenge,
     delete_passkey,
-    get_customer_portal_data,
     get_stepup_policy,
     issue_webauthn_stepup_challenge,
-    list_customer_portals,
     passkey_stepup_available,
     register_passkey,
-    save_customer_portal,
     save_stepup_policy,
-    submit_portal_ticket_hybrid,
     verify_webauthn_stepup_assertion,
 )
-from lannoc_warranty_wiki import (  # noqa: F401
-    HIGH_RISK_PORTS,
-    _compute_warranty_status,
-    _exposure_path,
-    _extract_iso_dates,
-    _tm_path,
-    _warranty_api_cfg_path,
-    _warranty_path,
-    _wiki_path,
-    delete_runbook_wiki,
+from lannoc_hardware_warranty import (  # noqa: F401
     detect_warranty_vendor,
-    diff_topology_snapshots,
     get_warranty_api_config,
     list_hardware_warranties,
-    list_runbook_wiki,
-    list_topology_snapshots,
     lookup_hardware_warranty,
-    run_port_exposure_audit,
     save_hardware_warranty,
-    save_runbook_wiki,
-    save_topology_snapshot,
     save_warranty_api_config,
 )
-from lannoc_floorplan_push_mdm import (  # noqa: F401
-    WALL_MATERIAL_DB,
-    _STORM_PREV,
-    _mdm_cfg_path,
-    _mdm_devices_path,
-    _mini_qr_svg,
-    _old_hash_badge_unused,
-    _push_path,
-    _seg_intersect,
-    _storm_path,
-    _walls_path,
-    approve_storm_port_isolation,
-    ask_my_network,
-    evaluate_packet_storm,
+from lannoc_runbook_wiki import (  # noqa: F401
+    delete_runbook_wiki,
+    list_runbook_wiki,
+    save_runbook_wiki,
+)
+from lannoc_port_exposure import (  # noqa: F401
+    HIGH_RISK_PORTS,
+    run_port_exposure_audit,
+)
+from lannoc_cable_labels import (  # noqa: F401
     generate_cable_qr_labels_html,
+)
+from lannoc_floorplan_walls import (  # noqa: F401
+    WALL_MATERIAL_DB,
     get_floorplan_walls,
-    get_mdm_config,
-    get_mobile_push_config,
-    list_mdm_devices,
-    list_packet_storm_events,
-    normalize_mdm_devices,
     save_floorplan_walls,
-    save_mdm_config,
+    simulate_rf_signal_dbm,
+)
+from lannoc_ask_network import (  # noqa: F401
+    ask_my_network,
+)
+from lannoc_mobile_push import (  # noqa: F401
+    get_mobile_push_config,
     save_mobile_push_config,
     send_mobile_push,
-    simulate_rf_signal_dbm,
+)
+from lannoc_packet_storm import (  # noqa: F401
+    _STORM_PREV,
+    approve_storm_port_isolation,
+    evaluate_packet_storm,
+    list_packet_storm_events,
+)
+from lannoc_mdm_connectors import (  # noqa: F401
+    get_mdm_config,
+    list_mdm_devices,
+    normalize_mdm_devices,
+    save_mdm_config,
     sync_mdm_devices,
+)
+from lannoc_time_travel import (  # noqa: F401
+    diff_topology_snapshots,
+    list_topology_snapshots,
+    save_topology_snapshot,
 )
 from lannoc_fleet_intel import (  # noqa: F401
     DEFAULT_WIDGET_CATALOG,
