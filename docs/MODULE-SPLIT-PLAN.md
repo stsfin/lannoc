@@ -146,7 +146,7 @@ Some features have no fitting switch yet (cameras, SMART disks, Ollama copilot, 
 ### Step 4 — Empty the `serve_map.py` if-chain
 After step 3, most routes live in feature `ROUTES`. Move the rest area by area (settings, scans, topology, auth stay in `core`). Done when `do_GET` and `do_POST` are only static files, auth and the router, and the route inventory test still matches step 0.
 
-Completed batches (each verified with the full test suite and the route inventory, committed on `dev`):
+Completed batches (each verified with the full test suite and the route inventory, committed on `dev`). Keep the layout: one line per feature, no paragraphs.
 - **Batch 1 (`0a8647a`)**: 15 routes.
   - *CVE radar* `/api/v86/cve/*` (report, scan, patch an app) — `modules/security/lannoc_cve_laps.py`. Compares the programs an endpoint reports with a built-in list of vulnerabilities, and updates an app with winget, Homebrew or the package manager of the system.
   - *LAPS* `/api/v86/laps/*` (state, policy, rotate, reveal) — same module. Gives the local administrator of each endpoint its own password, changes it on a schedule and shows it after a confirmation.
@@ -288,76 +288,399 @@ Completed batches (each verified with the full test suite and the route inventor
   - The public webhook address `/api/v41/flows/webhook/<id>` came to the router in Batch 31.
   - Handlers that read the map while they held the settings lock hung the server; fixed first in its own commit (`5361bd2`).
   - Tests: `test_automation_routes`, `test_page_alerts`, `test_secret_references`.
-- **Batch 14 (`da3ace8`)**: 17 routes. `/api/v42/*` (12: SSL watchtower, ARP/DHCP guard and baseline, Docker port map, path trace, discovery inbox, runbooks, runbook incidents) — `modules/security/lannoc_watchtower_arp.py`; the rack and Wake-on-LAN part of `/api/v24` (5: racks, power groups, wake group) — `modules/map/lannoc_rack_wol.py`. Both modules are new on the router. Wake group gets `send_wol` and the `SUBNET` override from serve_map as router services (`send_wol`, `wol_subnet_override`). The rest of `/api/v24` (Nokia SR OS, containers, mesh ping / iperf3, expiry calendar) belongs to other modules and moves later. Tests: `tests/test_watchtower_rack_wol_routes.py`.
-- **Batch 15 (`4cef2a1`)**: 15 routes. `/api/v52` probes and NetBrain (10: probe list, enrollment token, update, revoke, import, agent script download; NetBrain config, analyze, apply) — `modules/integrations/lannoc_probe_netbrain.py`; `/api/v24/containers` (2) — `modules/integrations/lannoc_containers.py`; `/api/v24` mesh ping, iperf3 and expiry calendar (3) — `modules/map/lannoc_network_tools.py`. All three modules are new on the router. New router services: `ping_one`, `is_wan_node`, `scan_lock` (probe import and NetBrain apply still change the map under it) and `app_dir`. The agent script download answers without sign-in on purpose; `tests/test_routed_features_http.py` now lists it as the one routed exemption. Stay in `serve_map.py` for now: probe register and report (they sign in with the probe's own token and need the client address) and the Nokia SR OS routes (they belong with the switch and router clients). Tests: `tests/test_probe_container_nettools_routes.py`.
-- **Batch 16 (`4bba3b9`)**: 23 routes. `/api/v30/ansible/*` (9) — `modules/automation/lannoc_ansible.py` (serve_map's Business Mode gate still asks for `ansible:run`); `/api/v30/rmm` Syncro/Datto (2) — `modules/integrations/rmm_client.py`; `/api/v37/gcp/*` (4) — `modules/integrations/gcp_client.py`; `/api/v37/quick-action` (1) — `modules/integrations/lannoc_mesh_actions.py`; `/api/v39` LLDP discover/apply, routing tunnels, port matrix (4) — `modules/map/lannoc_ipam_lldp.py`; `/api/v39` status page config and Uptime Kuma (3) — `modules/map/lannoc_status_page.py`. The GETs that answered 200 (GCP overview, Uptime Kuma) or 400 (LLDP discover) on errors still do. Stay in `serve_map.py` for a core batch: TOTP and the require-login switch (sign-in) and self-update check/config/apply. Tests: `tests/test_ansible_rmm_gcp_lldp_status_routes.py`.
-- **Batch 17 (`d85f3de`)**: 27 routes. `/api/v29` TrueNAS pools and Home Assistant power (2) — `modules/integrations/lannoc_dns_ha_truenas.py`; annotations (2) — `modules/map/lannoc_health_history.py`; port baseline (2) — `modules/security/lannoc_net_audit.py`; `/api/v35` VPN mesh settings and digest preview (3) — `modules/integrations/lannoc_mesh_actions.py`; `/api/v51/ai/*` (8) — `modules/automation/lannoc_automation.py`; `/api/noc` vendor configs, live state and poll (4) — `modules/integrations/lannoc_device_poll.py`; vendor probe (1) — `modules/integrations/lannoc_vendor_clients.py`; syslog and traps (2) — `modules/security/lannoc_syslog_traps.py`; cable trace, DHCP/DNS and firmware EOL (3) — `modules/map/lannoc_network_tools.py`. New service `topology_loader` (the syslog listener keeps the loader, not a snapshot). Stay in `serve_map.py`: OIDC sign-in, presence, the `/api/v35/events` stream and `/api/noc/guest/check` (server-wide sign-in state, for the core batch), and `/api/v29` profiles and Ansible inventory (their code is still in `lannoc_core_features.py`). Tests: `tests/test_noc_v29_v35_v51_routes.py`; the AI routes were also run against a real local Ollama model.
-- **Batch 18 (`766d112`)**: 34 routes. `/api/v59/checkmk/*` (5) — `modules/integrations/checkmk_client.py`; `/api/v31/azure*` (4) — `modules/integrations/azure_client.py`; `/api/v32/fiber*` (4) — `modules/integrations/fiber_ont_client.py`; `/api/v33/cloud*` AWS and Cloudflare (3) — `modules/integrations/lannoc_cloud_hybrid.py`; `/api/v36/git-backup/*` (6) — `modules/core/lannoc_git_backup.py`; `/api/v28/incidents*` (4) — `modules/automation/lannoc_incident_log.py`; `/api/v44/config-drift*` (3) — `modules/security/lannoc_chaos_compliance.py`; `/api/v55/multi-wan*` (3) — `modules/automation/lannoc_isp_multiwan.py`; `/api/v25/isp-sla*` (2) — `modules/security/lannoc_net_audit.py`. New services `history_payload` (uptime history) and `backups` (snapshot before a Git restore). The Git backup push still writes back the whole settings copy it read before the push (a lost-update race, reported, fixed on its own in `c74b4f1`). Stay in `serve_map.py`: the DIRIGERA, Hue, Homey and Home Assistant routes (they use the live hub clients and `_apply_runtime_settings_locked`: move with the switch and router clients), reports, Google Drive cloud backup and the config bundle (OAuth state, runtime settings). Tests: `tests/test_cloud_checkmk_gitbackup_drift_routes.py`.
-- **Batch 19 (`cff2343`)**: 23 routes. `/api/v56/noc/*` NOC Pro auto-assign rules, custom probes and Quick Jobs (7) — `modules/rmm/lannoc_noc_pro.py`; `/api/v56/portal/*` customer portal view, tokens and tickets (4) and `/api/v56/integrations/*` Microsoft 365 and EDR (3) — `modules/rmm/lannoc_reg_portal.py`; `/api/v56/i18n-overrides` (2) — new `modules/core/lannoc_i18n_overrides.py`; `/api/tls/*` (7) — `modules/core/lannoc_tls.py`. New service `tls_manager` (the server's one `TlsServerManager`). The portal view is the second routed path that answers without sign-in on purpose (it checks its own portal token), so `tests/test_routed_features_http.py` lists it. Switches recorded: `rmm`, `portal`, `integrations` (not enforced yet, so nothing closes). Tests: `tests/test_noc_portal_i18n_tls_routes.py`.
-- **Batch 20 (`f072f6c`)**: 53 routes, the RMM settings and fleet admin part of `/api/v56/rmm-agent/*`: scripts, asset groups, customers, onboarding rules, schedules (with *Run now*), user groups (with the sign-in group map), log alert rules (with *Scan*), maintenance windows, the agent update policy and GitHub check, per-endpoint capabilities, disk config, revoke, alert clear and updates (block, scan, install), command history (cancel, clear), rolling runs, topology links, mass enrollment tokens, the audit log, the compliance CSV, warranty digest, database stats, the signing key, the virtual display block and fleet containers. New `modules/rmm/lannoc_rmm_admin_routes.py`: the functions behind them are in `lannoc_rmm_agent.py`, which is split last and separately, so the routes sit in one route file for now and move into the pieces with that split. New `Request.group()` (the caller's RMM user group) for the handlers that check a role themselves (cancel, clear, abort, log scan, sign-in map); the other role checks stay in `serve_map` before the router. Switches recorded: `rmm`, `patching` (updates), `remote_desktop` (virtual display). Tests: `tests/test_rmm_admin_routes.py`.
-
-- **Batch 21 (`072b459`)**: 34 routes, the endpoint operations part of `/api/v56/rmm-agent/*`: the agent list, process snapshot and actions, service operations, the service watchlist and the agent's service inventory callback, app auto-update and uninstall, reports and inventory, location, Wake-on-LAN relay, forced update, live logs and their AI explanation, local account actions, the Windows Registry, host isolation, the ransomware canary, containers, Safe Mode, Identify, file integrity (scan, paths, accept), the BitLocker escrow key, the session log and its AI summary, and the log, admin-drift, registry and security snapshots. New `modules/rmm/lannoc_rmm_ops_routes.py`, beside `lannoc_rmm_admin_routes.py` until `lannoc_rmm_agent.py` is split. New `Request.step_up_available()` and `Request.check_step_up(body, allow_pin)` for handlers whose refusal has its own wording (and the Admin PIN fallback of account actions, registry writes and isolation), and the router services `verify_admin_pin` and `session_summary_ai`. Before the move, a separate fix (`fix(security): RMM role checks on the endpoint ops actions`) gave seven of these actions the role check they lacked. Tests: `tests/test_rmm_ops_routes.py`, `tests/test_rmm_ops_permissions.py`.
-
-- **Batch 22 (`f8440f8`)**: 29 routes, the live sessions of `/api/v56/rmm-agent/*`: Remote Desktop (`rd/*`: start, consent, frames by long-poll and WebSocket, input, chat, WebRTC setting and signalling, stop, and the agent's sync, chat and signalling), the web terminal (`pty/*`: start, output by long-poll and WebSocket, input, stop, installing Python on a Mac, the agent's sync) and the file manager relay (`fs/*`: start, requests, status, stop, the agent's sync). New `modules/rmm/lannoc_rmm_session_routes.py`; the two WebSocket handlers share one relay loop there. Six handler blocks in `serve_map.py` could never run (GET copies of the `rd/webrtc-config`, `rd/rtc/signal` and `rd/rtc/agent-signal` POST handlers, and POST copies of their GET handlers, each after the real one) and were dropped. Switches recorded: `remote_desktop` (`rd/*`), `rmm` (`pty/*`, `fs/*`). Tests: `tests/test_rmm_session_routes.py` (a synthetic endpoint plays the agent's side of each session).
-
-- **Batch 23 (`ca20124`)**: 31 routes, the rest of `/api/v56/rmm-agent/*`, in four modules by feature: `modules/rmm/lannoc_rmm_enroll_routes.py` (enrollment tokens, registration, the agent installers for Linux, Linux Python, macOS and Windows, the Python agent, the Tech Companion installers), `lannoc_rmm_checkin_routes.py` (what an agent sends in: wake, telemetry, command chunks and results, script callbacks, log / container / Registry snapshots, and the tray icon's support request), `lannoc_rmm_step_up_routes.py` (Admin PIN, passkey and SSO step-up, the methods set up, my roles) and `lannoc_rmm_dispatch_routes.py` (dispatch to an agent or a target, restart, bulk actions, the event log search and its live stream, upcoming runs). The customer-scope helpers moved from `serve_map.py` into `lannoc_rmm_agent.py` (`rmm_scope_agent_ids`, `rmm_scope_refusal`), and `_companion_origin` into the enrollment module. The router's `group()` takes the role a step-up asks for, and `admin_pin_ok()` checks an Admin PIN. Services added: `is_pin_enabled`, `oidc_enabled`, `admin_token_valid`, `sso_step_up_result`, `port`. Switch recorded: `rmm`. Tests: `tests/test_rmm_enroll_and_dispatch_routes.py` (a real server and a synthetic endpoint that enrolls and plays the agent's side). `serve_map.py` has no `/api/v56/rmm-agent/*` handler left; the sign-in, endpoint-scope and RMM role gates before the router stay there.
-
-- **Batch 24 (`274086c`)**: 21 routes, the smart-home hubs: IKEA DIRIGERA and Philips Hue (`/api/dirigera/*`, `/api/hue/*`: status, pairing, test, sync, removing the synced map nodes, Hue bridge discovery), Homey (`/api/homey/*`: test, sync, remove) and Home Assistant (`/api/ha/*`: status, test, climate sync, publishing the map's sensors, Matter mDNS discovery, remove). New `modules/iot/lannoc_smart_home_routes.py`; the DIRIGERA and Hue handlers, which were copies of each other, share one code path there. `run_dirigera_sync` / `run_hue_sync` and the two status builders moved with them. The four hub clients and their last-known status stay in `serve_map.py` (Settings and the scan loop's auto-sync use them too) and reach the module through the new `smart_home` service (`_smart_home_runtime`); pairing saves through the new `_update_settings_and_apply`, which applies the settings to the running clients as before. A second, unreachable `_handle_ha_publish_sensors` was dropped. Switch recorded: `iot`. Tests: `tests/test_smart_home_routes.py` (synthetic hubs; the real `apply_*` functions put their devices on the map).
-
-- **Batch 25 (`db5243d`)**: 11 routes, backups: the map backups and the encrypted offsite copy (`/api/backups/*`: list, create, download, restore, offsite settings and sync) in the new `modules/map/lannoc_backup_routes.py`, and Google Drive (`/api/cloud-backup*`: upload, test, OAuth sign-in and callback) in the `ROUTES` table of `modules/integrations/lannoc_gdrive_backup.py`. The one-time OAuth states stay in `serve_map.py`, because the report mailbox uses them too; the new `_new_oauth_state` / `_take_oauth_state` are ready for the reports batch. Services added: `log`, `new_oauth_state`, `take_oauth_state`, `forget_new_macs_on_map`, `save_runtime_settings`. No switch (always on). Two bugs found on the way were fixed first, in their own commit (`504a56a`). Tests: `tests/test_backup_routes.py` (a real server; the same tests passed before and after the move).
-
-- **Batch 26 (`39de25b`)**: 10 routes: the *Automated Reports & Email* card (`/api/reports/*`: settings, PDF / XML download, send now, connecting a Gmail or Microsoft 365 mailbox) in `modules/core/lannoc_report_mail_routes.py`, and the map alerts (`/api/alerts/*`: history, acknowledge, test alert, digest) in `modules/map/lannoc_alert_routes.py`. *Send now* and the scheduled report, which had their own copies, share `attachments()`, `send()` and `remember_result()`; the schedule itself stays in the background monitor. Both mailbox and Google Drive sign-ins use `_new_oauth_state` / `_take_oauth_state`. Services added: `history`, `alerts`, `wan_latency`. No switch (always on). Four bugs found on the way were fixed first, in their own commit (`bf8247d`). Tests: `tests/test_report_and_alert_routes.py` (a real server; the same tests passed before and after the move).
-
-- **Batch 27 (`307693c`)**: 16 routes, *Test* and *Sync* of the switch, router and server clients: Sagemcom modem, SNMP, HP iLO, MikroTik SwOS and RouterOS, Zyxel Nebula, HP Aruba and Aruba Central (`/api/sagemcom`, `/api/snmp`, `/api/ilo`, `/api/swos`, `/api/routeros`, `/api/nebula`, `/api/aruba`, `/api/aruba-central`). Each pair is in the `ROUTES` table of its client file in `modules/integrations/`; the sync code that was copied per vendor is now `sync_one()` and `sync_list()` in `modules/integrations/lannoc_client_sync.py`. The client objects, saved device lists and last-known status stay in `serve_map.py` (Settings and the scan loop use them too) behind the new `network_clients` service. No switch (always on). A sync that nothing answered said "ok"; fixed after the move (`5af1737`). Tests: `tests/test_network_client_routes.py` (the same tests passed before and after the move), on the new shared `tests/live_server.py`.
-
-- **Batch 28 (`1800adb`)**: 10 routes, the last router clients: the home / office router card (`/api/asus-status`, `asus-live`, `asus-stream`, `asus-sync`, `asus-test`) with its sync, live cache and the UniFi, OPNsense, pfSense, Omada and FRITZ!Box variants in the new `modules/integrations/lannoc_asus_sync.py`, and Nokia SR OS (`/api/v24/nokia*`) in the `ROUTES` table of `modules/integrations/nokia_client.py`, whose `config_from()` and `record_sros()` the background worker uses too. `apply_asus_snapshot()` stays in `serve_map.py` for now (the scan uses it). Services added: `home_router`, `new_macs`, `alert_settings`, `live_poll_seconds`, `stop_event`. No switch (always on). Two fixes in their own commits: the GET variants of the scan and the router sync are gone (`35927ac`), and the other router types answer like an ASUS sync (`25a8c63`). Tests: `tests/test_router_client_routes.py` (the same tests passed before and after the move).
-
-- **Batch 29 (`e184224`)**: 17 routes, the tools for the devices on the map, each in the module of its feature: MAC lookup (`modules/map/lannoc_mac_lookup.py`), diagnostics (`modules/map/lannoc_diagnostics.py`), service check and SSDP discovery (`modules/map/lannoc_services.py`), device metrics (`modules/integrations/lannoc_metrics_probes.py`), the domain / certificate tracker (`modules/security/cert_domain_tracker.py`), containers of one device (`lannoc_containers.py`), NUT UPS status (`lannoc_ups.py`) and DNS blocker statistics (`lannoc_dns_ha_truenas.py`), plus two new files: LLDP / CDP links (`modules/integrations/lannoc_lldp.py`) and Wake-on-LAN, power actions and smart plugs (`modules/automation/lannoc_power_actions.py`). The Business Mode permission for power stays in the gate, as `DEVICE_POWER_POST_PATHS`. Services added: `mac_lookup`, `node_macs`. No switch (always on). One fix first, in its own commit: the certificate check held the settings lock (`1b675fc`). Tests: `tests/test_device_tool_routes.py` (the same tests passed before and after the move).
-
-- **Batch 30 (`a70ae0e`)**: 11 routes, the map in and out: the migration bundle and the map bundle (`modules/core/lannoc_bundle_routes.py`), the setup wizard and factory reset (`modules/core/lannoc_onboarding_routes.py`), pictures (`/api/images*`, in `modules/map/lannoc_image_store.py`) and the golden baseline (`modules/map/lannoc_baseline_routes.py`). Whatever replaces the map calls `backup_before_replacing()` in `modules/map/lannoc_backup_routes.py`. Services added: `app_version`, `images`, `setup_tools`. No switch (always on). Fixed first, in their own commit (`fec03b3`): the settings export was open to every signed-in user, an import emptied device passwords, and the wizard made no backup. The same commit as the move holds the shared `replace_file()` / `read_text_file()` in `lannoc_common.py`: on Windows a save failed while something read the file. Tests: `tests/test_setup_and_bundle_routes.py` and `tests/test_file_replace.py`.
-
-- **Batch 31 (`9b398cd`)**: 13 routes, what other systems call: the public API with its description (`/api/v1/*`, `/api/docs`, new `modules/core/lannoc_public_api.py`), flow webhooks (`lannoc_automation.py`), remote site agents (`lannoc_site_alerts.py`), the ticket inbox (`lannoc_msp_ops.py`), custom probe polling (`lannoc_noc_pro.py`) and probe enrollment and reports (`lannoc_probe_netbrain.py`). Several work without sign-in and check their own secret; the paths stay listed in the login gate, flow webhooks as `LOGIN_GATE_EXEMPT_POST_PREFIXES`. Service added: `caller` (who sent a request: admin, user, permissions). No switch (always on). Fixed first, in their own commit (`592445b`): a one-time enrollment token let in several probes at once, a read-only user could write to the map through the site agent report, a flow started by a webhook held the settings lock, site agents added known devices twice, and waking a device with two MAC addresses failed. Tests: `tests/test_inbound_routes.py`.
-
-- **Batch 32 (`9c49be6`)**: 21 routes, what Z9 works out from the map, and the small stores next to it: history (`lannoc_history.py`), health score and device history (`lannoc_health_history.py`), VLAN audit (`lannoc_net_audit.py`), VPN list (`lannoc_vpn_peers.py`) and overlay (`lannoc_mesh_actions.py`), new devices (`lannoc_asus_sync.py`), public IP (`lannoc_cloud_hybrid.py`), DNS blocker (`lannoc_dns_ha_truenas.py`), compliance pack, blocklists and what-if simulation (`lannoc_chaos_compliance.py`), replay clip and enterprise demo (`lannoc_demo_replay.py`), the JSON of the public status page (`lannoc_msp_ops.py`), and the Ansible inventory (`lannoc_ansible.py`, out of `lannoc_core_features.py`). New files: `modules/core/lannoc_dashboard_profiles.py` (also out of `lannoc_core_features.py`), `modules/core/lannoc_sites.py` and `modules/map/lannoc_device_runbook.py`. No switch (always on). Fixed first, in their own commit (`54812f1`): the replay clip and the device history had no event text, the enterprise demo replaced the map without a backup, the DNS blocker could not be switched off after the older card, a failed IPv6 lookup counted as a changed address, and the Ansible inventory left out devices with the same name. Tests: `tests/test_insight_routes.py`.
-- **Batch 33 (`59c09cf`)**: 19 routes, the map, settings and updates: loading and saving the map and the quick scan (new `modules/map/lannoc_map_routes.py`), who is online and the live event stream (new `modules/map/lannoc_live_presence.py`), settings (new `modules/core/lannoc_settings_routes.py`; what is shown and how a change is applied stays in `serve_map.py`), ping (new `modules/core/lannoc_ping.py`), the update check and self-update (`lannoc_self_update.py`), WAN latency (`lannoc_wan_latency.py`), metrics and the integration test (`lannoc_ops.py`), and the check of a guest link (`lannoc_saved_views.py`). New router services: `build`, `shown_settings`. No switch (always on). Fixed first, in their own commit (`c3bd588`): Business Mode refused every second save of the map, the live event stream never ended, an older tab set the map version back, a failed backup reported a saved map as failed, broken entries were saved before the error, *What's New* linked the RMM agent as the Windows installer, the self-update ran without its safety backup and could run twice, read-only users saw the update webhook, and the Speedtest Tracker card had a made-up address. Tests: `tests/test_map_and_settings_routes.py`.
-
-- **Batch 34 (`fa52dc1`)**: 18 routes, signing in: Admin PIN, API key and require-login (new `modules/core/lannoc_admin_pin_routes.py`), single sign-on and 2FA (`lannoc_sso_totp.py`, now with the SSO step-up result), Business Mode login and logout (`business_mode.py`). The sessions, the limit on tries, the setup token and the security settings in memory stay in `serve_map.py`, because the gates in front of the router use them; the routes get them as the new router service `sign_in`. `sso_step_up_result` is gone. No switch (always on). Fixed first, in their own commits (`544f02d`, `9147f3c`): no limit on Business Mode passwords and 2FA codes, the SSO provider's certificate was not checked, the SSO session was passed in the address, an SSO user named *admin* took over the built-in account, SSO settings were readable before sign-in, 2FA could be skipped with another spelling of the name or turned off for someone else, only settings administrators could turn on 2FA, map editors were shown as read-only, the settings lock was held during database queries, and sign-in errors were English-only. Tests: `tests/test_sign_in_routes.py`.
-- **Batch 35 (`bc5d7f4`)**: 31 routes, all of `/api/v59/*`: the Deep Control window (new `modules/rmm/lannoc_rmm_probe_mode.py`, `lannoc_rmm_remote_files.py`, `lannoc_rmm_config_editor.py`, `lannoc_rmm_app_catalog.py`, `lannoc_rmm_usb_guard.py`, `lannoc_rmm_filevault.py`; `lannoc_rmm_endpoint_tools.py` keeps what they share, with the check of role, customer scope and step-up) and the network sensors (new `modules/security/lannoc_dnsbl_audit.py`, `lannoc_dhcp_arp_guard.py`, `lannoc_snmp_trap_receiver.py`, `lannoc_port_vlan_audit.py`). Switches recorded: `rmm`, `audit`. Fixed first, in its own commit (`e93f9c8`): the role check of the whole chain never refused anyone. Fixed after the move (`755354c`): a registry write emptied its key, no step-up, other customers' endpoints were visible, and the rest in the changelog. Tests: `tests/test_rmm_endpoint_tools_routes.py`, `tests/test_net_sensor_routes.py` (24 of 26 failed on the old code).
-- **Batch 36 (`eed6323`)**: 31 routes, all of `/api/v60/*` that was left: customer portal, warranties, runbooks (`modules/rmm/lannoc_customer_portal.py`, `lannoc_hardware_warranty.py`, `lannoc_runbook_wiki.py`), Step-Up policy and passkeys, port exposure, packet storm (`modules/security/lannoc_stepup_policy.py`, `lannoc_port_exposure.py`, `lannoc_packet_storm.py`), cable labels, floor plan walls, Ask My Network (`modules/map/lannoc_cable_labels.py`, `lannoc_floorplan_walls.py`, `lannoc_ask_network.py`), mobile push (`modules/automation/lannoc_mobile_push.py`) and the MDM connectors (`modules/integrations/lannoc_mdm_connectors.py`). Switches recorded: `portal`, `rmm`, `audit`, `map`; none for mobile push. Fixed after the move (`b84ee5f`): a passkey could be added without a confirmation, other customers' data was visible, a warranty lookup erased the date, and the rest in the changelog. Tests: seven new files with 45 tests (`test_customer_portal_routes`, `test_passkey_policy_routes`, `test_warranty_routes`, `test_runbook_wiki_routes`, `test_port_exposure_and_storm_routes`, `test_mobile_push_and_mdm_routes`, `test_labels_walls_and_ask_routes`), most of which failed on the old code.
-- **Batch 37 (`e436a5e`, fixes `307ae36`)**: 16 routes, all of `/api/v61/*`. `modules/rmm/lannoc_msp_hub.py` is gone; its features are now `modules/core/lannoc_omni_search.py`, `lannoc_home_view.py`, `lannoc_airgap_bundle.py`, `modules/rmm/lannoc_msp_dashboard.py`, `lannoc_msp_billing.py`, and `modules/automation/lannoc_flow_integrations.py`, `lannoc_power_schedule.py`. `modules/rmm/lannoc_msp_fleet_data.py` is the shared reader for endpoints, customers, tickets, warranties and incidents, with the customer scope. Fixed after the move: search, dashboard and flow palette read files and fields that nothing writes, other customers' data was visible, and the rest in the changelog. Tests: five new files with 30 tests (`test_omni_search_routes`, `test_msp_dashboard_and_billing_routes`, `test_flow_integrations_routes`, `test_power_schedule_routes`, `test_airgap_bundle_routes`), most of which failed on the old code.
-- **Batch 38 (`a0a8af2`, fixes `678ee91`)**: 16 routes, all of `/api/v62/*`. `modules/security/lannoc_pcap_ca.py` is gone, replaced by `modules/security/lannoc_private_ca.py` and `lannoc_packet_capture.py`; the traceroute is now `modules/automation/lannoc_wan_trace.py` and the IPAM tools `modules/map/lannoc_ipam_tools.py`. App updates stay in `modules/rmm/lannoc_app_patching.py`, and the bufferbloat routes joined the one speed test store in `modules/automation/lannoc_wan_speedtest.py`. Fixed after the move: the CA and the packet capture did nothing real, and the rest in the changelog. Tests: five new files (`test_private_ca_routes`, `test_packet_capture_routes`, `test_app_patching_routes`, `test_wan_trace_and_bufferbloat_routes`, `test_ipam_tools_routes`), most of which failed on the old code. A new test also checks that every permission name in the code is one a role can have (Batch 36 had used one that does not exist).
+- **Batch 14 (`da3ace8`)**: 17 routes (`/api/v42/*` 12, `/api/v24` 5)
+  - In `modules/security/lannoc_watchtower_arp.py`:
+    - *SSL watchtower*: watched certificates. The audit removed `/api/v42/ssl` and `/api/v42/ssl/targets`; the certificate tracker does this now.
+    - *ARP / DHCP guard* (check, baseline): warns when an important address answers from an unknown device.
+    - *Path tracer*: the way between two devices along the links of the map.
+    - *Discovery inbox*, *runbooks* and *runbook incidents* (since then part of the incident log).
+  - *Racks, power groups, wake group* — `modules/map/lannoc_rack_wol.py`.
+  - *Docker port map*: the audit moved it to the containers card (`build_port_map()` in `lannoc_containers.py`).
+  - Router services added: `send_wol`, `wol_subnet_override`.
+  - Tests: `test_watchtower_rack_wol_routes`.
+- **Batch 15 (`4cef2a1`)**: 15 routes
+  - In `modules/integrations/lannoc_probe_netbrain.py`:
+    - *Network probe* (list, enrollment token, update, revoke, import, script download): a small script that scans another site and reports it. The download answers without sign-in on purpose (`test_routed_features_http` lists it).
+    - *NetBrain* (settings, analyze, apply): suggests device types for devices without one.
+  - *Containers* (list, actions) — `modules/integrations/lannoc_containers.py`.
+  - *Mesh ping, iperf3 and the expiry calendar* — `modules/map/lannoc_network_tools.py`.
+  - Router services added: `ping_one`, `is_wan_node`, `scan_lock`, `app_dir`.
+  - Probe enrollment and reports came to the router in Batch 31, Nokia SR OS in Batch 28.
+  - Tests: `test_probe_container_nettools_routes`.
+- **Batch 16 (`4bba3b9`)**: 23 routes
+  - *Ansible* (9) — `modules/automation/lannoc_ansible.py`: playbooks through Ansible, Semaphore or AWX. Business Mode asks for `ansible:run`.
+  - *Syncro / Datto* (2) — `modules/integrations/rmm_client.py`.
+  - *Google Cloud* (4) — `modules/integrations/gcp_client.py`.
+  - *Quick action* (1) — `modules/integrations/lannoc_mesh_actions.py`: Docker and Proxmox actions from the map.
+  - *LLDP, routing tunnels, port matrix* (4) — `modules/map/lannoc_ipam_lldp.py`.
+  - *Status page and Uptime Kuma* (3) — `modules/map/lannoc_status_page.py`.
+  - Tests: `test_ansible_rmm_gcp_lldp_status_routes`.
+- **Batch 17 (`d85f3de`)**: 27 routes
+  - *TrueNAS pools, Home Assistant power* (2) — `modules/integrations/lannoc_dns_ha_truenas.py`.
+  - *Map notes* (2) — `modules/map/lannoc_health_history.py`.
+  - *Port baseline* (2) — `modules/security/lannoc_net_audit.py`.
+  - *VPN mesh settings and digest preview* (3) — `modules/integrations/lannoc_mesh_actions.py`.
+  - *AI cards* (8, `/api/v51/ai/*`) — `modules/automation/lannoc_automation.py`.
+  - *Vendor settings, live state, poll* (4) — `modules/integrations/lannoc_device_poll.py`, and the *vendor probe* (1) — `lannoc_vendor_clients.py`.
+  - *Syslog and traps* (2) — `modules/security/lannoc_syslog_traps.py`.
+  - *Cable trace, DHCP / DNS check, firmware age* (3) — `modules/map/lannoc_network_tools.py`.
+  - Router service added: `topology_loader`, because the syslog listener needs the map as it is now.
+  - Tests: `test_noc_v29_v35_v51_routes`.
+- **Batch 18 (`766d112`)**: 34 routes
+  - *Checkmk* (5) — `modules/integrations/checkmk_client.py`: problems, acknowledge, downtime.
+  - *Microsoft Azure* (4) — `modules/integrations/azure_client.py`.
+  - *Fibre ONT and gateways* (4) — `modules/integrations/fiber_ont_client.py`.
+  - *AWS and Cloudflare* (3) — `modules/integrations/lannoc_cloud_hybrid.py`.
+  - *Git backup* (6) — `modules/core/lannoc_git_backup.py`: the map and saved switch configurations in a Git repository, with compare and restore.
+  - *Incident log* (4) — `modules/automation/lannoc_incident_log.py`.
+  - *Configuration drift* (3) — `modules/security/lannoc_chaos_compliance.py`.
+  - *Multi-WAN* (3) — `modules/automation/lannoc_isp_multiwan.py`, and the *ISP scorecard* (2) — `modules/security/lannoc_net_audit.py`.
+  - Router services added: `history_payload`, `backups`.
+  - A Git push wrote back old settings; fixed in its own commit (`c74b4f1`).
+  - Tests: `test_cloud_checkmk_gitbackup_drift_routes`.
+- **Batch 19 (`cff2343`)**: 23 routes
+  - *NOC Pro* (7: auto-assign rules, custom probes, Quick Jobs) — `modules/rmm/lannoc_noc_pro.py`.
+  - *Customer portal* (4) and *Microsoft 365 and EDR* (3) — `modules/rmm/lannoc_reg_portal.py`. The portal view answers without sign-in and checks its own token.
+  - *Own wordings* (2) — new `modules/core/lannoc_i18n_overrides.py`.
+  - *TLS of the server* (7, `/api/tls/*`) — `modules/core/lannoc_tls.py`.
+  - Router service added: `tls_manager`. Switches: `rmm`, `portal`, `integrations`.
+  - Tests: `test_noc_portal_i18n_tls_routes`.
+- **Batch 20 (`f072f6c`)**: 53 routes, RMM settings and fleet admin (`/api/v56/rmm-agent/*`)
+  - In the new `modules/rmm/lannoc_rmm_admin_routes.py` (the functions stay in `lannoc_rmm_agent.py` until that is split):
+    - *Organising*: asset groups, customers, onboarding rules, user groups with the sign-in group map, topology links, mass enrollment tokens.
+    - *Running things*: scripts, schedules with *Run now*, rolling runs, command history (cancel, clear).
+    - *Updates*: agent update policy, GitHub check, updates on an endpoint (block, scan, install).
+    - *Watching*: log alert rules with *Scan*, maintenance windows, clearing alerts, audit log, compliance CSV, warranty digest, database statistics.
+    - *Endpoint settings*: capabilities, disk settings, revoke, signing key, virtual display, fleet containers.
+  - New `Request.group()`: the caller's RMM group, for handlers that check a role themselves.
+  - Switches: `rmm`, `patching`, `remote_desktop`.
+  - Tests: `test_rmm_admin_routes`.
+- **Batch 21 (`072b459`)**: 34 routes, work on an endpoint (`/api/v56/rmm-agent/*`)
+  - In the new `modules/rmm/lannoc_rmm_ops_routes.py`:
+    - *Processes, services and apps*: snapshot, actions, watchlist, auto-update, uninstall.
+    - *Information*: agent list, reports, inventory, location, live logs with an AI explanation, session log with an AI summary.
+    - *Actions*: local accounts, Windows Registry, containers, Safe Mode, Identify, Wake-on-LAN relay, forced update.
+    - *Security*: isolation, ransomware canary, file integrity, BitLocker key, snapshots of logs, admin drift, registry and security.
+  - New `Request.step_up_available()` and `Request.check_step_up()`. Router services added: `verify_admin_pin`, `session_summary_ai`.
+  - Seven actions had no role check; fixed first in its own commit.
+  - Tests: `test_rmm_ops_routes`, `test_rmm_ops_permissions`.
+- **Batch 22 (`f8440f8`)**: 29 routes, live sessions (`/api/v56/rmm-agent/*`)
+  - In the new `modules/rmm/lannoc_rmm_session_routes.py`:
+    - *Remote Desktop* (`rd/*`): start, consent, picture, input, chat, WebRTC, stop.
+    - *Web terminal* (`pty/*`): start, output, input, stop, installing Python on a Mac.
+    - *File manager* (`fs/*`): start, requests, status, stop.
+  - Six handler blocks that could never run were dropped.
+  - Switches: `remote_desktop`, `rmm`.
+  - Tests: `test_rmm_session_routes`.
+- **Batch 23 (`ca20124`)**: 31 routes, the rest of `/api/v56/rmm-agent/*`
+  - *Enrollment* — `modules/rmm/lannoc_rmm_enroll_routes.py`: tokens, registration, the agent installers and the Tech Companion installers.
+  - *Check-in* — `lannoc_rmm_checkin_routes.py`: what an agent sends in.
+  - *Step-up* — `lannoc_rmm_step_up_routes.py`: Admin PIN, passkey and SSO confirmation, my roles.
+  - *Dispatch* — `lannoc_rmm_dispatch_routes.py`: sending commands, restart, bulk actions, event log search, upcoming runs.
+  - The customer checks moved from `serve_map.py` to `lannoc_rmm_agent.py`.
+  - Router services added: `is_pin_enabled`, `oidc_enabled`, `admin_token_valid`, `sso_step_up_result`, `port`. Switch: `rmm`.
+  - Tests: `test_rmm_enroll_and_dispatch_routes`.
+- **Batch 24 (`274086c`)**: 21 routes, smart-home hubs
+  - In the new `modules/iot/lannoc_smart_home_routes.py`:
+    - *IKEA DIRIGERA and Philips Hue*: status, pairing, test, sync, remove, finding a Hue bridge. They share one code path.
+    - *Homey*: test, sync, remove.
+    - *Home Assistant*: status, test, climate sync, publishing sensors, finding Matter devices, remove.
+  - The clients stay in `serve_map.py`, because the settings and the scan loop use them too. Router service added: `smart_home`.
+  - Switch: `iot`.
+  - Tests: `test_smart_home_routes`.
+- **Batch 25 (`db5243d`)**: 11 routes, backups
+  - *Map backups and the encrypted offsite copy* — new `modules/map/lannoc_backup_routes.py`.
+  - *Google Drive* (upload, test, sign-in) — `modules/integrations/lannoc_gdrive_backup.py`.
+  - Router services added: `log`, `new_oauth_state`, `take_oauth_state`, `forget_new_macs_on_map`, `save_runtime_settings`.
+  - Two bugs fixed first (`504a56a`).
+  - Tests: `test_backup_routes`.
+- **Batch 26 (`39de25b`)**: 10 routes, reports and alerts
+  - *Automated Reports & Email* (settings, download, send now, mailbox) — `modules/core/lannoc_report_mail_routes.py`. *Send now* and the schedule share their code.
+  - *Map alerts* (history, acknowledge, test, digest) — `modules/map/lannoc_alert_routes.py`.
+  - Router services added: `history`, `alerts`, `wan_latency`.
+  - Four bugs fixed first (`bf8247d`).
+  - Tests: `test_report_and_alert_routes`.
+- **Batch 27 (`307693c`)**: 16 routes, *Test* and *Sync* of switches, routers and servers
+  - Sagemcom, SNMP, HP iLO, MikroTik SwOS and RouterOS, Zyxel Nebula, HP Aruba, Aruba Central: each pair in its client file in `modules/integrations/`.
+  - The copied sync code is now `sync_one()` and `sync_list()` in `lannoc_client_sync.py`.
+  - Router service added: `network_clients`.
+  - A sync that nothing answered said "ok"; fixed after the move (`5af1737`).
+  - Tests: `test_network_client_routes`, on the new shared `live_server`.
+- **Batch 28 (`1800adb`)**: 10 routes, the last router clients
+  - *Home / office router* (ASUS, UniFi, OPNsense, pfSense, Omada, FRITZ!Box: status, live, sync, test) — new `modules/integrations/lannoc_asus_sync.py`.
+  - *Nokia SR OS* — `modules/integrations/nokia_client.py`.
+  - Router services added: `home_router`, `new_macs`, `alert_settings`, `live_poll_seconds`, `stop_event`.
+  - Fixed in their own commits: scan and router sync could be started by a plain link (`35927ac`), and other routers answer like an ASUS (`25a8c63`).
+  - Tests: `test_router_client_routes`.
+- **Batch 29 (`e184224`)**: 17 routes, tools for the devices on the map
+  - In `modules/map/`: *MAC lookup* (`lannoc_mac_lookup.py`), *diagnostics* (`lannoc_diagnostics.py`), *service check and SSDP* (`lannoc_services.py`).
+  - In `modules/integrations/`: *device metrics* (`lannoc_metrics_probes.py`), *containers of one device* (`lannoc_containers.py`), *UPS status* (`lannoc_ups.py`), *DNS blocker statistics* (`lannoc_dns_ha_truenas.py`), *LLDP / CDP links* (new `lannoc_lldp.py`).
+  - *Domain and certificate tracker* — `modules/security/cert_domain_tracker.py`.
+  - *Wake-on-LAN, power actions, smart plugs* — new `modules/automation/lannoc_power_actions.py`.
+  - Router services added: `mac_lookup`, `node_macs`.
+  - The certificate check held the settings lock; fixed first (`1b675fc`).
+  - Tests: `test_device_tool_routes`.
+- **Batch 30 (`a70ae0e`)**: 11 routes, the map in and out
+  - *Migration bundle and map bundle* — `modules/core/lannoc_bundle_routes.py`.
+  - *Setup wizard and factory reset* — `modules/core/lannoc_onboarding_routes.py`.
+  - *Pictures* — `modules/map/lannoc_image_store.py`.
+  - *Golden baseline* — `modules/map/lannoc_baseline_routes.py`.
+  - Whatever replaces the map calls `backup_before_replacing()` first.
+  - Router services added: `app_version`, `images`, `setup_tools`.
+  - Fixed first (`fec03b3`): any signed-in user could export the settings, an import emptied device passwords, and the wizard made no backup. Also: on Windows a save failed while something read the file (`replace_file()`).
+  - Tests: `test_setup_and_bundle_routes`, `test_file_replace`.
+- **Batch 31 (`9b398cd`)**: 13 routes, what other systems call
+  - *Public API* (`/api/v1/*`, `/api/docs`) — new `modules/core/lannoc_public_api.py`.
+  - *Flow webhooks* (`lannoc_automation.py`), *site agents* (`lannoc_site_alerts.py`), *ticket inbox* (`lannoc_msp_ops.py`), *custom probe polling* (`lannoc_noc_pro.py`), *probe enrollment and reports* (`lannoc_probe_netbrain.py`).
+  - Several work without sign-in and check their own secret; the login gate lists them.
+  - Router service added: `caller`.
+  - Fixed first (`592445b`): a one-time token let in several probes, a read-only user could write to the map, a webhook flow held the settings lock, site agents added known devices twice, and waking a device with two MAC addresses failed.
+  - Tests: `test_inbound_routes`.
+- **Batch 32 (`9c49be6`)**: 21 routes, what Z9 works out from the map
+  - In `modules/map/`: *history* (`lannoc_history.py`), *health score and device history* (`lannoc_health_history.py`), *replay clip and enterprise demo* (`lannoc_demo_replay.py`), *device runbook* (new `lannoc_device_runbook.py`).
+  - In `modules/security/`: *VLAN audit* (`lannoc_net_audit.py`), *compliance pack, blocklists and what-if simulation* (`lannoc_chaos_compliance.py`).
+  - In `modules/integrations/`: *VPN list and overlay*, *new devices*, *public IP*, *DNS blocker*.
+  - In `modules/core/`: *dashboard profiles* (new `lannoc_dashboard_profiles.py`), *sites* (new `lannoc_sites.py`).
+  - *Status page data* (`lannoc_msp_ops.py`) and *Ansible inventory* (`lannoc_ansible.py`).
+  - Fixed first (`54812f1`): empty event texts, the enterprise demo replaced the map without a backup, the DNS blocker could not be switched off, a failed IPv6 lookup counted as a change, and the Ansible inventory lost devices with the same name.
+  - Tests: `test_insight_routes`.
+- **Batch 33 (`59c09cf`)**: 19 routes, the map, settings and updates
+  - In `modules/map/`: *load, save and quick scan* (new `lannoc_map_routes.py`), *who is online and the live stream* (new `lannoc_live_presence.py`).
+  - In `modules/core/`: *settings* (new `lannoc_settings_routes.py`), *ping* (new `lannoc_ping.py`), *update check and self-update* (`lannoc_self_update.py`).
+  - *WAN latency* (`lannoc_wan_latency.py`), *metrics and integration test* (`lannoc_ops.py`), *guest link check* (`lannoc_saved_views.py`).
+  - Router services added: `build`, `shown_settings`.
+  - Fixed first (`c3bd588`): Business Mode refused every second save, the live stream never ended, an older tab set the map version back, the self-update ran without its backup and could run twice, and more in the changelog.
+  - Tests: `test_map_and_settings_routes`.
+- **Batch 34 (`fa52dc1`)**: 18 routes, signing in
+  - *Admin PIN, API key, require-login* — new `modules/core/lannoc_admin_pin_routes.py`.
+  - *Single sign-on and 2FA* — `modules/core/lannoc_sso_totp.py`.
+  - *Business Mode login and logout* — `modules/core/business_mode.py`.
+  - Sessions and the limit on tries stay in `serve_map.py`, because the gates use them. Router service added: `sign_in`; `sso_step_up_result` is gone.
+  - Fixed first (`544f02d`, `9147f3c`): no limit on passwords and codes, the SSO certificate was not checked, the SSO session was in the address, an SSO user named *admin* took over the built-in account, 2FA could be skipped or turned off for others, and more in the changelog.
+  - Tests: `test_sign_in_routes`.
+- **Batch 35 (`bc5d7f4`)**: 31 routes, `/api/v59/*`
+  - *Deep Control window*, new files in `modules/rmm/`: `lannoc_rmm_probe_mode.py`, `lannoc_rmm_remote_files.py`, `lannoc_rmm_config_editor.py`, `lannoc_rmm_app_catalog.py`, `lannoc_rmm_usb_guard.py`, `lannoc_rmm_filevault.py`. `lannoc_rmm_endpoint_tools.py` keeps the shared checks.
+  - *Network sensors*, new files in `modules/security/`: `lannoc_dnsbl_audit.py`, `lannoc_dhcp_arp_guard.py`, `lannoc_snmp_trap_receiver.py`, `lannoc_port_vlan_audit.py`.
+  - Switches: `rmm`, `audit`.
+  - Fixed first (`e93f9c8`): the role check of the whole chain never refused anyone.
+  - Fixed after the move (`755354c`): a registry write emptied its key, there was no step-up, and other customers' endpoints were visible.
+  - Tests: `test_rmm_endpoint_tools_routes`, `test_net_sensor_routes`. 24 of 26 failed on the old code.
+- **Batch 36 (`eed6323`)**: 31 routes, the rest of `/api/v60/*`
+  - In `modules/rmm/`: *customer portal* (`lannoc_customer_portal.py`), *warranties* (`lannoc_hardware_warranty.py`), *runbooks* (`lannoc_runbook_wiki.py`).
+  - In `modules/security/`: *step-up policy and passkeys* (`lannoc_stepup_policy.py`), *port exposure* (`lannoc_port_exposure.py`), *packet storm* (`lannoc_packet_storm.py`).
+  - In `modules/map/`: *cable labels* (`lannoc_cable_labels.py`), *floor plan walls* (`lannoc_floorplan_walls.py`), *Ask My Network* (`lannoc_ask_network.py`).
+  - *Mobile push* (`modules/automation/lannoc_mobile_push.py`) and *MDM connectors* (`modules/integrations/lannoc_mdm_connectors.py`).
+  - Switches: `portal`, `rmm`, `audit`, `map`; none for mobile push.
+  - Fixed after the move (`b84ee5f`): a passkey could be added without a confirmation, other customers' data was visible, and a warranty lookup erased the date.
+  - Tests: `test_customer_portal_routes`, `test_passkey_policy_routes`, `test_warranty_routes`, `test_runbook_wiki_routes`, `test_port_exposure_and_storm_routes`, `test_mobile_push_and_mdm_routes`, `test_labels_walls_and_ask_routes`.
+- **Batch 37 (`e436a5e`, fixes `307ae36`)**: 16 routes, `/api/v61/*`
+  - `modules/rmm/lannoc_msp_hub.py` is gone. Its features are now:
+    - In `modules/core/`: `lannoc_omni_search.py`, `lannoc_home_view.py`, `lannoc_airgap_bundle.py`.
+    - In `modules/rmm/`: `lannoc_msp_dashboard.py`, `lannoc_msp_billing.py`, and `lannoc_msp_fleet_data.py`, the shared reader with the customer check.
+    - In `modules/automation/`: `lannoc_flow_integrations.py`, `lannoc_power_schedule.py`.
+  - Fixed after the move: search, dashboard and flow palette read files and fields that nothing writes, and other customers' data was visible.
+  - Tests: `test_omni_search_routes`, `test_msp_dashboard_and_billing_routes`, `test_flow_integrations_routes`, `test_power_schedule_routes`, `test_airgap_bundle_routes`.
+- **Batch 38 (`a0a8af2`, fixes `678ee91`)**: 16 routes, `/api/v62/*`
+  - `modules/security/lannoc_pcap_ca.py` is gone, replaced by `lannoc_private_ca.py` and `lannoc_packet_capture.py`.
+  - *Traceroute* — `modules/automation/lannoc_wan_trace.py`. *IPAM tools* — `modules/map/lannoc_ipam_tools.py`.
+  - *App updates* stay in `modules/rmm/lannoc_app_patching.py`; *bufferbloat* joined the speed test store in `lannoc_wan_speedtest.py`.
+  - Fixed after the move: the CA and the packet capture did nothing real.
+  - Tests: `test_private_ca_routes`, `test_packet_capture_routes`, `test_app_patching_routes`, `test_wan_trace_and_bufferbloat_routes`, `test_ipam_tools_routes`. A new test checks that every permission name in the code is one a role can have.
+- **Batch 39 (`f9ecf31`, fixes `67475a7`), the last one**: 34 routes, `/api/v63/*`, 13 modules with one feature each
+  - In `modules/rmm/`: `lannoc_session_replays`, `lannoc_golden_templates`, `lannoc_endpoint_merge`, `lannoc_msp_contracts`, `lannoc_rmm_ai_script`.
+  - In `modules/integrations/`: `lannoc_idle_resources`, `lannoc_mesh_overlay`. In `modules/map/`: `lannoc_rack_power`.
+  - In `modules/core/`: `lannoc_custom_dashboards`, `lannoc_ha_snapshot`. In `modules/security/`: `lannoc_honeypot_sensors`.
+  - In `modules/automation/`: `lannoc_alert_correlation`, `lannoc_warroom_report`.
+  - Gone: `lannoc_rmm_routes.py`, `lannoc_fleet_intel.py`, `lannoc_ha_honeypot_ai.py`. A third of `lannoc-rmm-extensions.js` is now ten scripts, one per feature.
+  - Fixed after the move: most of these features showed invented results.
+  - Tests: eleven new files with 63 tests, and `test_card_anchors`, because two cards waited for page parts that never existed.
 
 The `/api/*` chain in `serve_map.py` is empty: what remains there are the gates, the pages and static files, the scan loop, the shared settings and the clients.
-
-- **Batch 39 (`f9ecf31`, fixes `67475a7`), the last one**: 34 routes, all of `/api/v63/*`, in 13 modules, one feature each: `lannoc_session_replays`, `lannoc_golden_templates`, `lannoc_endpoint_merge`, `lannoc_msp_contracts` and `lannoc_rmm_ai_script` in `modules/rmm/`; `lannoc_idle_resources` and `lannoc_mesh_overlay` in `modules/integrations/`; `lannoc_rack_power` in `modules/map/`; `lannoc_custom_dashboards` and `lannoc_ha_snapshot` in `modules/core/`; `lannoc_alert_correlation` and `lannoc_warroom_report` in `modules/automation/`; `lannoc_honeypot_sensors` in `modules/security/`. `lannoc_rmm_routes.py`, `lannoc_fleet_intel.py` and `lannoc_ha_honeypot_ai.py` are gone. The matching third of `modules/rmm/lannoc-rmm-extensions.js` is now ten scripts, one per feature. Fixed after the move: most of these features showed invented results; see the changelog. Tests: eleven new files with 63 tests, most of which failed on the old code, and `test_card_anchors`, because two of the cards waited for page parts that never existed.
 
 Nothing is left to move in Step 4. (The earlier 134 routes counted six prefix checks as routes, and counts before Batch 36 only looked at `serve_map.py`.)
 
 Still open, for the audit:
 - The old product name is in the User-Agents of the PSA sync (`LAN-NOC-PSA-Sync`), `lannoc_incidents.py` and `lannoc_visibility.py`, and in the default ticket subject *LAN NOC Alert*.
-- Scripts look up page parts that nothing creates, so what hangs on them never shows: `v50-iso-slide` (`lannoc-automation.js`, `lannoc-viz.js`), `btn-export-json`, `inspector-body` and `settings-v33-qr-card` (`lannoc-infra.js`), `settings-backups-card` and `settings-updates-card` (`lannoc-insights.js`), `p17-reports-center-card` (`lannoc-msp.js`), `filter-category` and `search-input` (`lannoc-noc-plus.js`), `map-wrap` (`lannoc-rmm-console.js`), `btn-help-menu`, `v42-btn-wifi`, `v42-ssl-card`, `v46-canary-card` and `viz-overlay` (`lannoc-security.js`), `btn-noc-cmd` and `btn-noc-suite` (`lannoc-shell.js`). Some are only fallbacks; check each.
+- Scripts look up page parts that nothing creates, so what hangs on them never shows. Some are only fallbacks; check each:
+  - `lannoc-automation.js`, `lannoc-viz.js`: `v50-iso-slide`
+  - `lannoc-infra.js`: `btn-export-json`, `inspector-body`, `settings-v33-qr-card`
+  - `lannoc-insights.js`: `settings-backups-card`, `settings-updates-card`
+  - `lannoc-msp.js`: `p17-reports-center-card`
+  - `lannoc-noc-plus.js`: `filter-category`, `search-input`
+  - `lannoc-rmm-console.js`: `map-wrap`
+  - `lannoc-security.js`: `btn-help-menu`, `v42-btn-wifi`, `v42-ssl-card`, `v46-canary-card`, `viz-overlay`
+  - `lannoc-shell.js`: `btn-noc-cmd`, `btn-noc-suite`
 - `LanMapUI.confirm()` says *Confirm* and *Cancel* in English where a caller passes no texts of its own.
 
-**After the last batch: audit of all batches.** Go through the earlier commits once more for what was missed: routes that a read-only user, a guest or a plain link can reach (GET routes that change something or show secrets above all), secrets in answers and exports, network calls while a lock is held, settings or fields lost in a move, answers that say "ok" after a failure, and behaviour that changed without a test. Batches 1–24 come first: from Batch 25 on, tests ran against the old code before each move. The router itself (`modules/core/lannoc_router.py`) is audited too, together with the gates in front of it in `serve_map.py`: path matching (prefix routes, trailing slashes, encoded or doubled characters) against the exact paths in the gate lists, the module switches, errors that reach the caller, body size and type, and the step-up and role helpers.
+**After the last batch: audit of all batches.** Go through the earlier commits once more for what was missed:
+
+- routes that a read-only user, a guest or a plain link can reach, GET routes that change something or show secrets above all
+- secrets in answers and exports
+- network calls while a lock is held
+- settings or fields lost in a move
+- answers that say "ok" after a failure
+- behaviour that changed without a test
+
+Batches 1–24 come first: from Batch 25 on, tests ran against the old code before each move.
+
+The router (`modules/core/lannoc_router.py`) is audited too, with the gates in front of it in `serve_map.py`:
+
+- path matching against the exact paths in the gate lists: prefix routes, trailing slashes, encoded or doubled characters
+- the module switches
+- errors that reach the caller
+- body size and type
+- the step-up and role helpers
 
 Audit progress:
-- **Router and gates**: read, and every route compared with the gate lists. Fixed: the customer check of `/api/v56/rmm-agent/*` depended on the Content-Type (88 routes), `/api/v82` had 13 POST routes without a gate and an install route without a role, and eight lists and exports ignored the customers of the role. `tests/test_customer_scope_gates.py` guards all of it. RMM requests that name a session, rule, command, group, schedule, run or token are looked up in `lannoc_rmm_scope_gate.py`, which runs before the router; Quick Jobs, LAPS, CVE patches, policies, billing and portal links check their role and customers themselves. No GET route writes to the data folder when it is asked without parameters. Unexpected errors go to the server log and the caller gets `errServerLog` or `errNotANumber` instead of Python's text. The router and gate part is done. 164 places in 72 modules still catch errors themselves and pass the text on: look at them in each module's batch and use `lannoc_router.error_answer()` where the text can be Python's own.
-- **Batch 1 (certificates, maintenance windows, CVE scan, LAPS) and patch rings**: read and tested with made-up data. Five checkers could not read a certificate that is self-signed or expired; they share `modules/core/lannoc_cert_info.py` now. Maintenance windows ended early, a group window matched nobody, and none of them held back endpoint tickets. The CVE list had three wrong entries and matched programs by a part of their name. LAPS works; it only refused account names with letters outside A–Z. Patch rings send nothing: the tab says so, and building them is on the roadmap. Tests: `test_cert_info`, `test_maintenance_endpoints`, `test_cve_matching`.
-- **Batches 2 and 3 (policies, PSA, module switches, enterprise operations, ComStore)**: read, tested with made-up data and tried on the page. The scorecard read fields no agent sends, five flow blocks had no code behind them, ComStore ran Windows commands on Linux and macOS, invoices could bill a month twice, the configuration rules never saw a backup, and seven module switches hid nothing. Custom fields in scripts, patch policies with *Evaluate Now* and the hash chain of the compliance log work. Saved only, and labelled so on the page: tenancy, session recording, patch cache, lazy loading, PostgreSQL, M365 and EDR. Tests: `test_executive_scorecard`, `test_flow_endpoint_blocks`, `test_comstore_scripts`, `test_invoice_periods`.
-- **Batches 4 and 5 (Audit and Stats cards, shutdown sequences, local AI)**: read, tested with made-up data and tried on the page. Of the 16 features, 3 worked as described (cable book, change log, ping matrix) and 13 only in part. A live shutdown never ran: it called a function that does not exist, and the answer still said "ok". Watchdogs and linked sites were only asked when someone pressed the button, the canary trap stayed closed after a restart, camera discovery and the traffic list were always empty, and the CVE list named devices by a part of their name. SMART, PoE and the firewall matrix showed made-up values. All fixed. No real SSH shutdown, UPS or camera has been tried. Tests: `test_canary_cve`, `test_shutdown_seq`, `test_services_and_sites`.
-- **Batches 6 and 7 (NetFlow, switch ports, rack sensors, internet lines, offsite backup, plugins, war room, remote edge, tickets, status pages, standby servers, reports)**: read, tested with made-up data and tried on the page. The passwords of the offsite backup went to every signed-in user, and so did the ZIP that holds them. Locks in the war room stopped nobody. The multi-WAN lines were only checked when someone pressed the button. Unknown values showed as 100 %, 0 ms or online. *Bounce PoE* never did anything and is gone. Linux and Windows installers left out the standby servers, so those agents had nowhere to move. All fixed. Not tried with real equipment: a NAS, SFTP, Google Drive, Shelly and SNMP sensors, and an agent changing servers. Locks are checked by the power buttons, endpoint restarts and bulk restarts, and by flows and self-healing (`modules/automation/lannoc_automation_locks.py`), which skip a locked device. Test: `test_automation_locks`. Tests: `test_offsite_backup_routes`, `test_tickets_and_status_pages`, `test_device_locks`, `test_internet_lines`, `test_rack_sensors`, `test_netflow_switch_saved`.
-- **Batches 8 and 9 (branding, helpdesk tickets, IT Glue, Wi-Fi channels, presence, spot price, TLS and SSH check, NetBox / Snipe-IT, sounds, advisor, subnet planner, power cuts, assets, self-healing, site agent, Alert Routing, IPAM, LLDP, change feed)**: read, tested in both directions against made-up services and tried on the page. The download of the site agent put the site name into the script unchecked, and the script did not check the server's certificate. Three features never did what they said: *Alert Routing* sent only its test message, *LLDP / CDP* never asked a switch, and the CMDB sync wrote nothing anywhere. IT Glue counted devices as synced without a key, helpdesk tickets were neither opened by outages nor closed by recoveries, and self-healing said it had worked when it had not. All fixed. The CMDB card is a comparison now, because that is what it can do. Not tried with the real thing: Zendesk, Jira, Zoho, Zammad, IT Glue, NetBox, Snipe-IT, Home Assistant webhooks, LLDP on real switches, and the site agent on a real Linux box. Tests: `test_site_alerts`, `test_alert_followup`, `test_ipam_lldp`, `test_ops_advisor`, `test_psa_and_itglue`, `test_crypto_cmdb_audio`, `test_wifi_presence_spot`.
-- **Batches 10 and 11 (flow builder and scheduler, approvals, SSH keys, console, Wake-on-LAN, backup check, restore drill, syslog rules, quarantine, client networks, JSM Assets, replacement forecast, power cost, PrusaLink)**: read, tested with made-up data and tried on the page. The backup check called a backup good because it was switched on, or because a file was new. *Quarantine* blocked nobody, *workspaces* switched nothing, and *JSM Assets* said devices were ready without settings. Syslog and trap rules were saved but never compared with a message. The replacement forecast read a place where nothing is saved. A flow with several triggers ran the branches of all of them, a trigger during the pause between runs was lost, and the 26th flow pushed the oldest one out without a word. All fixed; the first three now say what they do and don't do. Not tried with the real thing: an SSH server, Atlassian, a 3D printer and Wake-on-LAN on real devices. SSH still accepts a new host key without asking (roadmap). Tests: `test_flow_engine`, `test_ssh_keys_console`, `test_syslog_rules`, `test_backup_audit`, `test_jsm_assets`, `test_automation_live_routes`.
-- **SSH on a real Windows Server 2025**: key vault, console, saved keys, flow blocks and a shutdown step were run against one, with commands that only read. Four faults that made-up data had not shown are fixed in `run_remote_script` (long scripts, XML errors, `param` scripts, exit codes), and shutdown steps work without bash. Not tried: a real shutdown. Tests: `test_ssh_keys_console`.
-- **Batches 12 and 13 (Business Mode, flow webhooks, secrets bridge, riser links, mobile page and alerts)**: read, tested with made-up data on SQLite and tried on the page. Of the 12 features, 2 worked as described (connection test, own settings), 9 only in part, and browser alerts not at all. In Business Mode every map change made by the server itself was lost, because it went to the file while the map was read from the database. Turning Business Mode on too early locked everyone out, and setting the admin password the way the card told took the admin's rights away. Read-only users could read accounts, sessions and webhook secrets. Two of the three alert switches did nothing, and browser alerts were never shown. Not tried: real PostgreSQL, MySQL and SQL Server, a real Vault, Bitwarden or 1Password, and a notification in a real browser. Tests: `test_business_mode_routes`, `test_business_mode_map`, `test_page_alerts`, `test_automation_routes`.
-- **Batch 14 (ARP guard, path tracer, inbox, runbooks, Docker port map, racks, Wake-on-LAN schedules)**: read, tested with made-up data and tried on the page. The path tracer read `edges` while the map stores `links`, and the old test used a map with `edges`, so it passed. The ARP guard could not read what Linux prints and called that clean. The Docker port map looked for map devices nothing creates; it is now `build_port_map()` in `lannoc_containers.py`, from the data of the containers card. A schedule was missed when the scheduler loop was busy during its minute, and one broken entry stopped everything after it in the loop. The compliance pack checked github.com and cloudflare.com; it now takes the tracked certificates. Removed because nothing used them: `/api/v42/ssl`, `/api/v42/ssl/targets`, `/api/v42/docker-map` and the old speed test functions. MAC addresses of a map device: use `node_macs()` and `clean_mac()` from `lannoc_common.py`. Left: the default rack is called "Main Homelab Rack" in every language, and devices can still be dragged on top of each other in the rack. Not tried: a real Linux server, a real Docker host, waking a real computer. Tests: `test_watchtower_rack_wol_routes`.
-- **Batch 15 (network probe, NetBrain, containers, mesh ping, iperf3, expiry calendar)**: read, tested with made-up data, tried on the page, and the real probe script enrolled and reported to a test server over loopback. A probe's device is found by MAC first; by address only when one of the two has no MAC, and never a device of another probe (`_MapIndex` in `lannoc_probe_netbrain.py`). Devices behind a probe carry `agentSeen` and `agentEvery`, so `seen_by_agent()` keeps them out of the local scan for three reports. New router service `device_status_changed(node, now)`: history, critical alert and paging for a device another site reported; the site agent uses it too. The scan stores `certDaysLeft` and `latencyMs`; the service check and the history read other names, so certificate alerts never came. `build_expiry_calendar()` read two files nothing writes. NetBrain has one check for the answers of the sidecar and the AI, and suggests only for devices without a type. The sidecar claimed an NPU engine but has fixed rules. Found on the way: a flow test failed every night between 22:00 and 07:00, because it used the default hours of the time window. Left: the reason Docker or Kubernetes gives for an error is in English. Not tried: a probe on Linux or a Raspberry Pi, a real Kubernetes cluster, a real iperf3 run, a real local model. Tests: `test_remote_probe`, `test_netbrain`, `test_probe_container_nettools_routes`.
-- **Batch 16 (Ansible, Syncro / Datto, Google Cloud, Docker and Proxmox actions, LLDP, status page)**: read, tested with made-up services, and tried on the page. Of the 8 features, Docker actions, tunnels and the port matrix mostly worked, Ansible, Syncro / Datto, Google Cloud and LLDP in part, Proxmox actions not at all, and the Kuma part of the status page showed nothing. Proxmox read `settings["proxmox"]`, which nothing saved: `/api/v37/proxmox/config` saves it now, for the quick actions, flows and self-healing. Two settings cards opened empty and wiped what was saved. `/status` is made by `build_status_page_html()`; the second page maker in `lannoc_status_page.py` that knew the title and Kuma was never called and is gone. New shared helpers: `Remembered` in `lannoc_common.py` keeps good answers of an outside service for a while, and `LanMapCore.setPlaceholder()` changes a placeholder without the translator putting the old one back. `MAP_WRITE_POST_PATHS` in `serve_map.py` holds the routes that need only *map:write*. Left: reasons an outside service gives are in its own language, and `/status` can be opened without signing in, by design. Not tried: a real Ansible, Semaphore, AWX, Syncro, Datto, Google Cloud, Proxmox or Uptime Kuma, and LLDP on a real switch. Tests: `test_outside_consoles`, `test_ansible_rmm_gcp_lldp_status_routes`, `test_ipam_lldp`.
-- **Batch 17 (TrueNAS pools, port baseline, map notes, VPN mesh, digest, AI cards, vendor integrations, syslog and traps, cable tracer, address conflicts, firmware)**: read, tested with made-up devices and data, and tried on the page. Of the 15 features, TrueNAS pools, Home Assistant power, the VPN card, AI flow building and syslog mostly worked; the port baseline, map notes, executive summary, vendor clients, traps, tracer and address conflicts in part; the map query, import matcher, firmware check and the incident report without a model did not do what they said. `fetch_truenas_pools()` never falls back to `http://`. `poll_if_due()` in `lannoc_device_poll.py` runs from the scheduler loop in `serve_map.py`, in its own thread, and polls the Proxmox of the settings as well. `LanMapApp.highlight(ids)` dims every other device on the map; `null` ends it. `/api/v29/annotations` takes `{put}` or `{remove}` for one note besides the whole list, and needs only *map:write*. `_read_trap()` in `lannoc_syslog_traps.py` decodes traps of version 1 and 2c with the decoder of `snmp_client.py`. A text without a model holds only recorded facts; `writtenBy()` on the page tells who wrote it. Left: the incident report is in English unless a model writes it, version 3 traps cannot be read, reasons a device gives for an error are in its own language, and the firmware list is short and kept by hand. Not tried: real Netgear, Linksys, ZTE, Huawei, FortiGate, Kasa and HomeKit devices, a real trap sender, a real model. Tests: `test_ai_reports_import_and_map_query`, `test_vendor_clients_and_polling`, `test_network_checks_and_traps`, `test_noc_v29_v35_v51_routes`.
-- **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, which the page shows as empty; it is sent only to the console and follows no redirect. A cloud key from unifi.ui.com gets a 401; an account with two-factor sign-in gets a 499 from `/api/auth/login` once the password is right. UniFi's `rssi` is the distance to the noise, `signal` is in dBm. Tried read-only on a real UniFi Express 7 (Network 10.6): sign-in with a key and with a local admin, a refused password, clients, traffic, nearby Wi-Fi and one LLDP neighbour with its port. Its SNMP did not answer. Not tried: a console with several switches or sites, and the older controller. Test: `test_unifi_console`.
-- **Addresses of map devices, everywhere**: maps keep addresses in `ips`, but many places read only `ip`, so what looked a device up by address did not find it: the *Device Offline* trigger of flows, self-healing rules, presence, TLS and crypto checks, ARP baseline, rogue devices, DNS check. Use `first_node_ip()` and `node_ips()` from `lannoc_common.py`, and `LanMapCore.nodeIp()` on the page. Test: `test_node_addresses`.
-- For the automation batches: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait. For `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
-- `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
+- **Router and gates**
+  - *Checked*: every route compared with the gate lists. No GET route writes to the data folder when it is asked without parameters.
+  - *Fixed*:
+    - The customer check of `/api/v56/rmm-agent/*` depended on the Content-Type (88 routes).
+    - `/api/v82` had 13 POST routes without a gate and an install route without a role.
+    - Eight lists and exports ignored the customers of the role.
+    - Unexpected errors go to the server log; the caller gets `errServerLog` or `errNotANumber` instead of Python's text.
+  - *How it works now*: requests that name a session, rule, command, group, schedule, run or token are looked up in `lannoc_rmm_scope_gate.py` before the router. Quick Jobs, LAPS, CVE patches, policies, billing and portal links check their role and customers themselves.
+  - *Left*: 164 places in 72 modules catch errors themselves and pass the text on. Look at them in each module's batch and use `lannoc_router.error_answer()` where the text can be Python's own.
+  - *Tests*: `test_customer_scope_gates`.
+- **Batch 1 (certificates, maintenance windows, CVE scan, LAPS) and patch rings**
+  - *Fixed*:
+    - Five checkers could not read a self-signed or expired certificate; they share `modules/core/lannoc_cert_info.py` now.
+    - Maintenance windows ended early, a group window matched nobody, and none held back endpoint tickets.
+    - The CVE list had three wrong entries and matched programs by a part of their name.
+    - LAPS refused account names with letters outside A–Z.
+  - *Left*: patch rings send nothing. The tab says so, and building them is on the roadmap.
+  - *Tests*: `test_cert_info`, `test_maintenance_endpoints`, `test_cve_matching`.
+- **Batches 2 and 3 (policies, PSA, module switches, enterprise operations, ComStore)**
+  - *Works*: custom fields in scripts, patch policies with *Evaluate Now*, the hash chain of the compliance log.
+  - *Fixed*:
+    - The scorecard read fields no agent sends, and five flow blocks had no code behind them.
+    - ComStore ran Windows commands on Linux and macOS.
+    - Invoices could bill a month twice.
+    - The configuration rules never saw a backup, and seven module switches hid nothing.
+  - *Left*: saved only, and labelled so on the page: tenancy, session recording, patch cache, lazy loading, PostgreSQL, M365 and EDR.
+  - *Tests*: `test_executive_scorecard`, `test_flow_endpoint_blocks`, `test_comstore_scripts`, `test_invoice_periods`.
+- **Batches 4 and 5 (Audit and Stats cards, shutdown sequences, local AI)**
+  - *Result*: of 16 features, 3 worked as described (cable book, change log, ping matrix) and 13 in part.
+  - *Fixed*:
+    - A live shutdown never ran, and the answer still said "ok".
+    - Watchdogs and linked sites were only asked when someone pressed the button.
+    - The canary trap stayed closed after a restart.
+    - Camera discovery and the traffic list were always empty.
+    - The CVE list named devices by a part of their name.
+    - SMART, PoE and the firewall matrix showed made-up values.
+  - *Not tried*: a real SSH shutdown, UPS or camera.
+  - *Tests*: `test_canary_cve`, `test_shutdown_seq`, `test_services_and_sites`.
+- **Batches 6 and 7 (NetFlow, switch ports, rack sensors, internet lines, offsite backup, plugins, war room, remote edge, tickets, status pages, standby servers, reports)**
+  - *Fixed*:
+    - Every signed-in user got the passwords of the offsite backup, and the ZIP that holds them.
+    - Locks in the war room stopped nobody. Power buttons, endpoint and bulk restarts, flows and self-healing check them now (`lannoc_automation_locks.py`).
+    - The multi-WAN lines were only checked when someone pressed the button.
+    - Unknown values showed as 100 %, 0 ms or online.
+    - *Bounce PoE* never did anything and is gone.
+    - Linux and Windows installers left out the standby servers.
+  - *Not tried*: a NAS, SFTP, Google Drive, Shelly and SNMP sensors, an agent changing servers.
+  - *Tests*: `test_automation_locks`, `test_offsite_backup_routes`, `test_tickets_and_status_pages`, `test_device_locks`, `test_internet_lines`, `test_rack_sensors`, `test_netflow_switch_saved`.
+- **Batches 8 and 9 (branding, helpdesk tickets, IT Glue, Wi-Fi channels, presence, spot price, TLS and SSH check, NetBox / Snipe-IT, sounds, advisor, subnet planner, power cuts, assets, self-healing, site agent, Alert Routing, IPAM, LLDP, change feed)**
+  - *Fixed*:
+    - The site agent download put the site name into the script unchecked, and the script did not check the server's certificate.
+    - *Alert Routing* sent only its test message.
+    - *LLDP / CDP* never asked a switch.
+    - The CMDB sync wrote nothing anywhere. The card is a comparison now, because that is what it can do.
+    - IT Glue counted devices as synced without a key.
+    - Outages opened no helpdesk tickets and recoveries closed none.
+    - Self-healing said it had worked when it had not.
+  - *Not tried*: Zendesk, Jira, Zoho, Zammad, IT Glue, NetBox, Snipe-IT, Home Assistant webhooks, LLDP on real switches, the site agent on a real Linux box.
+  - *Tests*: `test_site_alerts`, `test_alert_followup`, `test_ipam_lldp`, `test_ops_advisor`, `test_psa_and_itglue`, `test_crypto_cmdb_audio`, `test_wifi_presence_spot`.
+- **Batches 10 and 11 (flow builder and scheduler, approvals, SSH keys, console, Wake-on-LAN, backup check, restore drill, syslog rules, quarantine, client networks, JSM Assets, replacement forecast, power cost, PrusaLink)**
+  - *Fixed*:
+    - The backup check called a backup good because it was switched on, or because a file was new.
+    - *Quarantine* blocked nobody, *workspaces* switched nothing, and *JSM Assets* said devices were ready without settings. They now say what they do and don't do.
+    - Syslog and trap rules were never compared with a message.
+    - The replacement forecast read a place where nothing is saved.
+    - A flow with several triggers ran the branches of all of them, a trigger during a pause was lost, and the 26th flow pushed out the oldest one.
+  - *Left*: SSH accepts a new host key without asking (roadmap).
+  - *Not tried*: Atlassian, Wake-on-LAN on real devices.
+  - *Tests*: `test_flow_engine`, `test_ssh_keys_console`, `test_syslog_rules`, `test_backup_audit`, `test_jsm_assets`, `test_automation_live_routes`.
+- **SSH on a real Windows Server 2025**
+  - *Tried*, with commands that only read: key vault, console, saved keys, flow blocks, a shutdown step.
+  - *Fixed* in `run_remote_script`: long scripts, XML errors, `param` scripts, exit codes. Shutdown steps work without bash.
+  - *Not tried*: a real shutdown.
+  - *Tests*: `test_ssh_keys_console`.
+- **Batches 12 and 13 (Business Mode, flow webhooks, secrets bridge, riser links, mobile page and alerts)**
+  - *Result*: of 12 features, 2 worked as described (connection test, own settings), 9 in part, browser alerts not at all.
+  - *Fixed*:
+    - In Business Mode every map change made by the server itself was lost.
+    - Turning Business Mode on too early locked everyone out.
+    - Setting the admin password the way the card told took the admin's rights away.
+    - Read-only users could read accounts, sessions and webhook secrets.
+    - Two of the three alert switches did nothing, and browser alerts were never shown.
+  - *Not tried*: PostgreSQL, MySQL and SQL Server, Vault, Bitwarden, 1Password, a notification in a real browser.
+  - *Tests*: `test_business_mode_routes`, `test_business_mode_map`, `test_page_alerts`, `test_automation_routes`.
+- **Batch 14 (ARP guard, path tracer, inbox, runbooks, Docker port map, racks, Wake-on-LAN schedules)**
+  - *Fixed*:
+    - The path tracer read `edges` while the map stores `links`. The old test used `edges` too, so it passed.
+    - The ARP guard could not read what Linux prints and called that clean.
+    - The Docker port map looked for map devices nothing creates.
+    - A schedule was missed when the loop was busy during its minute, and one broken entry stopped everything after it.
+    - The compliance pack checked github.com and cloudflare.com; it takes the tracked certificates now.
+  - *Removed*, because nothing used them: `/api/v42/ssl`, `/api/v42/ssl/targets`, `/api/v42/docker-map`, the old speed test functions.
+  - *For developers*: MAC addresses of a map device come from `node_macs()` and `clean_mac()` in `lannoc_common.py`.
+  - *Left*: the default rack is called "Main Homelab Rack" in every language, and devices can be dragged on top of each other in the rack.
+  - *Not tried*: a real Linux server, a real Docker host, waking a real computer.
+  - *Tests*: `test_watchtower_rack_wol_routes`.
+- **Batch 15 (network probe, NetBrain, containers, mesh ping, iperf3, expiry calendar)**
+  - *Tried*: the real probe script enrolled and reported to a test server over loopback.
+  - *Fixed*:
+    - Certificate alerts never came: the scan stores `certDaysLeft` and `latencyMs`, but the readers used other names.
+    - `build_expiry_calendar()` read two files nothing writes.
+    - The NetBrain sidecar claimed an NPU engine but has fixed rules; it says so now.
+    - A flow test failed every night between 22:00 and 07:00.
+  - *For developers*:
+    - A probe's device is found by MAC first, by address only when one of the two has no MAC, and never a device of another probe (`_MapIndex`).
+    - `seen_by_agent()` keeps devices behind a probe out of the local scan for three reports.
+    - Router service `device_status_changed(node, now)`: history, alert and paging for a device another site reported.
+  - *Left*: the reason Docker or Kubernetes gives for an error is in English.
+  - *Not tried*: a probe on Linux or a Raspberry Pi, a real Kubernetes cluster, iperf3 or local model.
+  - *Tests*: `test_remote_probe`, `test_netbrain`, `test_probe_container_nettools_routes`.
+- **Batch 16 (Ansible, Syncro / Datto, Google Cloud, Docker and Proxmox actions, LLDP, status page)**
+  - *Result*: of 8 features, 3 mostly worked (Docker actions, tunnels, port matrix), 4 in part (Ansible, Syncro / Datto, Google Cloud, LLDP), Proxmox actions not at all. The Kuma part of the status page showed nothing.
+  - *Fixed*:
+    - Proxmox read settings nothing saved; `/api/v37/proxmox/config` saves them now, for quick actions, flows and self-healing.
+    - Two settings cards opened empty and wiped what was saved.
+    - `/status` is made by `build_status_page_html()`; the second page maker was never called and is gone.
+  - *For developers*: `Remembered` keeps good answers of an outside service for a while, `LanMapCore.setPlaceholder()` changes a placeholder for good, and `MAP_WRITE_POST_PATHS` holds the routes that need only *map:write*.
+  - *Left*: reasons an outside service gives are in its own language. `/status` can be opened without signing in, by design.
+  - *Not tried*: a real Ansible, Semaphore, AWX, Syncro, Datto, Google Cloud, Proxmox or Uptime Kuma, and LLDP on a real switch.
+  - *Tests*: `test_outside_consoles`, `test_ansible_rmm_gcp_lldp_status_routes`, `test_ipam_lldp`.
+- **Batch 17 (TrueNAS pools, port baseline, map notes, VPN mesh, digest, AI cards, vendor integrations, syslog and traps, cable tracer, address conflicts, firmware)**
+  - *Result*: of 15 features,
+    - 5 mostly worked: TrueNAS pools, Home Assistant power, the VPN card, AI flow building, syslog.
+    - 7 in part: port baseline, map notes, executive summary, vendor clients, traps, tracer, address conflicts.
+    - Not what they said: map query, import matcher, firmware check, and the incident report without a model.
+  - *Fixed and new*:
+    - `fetch_truenas_pools()` never falls back to `http://`.
+    - `poll_if_due()` in `lannoc_device_poll.py` polls the vendors on a schedule, the Proxmox of the settings included.
+    - `/api/v29/annotations` takes `{put}` or `{remove}` for one note, and needs only *map:write*.
+    - `_read_trap()` decodes traps of version 1 and 2c.
+    - A text without a model holds only recorded facts, and `writtenBy()` tells who wrote it.
+  - *For developers*: `LanMapApp.highlight(ids)` dims every other device on the map; `null` ends it.
+  - *Left*: the incident report is in English unless a model writes it, version 3 traps cannot be read, and the firmware list is short and kept by hand.
+  - *Not tried*: real Netgear, Linksys, ZTE, Huawei, FortiGate, Kasa and HomeKit devices, a real trap sender, a real model.
+  - *Tests*: `test_ai_reports_import_and_map_query`, `test_vendor_clients_and_polling`, `test_network_checks_and_traps`, `test_noc_v29_v35_v51_routes`.
+- **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
+  - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
+  - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
+  - *Tried* read-only on a real UniFi Express 7 (Network 10.6): sign-in with a key and with a local admin, a refused password, clients, traffic, nearby Wi-Fi, one LLDP neighbour with its port. Its SNMP did not answer.
+  - *Not tried*: a console with several switches or sites, the older controller.
+  - *Tests*: `test_unifi_console`.
+- **Addresses of map devices, everywhere**
+  - *Fixed*: maps keep addresses in `ips`, but many places read only `ip` and did not find the device: the *Device Offline* trigger, self-healing, presence, TLS and crypto checks, ARP baseline, rogue devices, DNS check.
+  - *For developers*: use `first_node_ip()` and `node_ips()` from `lannoc_common.py`, and `LanMapCore.nodeIp()` on the page.
+  - *Tests*: `test_node_addresses`.
+- **Left for later batches**
+  - Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
+  - `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
+  - `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
 
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
@@ -402,12 +725,13 @@ Size on 2026-12-22, before the audit:
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
 ### Step 5 — Split the UI
-First pilot: **context-aware help (?)**. Today the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines). Move it to `modules/core/lannoc-help.js` (a shared service like the shell and i18n, so no folder of its own and no module switch) and let each feature register its own topic, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. Then a switched-off or not-yet-loaded module's help disappears from the modal and the guide search, and a new feature brings its own help. Translation keys stay as they are. Topics to write at the same time are listed in [ROADMAP.md](ROADMAP.md) under *Each module brings its own help*, starting with the Private CA root key backup.
+First pilot: **context-aware help (?)**.
 
-1. Move the inline JavaScript out of `network-map.html` into feature files (the HTML keeps markup only). Same for the inline CSS into `css/` files per area (this is when a `css/` folder starts to make sense).
-2. Add `modules/core/lannoc-features.js` (`LanNocFeatures.register`, `ensure(id)`).
-3. Split the big UI files by tab or card: `rmm-console`, `infra`, `live`, `automation`, `pro`, `insights`, `security`, `media`, `rmm-extensions`, `msp`, `noc-plus`. Each piece registers instead of mounting at load.
-4. Test each tab in the browser after each split (no console errors, cards mount, actions show their messages, language switch re-renders).
+- *Today*: the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines).
+- *Move it* to `modules/core/lannoc-help.js`: a shared service like the shell and i18n, so no folder of its own and no module switch.
+- *Each feature registers its own topic*, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. The help of a switched-off or not-yet-loaded module then disappears from the modal and the guide search, and a new feature brings its own help.
+- Translation keys stay as they are.
+- *Topics to write at the same time* are listed in [ROADMAP.md](ROADMAP.md) under *Each module brings its own help*, starting with the Private CA root key backup.
 
 ### Step 6 — Real lazy loading
 - The loader reads `FRONTEND_BUNDLE_MANIFEST`, loads a feature's script on first open, and skips features whose switch is off.
