@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.26.0] — 2026-12-22
+
 ### Security
 - **A Session Left Open Could Add Its Own Passkey**: Registering or removing a passkey and changing the Step-Up policy asked for no confirmation, so anyone at a signed-in browser could add a passkey and confirm everything with it. These steps now take the Admin PIN, a passkey or single sign-on. Until a PIN, single sign-on or passkey is set up, there is nothing to ask for.
 - **Warranties, Runbooks and Ask My Network Showed Other Customers**: A role limited to some customers saw the warranties, runbooks and endpoints of all customers, and could change warranties outside its scope. It sees its own customers now, plus runbooks written for everyone.

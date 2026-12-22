@@ -4,7 +4,28 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: One Hardware Page, Safer Sign-In and Deep Control That Asks First (v5.25.0)
+## Latest: Customer Data Kept Apart, a Private CA That Works and Honest Results (v5.26.0)
+
+### Customers and roles
+- **A role limited to some customers sees only theirs** in *Search All*, *Ask My Network*, the MSP dashboard, billing, warranties, runbooks, golden templates and merged endpoints.
+- **Asks first**: passkey changes, app updates, packet captures, certificates and the copy for a standby server need the Admin PIN, a passkey or single sign-on.
+
+### Security tools
+- **Private CA**: a root certificate to install on your computers, and server certificates signed with it ([manual](docs/manual/private-ca.md)). Revoking only marks a certificate in the list for now.
+- **Packet capture on an endpoint** for up to a minute, with `tcpdump` or `pktmon` ([manual](docs/manual/packet-capture.md)).
+
+### Endpoints
+- **Golden templates** compare disk encryption, USB storage, waiting updates and services with what each endpoint reported.
+- **Merging endpoints** can be undone from the same window.
+
+### Overviews
+- **Outage cause**: which offline device is the cause, what is cut off behind it, and what keeps going up and down. It does not hold back alerts.
+- **Idle machines**: Proxmox machines and servers that are off or hardly used, without a price.
+- **MSP dashboard**: contract renewals, open tickets and the patch level of the endpoints that have reported.
+
+---
+
+## One Hardware Page, Safer Sign-In and Deep Control That Asks First (v5.25.0)
 
 ### Hardware
 - **One Hardware page** (*Settings → Hardware*): one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type; its row shows what Z9 reads from it and how the last sync went, with *Sync* and *Edit*.
