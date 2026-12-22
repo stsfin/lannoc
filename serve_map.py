@@ -7072,6 +7072,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 topo, settings_obj, racks, wol = validate_and_extract_bundle(body)
                 if topo is not None:
                     with _scan_lock:
+                        _backup_before_bundle_import()
                         save_topology(topo)
                 if settings_obj is not None:
                     with _settings_lock:
@@ -9487,10 +9488,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid topology.json in bundle"})
                     return
                 with _scan_lock:
-                    try:
-                        _backups.create_backup(load_topology(), reason="pre-bundle-import")
-                    except Exception:
-                        pass
+                    _backup_before_bundle_import()
                     meta = new_topo.setdefault("meta", {})
                     meta["version"] = int(meta.get("version") or 1) + 1
                     save_topology(new_topo)
@@ -9514,6 +9512,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid ZIP archive"})
         except Exception as exc:
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+
+def _backup_before_bundle_import() -> None:
+    """Backs up the map that a bundle import is about to replace (call under _scan_lock)."""
+    try:
+        _backups.create_backup(load_topology(), label="pre-bundle-import")
+    except Exception as exc:
+        log(f"Backup before the bundle import failed: {exc}")
 
 
 def _background_enrich_after_onboarding() -> None:

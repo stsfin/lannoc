@@ -9,6 +9,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Remote Desktop Privacy Toasts Blurred Behind Modal**: Raised `#v55-toast-wrap` from `z-index: 9998` to `10060` (above the `10020` blurred modal backdrop) and mounted it onto `document.fullscreenElement || document.body` so Privacy Curtain and RD toasts remain crisp in both windowed and fullscreen sessions.
 - **Fullscreen Remote Desktop Support Chat Drawer Layout**: Removed the `max-height: 56vh` cap on `#v2516-rd-chat-list` and added `min-height: 0` flex sizing so the chat message log fills the full panel height in fullscreen instead of leaving the input bar floating mid-column.
 - **RMM Read Cache Showed Changes That Were Never Saved**: The new read cache kept the caller's own data after a save and handed the cached data itself to its readers, so anything that changed either one afterwards showed up in every later read until the next save, although the file on disk never had it. The cache now holds only what is on disk, and readers get their own copy. The agent list is also faster: the policy cache looked up the full file path once per agent, which took longer than the cache saved.
+- **Bundle Import Without a Safety Backup**: Importing a bundle replaces the map. The zip import's backup of the old map failed every time without a word, and the migration bundle (JSON) import never took one, so the old map was gone. Both back it up first now, and a failure is written to the server log.
+- **Offsite Backup With No Folder Set**: *Sync now* with the folder target and an empty path wrote the archive, which holds the settings, into the folder Z9 runs from and reported success. It now says that a folder is needed.
 
 ## [5.24.1] — 2026-12-21
 

@@ -214,9 +214,10 @@ def sync_backup_offsite(data_dir: Path, topology: dict[str, Any], force: bool = 
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
     try:
         if tt == "local_folder":
-            dest_dir = Path(str(cfg.get("local_path") or "").strip())
-            if not str(dest_dir):
+            local_path = str(cfg.get("local_path") or "").strip()
+            if not local_path:  # Path("") is the working directory, not "no path"
                 raise ValueError("local_path is required for local_folder / SMB target")
+            dest_dir = Path(local_path)
             dest_dir.mkdir(parents=True, exist_ok=True)
             out_path = dest_dir / fname
             out_path.write_bytes(blob)

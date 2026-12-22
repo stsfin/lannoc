@@ -1,0 +1,221 @@
+"""The backup routes on a real server, both ways: map backups out (create, list, download) and back in (restore, bundle
+import), the encrypted offsite copy to a folder, and Google Drive (sign-in, test, upload) against a synthetic Google."""
+from __future__ import annotations
+
+import _paths  # noqa: F401
+import gzip
+import io
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import lannoc_backup_offsite  # noqa: E402
+
+REAL_URLOPEN = urllib.request.urlopen
+
+
+def topo(label: str, version: int = 1) -> dict:
+    return {"meta": {"version": version}, "links": [], "nodes": [{"id": "syn-1", "label": label, "ips": ["192.0.2.5"], "mac": "02:00:00:00:00:05"}]}
+
+
+class FakeResponse(io.BytesIO):
+    status = 200
+
+
+class FakeGoogle:
+    """Answers the Google hosts and lets every other request (the test's own server) through."""
+
+    def __init__(self) -> None:
+        self.requests: list[tuple[str, bytes]] = []
+
+    def __call__(self, req, *args, **kwargs):
+        url = req if isinstance(req, str) else req.full_url
+        host = urllib.parse.urlsplit(url).hostname or ""
+        if not host.endswith("googleapis.com"):
+            return REAL_URLOPEN(req, *args, **kwargs)
+        self.requests.append((url, req.data or b""))
+        if host == "oauth2.googleapis.com":
+            return FakeResponse(b'{"access_token": "syn-access", "refresh_token": "syn-refresh"}')
+        if "/about" in url:
+            return FakeResponse(b'{"user": {"displayName": "Synthetic User", "emailAddress": "syn@example.com"}}')
+        return FakeResponse(b'{"id": "syn-file-id"}')
+
+
+class BackupRouteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_backup_")
+        cls.d = Path(cls._tmp.name)
+        os.environ["DATA_DIR"] = cls._tmp.name
+        import serve_map
+        cls.sm = serve_map
+        cls._old = (serve_map.DATA_DIR, serve_map.SETTINGS_PATH, serve_map.TOPOLOGY_PATH, serve_map._backups.backups_dir)
+        serve_map.DATA_DIR = cls.d
+        serve_map.SETTINGS_PATH = cls.d / "settings.json"
+        serve_map.TOPOLOGY_PATH = type(serve_map.TOPOLOGY_PATH)(cls.d / "topology.json")
+        serve_map._backups.backups_dir = cls.d / "backups"
+        cls.server = serve_map.create_http_server("127.0.0.1", 0)
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        setup_tok = (cls.d / "setup-token.txt").read_text(encoding="utf-8").strip()
+        req = urllib.request.Request(cls.base + "/api/auth/setup", method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"setupToken": setup_tok, "newPin": "backup-test-pin-1"}).encode("utf-8"))
+        with urllib.request.urlopen(req, timeout=10) as r:
+            cls.token = json.loads(r.read().decode("utf-8"))["token"]
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.sm.DATA_DIR, cls.sm.SETTINGS_PATH, cls.sm.TOPOLOGY_PATH, cls.sm._backups.backups_dir = cls._old
+        cls.sm.load_runtime_settings()
+        cls._tmp.cleanup()
+
+    def setUp(self) -> None:
+        for p in (self.d / "backups").glob("*.json"):
+            p.unlink()
+        self.sm.save_topology(topo("Synthetic original"))
+
+    def raw(self, method: str, path: str, data: bytes | None = None, token: bool = True, ctype: str = "application/json"):
+        headers = {"Content-Type": ctype}
+        if token:
+            headers["X-LanMap-Token"] = self.token
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
+        try:
+            with REAL_URLOPEN(req, timeout=30) as r:
+                return r.status, r.read(), r.headers
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(), e.headers
+
+    def call(self, method: str, path: str, body: object = None, token: bool = True) -> tuple[int, dict]:
+        st, raw, _ = self.raw(method, path, json.dumps(body).encode("utf-8") if body is not None else None, token)
+        return st, json.loads(raw.decode("utf-8") or "{}")
+
+    def labels(self) -> list[str]:
+        return [n["label"] for n in self.sm.load_topology()["nodes"]]
+
+    # --- map backups ----------------------------------------------------------------------------------------------
+    def test_create_download_and_restore(self) -> None:
+        st, res = self.call("POST", "/api/backups")
+        self.assertEqual((st, res["backup"]["nodeCount"], len(res["backups"])), (200, 1, 1), res)
+        name = res["backup"]["name"]
+        self.assertEqual(self.call("GET", "/api/backups")[1]["backups"][0]["name"], name)
+        # out: the downloaded file is the map as it was
+        st, raw, hdr = self.raw("GET", f"/api/backups/download?name={name}")
+        self.assertEqual((st, hdr["Content-Disposition"], hdr["Cache-Control"]), (200, f'attachment; filename="{name}"', "no-store"))
+        self.assertEqual(json.loads(raw)["nodes"][0]["label"], "Synthetic original")
+        self.assertEqual(int(hdr["Content-Length"]), len(raw))
+        # in: restoring puts it back, after backing up the map it replaces; a device it knows is no longer "new"
+        self.sm.save_topology(topo("Synthetic changed", 5))
+        self.sm._last_new_macs = [{"mac": "02:00:00:00:00:05"}, {"mac": "02:00:00:00:00:99"}]
+        st, res = self.call("POST", "/api/backups/restore", {"name": name})
+        self.assertEqual((st, res["restoredFrom"], len(res["backups"])), (200, name, 2), res)
+        self.assertGreater(res["version"], 5)
+        self.assertEqual(self.labels(), ["Synthetic original"])
+        self.assertEqual(self.sm._last_new_macs, [{"mac": "02:00:00:00:00:99"}])
+        self.sm._last_new_macs = []
+
+    def test_refusals(self) -> None:
+        self.assertEqual(self.call("POST", "/api/backups/restore", {}), (400, {"ok": False, "error": "Backup name is required"}))
+        self.assertEqual(self.call("POST", "/api/backups/restore", ["x"])[0], 400)
+        self.assertEqual(self.call("POST", "/api/backups/restore", {"name": "../settings.json"}), (400, {"ok": False, "error": "Invalid backup filename"}))
+        self.assertEqual(self.call("POST", "/api/backups/restore", {"name": "topology-v1-20260101T000000.json"})[0], 404)
+        self.assertEqual(self.call("GET", "/api/backups/download?name=..%2Fsettings.json")[0], 400)
+        self.assertEqual(self.call("GET", "/api/backups/download?name=nope.json"), (404, {"ok": False, "error": "Backup not found"}))
+        for method, path in (("POST", "/api/backups"), ("POST", "/api/backups/restore"), ("GET", "/api/backups/download?name=nope.json"),
+                             ("POST", "/api/backups/offsite-config"), ("POST", "/api/backups/offsite-sync"), ("POST", "/api/cloud-backup"),
+                             ("POST", "/api/cloud-backup/test")):
+            self.assertIn(self.call(method, path, {} if method == "POST" else None, token=False)[0], (401, 403), path)
+        self.assertEqual(self.labels(), ["Synthetic original"])
+
+    def test_bundle_import_backs_up_the_map_it_replaces(self) -> None:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("topology.json", json.dumps(topo("Synthetic imported", 3)))
+        export = self.call("GET", "/api/v26/bundle/export")[1]
+        export["topology"] = topo("Synthetic imported", 3)
+        for path, data, ctype in (("/api/import-bundle", buf.getvalue(), "application/zip"),
+                                  ("/api/v26/bundle/import", json.dumps(export).encode("utf-8"), "application/json")):
+            with self.subTest(path):
+                self.setUp()
+                st, raw, _ = self.raw("POST", path, data, ctype=ctype)
+                self.assertEqual(st, 200, raw[:200])
+                self.assertEqual(self.labels(), ["Synthetic imported"])
+                saved = list((self.d / "backups").glob("*.json"))
+                self.assertEqual(len(saved), 1, "the map that the import replaced was not backed up")
+                self.assertEqual(json.loads(saved[0].read_text(encoding="utf-8"))["nodes"][0]["label"], "Synthetic original")
+
+    # --- encrypted offsite copy -----------------------------------------------------------------------------------
+    def test_offsite_folder_out_and_readable_back(self) -> None:
+        dest = self.d / "offsite"
+        st, res = self.call("POST", "/api/backups/offsite-config", {"enabled": True, "target_type": "local_folder", "local_path": str(dest),
+                                                                    "encrypt": True, "passphrase": "syn-passphrase"})
+        self.assertEqual((st, res["config"]["passphrase"], res["config"]["passphrase_set"]), (200, "__KEEP__", True), res)
+        self.assertNotIn("syn-passphrase", json.dumps(self.call("GET", "/api/backups/offsite-config")[1]))
+        st, res = self.call("POST", "/api/backups/offsite-sync", {})
+        self.assertEqual((st, res["encrypted"]), (200, True), res)
+        plain = lannoc_backup_offsite.decrypt_backup_bytes((dest / res["file"]).read_bytes(), "syn-passphrase")
+        self.assertEqual(json.loads(gzip.decompress(plain))["topology"]["nodes"][0]["label"], "Synthetic original")
+        self.assertEqual(self.call("POST", "/api/backups/offsite-config", {"target_type": "floppy"})[0], 400)
+
+    def test_offsite_without_a_folder_is_refused(self) -> None:
+        self.call("POST", "/api/backups/offsite-config", {"target_type": "local_folder", "local_path": ""})
+        here = Path.cwd()
+        before = set(here.glob("lannoc-backup-*"))
+        st, res = self.call("POST", "/api/backups/offsite-sync", {})
+        written = set(here.glob("lannoc-backup-*")) - before
+        for p in written:
+            p.unlink()
+        self.assertEqual((st, res.get("ok"), written), (400, False, set()), res)
+        self.assertIn("local_path is required", res["error"])
+
+    # --- Google Drive ---------------------------------------------------------------------------------------------
+    def test_google_drive_sign_in_test_and_upload(self) -> None:
+        google = FakeGoogle()
+        with mock.patch.object(urllib.request, "urlopen", google):
+            st, res = self.call("GET", "/api/cloud-backup/oauth-url?origin=https://z9.example.com")
+            self.assertEqual((res["ok"], res["redirectUri"]), (False, "https://z9.example.com/api/cloud-backup/oauth-callback"))
+            self.assertIs(self.call("POST", "/api/cloud-backup", {})[1]["ok"], False)
+            self.sm.update_runtime_settings({"googleDrive": {"clientId": "syn-client", "clientSecret": "syn-secret"}})
+            st, res = self.call("GET", "/api/cloud-backup/oauth-url?origin=https://z9.example.com")
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(res["url"]).query)
+            self.assertEqual((q["client_id"], q["redirect_uri"]), (["syn-client"], ["https://z9.example.com/api/cloud-backup/oauth-callback"]))
+            state = q["state"][0]
+            # only a sign-in this server started is accepted, once
+            cb = "/api/cloud-backup/oauth-callback?"
+            self.assertEqual(self.raw("GET", cb + "code=x&state=gdrive_forged", token=False)[0], 400)
+            self.assertEqual(self.raw("GET", cb + "state=" + state, token=False)[1], b"Missing authorization code")
+            self.assertIn(b"&lt;b&gt;", self.raw("GET", cb + "error=%3Cb%3E", token=False)[1])
+            st, page, _ = self.raw("GET", cb + "code=syn-code&state=" + state, token=False)
+            self.assertIn(b"Google Drive Connected", page)
+            self.assertIn(b"code=syn-code", google.requests[-1][1])
+            self.assertEqual(self.raw("GET", cb + "code=syn-code&state=" + state, token=False)[0], 400)
+            saved = json.loads((self.d / "settings.json").read_text(encoding="utf-8"))["googleDrive"]
+            self.assertEqual((saved["refreshToken"], saved["clientSecret"], saved["enabled"]), ("syn-refresh", "syn-secret", True))
+            # test uses what is typed in the form over what is saved
+            st, res = self.call("POST", "/api/cloud-backup/test", {"googleDrive": {"clientId": "syn-typed", "clientSecret": ""}})
+            self.assertEqual((st, res["email"]), (200, "syn@example.com"), res)
+            self.assertIn(b"client_id=syn-typed", google.requests[-2][1])
+            self.assertIn(b"client_secret=syn-secret", google.requests[-2][1])
+            # out: the uploaded zip holds the map
+            st, res = self.call("POST", "/api/cloud-backup", {})
+            self.assertEqual((st, res["fileId"]), (200, "syn-file-id"), res)
+            sent = google.requests[-1][1]
+            with zipfile.ZipFile(io.BytesIO(sent[sent.index(b"PK\x03\x04"):sent.rindex(b"\r\n--")])) as zf:
+                self.assertEqual(json.loads(zf.read("topology.json"))["nodes"][0]["label"], "Synthetic original")
+
+
+if __name__ == "__main__":
+    unittest.main()
