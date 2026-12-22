@@ -544,3 +544,66 @@ class MacLookupClient:
             "errors": errors,
             "cacheCount": self.cache_count(),
         }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router.
+
+def _truthy(v: Any) -> bool:
+    return v if isinstance(v, bool) else str(v or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _route_lookup(req: Any) -> None:
+    raw_mac = str(req.query("mac")).strip()
+    if not raw_mac:
+        req.send(400, {"ok": False, "error": "Query parameter 'mac' is required"})
+        return
+    try:
+        info, cached = req.service("mac_lookup").lookup(raw_mac, force_refresh=_truthy(req.query("refresh")))
+        req.send(200, {"ok": True, "mac": info["mac"], "cached": cached, "info": info})
+    except ValueError as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+    except Exception as exc:
+        req.service("log")(f"MAC lookup error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_enrich(req: Any) -> None:
+    log = req.service("log")
+    try:
+        body = req.http._read_json_body(allow_empty=True)
+        if not isinstance(body, dict):
+            req.send(400, {"ok": False, "error": "Invalid JSON body"})
+            return
+        node_id = str(body.get("nodeId") if body.get("nodeId") is not None else "").strip() or None
+        with req.service("scan_lock"):
+            topo = req.topology()
+            res = req.service("mac_lookup").enrich_topology(topo, node_id=node_id, force=_truthy(body.get("force")))
+            if res.get("enriched", 0) > 0:
+                req.service("save_topology")(topo)
+        log(f"MAC enrich done: {res['enriched']}/{res['totalNodes']} nodes ({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)")
+        req.send(200, {"ok": True, **{k: res[k] for k in ("totalNodes", "enriched", "fromCache", "apiCalls", "errors", "cacheCount")}, "topology": topo})
+    except NodeNotFoundError as exc:
+        req.send(404, {"ok": False, "error": str(exc)})
+    except ValueError as exc:  # a malformed JSON body too
+        req.send(400, {"ok": False, "error": str(exc)})
+    except Exception as exc:
+        log(f"MAC enrich error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_cache_clear(req: Any) -> None:
+    try:
+        count = req.service("mac_lookup").clear_cache()
+        req.service("log")("Cleared MAC lookup cache")
+        req.send(200, {"ok": True, "cacheCount": count})
+    except Exception as exc:
+        req.service("log")(f"MAC cache clear error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET", "/api/mac-lookup", _route_lookup, None),
+    ("POST", "/api/mac-enrich", _route_enrich, None),
+    ("POST", "/api/mac-cache/clear", _route_cache_clear, None),
+]

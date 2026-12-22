@@ -5,18 +5,17 @@ methods are set up, and which RMM roles the signed-in user may act as. Step-up t
 lannoc_rmm_agent.py; passkeys live in lannoc_rmm_features.py.
 
 All of these need a signed-in caller (serve_map checks that before the router). The SSO result comes back through the
-OIDC callback in serve_map, which files it under the ticket that /step-up/sso-start handed out.
+OIDC callback in lannoc_sso_totp.py, which files it under the ticket that /step-up/sso-start handed out.
 """
 from __future__ import annotations
 
 import secrets
-import ssl
 import urllib.parse
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
 from business_mode import get_session_user
-from lannoc_ops_features import build_oidc_authorize_url
+from lannoc_sso_totp import build_oidc_authorize_url, callback_url, take_step_up_result
 
 
 def _session_user(req: Any, saved: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -89,19 +88,16 @@ def _route_sso_start(req: Any) -> None:
     if not req.service("oidc_enabled") or not usr:
         req.send(400, {"ok": False, "error": "SSO step-up needs SSO to be configured and a signed-in SSO user."})
         return
-    host_hdr = req.headers.get("Host") or f"127.0.0.1:{req.service('port')}"
-    proto = "https" if (req.headers.get("X-Forwarded-Proto") == "https" or isinstance(req.http.connection, ssl.SSLSocket)) else "http"
-    redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
     gid = req.group(str(body.get("group_id") or "") or None)
     ticket = secrets.token_urlsafe(24)
-    url = build_oidc_authorize_url(saved, redir, step_up_user=str(usr.get("username") or ""), step_up_group=gid, step_up_ticket=ticket)
+    url = build_oidc_authorize_url(saved, callback_url(req), step_up_user=str(usr.get("username") or ""), step_up_group=gid, step_up_ticket=ticket)
     req.send(200, {"ok": True, "url": url, "ticket": ticket})
 
 
 def _route_sso_result(req: Any) -> None:
     # Polled by the window that started an SSO step-up; the result is handed out once, to the same user.
     usr = _session_user(req)
-    rec = req.service("sso_step_up_result")(str(req.query("ticket")).strip(), str(usr.get("username") or "") if usr else None)
+    rec = take_step_up_result(str(req.query("ticket")).strip(), str(usr.get("username") or "") if usr else None)
     req.send(200, {"ok": True, "pending": rec is None, "result": rec["result"] if rec else None})
 
 

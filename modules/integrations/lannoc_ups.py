@@ -193,9 +193,18 @@ def route_mappings_save(req: Any) -> None:
     body = req.body(allow_empty=True)
     req.send(200, {"ok": True, "mappings": save_ups_power_mappings(req.data_dir, str(body.get("upsId") or ""), list(body.get("nodeIds") or []))})
 
+def _route_nut_status(req: Any) -> None:
+    from lannoc_ops import fetch_nut_ups
+    try:
+        body = req.body(allow_empty=True)
+        req.send(200, fetch_nut_ups(body.get("ip", ""), body.get("port", 3493), body.get("upsName", "ups")))
+    except Exception as exc:
+        req.send(200, {"ok": False, "error": str(exc)})
+
 
 ROUTES = [
     ("POST", "/api/noc/ups-probe", route_probe, None),
     ("GET", "/api/noc/ups-mappings", route_mappings_get, None),
     ("POST", "/api/noc/ups-mappings", route_mappings_save, None),
+    ("POST", "/api/ups-status", _route_nut_status, None),
 ]

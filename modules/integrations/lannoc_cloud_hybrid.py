@@ -373,7 +373,12 @@ def check_public_ip(data_dir: Path) -> dict[str, Any]:
 
     changed = False
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if ipv4 and (not history or history[0].get("ipv4") != ipv4 or history[0].get("ipv6") != ipv6):
+    last = history[0] if history and isinstance(history[0], dict) else {}
+    # A lookup that failed is not a changed address: an IPv6 address counts only when both are known.
+    is_new = bool(ipv4) and (last.get("ipv4") != ipv4 or bool(ipv6 and last.get("ipv6") and last["ipv6"] != ipv6))
+    if ipv6 and last and not is_new and not last.get("ipv6"):
+        last["ipv6"] = ipv6  # saved with the next change
+    if is_new:
         changed = bool(history)
         history.insert(0, {"ts": now_iso, "ipv4": ipv4, "ipv6": ipv6, "org": org, "rdns": rdns})
         history = history[:40]
@@ -474,8 +479,13 @@ def _route_cloud_config_post(req: Any) -> None:
     req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_cloud_config(cur, body))})
 
 
+def _route_public_ip(req: Any) -> None:
+    req.send(200, check_public_ip(req.data_dir))
+
+
 ROUTES = [
     ("GET",  "/api/v33/cloud",         _route_cloud_overview,     None),
     ("GET",  "/api/v33/cloud/config",  _route_cloud_config_get,   None),
     ("POST", "/api/v33/cloud/config",  _route_cloud_config_post,  None),
+    ("GET", "/api/v33/public-ip", _route_public_ip, None),
 ]

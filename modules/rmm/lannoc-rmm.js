@@ -24,6 +24,7 @@
     return j || {};
   }
 
+  const MSP_SVG = `<svg class="ln-svg-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.5 16V8l4.5 5 4.5-5v8"/></svg>`;
   const SYNCRO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0A2240" stroke="#00BFA5" stroke-width="1.5"/><path d="M16.2 8.2A5.4 5.4 0 0 0 7.4 8.8M7.8 15.8A5.4 5.4 0 0 0 16.6 15.2" fill="none" stroke="#00BFA5" stroke-width="2" stroke-linecap="round"/><path d="M16.6 5.8v2.8h-2.8M7.4 18.2v-2.8h2.8" fill="none" stroke="#00BFA5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const DATTO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><circle cx="12" cy="12" r="9.4" fill="#199ED9"/><text x="12" y="15.8" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="12">d</text></svg>`;
 
@@ -37,7 +38,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
+          <h2>${MSP_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
           <span class="badge" id="v30-rmm-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <button type="button" class="btn xs primary" id="v30-rmm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -96,7 +97,7 @@
     card.className = "v24-card hidden";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM</h3>
+        <h3>${MSP_SVG} Syncro MSP &amp; Datto RMM</h3>
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs" id="v30-rmm-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
           <button type="button" class="btn xs" id="v30-rmm-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>

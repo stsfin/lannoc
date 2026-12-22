@@ -540,8 +540,11 @@
     gap: 5px;
   }
   .kv-row { display: flex; justify-content: space-between; gap: 8px; }
-  .kv-row span:first-child { color: var(--muted); }
-  .kv-row span:last-child { font-family: ui-monospace, Consolas, monospace; text-align: right; word-break: break-all; }
+  .kv-row > span:first-child { color: var(--muted); }
+  .kv-row > span:last-child { font-family: ui-monospace, Consolas, monospace; text-align: right; word-break: break-all; }
+  #settings-about-card .kv-row { align-items: flex-start; gap: 16px; }
+  #settings-about-card .kv-row > span:first-child { flex: 1; min-width: 0; word-break: normal; overflow-wrap: break-word; }
+  #settings-about-card .kv-row > span:last-child { flex-shrink: 0; white-space: nowrap; word-break: normal; }
   .check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
   body.readonly-mode #settings-view input[type="checkbox"],
   body.readonly-mode #settings-view label:has(input[type="checkbox"]) {
@@ -940,7 +943,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.24.1</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.25.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -1609,7 +1612,7 @@
     <div class="settings-card" id="settings-asus-card" data-v26-cat="network">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
-          <h2>📡 Router / AiMesh API</h2>
+          <h2>📡 Router / Mesh API</h2>
           <span class="badge" id="set-asus-badge">Checking…</span>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -1618,15 +1621,15 @@
             <option value="asus">ASUSWRT / AiMesh</option>
             <option value="unifi">UniFi Network Controller</option>
             <option value="omada">TP-Link Omada Controller</option>
-            <option value="fritzbox">AVM Fritz!Box</option>
-            <option value="mikrotik">MikroTik RouterOS</option>
-            <option value="opnsense">OPNsense / pfSense</option>
+            <option value="fritzbox">AVM FRITZ!Box</option>
+            <option value="opnsense">OPNsense</option>
           </select>
         </div>
       </div>
       <p class="hint">
         Configure router credentials here to pull live Wi-Fi signal (RSSI), AiMesh node roaming, DHCP hostnames, and WAN/CPU/RAM telemetry without editing <code>.env</code>. Settings are saved in server-side <code>settings.json</code> (chmod <code>0600</code> in Docker) and never sent back in plaintext.
       </p>
+      <p class="hint" id="set-router-brand-hint" style="display:none"></p>
       <div class="row-2">
         <div class="field">
           <label>Router Host / IP</label>
@@ -1645,7 +1648,7 @@
         <div class="field">
           <label>Admin Password</label>
           <div class="pw-wrap">
-            <input type="password" id="set-asus-pass" placeholder="Enter ASUS router admin password" autocomplete="new-password" />
+            <input type="password" id="set-asus-pass" placeholder="Router password or API secret" autocomplete="new-password" />
             <button type="button" class="btn" id="btn-toggle-pw" title="Show or hide password">👁</button>
           </div>
         </div>
@@ -1654,7 +1657,7 @@
       <div style="display:flex;flex-wrap:wrap;gap:14px 20px">
         <label class="check-row"><input type="checkbox" id="set-asus-https" checked /> Use HTTPS</label>
         <label class="check-row"><input type="checkbox" id="set-asus-verify" /> Verify TLS Certificate</label>
-        <label class="check-row"><input type="checkbox" id="set-asus-roam" checked /> Auto-update Wi-Fi AP parent on AiMesh roam</label>
+        <label class="check-row" id="set-asus-roam-row"><input type="checkbox" id="set-asus-roam" checked /> Auto-update Wi-Fi AP parent on AiMesh roam</label>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn primary" id="btn-save-settings">💾 Save Settings</button>
@@ -1864,6 +1867,7 @@
       <p class="hint">
         Automatic snapshots are saved on every manual topology save or restore (up to 10 snapshots kept). Restoring automatically backs up your current <code>topology.json</code> first.
       </p>
+      <p class="hint" id="cloud-auto-last" style="display:none"></p>
       <div class="backup-list" id="backups-list"></div>
       <div class="settings-msg hidden" id="set-backups-msg"></div>
       <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px" />
@@ -1897,7 +1901,7 @@
         <div id="v78-offsite-local-fields" style="display:grid;grid-template-columns:1fr;gap:8px">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
             <span>Folder / SMB Mount Path</span>
-            <input type="text" id="v78-offsite-local-path" placeholder="/mnt/nas/lannoc-backups or \\\\nas\\backups\\lannoc" />
+            <input type="text" id="v78-offsite-local-path" placeholder="/mnt/nas/lannoc-backups · \\nas\backups\lannoc" />
           </label>
         </div>
         <div id="v78-offsite-webdav-fields" style="display:none;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
@@ -2955,7 +2959,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v5.24.1</span>
+        <span class="badge ok">v5.25.0</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -2992,6 +2996,9 @@
         <div class="kv-row"><span><code>sysinfo</code> (0.31)</span><span>MIT License</span></div>
         <div class="kv-row"><span><code>base64</code> (0.22)</span><span>MIT / Apache-2.0</span></div>
         <div class="kv-row"><span><code>jpeg-encoder</code> (0.6) <span class="about-desc">Remote Desktop images</span></span><span>MIT / Apache-2.0 &amp; IJG</span></div>
+        <div class="kv-row"><span><code>ed25519-dalek</code> (2) <span class="about-desc">Ed25519 command &amp; update verification</span></span><span>BSD-3-Clause</span></div>
+        <div class="kv-row"><span><code>webrtc</code> (0.11) <span class="about-desc">WebRTC Remote Desktop transport</span></span><span>MIT / Apache-2.0</span></div>
+        <div class="kv-row"><span><code>tokio</code> (1) / <code>bytes</code> (1) <span class="about-desc">async runtime &amp; buffers for WebRTC</span></span><span>MIT License</span></div>
       </div>
       <div class="kv-box">
         <div style="font-weight:600;margin-bottom:6px">Open-Source Modules (Windows Standalone)</div>
@@ -3002,7 +3009,9 @@
         <div class="kv-row"><span>Inno Setup 6</span><span>Inno Setup License (BSD-style)</span></div>
       </div>
       <div class="kv-box" style="margin-top:10px">
-        <div style="font-weight:600;margin-bottom:6px">Optional Components (downloaded only when chosen)</div>
+        <div style="font-weight:600;margin-bottom:6px">Optional Components (installed or downloaded only when chosen)</div>
+        <div class="kv-row"><span><a href="https://github.com/DNSControl/dnscontrol" target="_blank" rel="noopener"><code>DNSControl</code></a> <span class="about-desc">multi-provider DNS zone management (DNS Zones module)</span></span><span>MIT License</span></div>
+        <div class="kv-row"><span><a href="https://github.com/go-acme/lego" target="_blank" rel="noopener"><code>lego</code></a> <span class="about-desc">ACME DNS-01 Let&#39;s Encrypt certificates (DNS Zones module)</span></span><span>MIT License</span></div>
         <div class="kv-row"><span><a href="https://github.com/VirtualDrivers/Virtual-Display-Driver" target="_blank" rel="noopener"><code>Virtual Display Driver</code></a> 26.12.3 <span class="about-desc">virtual monitor for Windows computers without a screen (installer option and Fix Headless Display)</span> © 2024 Virtual Display, signed by SignPath Foundation</span><span>MIT License</span></div>
       </div>
       <div class="hint" id="about-trademark-notice" style="margin-top:10px">All trademarks, logos, and brand names are the property of their respective owners.</div>
@@ -3284,6 +3293,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/rmm/lannoc-rmm.js"></script>
 <script src="modules/integrations/lannoc-azure.js"></script>
 <script src="modules/integrations/lannoc-fiber.js"></script>
+<script src="modules/integrations/lannoc-network-devices.js"></script>
 <script src="modules/core/lannoc-business.js"></script>
 <script src="modules/integrations/lannoc-gcp.js"></script>
 <script src="modules/map/lannoc-infra.js"></script>
@@ -6186,6 +6196,42 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     el.textContent = window.LanMapI18n?.translateMsg?.(text) ?? text;
   }
 
+  // Router brands of the router card: the names, their usual port and the hint for signing in
+  const ROUTER_BRANDS = {
+    asus: { name: "ASUS", port: 8443 },
+    unifi: { name: "UniFi", port: 443, hint: ["routerHintUnifi", "Use a local UniFi admin without two-factor sign-in. UniFi OS consoles use port 443, the older controller 8443."] },
+    omada: { name: "TP-Link Omada", port: 8043, hint: ["routerHintOmada", "Use an account of the Omada Controller. Its usual port is 8043."] },
+    fritzbox: { name: "FRITZ!Box", port: 443, hint: ["routerHintFritz", "Use a FRITZ!Box user that may change the settings, and allow access for apps in the FRITZ!Box network settings."] },
+    opnsense: { name: "OPNsense", port: 443, hint: ["routerHintOpnsense", "Enter an API key as the username and its secret as the password (OPNsense: System › Access › Users)."] },
+    pfsense: { name: "pfSense", port: 443 }
+  };
+  const routerBrand = () => {
+    const v = document.getElementById("set-router-type")?.value || "asus";
+    return ROUTER_BRANDS[v] ? v : "asus";
+  };
+  function updateRouterBrandUi() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const brand = routerBrand();
+    const hint = ROUTER_BRANDS[brand].hint;
+    const hintEl = document.getElementById("set-router-brand-hint");
+    if (hintEl) {
+      hintEl.textContent = hint ? t(hint[0], hint[1]) : "";
+      hintEl.style.display = hint ? "" : "none";
+    }
+    const roamRow = document.getElementById("set-asus-roam-row");
+    if (roamRow) roamRow.style.display = brand === "asus" ? "" : "none";
+  }
+  document.getElementById("set-router-type")?.addEventListener("change", () => {
+    const portEl = document.getElementById("set-asus-port");
+    const usual = Object.values(ROUTER_BRANDS).map((b) => String(b.port));
+    if (portEl && (portEl.value === "80" || usual.includes(portEl.value))) {
+      portEl.value = String(ROUTER_BRANDS[routerBrand()].port);
+      document.getElementById("set-asus-https").checked = true;
+    }
+    updateRouterBrandUi();
+  });
+  window.addEventListener("lanmap:langchange", updateRouterBrandUi);
+
   let lastSettingsUiPayload = null;
   function applySettingsUi(res, badgesOnly = false) {
     if (res && typeof res === "object") lastSettingsUiPayload = res;
@@ -6204,6 +6250,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const scanSel = document.getElementById("set-scan-interval");
     const srvInfoEl = document.getElementById("set-server-info");
 
+    const typeEl = document.getElementById("set-router-type");
+    if (typeEl) {
+      const brand = ROUTER_BRANDS[asus.routerType] ? asus.routerType : "asus";
+      if (![...typeEl.options].some((o) => o.value === brand)) typeEl.add(new Option(ROUTER_BRANDS[brand].name, brand)); // set by hand in settings.json
+      typeEl.value = brand;
+      updateRouterBrandUi();
+    }
     const useHttps = asus.https !== undefined ? Boolean(asus.https) : true;
     if (enabledEl) enabledEl.checked = asus.enabled !== undefined ? Boolean(asus.enabled) : Boolean(asus.configured);
     if (hostEl) hostEl.value = asus.host || "";
@@ -6219,8 +6272,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       passEl.value = "";
       passEl.placeholder = hasPw
         ? t("ui.macKeySavedPh", "•••••••• (saved — leave blank to keep)")
-        : "Enter ASUS router admin password";
-      passEl.dataset.i18nPhOrig = hasPw ? "•••••••• (saved — leave blank to keep)" : "Enter ASUS router admin password";
+        : t("routerPassPh", "Router password or API secret");
+      passEl.dataset.i18nPhOrig = hasPw ? "•••••••• (saved — leave blank to keep)" : "Router password or API secret";
     }
     if (pwHintEl) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -6301,7 +6354,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
     if (btnAsusSync) {
       btnAsusSync.title = asus.configured
-        ? `ASUS router API connected (${asus.host}${asus.lastSyncAt ? " · synced " + formatScanTime(asus.lastSyncAt) : ""})`
+        ? `${(ROUTER_BRANDS[asus.routerType] || ROUTER_BRANDS.asus).name}: ${asus.host}${asus.lastSyncAt ? " · " + formatScanTime(asus.lastSyncAt) : ""}`
         : "ASUS router API not configured — click to open Settings";
     }
 
@@ -6312,6 +6365,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapHue?.onSettingsLoaded?.(res);
     }
   }
+
+  // The device list saved something: the toolbar, the live figures and the badges follow
+  window.addEventListener("lanmap:network-devices-changed", () => { loadSettingsFromServer({ preserveMsg: true }); });
 
   async function loadSettingsFromServer(opts = {}) {
     if (!opts.preserveMsg) {
@@ -6326,7 +6382,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const res = await resp.json();
       applySettingsUi(res);
       if (!opts.preserveMsg && res.asus?.lastError) {
-        showSettingsMsg("set-asus-msg", "err", `Last ASUS sync error: ${res.asus.lastError}`);
+        showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${res.asus.lastError}`);
       }
     } catch (err) {
       const badgeEl = document.getElementById("set-asus-badge");
@@ -6594,31 +6650,17 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       btnSettingsAsusSync.textContent = t("ui.syncingBtn", "⏳ Syncing...");
     }
     if (fromSettings) {
-      showSettingsMsg("set-asus-msg", "info", t("ui.asusQuerying", "Querying ASUS GT-AX6000 / AiMesh telemetry..."));
+      showSettingsMsg("set-asus-msg", "info", t("routerReading", "Reading the router…"));
     } else {
-      showBanner(t("ui.asusQuerying", "Querying ASUS GT-AX6000 / AiMesh telemetry..."));
+      showBanner(t("routerReading", "Reading the router…"));
     }
     try {
       const resp = await fetch(`${apiBase()}/api/asus-sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 400 && res.configured === false) {
-        showBanner("");
-        const errMsg = res.error || "ASUS router credentials are not configured yet.";
-        const needsDocker = /linux|docker/i.test(errMsg);
-        if (!fromSettings) {
-          switchTab("settings", { skipLoad: true });
-          await loadSettingsFromServer();
-        }
-        showSettingsMsg(
-          "set-asus-msg",
-          "info",
-          needsDocker
-            ? errMsg
-            : `${errMsg} Enter your router IP, admin username, and password below, then click 💾 Save Settings.`
-        );
-        if (!needsDocker) {
-          document.getElementById("set-asus-host")?.focus();
-        }
+        flashBanner(res.error || t("ui.asusNotConfigured", "ASUS router not configured"), 6500);
+        switchTab("settings");
+        setTimeout(() => window._openSettingsCategory?.("network"), 120);
         return;
       }
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
@@ -6635,7 +6677,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       renderInspector();
       if (activeTab === "settings") renderCustomIconsGallery();
 
-      const parts = [`${t("ui.asusSynced", "📡 ASUS synced")} (${(res.durationMs / 1000).toFixed(1)}s): ${res.matchedClients} ${t("ui.clientsLower", "clients")}`];
+      const parts = [`📡 ${t("routerSynced", "{brand} synced").replace("{brand}", () => (ROUTER_BRANDS[res.routerType] || ROUTER_BRANDS.asus).name)} (${(res.durationMs / 1000).toFixed(1)}s): ${res.matchedClients} ${t("ui.clientsLower", "clients")}`];
       if (res.roamed && res.roamed.length) parts.push(`${res.roamed.length} ${t("ui.roamedWord", "roamed")}`);
       if (res.router?.wanRxMbps != null) parts.push(`WAN ↓${res.router.wanRxMbps} ↑${res.router.wanTxMbps} Mbps`);
       const summary = parts.join(" · ");
@@ -6648,7 +6690,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
     } catch (err) {
       if (fromSettings) {
-        showSettingsMsg("set-asus-msg", "err", `ASUS sync failed: ${err.message}`);
+        showSettingsMsg("set-asus-msg", "err", `${t("routerSyncFailed", "Router sync failed")}: ${err.message}`);
       } else {
         flashBanner(`⚠ ASUS sync failed: ${err.message}`, 6500);
       }
@@ -6681,6 +6723,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const autoRoam = document.getElementById("set-asus-roam").checked;
     return {
       enabled,
+      routerType: routerBrand(),
       host,
       port,
       https,
@@ -6736,7 +6779,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         "set-asus-msg",
         "ok",
         res.asusSupported
-          ? t("ui.asusScannerSaved", "✓ ASUS & scanner settings saved.")
+          ? `✓ ${t("routerSaved", "Router and scanner settings saved.")}`
           : t("ui.asusDockerSaved", "✓ Settings saved to settings.json (live ASUS polling runs in Linux/Docker).")
       );
     } catch (err) {
@@ -6808,6 +6851,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         res.model || "ASUS Router",
         res.fwver ? `FW ${res.fwver}` : "",
         upFmt ? `${t("ui.uptimeWord", "uptime")} ${upFmt}` : "",
+        res.clientCount !== undefined ? `${res.clientCount} ${t("ui.clientsLower", "clients")}` : "",
         res.aimeshTotal ? `AiMesh ${res.aimeshOnline ?? 0}/${res.aimeshTotal} ${t("ui.onlineWord", "online")}` : ""
       ].filter(Boolean).join(" · ");
       showSettingsMsg("set-asus-msg", "ok", `✓ ${t("ui.connectedLabel", "Connected")}: ${details}`);
@@ -6882,7 +6926,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
       if (!resp.ok) throw new Error(res.error || ("HTTP " + resp.status));
       if (!res.ok) throw new Error(res.error || "Save failed");
-      data.meta = Object.assign({}, data.meta || {}, { version: res.version });
+      data.meta = Object.assign({}, data.meta || {}, { version: res.version }, res.pgVersion ? { pgVersion: res.pgVersion } : {});
+      window.LanMapSavedPgVersion = res.pgVersion || 0;  // our own save: no reload for it (lannoc-security.js)
       setDirty(false);
       saveData(false);
       pruneDiscoveredMacs();
@@ -7429,10 +7474,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "appearance", icon: "🎨", titleKey: "v26CatAppearance", titleFb: "Appearance & Map", descKey: "v26CatAppearanceDesc", descFb: "Language (31 languages), grid columns, clock & date format, themes, floorplans, custom icons, and duplicate merge/unmerge." },
       { id: "customization", icon: "🧩", titleKey: "v82CatCustom", titleFb: "Customization & Modules", descKey: "v82CatCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
       { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
-      { id: "network",    icon: "🌐", titleKey: "v26CatNetwork",    titleFb: "Routers & Modems", descKey: "v26CatNetworkDesc", descFb: "ASUSWRT / UniFi / Omada / Fritz!Box / OPNsense, MikroTik RouterOS, Sagemcom, and Fiber ONTs & Cellular." },
+      { id: "network",    get icon() { return window.LanMapIcons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
       { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (v5/v6) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
       { id: "telemetry",  icon: "📊", titleKey: "v34CatTelemetry",  titleFb: "Telemetry & Metrics", descKey: "v34CatTelemetryDesc", descFb: "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard." },
-      { id: "switches",   icon: "🔌", titleKey: "v26CatSwitches",   titleFb: "Switches & Wi-Fi APs", descKey: "v26CatSwitchesDesc", descFb: "Nokia NSP / SR Linux, MikroTik SwOS, HPE ArubaOS-Switch, HPE Aruba Central, and Zyxel Nebula + EE3110/EE4600." },
       { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
       { id: "cloud",      icon: "☁️", titleKey: "v33CatCloud",      titleFb: "Cloud & Hybrid", descKey: "v33CatCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
       { id: "rmm",        icon: "🏢", titleKey: "v33CatRmm",        titleFb: "MSP & RMM", descKey: "v33CatRmmDesc", descFb: "Built-in Z9 Control Center RMM, Microsoft Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro MSP, Datto RMM, patch policies & auto-patching." },
@@ -7444,8 +7488,17 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "business",   icon: "🏢", titleKey: "v34CatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "v34CatBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
       { id: "about",      icon: "ℹ️", titleKey: "v33CatAbout",      titleFb: "About & Updates", descKey: "v33CatAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About Z9 Control Center." },
     ];
+    // Their devices are rows of the "Network devices" card now. The old cards stay in the page, unseen, because other
+    // scripts still read and fill their fields.
+    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-sagemcom-card", "settings-routeros-card", "settings-swos-card", "settings-aruba-card",
+      "settings-v38-fw-card", "settings-v32-fiber-card"]);
     const classifyCard = (c) => {
+      const cat = categoryOf(c);
+      return cat === "switches" ? "network" : cat; // Routers & Modems and Switches & Wi-Fi APs are one page, Hardware
+    };
+    const categoryOf = (c) => {
       const id = c.id || "";
+      if (RETIRED_CARDS.has(id)) return "retired";
       if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v39-updater-card") return "about";
       if (c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat) return c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat;
       if (id === "settings-v29-profiles-card" || id === "settings-v37-totp-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
@@ -7544,10 +7597,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     let settingsSearchQuery = "";
 
     const renderSettingsHub = (cat = activeSettingsCat) => {
+      if (cat === "switches") cat = "network"; // links to the page it became part of
       activeSettingsCat = cat;
       try { localStorage.setItem(SETTINGS_SUBTAB_KEY, cat); } catch {}
       const allCards = [...document.querySelectorAll("#settings-view .settings-card")];
-      allCards.forEach(c => { if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c); });
+      allCards.forEach(c => { if (!c.dataset.settingsCat || c.dataset.settingsCat === "switches") c.dataset.settingsCat = classifyCard(c); });
       const counts = {};
       for (const c of allCards) {
         const k = c.dataset.settingsCat || "appearance";
@@ -7557,14 +7611,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const q = settingsSearchQuery.trim().toLowerCase();
       if (q) {
         allCards.forEach(c => {
-          const hay = (c.textContent || "").toLowerCase();
+          const hay = `${c.textContent || ""} ${c.dataset.searchWords || ""}`.toLowerCase();
           c.style.display = "";
-          c.classList.toggle("hidden", !hay.includes(q));
+          c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || !hay.includes(q));
         });
       } else {
         allCards.forEach(c => {
           c.style.display = "";
-          c.classList.toggle("hidden", cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat));
+          c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat));
         });
       }
 
@@ -7584,6 +7638,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         </div>
       `;
 
+      const introHtml = (cat === "network" && !q && activeMeta) ? `<p class="hint" style="margin:0">${escapeHtml(tt(activeMeta.descKey, activeMeta.descFb))}</p>` : "";
       const bubblesHtml = (cat === "hub" && !q) ? `
         <div class="v26-hub-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;width:100%">
           ${SETTINGS_CATS.map(c => `
@@ -7600,7 +7655,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       sjBar.style.display = "flex";
       sjBar.style.flexDirection = "column";
-      sjBar.innerHTML = topBar + bubblesHtml;
+      sjBar.innerHTML = topBar + introHtml + bubblesHtml;
 
       sjBar.querySelector("#v26-set-back")?.addEventListener("click", () => {
         settingsSearchQuery = "";
@@ -7641,9 +7696,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
               if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c);
               const q = settingsSearchQuery.trim().toLowerCase();
               const cat = activeSettingsCat;
-              c.classList.toggle("hidden", q
+              c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || (q
                 ? !(c.textContent || "").toLowerCase().includes(q)
-                : (cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat)));
+                : (cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat))));
               added = true;
             }
           }

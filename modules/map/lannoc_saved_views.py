@@ -66,8 +66,6 @@ def is_valid_guest_token(data_dir: Path, raw_token: str) -> bool:
 
 
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
-# Note: GET /api/noc/guest/check is intentionally login-exempt (checks a guest share link
-# before sign-in), so it stays in serve_map.py alongside other public pre-login endpoints.
 
 def route_views_get(req: Any) -> None:
     req.send(200, {"ok": True, "views": get_saved_views(req.data_dir)})
@@ -91,7 +89,13 @@ def route_tokens_post(req: Any) -> None:
     req.send(200, res)
 
 
+def route_guest_check(req: Any) -> None:
+    tok = req.query("guest", req.headers.get("X-Guest-Token") or "")
+    req.send(200, {"ok": True, "readOnly": is_valid_guest_token(req.data_dir, tok)})
+
+
 ROUTES = [
+    ("GET", "/api/noc/guest/check", route_guest_check, None),  # answers without sign-in: opens a share link
     ("GET", "/api/noc/saved-views", route_views_get, None),
     ("POST", "/api/noc/saved-views", route_views_save, None),
     ("GET", "/api/noc/guest-tokens", route_tokens_list, None),

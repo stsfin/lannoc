@@ -413,8 +413,62 @@ def _route_truenas_pools(req: Any) -> None:
 def _route_ha_power_sensors(req: Any) -> None:
     req.send(200, fetch_ha_power_sensors(req.settings()))
 
+def _route_dns_guard(req: Any) -> None:
+    """Statistics of the DNS blocker: the one typed in the form, the saved dnsGuard, or the one of the DNS settings card."""
+    from lannoc_ops import fetch_dns_guard_stats
+    try:
+        body, saved = req.body(allow_empty=True), req.settings()
+        cfg = body if body.get("url") else (saved.get("dnsGuard") or {})
+        prov = str(saved.get("dnsBlockerProvider") or "none")
+        if not (isinstance(cfg, dict) and cfg.get("url")) and prov in ("adguard", "pihole"):
+            usr, sec = str(saved.get("dnsBlockerUser") or ""), str(saved.get("dnsBlockerSecret") or "")
+            cfg = {"type": prov, "url": str(saved.get("dnsBlockerUrl") or ""), "token": f"{usr}:{sec}" if prov == "adguard" and usr else sec}
+        req.send(200, fetch_dns_guard_stats(cfg))
+    except Exception as exc:
+        req.send(200, {"ok": False, "error": str(exc)})
+
+
+def _route_dns_blocker(req: Any) -> None:
+    force = str(req.query("force")).lower() in ("1", "true", "yes")
+    req.send(200, fetch_dns_blocker_stats(req.settings(), force=force))
+
+
+def _route_dns_blocker_save(req: Any) -> None:
+    body = req.http._read_json_body(allow_empty=False) or {}
+    prov = str(body.get("provider") or "none").strip().lower()
+    if prov not in ("none", "adguard", "pihole"):
+        raise ValueError("Invalid provider (expected none, adguard, or pihole)")
+
+    def _save(cur: dict[str, Any]) -> dict[str, Any]:
+        cur["dnsBlockerProvider"] = prov
+        cur["dnsBlockerUrl"] = str(body.get("url") or "").strip()[:240]
+        cur["dnsBlockerUser"] = str(body.get("user") or "").strip()[:120]
+        sec = str(body.get("secret") or "")
+        if sec or prov == "none":
+            cur["dnsBlockerSecret"] = sec[:256]
+        old = cur.get("dnsGuard") if isinstance(cur.get("dnsGuard"), dict) else {}
+        if prov == "none" and old:
+            cur["dnsGuard"] = {**old, "enabled": False}  # or the older card would switch it on again
+        if prov != "none" and not cur.get("dnsBlockerSecret") and old.get("token"):
+            # Carry the token over from the old Pi-hole / AdGuard card (merged into this one).
+            tok = str(old["token"])
+            if prov == "adguard" and ":" in tok:
+                u, p = tok.split(":", 1)
+                cur["dnsBlockerUser"] = cur.get("dnsBlockerUser") or u
+                cur["dnsBlockerSecret"] = p
+            else:
+                cur["dnsBlockerSecret"] = tok
+        return dict(cur)
+
+    saved = req.update_settings(_save)
+    stats = fetch_dns_blocker_stats(saved, force=True) if prov != "none" else {"ok": True, "configured": False, "provider": "none"}
+    req.send(200, {"ok": True, "stats": stats})
+
 
 ROUTES = [
     ("GET", "/api/v29/truenas-pools",     _route_truenas_pools,     None),
     ("GET", "/api/v29/ha-power-sensors",  _route_ha_power_sensors,  None),
+    ("POST", "/api/dns-guard", _route_dns_guard, None),
+    ("GET", "/api/v28/dns-blocker", _route_dns_blocker, None),
+    ("POST", "/api/v28/dns-blocker/config", _route_dns_blocker_save, None),
 ]

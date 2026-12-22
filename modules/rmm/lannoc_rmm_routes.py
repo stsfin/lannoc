@@ -1,6 +1,6 @@
-"""Z9 Control Center Modular HTTP Sub-Router for /api/v59/* and /api/v60/*.
+"""Z9 Control Center Modular HTTP Sub-Router for /api/v60/* to /api/v63/*.
 
-Keeps serve_map.py lean by delegating Phase 19 (v59/v60) GET and POST endpoints
+Keeps serve_map.py lean by delegating the v60 to v63 GET and POST endpoints
 to this self-contained router. Returns True if the path was handled, else False.
 """
 from __future__ import annotations
@@ -10,45 +10,8 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_rmm_agent import check_rmm_permission
+from lannoc_rmm_agent import check_rmm_permission, rmm_permission_error
 
-from lannoc_rmm_features import (
-    apply_usb_policy,
-    deploy_catalog_app,
-    evaluate_dhcp_and_arp_guard,
-    get_last_dnsbl_audit,
-    get_macos_posture_summary,
-    get_netflow_top_talkers,
-    get_probe_vs_agent_guide,
-    get_snmp_traps_status,
-    get_usb_policy,
-    ingest_netflow_records,
-    ingest_server_agent_probe,
-    list_config_snapshots,
-    list_server_probe_discoveries,
-    list_software_catalog,
-    queue_config_read,
-    queue_config_write,
-    queue_file_download,
-    queue_file_list,
-    queue_file_upload,
-    record_snmp_trap,
-    record_usb_event,
-    reveal_filevault_key,
-    rollback_config_snapshot,
-    run_dnsbl_and_domain_audit,
-    run_vlan_and_unused_port_audit,
-    save_custom_catalog_app,
-    save_dhcp_arp_config,
-    save_dnsbl_audit_config,
-    set_agent_device_role,
-    start_netflow_collector,
-    start_snmp_trap_listener,
-    stop_netflow_collector,
-    stop_snmp_trap_listener,
-    store_filevault_escrow,
-    toggle_agent_probe_mode,
-)
 from lannoc_rmm_features import (
     approve_storm_port_isolation,
     ask_my_network,
@@ -166,51 +129,6 @@ def handle_v59_v60_get(
     data_dir: Path,
     load_topology: Callable[[], dict[str, Any]],
 ) -> bool:
-    if path == "/api/v59/probe-guide":
-        handler._send_json(HTTPStatus.OK, get_probe_vs_agent_guide())
-        return True
-    if path in ("/api/v59/probe-discoveries", "/api/v59/config-snapshots", "/api/v59/usb/policy", "/api/v59/macos/posture"):
-        gid = handler._rmm_group() if hasattr(handler, "_rmm_group") else "ugrp_admins"
-        if not check_rmm_permission(data_dir, gid, "rmm_view"):
-            handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "RMM view permission required"})
-            return True
-        aid_chk = str((qs.get("agent_id") or [""])[0]).strip()
-        if aid_chk and hasattr(handler, "_rmm_agent_scope_refusal"):
-            why = handler._rmm_agent_scope_refusal([aid_chk])
-            if why:
-                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
-                return True
-    if path == "/api/v59/probe-discoveries":
-        handler._send_json(HTTPStatus.OK, list_server_probe_discoveries(data_dir))
-        return True
-    if path == "/api/v59/config-snapshots":
-        aid = str((qs.get("agent_id") or [""])[0]).strip()
-        handler._send_json(HTTPStatus.OK, list_config_snapshots(data_dir, agent_id=aid))
-        return True
-    if path == "/api/v59/software-catalog":
-        handler._send_json(HTTPStatus.OK, list_software_catalog(data_dir))
-        return True
-    if path == "/api/v59/usb/policy":
-        aid = str((qs.get("agent_id") or [""])[0]).strip()
-        res = get_usb_policy(data_dir, aid)
-        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-        return True
-    if path == "/api/v59/macos/posture":
-        handler._send_json(HTTPStatus.OK, get_macos_posture_summary(data_dir))
-        return True
-    if path == "/api/v59/dnsbl-audit":
-        handler._send_json(HTTPStatus.OK, get_last_dnsbl_audit(data_dir))
-        return True
-    if path == "/api/v59/dhcp-arp":
-        handler._send_json(HTTPStatus.OK, evaluate_dhcp_and_arp_guard(data_dir, load_topology()))
-        return True
-    if path == "/api/v59/traps":
-        handler._send_json(HTTPStatus.OK, get_snmp_traps_status(data_dir))
-        return True
-    if path == "/api/v59/vlan-audit":
-        sd = int((qs.get("stale_days") or ["30"])[0] or 30)
-        handler._send_json(HTTPStatus.OK, run_vlan_and_unused_port_audit(load_topology(), stale_days=sd))
-        return True
     if path == "/api/v60/portals":
         handler._send_json(HTTPStatus.OK, list_customer_portals(data_dir))
         return True
@@ -427,36 +345,22 @@ def handle_v59_v60_post(
     load_topology: Callable[[], dict[str, Any]],
     read_settings_fn: Callable[[], dict[str, Any]],
 ) -> bool:
-    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/") or path.startswith("/api/v61/") or path.startswith("/api/v62/") or path.startswith("/api/v63/")):
-        return False
-    if path.startswith("/api/v59/checkmk/"):
+    if not (path.startswith("/api/v60/") or path.startswith("/api/v61/") or path.startswith("/api/v62/") or path.startswith("/api/v63/")):
         return False
     try:
-        allow_empty = path in ("/api/v59/dnsbl-audit/run", "/api/v59/dhcp-arp/evaluate", "/api/v59/traps/test", "/api/v60/port-exposure/run", "/api/v60/mobile-push/test")
+        allow_empty = path in ("/api/v60/port-exposure/run", "/api/v60/mobile-push/test")
         body = handler._read_json_body(allow_empty=allow_empty) or {}
 
-        # Enforce RMM RBAC & customer-scope isolation on v59 Deep Control & v63 RMM merge routes
-        _v59_perm_map = {
-            "/api/v59/agent-probe/toggle": "rmm_agent_admin",
-            "/api/v59/files/list": "rmm_remote_exec",
-            "/api/v59/files/download": "rmm_remote_exec",
-            "/api/v59/files/upload": "rmm_remote_exec",
-            "/api/v59/config/read": "rmm_remote_exec",
-            "/api/v59/config/write": "rmm_agent_admin",
-            "/api/v59/config/rollback": "rmm_agent_admin",
-            "/api/v59/software/save": "rmm_agent_admin",
-            "/api/v59/software/deploy": "rmm_updates",
-            "/api/v59/agent/role": "rmm_agent_admin",
-            "/api/v59/usb/policy": "rmm_agent_admin",
-            "/api/v59/macos/filevault/escrow": "rmm_agent_admin",
-            "/api/v59/macos/filevault/reveal": "rmm_agent_admin",
+        # Enforce RMM RBAC & customer-scope isolation on the v63 RMM merge routes
+        _perm_map = {
             "/api/v63/rmm/merge": "rmm_agent_admin",
             "/api/v63/rmm/unmerge": "rmm_agent_admin",
         }
-        if path in _v59_perm_map:
+        if path in _perm_map:
             gid = handler._rmm_group() if hasattr(handler, "_rmm_group") else "ugrp_admins"
-            if not check_rmm_permission(data_dir, gid, _v59_perm_map[path]):
-                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"RMM permission '{_v59_perm_map[path]}' required"})
+            allowed, why_not = check_rmm_permission(data_dir, gid, _perm_map[path])
+            if not allowed:
+                handler._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(why_not))
                 return True
             if hasattr(handler, "_rmm_agent_scope_refusal"):
                 target_ids = [
@@ -471,60 +375,7 @@ def handle_v59_v60_post(
                         handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
                         return True
 
-        if path == "/api/v59/agent-probe/toggle":
-            res = toggle_agent_probe_mode(data_dir, str(body.get("agent_id") or ""), bool(body.get("enabled")), subnet_cidr=str(body.get("subnet_cidr") or ""))
-        elif path == "/api/v59/agent-probe/ingest":
-            res = ingest_server_agent_probe(data_dir, str(body.get("agent_id") or ""), body.get("hosts") or [])
-        elif path == "/api/v59/files/list":
-            res = queue_file_list(data_dir, str(body.get("agent_id") or ""), str(body.get("path") or "/"))
-        elif path == "/api/v59/files/download":
-            res = queue_file_download(data_dir, str(body.get("agent_id") or ""), str(body.get("path") or ""))
-        elif path == "/api/v59/files/upload":
-            res = queue_file_upload(data_dir, str(body.get("agent_id") or ""), str(body.get("dest_path") or ""), str(body.get("content_b64") or ""))
-        elif path == "/api/v59/config/read":
-            res = queue_config_read(data_dir, str(body.get("agent_id") or ""), str(body.get("target_kind") or ""), str(body.get("key_or_path") or ""), str(body.get("value_name") or ""))
-        elif path == "/api/v59/config/write":
-            res = queue_config_write(data_dir, str(body.get("agent_id") or ""), str(body.get("target_kind") or ""), str(body.get("key_or_path") or ""), str(body.get("value_name") or ""), str(body.get("new_value") or ""), str(body.get("old_value") or ""))
-        elif path == "/api/v59/config/rollback":
-            res = rollback_config_snapshot(data_dir, str(body.get("snapshot_id") or ""))
-        elif path == "/api/v59/software/save":
-            res = save_custom_catalog_app(data_dir, body)
-        elif path == "/api/v59/software/deploy":
-            res = deploy_catalog_app(
-                data_dir,
-                str(body.get("app_id") or ""),
-                action=str(body.get("action") or "install"),
-                agent_ids=body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else None,
-                group_id=str(body.get("group_id") or ""),
-                customer_id=str(body.get("customer_id") or ""),
-                custom_pkg=str(body.get("custom_pkg") or ""),
-                pkg_manager=str(body.get("pkg_manager") or ""),
-                os_filter=str(body.get("os_filter") or ""),
-                role_filter=str(body.get("role_filter") or ""),
-            )
-        elif path == "/api/v59/agent/role":
-            res = set_agent_device_role(data_dir, str(body.get("agent_id") or ""), str(body.get("role") or "auto"), locked=bool(body.get("locked", True)))
-        elif path == "/api/v59/usb/policy":
-            res = apply_usb_policy(data_dir, str(body.get("agent_id") or ""), str(body.get("action") or ""), confirm_hid_lockout=bool(body.get("confirm_hid_lockout")))
-        elif path == "/api/v59/usb/event":
-            res = record_usb_event(data_dir, str(body.get("agent_id") or ""), body)
-        elif path == "/api/v59/macos/filevault/escrow":
-            res = store_filevault_escrow(data_dir, str(body.get("agent_id") or ""), recovery_key=str(body.get("recovery_key") or ""), filevault_enabled=bool(body.get("filevault_enabled", True)), sip_enabled=bool(body.get("sip_enabled", True)), gatekeeper_enabled=bool(body.get("gatekeeper_enabled", True)), firewall_enabled=bool(body.get("firewall_enabled", True)), mdm_enrolled=bool(body.get("mdm_enrolled", False)), mdm_vendor=str(body.get("mdm_vendor") or ""))
-        elif path == "/api/v59/macos/filevault/reveal":
-            res = reveal_filevault_key(data_dir, str(body.get("agent_id") or ""), reason=str(body.get("reason") or ""))
-        elif path == "/api/v59/dnsbl-audit/config":
-            res = save_dnsbl_audit_config(data_dir, body)
-        elif path == "/api/v59/dnsbl-audit/run":
-            res = run_dnsbl_and_domain_audit(data_dir, extra_targets=body.get("targets") if isinstance(body.get("targets"), list) else None, public_ip=str(body.get("public_ip") or ""), asn_info=str(body.get("asn_info") or ""))
-        elif path == "/api/v59/dhcp-arp/config":
-            res = save_dhcp_arp_config(data_dir, body)
-        elif path == "/api/v59/dhcp-arp/evaluate":
-            res = evaluate_dhcp_and_arp_guard(data_dir, load_topology(), observed_dhcp_servers=body.get("observed_dhcp_servers") if isinstance(body.get("observed_dhcp_servers"), list) else None)
-        elif path == "/api/v59/traps/control":
-            res = start_snmp_trap_listener(data_dir, port=int(body.get("port") or 1162), settings_loader=read_settings_fn, topo_loader=load_topology) if str(body.get("action") or "").lower() == "start" else stop_snmp_trap_listener(data_dir)
-        elif path == "/api/v59/traps/test":
-            res = record_snmp_trap(data_dir, str(body.get("source_ip") or "192.168.0.1"), str(body.get("oid") or "1.3.6.1.6.3.1.1.5.3"), str(body.get("summary") or "linkDown test trap"), severity=str(body.get("severity") or "warn"), trigger_flows=True, saved=read_settings_fn(), topology=load_topology())
-        elif path == "/api/v60/portals/save":
+        if path == "/api/v60/portals/save":
             res = save_customer_portal(data_dir, body)
         elif path.startswith("/api/v60/portal/") and path.endswith("/ticket"):
             slug = urllib.parse.unquote(path[len("/api/v60/portal/"):-len("/ticket")]).strip("/")

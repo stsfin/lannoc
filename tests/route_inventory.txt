@@ -6,7 +6,6 @@ GET /api/alerts/history
 GET /api/asus-live
 GET /api/asus-status
 GET /api/asus-stream
-GET /api/asus-sync
 GET /api/auth/status
 GET /api/backups
 GET /api/backups/download
@@ -22,6 +21,7 @@ GET /api/history
 GET /api/hue/status
 GET /api/images/*
 GET /api/mac-lookup
+GET /api/network-devices
 GET /api/new-devices
 GET /api/noc/config-backups
 GET /api/noc/config-schedules
@@ -42,7 +42,6 @@ GET /api/noc/vendor-configs
 GET /api/noc/vendor-live
 GET /api/onboarding/status
 GET /api/ping
-GET /api/quick-scan
 GET /api/reports/download
 GET /api/reports/oauth-callback
 GET /api/reports/oauth-url
@@ -431,6 +430,10 @@ POST /api/mac-cache/clear
 POST /api/mac-enrich
 POST /api/nebula/sync
 POST /api/nebula/test
+POST /api/network-devices/delete
+POST /api/network-devices/save
+POST /api/network-devices/sync
+POST /api/network-devices/test
 POST /api/noc/config-backups
 POST /api/noc/config-schedules
 POST /api/noc/deep-ports
@@ -855,11 +858,9 @@ POST /api/v57/tickets/psa-config
 POST /api/v57/tickets/update
 POST /api/v57/tickets/webhook-inbound
 POST /api/v57/ui-visibility
-POST /api/v59/*
 POST /api/v59/agent-probe/ingest
 POST /api/v59/agent-probe/toggle
 POST /api/v59/agent/role
-POST /api/v59/checkmk/*
 POST /api/v59/checkmk/acknowledge
 POST /api/v59/checkmk/config
 POST /api/v59/checkmk/downtime

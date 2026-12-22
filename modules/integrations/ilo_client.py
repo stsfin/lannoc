@@ -23,6 +23,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from lannoc_client_sync import client_state, form, sync_one, typed
+
 
 def validate_ilo_host(host: str) -> str:
     h = str(host or "").strip()
@@ -275,3 +277,33 @@ def apply_ilo_snapshot(
         "model": snap.get("model"),
         "health": snap.get("health"),
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+
+def _route_test(req: Any) -> None:
+    inc = form(req, "ilo")
+    if inc is None:
+        return
+    client = client_state(req, "ilo")["client"]
+    cfg = client.cfg
+    req.send(200, client.fetch_snapshot(
+        host_override=typed(inc, "host", cfg.host),
+        port_override=typed(inc, "port", cfg.port),
+        user_override=typed(inc, "user", cfg.user),
+        password_override=str(typed(inc, "password", cfg.password)),
+        verify_ssl_override=inc["verifySsl"] if "verifySsl" in inc else cfg.verify_ssl,
+    ))
+
+
+def _route_sync(req: Any) -> None:
+    sync_one(req, "ilo", apply_ilo_snapshot, not_configured={"error": "HP iLO not configured (enable and enter host/password in Settings)"},
+             status=lambda s: {"model": s.get("model") or "HPE ProLiant", "iloVersion": s.get("iloVersion") or "", "health": s.get("health") or "OK"},
+             extra=lambda res: {"nodeId": res.get("nodeId")})
+
+
+ROUTES = [
+    ("POST", "/api/ilo/test", _route_test, None),
+    ("POST", "/api/ilo/sync", _route_sync, None),
+]

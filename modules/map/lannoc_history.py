@@ -224,3 +224,12 @@ class HistoryStore:
                 "rssi": {nid: [dict(pt) for pt in pts] for nid, pts in self._rssi.items()},
                 "telemetry": [dict(item) for item in self._telemetry],
             }
+
+
+def _route_history(req: Any) -> None:
+    req.send(200, req.service("history").get_payload())
+
+
+ROUTES = [
+    ("GET", "/api/history", _route_history, None),
+]

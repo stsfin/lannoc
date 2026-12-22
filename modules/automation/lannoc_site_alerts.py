@@ -132,15 +132,22 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
             "lastTs": time.time(),
         }
     nodes = topology.setdefault("nodes", [])
-    by_mac = {str(n.get("mac") or "").upper(): n for n in nodes if n.get("mac")}
-    by_ip = {str(n.get("ip") or ""): n for n in nodes if n.get("ip")}
+    by_mac: dict[str, dict[str, Any]] = {}
+    by_ip: dict[str, dict[str, Any]] = {}
+    for n in nodes:  # every address of a device, or a known one would be added a second time
+        for m in re.split(r"[/,;\s]+", " ".join(str(x) for x in (n.get("mac") or "", *(n.get("macs") or [])))):
+            if m:
+                by_mac.setdefault(m.upper().replace("-", ":"), n)
+        for ip in (n.get("ip"), *(n.get("ips") or [])):
+            if ip:
+                by_ip.setdefault(str(ip).strip(), n)
     added = 0
     updated = 0
     for h in hosts[:120]:
         if not isinstance(h, dict):
             continue
         hip = str(h.get("ip") or "").strip()
-        hmac_s = str(h.get("mac") or "").strip().upper()
+        hmac_s = str(h.get("mac") or "").strip().upper().replace("-", ":")
         if not hip:
             continue
         existing = (by_mac.get(hmac_s) if hmac_s else None) or by_ip.get(hip)
@@ -351,12 +358,32 @@ def _route_alert_test_channel(req: Any) -> None:
         req.send(400, {"ok": False, "error": str(exc)})
 
 
+def _route_agent_report(req: Any) -> None:
+    """The hosts a remote site agent has found (API key, the Admin PIN session, or a user who may change the map)."""
+    caller = req.service("caller")(req.headers)
+    if not caller["admin"] and not caller["user"]:
+        req.send(401, {"ok": False, "error": "Valid X-Api-Key or session required"})
+        return
+    if not caller["admin"] and "map:write" not in caller["permissions"]:
+        req.send(403, {"ok": False, "error": "Missing permission: map:write"})
+        return
+    body = req.http._read_json_body(allow_empty=False) or {}
+    peer = req.http.client_address
+    with req.service("scan_lock"):
+        topo = req.topology()
+        res = ingest_agent_report(body, topo, ip_addr=peer[0] if peer else "")
+        if res.get("added") or res.get("updated"):
+            req.service("save_topology")(topo)
+    req.send(200, res)
+
+
 ROUTES = [
     ("GET",  "/api/v38/agent/download",      _route_agent_download,     None),
     ("GET",  "/api/v38/agents",              _route_agents_list,        None),
     ("GET",  "/api/v38/alerts/routing",      _route_alert_routing_get,  None),
     ("POST", "/api/v38/alerts/routing",      _route_alert_routing_post, None),
     ("POST", "/api/v38/alerts/test-channel", _route_alert_test_channel, None),
+    ("POST", "/api/v38/agent/report", _route_agent_report, None),
 ]
 
 

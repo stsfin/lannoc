@@ -6,11 +6,11 @@
 
 [Setup]
 AppId={{8D6B4F3A-5A9E-4B1C-9E2F-1C4D7A8B9E01}
-AppName=LAN NOC Zero-Trust RMM Agent
-AppVersion=5.14.1
-AppPublisher=LAN NOC
+AppName=Z9 Control Center RMM Agent
+AppVersion=5.25.0
+AppPublisher=Z9 Control Center
 DefaultDirName={autopf}\LAN-NOC-Agent
-DefaultGroupName=LAN NOC Agent
+DefaultGroupName=Z9 Control Center Agent
 OutputBaseFilename=LAN-NOC-Agent-Setup
 Compression=lzma2
 SolidCompression=yes
@@ -40,7 +40,7 @@ Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 ; config.json holds the agent token: SYSTEM and Administrators only. SIDs, since group names are localized.
 Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\LAN-NOC-Agent"" /inheritance:r /grant:r ""*S-1-5-18:(OI)(CI)F"" ""*S-1-5-32-544:(OI)(CI)F"""; Flags: runhidden waituntilterminated
 Filename: "{app}\lannoc-agent.exe"; Parameters: "enroll --server ""{param:SERVER|http://127.0.0.1:8765}"" --token ""{param:TOKEN|}"" --config ""{commonappdata}\LAN-NOC-Agent\config.json"""; Flags: runhidden waituntilterminated; Check: HasEnrollToken
-Filename: "{sys}\sc.exe"; Parameters: "create LANNOCAgent binPath= ""\""{app}\lannoc-agent.exe\"" run --config \""{commonappdata}\LAN-NOC-Agent\config.json\"""" start= auto DisplayName= ""LAN NOC Zero-Trust RMM Agent"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\sc.exe"; Parameters: "create LANNOCAgent binPath= ""\""{app}\lannoc-agent.exe\"" run --config \""{commonappdata}\LAN-NOC-Agent\config.json\"""" start= auto DisplayName= ""Z9 Control Center RMM Agent"""; Flags: runhidden waituntilterminated
 Filename: "{sys}\sc.exe"; Parameters: "failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000"; Flags: runhidden waituntilterminated
 Filename: "{sys}\sc.exe"; Parameters: "failureflag LANNOCAgent 1"; Flags: runhidden waituntilterminated
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN LANNOCAgent /F"; Flags: runhidden waituntilterminated

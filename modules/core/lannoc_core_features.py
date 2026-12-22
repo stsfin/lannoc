@@ -270,7 +270,8 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
         assets = rel.get("assets") if isinstance(rel.get("assets"), list) else []
         win_url = ""
         for a in assets:
-            if isinstance(a, dict) and str(a.get("name") or "").lower().endswith(".exe"):
+            # The release also holds the RMM agent as .exe files.
+            if isinstance(a, dict) and str(a.get("name") or "").startswith("LAN-NOC-Setup-") and str(a["name"]).endswith(".exe"):
                 win_url = str(a.get("browser_download_url") or "")
                 break
         data = {
@@ -301,15 +302,18 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
 # ---------------------------------------------------------------------------
 # 3. One-Click Config Export / Import Migration Bundle
 # ---------------------------------------------------------------------------
-SECRET_KEY_TOKENS = ("pass", "password", "secret", "token", "apikey", "api_key", "key", "webhook")
+SECRET_KEY_TOKENS = ("pass", "password", "secret", "token", "apikey", "api_key", "key", "webhook", "hash", "salt", "community", "credential", "cookie", "dsn")
+
+
+def _is_secret(name: Any) -> bool:
+    return any(tok in str(name).lower() for tok in SECRET_KEY_TOKENS)
 
 
 def _strip_secrets(obj: Any) -> Any:
     if isinstance(obj, dict):
         out: dict[str, Any] = {}
         for k, v in obj.items():
-            kl = str(k).lower()
-            if any(tok in kl for tok in SECRET_KEY_TOKENS) and isinstance(v, str) and v:
+            if _is_secret(k) and isinstance(v, str) and v:
                 out[k] = ""
             else:
                 out[k] = _strip_secrets(v)
@@ -344,6 +348,37 @@ def export_config_bundle(
     }
 
 
+def _fill_secrets(new: Any, old: Any) -> Any:
+    """new with the secrets that are empty in it taken from old: at any depth, and in lists from the entry with the same id
+    or else the same address and name."""
+    if isinstance(new, dict) and isinstance(old, dict):
+        return {k: old[k] if v == "" and _is_secret(k) and old.get(k) else _fill_secrets(v, old.get(k)) for k, v in new.items()}
+    if isinstance(new, list) and isinstance(old, list):
+        entries = [x for x in old if isinstance(x, dict)]
+
+        def match(item: dict[str, Any]) -> dict[str, Any] | None:
+            if item.get("id"):
+                return next((x for x in entries if x.get("id") == item["id"]), None)
+            who = [item.get(k) for k in ("host", "ip", "url", "target", "name")]
+            return next((x for x in entries if any(who) and [x.get(k) for k in ("host", "ip", "url", "target", "name")] == who), None)
+        return [_fill_secrets(x, match(x)) if isinstance(x, dict) else x for x in new]
+    return new
+
+
+def merge_bundle_settings(current: dict[str, Any], imported: dict[str, Any]) -> None:
+    """Puts the settings of a bundle into the current ones. A bundle exported without secrets has them empty: those that are
+    saved here stay."""
+    for k, v in imported.items():
+        if v == "" and _is_secret(k) and current.get(k):
+            continue
+        if isinstance(v, dict) and isinstance(current.get(k), dict):
+            merged = dict(current[k])
+            merged.update({sk: sv for sk, sv in _fill_secrets(v, current[k]).items() if sv != "" or sk not in merged})
+            current[k] = merged
+        else:
+            current[k] = _fill_secrets(v, current.get(k))
+
+
 def validate_and_extract_bundle(bundle: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None, Any, Any]:
     if not isinstance(bundle, dict):
         raise ValueError("Invalid bundle payload")
@@ -356,171 +391,6 @@ def validate_and_extract_bundle(bundle: dict[str, Any]) -> tuple[dict[str, Any] 
     return topo, settings, racks, wol
 
 
-
-# 5. Shareable Read-Only Dashboard Profiles
-# ---------------------------------------------------------------------------
-
-_prof_lock = threading.Lock()
-ALL_TABS = ("map", "table", "rack", "ipam", "zigbee", "services", "stats", "settings")
-
-
-def _profiles_file(data_dir: Path) -> Path:
-    return data_dir / "dashboard_profiles.json"
-
-
-def _default_profiles() -> list[dict[str, Any]]:
-    return [
-        {
-            "id": "family",
-            "name": "Family / Guest Status",
-            "tabs": ["map", "zigbee", "stats"],
-            "readOnly": True,
-            "defaultTab": "map",
-        },
-        {
-            "id": "noc-wallboard",
-            "name": "NOC Operations (Read-Only)",
-            "tabs": ["map", "rack", "services", "stats"],
-            "readOnly": True,
-            "defaultTab": "stats",
-        },
-    ]
-
-
-def load_profiles(data_dir: Path) -> list[dict[str, Any]]:
-    with _prof_lock:
-        fp = _profiles_file(data_dir)
-        if fp.is_file():
-            try:
-                raw = json.loads(fp.read_text(encoding="utf-8-sig"))
-                if isinstance(raw, list) and raw:
-                    return [x for x in raw if isinstance(x, dict)]
-            except Exception:
-                pass
-        return _default_profiles()
-
-
-def save_profiles(data_dir: Path, profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    clean: list[dict[str, Any]] = []
-    for idx, p in enumerate(profiles if isinstance(profiles, list) else []):
-        if not isinstance(p, dict):
-            continue
-        pid = re.sub(r"[^a-z0-9_-]", "", str(p.get("id") or f"profile-{idx + 1}").lower())[:32] or f"profile-{idx + 1}"
-        name = str(p.get("name") or pid).strip()[:64]
-        tabs = [t for t in (p.get("tabs") or ["map"]) if t in ALL_TABS]
-        if not tabs:
-            tabs = ["map"]
-        def_tab = str(p.get("defaultTab") or tabs[0])
-        if def_tab not in tabs:
-            def_tab = tabs[0]
-        clean.append({
-            "id": pid,
-            "name": name,
-            "tabs": tabs,
-            "readOnly": bool(p.get("readOnly", True)),
-            "defaultTab": def_tab,
-        })
-    if not clean:
-        clean = _default_profiles()
-    with _prof_lock:
-        _profiles_file(data_dir).write_text(json.dumps(clean[:20], indent=2), encoding="utf-8")
-    return clean
-
-
-# ---------------------------------------------------------------------------
-# 6. Dynamic Ansible Inventory Export (.json & .ini)
-# ---------------------------------------------------------------------------
-
-def _safe_group(s: str) -> str:
-    g = re.sub(r"[^a-z0-9_]", "_", str(s or "").strip().lower())
-    g = re.sub(r"_+", "_", g).strip("_")
-    return g or "ungrouped"
-
-
-def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
-    """Generate an Ansible-compatible dynamic inventory JSON from topology nodes."""
-    hostvars: dict[str, dict[str, Any]] = {}
-    groups: dict[str, list[str]] = {}
-
-    for n in (topology.get("nodes") or []):
-        if not isinstance(n, dict):
-            continue
-        ips = [str(x).strip() for x in (n.get("ips") or []) if str(x).strip()]
-        if not ips and n.get("ip"):
-            ips = [str(n["ip"]).strip()]
-        if not ips:
-            continue
-        ip = ips[0]
-        host_key = re.sub(r"[^a-zA-Z0-9._-]", "_", str(n.get("label") or n.get("id") or ip).strip())[:64] or ip
-        if host_key in hostvars:
-            host_key = f"{host_key}_{ip.split('.')[-1]}"
-        hostvars[host_key] = {
-            "ansible_host": ip,
-            "lanmap_id": str(n.get("id") or ""),
-            "lanmap_category": str(n.get("category") or ""),
-            "lanmap_room": str(n.get("room") or ""),
-            "lanmap_mac": str(n.get("mac") or ""),
-            "lanmap_vendor": str(n.get("vendor") or ""),
-            "lanmap_online": bool(n.get("online", True)),
-        }
-        ans = n.get("ansible") if isinstance(n.get("ansible"), dict) else {}
-        if ans.get("user"):
-            hostvars[host_key]["ansible_user"] = str(ans["user"]).strip()
-        if ans.get("port"):
-            try:
-                hostvars[host_key]["ansible_port"] = int(ans["port"])
-            except (TypeError, ValueError):
-                pass
-        if ans.get("connection") and str(ans["connection"]).strip() in ("ssh", "winrm", "local"):
-            hostvars[host_key]["ansible_connection"] = str(ans["connection"]).strip()
-        if n.get("vlan") is not None:
-            hostvars[host_key]["lanmap_vlan"] = n.get("vlan")
-        cat_grp = f"cat_{_safe_group(str(n.get('category') or 'other'))}"
-        groups.setdefault(cat_grp, []).append(host_key)
-        if n.get("room"):
-            rm_grp = f"room_{_safe_group(str(n.get('room')))}"
-            groups.setdefault(rm_grp, []).append(host_key)
-        if n.get("vlan") is not None and str(n.get("vlan")).strip():
-            vl_grp = f"vlan_{_safe_group(str(n.get('vlan')))}"
-            groups.setdefault(vl_grp, []).append(host_key)
-        raw_grps = ans.get("groups") or ""
-        if isinstance(raw_grps, str):
-            for cg in re.split(r"[,\s]+", raw_grps):
-                cg_s = _safe_group(cg)
-                if cg_s and cg_s != "ungrouped":
-                    groups.setdefault(cg_s, []).append(host_key)
-
-    inv: dict[str, Any] = {"_meta": {"hostvars": hostvars}}
-    for gname, hosts in sorted(groups.items()):
-        inv[gname] = {"hosts": sorted(set(hosts))}
-    return inv
-
-
-def build_ansible_ini(topology: dict[str, Any]) -> str:
-    """Render topology as an Ansible hosts.ini inventory file."""
-    inv = build_ansible_inventory(topology)
-    hostvars = inv["_meta"]["hostvars"]
-    lines = [
-        "# Generated by LAN NOC Dynamic Ansible Inventory",
-        f"# Timestamp: {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}",
-        "",
-    ]
-    for gname, gdata in inv.items():
-        if gname == "_meta":
-            continue
-        lines.append(f"[{gname}]")
-        for h in gdata.get("hosts") or []:
-            hv = hostvars.get(h) or {}
-            extras = []
-            if hv.get("ansible_user"):
-                extras.append(f"ansible_user={hv['ansible_user']}")
-            if hv.get("ansible_port") and int(hv["ansible_port"]) != 22:
-                extras.append(f"ansible_port={hv['ansible_port']}")
-            if hv.get("ansible_connection"):
-                extras.append(f"ansible_connection={hv['ansible_connection']}")
-            if hv.get("lanmap_mac"):
-                extras.append(f"lanmap_mac={hv['lanmap_mac']}")
-            ext_str = (" " + " ".join(extras)) if extras else ""
-            lines.append(f"{h} ansible_host={hv.get('ansible_host', h)}{ext_str}")
-        lines.append("")
-    return "\n".join(lines)
+# Moved to their own modules; kept importable from here.
+from lannoc_ansible import build_ansible_ini, build_ansible_inventory  # noqa: E402,F401
+from lannoc_dashboard_profiles import ALL_TABS, load_profiles, save_profiles  # noqa: E402,F401

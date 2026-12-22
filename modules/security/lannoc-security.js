@@ -34,17 +34,6 @@
     return j || {};
   }
 
-  // Handle OIDC callback token (?bm_token=...)
-  try {
-    const u = new URL(window.location.href);
-    const bmTok = u.searchParams.get("bm_token");
-    if (bmTok && bmTok.startsWith("lmb_")) {
-      localStorage.setItem("lanmap_admin_token_v1", bmTok);
-      u.searchParams.delete("bm_token");
-      window.history.replaceState({}, "", u.pathname + u.search + u.hash);
-    }
-  } catch (_) {}
-
   let _oidcCfg = null;
   let _vpnCfg = null;
   let _vpnData = null;
@@ -83,6 +72,7 @@
       <p class="hint">${esc(t("v35OidcHint", "Allow users to sign in via Google, Microsoft Entra ID, or any OpenID Connect (PKCE) IdP with domain filtering and automatic RBAC group/email mapping."))}</p>
       <div class="v24-row" style="justify-content:space-between;margin:4px 0 8px">
         <label class="chk"><input type="checkbox" id="v35-oidc-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v35OidcEnable", "Enable OIDC / SSO Sign-In"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v35-oidc-tls" ${c.verifySsl !== false ? "checked" : ""} /><span>${esc(t("hwVerify", "Check the TLS certificate"))}</span></label>
         <select id="v35-oidc-preset" style="width:210px">
           <option value="google" ${preset === "google" ? "selected" : ""}>Google / Google Workspace</option>
           <option value="entra" ${preset === "entra" ? "selected" : ""}>Microsoft Entra ID (Azure AD)</option>
@@ -129,6 +119,7 @@
           headers: adminHeaders(),
           body: JSON.stringify({
             enabled: Boolean(card.querySelector("#v35-oidc-en")?.checked),
+            verifySsl: Boolean(card.querySelector("#v35-oidc-tls")?.checked),
             providerPreset: card.querySelector("#v35-oidc-preset")?.value || "custom",
             issuerUrl: card.querySelector("#v35-oidc-iss")?.value?.trim() || "",
             clientId: card.querySelector("#v35-oidc-cid")?.value?.trim() || "",
@@ -322,14 +313,11 @@
       es.addEventListener("topology_updated", (ev) => {
         try {
           const d = JSON.parse(ev.data || "{}");
-          if (d.pgVersion && _lastSeenPgVer !== null && d.pgVersion > _lastSeenPgVer) {
-            _lastSeenPgVer = d.pgVersion;
-            if (!window.LanMapApp?.isDirty?.()) {
-              window.location.reload();
-            }
-          } else if (d.pgVersion) {
-            _lastSeenPgVer = d.pgVersion;
-          }
+          // The server names the current version at every connect, so the first event only sets the starting point.
+          const ver = Number(d.pgVersion) || 0;
+          const known = _lastSeenPgVer === null ? ver : Math.max(_lastSeenPgVer, window.LanMapSavedPgVersion || 0);
+          _lastSeenPgVer = Math.max(ver, known);
+          if (ver > known && !window.LanMapApp?.isDirty?.()) window.location.reload();
         } catch (_) {}
       });
       es.onerror = () => {
@@ -576,7 +564,7 @@
   async function loadConfigs() {
     try {
       const [o, v, g] = await Promise.all([
-        fetchJson("/api/v35/oidc/config"),
+        fetchJson("/api/v35/oidc/config", { headers: adminHeaders() }),
         fetchJson("/api/v35/vpn-mesh/config"),
         fetchJson("/api/v36/git-backup/config"),
       ]);
@@ -1504,13 +1492,13 @@
     "settings-v35-oidc-card": [{ key: "v42DepLogin2fa", label: "Private Login Gate & 2FA", cat: "security", cardId: "settings-v37-require-login-card" }],
     "settings-v37-totp-card": [{ key: "v42DepLoginGate", label: "Private Login Gate", cat: "security", cardId: "settings-v37-require-login-card" }],
     "settings-v40-maint-card": [{ key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups", cardId: "settings-v38-alerts-card" }],
-    "settings-v39-lldp-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "settings-v39-lldp-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
     "settings-v38-agent-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v41-backup-audit-card": [{ key: "v42DepGitBkp", label: "Git Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }, { key: "v42DepGdrive", label: "Google Drive", cat: "backups", cardId: "settings-gdrive-card" }, { key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
     "v41-power-cost-card": [{ key: "v42DepRack", label: "Rack Designer", tab: "tab-rack" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "smarthome" }, { key: "v33CatAutomation", label: "Automation & Power", cat: "automation", cardId: "settings-v41-power-card" }],
     "v42-docker-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
     "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", tab: "tab-audit", scroll: "domains-certs" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
-    "v25-vpn-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network", cardId: "settings-v35-vpn-card" }],
+    "v25-vpn-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network", cardId: "settings-v35-vpn-card" }],
     "v24-truenas-apps-card": [{ key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
     "v29-zfs-card": [{ key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
     "v24-containers-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
@@ -1519,11 +1507,11 @@
     "v30-ansible-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }],
     "v25-sla-card": [{ key: "v42SpeedTitle", label: "WAN Speedtest", tab: "tab-stats", scroll: "v42-speed-card" }],
     "v24-expiry-card": [{ key: "v40AssetsTitle", label: "MSP Hardware Asset Register", cat: "rmm", cardId: "settings-v40-assets-card" }, { key: "v42DepSsl", label: "Domains & SSL", tab: "tab-audit", scroll: "domains-certs" }],
-    "v25-vlan-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "v25-vlan-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
     "v29-portdiff-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v42-arp-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
-    "v44-net-intel-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }, { key: "v26CatSecurity", label: "Security & API", cat: "security" }],
-    "v44-config-drift-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }, { key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups" }],
+    "v44-net-intel-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }, { key: "v26CatSecurity", label: "Security & API", cat: "security" }],
+    "v44-config-drift-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }, { key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups" }],
     "v45-proxy-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
     "v45-watchdog-card": [{ key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }, { key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups" }],
     "v45-shutdown-card": [{ key: "v42DepPlugs", label: "Smart Plugs & UPS", cat: "smarthome" }],
@@ -1534,27 +1522,27 @@
     "v50-prusa-card": [{ key: "v26CatServers", label: "Servers & Printers", cat: "servers" }],
     "v50-cloud-card": [{ key: "v26CatCloud", label: "Cloud & AWS/Azure/GCP", cat: "cloud" }],
     "v51-ai-card": [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }],
-    "v52-isp-sla-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v52-isp-sla-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
     "v54-netbrain-card": [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }, { key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
-    "v55-multiwan-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
-    "v59-dnsbl-audit-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }, { key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
-    "v59-net-intel-audit-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }, { key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
+    "v55-multiwan-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
+    "v59-dnsbl-audit-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }, { key: "v26CatNetwork", label: "Hardware", cat: "network" }],
+    "v59-net-intel-audit-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }, { key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
     "v46-smart-card": [{ key: "v26CatServers", label: "Servers & NAS", cat: "servers" }],
     "v46-cam-card": [{ key: "v26CatServers", label: "Servers & Cameras", cat: "servers" }],
     "v46-ipv6-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v46-fed-card": [{ key: "v26CatSecurity", label: "Multi-Site Federation", cat: "security" }],
-    "v47-poe-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
-    "v47-ping-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v47-poe-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
+    "v47-ping-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
     "v47-itil-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
-    "v47-blame-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "v47-blame-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
     "v48-presence-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v48-spot-card": [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }],
     "v48-ssl-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }],
-    "v48-wifi-card": [{ key: "v26CatSwitches", label: "Switches & Wi-Fi APs", cat: "switches" }],
-    "v52-netflow-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v48-wifi-card": [{ key: "v26CatSwitches", label: "Hardware", cat: "network" }],
+    "v52-netflow-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
     "v52-env-card": [{ key: "v26CatServers", label: "Servers & iLO", cat: "servers" }],
     "v52-power-bus-card": [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }],
-    "v60-storm-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "v60-storm-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
   };
 
   function isDepActive(d) {
@@ -1823,7 +1811,9 @@
     try {
       const d = await fetchJson("/api/v44/net-intel");
       const blBadges = (d.dnsbl || []).map((b) =>
-        `<span class="badge" style="color:${b.listed ? "#f87171" : "#22c55e"};border-color:${b.listed ? "#ef4444" : "#22c55e"}">${b.listed ? "⚠" : "✓"} ${esc(b.name)}</span>`
+        b.checked === false
+          ? `<span class="badge" title="${esc(t("dnsblUnchecked", "No answer from: {zones}").replace("{zones}", b.zone))}">? ${esc(b.name)}</span>`
+          : `<span class="badge" style="color:${b.listed ? "#f87171" : "#22c55e"};border-color:${b.listed ? "#ef4444" : "#22c55e"}">${b.listed ? "⚠" : "✓"} ${esc(b.name)}</span>`
       ).join(" ") || `<span class="hint">—</span>`;
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">

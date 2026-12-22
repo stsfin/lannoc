@@ -5,7 +5,7 @@ Two cards show VPN peers, and the map can add them as devices. They share **one 
 ## Where
 
 - **Stats → WireGuard & Tailscale VPN Overlay**: WireGuard peers from this server's `wg` command, and Tailscale peers, with an optional Tailscale API key and tailnet.
-- **Settings → Network → Tailscale / Headscale / NetBird VPN Mesh** (with the **VPN Mesh Peers** card on Stats): peers from the Tailscale, Headscale or NetBird API, including exit nodes and key expiry.
+- **Settings → Hardware → Tailscale / Headscale / NetBird VPN Mesh** (with the **VPN Mesh Peers** card on Stats): peers from the Tailscale, Headscale or NetBird API, including exit nodes and key expiry.
 
 ## Where peers come from
 

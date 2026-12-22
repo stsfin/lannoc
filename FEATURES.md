@@ -4,7 +4,32 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: RMM Role Checks Everywhere, RMM Messages in Every Language and a Repaired Italian Pack (v5.24.1)
+## Latest: One Hardware Page, Safer Sign-In and Deep Control That Asks First (v5.25.0)
+
+### Hardware
+- **One Hardware page** (*Settings → Hardware*): one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type; its row shows what Z9 reads from it and how the last sync went, with *Sync* and *Edit*.
+- **Router brands**: besides ASUS, the router card works with UniFi, TP-Link Omada, FRITZ!Box, OPNsense and pfSense. Live figures come from ASUS routers only.
+
+### Sign-in
+- **Business Mode**: after 5 wrong passwords or 2FA codes an account waits longer each time. Every user can turn on 2FA for their own account.
+- **Single sign-on**: the provider's certificate is checked (can be turned off for a self-signed one), a sign-in ends in the browser that started it, and only a user mapped to *Administrators* can use the built-in admin.
+
+### Endpoints (Deep Control)
+- **Asks first**: files, registry and config files, app installs, the USB guard and FileVault keys need the Admin PIN, a passkey or single sign-on, follow the RMM role and its customers, and are logged with who did it.
+- **Registry / config editor**: changes one value and keeps the rest of the key; a rollback needs the previous value.
+- **USB guard**: Windows and Linux endpoints; not macOS yet.
+
+### Network checks
+- **Blocklists**: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.
+- **Gateway address alarm** with *Accept the new address* for a replaced router, and **unused switch ports**, counted from when Z9 first saw a port without a link.
+
+### Backups and reports
+- **Cloud Auto** uploads the map to Google Drive every 24 hours or 7 days. The map is backed up before an import, the setup wizard, a factory reset and the enterprise demo.
+- **Scheduled reports** that fail are tried again after an hour, and the card shows the reason.
+
+---
+
+## RMM Role Checks Everywhere, RMM Messages in Every Language and a Repaired Italian Pack (v5.24.1)
 
 ### Security
 - **RMM roles on every endpoint action**: *Live log tail*, *Registry*, *Isolate host*, *Deploy ransomware canary* and *Containers* need *Scripting*; local account actions need *Agent admin*; the endpoint event log search and its live stream need *View*.
@@ -266,7 +291,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
   - **Fiber ONT, Inteno IOPSYS, Google Wifi, Huawei 4G/5G HiLink, AirLink OS, Zyxel EE3110/EE4600, TP-Link Deco, Technicolor, ARRIS, Telewell, Huawei K572 & Sagemcom F-3896/F-3890v3/F-266/F-5670 (`fiber_ont_client.py`, `lannoc-fiber.js`, `sagemcom_client.py`, `lannoc_vendor_clients.py`)**: Full Finnish ISP & enterprise modem/ONT/cellular telemetry with **Genexis**, **Inteno**, **AirLink**, **AWS**, and **Cloudflare** SVG brand icons (**60+ built-in brand icons**).
   - **v3.3.0 Hybrid Cloud, Public IP/ASN, Smart Plug Power-Cycle, QR Stickers & Stats Grid Columns (`lannoc_ops_features.py`, `lannoc-infra.js`)**: Adds dedicated **☁️ Cloud & Hybrid**, **🏢 MSP & RMM**, **🤖 Automation & Power**, and **ℹ️ About & Updates** Settings Hub bubbles, live **`⊞ Columns: Auto / 2 / 3 / 4`** selector in **📊 Stats** (keeping Kubernetes & TrueNAS SCALE Apps 50%/50% wide in 3-col/4-col modes), zero-dependency **AWS (SigV4 VPC/VPN/EC2)** & **Cloudflare Tunnels/DNS**, **Public IPv4/IPv6 + ASN + ISP Rotation History**, **Shelly & Home Assistant Smart Plug Power-Cycle**, and printable **Guest Wi-Fi QR cards** & **Device Asset QR stickers**.
   - **v3.4.0 – v3.4.6 Business Mode & 15-Bubble Settings Hub (`pg_client.py`, `business_mode.py`, `lannoc-business.js`)**: Zero-dependency PostgreSQL v3 wire-protocol client (SCRAM-SHA-256/MD5/TLS), optimistic `pgVersion` locking (`HTTP 409 Conflict` protection), **Users & Security Groups (RBAC)**, persistent multi-browser sessions with remote revocation, Audit Log, 1-click JSON → PostgreSQL migration, **15-bubble Settings Hub** (adding **📈 Telemetry & Metrics**, **🛡️ DNS & Ad-Blocking**, and **🏢 Business Mode**), standalone **Business Mode** bubble in the First-Run Onboarding Wizard, and official **PostgreSQL SVG icon**.
-  - **v3.5.0 – v3.5.1 OIDC / SSO, Live Presence & SSE Sync, VPN Mesh, Digest & UI Polish (`lannoc_ops_features.py`, `lannoc-security.js`)**: Zero-dependency **OIDC / SSO** (Authentik, Authelia, Keycloak, Entra ID) with IdP group mapping, real-time **`👥 N online`** presence + SSE `pgVersion` auto-sync, **Tailscale / Headscale / NetBird** live VPN mesh peers (with **Tailscale** SVG icon — **62+ built-in brand icons**), Speedtest + Fiber ONT + Audit Log digest preview, unified themed inputs & checkbox spacing across all Settings cards, and a standalone **📶 Zyxel EE3110 / EE4600 (Local ZyOS DAL)** Settings card under **Switches & Wi-Fi APs**.
+  - **v3.5.0 – v3.5.1 OIDC / SSO, Live Presence & SSE Sync, VPN Mesh, Digest & UI Polish (`lannoc_ops_features.py`, `lannoc-security.js`)**: Zero-dependency **OIDC / SSO** (Authentik, Authelia, Keycloak, Entra ID) with IdP group mapping, real-time **`👥 N online`** presence + SSE `pgVersion` auto-sync, **Tailscale / Headscale / NetBird** live VPN mesh peers (with **Tailscale** SVG icon — **62+ built-in brand icons**), Speedtest + Fiber ONT + Audit Log digest preview, unified themed inputs & checkbox spacing across all Settings cards, and a standalone **📶 Zyxel EE3110 / EE4600 (Local ZyOS DAL)** Settings card under **Hardware**.
   - **v3.6.0 Git-Backed Topology & Switch Config History (`lannoc_git_backup.py`)**: Zero-dependency REST integration supporting **GitHub**, **Gitea / Forgejo**, and **GitLab** (no external `git` binary needed) with manual push, debounced **Auto-push on Topology Save**, switch config snapshots, and clickable commit history under **Alerts, Backups & Reports**; paired with a dedicated **`dev` branch** (`ghcr.io/stsfin/lannoc:dev`) and automated GitHub Actions CI (`py_compile`, `node --check`, 31-language parity audit).
   - **v3.7.0 Google SSO, GCP Hybrid Cloud, Private Login Gate, TOTP 2FA, Git Diff/Restore, Quick-Actions & Side-by-Side Rack (`gcp_client.py`, `lannoc-gcp.js`, `lannoc_ops_features.py`)**: Adds 1-click OIDC Provider Presets (**Google / Google Workspace**, **Microsoft Entra ID**, **Authentik**, **Authelia**, **Keycloak**, **Custom**) with domain filtering, admin email allowlists & branded login buttons; zero-dependency **Google Cloud Platform (GCP)** monitoring (VPC Subnets with CIDR overlap warnings, Cloud VPN Tunnels, Compute Engine VMs, GKE Clusters + **GCP SVG icon** — **63+ built-in brand icons**); **Require Login Screen (Private Mode)** enforcing auth across UI & `/api/*`; zero-dep **RFC 6238 TOTP 2FA**; 1-click **Git Backup Diff & Restore**; RBAC-gated **Docker & Proxmox VE Quick-Actions**; **Side-by-Side Front + Rear Rack Designer** with cross-side drag-and-drop; unified blue/green integration status badges & `Enable Integration` toggles; and paginated Service Latency & VLAN Audit Stats cards.
   - **v4.0.0 Visual Automation, Dedicated Audit Tab, Security Watchtowers, External Secrets Bridge, Multi-Floor Risers & Mobile Quick-Actions (`lannoc_ops_features.py`, `lannoc_automation.py`, `lannoc_visibility.py`, `lannoc_automation.py`, `lannoc-insights.js`, `lannoc-automation.js`, `lannoc-security.js`, `lannoc-automation.js`, `mobile.html`)**:

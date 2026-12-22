@@ -20,6 +20,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from lannoc_client_sync import client_state, sync_one
+
 DEFAULT_CENTRAL_BASE = "https://apigw-prod2.central.arubanetworking.com"
 
 
@@ -312,3 +314,30 @@ def apply_aruba_central_snapshot(
         "unmatchedSample": unmatched_sample,
         "apCount": snap.get("apCount", 0),
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+
+def _route_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    inc = body["arubaCentral"] if isinstance(body.get("arubaCentral"), dict) else body
+    req.send(200, client_state(req, "aruba_central")["client"].fetch_snapshot(
+        base_url_override=str(inc.get("baseUrl") or ""),
+        access_token_override=str(inc.get("accessToken") or ""),
+        client_id_override=str(inc.get("clientId") or ""),
+        client_secret_override=str(inc.get("clientSecret") or ""),
+        refresh_token_override=str(inc.get("refreshToken") or ""),
+    ))
+
+
+def _route_sync(req: Any) -> None:
+    sync_one(req, "aruba_central", apply_aruba_central_snapshot,
+             not_configured={"error": "Aruba Central not configured (enable and enter Base URL + Token in Settings)"},
+             status=lambda s: {"apCount": int(s.get("apCount") or 0)}, with_host=False)
+
+
+ROUTES = [
+    ("POST", "/api/aruba-central/test", _route_test, None),
+    ("POST", "/api/aruba-central/sync", _route_sync, None),
+]

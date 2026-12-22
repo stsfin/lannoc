@@ -302,6 +302,94 @@
     });
   }
 
+  // ── Settings cards that do not redraw themselves ─────────────────────────
+  // Most settings cards are built once, in the language of that moment (the page's own HTML is English). When the
+  // language changes, every settings text that is exactly a string of the old language becomes that string in the new
+  // one. A new card or section only needs its strings in the packs, not a refreshLanguage() of its own.
+  let shownLang = "en";
+  const shownLangs = new Set(["en"]);
+  const SETTINGS_SKIP = "script,style,code,pre,textarea,[data-i18n-skip],#settings-v56-lang-editor-card";
+  const splitLead = (s) => { const m = /^([^\p{L}\p{N}(]*)([\s\S]*?)(\s*)$/u.exec(s); return [m[1], m[2], m[3]]; };
+
+  function langStrings(lang) {
+    const out = new Map();
+    const walk = (o, prefix) => {
+      for (const [k, v] of Object.entries(o || {})) {
+        if (typeof v === "string") out.set(prefix + k, v);
+        else if (v && typeof v === "object" && !Array.isArray(v)) walk(v, `${prefix}${k}.`);
+      }
+    };
+    walk(TRANSLATIONS[lang], "");
+    for (const [k, v] of Object.entries((_serverOverrides && _serverOverrides[lang]) || {})) {
+      if (typeof v === "string" && v) out.set(!out.has(k) && out.has(`ui.${k}`) ? `ui.${k}` : k, v);
+    }
+    return out;
+  }
+
+  // old text -> new text for one language pair; the most common translation wins when keys disagree
+  const pairCache = new Map();
+  function textPairs(from, to) {
+    const id = `${from}>${to}`, src0 = TRANSLATIONS[from], dst0 = TRANSLATIONS[to], hit = pairCache.get(id);
+    if (hit && hit.src0 === src0 && hit.dst0 === dst0 && hit.ov === _serverOverrides) return hit.pairs;
+    const src = langStrings(from), dst = langStrings(to), votes = new Map();
+    for (const [key, enText] of langStrings("en")) {
+      if (!dst.get(key)) continue; // not translated: no say in what the text becomes
+      const a = splitLead(src.get(key) || enText)[1], b = splitLead(dst.get(key))[1];
+      if (a.length < 2 || !b) continue;
+      if (!votes.has(a)) votes.set(a, new Map());
+      votes.get(a).set(b, (votes.get(a).get(b) || 0) + 1);
+    }
+    const pairs = new Map();
+    for (const [text, v] of votes) pairs.set(text, [...v].reduce((x, y) => (y[1] > x[1] ? y : x))[0]);
+    pairCache.set(id, { src0, dst0, ov: _serverOverrides, pairs });
+    return pairs;
+  }
+
+  // What each text was before it was first translated here. Two English words can share one word in another language
+  // ("Monitoring" and "Audit" in Finnish), so going on from the translation could end up at the wrong one.
+  const firstTexts = new WeakMap();
+
+  function retranslateSettings(from, to) {
+    const root = document.getElementById("settings-view");
+    if (!root) return;
+    const swap = (owner, slot, text) => {
+      let recs = firstTexts.get(owner);
+      const rec = recs && recs[slot] && recs[slot].wrote === text ? recs[slot] : null;
+      const [lead, body, tail] = splitLead(rec ? rec.text : text);
+      if (!body) return text;
+      let lang = rec ? rec.lang : from, next;
+      if (lang === to) next = body;
+      else next = textPairs(lang, to).get(body);
+      // the page's own HTML is English, and older code can put a text back in any language shown before
+      if (next === undefined && !rec) {
+        for (const l of shownLangs) {
+          if (l === from || l === to) continue;
+          next = textPairs(l, to).get(body);
+          if (next !== undefined) { lang = l; break; }
+        }
+      }
+      if (next === undefined) return text;
+      const out = lead + next + tail;
+      if (!rec && out === text) return text;
+      if (!recs) firstTexts.set(owner, (recs = {}));
+      recs[slot] = { lang, text: rec ? rec.text : text, wrote: out };
+      return out;
+    };
+    const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (nodes.nextNode()) {
+      const n = nodes.currentNode;
+      if (!n.nodeValue.trim() || n.parentElement?.closest(SETTINGS_SKIP)) continue;
+      const v = swap(n, "text", n.nodeValue);
+      if (v !== n.nodeValue) n.nodeValue = v;
+    }
+    root.querySelectorAll("[title]").forEach((el) => { // input hints: applyPhAll() in apply()
+      if (el.closest("[data-i18n-skip],#settings-v56-lang-editor-card")) return;
+      const old = el.getAttribute("title");
+      const v = old && swap(el, "title", old);
+      if (v && v !== old) el.setAttribute("title", v);
+    });
+  }
+
   let isApplying = false;
   function apply(lang = currentLang, opts = {}) {
     if (isApplying) return;
@@ -529,16 +617,20 @@
       pl: "np. ", cs: "např. ", sk: "napr. ", hu: "pl. ", et: "nt ",
       lv: "piem., ", lt: "pvz., ",
     };
-    const phMap = dict.placeholderMap || {};
     const applyPhAll = () => {
+      // read here, not outside: the observer below keeps the first applyPhAll through every language change
+      const phMap = getDict(currentLang).placeholderMap || {};
       const eg = EG_PREFIX[currentLang];
+      const toEn = currentLang === "en" ? null : textPairs(currentLang, "en");
+      const fromEn = currentLang === "en" ? null : textPairs("en", currentLang);
       document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(inp => {
-        if (!inp.dataset.i18nPhOrig) inp.dataset.i18nPhOrig = inp.placeholder;
+        // a card built in another language starts out with a translated hint: remember the English one
+        if (!inp.dataset.i18nPhOrig) inp.dataset.i18nPhOrig = (toEn && toEn.get(inp.placeholder)) || inp.placeholder;
         const orig = inp.dataset.i18nPhOrig;
         if (currentLang === "en") {
           inp.placeholder = orig;
         } else {
-          inp.placeholder = phMap[orig] || (eg ? orig.replace(/\be\.g\.,?\s+/gi, eg) : orig);
+          inp.placeholder = phMap[orig] || fromEn.get(orig) || (eg ? orig.replace(/\be\.g\.,?\s+/gi, eg) : orig);
         }
       });
     };
@@ -546,7 +638,10 @@
     if (!window.__lanmapPhObs) {
       window.__lanmapPhObs = new MutationObserver(() => {
         clearTimeout(window.__lanmapPhT);
-        window.__lanmapPhT = setTimeout(applyPhAll, 150);
+        window.__lanmapPhT = setTimeout(() => {
+          applyPhAll();
+          if (currentLang !== "en") retranslateSettings("en", currentLang); // cards that load their texts later
+        }, 150);
       });
       const sv = document.getElementById("settings-view");
       if (sv) window.__lanmapPhObs.observe(sv, { childList: true, subtree: true });
@@ -614,6 +709,10 @@
     window.LanMapHA?.refreshBadge?.();
     window.LanMapMedia?.syncFloorplanUi?.();
     window.LanMapApp?.refreshSettingsBadges?.();
+    // Also when the language stays: the code above puts some texts back to English each time it runs.
+    if (shownLang !== "en" || currentLang !== "en") retranslateSettings(shownLang === currentLang ? "en" : shownLang, currentLang);
+    shownLang = currentLang;
+    shownLangs.add(currentLang);
     } finally {
       isApplying = false;
     }

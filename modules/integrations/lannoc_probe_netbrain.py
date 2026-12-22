@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import csv
 import datetime
+import functools
 import hashlib
 import hmac
 import html as _html
@@ -24,7 +25,7 @@ import urllib.request
 import uuid
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
@@ -67,6 +68,18 @@ def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+# Around every read-change-save of the probe store: two at once would undo each other, or both use a one-time token.
+_STORE_LOCK = threading.RLock()
+
+
+def _alone(fn: Callable[..., Any]) -> Callable[..., Any]:
+    @functools.wraps(fn)
+    def run(*args: Any, **kwargs: Any) -> Any:
+        with _STORE_LOCK:
+            return fn(*args, **kwargs)
+    return run
+
+
 def _load_store(data_dir: Path) -> dict[str, Any]:
     p = data_dir / PROBE_STORE_FILE
     if p.exists():
@@ -94,6 +107,7 @@ def _prune_enroll_tokens(store: dict[str, Any], now_ts: float) -> None:
     ][-20:]
 
 
+@_alone
 def create_enrollment_token(
     data_dir: Path,
     *,
@@ -128,6 +142,7 @@ def create_enrollment_token(
     }
 
 
+@_alone
 def register_probe(data_dir: Path, body: dict[str, Any], source_ip: str = "") -> dict[str, Any]:
     raw_enroll = str(body.get("enrollToken") or "").strip()
     if not raw_enroll:
@@ -217,6 +232,7 @@ def _infer_host_category(hostname: str, open_ports: list[int]) -> str:
     return "unknown"
 
 
+@_alone
 def ingest_probe_report(
     data_dir: Path,
     topo: dict[str, Any],
@@ -316,6 +332,7 @@ def ingest_probe_report(
     }
 
 
+@_alone
 def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_iso: str) -> dict[str, Any]:
     store = _load_store(data_dir)
     probe = next((p for p in (store.get("probes") or []) if isinstance(p, dict) and p.get("id") == probe_id), None)
@@ -479,6 +496,7 @@ def list_probes(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "probes": probes_out, "activeEnrollTokens": active_tokens}
 
 
+@_alone
 def update_probe(data_dir: Path, probe_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Set a probe's site and notes from the probe page. The site then stays, whatever the probe reports."""
     pid = str(probe_id or "").strip()
@@ -500,6 +518,7 @@ def update_probe(data_dir: Path, probe_id: str, body: dict[str, Any]) -> dict[st
     raise ValueError("Probe not found")
 
 
+@_alone
 def revoke_probe(data_dir: Path, probe_id: str, delete: bool = False) -> dict[str, Any]:
     pid = str(probe_id or "").strip()
     if not pid:
@@ -876,6 +895,44 @@ def _route_netbrain_apply(req: Any) -> None:
     req.send(200, {**res, "version": version, "topology": topo})
 
 
+def _peer(req: Any) -> str:
+    return str((req.http.client_address or ("",))[0])
+
+
+def _route_probe_register(req: Any) -> None:
+    """A new probe: no sign-in, but a one-time enrollment token; answers with the probe's own token."""
+    try:
+        req.send(200, register_probe(req.data_dir, req.body(allow_empty=True), source_ip=_peer(req)))
+    except PermissionError as exc:
+        req.send(401, {"ok": False, "error": str(exc)})
+
+
+def _route_probe_report(req: Any) -> None:
+    """What a probe has found, with the probe's own token."""
+    auth = str(req.headers.get("Authorization") or "").strip()
+    probe = authenticate_probe(req.data_dir, auth[7:].strip() if auth.lower().startswith("bearer ") else str(req.headers.get("X-Probe-Token") or "").strip())
+    if not probe:
+        req.send(401, {"ok": False, "error": "Invalid or revoked probe token"})
+        return
+    body = req.body(allow_empty=True)
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    try:
+        with req.service("scan_lock"):
+            topo = req.topology()
+            res = ingest_probe_report(req.data_dir, topo, str(probe["id"]), body, now_iso, source_ip=_peer(req))
+            if res.get("matched", 0) > 0:
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                req.service("save_topology")(topo)
+    except PermissionError as exc:
+        req.send(401, {"ok": False, "error": str(exc)})
+        return
+    agent = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
+    if agent.is_file():
+        res["latestAgentSha256"] = hashlib.sha256(agent.read_bytes()).hexdigest()  # the probe updates itself when it differs
+    req.send(200, res)
+
+
 ROUTES = [
     ("GET",  "/api/v52/probe/list",          _route_probe_list,            None),
     ("GET",  "/api/v52/probe/script",        _route_probe_script,          None),
@@ -887,4 +944,6 @@ ROUTES = [
     ("POST", "/api/v52/probe/revoke",        _route_probe_revoke,          None),
     ("POST", "/api/v52/netbrain/config",     _route_netbrain_config_post,  None),
     ("POST", "/api/v52/netbrain/apply",      _route_netbrain_apply,        None),
+    ("POST", "/api/v52/probe/register", _route_probe_register, None),
+    ("POST", "/api/v52/probe/report", _route_probe_report, None),
 ]

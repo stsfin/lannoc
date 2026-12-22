@@ -1,0 +1,219 @@
+"""Z9 Control Center: network report and report mailbox API routes (/api/reports/*).
+
+The *Automated Reports & Email* card: its settings, downloading a network report as PDF or XML, sending one now, and
+connecting a Gmail or Microsoft 365 mailbox. The reports and the mailer live in report_mailer.py; the report library and
+its schedules are in lannoc_ha_reports.py (/api/v57/reports/*).
+
+Sign-in and the admin check of the POST routes run in serve_map before the router. The provider sends the browser back to
+the callback without a sign-in header, so it only accepts a one-time state that oauth-url handed out. The scheduled report
+runs in serve_map's background monitor, with attachments() and remember_result() from here.
+"""
+from __future__ import annotations
+
+import datetime
+import os
+import re
+from html import escape
+from pathlib import Path
+from typing import Any, Callable
+
+from lannoc_ops import diff_golden_baseline
+from report_mailer import (
+    build_pdf_report,
+    build_xml_report,
+    clean_report_numbers,
+    exchange_oauth_code,
+    get_oauth_url,
+    number_or,
+    send_report_email,
+)
+
+_TEXT_KEYS = ("enabled", "provider", "mode", "format", "scheduleHours", "to", "from", "smtpHost", "smtpPort", "username", "clientId", "tenantId")
+
+
+def _reports(settings: dict[str, Any]) -> dict[str, Any]:
+    rep = settings.get("reports")
+    return dict(rep) if isinstance(rep, dict) else {}
+
+
+def report_file(fmt: str, mode: str, topo: dict[str, Any], history: dict[str, Any], settings: dict[str, Any],
+                wan: dict[str, Any] | None, topology_path: Path) -> tuple[str, str, bytes]:
+    """One network report as (file name, MIME type, content); fmt is "pdf" or "xml"."""
+    tracked = settings.get("trackedDomainsCerts") if isinstance(settings.get("trackedDomainsCerts"), list) else []
+    base_path = str(Path(topology_path).parent / "baseline.json")
+    bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+    build, mime = (build_xml_report, "application/xml") if fmt == "xml" else (build_pdf_report, "application/pdf")
+    return f"lannoc-{mode}-report.{'xml' if fmt == 'xml' else 'pdf'}", mime, build(topo, mode, history, bdiff, tracked, wan)
+
+
+def attachments(fmt: str, mode: str, *args: Any) -> list[tuple[str, str, bytes]]:
+    """The report files for an e-mail; fmt is "pdf", "xml" or "both", the rest as for report_file()."""
+    return [report_file(f, mode, *args) for f in ("pdf", "xml") if fmt in (f, "both")]
+
+
+def send(rep: dict[str, Any], subject: str, text: str, atts: list[tuple[str, str, bytes]]) -> dict[str, Any]:
+    """send_report_email() with the errors it raises (wrong password, connection refused, timeout) as an answer."""
+    try:
+        return send_report_email(rep, subject, text, atts)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc) or type(exc).__name__}
+
+
+def remember_result(update_settings: Callable[[Callable[[dict[str, Any]], None]], Any], res: dict[str, Any]) -> None:
+    """Saves when the last report went out, or why it did not, for the card."""
+    def _mut(cur: dict[str, Any]) -> None:
+        rep = _reports(cur)
+        if res.get("ok"):
+            rep["lastSentAt"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            rep["lastError"] = ""
+        else:
+            rep["lastError"] = str(res.get("error") or "")
+        cur["reports"] = rep
+
+    update_settings(_mut)
+
+
+def _report_args(req: Any) -> tuple[Any, ...]:
+    return req.topology(), req.service("history_payload"), req.settings(), req.service("wan_latency").snapshot() or None, req.topology_path()
+
+
+def _route_settings(req: Any) -> None:
+    rep = _reports(req.settings())
+    req.send(200, {
+        "ok": True,
+        "reports": {
+            "enabled": bool(rep.get("enabled", False)),
+            "provider": str(rep.get("provider") or "smtp"),
+            "mode": str(rep.get("mode") or "executive"),
+            "format": str(rep.get("format") or "pdf"),
+            "scheduleHours": number_or(rep.get("scheduleHours"), 0),
+            "to": str(rep.get("to") or ""),
+            "from": str(rep.get("from") or ""),
+            "smtpHost": str(rep.get("smtpHost") or ""),
+            "smtpPort": number_or(rep.get("smtpPort"), 587),
+            "username": str(rep.get("username") or ""),
+            "clientId": str(rep.get("clientId") or ""),
+            "tenantId": str(rep.get("tenantId") or "common"),
+            "hasPassword": bool(rep.get("password")),
+            "hasClientSecret": bool(rep.get("clientSecret")),
+            "hasRefreshToken": bool(rep.get("refreshToken")),
+            "lastSentAt": str(rep.get("lastSentAt") or ""),
+            "lastError": str(rep.get("lastError") or ""),
+        },
+    })
+
+
+def _route_settings_save(req: Any) -> None:
+    body = clean_report_numbers(req.body(allow_empty=True))
+
+    def _mut(cur: dict[str, Any]) -> None:
+        rep = _reports(cur)
+        rep.update({k: body[k] for k in _TEXT_KEYS if k in body})
+        for k in ("password", "clientSecret"):  # empty keeps the saved one
+            if body.get(k):
+                rep[k] = str(body[k])
+        cur["reports"] = rep
+
+    try:
+        req.update_settings(_mut)
+        req.send(200, {"ok": True})
+    except Exception as exc:
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_download(req: Any) -> None:
+    fmt = "xml" if str(req.query("format", "pdf")).strip().lower() == "xml" else "pdf"
+    # The mode goes into the file name header: letters, digits, - and _ only.
+    mode = re.sub(r"[^a-z0-9_-]", "", str(req.query("mode", "executive")).strip().lower()) or "executive"
+    name, mime, raw = report_file(fmt, mode, *_report_args(req))
+    http = req.http
+    http.send_response(200)
+    http.send_header("Content-Type", f"{mime}; charset=utf-8" if fmt == "xml" else mime)
+    http.send_header("Content-Disposition", f'attachment; filename="{name}"')
+    http.send_header("Content-Length", str(len(raw)))
+    http.end_headers()
+    http.wfile.write(raw)
+
+
+def _route_send(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=True)
+        rep = _reports(req.settings())
+        mode = str(body.get("mode") or rep.get("mode") or "executive").strip().lower()
+        fmt = str(body.get("format") or rep.get("format") or "pdf").strip().lower()
+        res = send(rep, f"[Z9 Control Center] {mode.title()} Network Report", f"Attached is your automated Z9 Control Center {mode} report.",
+                   attachments(fmt, mode, *_report_args(req)))
+        remember_result(req.update_settings, res)
+        req.send_result(res)
+    except Exception as exc:
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_oauth_url(req: Any) -> None:
+    prov = str(req.query("provider", "gmail")).strip().lower()
+    rep = _reports(req.settings())
+    cid = str(req.query("clientId") or rep.get("clientId") or "").strip()
+    ten = str(req.query("tenantId") or rep.get("tenantId") or "common").strip()
+    proto = str(req.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+    host_hdr = str(req.headers.get("Host") or "localhost:30027").strip()
+    origin = str(req.query("origin") or f"{proto}://{host_hdr}").rstrip("/")
+    redirect_uri = f"{origin}/api/reports/oauth-callback"
+    if not cid:
+        req.send(200, {"ok": False, "error": "Save OAuth2 Client ID first.", "redirectUri": redirect_uri})
+        return
+    if not req.http._report_admin_ok():
+        req.send(403, {"ok": False, "error": "Only an administrator can connect the report mailbox."})
+        return
+    try:
+        # One-time state: the callback only accepts a sign-in that this server started (no login CSRF,
+        # which could otherwise link someone else's mailbox and send the reports from it).
+        state = req.service("new_oauth_state")(f"report_{prov}", redirect_uri)
+        req.send(200, {"ok": True, "url": get_oauth_url(prov, cid, redirect_uri, ten, state=state), "redirectUri": redirect_uri})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_oauth_callback(req: Any) -> None:
+    html = "text/html; charset=utf-8"
+    err = str(req.query("error")).strip()
+    code = str(req.query("code")).strip()
+    rec = req.service("take_oauth_state")("report", str(req.query("state")).strip())
+    if not rec:
+        req.send_bytes(400, html, b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from Z9 Control Center (Settings, Automated Reports).</p>")
+        return
+    prov, started_redirect = rec[0].removeprefix("report_"), rec[1]
+    if err:
+        req.send_bytes(200, html, f"<html><body><h3>Sign-In Cancelled</h3><p>{escape(err[:300])}</p></body></html>".encode("utf-8"))
+        return
+    if not code:
+        req.send_bytes(400, html, b"Missing authorization code")
+        return
+    try:
+        rep = _reports(req.settings())
+        # Outside the settings lock: every other request that reads settings would wait for the provider.
+        toks = exchange_oauth_code(prov, code, str(rep.get("clientId") or "").strip(), str(rep.get("clientSecret") or "").strip(),
+                                   started_redirect, str(rep.get("tenantId") or "common").strip())
+
+        def _mut(cur: dict[str, Any]) -> None:
+            new = _reports(cur)
+            new["provider"] = prov
+            if toks.get("refresh_token"):
+                new["refreshToken"] = toks["refresh_token"]
+            if toks.get("access_token"):
+                new["accessToken"] = toks["access_token"]
+            cur["reports"] = new
+
+        req.update_settings(_mut)
+        req.send_bytes(200, html, b"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to Z9 Control Center.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>")
+    except Exception as exc:
+        req.send_bytes(500, html, f"<h3>OAuth Error</h3><pre>{escape(str(exc)[:500])}</pre>".encode("utf-8"))
+
+
+ROUTES = [
+    ("GET", "/api/reports/settings", _route_settings, None),
+    ("POST", "/api/reports/settings", _route_settings_save, None),
+    ("GET", "/api/reports/download", _route_download, None),
+    ("POST", "/api/reports/send", _route_send, None),
+    ("GET", "/api/reports/oauth-url", _route_oauth_url, None),
+    ("GET", "/api/reports/oauth-callback", _route_oauth_callback, None),
+]

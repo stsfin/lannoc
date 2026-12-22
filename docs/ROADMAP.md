@@ -42,16 +42,33 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **CIS benchmark and NIS2 hardening score** [31.3]: run CIS Level 1 checks per endpoint (firewall, SMBv1, RDP NLA, BitLocker, UAC, SSH root login, unattended upgrades) with a **Fix all safe items** button.
 - **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
 - **Look inside packet captures in the browser** [31.7]: *exists*: 30-second remote captures with `tcpdump` / `pktmon` on an endpoint, downloaded as `.pcap`. *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
+- **Only trust verified SSO email addresses**: Z9 does not check whether the SSO provider has verified a user's email address (the `email_verified` claim), and administrator rights can depend on that address. Refuse an address the provider marks as unverified, and say so on the sign-in page.
+- **Use each 2FA code only once**: a 2FA code can be used again for about 90 seconds, for as long as it is valid. Remember the last code period used per account and refuse it a second time.
+- **Ask for a code before turning off 2FA**: a signed-in user can turn off their own 2FA without a code, so an unlocked browser is enough. Ask for a current 2FA code first.
+- **Watch for unknown DHCP servers**: the check exists and can raise an alert, but nothing tells it which DHCP servers answer on the network, so it never finds one. Listen for DHCP offers, or ask for them on a schedule.
+- **Blocklist check on a schedule**: *alert when listed* is saved, but the check runs only by hand and sends no alert.
+- **Encrypt FileVault recovery keys**: they are stored as plain text in the data folder, and no agent sends them yet; they only arrive through the API.
 
 ## rmm: remote support
 
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
 - **Support requests need the agent's token**: the route behind the tray icon's *Request Remote Support* (`/api/v56/rmm-agent/support-request`) has no authentication, so anyone who can reach the server can raise a support alert on any endpoint they name by agent id or host name. It can be used to spam alerts, but it cannot run anything. The fix needs the agent to send its token with the request, which means an agent update.
+- **TrueNAS hosts in the RMM list**: show a TrueNAS SCALE host as an entry of its own with a *TrueNAS* tag, like a network probe has its tag, without installing an agent. Its card shows the load and the pools, the apps, and a site and notes that can be written there. *Exists*: Z9 reads pools, apps and system information over the TrueNAS API with the key from Settings (the map device, Stats → TrueNAS SCALE Apps, and the pool cards), and probes have a page with a site and notes in RMM. *To do*: the entry and its card, more than one TrueNAS host, and first checking what else the API offers for it, such as disk health, alerts, snapshots and replication.
 - **Close the event live stream after each batch**: `/api/v56/rmm-agent/events?stream=1` keeps the connection open after it has sent its batch of events. Nothing in the UI uses it (the console uses the plain JSON search), but a client reading it waits until its own timeout.
+- **Real sender address in the webhook log**: the log of flow webhooks takes the sender's address from the `X-Forwarded-For` header, which the caller can set to anything, so the logged address can be faked. It is not used for access. Trust the header only when the request comes from a known reverse proxy, else log the address of the connection.
+- **Length limit for events from outside**: `/api/v1/webhook/event` stores `title`, `detail`, `kind` and `nodeId` at any length in the history. It needs admin rights or an API key. Cut each text to a sensible length.
+- **Probe mode of the agent**: the switch in Deep Control is saved, but no agent reads it, so nothing is scanned. Build it into the agents, or take the switch out. Its guide is in English only.
+- **USB guard on macOS, and lasting on Linux**: macOS is refused today. On Linux the 30-minute access does not end if the endpoint restarts in the meantime, and *Disable ALL* affects only devices plugged in later and ends at a restart. No agent reports USB events yet.
+
+## Hardware page
+
+- **The remaining device cards into the Network devices list**: *exists*: one list for routers, gateways, firewalls, Sagemcom, RouterOS, SwOS and Aruba switches (`modules/integrations/lannoc_network_devices.py`). *To do*: Nokia, Zyxel Nebula, the local Zyxel card and Aruba Central, which still have their own cards on the Hardware page, and then remove the old hidden cards from `network-map.html`.
+- **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
 
 ## Packaging
 
+- **Transition RMM agent release binaries to `z9-agent-*`**: *exists*: `fetch_github_agent_release()` in `modules/rmm/lannoc_rmm_agent.py`, the 1-line installers, and `.github/workflows/rust-agent-release.yml` look only for `lannoc-agent-*` assets and `lannoc-agent-SHA256SUMS.txt`. *To do*: teach the updater and installers to accept both `z9-agent-*` / `z9-agent-SHA256SUMS.txt` and `lannoc-agent-*` / `lannoc-agent-SHA256SUMS.txt` (preferring `z9-agent-*` when present), then switch the release workflow to publish `z9-agent-*` executables without breaking existing agents.
 - **Signed Windows and macOS agent builds** [deferred]: *exists*: the Windows server installer workflow signs the installer and `LAN-NOC.exe` with `signtool` when a certificate is set in the repository secrets; the agent builds are not signed. *To do*: buy an Authenticode certificate, sign the Windows agent with it, and sign and notarise macOS agent builds with a Developer ID (`notarytool`), so SmartScreen stops warning and macOS keeps privacy permissions across updates. Waits on buying the certificates.
 
 ## Removed from the old list

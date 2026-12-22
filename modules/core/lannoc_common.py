@@ -13,11 +13,13 @@ import re
 import socket
 import ssl
 import tempfile
+import threading
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 def now_iso() -> str:
@@ -109,10 +111,44 @@ def http_get_text(
 def read_json(path: Path, default: Any) -> Any:
     try:
         if path.is_file():
-            return json.loads(path.read_text(encoding="utf-8"))
+            return json.loads(read_text_file(path))
     except Exception:
         pass
     return default
+
+
+# Held only while a file is read or replaced, never around anything else, so it cannot wait for another lock. Windows
+# refuses to replace an open file: with this, a reader and a writer inside Z9 never meet.
+_FILE_LOCKS: dict[str, threading.Lock] = {}
+_FILE_LOCKS_LOCK = threading.Lock()
+
+
+def _file_lock(path: Any) -> threading.Lock:
+    with _FILE_LOCKS_LOCK:
+        return _FILE_LOCKS.setdefault(os.path.normcase(os.path.abspath(path)), threading.Lock())
+
+
+def _patiently(action: Callable[[], Any]) -> Any:
+    """Runs a file action again for up to a second while Windows refuses it because another program (a virus scanner, a backup)
+    has the file open."""
+    for wait in (0.005, 0.01, 0.02, 0.04, 0.08, 0.15, 0.3, 0.4) if os.name == "nt" else ():
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(wait)
+    return action()
+
+
+def replace_file(tmp: Any, target: Any) -> None:
+    """os.replace() that waits for whoever is reading the target."""
+    with _file_lock(target):
+        _patiently(lambda: os.replace(tmp, target))
+
+
+def read_text_file(path: Path, encoding: str = "utf-8") -> str:
+    """The text of a file that may be replaced at this very moment."""
+    with _file_lock(path):
+        return _patiently(lambda: path.read_text(encoding=encoding))
 
 
 def write_json(path: Path, data: Any) -> None:
@@ -122,7 +158,7 @@ def write_json(path: Path, data: Any) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(payload)
-        os.replace(tmp_name, str(path))
+        replace_file(tmp_name, path)
     except Exception:
         try:
             os.unlink(tmp_name)

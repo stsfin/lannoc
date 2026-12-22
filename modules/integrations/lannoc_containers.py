@@ -338,8 +338,13 @@ def _route_containers_config(req: Any) -> None:
     req.update_settings(_mut)
     req.send(200, {"ok": True})
 
+def _route_device_containers(req: Any) -> None:
+    import lannoc_ops  # its fetch_docker_containers() asks one device; the one in this module lists every host
+    req.send(200, lannoc_ops.fetch_docker_containers(req.body(allow_empty=True).get("ip", ""), req.service("raw_integrations")))
+
 
 ROUTES = [
     ("GET",  "/api/v24/containers",         _route_containers,         None),
     ("POST", "/api/v24/containers/config",  _route_containers_config,  None),
+    ("POST", "/api/docker-containers", _route_device_containers, None),
 ]

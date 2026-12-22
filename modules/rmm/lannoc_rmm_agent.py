@@ -17,6 +17,7 @@ import datetime
 import hashlib
 import hmac
 import json
+import pickle
 import re
 import secrets
 import threading
@@ -142,9 +143,11 @@ def _default_update_policy() -> dict[str, Any]:
     }
 
 
-def _load_state(data_dir: Path) -> dict[str, Any]:
-    p = _state_path(data_dir)
-    base: dict[str, Any] = {
+_STATE_CACHE: dict[str, tuple[int, int, dict[str, Any]]] = {}
+
+
+def _base_state() -> dict[str, Any]:
+    return {
         "enroll_tokens": [],
         "agents": {},
         "commands": {},
@@ -153,6 +156,47 @@ def _load_state(data_dir: Path) -> dict[str, Any]:
         "schedules": [],
         "auto_update": _default_update_policy(),
     }
+
+
+def _load_state_ro(data_dir: Path) -> dict[str, Any]:
+    """Read-only cached loader for rmm_agents.json (must be called under _STATE_LOCK).
+
+    Keyed by (path, mtime_ns, size) so any write — internal or external — invalidates it.
+    Callers MUST NOT mutate the returned dict; use _load_state() for write paths. What a caller hands out goes
+    through _private_copy(), so nobody outside can change what later reads see.
+    """
+    p = _state_path(data_dir)
+    key = str(p)
+    try:
+        st_stat = p.stat()
+        sig = (st_stat.st_mtime_ns, st_stat.st_size)
+    except FileNotFoundError:
+        _STATE_CACHE.pop(key, None)
+        return _base_state()
+    cached = _STATE_CACHE.get(key)
+    if cached is not None and cached[0] == sig[0] and cached[1] == sig[1]:
+        return cached[2]
+    base = _base_state()
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            base.update(raw)
+    except Exception:
+        pass
+    if not isinstance(base.get("auto_update"), dict):
+        base["auto_update"] = _default_update_policy()
+    _STATE_CACHE[key] = (sig[0], sig[1], base)
+    return base
+
+
+def _private_copy(value: Any) -> Any:
+    """A deep copy of plain JSON-like data from the cached state (pickle: several times faster than copy.deepcopy)."""
+    return pickle.loads(pickle.dumps(value, pickle.HIGHEST_PROTOCOL))
+
+
+def _load_state(data_dir: Path) -> dict[str, Any]:
+    p = _state_path(data_dir)
+    base = _base_state()
     if p.exists():
         try:
             raw = json.loads(p.read_text(encoding="utf-8"))
@@ -169,8 +213,11 @@ def _save_state(data_dir: Path, state: dict[str, Any]) -> None:
     p = _state_path(data_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps(state, separators=(",", ":")), encoding="utf-8")
     tmp.replace(p)
+    # Not cached here: the caller goes on using its dict, and agents save far more often than anyone reads.
+    # The next read parses the file once and caches exactly what is on disk.
+    _STATE_CACHE.pop(str(p), None)
 
 
 def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
@@ -2376,12 +2423,12 @@ def known_rmm_sites(data_dir: Path, allowed_customers: set[str] | None = None) -
 
 def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
+        # Its own copy, not the cache: the answer holds most of the state, and copying that out costs more than parsing it.
         st = _load_state(data_dir)
         now = time.time()
         # Auto-expire stale 'dispatched' commands (their own time limit + 5 min, at least 10 min, with no agent callback)
-        dirty_cmds = False
-        timed_out_ids: list[str] = []
-        for c in (st.get("commands") or {}).values():
+        stale_ids: list[tuple[str, int]] = []
+        for cid, c in (st.get("commands") or {}).items():
             if c.get("status") == "dispatched":
                 disp_at = str(c.get("dispatched_at") or c.get("created_at") or "")
                 try:
@@ -2390,13 +2437,17 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     age = 9999.0
                 limit = max(600, int(c.get("timeout_sec") or 0) + 300)
                 if age > limit:
+                    stale_ids.append((cid, limit))
+        timed_out_ids: list[str] = []
+        if stale_ids:
+            for cid, limit in stale_ids:
+                c = (st.get("commands") or {}).get(cid)
+                if c and c.get("status") == "dispatched":
                     c["status"] = "timed_out"
                     if not c.get("stderr"):
                         c["stderr"] = f"No response from agent within {limit // 60} minutes (agent may have restarted during execution)."
-                    dirty_cmds = True
                     timed_out_ids.append(str(c.get("cmd_id") or ""))
                     _drop_uninstalling(st, c)
-        if dirty_cmds:
             _save_state(data_dir, st)
         for tid in timed_out_ids:
             _slog.log_update(data_dir, tid, ended=True, status="timed_out")
@@ -2458,7 +2509,7 @@ def _maybe_auto_refresh_release(data_dir: Path, min_interval_sec: float = 1800.0
     if now - _LAST_AUTO_REFRESH_TS < min_interval_sec:
         return
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         pol = st.get("auto_update") or _default_update_policy()
         if not pol.get("enabled", True):
             return
@@ -2563,8 +2614,8 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
 
 def get_update_policy(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        return {"ok": True, "policy": st.get("auto_update") or _default_update_policy()}
+        st = _load_state_ro(data_dir)
+        return {"ok": True, "policy": _private_copy(st.get("auto_update") or _default_update_policy())}
 
 
 def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -2663,9 +2714,9 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "stsfin/lannoc", time
 
 def list_script_library(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         custom = st.get("custom_scripts") or []
-        return {"ok": True, "scripts": BUILTIN_RMM_SCRIPTS + custom}
+        return {"ok": True, "scripts": BUILTIN_RMM_SCRIPTS + _private_copy(custom)}
 
 
 def save_custom_script(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -2837,14 +2888,14 @@ def resolve_group_agent_ids(state: dict[str, Any], group: dict[str, Any]) -> lis
 
 def list_asset_groups(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         groups = []
         for g in st.get("asset_groups") or []:
             g_copy = dict(g)
             g_copy["resolved_agent_ids"] = resolve_group_agent_ids(st, g)
             g_copy["member_count"] = len(g_copy["resolved_agent_ids"])
             groups.append(g_copy)
-        return {"ok": True, "groups": groups}
+        return {"ok": True, "groups": _private_copy(groups)}
 
 
 def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -3227,8 +3278,8 @@ def dispatch_patch_policy_to_target(
 
 def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        return {"ok": True, "schedules": st.get("schedules") or []}
+        st = _load_state_ro(data_dir)
+        return {"ok": True, "schedules": _private_copy(st.get("schedules") or [])}
 
 
 def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -3461,7 +3512,7 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[
 # ---------------------------------------------------------------------------
 def list_customers(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         now = time.time()
         agents = st.get("agents") or {}
         out: list[dict[str, Any]] = []
@@ -3474,7 +3525,7 @@ def list_customers(data_dir: Path) -> dict[str, Any]:
             rec["online_count"] = c_on
             out.append(rec)
         out.sort(key=lambda x: str(x.get("name") or "").lower())
-        return {"ok": True, "customers": out}
+        return {"ok": True, "customers": _private_copy(out)}
 
 
 def save_customer(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -3538,8 +3589,8 @@ def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
 
 def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        return {"ok": True, "rules": st.get("onboarding_rules") or []}
+        st = _load_state_ro(data_dir)
+        return {"ok": True, "rules": _private_copy(st.get("onboarding_rules") or [])}
 
 
 # Install-list package IDs (winget/choco/apt/brew) may contain "@" and "/" (brew taps, scoped names),
@@ -4155,10 +4206,14 @@ def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
     return groups
 
 
+def _read_user_groups(data_dir: Path) -> list[dict[str, Any]]:
+    """The user groups with their defaults filled in, as a private copy (call under _STATE_LOCK)."""
+    return _ensure_user_groups({"user_groups": _private_copy(_load_state_ro(data_dir).get("user_groups"))})
+
+
 def list_user_groups(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        groups = _ensure_user_groups(st)
+        groups = _read_user_groups(data_dir)
         return {
             "ok": True,
             "groups": groups,
@@ -4261,8 +4316,7 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
     if gid in (RMM_NO_ROLE, RMM_UNAUTHENTICATED):
         return []
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        grp = next((g for g in _ensure_user_groups(st) if g.get("id") == gid), None)
+        grp = next((g for g in _read_user_groups(data_dir) if g.get("id") == gid), None)
     if grp is None:
         # An unknown (e.g. deleted) role sees no customer, not every customer.
         return []
@@ -4338,8 +4392,7 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
     if not gid or gid == "ugrp_admins":
         return True, ""
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        groups = _ensure_user_groups(st)
+        groups = _read_user_groups(data_dir)
         grp = next((g for g in groups if g.get("id") == gid), None)
     if not grp:
         return False, _rmm_refusal("rmmErrUnknownGroup", group=gid)
@@ -5173,8 +5226,8 @@ def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> di
 # ---------------------------------------------------------------------------
 def list_log_alert_rules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        return {"ok": True, "rules": st.get("log_alert_rules") or []}
+        st = _load_state_ro(data_dir)
+        return {"ok": True, "rules": _private_copy(st.get("log_alert_rules") or [])}
 
 
 def save_log_alert_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -5665,7 +5718,7 @@ def _clean_software_list(raw: list[Any]) -> list[dict[str, Any]]:
             "uid": uid if _SW_UID_RE.match(uid) else "",
             # The LAN NOC agent itself has its own uninstall (Agent Settings); removing it here would cut the endpoint off.
             "uninstallable": bool(s.get("uninstallable", True)) and bool(_SW_UID_RE.match(uid))
-            and not re.search(r"(?i):LANNOCAgent$|lannoc-rmm-agent|lannoc-agent", uid) and not str(s.get("name") or "").startswith("LAN NOC RMM Agent"),
+            and not re.search(r"(?i):LANNOCAgent$|lannoc-rmm-agent|lannoc-agent", uid) and not str(s.get("name") or "").startswith(("LAN NOC RMM Agent", "Z9 Control Center RMM Agent")),
         })
     return out
 
@@ -6396,8 +6449,8 @@ def tick_rolling_runs(data_dir: Path) -> None:
 def list_rolling_runs(data_dir: Path) -> dict[str, Any]:
     tick_rolling_runs(data_dir)
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        return {"ok": True, "runs": st.get("rolling_runs") or []}
+        st = _load_state_ro(data_dir)
+        return {"ok": True, "runs": _private_copy(st.get("rolling_runs") or [])}
 
 
 def abort_rolling_run(data_dir: Path, run_id: str, actor: str = "admin") -> dict[str, Any]:
@@ -6527,7 +6580,7 @@ def generate_linux_python_installer_sh(
     insecure_curl = " -k" if srv.startswith("https://") and cert_sha256 else ""
     insecure_wget = " --no-check-certificate" if srv.startswith("https://") and cert_sha256 else ""
     return f"""#!/bin/sh
-# LAN NOC RMM Agent (Python edition) - 1-line installer for Linux devices without a native agent build
+# Z9 Control Center RMM Agent (Python edition) - 1-line installer for Linux devices without a native agent build
 set -eu
 [ "$(id -u)" = "0" ] || {{ echo "Run as root (sudo)."; exit 1; }}
 PY="$(command -v python3 || true)"
@@ -6540,13 +6593,13 @@ AGENT="$BIN_DIR/lannoc-agent.py"
 CFG_DIR=/etc/lannoc-rmm
 TMP="$(mktemp)"
 URL='{srv}{PY_AGENT_URL_PATH}'
-echo "[LAN NOC] Downloading the Python agent from $URL"
+echo "[Z9] Downloading the Python agent from $URL"
 if command -v curl >/dev/null 2>&1; then curl -fsSL{insecure_curl} "$URL" -o "$TMP"
 elif command -v wget >/dev/null 2>&1; then wget -q{insecure_wget} -O "$TMP" "$URL"
 else "$PY" -c 'import sys,urllib.request,ssl; c=ssl._create_unverified_context() if sys.argv[3]=="1" else None; open(sys.argv[2],"wb").write(urllib.request.urlopen(sys.argv[1],context=c).read())' "$URL" "$TMP" "{'1' if insecure_curl else '0'}"
 fi
 GOT="$("$PY" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$TMP")"
-if [ "$GOT" != "{sha}" ]; then echo "[LAN NOC] Download check failed (SHA-256 mismatch)."; rm -f "$TMP"; exit 1; fi
+if [ "$GOT" != "{sha}" ]; then echo "[Z9] Download check failed (SHA-256 mismatch)."; rm -f "$TMP"; exit 1; fi
 
 # Stop an existing agent of either kind so the device does not run two.
 if command -v systemctl >/dev/null 2>&1; then
@@ -6563,7 +6616,7 @@ RUN="$PY $AGENT run --config $CFG_DIR/config.json"
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
   cat > /etc/systemd/system/lannoc-rmm.service <<UNIT
 [Unit]
-Description=LAN NOC RMM Agent (Python edition)
+Description=Z9 Control Center RMM Agent (Python edition)
 After=network-online.target
 Wants=network-online.target
 
@@ -6577,7 +6630,7 @@ WantedBy=multi-user.target
 UNIT
   systemctl daemon-reload
   systemctl enable --now lannoc-rmm.service
-  echo "[LAN NOC] Python agent enrolled and running (systemd: lannoc-rmm.service)."
+  echo "[Z9] Python agent enrolled and running (systemd: lannoc-rmm.service)."
 elif [ -f /etc/rc.common ] && command -v procd >/dev/null 2>&1 || [ -x /sbin/procd ]; then
   cat > /etc/init.d/lannoc-rmm <<INIT
 #!/bin/sh /etc/rc.common
@@ -6593,11 +6646,11 @@ INIT
   chmod 755 /etc/init.d/lannoc-rmm
   /etc/init.d/lannoc-rmm enable
   /etc/init.d/lannoc-rmm start
-  echo "[LAN NOC] Python agent enrolled and running (procd: /etc/init.d/lannoc-rmm)."
+  echo "[Z9] Python agent enrolled and running (procd: /etc/init.d/lannoc-rmm)."
 else
   (crontab -l 2>/dev/null | grep -v lannoc-agent.py; echo "@reboot $RUN >/dev/null 2>&1") | crontab -
   nohup $RUN >/dev/null 2>&1 &
-  echo "[LAN NOC] Python agent enrolled and running (started now and from cron @reboot)."
+  echo "[Z9] Python agent enrolled and running (started now and from cron @reboot)."
 fi
 """
 
@@ -6618,7 +6671,7 @@ def generate_linux_installer_sh(
     )
     return f"""#!/usr/bin/env bash
 set -euo pipefail
-# LAN NOC Native Rust RMM Agent — 1-Line Linux systemd Installer
+# Z9 Control Center Native Rust RMM Agent — 1-Line Linux systemd Installer
 ARCH="$(uname -m)"
 case "$ARCH" in
   x86_64|amd64) BIN="lannoc-agent-linux-x86_64" ;;
@@ -6634,7 +6687,7 @@ if systemctl list-unit-files lannoc-rmm.service >/dev/null 2>&1; then
   systemctl daemon-reload 2>/dev/null || true
 fi
 
-echo "[LAN NOC] Downloading $BIN from GitHub Releases..."
+echo "[Z9] Downloading $BIN from GitHub Releases..."
 curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /usr/local/bin/lannoc-agent
 chmod 0755 /usr/local/bin/lannoc-agent
 
@@ -6645,7 +6698,7 @@ chmod 0600 /etc/lannoc-agent/config.json
 
 cat >/etc/systemd/system/lannoc-agent.service <<'UNIT'
 [Unit]
-Description=LAN NOC Zero-Trust Rust RMM Agent
+Description=Z9 Control Center RMM Agent
 After=network-online.target
 Wants=network-online.target
 
@@ -6662,7 +6715,7 @@ UNIT
 
 systemctl daemon-reload
 systemctl enable --now lannoc-agent.service
-echo "[LAN NOC] Agent enrolled and running via systemd."
+echo "[Z9] Agent enrolled and running via systemd."
 """
 
 
@@ -6682,7 +6735,7 @@ def generate_windows_installer_ps1(
 
         vdd_block = (
             "\n# Option: virtual screen for computers without a monitor (Virtual Display Driver)\n"
-            "Write-Host '[LAN NOC] Installing the virtual display (option)...'\n"
+            "Write-Host '[Z9] Installing the virtual display (option)...'\n"
             + virtual_display_install_block().replace("Write-Output", "Write-Host")
         )
     exec_arg = " --allow-remote-exec" if allow_remote_exec else ""
@@ -6691,15 +6744,15 @@ def generate_windows_installer_ps1(
         if uninstall_pin_hash
         else "Remove-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -ErrorAction SilentlyContinue"
     )
-    return f"""# LAN NOC Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
+    return f"""# Z9 Control Center Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
 $ErrorActionPreference = 'Stop'
 # Installing a service needs administrator rights (GPO, Intune and RMM runs are SYSTEM, which passes).
 # Stop with a clear message instead of failing later on a confusing download or access error.
 # `throw`, not `exit`: the script usually runs through `irm ... | iex`, where exit would close the window.
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {{
-    Write-Host '[LAN NOC] This installer needs an administrator PowerShell.' -ForegroundColor Red
-    Write-Host '[LAN NOC] Right-click PowerShell (or Windows Terminal), choose "Run as administrator", and run the command again.' -ForegroundColor Yellow
-    throw 'LAN NOC agent not installed: PowerShell is not running as administrator.'
+    Write-Host '[Z9] This installer needs an administrator PowerShell.' -ForegroundColor Red
+    Write-Host '[Z9] Right-click PowerShell (or Windows Terminal), choose "Run as administrator", and run the command again.' -ForegroundColor Yellow
+    throw 'Z9 Control Center agent not installed: PowerShell is not running as administrator.'
 }}
 $InstallDir = 'C:\\Program Files\\LAN-NOC-Agent'
 $DataDir    = 'C:\\ProgramData\\LAN-NOC-Agent'
@@ -6718,7 +6771,7 @@ Remove-Item -Path (Join-Path $InstallDir 'lannoc-rmm-agent.ps1') -Force -ErrorAc
 Start-Sleep -Milliseconds 600
 $WinArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') {{ 'aarch64' }} else {{ 'x86_64' }}
 $BinName = "lannoc-agent-windows-$WinArch.exe"
-Write-Host "[LAN NOC] Downloading $BinName..."
+Write-Host "[Z9] Downloading $BinName..."
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
 Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/stsfin/lannoc/releases/latest/download/$BinName" -OutFile $ExePath
 $IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
@@ -6752,9 +6805,9 @@ if (-not $ForceSigned -and $expectedHash -and $expectedHash.Length -eq 64) {{
     $entered = ''
     try {{
         Add-Type -AssemblyName Microsoft.VisualBasic -EA Stop
-        $entered = [Microsoft.VisualBasic.Interaction]::InputBox('Enter the LAN NOC Agent Uninstall PIN to remove this agent:', 'LAN NOC Agent Uninstall PIN', '')
+        $entered = [Microsoft.VisualBasic.Interaction]::InputBox('Enter the Z9 Control Center Agent Uninstall PIN to remove this agent:', 'Z9 Control Center Agent Uninstall PIN', '')
     }} catch {{
-        $sec = Read-Host 'Enter LAN NOC Agent Uninstall PIN' -AsSecureString
+        $sec = Read-Host 'Enter Z9 Control Center Agent Uninstall PIN' -AsSecureString
         $entered = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
     }}
     if (-not $entered) {{ Write-Error 'Uninstall cancelled: PIN required.'; exit 2 }}
@@ -6775,14 +6828,15 @@ Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyCon
 Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'LANNOCAgentTray' -EA SilentlyContinue
 Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent','HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
-Write-Host '[LAN NOC] Agent uninstalled.'
+Write-Host '[Z9] Agent uninstalled.'
 '@ | Set-Content -Path $UninstPath -Encoding UTF8
 
 # Register in Windows Add/Remove Programs
 $ArpPath = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent'
 New-Item -Path $ArpPath -Force | Out-Null
-Set-ItemProperty -Path $ArpPath -Name 'DisplayName' -Value 'LAN NOC RMM Agent' -Type String
-Set-ItemProperty -Path $ArpPath -Name 'Publisher' -Value 'LAN NOC' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'DisplayName' -Value 'Z9 Control Center RMM Agent' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'Publisher' -Value 'Z9 Control Center' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'DisplayIcon' -Value (Join-Path $InstallDir 'lannoc-agent.ico') -Type String
 Set-ItemProperty -Path $ArpPath -Name 'UninstallString' -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$UninstPath`"" -Type String
 Set-ItemProperty -Path $ArpPath -Name 'NoModify' -Value 1 -Type DWord
 Set-ItemProperty -Path $ArpPath -Name 'NoRepair' -Value 1 -Type DWord
@@ -6796,9 +6850,9 @@ if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{
     # Set the path in the registry: sc.exe config mangles the quotes when called from PowerShell 5.1
     Set-ItemProperty -Path $SvcKey -Name 'ImagePath' -Value $BinPath -Type ExpandString
     Set-ItemProperty -Path $SvcKey -Name 'ObjectName' -Value 'LocalSystem' -Type String
-    Set-Service -Name 'LANNOCAgent' -StartupType Automatic -DisplayName 'LAN NOC RMM Agent'
+    Set-Service -Name 'LANNOCAgent' -StartupType Automatic -DisplayName 'Z9 Control Center RMM Agent'
 }} else {{
-    New-Service -Name 'LANNOCAgent' -BinaryPathName $BinPath -DisplayName 'LAN NOC RMM Agent' -StartupType Automatic -Description 'LAN NOC Zero-Trust RMM agent: outbound-only telemetry, signed scripts, updates and remote desktop.' | Out-Null
+    New-Service -Name 'LANNOCAgent' -BinaryPathName $BinPath -DisplayName 'Z9 Control Center RMM Agent' -StartupType Automatic -Description 'Z9 Control Center RMM agent: outbound-only telemetry, signed scripts, updates and remote desktop.' | Out-Null
 }}
 sc.exe failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000 | Out-Null
 sc.exe failureflag LANNOCAgent 1 | Out-Null
@@ -6816,9 +6870,9 @@ if ([System.Diagnostics.Process]::GetCurrentProcess().SessionId -gt 0) {{
 Start-Sleep -Seconds 2
 $svc = Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue
 if ($svc -and $svc.Status -eq 'Running') {{
-    Write-Host '[LAN NOC] Windows RMM Agent enrolled and running as the LANNOCAgent Windows service.'
+    Write-Host '[Z9] Windows RMM Agent enrolled and running as the Z9 Control Center RMM Agent service.'
 }} else {{
-    Write-Host "[LAN NOC] Agent enrolled, but the LANNOCAgent service is $($svc.Status). Check: Get-Service LANNOCAgent"
+    Write-Host "[Z9] Agent enrolled, but the Z9 Control Center RMM Agent service (LANNOCAgent) is $($svc.Status). Check: Get-Service LANNOCAgent"
 }}
 """
 
@@ -6854,7 +6908,7 @@ else
   CHOICE="$LANNOC_PYTHON"
   if [ -z "$CHOICE" ] && (: </dev/tty >/dev/tty) 2>/dev/null; then   # a real terminal, not MDM / Jamf
     {
-      echo "    python3 is not installed. LAN NOC's Web Terminal and file manager need it on this Mac."
+      echo "    python3 is not installed. Z9 Control Center's Web Terminal and file manager need it on this Mac."
       echo "      1) Install Apple Command Line Tools (recommended)"
       [ -n "$BREW" ] && echo "      2) Install Python with Homebrew ($BREW)"
       echo "      3) Skip (the Web Terminal and file manager will not work until python3 is installed)"
@@ -6892,7 +6946,7 @@ def generate_macos_installer_sh(
     ha_flag = f" --failover-urls '{ha_csv}'" if ha_csv else ""
     return f"""#!/usr/bin/env bash
 set -euo pipefail
-# LAN NOC Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)
+# Z9 Control Center Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)
 ARCH="$(uname -m)"
 case "$ARCH" in
   arm64|aarch64) BIN="lannoc-agent-macos-aarch64" ;;
@@ -6947,7 +7001,7 @@ INFOEOF
 sudo codesign --force --deep --sign - --identifier com.stsfin.lannoc-agent "$APP_BUNDLE" >/dev/null 2>&1 || true
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP_BUNDLE" >/dev/null 2>&1 || true
 {_MACOS_PYTHON_SH}
-echo "[3/4] Enrolling endpoint with LAN NOC ({srv})..."
+echo "[3/4] Enrolling endpoint with Z9 Control Center ({srv})..."
 sudo "$APP_BIN" enroll \\
   --server '{srv}' \\
   --token '{enroll_token}' \\
@@ -6978,7 +7032,7 @@ sudo chown root:wheel "$PLIST"
 sudo chmod 0644 "$PLIST"
 sudo launchctl bootout system "$PLIST" 2>/dev/null || true
 sudo launchctl bootstrap system "$PLIST"
-echo "LAN NOC macOS RMM Agent installed and running!"
+echo "Z9 Control Center macOS RMM Agent installed and running!"
 """
 
 

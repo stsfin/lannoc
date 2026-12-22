@@ -402,9 +402,15 @@ def _route_isp_sla_config(req: Any) -> None:
     req.send(200, compute_isp_sla(saved, req.service("history_payload")))
 
 
+def _route_vlan_audit(req: Any) -> None:
+    topo = req.topology()
+    req.send(200, compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router")))
+
+
 ROUTES = [
     ("GET",  "/api/v29/port-baseline",  _route_port_baseline_get,   None),
     ("POST", "/api/v29/port-baseline",  _route_port_baseline_post,  None),
     ("GET",  "/api/v25/isp-sla",         _route_isp_sla_get,         None),
     ("POST", "/api/v25/isp-sla/config",  _route_isp_sla_config,      None),
+    ("GET", "/api/v25/vlan-audit", _route_vlan_audit, None),
 ]

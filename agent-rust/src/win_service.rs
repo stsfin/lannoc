@@ -20,7 +20,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 pub const SERVICE_NAME: &str = "LANNOCAgent";
-const DISPLAY_NAME: &str = "LAN NOC RMM Agent";
+const DISPLAY_NAME: &str = "Z9 Control Center RMM Agent";
 const DESCRIPTION: &str = "LAN NOC Zero-Trust RMM agent: outbound-only telemetry, signed scripts, updates and remote desktop.";
 const MUTEX_NAME: &str = "Global\\LANNOCAgentRunLoop";
 

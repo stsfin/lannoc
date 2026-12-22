@@ -15,6 +15,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import replace_file
+
 BACKUP_NAME_RE = re.compile(r"^topology-v\d+-[0-9T-]+\.json$")
 BACKUP_VER_RE = re.compile(r"^topology-v(\d+)-")
 
@@ -44,7 +46,7 @@ def _atomic_write_json(target: Path, data: Any, *, mode: int | None = None) -> N
     try:
         if mode is not None and os.name == "posix":
             os.chmod(tmp_name, mode)
-        os.replace(tmp_name, target)
+        replace_file(tmp_name, target)
         if mode is not None and os.name == "posix":
             os.chmod(target, mode)
     except Exception:

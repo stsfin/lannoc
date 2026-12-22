@@ -54,7 +54,7 @@ def _write_json(path: Path, obj: Any) -> None:
 
 
 def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, Any]], hours: int = 6) -> Dict[str, Any]:
-    """Generate a lightweight, zero-dependency animated SVG incident timeline clip for email/webhook reports."""
+    """An animated SVG of the map with the outages and recoveries of the last hours. events: newest first, as in the history."""
     hours = max(1, min(24, int(hours or 6)))
     nodes = [n for n in (topology.get("nodes") or []) if isinstance(n, dict)]
     links = [l for l in (topology.get("links") or []) if isinstance(l, dict)]
@@ -78,7 +78,7 @@ def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, An
                 "kind": str(ev.get("kind") or "event"),
                 "detail": str(ev.get("detail") or ""),
             })
-    recent_events = recent_events[-12:]
+    recent_events = recent_events[:12][::-1]  # the latest 12, oldest first
 
     W, H = 840, 420
     # Normalize node positions to fit [40..800] x [64..320]
@@ -102,7 +102,7 @@ def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, An
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
         '<rect width="100%" height="100%" fill="#0b101b" rx="12"/>',
         '<rect x="0" y="0" width="100%" height="44" fill="#111827"/>',
-        f'<text x="16" y="27" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="14" font-weight="700">LAN NOC — Incident Replay Clip ({hours}h)</text>',
+        f'<text x="16" y="27" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Z9 Control Center — Incident Replay Clip ({hours}h)</text>',
         f'<text x="{W - 16}" y="27" text-anchor="end" fill="#94a3b8" font-family="monospace" font-size="12">{html.escape(_now_iso_wan())}</text>',
     ]
 
@@ -505,3 +505,33 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
 
 # ============================================================================
 # LAN NOC Phase 20 (v62) Backend Features (20.10–20.15):
+
+
+def _route_replay_clip(req: Any) -> None:
+    try:
+        hours = int(req.query("hours", "6") or 6)
+    except ValueError:
+        hours = 6
+    req.send(200, generate_replay_clip_svg(req.topology(), req.service("history").get_payload().get("events") or [], hours=hours))
+
+
+def _route_enterprise_demo(req: Any) -> None:
+    from lannoc_backup_routes import backup_before_replacing
+    demo = build_enterprise_demo_topology()
+    with req.service("scan_lock"):
+        backup_before_replacing(req, "the enterprise demo")
+        req.service("save_topology")({k: demo[k] for k in ("meta", "nodes", "links")})
+    req.update_settings(lambda cur: cur.update({"multiWan": demo["multiWan"]}))
+    req.send(200, {
+        "ok": True,
+        "nodeCount": len(demo["nodes"]),
+        "linkCount": len(demo["links"]),
+        "sites": sorted({n.get("site") for n in demo["nodes"] if n.get("site")}),
+        "floors": sorted({n.get("floor") for n in demo["nodes"] if n.get("floor")}),
+    })
+
+
+ROUTES = [
+    ("GET", "/api/v55/replay-clip", _route_replay_clip, None),
+    ("POST", "/api/v55/demo/enterprise", _route_enterprise_demo, None),
+]

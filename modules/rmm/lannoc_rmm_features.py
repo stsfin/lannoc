@@ -1,7 +1,16 @@
 """Z9 Control Center RMM Features compatibility facade.
 
 Split into dedicated single-feature modules:
-- modules/rmm/lannoc_rmm_endpoint_tools.py
+- modules/rmm/lannoc_rmm_probe_mode.py
+- modules/rmm/lannoc_rmm_remote_files.py
+- modules/rmm/lannoc_rmm_config_editor.py
+- modules/rmm/lannoc_rmm_app_catalog.py
+- modules/rmm/lannoc_rmm_usb_guard.py
+- modules/rmm/lannoc_rmm_filevault.py
+- modules/security/lannoc_dnsbl_audit.py
+- modules/security/lannoc_dhcp_arp_guard.py
+- modules/security/lannoc_snmp_trap_receiver.py
+- modules/security/lannoc_port_vlan_audit.py
 - modules/security/lannoc_net_sensors.py
 - modules/core/lannoc_portal_passkeys.py
 - modules/rmm/lannoc_warranty_wiki.py
@@ -109,67 +118,84 @@ def _agent_os_kind(agent: dict[str, Any]) -> str:
 
 
 
-from lannoc_rmm_endpoint_tools import (  # noqa: F401
-    BUILTIN_APP_CATALOG,
-    _CATALOG_PKG_MANAGERS,
-    _fv_path,
-    _snapshots_path,
-    _validate_remote_path,
-    apply_usb_policy,
-    deploy_catalog_app,
-    get_macos_posture_summary,
+from lannoc_rmm_probe_mode import (  # noqa: F401
     get_probe_vs_agent_guide,
-    get_usb_policy,
     ingest_server_agent_probe,
-    list_config_snapshots,
     list_server_probe_discoveries,
-    list_software_catalog,
-    queue_config_read,
-    queue_config_write,
+    toggle_agent_probe_mode,
+)
+from lannoc_rmm_remote_files import (  # noqa: F401
     queue_file_download,
     queue_file_list,
     queue_file_upload,
-    record_usb_event,
-    reveal_filevault_key,
-    rollback_config_snapshot,
-    save_custom_catalog_app,
-    set_agent_device_role,
-    store_filevault_escrow,
-    toggle_agent_probe_mode,
 )
-from lannoc_net_sensors import (  # noqa: F401
+from lannoc_rmm_config_editor import (  # noqa: F401
+    _snapshots_path,
+    list_config_snapshots,
+    queue_config_read,
+    queue_config_write,
+    rollback_config_snapshot,
+)
+from lannoc_rmm_app_catalog import (  # noqa: F401
+    BUILTIN_APP_CATALOG,
+    _CATALOG_PKG_MANAGERS,
+    deploy_catalog_app,
+    list_software_catalog,
+    save_custom_catalog_app,
+)
+from lannoc_rmm_usb_guard import (  # noqa: F401
+    apply_usb_policy,
+    get_usb_policy,
+    record_usb_event,
+    set_agent_device_role,
+)
+from lannoc_rmm_filevault import (  # noqa: F401
+    _fv_path,
+    get_macos_posture_summary,
+    reveal_filevault_key,
+    store_filevault_escrow,
+)
+from lannoc_rmm_endpoint_tools import (  # noqa: F401
+    _validate_remote_path,
+)
+from lannoc_dnsbl_audit import (  # noqa: F401
     DNSBL_ZONES,
-    _SEV_RANK,
-    _TRAP_FLOW_LAST,
-    _TRAP_LOCK,
-    _TRAP_PORT,
-    _TRAP_RUNNING,
-    _TRAP_SOCK,
     _check_ip_dnsbls,
-    _dhcp_arp_path,
     _dnsbl_cfg_path,
     _dnsbl_state_path,
     _query_mxtoolbox_blacklist,
+    get_dnsbl_audit_config,
+    get_last_dnsbl_audit,
+    run_dnsbl_and_domain_audit,
+    save_dnsbl_audit_config,
+)
+from lannoc_dhcp_arp_guard import (  # noqa: F401
+    _dhcp_arp_path,
+    evaluate_dhcp_and_arp_guard,
+    get_dhcp_arp_config,
+    save_dhcp_arp_config,
+)
+from lannoc_snmp_trap_receiver import (  # noqa: F401
+    _SEV_RANK,
+    _TRAP_FLOW_LAST,
+    _TRAP_LOCK,
     _trap_cfg_path,
     _trap_matches,
     _traps_path,
     autostart_snmp_trap_listener,
-    evaluate_dhcp_and_arp_guard,
-    get_dhcp_arp_config,
-    get_dnsbl_audit_config,
-    get_last_dnsbl_audit,
-    get_netflow_top_talkers,
     get_snmp_traps_status,
-    ingest_netflow_records,
     record_snmp_trap,
-    run_dnsbl_and_domain_audit,
-    run_vlan_and_unused_port_audit,
-    save_dhcp_arp_config,
-    save_dnsbl_audit_config,
-    start_netflow_collector,
     start_snmp_trap_listener,
-    stop_netflow_collector,
     stop_snmp_trap_listener,
+)
+from lannoc_port_vlan_audit import (  # noqa: F401
+    run_vlan_and_unused_port_audit,
+)
+from lannoc_net_sensors import (  # noqa: F401
+    get_netflow_top_talkers,
+    ingest_netflow_records,
+    start_netflow_collector,
+    stop_netflow_collector,
 )
 from lannoc_portal_passkeys import (  # noqa: F401
     DEFAULT_STEPUP_ACTIONS,

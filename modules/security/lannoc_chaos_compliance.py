@@ -247,7 +247,6 @@ DNSBL_ZONES = [
     ("Spamhaus ZEN", "zen.spamhaus.org"),
     ("SpamCop", "bl.spamcop.net"),
     ("Barracuda", "b.barracudacentral.org"),
-    ("SORBS", "dnsbl.sorbs.net"),
 ]
 
 
@@ -298,20 +297,10 @@ def check_public_net_intel() -> dict[str, Any]:
 
     dnsbl: list[dict[str, Any]] = []
     if ipv4 and len(ipv4.split(".")) == 4:
-        rev = ".".join(reversed(ipv4.split(".")))
+        from lannoc_dnsbl_audit import lookup_dnsbl
         for label, zone in DNSBL_ZONES:
-            q = f"{rev}.{zone}"
-            listed = False
-            code = ""
-            try:
-                ans = socket.gethostbyname(q)
-                # Ignore Spamhaus open-resolver 127.255.255.x informational codes
-                if ans.startswith("127.") and not ans.startswith("127.255."):
-                    listed = True
-                    code = ans
-            except OSError:
-                listed = False
-            dnsbl.append({"name": label, "zone": zone, "listed": listed, "code": code})
+            listed, ans = lookup_dnsbl(ipv4, zone)
+            dnsbl.append({"name": label, "zone": zone, "listed": bool(listed), "checked": listed is not None, "code": ans if listed else ""})
 
     return {
         "ok": True,
@@ -468,8 +457,29 @@ def _route_config_drift_approve(req: Any) -> None:
     req.send(200, req.update_settings(lambda cur: approve_config_baseline(cur, req.topology(), req.data_dir)))
 
 
+def _route_compliance_pack(req: Any) -> None:
+    # Holds the full topology, asset register and backup / TLS state: administrators only (as backups).
+    if not req.http._report_admin_ok():
+        req.send(403, {"ok": False, "error": "Only an administrator can download the compliance pack."})
+        return
+    data, fname = build_compliance_audit_pack_zip(req.settings(), req.topology(), req.data_dir)
+    req.send_bytes(200, "application/zip", data, {"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
+
+
+def _route_net_intel(req: Any) -> None:
+    req.send(200, check_public_net_intel())
+
+
+def _route_simulate(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, simulate_chaos_failover(req.settings(), req.topology(), body.get("cutNodeIds") or [], body.get("cutLinkKeys") or []))
+
+
 ROUTES = [
     ("GET",  "/api/v44/config-drift",          _route_config_drift_get,      None),
     ("POST", "/api/v44/config-drift/check",    _route_config_drift_check,    None),
     ("POST", "/api/v44/config-drift/approve",  _route_config_drift_approve,  None),
+    ("GET", "/api/v44/compliance-pack", _route_compliance_pack, None),
+    ("GET", "/api/v44/net-intel", _route_net_intel, None),
+    ("POST", "/api/v44/chaos/simulate", _route_simulate, None),
 ]

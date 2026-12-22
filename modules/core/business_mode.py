@@ -11,7 +11,8 @@ import os
 import re
 import secrets
 import time
-from typing import Any
+import unicodedata
+from typing import Any, Callable
 
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
@@ -303,7 +304,23 @@ def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_ve
         return new_ver
 
 
-def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: str = "", user_agent: str = "") -> dict[str, Any]:
+class SignInError(ValueError):
+    """A refused sign-in, with the key of its translation."""
+
+    def __init__(self, text: str, error_key: str) -> None:
+        super().__init__(text)
+        self.error_key = error_key
+
+
+def account_key(username: str) -> str:
+    """One key for all spellings of a name that a database may take for the same (case, accents, spaces)."""
+    plain = unicodedata.normalize("NFKD", str(username or "").strip().casefold())
+    return "".join(c for c in plain if not unicodedata.combining(c))[:64]
+
+
+def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: str = "", user_agent: str = "",
+               second_factor: Callable[[str], None] | None = None) -> dict[str, Any]:
+    """second_factor gets the account name after the password was right, and raises to refuse; only then is there a session."""
     dsn = _get_dsn(saved)
     u = (username or "").strip()
     p = password or ""
@@ -314,13 +331,19 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
         rows = pg.query(f"SELECT id, username, display_name, password_hash, is_active FROM lanmap_users WHERE username = {sql_lit(u)};")
         if not rows or not _verify_password(p, rows[0]["password_hash"]):
             log_audit(pg, None, u, "auth.login_failed", ip_addr, {})
-            raise ValueError("Invalid username or password")
+            raise SignInError("Wrong username or password.", "signInErrWrong")
         usr = rows[0]
         if usr["username"] == "admin" and p == "admin":
             log_audit(pg, int(usr["id"]), u, "auth.login_refused_default_password", ip_addr, {})
             raise ValueError(DEFAULT_ADMIN_PW_REFUSED)
         if not usr["is_active"]:
-            raise ValueError("Account is disabled")
+            raise SignInError("This account is disabled.", "signInErrDisabled")
+        if second_factor:
+            try:
+                second_factor(str(usr["username"]))
+            except ValueError:
+                log_audit(pg, int(usr["id"]), usr["username"], "auth.login_refused_2fa", ip_addr, {})
+                raise
         tok = "lmb_" + secrets.token_urlsafe(32)
         tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
         pg.query(
@@ -439,6 +462,9 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
 
 
 def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
+    # It would get this user's group, and the real administrator would lose theirs.
+    if account_key(username) == "admin" and group_name != "Administrators":
+        raise ValueError("The built-in admin account is not open to this single sign-on user")
     dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
     with open_db_client(dsn) as pg:
@@ -674,7 +700,45 @@ def _route_prefs_post(req: Any) -> None:
     req.send(200, {"ok": True, "prefs": clean})
 
 
+def _route_login(req: Any) -> None:
+    from lannoc_sso_totp import LoginCodeError, check_login_code  # it imports this module
+    throttle = req.service("sign_in")["throttle"]
+    try:
+        body = req.body()
+        uname = str(body.get("username") or "")
+        code = str(body.get("totpCode") or "").strip()
+        cur = req.settings()
+        # Per account, so a colleague behind the same proxy can still sign in.
+        key = f"login:{req.http._client_key()}:{account_key(uname)}"
+        wait = throttle.begin(key)
+        if wait:
+            req.send(429, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+            return
+        res = login_user(
+            cur, uname, str(body.get("password") or ""),
+            ip_addr=req.http.client_address[0] if req.http.client_address else "",
+            user_agent=str(req.headers.get("User-Agent") or ""),
+            second_factor=lambda name: check_login_code(cur, name, code),
+        )
+        throttle.success(key)
+        req.send(200, res)
+    except ValueError as exc:
+        req.send(401, {"ok": False, **({"requiresTotp": True} if isinstance(exc, LoginCodeError) else {}), "error": str(exc),
+                       **({"error_key": exc.error_key} if isinstance(exc, SignInError) else {})})
+    except Exception as exc:  # may name the database server
+        req.service("log")(f"Business Mode login error: {exc}")
+        req.send(500, {"ok": False, "error_key": "signInErrServer",
+                       "error": "Sign-in failed because of a server problem. See the server log."})
+
+
+def _route_logout(req: Any) -> None:
+    logout_session(req.settings(), req.headers.get("X-LanMap-Token"))
+    req.send(200, {"ok": True})
+
+
 ROUTES = [
+    ("POST", "/api/v34/business/login",           _route_login,          None),
+    ("POST", "/api/v34/business/logout",          _route_logout,         None),
     ("GET",  "/api/v34/business/config",          _route_config_get,     None),
     ("GET",  "/api/v34/business/me",              _route_me,             None),
     ("GET",  "/api/v34/business/users",           _route_users_get,      None),

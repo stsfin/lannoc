@@ -189,7 +189,7 @@ def get_device_history(data_dir: Path, node_id: str, history_payload: dict[str, 
                 "ts": str(ev.get("ts") or ev.get("time") or ""),
                 "field": str(ev.get("kind") or "event"),
                 "from": "",
-                "to": str(ev.get("message") or ""),
+                "to": " · ".join(str(x) for x in (ev.get("label"), ev.get("detail")) if x) or str(ev.get("message") or ""),
             })
 
     entries.sort(key=lambda e: str(e.get("ts") or ""), reverse=True)
@@ -261,7 +261,22 @@ def _route_annotations_post(req: Any) -> None:
     req.send(200, {"ok": True, "annotations": save_annotations(req.data_dir, body.get("annotations") or [])})
 
 
+def _route_health_score(req: Any) -> None:
+    from lannoc_net_audit import compute_isp_sla, compute_vlan_and_nat_audit
+    from lannoc_network_tools import build_expiry_calendar
+    topo = req.topology()
+    sla = compute_isp_sla(req.settings(), req.service("history").get_payload())
+    vlans = compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router"))
+    req.send(200, compute_health_score(topo, sla, vlans, build_expiry_calendar(req.data_dir, topo)))
+
+
+def _route_device_history(req: Any) -> None:
+    req.send(200, get_device_history(req.data_dir, str(req.query("nodeId")).strip(), req.service("history").get_payload()))
+
+
 ROUTES = [
     ("GET",  "/api/v29/annotations",  _route_annotations_get,   None),
     ("POST", "/api/v29/annotations",  _route_annotations_post,  None),
+    ("GET", "/api/v26/health-score", _route_health_score, None),
+    ("GET", "/api/v26/device-history", _route_device_history, None),
 ]

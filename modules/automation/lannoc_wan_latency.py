@@ -114,3 +114,16 @@ class WanLatencyMonitor:
             "current": current,
             "history": hist,
         }
+
+
+def _route_status(req: Any) -> None:
+    try:
+        req.send(200, req.service("wan_latency").get_status(refresh=req.query("refresh").strip().lower() in ("1", "true", "yes", "on")))
+    except Exception as exc:
+        req.service("log")(f"WAN latency error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET", "/api/wan-latency", _route_status, None),
+]

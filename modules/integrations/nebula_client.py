@@ -20,6 +20,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from lannoc_client_sync import client_state, sync_one
+
 DEFAULT_NEBULA_BASE = "https://api.nebula.zyxel.com/v1/nebula"
 
 
@@ -1005,3 +1007,27 @@ def _wire_nebula_topology(
         links.append(nl)
         created += 1
     return {"source": source if parent_of else "none", "links": created, "replaced": replaced}
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+
+def _route_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    inc = body["nebula"] if isinstance(body.get("nebula"), dict) else body
+    req.send(200, client_state(req, "nebula")["client"].fetch_snapshot(
+        api_key_override=str(inc.get("apiKey") or ""),
+        org_id_override=str(inc.get("orgId") or ""),
+        site_id_override=str(inc.get("siteId") or ""),
+    ))
+
+
+def _route_sync(req: Any) -> None:
+    sync_one(req, "nebula", apply_nebula_snapshot, not_configured={"error": "Zyxel Nebula not configured (enable and enter API key + Org ID in Settings)"},
+             status=lambda s: {"deviceCount": int(s.get("deviceCount") or 0)}, extra=lambda res: {"topologyResult": res.get("topology") or {}}, with_host=False)
+
+
+ROUTES = [
+    ("POST", "/api/nebula/test", _route_test, None),
+    ("POST", "/api/nebula/sync", _route_sync, None),
+]

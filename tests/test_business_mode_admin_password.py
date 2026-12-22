@@ -58,7 +58,7 @@ class AdminPasswordTests(unittest.TestCase):
         self.assertTrue(bm.login_user(saved, "synthetic.user", "admin")["token"])
         with self.assertRaises(ValueError) as cm:
             bm.login_user(saved, "admin", "wrong")
-        self.assertEqual(str(cm.exception), "Invalid username or password")
+        self.assertEqual(str(cm.exception), "Wrong username or password.")
 
 
 if __name__ == "__main__":

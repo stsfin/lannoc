@@ -585,7 +585,10 @@ def _handle_tracker(req: Any, sync: bool) -> None:
     saved = req.settings()
     st_cfg = saved.get("speedtestTracker") if isinstance(saved.get("speedtestTracker"), dict) else {}
     inc = (body.get("speedtestTracker") if isinstance(body.get("speedtestTracker"), dict) else body)
-    host = str(inc.get("host") or st_cfg.get("host") or "192.168.0.2").strip()
+    host = str(inc.get("host") or st_cfg.get("host") or "").strip()
+    if not host:
+        req.send(200, {"ok": False, "error": "Host / IP is required.", "error_key": "ui.rosHostRequired"})
+        return
     https = bool(inc["https"]) if "https" in inc and inc["https"] is not None else bool(st_cfg.get("https", False))
     port = _parse_port_safe(inc.get("port") if inc.get("port") not in (None, "") else st_cfg.get("port", 80), 443 if https else 80)
     tok = str(inc.get("token") or st_cfg.get("token") or "").strip()

@@ -24,6 +24,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from lannoc_client_sync import client_state, form, sync_one, typed
+
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
 
@@ -714,3 +716,37 @@ def apply_sagemcom_snapshot(
         "usCount": snap.get("usCount", 0),
         "linkMode": snap.get("linkMode", "DOCSIS"),
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+
+def _route_test(req: Any) -> None:
+    inc = form(req, "sagemcom")
+    if inc is None:
+        return
+    client = client_state(req, "sagemcom")["client"]
+    cfg = client.cfg
+    req.send(200, client.fetch_snapshot(
+        host_override=typed(inc, "host", cfg.host),
+        port_override=typed(inc, "port", cfg.port),
+        https_override=inc["https"] if "https" in inc else cfg.https,
+        user_override=typed(inc, "user", cfg.user),
+        password_override=str(typed(inc, "password", cfg.password)),
+        encryption_override=inc.get("encryption") or cfg.encryption,
+    ))
+
+
+def _route_sync(req: Any) -> None:
+    out = sync_one(req, "sagemcom", apply_sagemcom_snapshot,
+                   not_configured={"configured": False, "error": "Sagemcom modem not configured (enter credentials in Settings)"},
+                   status=client_state(req, "sagemcom")["status_fields"], extra=lambda res: {"modemNodeId": res.get("modemNodeId")})
+    if out:
+        snap = out["snapshot"]
+        req.service("log")(f"Sagemcom sync v{out['version']} done in {out['durationMs']}ms: {snap.get('dsCount', 0)} DS / {snap.get('usCount', 0)} US")
+
+
+ROUTES = [
+    ("POST", "/api/sagemcom/test", _route_test, None),
+    ("POST", "/api/sagemcom/sync", _route_sync, None),
+]

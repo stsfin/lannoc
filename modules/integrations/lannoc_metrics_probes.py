@@ -19,6 +19,7 @@ import socket
 import ssl
 import struct
 import subprocess
+import time
 import urllib.parse
 from typing import Any
 
@@ -698,3 +699,41 @@ def apply_metrics_results(topo: dict[str, Any], results: dict[str, dict[str, Any
             node["metrics"] = results[nid]
             updated += 1
     return updated
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router.
+
+def _route_node_metrics(req: Any) -> None:
+    log = req.service("log")
+    try:
+        t0 = time.monotonic()
+        body = req.http._read_json_body(allow_empty=True)
+        if not isinstance(body, dict):
+            req.send(400, {"ok": False, "error": "Invalid JSON body"})
+            return
+        node_id = str(body.get("nodeId") if body.get("nodeId") is not None else "").strip() or None
+        cfg = req.service("raw_integrations")
+        with req.service("scan_lock"):
+            jobs = plan_metrics_targets(req.topology(), cfg, node_id=node_id)
+        results = probe_metrics_targets(jobs, cfg)  # without the lock: this waits for the devices
+        with req.service("scan_lock"):
+            topo = req.topology()
+            updated = apply_metrics_results(topo, results)
+            if updated > 0:
+                req.service("save_topology")(topo)
+        duration_ms = int((time.monotonic() - t0) * 1000)
+        log(f"Node metrics probe done in {duration_ms}ms: {updated}/{len(jobs)} updated")
+        req.send(200, {"ok": True, "updated": updated, "durationMs": duration_ms, "topology": topo})
+    except OpsNodeNotFoundError as exc:
+        req.send(404, {"ok": False, "error": str(exc)})
+    except ValueError as exc:  # a malformed JSON body too
+        req.send(400, {"ok": False, "error": str(exc)})
+    except Exception as exc:
+        log(f"Node metrics error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("POST", "/api/node-metrics", _route_node_metrics, None),
+]

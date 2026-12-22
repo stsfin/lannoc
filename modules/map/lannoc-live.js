@@ -224,8 +224,8 @@
       if (plat === "windows") {
         setLiveState("windows", payload.error || t("ui.liveAsusWinMsg", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)"));
       } else {
-        setLiveState("unconfigured", payload.error || t("ui.asusNotConfigured", "ASUS router not configured"));
-        scheduleSlowRetry(30000);
+        setLiveState("unconfigured", (payload.error_key && t(payload.error_key, payload.error)) || payload.error || t("ui.asusNotConfigured", "ASUS router not configured"));
+        if (!payload.error_key) scheduleSlowRetry(30000);
       }
       return;
     }
@@ -333,6 +333,10 @@
       if (!lastSettings.asus?.configured) {
         setLiveState("unconfigured", t("ui.asusNotConfigured", "ASUS router not configured"));
         scheduleSlowRetry(30000);
+        return;
+      }
+      if ((lastSettings.asus.routerType || "asus") !== "asus") {
+        setLiveState("unconfigured", t("routerLiveAsusOnly", "Live figures are only available for ASUS routers."));
         return;
       }
     }
@@ -1922,7 +1926,7 @@
     if (!res || typeof res !== "object") return;
     try { syncMenuFollowsIntegrations(res); } catch (_) {}
     const prevConfigured = Boolean(lastSettings?.asus?.configured);
-    const prevHost = String(lastSettings?.asus?.host || "");
+    const prevHost = String(lastSettings?.asus?.host || "") + "|" + String(lastSettings?.asus?.routerType || "asus");
     const prevSupported = lastSettings ? lastSettings.asusSupported !== false : null;
     const prevPoll = livePollSeconds;
 
@@ -2003,7 +2007,7 @@
 
     // Reconnect live telemetry if configuration or poll rate changed
     const nextConfigured = Boolean(res.asus?.configured);
-    const nextHost = String(res.asus?.host || "");
+    const nextHost = String(res.asus?.host || "") + "|" + String(res.asus?.routerType || "asus");
     const nextSupported = res.asusSupported !== false;
     if (initialized && (prevConfigured !== nextConfigured || prevHost !== nextHost || prevSupported !== nextSupported || prevPoll !== livePollSeconds || (nextConfigured && liveMode === "error"))) {
       connectLiveTransport();
@@ -2365,6 +2369,10 @@
     }).join("");
   }
 
+  // A refusal of the offsite backup in the screen's language
+  const offsiteErr = (key, text) => (key && window.LanMapI18n?.t?.(key, text)) || text || "";
+  const offsiteT = (key, fb) => window.LanMapI18n?.t?.(key, fb) || fb;
+
   async function loadOffsiteBackupConfig() {
     if (!byId("v78-offsite-type")) return;
     try {
@@ -2387,9 +2395,9 @@
       setV("v78-offsite-s3-region", c.s3_region || "us-east-1");
       setV("v78-offsite-s3-ak", c.s3_access_key || "");
       const stEl = byId("v78-offsite-status");
-      if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? "Error" : "Enabled") : "Off";
+      if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? offsiteT("errorLabel", "Error") : offsiteT("v48Enabled", "Enabled")) : offsiteT("v75Off", "Off");
       const lastEl = byId("v78-offsite-last");
-      if (lastEl) lastEl.textContent = c.last_sync_at ? `Last sync: ${c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${c.last_sync_error}` : ""}` : "";
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${offsiteErr(c.last_sync_error_key, c.last_sync_error)}` : ""}` : "";
       toggleOffsiteTargetFields();
     } catch (_) {}
   }
@@ -2429,8 +2437,8 @@
         body: JSON.stringify(body),
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      showBoxMsg("v78-offsite-msg", "ok", "✓ Offsite backup settings saved.");
+      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
+      showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSaved", "Offsite backup settings saved.")}`);
       loadOffsiteBackupConfig();
     } catch (err) {
       showBoxMsg("v78-offsite-msg", "err", err.message);
@@ -2438,14 +2446,14 @@
   }
 
   async function runOffsiteBackupSyncNow() {
-    showBoxMsg("v78-offsite-msg", "info", "Uploading encrypted backup snapshot…");
+    showBoxMsg("v78-offsite-msg", "info", offsiteT("offsiteUploading", "Uploading the backup…"));
     const btn = byId("v78-offsite-sync");
     if (btn) btn.disabled = true;
     try {
       const resp = await fetch(apiUrl("/api/backups/offsite-sync"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      showBoxMsg("v78-offsite-msg", "ok", `✓ Synced ${res.filename || "backup"} (${res.bytes || 0} B).`);
+      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
+      showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSynced", "Offsite backup uploaded")}: ${res.file || ""} (${res.bytes || 0} B)`);
       loadOffsiteBackupConfig();
     } catch (err) {
       showBoxMsg("v78-offsite-msg", "err", err.message);
@@ -3991,6 +3999,10 @@
     };
     byId("btn-swos-sync")?.addEventListener("click", () => runSwosSync(false));
 
+    // " · 2 error(s): First: timed out; …" when some of the devices did not answer
+    const syncErrSuffix = (res) => (res.errors?.length
+      ? ` · ${res.errors.length} ${window.LanMapI18n?.t?.("ui.snmpErrorsSuffix", "error(s)") || "error(s)"}: ${res.errors.slice(0, 3).join("; ")}` : "");
+
     // ==================== MikroTik RouterOS ====================
     const showRosMsg = (kind, txt) => {
       const el = byId("set-ros-msg");
@@ -4118,7 +4130,7 @@
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showRosMsg("ok", `Synced ${res.synced || 0} RouterOS device(s)${impTxt}.`);
+        showRosMsg("ok", `Synced ${res.synced || 0} RouterOS device(s)${impTxt}${syncErrSuffix(res)}.`);
         appendUnmatchedImportPrompt("set-ros-msg", res, () => runRosSync(true));
       } catch (err) { showRosMsg("err", err.message || String(err)); }
     };
@@ -4365,7 +4377,7 @@
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showArubaMsg("ok", `Synced ${res.synced || 0} Aruba switch(es)${impTxt}.`);
+        showArubaMsg("ok", `Synced ${res.synced || 0} Aruba switch(es)${impTxt}${syncErrSuffix(res)}.`);
         appendUnmatchedImportPrompt("set-aruba-msg", res, () => runArubaSync(true));
       } catch (err) { showArubaMsg("err", err.message || String(err)); }
     };
@@ -4566,7 +4578,7 @@
           body: JSON.stringify({ speedtestTracker: readStPayload() })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw new Error((res.error_key && t(res.error_key, res.error)) || res.error || `HTTP ${resp.status}`);
         const l = res.latest || {};
         showStMsg("ok", `${t("ui.connectedLabel", "Connected")} (${res.count || 0} ${t("ui.resultWord", "result(s)")}): ↓ ${l.mbps ?? "—"} / ↑ ${l.uploadMbps ?? "—"} Mbps · ${l.latencyMs ?? "—"} ms.`);
       } catch (err) { showStMsg("err", err.message || String(err)); }
@@ -4581,7 +4593,7 @@
           body: JSON.stringify({ speedtestTracker: readStPayload() })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw new Error((res.error_key && t(res.error_key, res.error)) || res.error || `HTTP ${resp.status}`);
         const l = res.latest || {};
         refreshIspSpeedFn?.(false);
         const tpl = t("ui.stSyncedHist", "Synced {n} result(s) into ISP Speedtest History (latest ↓ {down} / ↑ {up} Mbps).");
@@ -4661,7 +4673,7 @@
     const st = res?.speedtestTracker;
     if (st) {
       if (byId("set-st-enabled")) byId("set-st-enabled").checked = Boolean(st.enabled);
-      if (byId("set-st-host")) byId("set-st-host").value = st.host || "192.168.0.2";
+      if (byId("set-st-host")) byId("set-st-host").value = st.host || "";
       if (byId("set-st-port")) byId("set-st-port").value = String(st.port || 80);
       if (byId("set-st-https")) byId("set-st-https").checked = Boolean(st.https);
       if (byId("set-st-autoscan")) byId("set-st-autoscan").checked = st.autoSyncOnScan !== false;

@@ -22,6 +22,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from lannoc_client_sync import client_state, saved_device, sync_list
+
 
 def validate_aruba_host(host: str) -> str:
     h = str(host or "").strip()
@@ -308,3 +310,33 @@ def apply_aruba_snapshot(
         "upCount": snap.get("upCount", 0),
         "portCount": snap.get("portCount", 0),
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+
+def _route_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    inc = body["aruba"] if isinstance(body.get("aruba"), dict) else body
+    state = client_state(req, "aruba")
+    saved = saved_device(state, str(inc.get("switchId") or "").strip()) or {}
+    req.send(200, state["client"].fetch_snapshot(
+        host=inc.get("host") or saved.get("host") or "",
+        port=_parse_port(inc.get("port") or saved.get("port") or 443, 443),
+        https=bool(inc["https"]) if "https" in inc else saved.get("https", True),
+        verify_ssl=bool(inc["verifySsl"]) if "verifySsl" in inc else saved.get("verifySsl", False),
+        user=str(inc.get("user") or saved.get("user") or "admin").strip() or "admin",
+        password=str(inc.get("password") or "") or saved.get("password", ""),
+    ))
+
+
+def _route_sync(req: Any) -> None:
+    sync_list(req, "aruba", "switchId",
+              lambda c, d: c.fetch_snapshot(host=d["host"], port=d["port"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"]),
+              apply_aruba_snapshot, disabled="HP Aruba Switch API is disabled in Settings", none_configured="No configured HP Aruba switches")
+
+
+ROUTES = [
+    ("POST", "/api/aruba/test", _route_test, None),
+    ("POST", "/api/aruba/sync", _route_sync, None),
+]

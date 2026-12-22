@@ -1,0 +1,97 @@
+"""A real Z9 server on 127.0.0.1 with its own data folder, signed in with an Admin PIN, for route tests.
+
+    from live_server import LiveServerCase
+
+    class MyRouteTests(LiveServerCase):
+        def test_it(self):
+            self.assertEqual(self.call("GET", "/api/...")[0], 200)
+
+serve_map keeps its paths and stores in module globals: they are swapped for the test class and put back after it."""
+from __future__ import annotations
+
+import _paths  # noqa: F401
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+REAL_URLOPEN = urllib.request.urlopen
+
+
+class LiveServerCase(unittest.TestCase):
+    sm: Any
+    d: Path
+    token: str
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if cls is LiveServerCase:
+            raise unittest.SkipTest("base class")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_live_")
+        cls.d = Path(cls._tmp.name)
+        os.environ["DATA_DIR"] = cls._tmp.name
+        import serve_map
+        from lannoc_history import HistoryStore
+        cls.sm = serve_map
+        swap = {"DATA_DIR": cls.d, "SETTINGS_PATH": cls.d / "settings.json", "TOPOLOGY_PATH": cls.d / "topology.json",
+                "_history": HistoryStore(cls.d / "history.json")}
+        cls._old = {k: getattr(serve_map, k) for k in swap}
+        cls._old_backups = serve_map._backups.backups_dir
+        for k, v in swap.items():
+            setattr(serve_map, k, v)
+        serve_map._backups.backups_dir = cls.d / "backups"
+        cls._old_images = serve_map._images.images_dir
+        serve_map._images.images_dir = cls.d / "images"
+        # The MAC lookup at startup asks the internet, and saves the map while a test does.
+        cls._enrich = mock.patch.object(serve_map, "_startup_mac_enrich", lambda: None)
+        cls._enrich.start()
+        cls.server = serve_map.create_http_server("127.0.0.1", 0)
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        setup_tok = (cls.d / "setup-token.txt").read_text(encoding="utf-8").strip()
+        req = urllib.request.Request(cls.base + "/api/auth/setup", method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"setupToken": setup_tok, "newPin": "live-test-pin-1"}).encode("utf-8"))
+        with REAL_URLOPEN(req, timeout=10) as r:
+            cls.token = json.loads(r.read().decode("utf-8"))["token"]
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._enrich.stop()
+        cls.server.shutdown()
+        cls.server.server_close()
+        for k, v in cls._old.items():
+            setattr(cls.sm, k, v)
+        cls.sm._backups.backups_dir = cls._old_backups
+        cls.sm._images.images_dir = cls._old_images
+        cls.sm.load_runtime_settings()
+        cls._tmp.cleanup()
+
+    def save_map(self, topo: dict) -> None:
+        """Saves the map as the server does: under the scan lock, so no background job writes an older copy over it."""
+        with self.sm._scan_lock:
+            self.sm.save_topology(topo)
+
+    def raw(self, method: str, path: str, body: object = None, token: bool = True, headers: dict[str, str] | None = None):
+        """(status, body bytes, headers)"""
+        hdr = {"Content-Type": "application/json", **({"X-LanMap-Token": self.token} if token else {}), **(headers or {})}
+        data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8") if body is not None else None
+        try:
+            with REAL_URLOPEN(urllib.request.Request(self.base + path, data=data, method=method, headers=hdr), timeout=30) as r:
+                return r.status, r.read(), r.headers
+        except urllib.error.HTTPError as e:
+            return e.code, e.read(), e.headers
+
+    def call(self, method: str, path: str, body: object = None, token: bool = True) -> tuple[int, dict]:
+        """(status, JSON answer)"""
+        st, raw, _ = self.raw(method, path, body, token)
+        return st, json.loads(raw.decode("utf-8") or "{}")

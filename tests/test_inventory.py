@@ -50,7 +50,12 @@ class TestRouteInventory(unittest.TestCase):
         self.assertEqual(new, [], "New routes: record them with `py -3 tests/route_inventory.py --update`.")
 
     def test_moved_routes_left_the_legacy_chain(self) -> None:
-        both = sorted(self.legacy & self.routed)
+        # Named once each by a gate that runs before the router: the HTTPS redirect, the sign-in gate, the map:write right.
+        gates = {"GET /api/ping", "GET /topology-data.js", "POST /api/save-topology"}
+        code = (ROOT / "serve_map.py").read_text(encoding="utf-8")
+        for g in gates:
+            self.assertEqual(code.count(f'path == "{g.split()[1]}"'), 1, g)
+        both = sorted((self.legacy & self.routed) - gates)
         self.assertEqual(both, [], "These routes are in a ROUTES table and still in serve_map.py's if-chain; "
                                    "delete the old block.")
 
