@@ -87,7 +87,8 @@ class BackupRouteTests(unittest.TestCase):
     def setUp(self) -> None:
         for p in (self.d / "backups").glob("*.json"):
             p.unlink()
-        self.sm.save_topology(topo("Synthetic original"))
+        with self.sm._scan_lock:  # as the server saves: the MAC lookup at startup may be saving too
+            self.sm.save_topology(topo("Synthetic original"))
         for f in ("backup_offsite.json", "gdrive_auto_backup.json"):
             (self.d / f).unlink(missing_ok=True)
         self.sm._update_settings_under_lock(lambda cur: cur.pop("googleDrive", None))
@@ -122,7 +123,8 @@ class BackupRouteTests(unittest.TestCase):
         self.assertEqual(json.loads(raw)["nodes"][0]["label"], "Synthetic original")
         self.assertEqual(int(hdr["Content-Length"]), len(raw))
         # in: restoring puts it back, after backing up the map it replaces; a device it knows is no longer "new"
-        self.sm.save_topology(topo("Synthetic changed", 5))
+        with self.sm._scan_lock:  # as the server saves: the MAC lookup at startup may be saving too
+            self.sm.save_topology(topo("Synthetic changed", 5))
         self.sm._last_new_macs = [{"mac": "02:00:00:00:00:05"}, {"mac": "02:00:00:00:00:99"}]
         st, res = self.call("POST", "/api/backups/restore", {"name": name})
         self.assertEqual((st, res["restoredFrom"], len(res["backups"])), (200, name, 2), res)
@@ -298,6 +300,26 @@ class BackupRouteTests(unittest.TestCase):
             sent = google.requests[-1][1]
             with zipfile.ZipFile(io.BytesIO(sent[sent.index(b"PK\x03\x04"):sent.rindex(b"\r\n--")])) as zf:
                 self.assertEqual(json.loads(zf.read("topology.json"))["nodes"][0]["label"], "Synthetic original")
+
+    def test_two_uploads_in_the_same_minute_do_not_share_a_file(self) -> None:
+        import lannoc_gdrive_backup as gd
+        outer, folders = FakeGoogle(), []
+        real_mkdtemp = tempfile.mkdtemp
+
+        def mkdtemp(*a, **k):
+            folders.append(real_mkdtemp(*a, **k))
+            return folders[-1]
+
+        def token(cfg):
+            if len(folders) == 1:  # the first zip is written: a second upload starts and finishes now
+                self.assertTrue(gd.cloud_backup_gdrive(str(self.d), {"accessToken": "syn-second"})["ok"])
+            return "syn-access"
+        with mock.patch.object(urllib.request, "urlopen", outer), mock.patch.object(gd, "_gdrive_get_access_token", token), \
+                mock.patch.object(gd.tempfile, "mkdtemp", mkdtemp):
+            res = gd.cloud_backup_gdrive(str(self.d), {"accessToken": "syn-first"})
+        self.assertTrue(res["ok"], res)
+        self.assertEqual([b"PK\x03\x04" in body for _, body in outer.requests], [True, True])
+        self.assertEqual([p for p in folders if os.path.exists(p)], [])
 
 
 if __name__ == "__main__":

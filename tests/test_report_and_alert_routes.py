@@ -92,9 +92,10 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         cls._tmp.cleanup()
 
     def setUp(self) -> None:
-        self.sm.save_topology({"meta": {"version": 1}, "links": [], "nodes": [
-            {"id": "syn-1", "label": "Synthetic server", "ips": ["192.0.2.5"], "online": True},
-            {"id": "syn-2", "label": "Synthetic camera", "ips": ["192.0.2.6"], "online": False, "critical": True}]})
+        with self.sm._scan_lock:  # as the server saves: the MAC lookup at startup may be saving too
+            self.sm.save_topology({"meta": {"version": 1}, "links": [], "nodes": [
+                {"id": "syn-1", "label": "Synthetic server", "ips": ["192.0.2.5"], "online": True},
+                {"id": "syn-2", "label": "Synthetic camera", "ips": ["192.0.2.6"], "online": False, "critical": True}]})
         self.sm._update_settings_under_lock(lambda cur: cur.pop("reports", None))
         self.sm._last_sched_report_ts = 0.0
         FakeSmtp.sent, FakeSmtp.fail = [], None

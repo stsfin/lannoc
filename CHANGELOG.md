@@ -4,7 +4,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Google Drive Backup Left Its Zip Open to Others**: While an upload ran, the zip with the settings was in the shared temporary folder under a name that could be guessed. It is now in a folder that only the server's user can open.
+
 ### Fixed
+- **Two Google Drive Backups in the Same Minute**: They used the same file, so a manual upload during a scheduled one could send a broken backup or fail.
 - **Automations Missed the AI Settings After a Restart**: On a server started without the `DATA_DIR` variable, flows and schedules treated the AI as switched off until someone used the AI flow builder or opened its options. Docker, Helm and the Linux service were not affected.
 
 ## [5.26.0] — 2026-12-22
