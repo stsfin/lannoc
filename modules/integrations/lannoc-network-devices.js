@@ -21,7 +21,7 @@
     modem: () => t("hwCovModem", "Internet line"), ports: () => t("v24ColPorts", "Ports"), status: () => t("v24ColStatus", "Status"),
   };
   const HINTS = { // the same sign-in hints as on the old router card
-    unifi: ["routerHintUnifi", "Use a local UniFi admin without two-factor sign-in. UniFi OS consoles use port 443, the older controller 8443."],
+    unifi: ["routerHintUnifi", "With an API key: leave the username empty and enter the key as the password. Make the key on the console itself (UniFi Network: Settings › Control Plane › Integrations), not on unifi.ui.com. Without a key: use a local UniFi admin without two-factor sign-in. UniFi OS consoles use port 443, the older controller 8443."],
     omada: ["routerHintOmada", "Use an account of the Omada Controller. Its usual port is 8043."],
     fritzbox: ["routerHintFritz", "Use a FRITZ!Box user that may change the settings, and allow access for apps in the FRITZ!Box network settings."],
     opnsense: ["routerHintOpnsense", "Enter an API key as the username and its secret as the password (OPNsense: System › Access › Users)."],
@@ -72,7 +72,7 @@
     const note = notes[d.id];
     const color = !d.enabled ? "var(--muted)" : st ? (st.ok ? "var(--green,#34d399)" : "var(--danger-text,#f87171)") : "var(--border)";
     const line = !d.enabled ? t("paused", "Paused")
-      : st && !st.ok ? `${t("errorLabel", "Error")}: ${window.LanMapI18n?.translateMsg?.(st.error) || st.error}`
+      : st && !st.ok ? `${t("errorLabel", "Error")}: ${(st.errorKey && t(st.errorKey, st.error)) || window.LanMapI18n?.translateMsg?.(st.error) || st.error}`
         : [summaryText(st?.summary), st?.at ? `${t("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(st.at) || st.at}` : ""].filter(Boolean).join(" · ");
     const chips = d.covers.map((c) => `<span class="badge ${d.enabled && st?.ok ? "ok" : ""}">${esc((COVERS[c] || (() => c))())}</span>`).join(" ");
     const btn = (act, icon, text, cls = "") => `<button type="button" class="btn xs ${cls}" data-act="${act}" ${busy ? "disabled" : ""}>${ico(icon)}${esc(text)}</button>`;

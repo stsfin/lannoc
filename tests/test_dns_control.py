@@ -158,8 +158,8 @@ class DnsControlUnitTests(unittest.TestCase):
             self.assertTrue(push_ok["ok"], push_ok)
             self.assertNotIn("cf_secret_scrub_me_999", push_ok["output"])
             self.assertIn("********", push_ok["output"])
-            called_args = m_run.call_args[0][0]
-            self.assertEqual(called_args[1], "push")
+            # subprocess.run is patched for the whole process: a background thread of another test may call it too
+            called_args = next(c.args[0] for c in m_run.call_args_list if c.args[0][1:2] == ["push"])
             self.assertIn("--domains", called_args)
             self.assertIn("example.com", called_args)
 

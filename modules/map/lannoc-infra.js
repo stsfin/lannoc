@@ -4380,7 +4380,10 @@
       try {
         const res = await fetchJson("/api/v39/lldp/discover");
         const links = res.links || [];
+        const missing = (res.notOnMap || []).map((m) => `${m.name || m.mac || "?"}${m.port ? ` (${m.port})` : ""}${m.seenBy ? ` ↔ ${m.seenBy}` : ""}`);
+        const missingText = missing.length ? window.LanMapCore.serverText("lldpNotOnMap", "Not on the map yet, so no link can be drawn: {list}", { list: missing.join(", ") }) : "";
         if (!links.length) {
+          if (missingText) { out.textContent = missingText; return; }
           if (out && res.probedSwitches && !res.answered) {
             out.textContent = `⚠ ${window.LanMapCore.serverText("lldpNoAnswer", "None of the {n} network devices answered over SNMP. Turn SNMP on in them and check the community in Settings.", { n: res.probedSwitches })}`;
             return;
@@ -4399,6 +4402,7 @@
         `).join("");
         out.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">${rows}</div>
+          ${missingText ? `<p class="hint">${esc(missingText)}</p>` : ""}
           <button type="button" class="btn xs primary" id="v39-lldp-apply">✅ ${esc(t("v39LldpApplyBtn", "Apply Selected Links"))}</button>
         `;
         out.querySelector("#v39-lldp-apply")?.addEventListener("click", async () => {

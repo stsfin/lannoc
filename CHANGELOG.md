@@ -11,6 +11,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Saved Integrations Are Really Polled**: *Save for Auto-Poll* only polled when you pressed the button. Z9 now asks the saved devices every 15 minutes, and the Proxmox of your settings too, so the search for idle machines has fresh data.
+- **UniFi With an API Key**: *Network devices* signs in to a UniFi console with an API key: leave the username empty and enter the key as the password. Make the key on the console itself (UniFi Network: *Settings › Control Plane › Integrations*); a key from unifi.ui.com does not work, and the message now says so.
+- **UniFi Knows Its Neighbours**: *LLDP / CDP Discovery* also reads the neighbours a UniFi console has found, without SNMP. It lists found neighbours that are not on the map yet; before, they were left out without a word.
 - **Map Search in Plain Words**: *Natural-Language Map Filter* found devices but never marked them on the map. It now dims all others until you press *Show All*. It finds devices by any of their IP or MAC addresses, "all switches" and "all ups", and says when no device has everything you asked for.
 - **AI Switches in Settings Work**: The switches for the AI text in executive reports and for the AI step in flows did nothing. Both are followed now. The third switch, which never had a function, is gone.
 - **Map Notes**: Each note is saved by itself, so two people no longer overwrite each other's notes. Users who may edit the map can add them. The 101st note is refused; before, Z9 said it was saved and dropped it.
@@ -23,6 +25,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Address Conflicts Between Devices With the Same Name** were not shown, nor MAC addresses written in different ways.
 - **Netgear, Linksys, ZTE and Huawei Said OK With a Wrong Password**. They now say that the sign-in was refused, or that the device does not answer like that brand.
 - **Cable Tracer** shows the switch ports of the links, and says when the map has no path to a router.
+- **UniFi Signal Strength**: Z9 stored the distance to the noise as if it were the signal, so a client at -63 dBm showed 29. The Wi-Fi channel view never asked UniFi at all, because it looked for the settings in the wrong place; now it does.
 - **Digest Preview** never found the speed tests. It reads the same history as the Stats card.
 - The cards of this group are translated in all 31 languages.
 

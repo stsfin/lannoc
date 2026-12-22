@@ -113,7 +113,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## Hardware page
 
 - **The remaining device cards into the Network devices list**: *exists*: one list for routers, gateways, firewalls, Sagemcom, RouterOS, SwOS and Aruba switches (`modules/integrations/lannoc_network_devices.py`). *To do*: Nokia, Zyxel Nebula, the local Zyxel card and Aruba Central, which still have their own cards on the Hardware page, and then remove the old hidden cards from `network-map.html`.
-- **UniFi with an API key, and its neighbour table**: *exists*: the router card reads a UniFi console's clients and access points with a user name and password. *To do*: sign in with an API key as well, and draw the links UniFi already knows from LLDP (`lldp_table` in its device list), so that no SNMP is needed for them.
+- **UniFi consoles with several sites**: *exists*: clients, neighbours and nearby Wi-Fi of a console, with an API key or a local admin (`modules/integrations/lannoc_unifi.py`). *To do*: only the site named `default` is read; let the user choose others.
 - **Neighbours of MikroTik switches with SwOS**: *exists*: *LLDP / CDP Discovery* asks switches over SNMP. *To do*: SwOS offers no neighbour table over SNMP; many models only speak MikroTik's own discovery protocol (MNDP, UDP 5678). Listen for it and offer the found links in the same way.
 - **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
 

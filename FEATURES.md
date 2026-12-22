@@ -39,7 +39,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ### Monitoring
 - **Internet lines, watchdogs and linked sites** are checked by themselves. **Rack sensors** and **canary traps** send alerts.
 - **Alert Routing** sends real alerts to Slack, Teams, ntfy, Gotify or Discord.
-- **LLDP / CDP** asks the switches over SNMP which devices are behind their ports.
+- **LLDP / CDP** asks the switches over SNMP, and UniFi consoles over their API, which devices are behind their ports.
 
 ### Backups
 - The **3-2-1 check** counts only backups that were really made, and the **restore drill** opens the files a restore needs.
@@ -81,7 +81,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ### Hardware
 - **One Hardware page** (*Settings → Hardware*): one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type; its row shows what Z9 reads from it and how the last sync went, with *Sync* and *Edit*.
-- **Router brands**: besides ASUS, the router card works with UniFi, TP-Link Omada, FRITZ!Box, OPNsense and pfSense. Live figures come from ASUS routers only.
+- **Router brands**: besides ASUS, the router card works with UniFi (with an API key made on the console, or a local admin), TP-Link Omada, FRITZ!Box, OPNsense and pfSense. Live figures come from ASUS routers only.
 
 ### Sign-in
 - **Business Mode**: after 5 wrong passwords or 2FA codes an account waits longer each time. Every user can turn on 2FA for their own account.

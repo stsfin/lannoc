@@ -11,7 +11,7 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 | Type | Shown as | What Z9 reads |
 |---|---|---|
 | ASUS (ASUSWRT / AiMesh) | Clients, Wi-Fi mesh, Live figures | Connected clients onto the map, AiMesh roaming, live CPU / memory / WAN figures |
-| UniFi, Omada, FRITZ!Box, OPNsense | Clients | Connected clients (and DHCP leases, where the router gives them) onto the map |
+| UniFi, Omada, FRITZ!Box, OPNsense | Clients | Connected clients (and DHCP leases, where the router gives them) onto the map. From UniFi also neighbours and nearby Wi-Fi, see below. |
 | OpenWrt, pfSense, VyOS | Status | Version, model, interfaces |
 | Sagemcom | Internet line | Signal and channels of the modem, onto its map device. Its connected clients are not read. |
 | Fiber ONTs and cable / DSL gateways (Inteno, Huawei, Genexis, Technicolor, ARRIS and others) | Internet line | Model, firmware, link state and optical levels, where the device gives them |
@@ -25,6 +25,19 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 - **Test** (in the form) reads the device with what is typed. It does not save and does not touch the map. An empty password field uses the saved password.
 - **Sync** reads the device and updates the map. If nothing answers, the row shows why and the map stays as it is. When a switch is not on the map yet, *Add 1 to the map* appears on its row.
 - **Pause** keeps the device and its sign-in, but Z9 no longer reads it. **Remove** deletes both.
+
+## UniFi
+
+**Sign-in with an API key:** leave the username empty and enter the key as the password. The key must be made on the console itself, in *UniFi Network: Settings › Control Plane › Integrations*. A key from Ubiquiti's cloud site (unifi.ui.com) is refused. Without a key, use a local UniFi admin without two-factor sign-in.
+
+**Reaching the console:** its firewall closes the internet port. If a UniFi gateway hangs behind another router, Z9 must be in the network of the gateway, not on its internet side.
+
+Z9 only reads from the console. Besides the clients it uses:
+
+- **Neighbours (LLDP):** *Settings → LLDP / CDP Discovery* lists what is plugged into the ports of the UniFi devices. SNMP is not needed for this. A link can be drawn when both ends are on the map; the others are listed as not on the map.
+- **Nearby Wi-Fi:** the networks the access points hear are shown in the Wi-Fi channel view.
+
+Only the site named `default` is read.
 
 ## More than one of a kind
 
@@ -50,4 +63,4 @@ How the last test or sync of a row went is kept in memory only, and is empty aft
 ## Not supported
 
 - MikroTik, SwOS and Aruba switches are read by *Sync*, not by the scan.
-- UniFi, Omada, FRITZ!Box and OPNsense have been tested against synthetic devices, not against real ones.
+- Omada, FRITZ!Box and OPNsense have been tested against synthetic devices, not against real ones. UniFi with an API key has been read on a real UniFi Express 7; the sign-in with a password and the older controller only on synthetic ones.
