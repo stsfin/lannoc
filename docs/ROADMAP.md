@@ -44,7 +44,10 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Look inside packet captures in the browser** [31.7]: *exists*: 30-second remote captures with `tcpdump` / `pktmon` on an endpoint, downloaded as `.pcap`. *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
 - **Only trust verified SSO email addresses**: Z9 does not check whether the SSO provider has verified a user's email address (the `email_verified` claim), and administrator rights can depend on that address. Refuse an address the provider marks as unverified, and say so on the sign-in page.
 - **Use each 2FA code only once**: a 2FA code can be used again for about 90 seconds, for as long as it is valid. Remember the last code period used per account and refuse it a second time.
-- **Ask for a code before turning off 2FA**: a signed-in user can turn off their own 2FA without a code, so an unlocked browser is enough. Ask for a current 2FA code or a backup code first.
+- **Ask for a code before turning off 2FA**: a signed-in user can turn off their own 2FA without a code, so an unlocked browser is enough. Ask for a current 2FA code first.
+- **Watch for unknown DHCP servers**: the check exists and can raise an alert, but nothing tells it which DHCP servers answer on the network, so it never finds one. Listen for DHCP offers, or ask for them on a schedule.
+- **Blocklist check on a schedule**: *alert when listed* is saved, but the check runs only by hand and sends no alert.
+- **Encrypt FileVault recovery keys**: they are stored as plain text in the data folder, and no agent sends them yet; they only arrive through the API.
 
 ## rmm: remote support
 
@@ -55,6 +58,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Close the event live stream after each batch**: `/api/v56/rmm-agent/events?stream=1` keeps the connection open after it has sent its batch of events. Nothing in the UI uses it (the console uses the plain JSON search), but a client reading it waits until its own timeout.
 - **Real sender address in the webhook log**: the log of flow webhooks takes the sender's address from the `X-Forwarded-For` header, which the caller can set to anything, so the logged address can be faked. It is not used for access. Trust the header only when the request comes from a known reverse proxy, else log the address of the connection.
 - **Length limit for events from outside**: `/api/v1/webhook/event` stores `title`, `detail`, `kind` and `nodeId` at any length in the history. It needs admin rights or an API key. Cut each text to a sensible length.
+- **Probe mode of the agent**: the switch in Deep Control is saved, but no agent reads it, so nothing is scanned. Build it into the agents, or take the switch out. Its guide is in English only.
+- **USB guard on macOS, and lasting on Linux**: macOS is refused today. On Linux the 30-minute access does not end if the endpoint restarts in the meantime, and *Disable ALL* affects only devices plugged in later and ends at a restart. No agent reports USB events yet.
 
 ## Hardware page
 
