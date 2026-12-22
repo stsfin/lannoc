@@ -6673,6 +6673,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS-kod",
   "v87FCredsJson": "Inloggningsuppgifter (JSON-objekt)",
   "moduleDisabled": "Den här modulen är avstängd i Inställningar.",
+  "errNotANumber": "Ett tal i begäran är inte giltigt.",
+  "errServerLog": "Servern kunde inte behandla begäran. Detaljerna finns i serverloggen.",
   "rmmErrSignInRequired": "Lås upp Z9 Control Center med Admin-PIN (eller logga in) för att använda RMM.",
   "rmmErrNoRole": "Ditt konto är inte kopplat till någon RMM-roll. Be en administratör mappa din inloggningsgrupp till en roll under RMM › Användargrupper.",
   "rmmErrUnknownGroup": "Okänd användargrupp '{group}'.",

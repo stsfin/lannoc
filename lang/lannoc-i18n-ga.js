@@ -6343,6 +6343,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "Cód DNS lego",
   "v87FCredsJson": "Dintiúir (réad JSON)",
   "moduleDisabled": "Tá an modúl seo múchta sna Socruithe.",
+  "errNotANumber": "Níl uimhir san iarratas bailí.",
+  "errServerLog": "Níorbh fhéidir leis an bhfreastalaí an t-iarratas a phróiseáil. Tá na sonraí i loga an fhreastalaí.",
   "rmmErrSignInRequired": "Díghlasáil Z9 Control Center leis an UAP riaracháin (nó sínigh isteach) chun RMM a úsáid.",
   "rmmErrNoRole": "Níl do chuntas nasctha le ról RMM. Iarr ar riarthóir do ghrúpa sínithe isteach a mhapáil ar ról faoi RMM › Grúpaí Úsáideoirí.",
   "rmmErrUnknownGroup": "Grúpa úsáideoirí anaithnid '{group}'.",

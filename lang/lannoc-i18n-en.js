@@ -5554,6 +5554,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS code",
   "v87FCredsJson": "Credentials (JSON object)",
   "moduleDisabled": "This module is turned off in Settings.",
+  "errNotANumber": "A number in the request is not valid.",
+  "errServerLog": "The server could not process this request. The server log has the details.",
   "rmmErrSignInRequired": "Unlock Z9 Control Center with the Admin PIN (or sign in) to use RMM.",
   "rmmErrNoRole": "Your account is not linked to an RMM role. Ask an administrator to map your sign-in group to one under RMM › User Groups.",
   "rmmErrUnknownGroup": "Unknown user group '{group}'.",

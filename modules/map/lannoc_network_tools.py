@@ -103,6 +103,23 @@ def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[
 # ---------------------------------------------------------------------------
 # 4. DHCP Lease / IP Conflict & DNS Record Explorer
 # ---------------------------------------------------------------------------
+DNS_CHECK_SEC = 5.0  # the answer goes out after this; names that took longer count as not found
+
+
+def _dns_row(n: dict[str, Any], ptr: str, fwd: str) -> dict[str, Any]:
+    ip = str(n.get("ip") or "").strip()
+    return {
+        "nodeId": n.get("id"),
+        "label": str(n.get("label") or n.get("id") or ip),
+        "ip": ip,
+        "mac": n.get("mac") or "",
+        "ptr": ptr,
+        "forwardIp": fwd,
+        "mismatch": bool(fwd and fwd != ip),
+        "unmapped": bool(n.get("discovered") and not n.get("manual")),
+    }
+
+
 def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     ip_owners: dict[str, list[str]] = collections.defaultdict(list)
@@ -122,41 +139,31 @@ def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
     ip_conflicts = [{"ip": ip, "devices": devs} for ip, devs in ip_owners.items() if len(devs) > 1]
     mac_conflicts = [{"mac": mac, "devices": devs} for mac, devs in mac_owners.items() if len(devs) > 1]
 
-    # Parallel PTR / Forward DNS checks (cap at 60 nodes for speed)
+    # Parallel PTR / Forward DNS checks (cap at 60 nodes for speed). The system resolver has no timeout of its own to
+    # set: socket.setdefaulttimeout() does not reach it and cut off every other connection of the server instead.
     check_nodes = [n for n in nodes if n.get("ip")][:60]
 
     def _dns_check(n: dict[str, Any]) -> dict[str, Any]:
         ip = str(n.get("ip") or "").strip()
-        lbl = str(n.get("label") or n.get("id") or ip)
         ptr = ""
         fwd = ""
-        mismatch = False
         try:
-            socket.setdefaulttimeout(1.0)
             ptr = socket.gethostbyaddr(ip)[0]
             try:
                 fwd = socket.gethostbyname(ptr)
-                if fwd and fwd != ip:
-                    mismatch = True
             except Exception:
                 pass
         except Exception:
             pass
-        return {
-            "nodeId": n.get("id"),
-            "label": lbl,
-            "ip": ip,
-            "mac": n.get("mac") or "",
-            "ptr": ptr,
-            "forwardIp": fwd,
-            "mismatch": mismatch,
-            "unmapped": bool(n.get("discovered") and not n.get("manual")),
-        }
+        return _dns_row(n, ptr, fwd)
 
     dns_rows: list[dict[str, Any]] = []
     if check_nodes:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-            dns_rows = list(pool.map(_dns_check, check_nodes))
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(check_nodes), thread_name_prefix="ptr")
+        jobs = [pool.submit(_dns_check, n) for n in check_nodes]
+        concurrent.futures.wait(jobs, timeout=DNS_CHECK_SEC)
+        pool.shutdown(wait=False, cancel_futures=True)
+        dns_rows = [j.result() if j.done() and not j.cancelled() else _dns_row(n, "", "") for n, j in zip(check_nodes, jobs)]
 
     return {
         "ok": True,

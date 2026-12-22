@@ -6341,6 +6341,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS-kód",
   "v87FCredsJson": "Hitelesítő adatok (JSON-objektum)",
   "moduleDisabled": "Ez a modul ki van kapcsolva a Beállításokban.",
+  "errNotANumber": "A kérésben szereplő egyik szám érvénytelen.",
+  "errServerLog": "A kiszolgáló nem tudta feldolgozni a kérést. A részletek a kiszolgáló naplójában vannak.",
   "rmmErrSignInRequired": "Az RMM használatához oldja fel a Z9 Control Centert a rendszergazdai PIN-kóddal (vagy jelentkezzen be).",
   "rmmErrNoRole": "A fiókja nincs RMM-szerepkörhöz rendelve. Kérje meg a rendszergazdát, hogy rendelje a bejelentkezési csoportját egy szerepkörhöz az RMM › Felhasználói csoportok alatt.",
   "rmmErrUnknownGroup": "Ismeretlen felhasználói csoport: '{group}'.",

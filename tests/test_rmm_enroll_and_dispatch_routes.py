@@ -114,6 +114,39 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         # a Host header that could break out of the command line is left out
         self.assertNotIn(b"--allow-origin", self.raw("GET", R + "companion-install.sh", headers={"X-Forwarded-Host": "x;rm -rf ~"})[1])
 
+    def test_installers_refuse_commands_in_the_address(self) -> None:
+        for name in ("install.sh", "install-py.sh", "install-mac.sh", "install.ps1"):
+            for query in ("server=http://x%22;synthetic-command%23", "server=http://x$(synthetic-command)", "server=http://x%0Asynthetic-command",
+                          "token=a%27;synthetic-command", "pin=a%22;synthetic-command"):
+                st, body, _ = self.raw("GET", R + name + "?" + query)
+                self.assertEqual(st, 400, (name, query))
+                self.assertNotIn("synthetic-command", str(body))
+            st, body, _ = self.raw("GET", R + name + "?token=t", headers={"Host": "x$(synthetic-command)"})
+            self.assertEqual(st, 400, name)
+            for good in ("https://z9.example:8443", "http://[2001:db8::1]:8765", "https://z9.example/lannoc/"):
+                st, body, _ = self.raw("GET", f"{R}{name}?token=syn-t_1&pin=c3ludGhldGlj%2Bpin%2F%3D&server={good}")
+                self.assertEqual((st, good.rstrip("/").encode() in body), (200, True), (name, good))
+
+    def test_the_hash_of_the_uninstall_pin_stays_on_the_server(self) -> None:
+        import hashlib
+        digest = hashlib.sha256(b"4711").hexdigest()
+        st, res = self.op("POST", "update-policy", {"win_uninstall_pin": "4711"})
+        self.assertEqual((st, res["policy"]["win_uninstall_pin_set"]), (200, True))
+        self.assertNotIn(digest, str(res))
+        for path in ("update-policy", "list"):
+            st, res = self.op("GET", path)
+            self.assertEqual(st, 200)
+            self.assertNotIn(digest, str(res), path)
+        self.assertTrue(res["auto_update"]["win_uninstall_pin_set"])
+        # the installer is open before sign-in: only a valid enrollment token gets the hash
+        self.assertNotIn(digest.encode(), self.raw("GET", R + "install.ps1")[1])
+        self.assertNotIn(digest.encode(), self.raw("GET", R + "install.ps1?token=made-up")[1])
+        tok = self.op("POST", "enroll-token", {"label": "syn-pin"})[1]["enroll_token"]
+        for _ in range(2):  # reading the script does not use the token up
+            self.assertIn(digest.encode(), self.raw("GET", R + "install.ps1?token=" + tok)[1])
+        self.assertFalse(self.op("POST", "update-policy", {"clear_win_uninstall_pin": True})[1]["policy"]["win_uninstall_pin_set"])
+        self.assertNotIn(digest.encode(), self.raw("GET", R + "install.ps1?token=" + tok)[1])
+
     def test_agent_check_in_and_script_both_ways(self) -> None:
         aid, atok = self.enroll("SYN-FLOW-01")
         self.assertEqual(self.agent("telemetry", {"cpu_pct": 1}, "not-a-token"), (401, {"ok": False, "error": "Invalid or revoked agent token"}))

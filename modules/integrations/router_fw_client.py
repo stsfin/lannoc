@@ -320,21 +320,14 @@ def _route_fw_status(req: Any) -> None:
 
 
 def _route_fw_config_post(req: Any) -> None:
-    try:
-        body = req.body(allow_empty=False)
-        pub = req.update_settings(lambda cur: save_fw_config(cur, body))
-        req.send(200, {"ok": True, "config": pub})
-    except Exception as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+    body = req.body(allow_empty=False)
+    pub = req.update_settings(lambda cur: save_fw_config(cur, body))
+    req.send(200, {"ok": True, "config": pub})
 
 
 def _route_fw_test(req: Any) -> None:
-    try:
-        body = req.body(allow_empty=True)
-        res = fetch_fw_status(req.settings(), body if isinstance(body, dict) and body else None)
-        req.send(200, res)
-    except Exception as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+    body = req.body(allow_empty=True)
+    req.send(200, fetch_fw_status(req.settings(), body if isinstance(body, dict) and body else None))
 
 
 ROUTES = [

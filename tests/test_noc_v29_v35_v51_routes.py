@@ -4,6 +4,7 @@ configs / live / poll / probe, syslog and traps, cable trace, DHCP/DNS, firmware
 Outside calls (TrueNAS, Home Assistant, vendor APIs, the local AI model, UDP listeners) are stubbed: nothing leaves the machine."""
 import _paths  # noqa: F401
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -156,6 +157,27 @@ class Batch17RouteTests(unittest.TestCase):
         with mock.patch.object(lannoc_syslog_traps, "stop_syslog_trap_listeners", return_value={"ok": True, "running": False}) as stop:
             st, res = self.call("POST", "/api/noc/syslog", {"action": "STOP"})
         stop.assert_called_once_with()
+
+    def test_dns_check_answers_in_time_and_leaves_other_connections_alone(self):
+        import socket
+        import threading
+        import lannoc_network_tools as tools
+        slow = threading.Event()
+        self.addCleanup(slow.set)
+
+        def ptr(ip):
+            if ip.endswith(".9"):
+                slow.wait(10)
+            return ("syn.example", [], [])
+
+        nodes = [{"id": "a", "ip": "192.0.2.1"}, {"id": "b", "ip": "192.0.2.2"}, {"id": "c", "ip": "192.0.2.9"}]
+        with mock.patch.object(tools.socket, "gethostbyaddr", ptr), mock.patch.object(tools.socket, "gethostbyname", lambda h: "192.0.2.1"), \
+                mock.patch.object(tools, "DNS_CHECK_SEC", 0.5):
+            t0 = time.monotonic()
+            rows = tools.analyze_dhcp_and_dns({"nodes": nodes})["dnsRows"]
+            self.assertLess(time.monotonic() - t0, 5)
+        self.assertEqual([(r["nodeId"], r["ptr"], r["mismatch"]) for r in rows], [("a", "syn.example", False), ("b", "syn.example", True), ("c", "", False)])
+        self.assertIsNone(socket.getdefaulttimeout())
 
     def test_trace_dhcp_dns_and_eol(self):
         st, res = self.call("GET", "/api/noc/trace-path", qs={"nodeId": ["nas"]})

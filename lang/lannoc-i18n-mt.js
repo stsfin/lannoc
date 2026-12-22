@@ -6343,6 +6343,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "Kodiċi DNS ta' lego",
   "v87FCredsJson": "Kredenzjali (oġġett JSON)",
   "moduleDisabled": "Dan il-modulu huwa mitfi fl-Issettjar.",
+  "errNotANumber": "Numru fit-talba mhuwiex validu.",
+  "errServerLog": "Is-server ma setax jipproċessa t-talba. Id-dettalji jinsabu fil-log tas-server.",
   "rmmErrSignInRequired": "Iftaħ Z9 Control Center bil-PIN tal-Amministratur (jew idħol) biex tuża l-RMM.",
   "rmmErrNoRole": "Il-kont tiegħek mhuwiex marbut ma' rwol RMM. Itlob lil amministratur jimmappja l-grupp tas-sign-in tiegħek ma' rwol taħt RMM › Gruppi ta' Utenti.",
   "rmmErrUnknownGroup": "Grupp ta' utenti mhux magħruf '{group}'.",

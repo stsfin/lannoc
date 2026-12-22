@@ -6344,6 +6344,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "legon DNS-koodi",
   "v87FCredsJson": "Tunnistetiedot (JSON-objekti)",
   "moduleDisabled": "Tämä moduuli on poistettu käytöstä asetuksissa.",
+  "errNotANumber": "Jokin pyynnön luvuista ei kelpaa.",
+  "errServerLog": "Palvelin ei pystynyt käsittelemään pyyntöä. Tarkemmat tiedot ovat palvelimen lokissa.",
   "rmmErrSignInRequired": "Avaa Z9 Control Center Admin-PIN-koodilla (tai kirjaudu sisään) käyttääksesi RMM:ää.",
   "rmmErrNoRole": "Tiliäsi ei ole liitetty RMM-rooliin. Pyydä järjestelmänvalvojaa yhdistämään kirjautumisryhmäsi rooliin kohdassa RMM › Käyttäjäryhmät.",
   "rmmErrUnknownGroup": "Tuntematon käyttäjäryhmä '{group}'.",

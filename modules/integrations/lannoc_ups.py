@@ -182,7 +182,8 @@ def route_probe(req: Any) -> None:
             res = fetch_nut_ups(host_v, int(body.get("port") or 3493), str(body.get("upsName") or "ups"))
         req.send(200, res)
     except Exception as exc:
-        req.send(200, {"ok": False, "error": str(exc)})
+        from lannoc_router import error_answer
+        req.send(200, error_answer(exc, "ups-probe"))
 
 
 def route_mappings_get(req: Any) -> None:

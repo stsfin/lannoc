@@ -14,8 +14,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Quick Jobs Ask for Confirmation**: *Quick Jobs* ran any script on any endpoint without checking a role, a customer or a confirmation. It now needs *Scripting*, keeps to the role's customers and asks for the Admin PIN, a passkey or single sign-on.
 - **LAPS, CVE Patches, Policies, Billing and Portal Links**: Revealing or rotating a local admin password, patching a vulnerable app and assigning a policy folder now check the role and its customers. Contracts, invoices, time entries, alert tickets, custom fields and customer portal links check the customers.
 - **View-Only Roles Could Change Scripts and Rules**: The script library, onboarding rules, log alert rules, map links and patch rings asked for an administrator sign-in but not for an RMM permission.
+- **Installer Links Could Carry Commands**: The agent install scripts took the server address, token and certificate PIN from the link without checking them, before sign-in. A crafted link to your own server could put commands into a script that runs as administrator. Such links are refused now.
+- **Uninstall PIN Hash**: The hash of the Windows uninstall PIN was sent to every console user, and was in the install script that anyone on the network can open. A short PIN is quickly guessed from it. It now stays on the server, except for an install script with a valid enrollment token.
 
 ### Fixed
+- **DNS Check Cut Off Other Connections**: Running the DHCP and DNS check once set a 1 second limit on every connection of the server until the next restart, so slow uploads and slow devices failed. The check now answers within about 5 seconds and touches nothing else. A device without a DNS name shows a dash instead of *OK*.
+- **Error Messages**: When something went wrong in the server, the page could show Python's own words. It now says that the server log has the details, in your language, and the log really has them.
 - **Service Watchlist for a Group**: Saving one always answered *Unknown Asset Group*. It works now, and editing the group keeps it.
 - **Group Could Not Be Saved After Resetting Its File Paths**: Saving failed with an error once the watched file paths of the group had been reset.
 - **Tenancy Tab Says It Does Nothing Yet**: *Strict Tenant Isolation* and the co-managed scopes are saved, but nothing uses them. The tab says so now. Roles under *RMM > User Groups* are what limits a technician to customers.

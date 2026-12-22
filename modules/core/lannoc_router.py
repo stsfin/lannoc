@@ -19,12 +19,29 @@ See docs/MODULE-LAYOUT.md (section 5) and docs/MODULE-SPLIT-PLAN.md.
 """
 from __future__ import annotations
 
+import re
+import sys
+import traceback
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
 METHODS = ("GET", "POST")
+
+
+# What int("abc") and float("abc") say.
+_NOT_A_NUMBER = re.compile(r"invalid literal for int|could not convert string to float|cannot convert float|int\(\) argument|float\(\) argument")
+
+
+def error_answer(exc: Exception, where: str) -> dict[str, Any]:
+    """What the caller gets when a handler raised. Call it inside the except block."""
+    if isinstance(exc, (ValueError, TypeError, OverflowError)) and _NOT_A_NUMBER.match(str(exc)):
+        return {"ok": False, "error_key": "errNotANumber", "error": "A number in the request is not valid."}
+    if isinstance(exc, (TypeError, AttributeError, KeyError, IndexError)):  # Python's own words help nobody but the log
+        print(f"[{where}] {traceback.format_exc()}", file=sys.stderr, flush=True)
+        return {"ok": False, "error_key": "errServerLog", "error": "The server could not process this request. The server log has the details."}
+    return {"ok": False, "error": str(exc)}
 
 
 @dataclass(frozen=True)
@@ -228,8 +245,9 @@ class Router:
         try:
             route.handler(req)
         except Exception as exc:  # same answer the legacy chain gave: 500 for GET, 400 for POST
-            req.send(HTTPStatus.INTERNAL_SERVER_ERROR if method == "GET" else HTTPStatus.BAD_REQUEST,
-                     {"ok": False, "error": str(exc)})
+            status = HTTPStatus.INTERNAL_SERVER_ERROR if method == "GET" else HTTPStatus.BAD_REQUEST
+            answer = error_answer(exc, f"{method} {path}")
+            req.send(HTTPStatus.BAD_REQUEST if answer.get("error_key") == "errNotANumber" else status, answer)
         return True
 
 

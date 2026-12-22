@@ -382,6 +382,15 @@ MASS_TOKEN_MAX_TTL_SEC = 7 * 86400
 UNLIMITED_TOKEN_EXPIRES_AT = 4102444800.0
 
 
+def enrollment_token_valid(data_dir: Path, raw_token: str) -> bool:
+    """Whether a device could enrol with this token now. Does not use it up."""
+    tok_hash, now = _sha256_hex(str(raw_token or "").strip()), time.time()
+    with _STATE_LOCK:
+        return any(t.get("token_hash") == tok_hash and float(t.get("expires_at", 0)) >= now
+                   and not (t.get("max_uses") and int(t.get("uses") or 0) >= int(t["max_uses"]))
+                   for t in _load_state_ro(data_dir).get("enroll_tokens", []))
+
+
 def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
     """Active, unused enrollment tokens (reusable and single-use), without the token itself."""
     with _STATE_LOCK:
@@ -2496,7 +2505,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         pol_out = st.get("auto_update") or _default_update_policy()
     if pol_out.get("enabled", True):
         _maybe_auto_refresh_release(data_dir)
-    return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": pol_out}
+    return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": public_update_policy(pol_out)}
 
 
 _LAST_AUTO_REFRESH_TS: float = 0.0
@@ -2616,6 +2625,11 @@ def get_update_policy(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
         return {"ok": True, "policy": _private_copy(st.get("auto_update") or _default_update_policy())}
+
+
+def public_update_policy(policy: dict[str, Any]) -> dict[str, Any]:
+    """The policy for the console: whether an uninstall PIN is set, not its hash (a short PIN is quickly guessed from it)."""
+    return {**{k: v for k, v in policy.items() if k != "win_uninstall_pin_hash"}, "win_uninstall_pin_set": bool(policy.get("win_uninstall_pin_hash"))}
 
 
 def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:

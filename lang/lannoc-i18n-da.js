@@ -6377,6 +6377,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS-kode",
   "v87FCredsJson": "Legitimationsoplysninger (JSON-objekt)",
   "moduleDisabled": "Dette modul er slået fra i Indstillinger.",
+  "errNotANumber": "Et tal i anmodningen er ikke gyldigt.",
+  "errServerLog": "Serveren kunne ikke behandle anmodningen. Detaljerne står i serverloggen.",
   "rmmErrSignInRequired": "Lås Z9 Control Center op med Admin-PIN (eller log ind) for at bruge RMM.",
   "rmmErrNoRole": "Din konto er ikke knyttet til en RMM-rolle. Bed en administrator om at knytte din loginsgruppe til en rolle under RMM › Brugergrupper.",
   "rmmErrUnknownGroup": "Ukendt brugergruppe '{group}'.",

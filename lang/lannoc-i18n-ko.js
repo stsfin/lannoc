@@ -6348,6 +6348,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS 코드",
   "v87FCredsJson": "자격 증명 (JSON 객체)",
   "moduleDisabled": "이 모듈은 설정에서 꺼져 있습니다.",
+  "errNotANumber": "요청에 포함된 숫자가 올바르지 않습니다.",
+  "errServerLog": "서버가 이 요청을 처리하지 못했습니다. 자세한 내용은 서버 로그에 있습니다.",
   "rmmErrSignInRequired": "RMM을 사용하려면 관리자 PIN으로 Z9 Control Center 잠금을 해제하거나 로그인하세요.",
   "rmmErrNoRole": "계정이 RMM 역할에 연결되어 있지 않습니다. 관리자에게 RMM › 사용자 그룹에서 로그인 그룹을 역할에 매핑해 달라고 요청하세요.",
   "rmmErrUnknownGroup": "알 수 없는 사용자 그룹 '{group}'입니다.",

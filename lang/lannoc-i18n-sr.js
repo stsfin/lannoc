@@ -6343,6 +6343,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS kod",
   "v87FCredsJson": "Pristupni podaci (JSON objekat)",
   "moduleDisabled": "Ovaj modul je isključen u Podešavanjima.",
+  "errNotANumber": "Број у захтеву није исправан.",
+  "errServerLog": "Сервер није могао да обради захтев. Детаљи су у дневнику сервера.",
   "rmmErrSignInRequired": "Otključajte Z9 Control Center administratorskim PIN-om (ili se prijavite) da biste koristili RMM.",
   "rmmErrNoRole": "Vaš nalog nije povezan ni sa jednom RMM ulogom. Zamolite administratora da vašu grupu za prijavu mapira na ulogu u RMM › Korisničke grupe.",
   "rmmErrUnknownGroup": "Nepoznata korisnička grupa '{group}'.",

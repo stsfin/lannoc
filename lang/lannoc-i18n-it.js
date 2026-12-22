@@ -6674,6 +6674,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "Codice DNS di lego",
   "v87FCredsJson": "Credenziali (oggetto JSON)",
   "moduleDisabled": "Questo modulo è disattivato nelle Impostazioni.",
+  "errNotANumber": "Un numero nella richiesta non è valido.",
+  "errServerLog": "Il server non ha potuto elaborare la richiesta. I dettagli sono nel registro del server.",
   "rmmErrSignInRequired": "Sblocca Z9 Control Center con il PIN amministratore (o accedi) per usare l'RMM.",
   "rmmErrNoRole": "Il tuo account non è collegato a un ruolo RMM. Chiedi a un amministratore di associare il tuo gruppo di accesso a un ruolo in RMM › Gruppi utenti.",
   "rmmErrUnknownGroup": "Gruppo utenti sconosciuto '{group}'.",

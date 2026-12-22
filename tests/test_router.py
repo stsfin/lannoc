@@ -1,6 +1,8 @@
 """Unit tests for the feature router (modules/core/lannoc_router.py)."""
 import _paths  # noqa: F401
 
+import contextlib
+import io
 import types
 import unittest
 from http import HTTPStatus
@@ -58,6 +60,29 @@ class TestRouter(unittest.TestCase):
         self.assertEqual(seen, {"path": "/api/x", "method": "POST", "data_dir": Path("/tmp/z9-test"),
                                 "qs": {"q": ["1"]}, "body": {"a": 1}})
         self.assertEqual(http.sent, [(200, {"ok": True})])
+
+    def test_errors_answer_without_python_words(self):
+        def number(req):
+            int("abc")
+
+        def broken(req):
+            [].get("x")
+
+        def told(req):
+            raise ValueError("Pick a device first.")
+
+        self.router.add(feature(("POST", "/api/n", number, None), ("GET", "/api/n", number, None), ("POST", "/api/b", broken, None),
+                                ("GET", "/api/b", broken, None), ("POST", "/api/t", told, None)))
+        http, log = FakeHttp(), io.StringIO()
+        with contextlib.redirect_stderr(log):
+            for method, path in (("POST", "/api/n"), ("GET", "/api/n"), ("POST", "/api/b"), ("GET", "/api/b"), ("POST", "/api/t")):
+                self.router.dispatch(http, method, path)
+        self.assertEqual([(st, p.get("error_key")) for st, p in http.sent],
+                         [(400, "errNotANumber"), (400, "errNotANumber"), (400, "errServerLog"), (500, "errServerLog"), (400, None)])
+        self.assertEqual(http.sent[4][1]["error"], "Pick a device first.")
+        self.assertNotIn("attribute", str(http.sent))
+        self.assertIn("[GET /api/b]", log.getvalue())
+        self.assertIn("has no attribute 'get'", log.getvalue())
 
     def test_unknown_route_falls_through(self):
         self.router.add(feature(("GET", "/api/x", lambda r: None, None)))

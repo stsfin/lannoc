@@ -6670,6 +6670,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS kods",
   "v87FCredsJson": "Akreditācijas dati (JSON objekts)",
   "moduleDisabled": "Šis modulis ir izslēgts iestatījumos.",
+  "errNotANumber": "Pieprasījumā ir nederīgs skaitlis.",
+  "errServerLog": "Serveris nevarēja apstrādāt pieprasījumu. Sīkāka informācija ir servera žurnālā.",
   "rmmErrSignInRequired": "Lai lietotu RMM, atbloķējiet Z9 Control Center ar administratora PIN (vai pierakstieties).",
   "rmmErrNoRole": "Jūsu konts nav saistīts ar nevienu RMM lomu. Lūdziet administratoram piesaistīt jūsu pierakstīšanās grupu lomai sadaļā RMM › Lietotāju grupas.",
   "rmmErrUnknownGroup": "Nezināma lietotāju grupa '{group}'.",

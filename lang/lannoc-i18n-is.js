@@ -6351,6 +6351,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS-kóði",
   "v87FCredsJson": "Auðkenni (JSON-hlutur)",
   "moduleDisabled": "Slökkt er á þessari einingu í Stillingum.",
+  "errNotANumber": "Tala í beiðninni er ekki gild.",
+  "errServerLog": "Þjónninn gat ekki unnið úr beiðninni. Nánari upplýsingar eru í annál þjónsins.",
   "rmmErrSignInRequired": "Opnaðu Z9 Control Center með stjórnanda-PIN (eða skráðu þig inn) til að nota RMM.",
   "rmmErrNoRole": "Aðgangurinn þinn er ekki tengdur RMM-hlutverki. Biddu stjórnanda að tengja innskráningarhópinn þinn við hlutverk undir RMM › Notendahópar.",
   "rmmErrUnknownGroup": "Óþekktur notendahópur '{group}'.",

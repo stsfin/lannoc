@@ -6343,6 +6343,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "รหัส DNS ของ lego",
   "v87FCredsJson": "ข้อมูลรับรอง (ออบเจกต์ JSON)",
   "moduleDisabled": "โมดูลนี้ถูกปิดอยู่ในการตั้งค่า",
+  "errNotANumber": "ตัวเลขในคำขอไม่ถูกต้อง",
+  "errServerLog": "เซิร์ฟเวอร์ไม่สามารถประมวลผลคำขอนี้ได้ รายละเอียดอยู่ในบันทึกของเซิร์ฟเวอร์",
   "rmmErrSignInRequired": "ปลดล็อก Z9 Control Center ด้วย PIN ผู้ดูแลระบบ (หรือลงชื่อเข้าใช้) เพื่อใช้ RMM",
   "rmmErrNoRole": "บัญชีของคุณยังไม่ได้เชื่อมกับบทบาท RMM ใดๆ โปรดขอให้ผู้ดูแลระบบแมปกลุ่มลงชื่อเข้าใช้ของคุณกับบทบาทที่ RMM › กลุ่มผู้ใช้",
   "rmmErrUnknownGroup": "ไม่รู้จักกลุ่มผู้ใช้ '{group}'",

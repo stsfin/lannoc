@@ -6673,6 +6673,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS kodas",
   "v87FCredsJson": "Prisijungimo duomenys (JSON objektas)",
   "moduleDisabled": "Šis modulis išjungtas nustatymuose.",
+  "errNotANumber": "Užklausoje yra neteisingas skaičius.",
+  "errServerLog": "Serveris negalėjo apdoroti užklausos. Išsami informacija yra serverio žurnale.",
   "rmmErrSignInRequired": "Norėdami naudoti RMM, atrakinkite Z9 Control Center administratoriaus PIN kodu (arba prisijunkite).",
   "rmmErrNoRole": "Jūsų paskyra nesusieta su jokiu RMM vaidmeniu. Paprašykite administratoriaus priskirti jūsų prisijungimo grupę vaidmeniui skiltyje RMM › Naudotojų grupės.",
   "rmmErrUnknownGroup": "Nežinoma naudotojų grupė „{group}“.",

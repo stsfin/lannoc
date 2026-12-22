@@ -6343,6 +6343,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS コード",
   "v87FCredsJson": "認証情報 (JSON オブジェクト)",
   "moduleDisabled": "このモジュールは設定でオフになっています。",
+  "errNotANumber": "リクエスト内の数値が正しくありません。",
+  "errServerLog": "サーバーはこのリクエストを処理できませんでした。詳細はサーバーログにあります。",
   "rmmErrSignInRequired": "RMM を使うには、管理者 PIN で Z9 Control Center のロックを解除する (またはサインインする) 必要があります。",
   "rmmErrNoRole": "アカウントが RMM ロールに関連付けられていません。管理者に依頼して、RMM › ユーザーグループでサインイングループをロールにマップしてもらってください。",
   "rmmErrUnknownGroup": "不明なユーザーグループ「{group}」です。",

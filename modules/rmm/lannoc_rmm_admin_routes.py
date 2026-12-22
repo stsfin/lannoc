@@ -190,8 +190,12 @@ def _route_updates_install(req: Any) -> None:
     ))
 
 
+def _public_policy(res: dict[str, Any]) -> dict[str, Any]:
+    return {**res, "policy": _rmm.public_update_policy(res["policy"])} if res.get("policy") else res
+
+
 def _route_update_policy_save(req: Any) -> None:
-    req.send(200, _rmm.save_update_policy(req.data_dir, req.body()))
+    req.send(200, _public_policy(_rmm.save_update_policy(req.data_dir, req.body())))
 
 
 def _route_update_check_github(req: Any) -> None:
@@ -255,7 +259,7 @@ _A = "/api/v56/rmm-agent/"
 ROUTES = [
     ("GET",  _A + "scripts",               _list(lambda d: _rmm.list_script_library(d)),      "rmm"),
     ("GET",  _A + "audit",                 _route_audit,                                       "rmm"),
-    ("GET",  _A + "update-policy",         _list(lambda d: _rmm.get_update_policy(d)),        "rmm"),
+    ("GET",  _A + "update-policy",         _list(lambda d: _public_policy(_rmm.get_update_policy(d))),        "rmm"),
     ("GET",  _A + "groups",                _own_list(lambda d: _rmm.list_asset_groups(d), "groups", "group"), "rmm"),
     ("GET",  _A + "schedules",             _own_list(lambda d: _rmm.list_rmm_schedules(d), "schedules", "schedule"), "rmm"),
     ("GET",  _A + "customers",             _route_customers,                                   "rmm"),

@@ -6343,6 +6343,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "Kodi DNS i lego",
   "v87FCredsJson": "Kredencialet (objekt JSON)",
   "moduleDisabled": "Ky modul është i çaktivizuar te Cilësimet.",
+  "errNotANumber": "Një numër në kërkesë nuk është i vlefshëm.",
+  "errServerLog": "Serveri nuk mundi ta përpunonte kërkesën. Hollësitë janë në regjistrin e serverit.",
   "rmmErrSignInRequired": "Shkyçni Z9 Control Center me PIN-in e administratorit (ose identifikohuni) për të përdorur RMM.",
   "rmmErrNoRole": "Llogaria juaj nuk është e lidhur me asnjë rol RMM. Kërkojini një administratori të lidhë grupin tuaj të hyrjes me një rol te RMM › Grupet e përdoruesve.",
   "rmmErrUnknownGroup": "Grup përdoruesish i panjohur '{group}'.",

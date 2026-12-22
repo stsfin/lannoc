@@ -1310,7 +1310,7 @@
       const d = await authFetch(`${apiBase()}/api/noc/dhcp-dns`).then((r) => r.json());
       const confHtml = [...(d.ipConflicts || []).map((c) => `⚠️ IP ${esc(c.ip)}: ${esc(c.devices.join(", "))}`), ...(d.macConflicts || []).map((c) => `⚠️ MAC ${esc(c.mac)}: ${esc(c.devices.join(", "))}`)].join("<br>");
       out.innerHTML = `${confHtml ? `<div class="nocp-disclaimer">${confHtml}</div>` : ""}<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>PTR</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
-        (d.dnsRows || []).slice(0, 40).map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${esc(r.ptr || "—")}</td><td>${r.mismatch ? `<span class="badge warn">PTR≠A</span>` : `<span class="badge ok">OK</span>`}</td></tr>`).join("")
+        (d.dnsRows || []).slice(0, 40).map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${esc(r.ptr || "—")}</td><td>${r.mismatch ? `<span class="badge warn">PTR≠A</span>` : (r.ptr && r.forwardIp ? `<span class="badge ok">OK</span>` : "—")}</td></tr>`).join("")
       }</tbody></table>`;
     };
     document.getElementById("nocp-fw-run").onclick = async () => {

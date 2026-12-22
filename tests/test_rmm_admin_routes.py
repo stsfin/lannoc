@@ -162,7 +162,8 @@ class RmmAdminRouteTests(unittest.TestCase):
             self.assertEqual(st, 200, (path, res))
         st, res = self.call("GET", "warranty-digest", qs={"days": ["9999"]})
         self.assertEqual(st, 200)
-        self.assertEqual(self.call("GET", "warranty-digest", qs={"days": ["abc"]})[0], 500)  # as before: int() fails
+        st, res = self.call("GET", "warranty-digest", qs={"days": ["abc"]})
+        self.assertEqual((st, res.get("error_key")), (400, "errNotANumber"))
         st, res = self.call("GET", "commands/history", qs={"agent_id": ["ag-none"], "page": ["2"], "per_page": ["5"]})
         self.assertEqual(st, 200, res)
         st, _ = self.call("GET", "compliance.csv")

@@ -6673,6 +6673,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego-DNS-Code",
   "v87FCredsJson": "Zugangsdaten (JSON-Objekt)",
   "moduleDisabled": "Dieses Modul ist in den Einstellungen deaktiviert.",
+  "errNotANumber": "Eine Zahl in der Anfrage ist ungültig.",
+  "errServerLog": "Der Server konnte die Anfrage nicht verarbeiten. Einzelheiten stehen im Serverprotokoll.",
   "rmmErrSignInRequired": "Entsperren Sie Z9 Control Center mit der Admin-PIN (oder melden Sie sich an), um RMM zu nutzen.",
   "rmmErrNoRole": "Ihr Konto ist keiner RMM-Rolle zugeordnet. Bitten Sie einen Administrator, Ihre Anmeldegruppe unter RMM › Benutzergruppen einer Rolle zuzuordnen.",
   "rmmErrUnknownGroup": "Unbekannte Benutzergruppe '{group}'.",

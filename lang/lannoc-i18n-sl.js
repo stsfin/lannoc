@@ -6341,6 +6341,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "Koda DNS za lego",
   "v87FCredsJson": "Poverilnice (objekt JSON)",
   "moduleDisabled": "Ta modul je izklopljen v Nastavitvah.",
+  "errNotANumber": "Število v zahtevi ni veljavno.",
+  "errServerLog": "Strežnik zahteve ni mogel obdelati. Podrobnosti so v dnevniku strežnika.",
   "rmmErrSignInRequired": "Odklenite Z9 Control Center s skrbniško kodo PIN (ali se prijavite), da uporabite RMM.",
   "rmmErrNoRole": "Vaš račun ni povezan z nobeno vlogo RMM. Prosite skrbnika, naj vašo skupino za prijavo preslika v vlogo v RMM › Uporabniške skupine.",
   "rmmErrUnknownGroup": "Neznana uporabniška skupina »{group}«.",

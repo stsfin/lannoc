@@ -6670,6 +6670,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "lego DNS-kood",
   "v87FCredsJson": "Mandaadid (JSON-objekt)",
   "moduleDisabled": "See moodul on seadetes välja lülitatud.",
+  "errNotANumber": "Üks arv päringus ei ole kehtiv.",
+  "errServerLog": "Server ei saanud päringut töödelda. Üksikasjad on serveri logis.",
   "rmmErrSignInRequired": "RMM-i kasutamiseks avage Z9 Control Center administraatori PIN-koodiga (või logige sisse).",
   "rmmErrNoRole": "Teie konto pole seotud ühegi RMM-rolliga. Paluge administraatoril siduda teie sisselogimisgrupp rolliga jaotises RMM › Kasutajagrupid.",
   "rmmErrUnknownGroup": "Tundmatu kasutajagrupp '{group}'.",

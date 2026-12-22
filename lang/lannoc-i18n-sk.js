@@ -6341,6 +6341,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "Kód DNS pre lego",
   "v87FCredsJson": "Prihlasovacie údaje (objekt JSON)",
   "moduleDisabled": "Tento modul je vypnutý v Nastaveniach.",
+  "errNotANumber": "Číslo v požiadavke nie je platné.",
+  "errServerLog": "Server nemohol požiadavku spracovať. Podrobnosti sú v protokole servera.",
   "rmmErrSignInRequired": "Odomknite Z9 Control Center PIN-om správcu (alebo sa prihláste), aby ste mohli používať RMM.",
   "rmmErrNoRole": "Váš účet nie je priradený k žiadnej role RMM. Požiadajte správcu, aby vašu prihlasovaciu skupinu priradil k role v RMM › Používateľské skupiny.",
   "rmmErrUnknownGroup": "Neznáma používateľská skupina „{group}“.",

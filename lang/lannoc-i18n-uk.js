@@ -6344,6 +6344,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87FLegoCode": "Код lego DNS",
   "v87FCredsJson": "Облікові дані (об'єкт JSON)",
   "moduleDisabled": "Цей модуль вимкнено в Налаштуваннях.",
+  "errNotANumber": "Число в запиті недійсне.",
+  "errServerLog": "Сервер не зміг обробити запит. Подробиці є в журналі сервера.",
   "rmmErrSignInRequired": "Розблокуйте Z9 Control Center PIN-кодом адміністратора (або увійдіть), щоб користуватися RMM.",
   "rmmErrNoRole": "Ваш обліковий запис не пов'язано з жодною роллю RMM. Попросіть адміністратора зіставити вашу групу входу з роллю в RMM › Групи користувачів.",
   "rmmErrUnknownGroup": "Невідома група користувачів «{group}».",
