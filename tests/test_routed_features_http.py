@@ -199,10 +199,12 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         self.assertEqual(problems, [])
         # routed paths that answer without sign-in on purpose (the probe agent download, the customer portal view, which
         # checks its own portal token, the Remote Desktop agent's chat and signalling, which check the agent's Bearer
-        # token, the RMM agent and Tech Companion installers, and the support request from the endpoint's tray icon);
+        # token, the RMM agent and Tech Companion installers, the support request from the endpoint's tray icon, and
+        # Google's sign-in callback, which needs a one-time state this server handed out);
         # a new one must be added here
         _R = "/api/v56/rmm-agent/"
         self.assertEqual(sorted(exempt_seen), sorted(["GET /api/v52/probe/script", "GET /api/v56/portal/view",
+                                                      "GET /api/cloud-backup/oauth-callback",
                                                       "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/rtc/agent-signal",
                                                       "GET " + _R + "install.sh", "GET " + _R + "install.ps1",
                                                       "GET " + _R + "install-mac.sh", "GET " + _R + "install-py.sh",

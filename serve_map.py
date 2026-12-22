@@ -160,10 +160,8 @@ from lannoc_ops import (
     apply_metrics_results,
     build_digest_summary,
     build_openapi_spec,
-    cloud_backup_gdrive,
     diff_golden_baseline,
     discover_ssdp_services,
-    exchange_gdrive_oauth_code,
     fetch_alt_router_test,
     fetch_alt_router_sync,
     fetch_dns_guard_stats,
@@ -173,7 +171,6 @@ from lannoc_ops import (
     format_prometheus_metrics,
     plan_metrics_targets,
     probe_metrics_targets,
-    test_gdrive_connection,
     remote_power_action,
     run_diagnostics,
     run_isp_speedtest,
@@ -193,7 +190,6 @@ from lannoc_services import (
     ALERT_PROVIDERS,
     AlertDispatcher,
     BackupManager,
-    BackupValidationError,
     HistoryStore,
     MacLookupClient,
     NodeNotFoundError,
@@ -977,6 +973,8 @@ import lannoc_rmm_checkin_routes as _lannoc_rmm_checkin_routes_mod  # noqa: E402
 import lannoc_rmm_step_up_routes as _lannoc_rmm_step_up_routes_mod  # noqa: E402
 import lannoc_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E402
 import lannoc_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
+import lannoc_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
+import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _update_settings_and_apply(mutator: Any) -> Any:
@@ -1105,6 +1103,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_rmm_step_up_routes_mod,
     _lannoc_rmm_dispatch_routes_mod,
     _lannoc_smart_home_routes_mod,
+    _lannoc_backup_routes_mod,
+    _lannoc_gdrive_backup_mod,
 )
 # Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
 # while the switch is off. Enforce a switch only once every card and panel that calls its routes
@@ -1147,6 +1147,11 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "sso_step_up_result": lambda: _take_sso_step_up_result,
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
+        "log": lambda: log,
+        "new_oauth_state": lambda: _new_oauth_state,
+        "take_oauth_state": lambda: _take_oauth_state,
+        "forget_new_macs_on_map": lambda: _forget_new_macs_on_map,
+        "save_runtime_settings": lambda: update_runtime_settings,
     },
 ), ROUTED_FEATURES)
 HOST = os.environ.get("HOST", "0.0.0.0")
@@ -6047,84 +6052,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, _get_sanitized_settings())
             return
 
-        if path == "/api/cloud-backup/oauth-url":
-            from urllib.parse import urlencode
-            cfg = _get_gdrive_cfg()
-            client_id = str((qs.get("clientId") or [""])[0] or cfg.get("clientId") or "").strip()
-            proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
-            host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
-            origin = str((qs.get("origin") or [""])[0] or f"{proto}://{host_hdr}").rstrip("/")
-            redirect_uri = f"{origin}/api/cloud-backup/oauth-callback"
-            if not client_id:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": "Enter and save your OAuth2 Client ID first.", "redirectUri": redirect_uri})
-                return
-            if not self._report_admin_ok():
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Only an administrator can connect Google Drive."})
-                return
-            # One-time state, as for the report mailbox: the callback only accepts a sign-in this server
-            # started, so nobody can link their own Drive and receive this server's backups.
-            gd_state = f"gdrive_{secrets.token_urlsafe(24)}"
-            with _REPORT_OAUTH_LOCK:
-                now_t = time.time()
-                for k in [k for k, v in _REPORT_OAUTH_STATES.items() if v[2] < now_t]:
-                    _REPORT_OAUTH_STATES.pop(k, None)
-                _REPORT_OAUTH_STATES[gd_state] = ("gdrive", redirect_uri, now_t + 900)
-            auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
-                "state": gd_state,
-                "client_id": client_id,
-                "redirect_uri": redirect_uri,
-                "response_type": "code",
-                "scope": "https://www.googleapis.com/auth/drive.file",
-                "access_type": "offline",
-                "prompt": "consent",
-            })
-            self._send_json(HTTPStatus.OK, {"ok": True, "url": auth_url, "redirectUri": redirect_uri})
-            return
-
-        if path == "/api/cloud-backup/oauth-callback":
-            err = str((qs.get("error") or [""])[0]).strip()
-            code = str((qs.get("code") or [""])[0]).strip()
-            if err:
-                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Cancelled</h3><p>{_html_escape(err[:300])}</p><button onclick='window.close()'>Close</button></body></html>"
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
-                return
-            if not code:
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"Missing authorization code")
-                return
-            gd_state = str((qs.get("state") or [""])[0]).strip()
-            with _REPORT_OAUTH_LOCK:
-                gd_rec = _REPORT_OAUTH_STATES.pop(gd_state, None) if gd_state.startswith("gdrive_") else None
-            if not gd_rec or gd_rec[2] < time.time():
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"This sign-in was not started from Z9 Control Center Settings (or it expired). Start it again there.")
-                return
-            try:
-                cfg = _get_gdrive_cfg()
-                client_id = str(cfg.get("clientId") or "").strip()
-                client_secret = str(cfg.get("clientSecret") or "").strip()
-                if not client_id or not client_secret:
-                    raise ValueError("Save OAuth2 Client ID and Client Secret in Settings first.")
-                proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
-                host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
-                redirect_uri = gd_rec[1] or f"{proto}://{host_hdr}/api/cloud-backup/oauth-callback"
-                tokens = exchange_gdrive_oauth_code(client_id, client_secret, code, redirect_uri)
-                upd: dict[str, Any] = {"enabled": True}
-                if tokens.get("refreshToken"):
-                    upd["refreshToken"] = tokens["refreshToken"]
-                if tokens.get("accessToken"):
-                    upd["accessToken"] = tokens["accessToken"]
-                update_runtime_settings({"googleDrive": upd})
-                html = (
-                    "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'>"
-                    "<h3>✓ Google Drive Connected</h3><p>Tokens saved to LanMap settings. You can close this window.</p>"
-                    "<script>try{if(window.opener){window.opener.postMessage({type:'lanmap-gdrive-oauth-ok'},'*');}}catch(e){}setTimeout(()=>window.close(),800);</script>"
-                    "</body></html>"
-                )
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
-            except Exception as exc:
-                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Failed</h3><p>{_html_escape(str(exc)[:500])}</p><button onclick='window.close()'>Close</button></body></html>"
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
-            return
-
         if path == "/api/auth/status":
             self._handle_auth_status()
             return
@@ -6346,41 +6273,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
             except Exception as exc:
                 self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/html; charset=utf-8", f"<h3>OAuth Error</h3><pre>{_html_escape(str(exc)[:500])}</pre>".encode("utf-8"))
-            return
-
-        if path == "/api/backups":
-            try:
-                self._send_json(HTTPStatus.OK, {"ok": True, "backups": _backups.list_backups()})
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/backups/offsite-config":
-            from lannoc_backup_offsite import load_offsite_config
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": load_offsite_config(DATA_DIR, redact=True)})
-            return
-
-        if path == "/api/backups/download":
-            if _is_pin_enabled() and not _auth.is_valid_token(self.headers.get("X-LanMap-Token")):
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Admin PIN required"})
-                return
-            name = str((qs.get("name") or [""])[0]).strip()
-            if not name or not re.fullmatch(r"[A-Za-z0-9._-]+\.json", name):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid backup name"})
-                return
-            bak_dir = (DATA_DIR / "backups").resolve()
-            bak_path = (bak_dir / name).resolve()
-            if bak_path.parent != bak_dir or not bak_path.is_file():
-                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Backup not found"})
-                return
-            raw = bak_path.read_bytes()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
-            self.send_header("Content-Length", str(len(raw)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(raw)
             return
 
         if path == "/api/export-bundle":
@@ -7741,24 +7633,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/cloud-backup":
-            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
-            return
-
-        if path == "/api/cloud-backup/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                cfg = _get_gdrive_cfg()
-                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                    ov = body["googleDrive"]
-                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                        if str(ov.get(k) or "").strip():
-                            cfg[k] = str(ov[k]).strip()
-                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/discover-services":
             try:
                 found = discover_ssdp_services(1.5)
@@ -7800,35 +7674,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/service-check":
             self._handle_service_check()
-            return
-
-        if path == "/api/backups":
-            self._handle_create_backup()
-            return
-
-        if path == "/api/backups/restore":
-            self._handle_restore_backup()
-            return
-
-        if path == "/api/backups/offsite-config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                from lannoc_backup_offsite import save_offsite_config
-                res = save_offsite_config(DATA_DIR, body)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/backups/offsite-sync":
-            try:
-                from lannoc_backup_offsite import sync_backup_offsite
-                with _scan_lock:
-                    topo = load_topology()
-                res = sync_backup_offsite(DATA_DIR, topo, force=True)
-                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/alerts/test":
@@ -8316,55 +8161,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             })
         except Exception as exc:
             log(f"Service check error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_create_backup(self) -> None:
-        try:
-            with _scan_lock:
-                topo = load_topology()
-                created = _backups.create_backup(topo, label="manual")
-                backups = _backups.list_backups()
-            log(f"Created manual topology backup {created['name']}")
-            self._send_json(HTTPStatus.OK, {"ok": True, "backup": created, "backups": backups})
-        except Exception as exc:
-            log(f"Backup create error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_restore_backup(self) -> None:
-        global _last_new_macs
-        try:
-            body = self._read_json_body(allow_empty=False)
-            if not isinstance(body, dict) or not body.get("name"):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Backup name is required"})
-                return
-            name = str(body["name"]).strip()
-            with _scan_lock:
-                current_topo = load_topology()
-                restored = _backups.restore_backup(name, current_topo)
-                save_topology(restored)
-                known_macs: set[str] = set()
-                for n in restored.get("nodes", []):
-                    for m in get_node_mac_list(n):
-                        known_macs.add(m)
-                _last_new_macs = [d for d in _last_new_macs if d.get("mac") not in known_macs]
-                backups = _backups.list_backups()
-                ver = int((restored.get("meta") or {}).get("version") or 1)
-            log(f"Restored topology v{ver} from backup {name}")
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "version": ver,
-                "restoredFrom": name,
-                "topology": restored,
-                "backups": backups,
-            })
-        except BackupValidationError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except FileNotFoundError as exc:
-            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Backup restore error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
     def _handle_test_alert(self) -> None:
@@ -9640,6 +9436,31 @@ _last_sched_report_ts: float = 0.0
 _sched_report_lock = threading.Lock()
 _REPORT_OAUTH_STATES: dict[str, tuple[str, str, float]] = {}
 _REPORT_OAUTH_LOCK = threading.Lock()
+
+
+def _new_oauth_state(kind: str, redirect_uri: str) -> str:
+    """A one-time OAuth state for a sign-in this server starts, valid for 15 minutes."""
+    state = f"{kind}_{secrets.token_urlsafe(24)}"
+    with _REPORT_OAUTH_LOCK:
+        now_t = time.time()
+        for k in [k for k, v in _REPORT_OAUTH_STATES.items() if v[2] < now_t]:
+            _REPORT_OAUTH_STATES.pop(k, None)
+        _REPORT_OAUTH_STATES[state] = (kind, redirect_uri, now_t + 900)
+    return state
+
+
+def _take_oauth_state(kind: str, state: str) -> tuple[str, str, float] | None:
+    """The sign-in that _new_oauth_state() started for this kind, handed out once; None when unknown or expired."""
+    with _REPORT_OAUTH_LOCK:
+        rec = _REPORT_OAUTH_STATES.pop(state, None) if state.startswith(f"{kind}_") else None
+    return rec if rec and rec[2] >= time.time() else None
+
+
+def _forget_new_macs_on_map(topo: dict[str, Any]) -> None:
+    """Drops devices that are on this map from the "new devices" list (call under _scan_lock)."""
+    global _last_new_macs
+    known = {m for n in topo.get("nodes", []) for m in get_node_mac_list(n)}
+    _last_new_macs = [d for d in _last_new_macs if d.get("mac") not in known]
 
 
 def _maybe_run_scheduled_report() -> None:

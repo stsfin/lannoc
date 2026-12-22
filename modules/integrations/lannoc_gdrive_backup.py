@@ -17,6 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from html import escape
 from typing import Any
 
 
@@ -182,3 +183,108 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
                 os.remove(zip_path)
         except Exception:
             pass
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router. Google sends the browser back to
+# the callback without a sign-in header, so it only accepts a one-time state that oauth-url handed out.
+
+def _gdrive_cfg(req: Any) -> dict[str, Any]:
+    raw = req.settings().get("googleDrive")
+    return dict(raw) if isinstance(raw, dict) else {}
+
+
+def _request_origin(req: Any) -> str:
+    proto = str(req.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+    host_hdr = str(req.headers.get("Host") or "localhost:30027").strip()
+    return f"{proto}://{host_hdr}"
+
+
+def _route_oauth_url(req: Any) -> None:
+    client_id = str(req.query("clientId") or _gdrive_cfg(req).get("clientId") or "").strip()
+    origin = str(req.query("origin") or _request_origin(req)).rstrip("/")
+    redirect_uri = f"{origin}/api/cloud-backup/oauth-callback"
+    if not client_id:
+        req.send(200, {"ok": False, "error": "Enter and save your OAuth2 Client ID first.", "redirectUri": redirect_uri})
+        return
+    if not req.http._report_admin_ok():
+        req.send(403, {"ok": False, "error": "Only an administrator can connect Google Drive."})
+        return
+    # One-time state, as for the report mailbox: the callback only accepts a sign-in this server
+    # started, so nobody can link their own Drive and receive this server's backups.
+    state = req.service("new_oauth_state")("gdrive", redirect_uri)
+    auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
+        "state": state,
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "https://www.googleapis.com/auth/drive.file",
+        "access_type": "offline",
+        "prompt": "consent",
+    })
+    req.send(200, {"ok": True, "url": auth_url, "redirectUri": redirect_uri})
+
+
+def _send_page(req: Any, title: str, text: str, tail: str) -> None:
+    page = (
+        "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'>"
+        f"<h3>{title}</h3><p>{text}</p>{tail}</body></html>"
+    )
+    req.send_bytes(200, "text/html; charset=utf-8", page.encode("utf-8"))
+
+
+def _route_oauth_callback(req: Any) -> None:
+    close_btn = "<button onclick='window.close()'>Close</button>"
+    err = str(req.query("error")).strip()
+    code = str(req.query("code")).strip()
+    if err:
+        _send_page(req, "Google Drive Sign-In Cancelled", escape(err[:300]), close_btn)
+        return
+    if not code:
+        req.send_bytes(400, "text/html; charset=utf-8", b"Missing authorization code")
+        return
+    rec = req.service("take_oauth_state")("gdrive", str(req.query("state")).strip())
+    if not rec:
+        req.send_bytes(400, "text/html; charset=utf-8", b"This sign-in was not started from Z9 Control Center Settings (or it expired). Start it again there.")
+        return
+    try:
+        cfg = _gdrive_cfg(req)
+        client_id = str(cfg.get("clientId") or "").strip()
+        client_secret = str(cfg.get("clientSecret") or "").strip()
+        if not client_id or not client_secret:
+            raise ValueError("Save OAuth2 Client ID and Client Secret in Settings first.")
+        redirect_uri = rec[1] or f"{_request_origin(req)}/api/cloud-backup/oauth-callback"
+        tokens = exchange_gdrive_oauth_code(client_id, client_secret, code, redirect_uri)
+        upd: dict[str, Any] = {"enabled": True}
+        if tokens.get("refreshToken"):
+            upd["refreshToken"] = tokens["refreshToken"]
+        if tokens.get("accessToken"):
+            upd["accessToken"] = tokens["accessToken"]
+        req.service("save_runtime_settings")({"googleDrive": upd})
+        _send_page(req, "✓ Google Drive Connected", "Tokens saved to LanMap settings. You can close this window.",
+                   "<script>try{if(window.opener){window.opener.postMessage({type:'lanmap-gdrive-oauth-ok'},'*');}}catch(e){}setTimeout(()=>window.close(),800);</script>")
+    except Exception as exc:
+        _send_page(req, "Google Drive Sign-In Failed", escape(str(exc)[:500]), close_btn)
+
+
+def _route_upload(req: Any) -> None:
+    req.send(200, cloud_backup_gdrive(str(req.topology_path().parent), _gdrive_cfg(req)))
+
+
+def _route_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    cfg = _gdrive_cfg(req)
+    if isinstance(body.get("googleDrive"), dict):  # what is typed in the form wins over what is saved
+        ov = body["googleDrive"]
+        for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+            if str(ov.get(k) or "").strip():
+                cfg[k] = str(ov[k]).strip()
+    req.send(200, test_gdrive_connection(cfg))
+
+
+ROUTES = [
+    ("POST", "/api/cloud-backup", _route_upload, None),
+    ("POST", "/api/cloud-backup/test", _route_test, None),
+    ("GET", "/api/cloud-backup/oauth-url", _route_oauth_url, None),
+    ("GET", "/api/cloud-backup/oauth-callback", _route_oauth_callback, None),
+]
