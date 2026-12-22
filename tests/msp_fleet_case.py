@@ -34,7 +34,14 @@ class FleetCase(LiveServerCase):
             rmm._save_state(self.d, st)
         rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
         for f in ("v57_enterprise.json", "runbook_wiki.json", "hardware_warranties.json", "mdm_devices.json", "incidents.json", "v46_changes.json"):
-            (self.d / f).unlink(missing_ok=True)
+            for left in range(20, -1, -1):
+                try:
+                    (self.d / f).unlink(missing_ok=True)
+                    break
+                except PermissionError:  # Windows: a background job of the server is reading it
+                    if not left:
+                        raise
+                    time.sleep(0.05)
         for c in ("syn-a", "syn-b"):
             ops.create_ticket(self.d, {"title": f"Printer jam at {c}", "customer_id": c, "priority": "high"}, actor="test")
             save_runbook_wiki(self.d, {"title": f"Restore {c}", "body_md": "Turn the zebra valve", "customer_id": c}, actor="test")
