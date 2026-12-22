@@ -61,6 +61,21 @@ class NumberError(ValueError):
                 "error_params": {"name": self.name, "min": self.low, "max": self.high}}
 
 
+class KeyedError(ValueError):
+    """A refusal the page shows in the user's language: a language key, the English text and what goes in it."""
+
+    def __init__(self, key: str, text: str, params: dict[str, Any] | None = None) -> None:
+        self.key, self.params = key, dict(params or {})
+        super().__init__(text)
+
+    def refusal(self) -> dict[str, Any]:
+        return {"ok": False, "error_key": self.key, "error": str(self), "error_params": self.params}
+
+
+def list_full(limit: int) -> KeyedError:
+    return KeyedError("v63ErrFull", f"At most {limit} can be saved. Delete one first.", {"n": limit})
+
+
 def number_between(name: str, value: Any, low: float, high: float) -> float:
     """The value as a number from low to high, or NumberError."""
     num = None if isinstance(value, bool) else to_float(value)
@@ -200,6 +215,11 @@ def append_audit(data_dir: Path, action: str, actor: str = "admin", agent_id: st
         pass
 
 
+def csv_cell(value: Any) -> Any:
+    """Text for a CSV cell: a leading = + - @ would run as a formula in a spreadsheet, so it gets a ' in front."""
+    return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
 def first_node_ip(node: dict[str, Any]) -> str:
     if not isinstance(node, dict):
         return ""
@@ -210,6 +230,31 @@ def first_node_ip(node: dict[str, Any]) -> str:
     if isinstance(ips, list) and ips:
         return str(ips[0] or "").strip()
     return ""
+
+
+def node_ips(node: Any) -> list[str]:
+    """Every address of a map device, the main one first. The map keeps them in "ips"; a few imports only set "ip"."""
+    if not isinstance(node, dict):
+        return []
+    more = node.get("ips") if isinstance(node.get("ips"), list) else []
+    return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
+
+
+def url_without_secrets(url: Any) -> str:
+    """An address to show: without the user, password and query, which may hold a token."""
+    s = str(url or "").strip()
+    try:
+        u = urllib.parse.urlsplit(s)
+        host = u.netloc.rsplit("@", 1)[-1]
+        return urllib.parse.urlunsplit((u.scheme, host, u.path, "…" if u.query else "", ""))
+    except ValueError:
+        return ""
+
+
+def kept_url(new: Any, old: Any) -> str:
+    """The address to store: sending back the shown form of the saved one keeps the saved one."""
+    n = str(new or "").strip()
+    return str(old) if old and n == url_without_secrets(old) else n
 
 
 def is_node_online(node: dict[str, Any]) -> bool:

@@ -7,6 +7,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import gcp_client
@@ -61,6 +62,8 @@ class Batch16RouteTests(unittest.TestCase):
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "save_topology": lambda: save_topology, "scan_lock": lambda: self.scan_lock,
+            "network_clients": lambda: {"snmp": {"client": SimpleNamespace(community="public", version="v2c", port=161, timeout_sec=1.0)}},
+            "home_router": lambda: {"normalize_mac": lambda m: str(m or "").upper()},
         })
         for mod in (lannoc_ansible, rmm_client, gcp_client, lannoc_ipam_lldp, lannoc_status_page, lannoc_mesh_actions):
             self.router.add(mod)

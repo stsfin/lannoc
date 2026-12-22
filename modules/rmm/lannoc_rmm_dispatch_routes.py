@@ -13,6 +13,8 @@ import json
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
+from lannoc_plugins_warroom import lock_refusal
+from lannoc_rmm_endpoint_tools import _load_agents
 
 
 def _allowed(req: Any, permission: str) -> bool:
@@ -32,6 +34,13 @@ def _step_up(req: Any, body: dict[str, Any], message: str) -> tuple[bool, dict[s
         req.send(403, {"ok": False, "step_up_required": True, "error": message})
         return False, None
     return True, stp
+
+
+def _locked(req: Any, body: dict[str, Any], agent_ids: list[Any]) -> bool:
+    """True after answering 409: somebody else has locked one of these endpoints in the war room."""
+    agents = _load_agents(req.data_dir)["agents"]
+    recs = [agents.get(str(a)) or {} for a in agent_ids]
+    return lock_refusal(req, body, *agent_ids, *(r.get(k) for r in recs for k in ("hostname", "ip")))
 
 
 def _route_dispatch(req: Any) -> None:
@@ -102,6 +111,8 @@ def _route_reboot(req: Any) -> None:
     if not stp:
         req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint."})
         return
+    if _locked(req, body, [body.get("agent_id")]):
+        return
     req.send_result(_rmm.queue_agent_reboot(
         req.data_dir,
         str(body.get("agent_id") or ""),
@@ -122,6 +133,8 @@ def _route_bulk_action(req: Any) -> None:
         go, stp = _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required.")
         if not go:
             return
+    if act == "reboot" and _locked(req, body, list(body.get("agent_ids") or [])):
+        return
     req.send_result(_rmm.run_bulk_rmm_action(req.data_dir, body, actor=req.actor(stp)))
 
 

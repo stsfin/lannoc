@@ -15,7 +15,7 @@ import ssl
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
-from lannoc_ha_reports import get_ha_config
+from lannoc_ha_reports import SERVER_URL_RE, failover_urls
 
 
 def _is_https(req: Any) -> bool:
@@ -79,9 +79,14 @@ def _route_installer(req: Any) -> None:
     if not pin and srv_url.lower().startswith("https://"):
         # Self-signed LAN certificate: enrol the agent with its public-key pin so it can connect.
         pin = req.service("tls_manager").pin_info().get("spki_sha256", "")
+    # These land in a script that runs as administrator, and this address is open before sign-in.
+    if not (SERVER_URL_RE.fullmatch(srv_url)
+            and re.fullmatch(r"[A-Za-z0-9_.-]{0,200}", tok) and re.fullmatch(r"[A-Za-z0-9+/=:_-]{0,200}", pin)):
+        req.send(400, {"ok": False, "error": "The server address, token or certificate PIN in this link is not valid."})
+        return
     allow_exec = _flag(req, "exec", "0")
     want_vdd = _flag(req, "vdisplay", "0")
-    ha_urls = (get_ha_config(req.data_dir).get("ha") or {}).get("standby_urls") or []
+    ha_urls = [u for u in failover_urls(req.data_dir) if u != srv_url.rstrip("/")]
     if path.endswith("install-py.sh"):
         txt = _rmm.generate_linux_python_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
         ctype = "text/x-shellscript; charset=utf-8"
@@ -89,10 +94,11 @@ def _route_installer(req: Any) -> None:
         txt = _rmm.generate_macos_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec, failover_urls=ha_urls)
         ctype = "text/x-shellscript; charset=utf-8"
     elif path.endswith(".sh"):
-        txt = _rmm.generate_linux_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
+        txt = _rmm.generate_linux_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec, failover_urls=ha_urls)
         ctype = "text/x-shellscript; charset=utf-8"
     else:
-        pol = (_rmm.get_update_policy(req.data_dir).get("policy") or {})
+        # This script is open before sign-in: the hash of the uninstall PIN goes only to somebody with a valid token.
+        pol = _rmm.get_update_policy(req.data_dir)["policy"] if _rmm.enrollment_token_valid(req.data_dir, tok) else {}
         txt = _rmm.generate_windows_installer_ps1(
             srv_url,
             tok,
@@ -100,6 +106,7 @@ def _route_installer(req: Any) -> None:
             allow_remote_exec=allow_exec,
             uninstall_pin_hash=str(pol.get("win_uninstall_pin_hash") or ""),
             virtual_display=want_vdd,
+            failover_urls=ha_urls,
         )
         ctype = "text/plain; charset=utf-8"
     if str(req.query("download")).strip().lower() in ("1", "true", "yes"):

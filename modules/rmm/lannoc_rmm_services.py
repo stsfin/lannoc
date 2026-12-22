@@ -55,42 +55,17 @@ def _policy_folder_services(data_dir: Path | None, agent_id: str, customer_id: s
 
 def get_effective_service_watchlist(state: dict[str, Any], agent_id: str, data_dir: Path | None = None) -> dict[str, Any]:
     """Return merged watched/ignored service lists for an endpoint (own + matching Asset Groups + policy folder)."""
+    from lannoc_rmm_agent import resolve_group_agent_ids
     ag = (state.get("agents") or {}).get(agent_id) or {}
     own_w = _clean_name_list(ag.get("watched_services") or [])
     own_i = _clean_name_list(ag.get("ignored_services") or [])
     grp_w: list[str] = []
     grp_i: list[str] = []
-    ag_os = str(ag.get("os") or "").lower()
-    ag_role = str(ag.get("device_role") or "").lower()
     ag_cust = str(ag.get("customer_id") or "")
-    ag_site = str(ag.get("site") or "").lower()
-    ag_tags = {str(t).lower() for t in (ag.get("tags") or [])}
-    for g in (state.get("groups") or {}).values():
-        if not isinstance(g, dict):
-            continue
+    for g in state.get("asset_groups") or []:
         gw = _clean_name_list(g.get("watched_services") or [])
         gi = _clean_name_list(g.get("ignored_services") or [])
-        if not gw and not gi:
-            continue
-        # Check membership (explicit agent_ids or filter match)
-        mids = g.get("agent_ids") or []
-        matched = agent_id in mids
-        if not matched and not mids:
-            f = g.get("filter") if isinstance(g.get("filter"), dict) else {}
-            if f:
-                ok = True
-                if f.get("os") and str(f["os"]).lower() != ag_os:
-                    ok = False
-                if f.get("role") and str(f["role"]).lower() != ag_role:
-                    ok = False
-                if f.get("customer_id") and str(f["customer_id"]) != ag_cust:
-                    ok = False
-                if f.get("site") and str(f["site"]).lower() != ag_site:
-                    ok = False
-                if f.get("tag") and str(f["tag"]).lower() not in ag_tags:
-                    ok = False
-                matched = ok
-        if matched:
+        if (gw or gi) and agent_id in resolve_group_agent_ids(state, g):
             grp_w.extend(gw)
             grp_i.extend(gi)
     pol_w, pol_i, pol_chain = _policy_folder_services(data_dir, agent_id, ag_cust)
@@ -129,8 +104,8 @@ def save_service_watchlist(
     with _STATE_LOCK:
         st = _load_state(data_dir)
         if tt == "group":
-            grp = (st.get("groups") or {}).get(tid)
-            if not isinstance(grp, dict):
+            grp = next((g for g in st.get("asset_groups") or [] if g.get("id") == tid), None)
+            if grp is None:
                 return {"ok": False, "error": "Unknown Asset Group"}
             grp["watched_services"] = w_list
             grp["ignored_services"] = i_list

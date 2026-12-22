@@ -14,6 +14,9 @@ from __future__ import annotations
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
+from lannoc_msp_fleet_data import customer_scope, fleet_customers
+from lannoc_rmm_endpoint_tools import scoped_agent_ids, visible
+from lannoc_rmm_scope_gate import own_rows
 
 
 def _allowed(req: Any, permission: str) -> bool:
@@ -30,6 +33,15 @@ def _id(req: Any, key: str = "id") -> str:
 
 def _list(fn: Any) -> Any:
     return lambda req: req.send(200, fn(req.data_dir))
+
+
+def _own_list(fn: Any, key: str, kind: str = "customer") -> Any:
+    """Like _list, without the rows of customers the role is not for. Needs rmm_view: these can hold scripts."""
+    def route(req: Any) -> None:
+        if _allowed(req, "rmm_view"):
+            res = fn(req.data_dir)
+            req.send(200, {**res, key: own_rows(req, res.get(key) or [], kind)})
+    return route
 
 
 def _save(fn: Any) -> Any:
@@ -50,20 +62,34 @@ def _delete_always_ok(fn: Any) -> Any:
 # --- read -------------------------------------------------------------------------------------------------------
 
 def _route_audit(req: Any) -> None:
-    req.send(200, {"ok": True, "events": _rmm.read_rmm_audit(req.data_dir)})
+    """A role limited to some customers sees what happened on their endpoints, not the changes to roles and settings."""
+    if not _allowed(req, "rmm_view"):
+        return
+    limited = customer_scope(req) is not None
+    events = _rmm.read_rmm_audit(req.data_dir, limit=500 if limited else 80)
+    req.send(200, {"ok": True, "events": visible(req, events)[:80]})
+
+
+def _route_customers(req: Any) -> None:
+    req.send(200, {"ok": True, "customers": fleet_customers(req.data_dir, customer_scope(req))})
 
 
 def _route_compliance_csv(req: Any) -> None:
-    req.send_bytes(200, "text/csv; charset=utf-8", _rmm.export_fleet_compliance_csv(req.data_dir).encode("utf-8"))
+    req.send_bytes(200, "text/csv; charset=utf-8", _rmm.export_fleet_compliance_csv(req.data_dir, scoped_agent_ids(req)).encode("utf-8"))
 
 
 def _route_topology_links(req: Any) -> None:
-    req.send(200, _rmm.get_rmm_topology_links(req.data_dir, req.topology_path()))
+    res = _rmm.get_rmm_topology_links(req.data_dir, req.topology_path())
+    ids = scoped_agent_ids(req)
+    if ids is not None:
+        res["linked"] = {n: s for n, s in res["linked"].items() if s["agent_id"] in ids}
+        res["suggestions"] = [s for s in res["suggestions"] if s["agent_id"] in ids]
+    req.send(200, res)
 
 
 def _route_warranty_digest(req: Any) -> None:
     days = int(req.query("days", "90") or 90)
-    req.send(200, _rmm.get_warranty_expiry_digest(req.data_dir, within_days=max(1, min(365, days))))
+    req.send(200, _rmm.get_warranty_expiry_digest(req.data_dir, within_days=max(1, min(365, days)), only_agents=scoped_agent_ids(req)))
 
 
 def _route_db_stats(req: Any) -> None:
@@ -94,13 +120,17 @@ def _route_virtual_display_block(req: Any) -> None:
 def _route_fleet_containers(req: Any) -> None:
     import lannoc_rmm_fleet as _flt
     ags = {a.get("agent_id"): a for a in (_rmm.list_rmm_agents(req.data_dir).get("agents") or []) if a.get("agent_id")}
-    req.send(200, _flt.get_fleet_containers(req.data_dir, ags))
+    res = _flt.get_fleet_containers(req.data_dir, ags)
+    rows = visible(req, res["containers"])
+    req.send(200, {**res, "containers": rows, "total": len(rows), "running": sum(1 for r in rows if r.get("state") == "running"),
+                   "restart_loops": sum(1 for r in rows if r.get("restart_loop"))})
 
 
 # --- endpoint settings and updates --------------------------------------------------------------------------------
 
 def _route_enroll_tokens_list(req: Any) -> None:
-    req.send(200, _rmm.list_mass_enrollment_tokens(req.data_dir))
+    res = _rmm.list_mass_enrollment_tokens(req.data_dir)
+    req.send(200, {**res, "tokens": own_rows(req, res["tokens"])})
 
 
 def _route_enroll_tokens_revoke(req: Any) -> None:
@@ -160,8 +190,12 @@ def _route_updates_install(req: Any) -> None:
     ))
 
 
+def _public_policy(res: dict[str, Any]) -> dict[str, Any]:
+    return {**res, "policy": _rmm.public_update_policy(res["policy"])} if res.get("policy") else res
+
+
 def _route_update_policy_save(req: Any) -> None:
-    req.send(200, _rmm.save_update_policy(req.data_dir, req.body()))
+    req.send(200, _public_policy(_rmm.save_update_policy(req.data_dir, req.body())))
 
 
 def _route_update_check_github(req: Any) -> None:
@@ -225,16 +259,16 @@ _A = "/api/v56/rmm-agent/"
 ROUTES = [
     ("GET",  _A + "scripts",               _list(lambda d: _rmm.list_script_library(d)),      "rmm"),
     ("GET",  _A + "audit",                 _route_audit,                                       "rmm"),
-    ("GET",  _A + "update-policy",         _list(lambda d: _rmm.get_update_policy(d)),        "rmm"),
-    ("GET",  _A + "groups",                _list(lambda d: _rmm.list_asset_groups(d)),        "rmm"),
-    ("GET",  _A + "schedules",             _list(lambda d: _rmm.list_rmm_schedules(d)),       "rmm"),
-    ("GET",  _A + "customers",             _list(lambda d: _rmm.list_customers(d)),           "rmm"),
-    ("GET",  _A + "onboarding",            _list(lambda d: _rmm.list_onboarding_rules(d)),    "rmm"),
+    ("GET",  _A + "update-policy",         _list(lambda d: _public_policy(_rmm.get_update_policy(d))),        "rmm"),
+    ("GET",  _A + "groups",                _own_list(lambda d: _rmm.list_asset_groups(d), "groups", "group"), "rmm"),
+    ("GET",  _A + "schedules",             _own_list(lambda d: _rmm.list_rmm_schedules(d), "schedules", "schedule"), "rmm"),
+    ("GET",  _A + "customers",             _route_customers,                                   "rmm"),
+    ("GET",  _A + "onboarding",            _own_list(lambda d: _rmm.list_onboarding_rules(d), "rules"), "rmm"),
     ("GET",  _A + "user-groups",           _list(lambda d: _rmm.list_user_groups(d)),         "rmm"),
     ("GET",  _A + "log-alerts",            _list(lambda d: _rmm.list_log_alert_rules(d)),     "rmm"),
     ("GET",  _A + "maintenance-windows",   _list(lambda d: _rmm.list_maintenance_windows(d)), "rmm"),
     ("GET",  _A + "compliance.csv",        _route_compliance_csv,                              "rmm"),
-    ("GET",  _A + "rolling-runs",          _list(lambda d: _rmm.list_rolling_runs(d)),        "rmm"),
+    ("GET",  _A + "rolling-runs",          _own_list(lambda d: _rmm.list_rolling_runs(d), "runs", "run"), "rmm"),
     ("GET",  _A + "topology-links",        _route_topology_links,                              "rmm"),
     ("GET",  _A + "warranty-digest",       _route_warranty_digest,                             "rmm"),
     ("GET",  _A + "db-stats",              _route_db_stats,                                    "rmm"),

@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip, node_ips
 
 
 def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[str, Any]:
@@ -20,13 +20,15 @@ def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[
         if info.get("ip") and info.get("acked"):
             ip_to_mac[info["ip"]] = mac
 
+    # A conflict is two devices online at one address. An address that DHCP has given to another device is not.
+    online_at = {(ip, str(n.get("mac") or "").strip().upper()) for n in nodes if n.get("online") is not False for ip in node_ips(n)}
     new_findings: list[dict[str, Any]] = []
     first_init = len(known) == 0
 
     for n in nodes:
         mac = str(n.get("mac") or "").strip().upper()
-        ip = str(n.get("ip") or "").strip()
-        name = str(n.get("name") or ip or mac)
+        ip = first_node_ip(n)
+        name = str(n.get("label") or n.get("name") or ip or mac)
         if not mac or len(mac) < 11:
             continue
         if mac not in known:
@@ -58,9 +60,9 @@ def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[
             if name:
                 known[mac]["name"] = name
 
-        if ip and ip in ip_to_mac and ip_to_mac[ip] != mac:
+        if (ip, mac) in online_at and ip_to_mac.get(ip, mac) != mac and (ip, ip_to_mac[ip]) in online_at:
             old_mac = ip_to_mac[ip]
-            if not any(a.get("type") == "mac_conflict" and a.get("ip") == ip and a.get("mac") == mac and not a.get("acked") for a in alerts):
+            if not any(a.get("type") == "mac_conflict" and a.get("ip") == ip and a.get("mac") == mac for a in alerts):
                 finding = {
                     "id": f"conflict-{ip}-{int(time.time())}",
                     "type": "mac_conflict",

@@ -313,7 +313,10 @@ def _route_portal_view(req: Any) -> None:
 
 
 def _route_portal_tokens_create(req: Any) -> None:
+    from lannoc_rmm_scope_gate import own_customers_only
     body = req.body()
+    if not own_customers_only(req, body.get("customer_id")):
+        return
     req.send_result(create_portal_token(req.data_dir, str(body.get("customer_id") or ""), str(body.get("label") or "Primary Contact")))
 
 

@@ -53,6 +53,37 @@
     return h;
   }
 
+  // A text the server sent with a key: in the user's language, with its {name} parts filled in. The key comes with or without "ui.".
+  function serverText(key, english, params) {
+    const full = String(key || "").startsWith("ui.") ? key : `ui.${key}`;
+    const text = key && window.LanMapI18n?.t ? window.LanMapI18n.t(full, english) : english;
+    return String(text ?? "").replace(/\{(\w+)\}/g, (m, x) => (Object.prototype.hasOwnProperty.call(params || {}, x) ? String(params[x]) : m));
+  }
+
+  // An error answer as an Error with a translated message; .key and .data hold what the server sent.
+  function errorFrom(j, status) {
+    const err = new Error(serverText(j?.error_key, j?.error || j?.message || `HTTP ${status}`, j?.error_params));
+    err.status = status;
+    err.key = j?.error_key || "";
+    err.data = j || {};
+    return err;
+  }
+
+  // For what restarts a device or cuts its power. send(extra) makes the request with extra in its body. When somebody
+  // else has locked the device in the war room, the user is asked first. null: the user left it.
+  async function sendUnlessLocked(send) {
+    let engineer = "";
+    try { engineer = localStorage.getItem("lannoc_wr_actor") || ""; } catch (_) {}
+    try {
+      return await send({ engineer });
+    } catch (e) {
+      if (e.key !== "wrLocked") throw e;
+      const ask = `${e.message} ${t("ui.wrLockAnyway", "Do it anyway?")}`;
+      const go = window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask, { danger: true }) : window.confirm(ask);
+      return go ? send({ engineer, override_lock: true }) : null;
+    }
+  }
+
   async function fetchJson(url, opts = {}) {
     const timeoutMs = Number(opts.timeoutMs || 0);  // 0: as long as the server needs
     const ctrl = (timeoutMs && !opts.signal && typeof AbortController !== "undefined") ? new AbortController() : null;
@@ -63,15 +94,7 @@
       const txt = await r.text();
       let j = null;
       try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-      if (!r.ok) {
-        let msg = (j && (j.error || j.message)) || `HTTP ${r.status}`;
-        if (j && j.error_key && window.LanMapI18n && typeof window.LanMapI18n.t === "function") {
-          const tpl = window.LanMapI18n.t(j.error_key, msg);
-          const p = j.error_params || {};
-          msg = String(tpl).replace(/\{(\w+)\}/g, (m, x) => (Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
-        }
-        throw new Error(msg);
-      }
+      if (!r.ok) throw errorFrom(j, r.status);
       return j || {};
     } finally {
       if (timer) clearTimeout(timer);
@@ -157,5 +180,5 @@
     return ok;
   }
 
-  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText };
+  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText };
 })();

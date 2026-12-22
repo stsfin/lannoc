@@ -5,7 +5,7 @@ A flow can start on a schedule with the **Schedule (Cron)** block. **AI Build** 
 ## Where
 
 - **⚡ Automation → Flows & Automation**: the flow builder. **Schedule (Cron)** is in the block list; **🧠 AI Build** opens the prompt box.
-- **24/7 Autonomous Flow Scheduler & Approvals** card: runs scheduled flows. It is off by default, and nothing runs on a schedule until it is switched on. It also limits each flow to **Max Runs / hr** (3 by default) with a **Cooldown** between runs (300 seconds by default).
+- **24/7 Autonomous Flow Scheduler & Approvals** card: runs scheduled flows. It is off by default, and nothing runs on a schedule until it is switched on. It also limits each flow to **Max Runs / hr** (3 by default) with a **Cooldown** between runs (300 seconds by default). A trigger during the cooldown is not lost: the flow runs when the cooldown is over, unless the reason, such as an outage, has passed. **Evaluate now** shows what would start, without starting it.
 - **Settings → Local AI & Copilot**: the model AI Build uses, and the **AI Response Language**.
 
 Flows are kept in `settings.json` under `v41Flows`, the scheduler's settings under `v50Scheduler`.

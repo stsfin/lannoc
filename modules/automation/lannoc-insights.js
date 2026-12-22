@@ -1303,7 +1303,7 @@
           <button type="button" class="btn xs" id="v40-open-rep-center" title="${esc(t("v43RepCenterTitle", "Unified Report & Export Center"))}">⚙️</button>
         </div>
       </div>
-      ${finds || `<div class="hint">✅ ${esc(t("v40AdvisorClean", "No critical security, SPOF, or availability findings!"))}</div>`}
+      ${(d?.findingCount || 0) > 8 ? finds + `<div class="hint">+${d.findingCount - 8}</div>` : finds || `<div class="hint">✅ ${esc(t("v40AdvisorClean", "No critical security, SPOF, or availability findings!"))}</div>`}
     `;
     card.querySelector("#v40-power-sim-btn")?.addEventListener("click", openPowerSimModal);
     card.querySelector("#v40-open-rep-center")?.addEventListener("click", () => {
@@ -1349,8 +1349,9 @@
               <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsRtLbl", "Est. Runtime"))}</div><b style="color:#22c55e">${d.estRuntimeMin} min</b></div>
               <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsSurvLbl", "Survives / Dark"))}</div><b>${d.protectedCount} / ${d.unprotectedCount}</b></div>
             </div>
-            <div class="hint">🟢 <b>${esc(t("v40UpsStaysOn", "Stays Online (UPS)"))}:</b> ${(d.protected || []).slice(0, 12).map((x) => `${esc(x.label)} (${x.watts}W)`).join(", ") || "—"}</div>
+            <div class="hint">🟢 <b>${esc(t("v40UpsStaysOn", "Stays Online (UPS)"))}:</b> ${(d.protected || []).slice(0, 12).map((x) => `${esc(x.label)} (${x.estimated ? "~" : ""}${x.watts}W)`).join(", ") || "—"}</div>
             <div class="hint">⚫ <b>${esc(t("v40UpsGoesDark", "Goes Dark"))}:</b> ${(d.unprotected || []).slice(0, 12).map((x) => esc(x.label)).join(", ") || "—"}</div>
+            ${[...(d.protected || []), ...(d.unprotected || [])].some((x) => x.estimated) ? `<div class="hint">~ ${esc(t("v40PowerEstimated", "Estimated: set the watts of this device in the Rack Designer."))}</div>` : ""}
           </div>
         </div>
       `;
@@ -1390,14 +1391,15 @@
       try {
         const r = await fetchJson("/api/v40/dns-studio", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ domain: dom }) });
         const tags = [];
-        if (r.sinkholed) tags.push(`<span class="badge warn">🛡️ Sinkholed</span>`);
-        if (r.splitDns) tags.push(`<span class="badge ok">🔀 Split-DNS</span>`);
+        const none = (resolver) => ((r.answered || []).includes(resolver) ? "NXDOMAIN" : t("v88ProbeNoAnswer", "no answer"));
+        if (r.sinkholed) tags.push(`<span class="badge warn">🛡️ ${esc(t("v40DnsSinkholed", "Blocked by the local DNS"))}</span>`);
+        if (r.splitDns) tags.push(`<span class="badge ok">🔀 ${esc(t("v40DnsSplit", "Split DNS"))}</span>`);
         out.innerHTML = `
           <div style="margin-bottom:4px">${tags.join(" ")}</div>
           <div style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
             <div><b>Local:</b> <code>${esc((r.local || []).join(", ") || "NXDOMAIN")}</code></div>
-            <div><b>1.1.1.1:</b> <code>${esc((r.cloudflare || []).join(", ") || "NXDOMAIN")}</code></div>
-            <div><b>8.8.8.8:</b> <code>${esc((r.google || []).join(", ") || "NXDOMAIN")}</code></div>
+            <div><b>1.1.1.1:</b> <code>${esc((r.cloudflare || []).join(", ") || none("1.1.1.1"))}</code></div>
+            <div><b>8.8.8.8:</b> <code>${esc((r.google || []).join(", ") || none("8.8.8.8"))}</code></div>
           </div>
         `;
       } catch (e) {
@@ -1453,7 +1455,7 @@
         const rows = (r.subnets || []).map((s) =>
           `<tr><td>VLAN ${s.vlanSuggest}</td><td><code>${esc(s.cidr)}</code></td><td><code>${esc(s.gateway)}</code></td><td><code>${esc(s.dhcpRange)}</code></td><td>${s.usable}</td></tr>`
         ).join("");
-        out.innerHTML = `<table class="v24-table"><thead><tr><th>VLAN</th><th>CIDR</th><th>Gateway</th><th>DHCP Pool</th><th>Hosts</th></tr></thead><tbody>${rows}</tbody></table>`;
+        out.innerHTML = `<table class="v24-table"><thead><tr><th>VLAN</th><th>CIDR</th><th>${esc(t("gatewayWord", "Gateway"))}</th><th>${esc(t("dhcpPoolLabel", "DHCP Pool"))}</th><th>${esc(t("hostsWord", "hosts"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
       } catch (e) {
         out.textContent = "❌ " + trMsg(e.message);
       }
@@ -1549,7 +1551,7 @@
           <span class="badge ${totalCost > 0 ? "ok" : ""}">€${totalCost.toFixed(0)}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <a href="/api/v40/assets.csv" class="btn xs" style="text-decoration:none">⬇ Assets CSV</a>
+          <a href="/api/v40/assets.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
           <button type="button" class="btn xs primary" id="v40-as-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
@@ -1562,8 +1564,8 @@
         <input id="v40-as-cost" type="number" min="0" step="1" placeholder="EUR" style="width:88px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v40-as-pdate" type="date" title="Purchase Date" style="flex:1" />
-        <input id="v40-as-wdate" type="date" title="Warranty End" style="flex:1" />
+        <input id="v40-as-pdate" type="date" title="${esc(t("v40AssetsBought", "Purchase date"))}" style="flex:1" />
+        <input id="v40-as-wdate" type="date" title="${esc(t("v40AssetsWarranty", "Warranty ends"))}" style="flex:1" />
       </div>
       <div class="hint" id="v40-as-msg" style="margin-top:6px"></div>
     `;
@@ -1618,9 +1620,9 @@
     const activeCnt = (_healRules || []).filter((r) => r.enabled).length;
     const rows = (_healRules || []).map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span>If <b>${esc(r.target)}</b> offline &gt; ${r.offlineMin}m → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
+        <span>${esc(t("v40HealRule", "{device} offline for more than {n} min")).replace("{device}", () => `<b>${esc(r.target)}</b>`).replace("{n}", () => esc(r.offlineMin))} → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
         <span style="display:flex;gap:4px">
-          <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="Run / Test now">▶</button>
+          <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="${esc(t("v56RmmRunNowBtn", "Run Now"))}">▶</button>
           <button type="button" class="btn xs danger v40-sh-del" data-id="${esc(r.id)}">✕</button>
         </span>
       </div>
@@ -1636,7 +1638,7 @@
       <p class="hint">${esc(t("v40HealHint", "Automatically recover offline devices via Ansible Playbook, Semaphore/AWX template, Smart Plug power-cycle, Docker restart, Proxmox VM reboot, or routed alert."))}</p>
       <div class="v24-row">
         <input id="v40-sh-tgt" type="text" placeholder="${esc(t("v40HealTgtPh", "Monitored device (e.g. Fiber ONT)"))}" style="flex:1.1;min-width:150px" />
-        <input id="v40-sh-min" type="number" min="1" max="120" value="2" title="Minutes offline" style="width:66px" />
+        <input id="v40-sh-min" type="number" min="1" max="120" value="2" title="${esc(t("v40HealMinutes", "Minutes offline"))}" style="width:66px" />
         <select id="v40-sh-act" style="width:195px">
           <option value="ansible_playbook">📜 Ansible Playbook</option>
           <option value="ansible_semaphore">🚀 Semaphore / AWX Template</option>
@@ -1674,11 +1676,12 @@
         const m = card.querySelector("#v40-sh-msg");
         if (m) m.textContent = t("v24Loading", "Loading…");
         try {
-          const res = await fetchJson("/api/v40/self-heal/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v40/self-heal/run", { id: b.dataset.id, ...extra }, adminHeaders()));
+          if (!res) { if (m) m.textContent = ""; return; }
           _healRules = res.rules || _healRules;
           mountSelfHealCard();
           const m2 = document.querySelector("#settings-v40-selfheal-card #v40-sh-msg");
-          if (m2) m2.textContent = "✅ " + (res.message || "Triggered");
+          if (m2) m2.textContent = (res.ok ? "✅ " : "❌ ") + (res.message || "");
         } catch (e) {
           if (m) m.textContent = "❌ " + trMsg(e.message);
         }
@@ -1805,15 +1808,19 @@
     return s <= e ? (cur >= s && cur < e) : (cur >= s || cur < e);
   }
 
+  const onWallboard = () => document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active");
+  const isMuted = (cfg) => !cfg.enabled || isQuietNow(cfg) || (cfg.wallboardOnly && !onWallboard());
+  const volumeOf = (cfg) => Math.max(0, Math.min(1, Number(cfg.volume ?? 0.6)));
+
   function playChime(kind = "alert", force = false) {
-    const cfg = _audioCfg || { enabled: true, chimesEnabled: true, volume: 0.6 };
-    if (!force && (!cfg.enabled || !cfg.chimesEnabled || isQuietNow(cfg))) return;
+    const cfg = _audioCfg || {};
+    if (!force && (isMuted(cfg) || !cfg.chimesEnabled)) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ctx = new AC();
       const gain = ctx.createGain();
-      gain.gain.value = Math.max(0.05, Math.min(1, Number(cfg.volume ?? 0.6))) * 0.25;
+      gain.gain.value = volumeOf(cfg) * 0.25;
       gain.connect(ctx.destination);
       const seq = kind === "critical" ? [880, 660, 880] : (kind === "recovery" ? [523, 659, 784] : [660, 880]);
       seq.forEach((freq, i) => {
@@ -1830,14 +1837,36 @@
 
   function speakAlert(text, force = false) {
     const cfg = _audioCfg || {};
-    if (!force && (!cfg.enabled || !cfg.ttsEnabled || isQuietNow(cfg))) return;
+    if (!force && (isMuted(cfg) || !cfg.ttsEnabled)) return;
     try {
       if (!("speechSynthesis" in window)) return;
       const u = new SpeechSynthesisUtterance(String(text || "Z9 Control Center alert"));
-      u.volume = Math.max(0.1, Math.min(1, Number(cfg.volume ?? 0.6)));
+      u.volume = volumeOf(cfg);
+      u.lang = document.documentElement.lang || "en";
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(u);
     } catch (_) {}
+  }
+
+  // Outages and recoveries: the server lists the newest ones, and whatever was not there last time makes a sound.
+  let _heard = null;
+
+  async function listenForAlerts() {
+    const cfg = _audioCfg;
+    if (!cfg?.enabled || (!cfg.chimesEnabled && !cfg.ttsEnabled)) { _heard = null; return; }
+    let events;
+    try { events = (await fetchJson("/api/v49/audio/events")).events || []; } catch (_) { return; }
+    const id = (e) => [e.ts, e.kind, e.nodeId, e.detail].join("|");
+    const fresh = _heard ? events.filter((e) => !_heard.has(id(e))) : [];
+    _heard = new Set(events.map(id));
+    if (!fresh.length) return;
+    const flows = fresh.filter((e) => e.kind === "flow");  // an Audio block: detail is its chime, label what it says
+    const bad = fresh.filter((e) => e.kind !== "online" && e.kind !== "flow");
+    playChime(bad.length ? "critical" : (flows.length ? flows[0].detail || "alert" : "recovery"));
+    speakAlert((bad.length || flows.length ? [...bad, ...flows] : fresh).slice(0, 3).map((e) => (
+      e.kind === "flow" ? e.label : e.kind === "service_down" ? `${e.label}: ${e.detail}`
+        : (e.kind === "online" ? t("v49AudioSayUp", "{device} is back online") : t("v49AudioSayDown", "{device} is offline")).replace("{device}", () => e.label)
+    )).join(". "));
   }
 
   // ── 1. Wi-Fi Channel Congestion & Neighbor AP Radar (Stats) ───────────────
@@ -1845,7 +1874,7 @@
   async function mountWifiRadarCard() {
     const card = ensureCard("stats-grid", "v49-wifi-radar-card");
     if (!card) return;
-    let d = { aps: [], channels24: [], channels5: [], bestChannel24: 1, bestChannel5: 36, apCount: 0, source: "" };
+    let d = { aps: [], channels24: [], channels5: [], bestChannel24: null, bestChannel5: null, apCount: 0, source: "" };
     try { d = await fetchJson("/api/v49/wifi-radar"); } catch (_) {}
     const max24 = Math.max(100, ...(d.channels24 || []).map((c) => Number(c.score || 0)));
     const bars24 = (d.channels24 || []).map((c) => {
@@ -1861,7 +1890,7 @@
     const apRows = (d.aps || []).slice(0, 8).map((a) => `
       <div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
         <span><b>${esc(a.ssid)}</b> <span class="hint">(${esc(a.band)} · Ch ${a.channel})</span></span>
-        <span class="badge">${a.signalPct}%</span>
+        <span class="badge">${a.signalPct == null ? "—" : `${a.signalPct}%`}</span>
       </div>
     `).join("");
     card.innerHTML = `
@@ -1870,8 +1899,8 @@
         <button type="button" class="btn xs" id="v49-wifi-ref">↻</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;align-items:center">
-        <span class="badge" style="color:#22c55e;border-color:#22c55e;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: Ch ${d.bestChannel24}</span>
-        <span class="badge" style="color:#38bdf8;border-color:#38bdf8;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: Ch ${d.bestChannel5}</span>
+        <span class="badge" style="color:#22c55e;border-color:#22c55e;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
+        <span class="badge" style="color:#38bdf8;border-color:#38bdf8;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
         ${d.source && d.source !== "no_wifi_nic" ? `<span class="badge" style="font-size:10px">${esc(d.source.replace("host_nic", "NIC").replace("unifi", "UniFi").replace("router_ap", "Router/AP"))}</span>` : ""}
         <span class="hint" style="margin-left:auto">${d.apCount} APs</span>
       </div>
@@ -1895,13 +1924,13 @@
           <b>${esc(m.name)}</b> <span class="hint">${esc(m.device)} (${esc(m.ip || m.mac)})</span>
         </span>
         <div style="display:flex;align-items:center;gap:5px">
-          <span class="badge">${m.minutesToday || 0}m</span>
-          <button type="button" class="btn xs v49-pr-pause" data-id="${esc(m.id)}" data-paused="${m.paused ? "1" : "0"}">${m.paused ? "▶" : "⏸"}</button>
+          <span class="badge">${Math.round(m.minutesToday || 0)}m</span>
+          <button type="button" class="btn xs v49-pr-pause" data-id="${esc(m.id)}" data-paused="${m.paused ? "1" : "0"}" title="${esc(t("v49PresPauseTip", "Pause or continue counting the time. This does not block the device."))}">${m.paused ? "▶" : "⏸"}</button>
           <button type="button" class="btn xs v49-pr-del" data-id="${esc(m.id)}">✕</button>
         </div>
       </div>
     `).join("");
-    const evs = (d.events || []).slice(0, 4).map((e) => `<div class="hint" style="font-size:10.5px">${esc(e.ts)} · ${esc(e.name)} ${e.event === "arrived" ? "🏠 arrived" : "🚪 departed"}</div>`).join("");
+    const evs = (d.events || []).slice(0, 4).map((e) => `<div class="hint" style="font-size:10.5px">${esc(e.ts)} · ${esc(e.name)} ${e.event === "arrived" ? `🏠 ${esc(t("v49PresArrived", "arrived"))}` : `🚪 ${esc(t("v49PresLeft", "left"))}`}</div>`).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h3>🏠 ${esc(t("v49PresTitle", "Family / Presence & Screen-Time"))} <span class="badge">${d.homeCount}/${d.totalCount}</span></h3>
@@ -1910,7 +1939,7 @@
           <button type="button" class="btn xs" id="v49-pr-ref">↻</button>
         </div>
       </div>
-      <div style="max-height:140px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint">${esc(t("v49PresEmpty", "Add a phone/laptop IP or MAC to track arrival, departure, screen-time & parental pause."))}</div>`}</div>
+      <div style="max-height:140px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint">${esc(t("v49PresEmpty", "Add a phone/laptop IP or MAC to see arrivals, departures and the time spent on the home network each day."))}</div>`}</div>
       ${evs}
     `;
     card.querySelector("#v49-pr-ref")?.addEventListener("click", mountPresenceCard);
@@ -1971,13 +2000,22 @@
         <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrLoad", "Load"))}</div><b>${d.totalWatts}W</b></div>
       </div>
       <div style="display:flex;gap:2px;align-items:flex-end;margin-bottom:4px">${bars}</div>
-      <div class="hint" style="font-size:10.5px">${esc(d.source)} · ${esc(t("v49SpotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents || 25} c/kWh ${d.isSpike ? "🚨" : "✓"}</div>
+      <div class="hint" style="font-size:10.5px">${esc(d.source === "offline_fallback" ? t("v49SpotOffline", "No live price right now: this is your fixed rate from the power cost settings.") : d.source)} · ${esc(t("v49SpotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents ?? 25} c/kWh ${d.isSpike ? "🚨" : "✓"}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px">
+        ${[["marginCents", t("v49SpotMargin", "Margin (c/kWh)")], ["transferCents", t("v49SpotTransfer", "Transfer and tax (c/kWh)")], ["spikeThresholdCents", `${t("v49SpotSpike", "Spike alert")} (c/kWh)`]]
+          .map(([key, label]) => `<label class="hint" style="font-size:10.5px;display:flex;flex-direction:column;gap:2px"><span>${esc(label)}</span><input type="number" min="0" max="1000" step="0.01" class="v49-sp-num" data-key="${key}" value="${esc(d.config?.[key] ?? 0)}" style="width:100%;box-sizing:border-box" /></label>`).join("")}
+      </div>
+      <div class="hint" id="v49-sp-msg" style="font-size:11px"></div>
     `;
     card.querySelector("#v49-sp-ref")?.addEventListener("click", mountSpotPriceCard);
-    card.querySelector("#v49-sp-reg")?.addEventListener("change", async (e) => {
-      await fetchJson("/api/v49/spot-price/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ region: e.target.value }) });
-      mountSpotPriceCard();
-    });
+    const save = async (change) => {
+      try {
+        await fetchJson("/api/v49/spot-price/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(change) });
+        mountSpotPriceCard();
+      } catch (e) { card.querySelector("#v49-sp-msg").textContent = `✕ ${e.message}`; }
+    };
+    card.querySelector("#v49-sp-reg")?.addEventListener("change", (e) => save({ region: e.target.value }));
+    card.querySelectorAll(".v49-sp-num").forEach((i) => i.addEventListener("change", () => save({ [i.dataset.key]: Number(i.value || 0) })));
   }
 
   // ── 4. SSL/TLS & SSH Weak-Cipher / Expired-Key Scanner (Audit) ────────────
@@ -1994,10 +2032,10 @@
     `;
     const runScan = async () => {
       const body = card.querySelector("#v49-cr-body");
-      body.textContent = "Scanning TLS & SSH endpoints…";
+      body.textContent = t("v79SvcScanning", "Scanning…");
       try {
         const d = await fetchJson("/api/v49/crypto-audit");
-        const gCol = d.weakCount === 0 ? "#22c55e" : "#f59e0b";
+        const gCol = !d.checkedCount ? "#94a3b8" : d.weakCount === 0 ? "#22c55e" : "#f59e0b";
         const rows = (d.findings || []).map((f) => `
           <div style="display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11px">
             <span><b>${esc(f.host)}</b> <span class="badge">${esc(f.proto)}</span> <span class="hint">${esc(f.version)}</span></span>
@@ -2005,8 +2043,8 @@
           </div>
         `).join("");
         body.innerHTML = `
-          <div style="margin-bottom:6px"><span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">Grade ${esc(d.grade)}</span> <span class="hint">${d.checkedCount} endpoints · ${d.weakCount} weak</span></div>
-          <div style="max-height:170px;overflow:auto">${rows || `<div class="hint">No reachable TLS/SSH endpoints discovered yet.</div>`}</div>
+          <div style="margin-bottom:6px"><span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(t("v83ScGrade", "Grade"))} ${esc(d.grade || "—")}</span> <span class="hint">${d.checkedCount} ${esc(t("v271Endpoints", "endpoints"))} · ${d.weakCount} ${esc(t("v49CryptoWeak", "weak"))}</span></div>
+          <div style="max-height:170px;overflow:auto">${rows || `<div class="hint">${esc(t("v49CryptoNone", "No TLS or SSH service on the map answered."))}</div>`}</div>
         `;
       } catch (e) { body.textContent = e.message; }
     };
@@ -2037,7 +2075,7 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
         <input id="v49-pm-title" type="text" placeholder="${esc(t("v49PmTitlePh", "Incident title (e.g. WAN Outage)"))}" style="flex:1;min-width:140px;font-size:11.5px" />
         <input id="v49-pm-node" type="text" placeholder="${esc(t("v49PmNodePh", "Device / IP"))}" style="width:110px;font-size:11.5px" />
-        <input id="v49-pm-dur" type="number" min="1" value="15" style="width:62px;font-size:11.5px" title="Duration (min)" />
+        <input id="v49-pm-dur" type="number" min="1" value="15" style="width:62px;font-size:11.5px" title="${esc(t("v41CfgDurMin", "Duration (min)"))}" />
         <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v49-pm-ai" /> Ollama AI</label>
       </div>
       <div style="max-height:150px;overflow:auto">${rows || `<div class="hint">${esc(t("v49PmEmpty", "Generate a Markdown or printable PDF post-mortem with timeline, blast radius, and SLA impact."))}</div>`}</div>
@@ -2076,7 +2114,7 @@
     });
   }
 
-  // ── 5. NetBox / Snipe-IT Two-Way CMDB Sync (Settings → rmm) ──────────────
+  // ── 5. NetBox / Snipe-IT comparison (Settings → rmm) ──────────────
 
   function mountCmdbCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -2087,10 +2125,10 @@
     card.dataset.v26Cat = "rmm";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🗄️ ${esc(t("v49CmdbTitle", "NetBox / Snipe-IT Two-Way CMDB Sync"))}</h3>
+        <h3>🗄️ ${esc(t("v49CmdbTitle", "NetBox / Snipe-IT comparison"))}</h3>
         <button type="button" class="btn xs" id="v49-cm-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v49CmdbDesc", "Sync racks, devices, IPAM prefixes, VLANs, and cable book traces with NetBox or Snipe-IT."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v49CmdbDesc", "Shows which devices on the map are missing from NetBox or Snipe-IT, and the other way round. Devices are matched by name, address or serial number. Nothing is changed in either place."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
           <span>CMDB</span>
@@ -2111,17 +2149,13 @@
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-racks" checked /> Racks</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-dev" checked /> Devices</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-ipam" checked /> IPAM/VLAN</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-cab" checked /> Cables</label>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v49-cm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn xs" id="v49-cm-dry">👁️ ${esc(t("v48DryPreview", "Preview Sync"))}</button>
-        <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("v48SyncNow", "Sync Now"))}</button>
+        <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
         <span class="hint" id="v49-cm-status" style="font-size:11px"></span>
       </div>
+      <div class="hint" id="v49-cm-result" style="font-size:11.5px;margin-top:6px;max-height:180px;overflow:auto"></div>
     `;
     grid.appendChild(card);
 
@@ -2131,10 +2165,6 @@
       card.querySelector("#v49-cm-url").value = c.baseUrl || "";
       card.querySelector("#v49-cm-tok").placeholder = c.apiTokenMasked || "API Token";
       card.querySelector("#v49-cm-site").value = c.siteSlug || "default";
-      card.querySelector("#v49-cm-racks").checked = c.syncRacks !== false;
-      card.querySelector("#v49-cm-dev").checked = c.syncDevices !== false;
-      card.querySelector("#v49-cm-ipam").checked = c.syncIpam !== false;
-      card.querySelector("#v49-cm-cab").checked = c.syncCables !== false;
       if (c.lastSyncSummary) card.querySelector("#v49-cm-status").textContent = c.lastSyncSummary;
     }).catch(() => {});
 
@@ -2148,10 +2178,6 @@
           baseUrl: card.querySelector("#v49-cm-url").value,
           apiToken: card.querySelector("#v49-cm-tok").value,
           siteSlug: card.querySelector("#v49-cm-site").value,
-          syncRacks: card.querySelector("#v49-cm-racks").checked,
-          syncDevices: card.querySelector("#v49-cm-dev").checked,
-          syncIpam: card.querySelector("#v49-cm-ipam").checked,
-          syncCables: card.querySelector("#v49-cm-cab").checked,
         }),
       });
       st.textContent = t("v48SavedOk", "Saved ✓");
@@ -2161,13 +2187,20 @@
       try { const r = await fetchJson("/api/v49/cmdb/test", { method: "POST", headers: adminHeaders(), body: "{}" }); st.textContent = `✓ ${r.provider} (${r.version})`; }
       catch (e) { st.textContent = `✕ ${e.message}`; }
     });
-    const doSync = async (dryRun) => {
+    card.querySelector("#v49-cm-sync")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
-      try { const r = await fetchJson("/api/v49/cmdb/sync", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ dryRun }) }); st.textContent = (dryRun ? "Preview: " : "✓ ") + r.summary; }
-      catch (e) { st.textContent = `✕ ${e.message}`; }
-    };
-    card.querySelector("#v49-cm-dry")?.addEventListener("click", () => doSync(true));
-    card.querySelector("#v49-cm-sync")?.addEventListener("click", () => doSync(false));
+      const out = card.querySelector("#v49-cm-result");
+      st.textContent = t("v24Loading", "Loading…");
+      out.textContent = "";
+      try {
+        const r = await fetchJson("/api/v49/cmdb/sync", { method: "POST", headers: adminHeaders(), body: "{}" });
+        const system = r.provider === "snipeit" ? "Snipe-IT" : "NetBox";
+        const list = (title, names, count) => (count ? `<div style="margin-top:4px"><b>${esc(title)} (${count}):</b> ${names.map(esc).join(", ")}${count > names.length ? " …" : ""}</div>` : "");
+        st.textContent = `✓ ${t("v49CmdbBoth", "In both")}: ${r.matchCount}`;
+        out.innerHTML = list(t("v49CmdbOnlyMap", "Only on the map"), r.onlyOnMap || [], r.onlyOnMapCount)
+          + list(t("v49CmdbOnlyThere", "Only in {system}").replace("{system}", system), r.onlyThere || [], r.onlyThereCount);
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
+    });
   }
 
   // ── 7. NOC Audio / Voice Alerts & Wallboard Chimes (Settings → backups) ──
@@ -2218,7 +2251,7 @@
     }).catch(() => {});
 
     card.querySelector("#v49-au-chime")?.addEventListener("click", () => playChime("alert", true));
-    card.querySelector("#v49-au-tts")?.addEventListener("click", () => speakAlert("Z9 Control Center audio alerts are online.", true));
+    card.querySelector("#v49-au-tts")?.addEventListener("click", () => speakAlert(t("v49AudioReady", "Voice alerts work."), true));
     card.querySelector("#v49-au-save")?.addEventListener("click", async () => {
       const res = await fetchJson("/api/v49/audio/config", {
         method: "POST", headers: adminHeaders(),
@@ -2227,12 +2260,13 @@
           chimesEnabled: card.querySelector("#v49-au-ch").checked,
           ttsEnabled: card.querySelector("#v49-au-tt").checked,
           wallboardOnly: card.querySelector("#v49-au-wb").checked,
-          volume: Number(card.querySelector("#v49-au-vol").value || 0.6),
+          volume: Number(card.querySelector("#v49-au-vol").value),
           quietStart: card.querySelector("#v49-au-qs").value || "22:00",
           quietEnd: card.querySelector("#v49-au-qe").value || "07:00",
         }),
       });
       _audioCfg = res;
+      _heard = null;
       card.querySelector("#v49-au-status").textContent = t("v48SavedOk", "Saved ✓");
     });
   }
@@ -2245,6 +2279,7 @@
     mountSpotPriceCard();
     mountCryptoAuditCard();
     mountPostMortemCard();
+    setInterval(listenForAlerts, 20000);
     document.getElementById("tab-stats")?.addEventListener("click", () => {
       mountWifiRadarCard();
       mountPresenceCard();

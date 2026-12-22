@@ -14,6 +14,7 @@ and the RMM agent's weekly windows (RMM state "maintenance_windows") are moved i
 """
 from __future__ import annotations
 
+import calendar
 import ipaddress
 import json
 import secrets
@@ -138,6 +139,15 @@ def _parse_hhmm(val: str) -> tuple[int, int]:
         return 2, 0
 
 
+def _is_monthly_day(day: Any, win: dict[str, Any]) -> bool:
+    """The window's day of the month; the last day in a month that is too short for it."""
+    try:
+        dom = max(1, min(31, int(win.get("day_of_month") or 1)))
+    except (TypeError, ValueError):
+        dom = 1
+    return day.day == min(dom, calendar.monthrange(day.year, day.month)[1])
+
+
 def is_window_active(win: dict[str, Any], now: datetime | None = None) -> bool:
     if not isinstance(win, dict) or not win.get("enabled", True):
         return False
@@ -161,8 +171,8 @@ def is_window_active(win: dict[str, Any], now: datetime | None = None) -> bool:
     except (TypeError, ValueError):
         dur = 60
 
-    # Check both today and yesterday (handles overnight windows wrapping past 00:00 UTC)
-    for day_offset in (0, -1):
+    # Today and every earlier day a window this long can still be running from.
+    for day_offset in range(0, -(dur // 1440) - 2, -1):
         cand_date = (ref + timedelta(days=day_offset)).date()
         if rec == "weekly":
             wds = win.get("weekdays")
@@ -170,13 +180,8 @@ def is_window_active(win: dict[str, Any], now: datetime | None = None) -> bool:
                 wds = [6]  # Sunday default
             if cand_date.weekday() not in [int(x) for x in wds if str(x).isdigit()]:
                 continue
-        elif rec == "monthly":
-            try:
-                dom = max(1, min(31, int(win.get("day_of_month") or 1)))
-            except (TypeError, ValueError):
-                dom = 1
-            if cand_date.day != dom:
-                continue
+        elif rec == "monthly" and not _is_monthly_day(cand_date, win):
+            continue
         start_dt = datetime(cand_date.year, cand_date.month, cand_date.day, hh, mm, tzinfo=zone)
         end_dt = start_dt + timedelta(minutes=dur)
         if start_dt <= ref <= end_dt:
@@ -244,18 +249,14 @@ def next_start(win: dict[str, Any], now: datetime | None = None, horizon_days: i
         dur = max(5, min(10080, int(win.get("duration_min") or 60)))
     except (TypeError, ValueError):
         dur = 60
-    for d in range(-1, horizon_days + 1):
+    for d in range(-(dur // 1440) - 1, horizon_days + 1):
         day = (ref + timedelta(days=d)).date()
         if rec == "weekly":
             wds = win.get("weekdays") if isinstance(win.get("weekdays"), list) and win.get("weekdays") else [6]
             if day.weekday() not in [int(x) for x in wds if str(x).isdigit()]:
                 continue
-        elif rec == "monthly":
-            try:
-                if day.day != max(1, min(31, int(win.get("day_of_month") or 1))):
-                    continue
-            except (TypeError, ValueError):
-                continue
+        elif rec == "monthly" and not _is_monthly_day(day, win):
+            continue
         start = datetime(day.year, day.month, day.day, hh, mm, tzinfo=zone)
         if start + timedelta(minutes=dur) >= ref:
             return start.astimezone(timezone.utc)
@@ -472,8 +473,10 @@ def save_agent_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
 def _window_matches_agent(win: dict[str, Any], agent: dict[str, Any]) -> bool:
     st = str(win.get("scope_type") or "all").lower()
     sid = str(win.get("scope_id") or "").strip().lower()
-    if st == "all" or not sid:
+    if st == "all":
         return True
+    if not sid:
+        return False  # a customer, site, group or endpoint window that names none covers nobody, not everybody
     if st == "device":
         ips = {str(x) for x in (agent.get("ips") or [])} | {str(agent.get("ip") or agent.get("source_ip") or "")}
         return any(_window_matches_device(win, ip, str(agent.get("agent_id") or agent.get("id") or "")) for ip in ips)
@@ -537,8 +540,8 @@ def save_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     if scope_type not in _VALID_SCOPES:
         return {"ok": False, "error": f"Invalid scope_type '{scope_type}'"}
     scope_id = "" if scope_type == "all" else str(body.get("scope_id") or "").strip()[:96]
-    if scope_type == "device" and not scope_id:
-        return {"ok": False, "error": "A device IP, ID or CIDR is required for the device scope"}
+    if scope_type != "all" and not scope_id:
+        return {"ok": False, "error_key": "v259ErrScopeId", "error": "Say what the window applies to: the ID is missing."}
     recurrence = str(body.get("recurrence") or "once").strip().lower()
     if recurrence not in _VALID_RECURRENCES:
         return {"ok": False, "error": f"Invalid recurrence '{recurrence}'"}

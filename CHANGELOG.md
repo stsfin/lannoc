@@ -4,6 +4,129 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.26.2] — 2026-12-22
+
+### Security
+- **Customer Limits Could Be Bypassed**: The check that keeps an RMM role to its own customers only looked at requests marked as JSON, but the routes accept any type. A technician limited to some customers could act on other customers' endpoints by sending the same request as plain text, as far as the other permissions of the role allowed.
+- **Any Signed-In User Could Install ComStore Apps**: The *ComStore* tab of the Enterprise NOC card sends install commands to endpoints, and the server asked for no role and no confirmation. It now needs *Updates*, keeps to the role's customers and asks for the Admin PIN, a passkey or single sign-on.
+- **Enterprise NOC Settings Were Open to Read-Only Users**: Patch policies, configuration rules, tenant scopes, the recording and scale settings and notes in the compliance log could be changed by every signed-in user. They are for administrators now.
+- **More Lists Showed Other Customers**: The customer list, the fleet compliance CSV, the warranty digest, the links between endpoints and the map, the RMM audit log, tickets, the executive scorecard and the compliance log. A role limited to some customers sees and changes only what belongs to them.
+- **Groups, Schedules and Sessions Led Around Customer Limits**: The customer check only looked at endpoint ids. A technician limited to some customers could reach the others through a group, schedule, queued command, rolling run, enrollment token, Wake-on-LAN relay or script library entry. All of these are checked now, and their lists show only what belongs to the role's customers. Onboarding rules, log alert rules, maintenance windows, patch rings and the agent update policy apply to everybody, so a limited role cannot change them.
+- **Live Sessions Check the Role**: Remote Desktop, terminal and file manager sessions were open to anyone signed in who knew the session id, and the RMM audit log shows those ids. Every request now needs a role that could have started the session.
+- **Quick Jobs Ask for Confirmation**: *Quick Jobs* ran any script on any endpoint without checking a role, a customer or a confirmation. It now needs *Scripting*, keeps to the role's customers and asks for the Admin PIN, a passkey or single sign-on.
+- **LAPS, CVE Patches, Policies, Billing and Portal Links**: Revealing or rotating a local admin password, patching a vulnerable app and assigning a policy folder now check the role and its customers. Contracts, invoices, time entries, alert tickets, custom fields and customer portal links check the customers.
+- **View-Only Roles Could Change Scripts and Rules**: The script library, onboarding rules, log alert rules, map links and patch rings asked for an administrator sign-in but not for an RMM permission.
+- **Installer Links Could Carry Commands**: The agent install scripts took the server address, token and certificate PIN from the link without checking them, before sign-in. A crafted link to your own server could put commands into a script that runs as administrator. Such links are refused now.
+- **Device Configurations in the Enterprise NOC Answer**: The data behind that card held whole baseline configurations of switches and routers, with password hashes and SNMP communities, for every signed-in user. It now only says how many there are.
+- **Custom Fields Need Scripting**: The value of a custom field becomes part of every script that uses it, so a role without *Scripting* could put commands into someone else's script. It could also turn a secret field into plain text and read it. Both need *Scripting* now.
+- **Uninstall PIN Hash**: The hash of the Windows uninstall PIN was sent to every console user, and was in the install script that anyone on the network can open. A short PIN is quickly guessed from it. It now stays on the server, except for an install script with a valid enrollment token.
+- **Passwords and Tokens in Addresses**: The lists of cameras, watchdogs, linked sites and shutdown webhooks sent the full address to every signed-in user, with a camera password or a token in it. They show the address without them now. A camera picture can no longer be an SVG or a web page, which could have run code in Z9.
+- **Linked Sites Check the Certificate**: The API key of another Z9 server was sent without checking who answers. The certificate is checked now. A linked site with a self-signed certificate shows as offline after the update until you turn *Check the TLS certificate* off for it.
+
+- **Offsite Backup Passwords**: Every signed-in user could read the NAS password and the Google keys of *TrueNAS & Google Drive Backups*, and download the ZIP, which holds all saved passwords. The passwords stay on the server now, and the ZIP is for administrators.
+- **Helpdesk Secret and Report Recipients**: The secret of the inbound ticket webhook and the e-mail addresses of scheduled reports were sent to every signed-in user.
+- **Status Page Passwords Could Be Guessed**: The password of a public status page could be tried without limit. Ten wrong tries from one address now block it for 15 minutes.
+- **Formulas in CSV Files**: A device or customer name that starts like a formula could run in Excel when an export was opened. The compliance, billing, report and savings exports write such names as text now.
+- **Remote Site Agent**: The site name in the download link ended up in the script unchecked, so a crafted link could put commands into it. The script also sent the API key without checking the server's certificate. **Download the script again.** With a self-signed certificate, set `LANNOC_CA` to its file, or the agent stops reporting.
+- **Webhook Addresses**: The Alert Routing address and the Home Assistant webhooks of family members were sent to every signed-in user. They stay on the server now.
+- **Flows, Scripts and Approvals Were Open to Read-Only Users**: Every signed-in user could read the scripts, addresses and webhook keys inside flows, saved console scripts and the data of waiting approvals. They see names and triggers now.
+- **SSH Keys**: On Windows an imported key could be read by other accounts on the server. A key that is damaged or has a passphrase was accepted, and a damaged one got a made-up fingerprint. A script also ran without the chosen key when that key was gone. All of these are refused with a reason now.
+- **Host and User Names for SSH**: Characters that are not allowed were left out of the name, so a script could run on another computer than the one you typed. Such a name is refused now.
+
+### Added & Changed
+- **Device Locks Work**: A device that someone locked in the war room could still be restarted. The power buttons, endpoint restarts and bulk restarts now say who holds the lock and ask first. Going on anyway is written to the audit log. Flows and self-healing cannot ask, so they leave a locked device alone and write that in the audit log. A self-healing rule tries again when the lock is gone; a flow block goes on along its *fail* branch.
+- **Multi-WAN Checks Itself**: The lines are checked once a minute while the card is on; before, only the button did it. You can get an alert when a line goes down or comes back. A line that drops the port is tried with ping before it counts as down.
+- **Internet Line Evidence**: Samples can be taken every 10 minutes by themselves, and the report includes your speed tests.
+- **Rack Sensor Alerts**: A sensor that goes over its limit or gets wet sends an alert. You can set the lowest and highest value, and the card shows when each sensor was last read and why a reading failed.
+- **Maintenance Window Form**: You can pick the weekdays, the day of the month and the start of a one-off window. Before, every weekly window ran on Sundays and a one-off window always started at once. Customers, sites, groups and endpoints come from a list instead of an ID typed by hand.
+- **Policy Folder for a Customer**: You can pick the customer when you save a policy folder. Before, a folder made on the page reached no endpoint unless an auto-assignment rule pointed to it, and the endpoint count ignored customers.
+- **Contract Periods on Invoices**: Quarterly and yearly contracts are billed for three and twelve months, and each currency gets its own invoice.
+- **Module Switches Hide More**: Switching off *RMM Agents*, *Remote Desktop*, *Patching*, *Ops Radars*, *PSA & Invoicing*, *Customer Portal* or *M365 & EDR* now hides the tab or button. Before, those seven did nothing. The switches hide the parts on the page; they are not an access limit.
+- **CVE Radar Says What It Checks**: It uses a built-in list of 17 well-known vulnerabilities, not every CVE, and the tab says so. Packages of a Linux distribution are listed but not counted, because distributions put fixes into old version numbers.
+- **Shutdown Sequences**: You can choose the user and the SSH key, see each step while it runs, and let a sequence start by itself when a UPS (NUT) is on battery and at or below a limit. This is off until you turn it on.
+- **Watchdogs and Linked Sites Run by Themselves**: Both are checked every five minutes. Before, only the button did it. Two failures of a watchdog in a row open a ticket and send an alert, and the ticket closes when it answers again.
+- **Canary Trap Alerts**: A hit opens a ticket and sends an alert, and names the device. The trap opens again after a restart, and says which ports another program is using.
+- **SMART Disks from the Agents**: The card shows the disks that RMM agents report, next to those you add by hand.
+
+- **Bounce PoE Removed**: The button in the rack view never did anything. The other two say now that they note the VLAN or label on the map and leave the switch as it is. PoE restarts on real switches are on the roadmap.
+- **NetFlow Sample Button Removed**: *Ingest Sample Flows* mixed made-up traffic with the real one.
+- **Alert Routing Sends Alerts**: The Slack, Teams, ntfy, Gotify or Discord channel only ever got the test message. It now gets the kinds of alert you ticked. **If you filled the card in earlier and left it on, messages start to arrive after the update.**
+- **NetBox / Snipe-IT Is a Comparison**: The card promised a two-way sync, but it never wrote anything. It now lists which devices are missing on which side, and says that it changes nothing.
+- **Spot Price Settings**: Margin, transfer and tax, and the spike limit can be set on the card.
+- **Flows Can Be Turned Off**: Each flow has an *Enabled* switch. One that is off starts neither by schedule nor by webhook. The example flow *Fiber ONT Auto-Recovery* is off until you turn it on, because its addresses are made up.
+- **Flow Builder**: Click a line between two blocks to remove it. Lists such as the rules of *IF (AND / OR)* are checked while you edit them. Running a flow for real and deleting one ask first, and the history names the block that failed.
+- **Approvals Answer Both Ways**: Approving goes on along the green connections, denying along the red ones, with the values the flow had when it stopped. A question nobody answers in a week goes out of date.
+- **Syslog and Trap Rules Work**: Saved rules were never compared with any message, and the page had no way to add one. A rule now opens a ticket or runs a flow, once a minute per sender at most. You can add, turn off and delete rules, and see how often each one matched. **Rules saved earlier start to work after the update.**
+- **Syslog Receiver Starts Again**: It comes back after a restart if it was on.
+- **Quarantine Is a List**: *Quarantine Host* never blocked a device anywhere, it only wrote the address down. The card and the flow block say so now, and the block goes on along its *fail* branch. **Check the flows that counted on it.** Blocking on the router or switch is on the roadmap.
+- **Workspaces Are a List of Client Networks**: Switching the workspace changed nothing, so the switch is gone. Names and IT Glue IDs are kept.
+- **JSM Assets Is a Comparison**: *Sync* said that devices were ready even without settings, and sent nothing. It now lists what is missing on which side, and changes nothing.
+
+### Fixed
+- **Self-Healing With a Home Assistant Plug**: A rule that power-cycles a plug through Home Assistant always failed. It works now.
+- **Agents Had No Standby Server**: The Linux and Windows installers left out the standby addresses, so those agents could not move when the main server was down. Agents installed after this update get them; install older ones again. An address that is not valid is refused when you save.
+- **Unknown Shown as Good**: Lines that were never checked showed as *Online* with 100 % SLA, an internet line without samples had 100 % uptime and a 1000/500 Mbps contract, sensors that could not be read were green, and remote clients had a response time nobody had measured. They show a dash or *Not checked yet* now.
+- **Ping in Other Languages**: On a Windows server that is not in English the response time was missing, and *Destination host unreachable* counted as an answer.
+- **NetFlow Settings Forgotten**: Two of the three cards did not save the port or that the collector was on.
+- **Ticket Deadlines**: Changing the priority of a ticket left its SLA deadline as it was, and a webhook from the helpdesk emptied the fields it did not send.
+- **Sample Plugin Overwrote Your Changes**: *Create Sample Plugin* wrote over an edited sample. It keeps the file now and says so.
+- **Expired and Self-Signed Certificates Had No Date**: The TLS radar, the reverse proxy list, the service checks and the certificate watch showed no expiry date for a certificate that nobody vouches for, so an expired one was never called expired. The TLS radar also checks its targets at the same time now, not one after another.
+- **Maintenance Windows Did Not Hold Back Endpoint Tickets**: A window for a customer, site, group or endpoint had no effect on RMM alerts. Now the alert still shows, but its ticket waits, and opens after the window if the alert is still there. Critical alerts and support requests open a ticket at once.
+- **Long Maintenance Windows Ended Early**: A weekly or monthly window longer than a day stopped muting after one to two days. A monthly window on day 31 skipped the shorter months; it runs on their last day now.
+- **Maintenance Window Without an ID Covered Everything**: A window for a customer, site, group or endpoint could be saved without saying which one, and then applied to all endpoints. It is refused now, and one saved earlier covers nobody.
+- **Wrong Findings in the CVE Radar**: Three entries named the wrong program (7-Zip, FileZilla and Tailscale), *Logitech Options* was taken for Git and *Chrome Remote Desktop* for Chrome, and patched older versions of Git, Python, Node.js, Firefox ESR and OpenSSL were reported as open.
+- **Patch App in the CVE Radar**: On Windows it could not find `winget`, and on macOS it ran Homebrew as root, which Homebrew refuses. It uses the same script as the scheduled app updates now.
+- **LAPS Account Names**: Letters such as *ä* were removed from the account name, so the built-in administrator of a Finnish Windows (*Järjestelmänvalvoja*) could not be managed.
+- **Patch Rings Say They Do Nothing Yet**: A rollout only changes a status and sends no updates. The tab says so now, the web page no longer promises it, and it is on the roadmap.
+- **Executive Scorecard Showed Made-Up Values**: It read fields that no agent sends, so patch compliance was always 100% and encryption always 0%. It uses the reported updates, encryption, disks and disk health now. What nobody has reported shows a dash and is left out of the grade, instead of counting as perfect. *SLA Uptime* was the share of endpoints online at that moment, so it is called *Online* now.
+- **Endpoint Blocks in Flows Did Nothing**: *Check Disk Free %*, *Clear Temp & Cache*, *Restart OS Service*, *Endpoint Branch* and *Open Remediation Ticket* always failed with *Unknown block type*. They run on the endpoint named in the block or the one that started the flow, and wait for its answer.
+- **Exit Code Conditions in Flows**: An *IF* on `exit_code` never matched, because no step passed its exit code on.
+- **ComStore Sent Windows Commands to Linux and macOS**: *Flush DNS*, *Print Spooler Auto-Heal* and *Pending Reboot Detector* did so. Items now go only to the systems they support, `winget` and Homebrew are run in a way that works for the agent, and all 12 items are listed instead of 8. If nothing could be sent, the page says so instead of *queued*.
+- **Invoices**: Pressing *Generate Invoice* twice billed the same month twice; now it asks first. Removed endpoints were billed too, and unbilled time could fall off the end of a long list.
+- **Configuration Rules Never Checked the Saved Backups**: The daily check looked in the wrong place. It reads the newest backup of each device now and names the devices that break a rule in the compliance log.
+- **Patch Policies for Linux**: A policy for Linux matched no endpoint that reports its distribution, such as Ubuntu.
+- **DNS Check Cut Off Other Connections**: Running the DHCP and DNS check once set a 1 second limit on every connection of the server until the next restart, so slow uploads and slow devices failed. The check now answers within about 5 seconds and touches nothing else. A device without a DNS name shows a dash instead of *OK*.
+- **Error Messages**: When something went wrong in the server, the page could show Python's own words. It now says that the server log has the details, in your language, and the log really has them.
+- **Service Watchlist for a Group**: Saving one always answered *Unknown Asset Group*. It works now, and editing the group keeps it.
+- **Group Could Not Be Saved After Resetting Its File Paths**: Saving failed with an error once the watched file paths of the group had been reset.
+- **Tenancy Tab Says It Does Nothing Yet**: *Strict Tenant Isolation* and the co-managed scopes are saved, but nothing uses them. The tab says so now. Roles under *RMM > User Groups* are what limits a technician to customers.
+- **Live Shutdown Never Ran**: Every step of a shutdown sequence failed, and the answer still said that all was well. Only the dry run worked.
+- **Devices Named by IP Were Not Found**: The *Device Offline* trigger of flows, self-healing rules, presence, the certificate and crypto checks, the ARP baseline, address conflicts and the DNS check did not find a map device by its IP address, so they did nothing. If you have such flows or rules, they start to work after this update.
+- **Local AI Got the Oldest Events**: The assistant was given the oldest events as the newest ones, and no IP addresses.
+- **Wrong Findings in the Firmware and CVE Radar**: A printer room was taken for a server module, a Zyxel switch for a Juniper firewall, and six entries belonged to other products. The list has 11 checked entries, leaves out a device whose known version has the fix, and says that a match is only a reason to check.
+- **Made-Up Values Removed**: The SMART card filled in a temperature, a wear and *ONLINE*, the PoE planner showed a temperature nobody had measured, and the firewall matrix showed four VLANs on an empty map. *Auto-Seed VLANs* is gone, because it wrote wrong rules. Disks and rules saved earlier are kept: check them, and delete what is not yours.
+- **Empty Cards on the Stats Tab**: Camera discovery never found a camera, the bandwidth list ignored NetFlow data, and a device with several IPv6 addresses showed them as one text. Cameras that ask for a password work with `http://user:password@address`.
+- **Errors Were Hidden**: The cards of the Audit and Stats tabs did nothing when saving failed. They show the reason now, and more of their texts are translated. Printed cable labels come in all 31 languages.
+- **Post-Mortem Timeline**: The timeline was invented. It lists the recorded events of the device now, and the neighbours on the map.
+- **LLDP / CDP Discovery**: The search never asked a switch anything. It reads the neighbour tables over SNMP now, and the links you accept get the right ports.
+- **Tickets Follow the Outage**: *Create a ticket on outage* and *resolve on recovery* were switches without a function. Closing a ticket works in Jira too, and Z9 tells you when the helpdesk did not accept it.
+- **IT Glue Sync**: It counted devices as synced without a key and never ran on its schedule. It needs the key and the organization now, sends serial numbers, and stops after three failures in a row.
+- **Self-Healing Tells the Truth**: A rule said that it had restarted something even when the action failed. The message now says what went wrong.
+- **TLS and SSH Check**: Servers that only speak TLS 1.0 or 1.1 showed as unreachable, weak SSH methods were not seen, and a check that reached nothing gave an A+.
+- **Wi-Fi, Presence and Spot Price**: The Wi-Fi card invented signal strengths and gave channel advice without data. Presence missed devices with several addresses. Quarter-hour prices were read as hours. Without a live price the card uses your fixed rate and says so.
+- **Remote Site Devices**: The server marked devices of another site offline, because it cannot reach them itself, and mixed them up with devices here that have the same private address. The agent also reports the machine it runs on.
+- **Advisor and Power Cut Simulator**: Devices that were never checked counted as offline, and guessed power figures looked measured. Guesses are marked now.
+- **Split DNS Check**: Large sites that answer everyone differently were called split DNS, and a name that only your own DNS knows was not.
+- **Subnet Planner**: A very large network could hang the server.
+- **Ping on Windows**: "Destination host unreachable" counted as an answer, and times were misread on a Windows in another language.
+- **Change Feed**: It showed old changes as recent ones.
+- **Sound Alerts**: They only played for what the open page itself noticed, *Wallboard TV mode only* did nothing, and a volume of 0 was turned up.
+- **3-2-1 Backup Check**: It called a backup good because it was switched on or a folder existed, and never found Google Drive. It reads what each backup recorded about its last run now, so your grade can drop after the update.
+- **Restore Drill**: It looked for a database that Z9 does not make. It opens the map, the settings, the newest snapshot and every database that is there.
+- **Replacement Forecast Was Always 0**: It read a place where nothing is saved. It uses the asset register now, and shows separately what has a price but no warranty date.
+- **Flows With Several Triggers**: One trigger started the branches of all of them. Only its own branch runs now.
+- **Triggers Lost During the Cooldown**: An outage that came while a flow was in its cooldown never started it. It runs after the cooldown if the outage is still there.
+- **Flows Disappeared Without a Word**: The 26th flow pushed the oldest one out, and so did long lists of scripts, SSH keys and boot sequences. Saving is refused now, with the limit.
+- **Values in Flow Blocks**: *Ping Check*, the HTTP blocks, Wake-on-LAN, SSH hosts and sounds did not fill in `{{node.ip}}` and the like. A text in a number field stopped the whole flow; now only that block fails.
+- **Script Output in Flows**: `{{prev.output}}` held a one-line summary. It holds the output of the script or the answer of the web address now. **If a condition looks for *Exit 0* in the text, use `exit_code` instead.**
+- **Open Tickets in Flows**: *Pull Open Tickets* only saw the tickets sent to a helpdesk, not those in Z9.
+- **Sub-Flows and Approvals**: A flow went on although its sub-flow was still waiting for an approval.
+- **PowerShell in the Console**: Progress bars showed up as errors, and letters such as *ä* came out wrong.
+- **Sounds of Scheduled Flows**: They were never heard, because no page asked for them.
+- **SNMP Traps**: A flow that failed stopped the other flows waiting for the same trap, and one flow could not wait for two kinds of trap.
+- **3D Printer Card**: Pausing, stopping and starting a print said nothing when the printer refused. The card shows the reason now, and files over 11 MB are refused before the upload.
+- **Confirmation Windows**: The buttons *Confirm* and *Cancel* were in English in every language.
+
 ## [5.26.1] — 2026-12-22
 
 ### Security

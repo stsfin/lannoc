@@ -158,7 +158,7 @@ def _poll_opnsense(base: str, key: str, secret: str, verify: bool) -> dict[str, 
         for name, d in list((st.get("statistics") or {}).items())[:16]:
             ifaces.append({
                 "name": name,
-                "up": True,
+                "up": None,  # the statistics do not say
                 "proto": d.get("network") or "",
                 "ip": d.get("address") or "",
             })
@@ -288,7 +288,8 @@ def fetch_fw_status(saved: dict[str, Any], override: dict[str, Any] | None = Non
     base = _base_url(cfg)
     plat = str(cfg.get("platform") or "openwrt").lower()
     user = str(cfg.get("username") or "").strip()
-    sec = str(cfg.get("secret") or cfg.get("password") or "").strip()
+    from lannoc_automation import resolve_secret  # ${ENV:...}, ${VAULT:...} as in the other cards
+    sec = resolve_secret(str(cfg.get("secret") or cfg.get("password") or ""))
     verify = bool(cfg.get("verifySsl", False))
 
     if plat == "openwrt":
@@ -320,21 +321,14 @@ def _route_fw_status(req: Any) -> None:
 
 
 def _route_fw_config_post(req: Any) -> None:
-    try:
-        body = req.body(allow_empty=False)
-        pub = req.update_settings(lambda cur: save_fw_config(cur, body))
-        req.send(200, {"ok": True, "config": pub})
-    except Exception as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+    body = req.body(allow_empty=False)
+    pub = req.update_settings(lambda cur: save_fw_config(cur, body))
+    req.send(200, {"ok": True, "config": pub})
 
 
 def _route_fw_test(req: Any) -> None:
-    try:
-        body = req.body(allow_empty=True)
-        res = fetch_fw_status(req.settings(), body if isinstance(body, dict) and body else None)
-        req.send(200, res)
-    except Exception as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+    body = req.body(allow_empty=True)
+    req.send(200, fetch_fw_status(req.settings(), body if isinstance(body, dict) and body else None))
 
 
 ROUTES = [

@@ -91,6 +91,7 @@
       const rd = data.rd_recording || {};
       const scl = data.scale || { bundle_plan: {} };
 
+      const pct = (v) => (v == null ? "—" : `${v}%`);  // a value no endpoint has reported is not 100%
       const tabBtn = (id, label) =>
         `<button type="button" class="btn xs ${activeTab === id ? "primary" : ""}" data-p29-tab="${id}">${esc(label)}</button>`;
 
@@ -100,19 +101,19 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px">
             <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">
               <div class="hint" style="font-size:11px">${esc(t("v82GradeLbl", "Executive Grade"))}</div>
-              <div style="font-size:20px;font-weight:700;color:var(--ok,#22c55e)">${esc(sc.grade || "A+")} (${esc(sc.composite_score ?? 100)})</div>
+              <div style="font-size:20px;font-weight:700;color:var(--ok,#22c55e)">${esc(sc.grade || "—")}${sc.composite_score == null ? "" : ` (${esc(sc.composite_score)})`}</div>
             </div>
             <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">
               <div class="hint" style="font-size:11px">${esc(t("v82PatchPctLbl", "Patch Compliance"))}</div>
-              <div style="font-size:18px;font-weight:700">${esc(sc.patch_compliance_pct ?? 100)}%</div>
+              <div style="font-size:18px;font-weight:700">${esc(pct(sc.patch_compliance_pct))}</div>
             </div>
             <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">
-              <div class="hint" style="font-size:11px">${esc(t("v82SlaPctLbl", "SLA Uptime"))}</div>
-              <div style="font-size:18px;font-weight:700">${esc(sc.sla_uptime_pct ?? 100)}%</div>
+              <div class="hint" style="font-size:11px">${esc(t("v47MobOnline", "Online"))}</div>
+              <div style="font-size:18px;font-weight:700">${esc(pct(sc.sla_uptime_pct))}</div>
             </div>
             <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">
               <div class="hint" style="font-size:11px">${esc(t("v82EncPctLbl", "Encryption"))}</div>
-              <div style="font-size:18px;font-weight:700">${esc(sc.encryption_pct ?? 100)}%</div>
+              <div style="font-size:18px;font-weight:700">${esc(pct(sc.encryption_pct))}</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -137,6 +138,7 @@
             <input id="p29-sc-cust" type="text" placeholder="${esc(t("v83CustIdsPh", "Customer IDs (comma-separated)"))}" style="flex:1;min-width:140px" />
             <button type="button" class="btn xs" id="p29-sc-add">+ ${esc(t("v82AddScopeBtn", "Add Scope"))}</button>
           </div>
+          <div class="hint" style="margin:-2px 0 8px;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div>
           <div style="display:flex;flex-direction:column;gap:5px">${scopesHtml}</div>`;
       } else if (activeTab === "patch") {
         const polList = pe.policies || [];
@@ -162,9 +164,9 @@
           <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px">${polRows}</div>
           <div class="hint" style="font-size:11.5px">${esc(t("v82PatchCacheLbl", "LAN Probe Patch Cache Nodes"))}: ${(pe.cache_nodes || []).length} (${esc(t("v83NotActiveShort", "not active yet"))})</div>`;
       } else if (activeTab === "comstore") {
-        const items = (cs.catalog || []).slice(0, 8).map((c) =>
+        const items = (cs.catalog || []).map((c) =>
           `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
-            <span><b>${esc(c.name)}</b> <span class="hint">(${esc(c.kind)} · ${esc(c.category)})</span></span>
+            <span><b>${esc(c.name)}</b> <span class="hint">(${esc(c.category)} · ${esc((c.os || []).map((o) => ({ windows: "Windows", macos: "macOS", linux: "Linux" })[o] || o).join(", "))})</span></span>
             <button type="button" class="btn xs" data-cs-deploy="${esc(c.id)}">${esc(t("v82QueueDeploy", "Queue"))}</button>
           </div>`
         ).join("");
@@ -200,7 +202,6 @@
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>🏢 ${esc(t("v82CardTitle", "Enterprise NOC, ComStore & Scalability"))}</h2>
-          <span class="v24-pill ok" style="font-size:10.5px">${esc(t("v82Badge", "Phase 29"))}</span>
         </div>
         <p class="hint" style="margin:0 0 8px;font-size:12px">${esc(t("v82CardDesc", "Multi-tier tenancy, enterprise patch approval & LAN caching, config compliance, executive scorecards, ComStore catalog, immutable NIS2/ISO 27001 audit chain, and horizontal scaling."))}</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
@@ -208,7 +209,7 @@
           ${tabBtn("tenancy", t("v82TabTenancy", "Tenancy & Co-Managed"))}
           ${tabBtn("patch", t("v82TabPatch", "Patch Policies"))}
           ${tabBtn("comstore", t("v82TabComStore", "ComStore"))}
-          ${tabBtn("audit", t("v82TabAudit", "Compliance & RD Rec"))}
+          ${data.compliance_audit ? tabBtn("audit", t("v82TabAudit", "Compliance & RD Rec")) : ""}
           ${tabBtn("scale", t("v82TabScale", "Scale & Lazy Load"))}
         </div>
         <div>${body}</div>
@@ -266,13 +267,18 @@
       card.querySelectorAll("[data-cs-deploy]").forEach((b) => b.addEventListener("click", async () => {
         try {
           const agRes = await api("/api/v56/rmm-agent/list", { headers: hdrs() }).catch(() => ({ agents: [] }));
-          const onlineIds = (agRes.agents || []).filter((a) => a.online && !a.revoked).map((a) => a.agent_id);
           const item = (cs.catalog || []).find((c) => c.id === b.dataset.csDeploy);
+          const osKind = (o) => (/mac|darwin/i.test(o) ? "macos" : (/^win/i.test(o) ? "windows" : "linux"));
+          const onlineIds = (agRes.agents || []).filter((a) => a.online && !a.revoked && (item?.os || []).includes(osKind(String(a.os || "")))).map((a) => a.agent_id);
+          const none = tf("v88ComstoreNone", "Nothing was sent: no online endpoint can take {name}.", { name: item?.name || b.dataset.csDeploy });
+          if (!onlineIds.length) { toast(none, "err"); return; }
           // This runs on every online endpoint at once, so ask first.
           if (!window.confirm(tf("v86ComstoreConfirm", "Install {name} on {n} online endpoint(s)?", { name: item?.name || b.dataset.csDeploy, n: onlineIds.length }))) return;
-          const r = await api("/api/v82/comstore/install", { method: "POST", headers: hdrs(), body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: onlineIds }) });
+          const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy);
+          if (!headers) return;
+          const r = await api("/api/v82/comstore/install", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: onlineIds }) });
           const n = r.deployment?.dispatched_count || 0;
-          toast(n > 0 ? tf("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n }) : t("v82Queued", "Deployment queued"));
+          if (n > 0) toast(tf("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n })); else toast(none, "err");
         } catch (e) { toast(e.message, "err"); }
       }));
       card.querySelector("#p29-rd-save")?.addEventListener("click", async () => {

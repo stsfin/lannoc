@@ -14,9 +14,14 @@ import secrets
 import socket
 import ssl
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+
+from lannoc_cert_info import decode_certificate
+
+from lannoc_common import first_node_ip
 
 _LOCK = threading.RLock()
 _HOST_RE = re.compile(r"^[A-Za-z0-9._:-]{1,253}$")
@@ -123,7 +128,8 @@ def probe_tls_endpoint(host: str, port: int = 443, sni: str = "", timeout: float
         verify_err = str(e)[:160]
         try:
             ctx2 = ssl._create_unverified_context()
-            cert_dict, der_bytes, proto, cipher_name = _connect(ctx2)
+            _, der_bytes, proto, cipher_name = _connect(ctx2)
+            cert_dict = decode_certificate(der_bytes)  # not verified: ssl itself gives no fields
         except Exception as e2:
             return {
                 "ok": False,
@@ -190,10 +196,10 @@ def discover_topology_targets(data_dir: Path) -> list[dict[str, Any]]:
     for n in (topo.get("nodes") or []):
         if not isinstance(n, dict):
             continue
-        ip = str(n.get("ip") or "").strip()
+        ip = first_node_ip(n)
         label = str(n.get("label") or n.get("name") or ip or "Host")[:64]
-        ports = n.get("open_ports") or n.get("ports") or []
-        if isinstance(ports, list) and ip and _HOST_RE.match(ip):
+        ports = [p for k in ("open_ports", "ports", "services") if isinstance(n.get(k), list) for p in n[k]]
+        if ip and _HOST_RE.match(ip):
             for p in ports:
                 try:
                     pi = int(p.get("port") if isinstance(p, dict) else p)
@@ -282,12 +288,15 @@ def scan_all_targets(
 ) -> dict[str, Any]:
     info = list_targets_and_results(data_dir)
     fn = probe_fn or (lambda h, p: probe_tls_endpoint(h, p))
-    new_res: dict[str, Any] = {}
-    for t in info["targets"]:
+
+    def _one(t: dict[str, Any]) -> dict[str, Any]:
         try:
-            new_res[t["id"]] = fn(t["host"], int(t["port"]))
+            return fn(t["host"], int(t["port"]))
         except Exception as e:
-            new_res[t["id"]] = {"ok": False, "host": t["host"], "port": t["port"], "severity": "error", "error": str(e)[:160], "checked_at": _now_iso()}
+            return {"ok": False, "host": t["host"], "port": t["port"], "severity": "error", "error": str(e)[:160], "checked_at": _now_iso()}
+
+    with ThreadPoolExecutor(max_workers=12) as pool:  # one by one, 60 silent hosts took 4 minutes
+        new_res = dict(zip([t["id"] for t in info["targets"]], pool.map(_one, info["targets"])))
     with _LOCK:
         st = _load(data_dir)
         st["results"] = new_res

@@ -355,7 +355,6 @@ from lannoc_ops_features import (
     update_node_asset,
 )
 from lannoc_automation import (
-    build_backup_audit,
     build_power_cost_summary,
     delete_boot_sequence,
     delete_console_script,
@@ -439,7 +438,6 @@ from lannoc_visibility import (
     save_proxy_route,
     save_shutdown_seq,
     save_watchdog,
-    seed_fw_matrix,
 )
 from lannoc_visibility import (
     auto_discover_cameras,
@@ -488,7 +486,6 @@ from lannoc_guest_wifi import (
     start_guest_wifi_scheduler,
 )
 from lannoc_telemetry import (
-    analyze_rack_redundancy,
     build_backup_bundle_zip,
     build_isp_evidence_pack_csv,
     build_isp_evidence_pack_html,
@@ -559,7 +556,7 @@ from lannoc_visibility import (
     save_presence_member,
     save_spot_price_config,
     scan_wifi_radar,
-    sync_cmdb,
+    compare_cmdb,
     test_cmdb_connection,
     toggle_presence_pause,
 )
@@ -568,21 +565,14 @@ from lannoc_automation import (
     build_tco_forecast,
     decide_approval,
     evaluate_scheduled_flows,
-    get_jsm_assets_config,
     get_scheduler_config,
-    get_syslog_rules,
     list_approvals,
     list_quarantined,
     list_workspaces,
     quarantine_host,
-    run_dr_backup_drill,
-    save_jsm_assets_config,
     save_scheduler_config,
-    save_syslog_rule,
     save_workspace,
     start_flow_scheduler,
-    sync_jsm_assets,
-    test_jsm_assets_connection,
 )
 from lannoc_automation import (
     ai_explain_diff_or_cve,
@@ -611,7 +601,6 @@ from lannoc_telemetry import (
     save_multi_wan_config,
 )
 from lannoc_msp import (
-    correlate_root_cause,
     create_ticket,
     delete_report_schedule,
     delete_status_page,
@@ -766,7 +755,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.26.1"
+APP_VERSION = "5.26.2"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -826,6 +815,7 @@ import lannoc_comstore_scale as _comstore_scale  # noqa: E402
 import lannoc_canary_cve as _canary_cve  # noqa: E402
 import lannoc_fed_cam_smart as _fed_cam_smart  # noqa: E402
 import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
+import lannoc_shutdown_seq as _shutdown_seq  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
 import lannoc_netflow_switch as _netflow_switch  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
@@ -842,9 +832,13 @@ import lannoc_wifi_presence_spot as _wifi_presence_spot  # noqa: E402
 import lannoc_crypto_cmdb as _crypto_cmdb  # noqa: E402
 import lannoc_ops_advisor as _ops_advisor  # noqa: E402
 import lannoc_site_alerts as _site_alerts  # noqa: E402
+import lannoc_alert_followup as _alert_followup  # noqa: E402
 import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
+import lannoc_backup_audit as _backup_audit_mod  # noqa: E402
+import lannoc_jsm_assets as _jsm_assets_mod  # noqa: E402
+import lannoc_syslog_rules as _syslog_rules_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
 import lannoc_rack_wol as _rack_wol  # noqa: E402
@@ -1072,6 +1066,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _canary_cve,
     _fed_cam_smart,
     _proxy_watchdog,
+    _shutdown_seq,
     _visibility_mod,
     _netflow_switch,
     _netflow_feature,
@@ -1090,6 +1085,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _router_fw,
     _automation_secrets,
     _prusa_mod,
+    _backup_audit_mod,
+    _jsm_assets_mod,
+    _syslog_rules_mod,
     _vpn_peers,
     _business_mode,
     _watchtower_arp,
@@ -1646,7 +1644,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/ai/models",
     "/api/v45/fw-matrix",
     "/api/v45/fw-matrix/delete",
-    "/api/v45/fw-matrix/seed",
     "/api/v46/canary/config",
     "/api/v46/canary/clear",
     "/api/v46/federation/sites",
@@ -1808,7 +1805,20 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v82/patch-enterprise/evaluate-now",
     "/api/v82/patch-enterprise/auto-install",
     "/api/v82/patch-policies/reorder",
+    "/api/v82/patch-policies/save",
+    "/api/v82/patch-policies/delete",
+    "/api/v82/patch-cache/save",
     "/api/v82/config-compliance/run-scheduled",
+    "/api/v82/config-compliance/save",
+    "/api/v82/config-compliance/delete",
+    "/api/v82/config-compliance/check",
+    "/api/v82/compliance-audit/append",
+    "/api/v82/tenancy/so",
+    "/api/v82/tenancy/scope/save",
+    "/api/v82/tenancy/scope/delete",
+    "/api/v82/comstore/policies/save",
+    "/api/v82/rd-recording/save",
+    "/api/v82/scale/save",
     "/api/v86/cve/scan",
     "/api/v86/cve/patch",
     "/api/v86/laps/policy",
@@ -1930,7 +1940,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/config-backup/accept-baseline",
     "/api/v57/status-pages/save",
     "/api/v57/status-pages/delete",
-    "/api/v57/ai/correlate",
     "/api/v57/ha/config",
     "/api/v57/ha/probe",
     "/api/v57/ui-visibility",
@@ -2019,6 +2028,19 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "ops/containers": "rmm_scripting",
     _RMM + "ops/account-action": "rmm_agent_admin",
     _RMM + "ops/logs/explain": "rmm_view",
+    # Scripts, rules and rollouts that later run on endpoints: a view-only role could change them.
+    _RMM + "scripts/save": "rmm_scripting",
+    _RMM + "scripts/delete": "rmm_scripting",
+    _RMM + "onboarding/save": "rmm_agent_admin",
+    _RMM + "onboarding/delete": "rmm_agent_admin",
+    _RMM + "log-alerts/save": "rmm_scripting",
+    _RMM + "log-alerts/delete": "rmm_scripting",
+    _RMM + "topology-links/confirm": "rmm_agent_admin",
+    _RMM + "patch-rings/save": "rmm_update_scheduler",
+    _RMM + "patch-rings/delete": "rmm_update_scheduler",
+    _RMM + "patch-rings/evaluate": "rmm_update_scheduler",
+    _RMM + "patch-rings/promote": "rmm_update_scheduler",
+    _RMM + "patch-rings/halt": "rmm_update_scheduler",
     _RMM + "schedules/save": "scheduled_scripts",
     _RMM + "schedules/delete": "scheduled_scripts",
     _RMM + "schedules/run-now": "scheduled_scripts",
@@ -2679,6 +2701,18 @@ def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str,
     if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or ""), label=str(label or ""), room=room):
         return
     _orig_alerts_notify(kind, node_id, label, message, ts)
+    _alert_followup.start(DATA_DIR, _saved_settings, kind, str(node_id or ""), str(label or ""), str(message or ""), log,
+                          lambda: _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"))
+
+
+def _saved_settings() -> dict[str, Any]:
+    with _settings_lock:
+        return _read_settings_file()
+
+
+def _baseline_drift_wanted() -> bool:
+    """The comparison costs time, so it runs only when the main alerts or the Alert Routing channel ask for it."""
+    return bool(_get_raw_alert_settings().get("onBaselineDrift")) or _alert_followup.wants(_saved_settings(), "drift")
 
 
 _alerts.notify = _maintenance_aware_notify  # type: ignore[method-assign]
@@ -5139,6 +5173,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     ping_val = node.get("pingMs")
                     detail = f"Online ({ping_val}ms)" if ping_val is not None else "Online"
                     _history.add_event("online", nid, label, detail, now_iso, persist=False)
+            elif _site_alerts.seen_by_agent(node):  # behind another site's NAT: its agent knows, this scan does not
+                online_count += 1 if node.get("online") else 0
             elif node.get("discovered") or has_ip:
                 node["online"] = False
                 offline_count += 1
@@ -5200,7 +5236,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         meta["version"] = int(meta.get("version") or 1) + 1
         save_topology(topo)
 
-        if _get_raw_alert_settings().get("onBaselineDrift"):
+        if _baseline_drift_wanted():
             try:
                 base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
                 if os.path.exists(base_path):
@@ -5739,7 +5775,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
         if path.startswith("/api/v56/rmm-agent/") and (qs.get("agent_id") or qs.get("agentId")):
-            why = self._rmm_agent_scope_refusal([str((qs.get("agent_id") or qs.get("agentId") or [""])[0])])
+            why = self._rmm_agent_scope_refusal([*qs.get("agent_id", []), *qs.get("agentId", [])])
             if why:
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
                 return
@@ -5764,12 +5800,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path.startswith("/status/"):
             slug = path.split("/status/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
-            code, res = _msp_ops.public_status_page(DATA_DIR, slug, pw, load_topology())
+            code, res = _msp_ops.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
             if code == 404:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
                 return
             html_out = render_status_page_html(res)
-            self._send_bytes(HTTPStatus.OK if code == 200 else HTTPStatus.UNAUTHORIZED, "text/html; charset=utf-8", html_out.encode("utf-8"))
+            self._send_bytes(code, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
 
         rel = "network-map.html" if path in ("/", "") else path.lstrip("/")
@@ -5845,17 +5881,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 and not self._post_session_ok()):
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
-        if (path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS
-                and "json" in str(self.headers.get("Content-Type") or "").lower()):
+        # Whatever the Content-Type says: the routes read the body as JSON in any case.
+        if path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS:
             try:
                 pre = self._read_json_body(allow_empty=True)
             except Exception:
                 pre = None
             if isinstance(pre, dict):
-                ids = [pre.get("agent_id"), pre.get("agentId")] + list(pre.get("agent_ids") or [] if isinstance(pre.get("agent_ids"), list) else [])
-                why = self._rmm_agent_scope_refusal([i for i in ids if isinstance(i, str)])
-                if why:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
+                import lannoc_rmm_scope_gate
+                refused = lannoc_rmm_scope_gate.post_refusal(DATA_DIR, self._rmm_group(), path, pre)
+                if refused:
+                    self._send_json(HTTPStatus.FORBIDDEN, refused)
                     return
 
         guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]
@@ -6293,7 +6329,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         meta["version"] = int(meta.get("version") or 1) + 1
         save_topology(topo)
 
-        if _get_raw_alert_settings().get("onBaselineDrift"):
+        if _baseline_drift_wanted():
             try:
                 base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
                 if os.path.exists(base_path):
@@ -6525,7 +6561,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         if get_rack_env_sensors(DATA_DIR).get("sensors"):
                             with _settings_lock:
                                 cur_env = _read_settings_file()
-                            poll_rack_env_sensors(DATA_DIR, cur_env)
+                            poll_rack_env_sensors(DATA_DIR, cur_env, _alerts.notify)
                     except Exception as exc_env:
                         log(f"Rack sensor poll failed: {exc_env}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
@@ -6545,12 +6581,23 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                             log(f"Nokia SR OS poll: {changed} state change(s)")
                 except Exception as exc_nk:
                     log(f"Nokia SR OS poll failed: {exc_nk}")
+                cur_sh = _saved_settings()
+                try:
+                    if cur_sh.get("v49PresenceMembers") and _modules_cfg.is_module_enabled(DATA_DIR, "iot"):
+                        get_presence_dashboard(cur_sh, topo, DATA_DIR)
+                    if _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"):
+                        _alert_followup.resolve_recovered(DATA_DIR, cur_sh, topo)
+                        _branding_psa.run_due_itglue_sync(cur_sh, topo, DATA_DIR, _update_settings_under_lock, log)
+                except Exception as exc_bg:
+                    log(f"Presence / helpdesk tick failed: {exc_bg}")
                 # Self-healing rules: "if <device> offline > N min -> action"
-                with _settings_lock:
-                    cur_sh = _read_settings_file()
                 for rid in due_self_heal_rules(cur_sh, topo):
                     try:
                         res_sh = execute_self_heal_rule(cur_sh, topo, DATA_DIR, rid)
+                        if res_sh.get("skipped"):  # locked in the war room: try again later, without the cooldown
+                            if res_sh.get("first"):
+                                log(f"Self-healing rule {rid}: {res_sh.get('message')}")
+                            continue
                         log(f"Self-healing rule {rid} fired: {res_sh.get('message')}")
                     except Exception as exc_sh:
                         log(f"Self-healing rule {rid} failed: {exc_sh}")
@@ -6580,8 +6627,26 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
             log(f"SNMP trap receiver: {_tr.get('error')}")
     except Exception as exc_tr:
         log(f"SNMP trap receiver autostart failed: {exc_tr}")
+    try:  # syslog receiver: the same
+        _sy = _syslog_traps_mod.autostart_syslog_trap_listeners(DATA_DIR, _read_settings_file, load_topology)
+        if _sy.get("running") or _sy.get("lastError"):
+            log(f"Syslog receiver: {_sy.get('lastError') or 'listening on UDP ' + str(_sy.get('syslogPort'))}")
+    except Exception as exc_sy:
+        log(f"Syslog receiver autostart failed: {exc_sy}")
+    try:  # canary port trap: open it again if it was armed before the restart
+        _can = _canary_cve.autostart_canary(DATA_DIR, Path(TOPOLOGY_PATH), _alerts.notify)
+        if _can.get("running"):
+            log(f"Canary port trap listening on TCP {', '.join(map(str, _can['boundPorts']))}")
+        if _can.get("failedPorts"):
+            log(f"Canary port trap could not open TCP {', '.join(map(str, _can['failedPorts']))}")
+    except Exception as exc_can:
+        log(f"Canary port trap autostart failed: {exc_can}")
+    _proxy_watchdog.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
+    _fed_cam_smart.start_federation_polling(DATA_DIR, _stop_event, log)
+    _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
-    start_cloud_backup_scheduler(DATA_DIR)
+    start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
+    _isp_multiwan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log)
     try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart
         _nf_res = _netflow_feature.restore_from_settings(DATA_DIR, _read_settings_file())

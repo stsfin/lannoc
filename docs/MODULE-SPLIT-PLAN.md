@@ -147,17 +147,128 @@ Some features have no fitting switch yet (cameras, SMART disks, Ollama copilot, 
 After step 3, most routes live in feature `ROUTES`. Move the rest area by area (settings, scans, topology, auth stay in `core`). Done when `do_GET` and `do_POST` are only static files, auth and the router, and the route inventory test still matches step 0.
 
 Completed batches (each verified with the full test suite and the route inventory, committed on `dev`):
-- **Batch 1 (`0a8647a`)**: 15 routes — `lannoc_cve_laps`, `lannoc_tls_radar`, `lannoc_maintenance`
-- **Batch 2 (`b464dec`)**: 21 routes — `lannoc_policies`, `lannoc_psa_ext`, `lannoc_modules`, `lannoc_patch_rings`
-- **Batch 3 (`ffe22bd`)**: 24 routes (`/api/v82/*`) — `lannoc_enterprise_ops`, `lannoc_comstore_scale`
-- **Batch 4 (`8d32898`)**: 28 routes (`/api/v46/*`) — `lannoc_canary_cve`, `lannoc_fed_cam_smart`
-- **Batch 5 (`220cce6`)**: 25 routes (`/api/v45/*`) — `lannoc_proxy_watchdog`, `lannoc_canary_cve`, `lannoc_visibility`
-- **Batch 6 (`0fc3514`)**: 35 routes (`/api/v52/*` telemetry, `/api/v53/*`) — `lannoc_netflow_switch`, `lannoc_rack_env_power`, `lannoc_isp_multiwan`, `lannoc_cloud_backup`, `lannoc_plugins_warroom`
-- **Batch 7 (`aa458b3`)**: 19 authenticated `/api/v57/*` routes — `lannoc_msp_ops`, `lannoc_ha_reports` (public `/api/v57/status-pages/<slug>` and `/api/v57/tickets/webhook-inbound` stay in `serve_map.py`)
-- **Batch 8 (`57b7827`)**: 31 routes (`/api/v48/*`, `/api/v49/*`) — `lannoc_branding_psa`, `lannoc_wifi_presence_spot`, `lannoc_crypto_cmdb`, `lannoc_visibility` (+ `req.update_settings()`)
-- **Batch 9 (`cd020c1`)**: 29 routes (`/api/v38/*`, `/api/v40/*`) — `lannoc_ops_advisor`, `lannoc_site_alerts`, `lannoc_ipam_lldp`, `router_fw_client` (login-exempt `POST /api/v38/agent/report` stays in `serve_map.py`)
-- **Batch 10 (`b1aa9b5`)**: 23 routes (`/api/v50/*`) — `lannoc_automation` (17), `modules/iot/lannoc_prusa.py` (6)
-- **Batch 11 (`c4b8591`)**: 24 routes (`/api/v41/*`: SSH keys, console scripts, flows, Wake-on-LAN, boot sequences, backup audit, power cost, including the `/api/v41/power/cost` aliases) — `lannoc_automation` (the public `/api/v41/flows/webhook/<id>` prefix stays in `serve_map.py`). Tests: `tests/test_automation_routes.py`.
+- **Batch 1 (`0a8647a`)**: 15 routes.
+  - *CVE radar* `/api/v86/cve/*` (report, scan, patch an app) — `modules/security/lannoc_cve_laps.py`. Compares the programs an endpoint reports with a built-in list of vulnerabilities, and updates an app with winget, Homebrew or the package manager of the system.
+  - *LAPS* `/api/v86/laps/*` (state, policy, rotate, reveal) — same module. Gives the local administrator of each endpoint its own password, changes it on a schedule and shows it after a confirmation.
+  - *TLS radar* (targets, scan) — `modules/security/lannoc_tls_radar.py`. Reads certificates from map devices and from addresses you add, and warns before they expire.
+  - *Maintenance windows* `/api/v56/maintenance-windows` (list, active, save, delete) — `modules/rmm/lannoc_maintenance.py`. One-off, weekly and monthly times when alerts stay quiet. It is the one store behind all three maintenance cards.
+  - Tests: `test_cert_info`, `test_maintenance_endpoints`, `test_cve_matching`.
+- **Batch 2 (`b464dec`)**: 21 routes.
+  - *Policy folders* `/api/v56/policies` (list, save, delete, assign) — `modules/rmm/lannoc_policies.py`. Folders of settings that a customer or endpoint inherits. Only the watched and ignored services have an effect so far.
+  - *PSA* `/api/v56/psa/*` (summary, custom fields, time, contracts, invoices, alert tickets) — `modules/rmm/lannoc_psa_ext.py`. Billing data, extra fields per endpoint for use in scripts, and one ticket per repeated alert that closes itself.
+  - *Module switches* `/api/v56/modules` — `modules/core/lannoc_modules.py`. Turns features on and off, one by one or with a profile. The router asks it before it runs a route.
+  - *Patch rings* `/api/v56/rmm-agent/patch-rings/*` (list, save, delete, evaluate, promote, halt) — `modules/rmm/lannoc_patch_rings.py`. Rollouts with a pilot group. They only change a status and send no updates yet.
+  - Tests: `test_invoice_periods`, `test_msp_hub`.
+- **Batch 3 (`ffe22bd`)**: 24 routes, `/api/v82/*`.
+  - *Enterprise operations* — `modules/rmm/lannoc_enterprise_ops.py`: overview, executive scorecard, patch policies (order, evaluate, install by themselves), rules for saved switch and router configurations, and a compliance log whose entries are chained with hashes so that a change shows.
+  - *Flow blocks for endpoints* (list, test) — same module: disk space check, clear temp files, restart a service, branch, open a ticket.
+  - *ComStore* — `modules/rmm/lannoc_comstore_scale.py`: ready-made scripts and apps to send to endpoints.
+  - Saved but without effect, and labelled so on the page: tenant scopes, session recording, patch cache, scale settings.
+  - Tests: `test_executive_scorecard`, `test_flow_endpoint_blocks`, `test_comstore_scripts`.
+- **Batch 4 (`8d32898`)**: 28 routes, `/api/v46/*`.
+  - In `modules/security/lannoc_canary_cve.py` (*Audit* tab):
+    - *Canary port trap* (status, settings, clear): opens unused TCP ports. Nobody has a reason to connect to them, so a connection is recorded, opens a ticket and sends an alert.
+    - *Firmware and CVE radar*: compares map devices with a built-in list of vulnerabilities by the kind of device, not by a scan.
+  - In `modules/map/lannoc_fed_cam_smart.py` (*Stats* tab, the change log in *Audit*):
+    - *Federation* (sites, delete, poll): asks other Z9 servers for their version and device counts.
+    - *Cameras* (list, picture, save, delete, discover): still pictures from the snapshot address of a camera. It plays no video.
+    - *SMART disks* (list, save, delete): disks reported by RMM agents, and disks added by hand.
+    - *Bandwidth top devices*: who used the most in the last five minutes, from the NetFlow collector.
+    - *IPv6* (get, save): the prefix of the provider, your /64 plan and the IPv6 addresses on the map.
+    - *Change log* (list, save, delete): planned and done changes, with a fingerprint of the map at that time.
+    - *Ping matrix* (list, save, delete, run): response time and loss to addresses you choose.
+    - *PoE budget* (get, save): adds up the PoE classes of the devices you plan on a switch. It measures nothing.
+  - Tests: `test_canary_cve`, `test_services_and_sites`, `test_change_log_and_postmortem`.
+- **Batch 5 (`220cce6`)**: 25 routes, `/api/v45/*`.
+  - In `modules/map/lannoc_proxy_watchdog.py`:
+    - *Reverse proxy routes* (list, save, delete, check, import from NPM, Traefik and Caddy): which host name leads to which device, with a certificate check and a warning when the device is gone.
+    - *Watchdogs* (list, save, delete, run): asks a web address every five minutes and compares the status, a keyword or a JSON value.
+    - *Cable book* (list, save, delete, printable labels): which wall jack goes to which patch panel and switch port.
+  - *Firewall and VLAN matrix* (get, save, delete) — `modules/security/lannoc_canary_cve.py`: your own notes on which network may reach which. It does not read the firewall.
+  - *Shutdown sequences* (list, save, delete, run) — `modules/automation/lannoc_shutdown_seq.py` (in `lannoc_visibility.py` until the audit): switches hosts off in order over SSH or a webhook, by hand or when a UPS runs low.
+  - *Local AI* (settings, models, chat) — `modules/map/lannoc_visibility.py`: questions to an Ollama or OpenAI-compatible server, with the map and the newest events as context.
+  - The audit removed the route `/api/v45/fw-matrix/seed`: it wrote made-up rules.
+  - Tests: `test_shutdown_seq`, `test_services_and_sites`, `test_canary_cve`, `test_node_addresses`.
+- **Batch 6 (`0fc3514`)**: 35 routes, `/api/v52/*` (telemetry) and `/api/v53/*`.
+  - *NetFlow matrix* (matrix, start, stop, ingest) — `modules/map/lannoc_netflow.py` since the three collectors became one: conversations, ports and cross-VLAN traffic from a router's NetFlow v5 export.
+  - *Switch ports* (action, last actions) — `modules/map/lannoc_netflow_switch.py`: notes the VLAN or label of a port on the map and in the change log. It does not log in to the switch.
+  - *Rack sensors* (list, save, delete, poll) — `modules/map/lannoc_rack_env_power.py`: temperature, humidity, water and door sensors from Home Assistant, Shelly or SNMP, or typed in by hand, with alerts.
+  - *Internet line evidence* (settings, sample, HTML and CSV report) — `modules/automation/lannoc_isp_multiwan.py`: ping samples and speed tests against what the contract promises. The multi-WAN check (`/api/v55/multi-wan`) lives in the same file.
+  - *Offsite backup* (settings, ZIP, run to TrueNAS or Google Drive) — `modules/integrations/lannoc_cloud_backup.py`: the data folder as a ZIP, sent over WebDAV or SFTP or to Google Drive, by hand or once a day. A second Drive backup, `/api/cloud-backup*`, is in `lannoc_gdrive_backup.py`.
+  - In `modules/core/lannoc_plugins_warroom.py`:
+    - *Plugins* (list, reload, sample, switch, run): Python files in the `plugins` folder that add flow blocks and Stats cards.
+    - *War room* (state, incident, notes, locks): who leads an incident, notes on devices, and locks that keep two people from restarting the same device.
+    - *Remote edge* (list, save, delete): VPN clients drawn around the map, typed in or read from the VPN mesh.
+  - The audit removed `/api/v52/rack-redundancy`: no page used it, because the rack view works out the power feeds itself.
+  - Tests: `test_netflow_switch_saved`, `test_rack_sensors`, `test_internet_lines`, `test_offsite_backup_routes`, `test_device_locks`.
+- **Batch 7 (`aa458b3`)**: 19 routes, `/api/v57/*`. The public status page and the inbound ticket webhook stayed in `serve_map.py` at first and are on the router now.
+  - In `modules/rmm/lannoc_msp_ops.py`:
+    - *Tickets* (list, create, update, delete, helpdesk settings, inbound webhook): Z9's own ticket list with SLA deadlines. A helpdesk can change a ticket through the webhook.
+    - *Status pages* (list, save, delete, public page): one page per customer, with or without a password. There is no form for them yet, only the API.
+  - In `modules/core/lannoc_ha_reports.py`:
+    - *Standby servers* (settings, probe): the addresses that go into the agent installers, so that an agent can move to another server by itself.
+    - *Scheduled reports* (list, save, run, delete, make one now): fleet, compliance and SLA reports by e-mail or as a file.
+    - *Hidden tabs* (get, save): hides tabs of the page for everyone. It is not an access limit.
+  - The audit removed `/api/v57/ai/correlate`: no page used it, and its confidence figures were fixed numbers. Batch 39's alert correlation does that work.
+  - Tests: `test_tickets_and_status_pages`.
+- **Batch 8 (`57b7827`)**: 31 routes, `/api/v48/*`, `/api/v49/*` and the AI helper at `/api/v45/ai/*`. It also added `req.update_settings()`.
+  - In `modules/core/lannoc_branding_psa.py`:
+    - *Branding* (get, save, reset, logo): your own name, colours and logos on the page, in reports and in the browser tab.
+    - *Helpdesk tickets* (settings, test, list, create, resolve): opens and closes tickets in Zendesk, Jira, Zoho Desk or Zammad, and keeps its own list of them. Outages do it by themselves through `modules/automation/lannoc_alert_followup.py`.
+    - *IT Glue* (settings, links, test, sync): sends the devices of the map to one IT Glue organization, by hand or on a schedule. Nothing is read back.
+  - In `modules/iot/lannoc_wifi_presence_spot.py`:
+    - *Wi-Fi channels*: the access points the server's own Wi-Fi adapter hears and those on the map, and the quietest channel. No adapter and no access points means no advice.
+    - *Presence* (dashboard, members, pause): who is home, by the phone's address, with minutes per day and a Home Assistant webhook.
+    - *Spot price* (price, settings): the hourly price from spot-hinta.fi and what the racks cost with it. Without a live price it uses the fixed rate and says so.
+  - In `modules/integrations/lannoc_crypto_cmdb.py`:
+    - *TLS and SSH check*: old protocol versions and weak ciphers on the services of the map.
+    - *NetBox / Snipe-IT* (settings, test, compare): lists what is only on the map and what is only there. It changes nothing on either side.
+    - *Sounds* (settings, events): what the page plays or says for an outage and a recovery.
+  - In `modules/map/lannoc_visibility.py`:
+    - *AI helper* (settings, models, chat): questions to your own Ollama or OpenAI-compatible server.
+    - *Post-mortems* (list, generate): a report of an incident from the event history. The text is in English.
+  - The audit added `GET /api/v49/audio/events`. `/api/v48/itglue/links` has no page yet.
+  - Tests: `test_psa_and_itglue`, `test_alert_followup`, `test_crypto_cmdb_audio`, `test_wifi_presence_spot`.
+- **Batch 9 (`cd020c1`)**: 29 routes, `/api/v38/*` and `/api/v40/*`; the LLDP, tunnel and port routes at `/api/v39/*` are in the same files. `POST /api/v38/agent/report` needs no sign-in, only an API key; it stayed in `serve_map.py` at first and is on the router now.
+  - In `modules/automation/lannoc_ops_advisor.py`:
+    - *Health advisor*: a grade with findings, such as critical devices that are offline and single points of failure.
+    - *Executive report*: a printable summary, in English.
+    - *Maintenance windows* (list, add, delete): the first form of what is now in the maintenance store.
+    - *Power cut simulator*: what the UPS keeps running and for how long. Power readings come from the rack planner; without one the figure is an estimate and is marked so.
+    - *Subnet planner* and *split DNS check*: the check compares the local answer with 1.1.1.1 and 8.8.8.8.
+    - *Asset register* (list, save, CSV): serial numbers, purchase dates, warranty and price per device.
+    - *Self-healing* (list, save, delete, run): an action when a device has been offline for a while. It respects device locks.
+  - In `modules/automation/lannoc_site_alerts.py`:
+    - *Remote site agent* (download, list, report): a small Python script for a Linux box at another site, which reports that site's devices.
+    - *Alert Routing* (settings, test): one extra channel (Slack, Teams, ntfy, Gotify, Discord or JSON) with quiet hours and a switch per kind of alert.
+  - In `modules/map/lannoc_ipam_lldp.py`:
+    - *IPAM* (summary, NetBox CSV out and in), *ping matrix* and *change feed*.
+    - *LLDP / CDP* (discover, apply): asks the switches over SNMP which devices are behind their ports, and puts the links you accept on the map.
+    - *Tunnels* and *port matrix*: read from the map.
+  - *OPNsense / pfSense* (status, settings, test) — `modules/integrations/router_fw_client.py`.
+  - Tests: `test_site_alerts`, `test_ops_advisor`, `test_ipam_lldp`, `test_inbound_routes`.
+- **Batch 10 (`b1aa9b5`)**: 23 routes (`/api/v50/*`)
+  - In `modules/automation/lannoc_automation.py`:
+    - *Flow scheduler* (status, settings, evaluate now): starts flows by their triggers, such as a time, an outage or an electricity price. It is off until someone turns it on, limits the runs per hour and waits between them. An outage that comes during the wait runs after it. *Evaluate now* only shows what would start.
+    - *Approvals* (list, decide): an *Approval Gate* block stops a flow until an administrator answers. Yes goes on along the green connections, no along the red ones. A question nobody answers in a week goes out of date.
+    - *Client networks* (list, save): names and IT Glue IDs. It is only a list; map, devices and settings are the same for all.
+    - *Quarantine list* (list, add, remove): devices to keep an eye on. It blocks nobody on a router or switch, and says so. The flow block goes on along its *fail* branch for that reason.
+    - *Replacement forecast*: what the devices in the asset register cost to replace, in the year their warranty ends.
+  - *Syslog and trap rules* (list, save) — `modules/security/lannoc_syslog_rules.py`, moved there in the audit: text that matches opens a ticket or runs a flow, once a minute per sender and 20 times an hour per rule at most.
+  - *Atlassian JSM Assets* (settings, test, compare) — `modules/integrations/lannoc_jsm_assets.py`, moved there in the audit: what is missing on which side. Nothing is written to Atlassian.
+  - *Restore drill* — `modules/automation/lannoc_backup_audit.py`, moved there in the audit: opens the map, the settings, the newest snapshot and the databases, and says which can be read. It changes nothing.
+  - *PrusaLink* (status, storage, files, job, upload, print) — `modules/iot/lannoc_prusa.py`: the 3D printer card on the Stats tab.
+  - Tests: `test_flow_engine`, `test_syslog_rules`, `test_jsm_assets`, `test_backup_audit`, `test_automation_live_routes`.
+- **Batch 11 (`c4b8591`)**: 24 routes (`/api/v41/*`)
+  - In `modules/automation/lannoc_automation.py`:
+    - *SSH key vault* (list, generate, import, delete): private keys stay on the server and only its own account can read them. A key with a passphrase is refused, because nobody is there to type it.
+    - *Quick console* (run; saved scripts: list, save, delete): runs Bash or PowerShell over SSH, or PowerShell on the server itself.
+    - *Flows* (list, save, delete, run, templates, history): the visual builder and the engine behind it. A dry run changes nothing. A flow that is turned off starts neither by schedule nor by webhook. Someone who is not an administrator gets only names and triggers.
+    - *Wake-on-LAN* and *boot sequences* (list, save, delete, run): wake devices in order, and wait for one to answer before the next.
+    - *Power cost* (read, save the rate): cost and heat of what is in the racks and on the extra list. `/api/v41/power/cost` is the older address of the same thing.
+  - *3-2-1 backup check* — `modules/automation/lannoc_backup_audit.py`, moved there in the audit: reads what each backup recorded about its last run. A backup that is only switched on does not count.
+  - The public webhook address `/api/v41/flows/webhook/<id>` came to the router in Batch 31.
+  - Tests: `test_automation_routes`, `test_flow_engine`, `test_ssh_keys_console`, `test_backup_audit`, `test_automation_live_routes`.
 - **Batch 12 (`91b00bf`)**: 13 routes (`/api/v34/business/*`: config, DB test, migrate, users, groups, sessions, per-user prefs) — `modules/core/business_mode.py`, which also takes `clean_user_prefs` (still importable from `serve_map`). Login and logout stay in `serve_map.py` with the other auth routes (they need the client address and skip the login gate). Tests: `tests/test_business_mode_routes.py`.
 - **Batch 13 (`4a03bfb`)**: 14 routes (`/api/v43/*`: flow webhooks list/rotate/toggle/delete, secrets config and reference test, riser links, quick actions, push alert config and test) — `modules/automation/lannoc_automation.py`, next to Batch 11. The public webhook itself (`/api/v41/flows/webhook/<id>`) stays in `serve_map.py`: it signs in by webhook secret and needs the client address. Tests: `tests/test_automation_routes.py`. Found while testing it and fixed first in its own commit (`5361bd2`): handlers that loaded the topology while they held the settings lock hung the server (see CHANGELOG).
 - **Batch 14 (`da3ace8`)**: 17 routes. `/api/v42/*` (12: SSL watchtower, ARP/DHCP guard and baseline, Docker port map, path trace, discovery inbox, runbooks, runbook incidents) — `modules/security/lannoc_watchtower_arp.py`; the rack and Wake-on-LAN part of `/api/v24` (5: racks, power groups, wake group) — `modules/map/lannoc_rack_wol.py`. Both modules are new on the router. Wake group gets `send_wol` and the `SUBNET` override from serve_map as router services (`send_wol`, `wol_subnet_override`). The rest of `/api/v24` (Nokia SR OS, containers, mesh ping / iperf3, expiry calendar) belongs to other modules and moves later. Tests: `tests/test_watchtower_rack_wol_routes.py`.
@@ -211,6 +322,18 @@ Still open, for the audit:
 - `LanMapUI.confirm()` says *Confirm* and *Cancel* in English where a caller passes no texts of its own.
 
 **After the last batch: audit of all batches.** Go through the earlier commits once more for what was missed: routes that a read-only user, a guest or a plain link can reach (GET routes that change something or show secrets above all), secrets in answers and exports, network calls while a lock is held, settings or fields lost in a move, answers that say "ok" after a failure, and behaviour that changed without a test. Batches 1–24 come first: from Batch 25 on, tests ran against the old code before each move. The router itself (`modules/core/lannoc_router.py`) is audited too, together with the gates in front of it in `serve_map.py`: path matching (prefix routes, trailing slashes, encoded or doubled characters) against the exact paths in the gate lists, the module switches, errors that reach the caller, body size and type, and the step-up and role helpers.
+
+Audit progress:
+- **Router and gates**: read, and every route compared with the gate lists. Fixed: the customer check of `/api/v56/rmm-agent/*` depended on the Content-Type (88 routes), `/api/v82` had 13 POST routes without a gate and an install route without a role, and eight lists and exports ignored the customers of the role. `tests/test_customer_scope_gates.py` guards all of it. RMM requests that name a session, rule, command, group, schedule, run or token are looked up in `lannoc_rmm_scope_gate.py`, which runs before the router; Quick Jobs, LAPS, CVE patches, policies, billing and portal links check their role and customers themselves. No GET route writes to the data folder when it is asked without parameters. Unexpected errors go to the server log and the caller gets `errServerLog` or `errNotANumber` instead of Python's text. The router and gate part is done. 164 places in 72 modules still catch errors themselves and pass the text on: look at them in each module's batch and use `lannoc_router.error_answer()` where the text can be Python's own.
+- **Batch 1 (certificates, maintenance windows, CVE scan, LAPS) and patch rings**: read and tested with made-up data. Five checkers could not read a certificate that is self-signed or expired; they share `modules/core/lannoc_cert_info.py` now. Maintenance windows ended early, a group window matched nobody, and none of them held back endpoint tickets. The CVE list had three wrong entries and matched programs by a part of their name. LAPS works; it only refused account names with letters outside A–Z. Patch rings send nothing: the tab says so, and building them is on the roadmap. Tests: `test_cert_info`, `test_maintenance_endpoints`, `test_cve_matching`.
+- **Batches 2 and 3 (policies, PSA, module switches, enterprise operations, ComStore)**: read, tested with made-up data and tried on the page. The scorecard read fields no agent sends, five flow blocks had no code behind them, ComStore ran Windows commands on Linux and macOS, invoices could bill a month twice, the configuration rules never saw a backup, and seven module switches hid nothing. Custom fields in scripts, patch policies with *Evaluate Now* and the hash chain of the compliance log work. Saved only, and labelled so on the page: tenancy, session recording, patch cache, lazy loading, PostgreSQL, M365 and EDR. Tests: `test_executive_scorecard`, `test_flow_endpoint_blocks`, `test_comstore_scripts`, `test_invoice_periods`.
+- **Batches 4 and 5 (Audit and Stats cards, shutdown sequences, local AI)**: read, tested with made-up data and tried on the page. Of the 16 features, 3 worked as described (cable book, change log, ping matrix) and 13 only in part. A live shutdown never ran: it called a function that does not exist, and the answer still said "ok". Watchdogs and linked sites were only asked when someone pressed the button, the canary trap stayed closed after a restart, camera discovery and the traffic list were always empty, and the CVE list named devices by a part of their name. SMART, PoE and the firewall matrix showed made-up values. All fixed. No real SSH shutdown, UPS or camera has been tried. Tests: `test_canary_cve`, `test_shutdown_seq`, `test_services_and_sites`.
+- **Batches 6 and 7 (NetFlow, switch ports, rack sensors, internet lines, offsite backup, plugins, war room, remote edge, tickets, status pages, standby servers, reports)**: read, tested with made-up data and tried on the page. The passwords of the offsite backup went to every signed-in user, and so did the ZIP that holds them. Locks in the war room stopped nobody. The multi-WAN lines were only checked when someone pressed the button. Unknown values showed as 100 %, 0 ms or online. *Bounce PoE* never did anything and is gone. Linux and Windows installers left out the standby servers, so those agents had nowhere to move. All fixed. Not tried with real equipment: a NAS, SFTP, Google Drive, Shelly and SNMP sensors, and an agent changing servers. Locks are checked by the power buttons, endpoint restarts and bulk restarts, and by flows and self-healing (`modules/automation/lannoc_automation_locks.py`), which skip a locked device. Test: `test_automation_locks`. Tests: `test_offsite_backup_routes`, `test_tickets_and_status_pages`, `test_device_locks`, `test_internet_lines`, `test_rack_sensors`, `test_netflow_switch_saved`.
+- **Batches 8 and 9 (branding, helpdesk tickets, IT Glue, Wi-Fi channels, presence, spot price, TLS and SSH check, NetBox / Snipe-IT, sounds, advisor, subnet planner, power cuts, assets, self-healing, site agent, Alert Routing, IPAM, LLDP, change feed)**: read, tested in both directions against made-up services and tried on the page. The download of the site agent put the site name into the script unchecked, and the script did not check the server's certificate. Three features never did what they said: *Alert Routing* sent only its test message, *LLDP / CDP* never asked a switch, and the CMDB sync wrote nothing anywhere. IT Glue counted devices as synced without a key, helpdesk tickets were neither opened by outages nor closed by recoveries, and self-healing said it had worked when it had not. All fixed. The CMDB card is a comparison now, because that is what it can do. Not tried with the real thing: Zendesk, Jira, Zoho, Zammad, IT Glue, NetBox, Snipe-IT, Home Assistant webhooks, LLDP on real switches, and the site agent on a real Linux box. Tests: `test_site_alerts`, `test_alert_followup`, `test_ipam_lldp`, `test_ops_advisor`, `test_psa_and_itglue`, `test_crypto_cmdb_audio`, `test_wifi_presence_spot`.
+- **Batches 10 and 11 (flow builder and scheduler, approvals, SSH keys, console, Wake-on-LAN, backup check, restore drill, syslog rules, quarantine, client networks, JSM Assets, replacement forecast, power cost, PrusaLink)**: read, tested with made-up data and tried on the page. The backup check called a backup good because it was switched on, or because a file was new. *Quarantine* blocked nobody, *workspaces* switched nothing, and *JSM Assets* said devices were ready without settings. Syslog and trap rules were saved but never compared with a message. The replacement forecast read a place where nothing is saved. A flow with several triggers ran the branches of all of them, a trigger during the pause between runs was lost, and the 26th flow pushed the oldest one out without a word. All fixed; the first three now say what they do and don't do. Not tried with the real thing: an SSH server, Atlassian, a 3D printer and Wake-on-LAN on real devices. SSH still accepts a new host key without asking (roadmap). Tests: `test_flow_engine`, `test_ssh_keys_console`, `test_syslog_rules`, `test_backup_audit`, `test_jsm_assets`, `test_automation_live_routes`.
+- **Addresses of map devices, everywhere**: maps keep addresses in `ips`, but many places read only `ip`, so what looked a device up by address did not find it: the *Device Offline* trigger of flows, self-healing rules, presence, TLS and crypto checks, ARP baseline, rogue devices, DNS check. Use `first_node_ip()` and `node_ips()` from `lannoc_common.py`, and `LanMapCore.nodeIp()` on the page. Test: `test_node_addresses`.
+- For the automation batches: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait. For `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
+- `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
 
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 

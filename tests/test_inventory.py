@@ -28,9 +28,7 @@ OPTIONAL_PACKAGES = {"paramiko", "pymssql", "pyodbc"}
 # Lazy imports that were already broken when this test was written (2026-12-21). Each fails quietly
 # inside a try/except today. Remove a line when it is fixed; the test fails if a listed one starts working
 # or a new one breaks.
-KNOWN_BROKEN_IMPORTS = {
-    ("modules/map/lannoc_visibility.py", "lannoc_automation", "run_remote_console"),
-}
+KNOWN_BROKEN_IMPORTS: set[tuple[str, str, str]] = set()
 
 
 class TestRouteInventory(unittest.TestCase):

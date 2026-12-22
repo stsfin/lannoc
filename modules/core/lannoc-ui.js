@@ -239,7 +239,7 @@
     });
   }
 
-  function confirmDialog(message, { title = "Confirm", confirmText = "Confirm", cancelText = "Cancel", danger = false } = {}) {
+  function confirmDialog(message, { title = "Z9 Control Center", confirmText = t("okBtn", "OK"), cancelText = t("cancelBtn", "Cancel"), danger = false } = {}) {
     return new Promise((resolve) => {
       let settled = false;
       const done = (val) => { if (!settled) { settled = true; resolve(val); } };

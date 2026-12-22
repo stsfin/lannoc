@@ -533,6 +533,7 @@
       setLocalReadOnlyOverride(false);
       closePinModal();
       applyAuthState();
+      window.LanNocModules?.mountModulesCard?.();  // the module switches could not be read before signing in
       app?.flashBanner?.(window.LanMapI18n?.t?.("ui.adminUnlockedBanner", "🔓 Admin mode unlocked") || "🔓 Admin mode unlocked", 4000);
     } catch (err) {
       const m = String(err?.message || "Invalid PIN");
@@ -1976,13 +1977,9 @@
       if (!window.confirm(`${actLabel} ${node.label || ip} (${ip})?`)) return;
       if (btnEl) btnEl.disabled = true;
       try {
-        const resp = await fetch(apiUrl("/api/power-action"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind: pkind, host: ip, action })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+        const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson(apiUrl("/api/power-action"), { kind: pkind, host: ip, action, ...extra }));
+        if (!res) return;
+        if (!res.ok) throw new Error(res.error || "");
         app?.flashBanner?.(`⚡ ${res.message || t("ui.powerCmdSent", "Power command sent")}`, 4000);
       } catch (err) {
         const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;

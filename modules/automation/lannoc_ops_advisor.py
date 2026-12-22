@@ -32,6 +32,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from lannoc_automation_locks import rule_devices, rule_lock
+from lannoc_common import csv_cell, node_ips, number_between, to_float
+from lannoc_plugins_warroom import lock_refusal
+from lannoc_rack_wol import load_rack_cabinets
+
 # Z9 Control Center v4.0 — Smart Network Health Advisor, Attack Surface Grader,
 #   Visual CIDR/VLAN Planner, Executive NOC Report, Planned Maintenance Windows,
 #   UPS/Power Outage Simulator, Split-DNS Diagnostics Studio,
@@ -87,7 +92,7 @@ def build_health_advisor(saved: dict[str, Any], topology: dict[str, Any]) -> dic
                 "nodeId": nid,
             })
 
-        if n.get("critical") and not n.get("online"):
+        if n.get("critical") and n.get("online") is False:  # a device nobody has checked yet is not offline
             score -= 12
             findings.append({
                 "severity": "high",
@@ -141,7 +146,7 @@ def build_health_advisor(saved: dict[str, Any], topology: dict[str, Any]) -> dic
 
     sec = (saved or {}).get("security") or {}
     bm = (saved or {}).get("businessMode") or {}
-    if bm.get("enabled") and not sec.get("requireLogin"):
+    if bm.get("enabled") and not sec.get("requireLogin", True):  # the login screen is on unless someone turned it off
         score -= 5
         findings.append({
             "severity": "info",
@@ -160,6 +165,7 @@ def build_health_advisor(saved: dict[str, Any], topology: dict[str, Any]) -> dic
         "score": score,
         "grade": grade,
         "findings": findings[:30],
+        "findingCount": len(findings),
         "riskyNodes": risky_nodes[:25],
     }
 
@@ -175,10 +181,11 @@ def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
     for idx, sub in enumerate(net.subnets(new_prefix=npfx)):
         if idx >= 32:
             break
-        hosts = list(sub.hosts())
-        gw = str(hosts[0]) if hosts else str(sub.network_address)
-        dhcp_start = str(hosts[min(9, len(hosts) - 1)]) if len(hosts) > 10 else gw
-        dhcp_end = str(hosts[-1]) if hosts else str(sub.broadcast_address)
+        # Counted, not listed: a /8 has 16 million addresses. The longest prefix here is /30, so there are always two hosts.
+        usable = sub.num_addresses - 2
+        gw = str(sub.network_address + 1)
+        dhcp_start = str(sub.network_address + 10) if usable > 10 else str(sub.network_address + 2)
+        dhcp_end = str(sub.broadcast_address - 1)
         subs.append({
             "vlanSuggest": 10 * (idx + 1),
             "cidr": str(sub),
@@ -186,7 +193,7 @@ def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
             "gateway": gw,
             "dhcpRange": f"{dhcp_start} – {dhcp_end}",
             "broadcast": str(sub.broadcast_address),
-            "usable": len(hosts),
+            "usable": usable,
         })
     return {"ok": True, "supernet": str(net), "newPrefix": npfx, "subnets": subs}
 
@@ -284,14 +291,17 @@ def delete_maintenance_window(data_dir: Path, win_id: str) -> list[dict[str, Any
 
 # ── 6. UPS / Power Outage Simulator ──────────────────────────────────────────
 
-def simulate_power_outage(saved: dict[str, Any], topology: dict[str, Any], battery_wh: float = 450.0) -> dict[str, Any]:
+def simulate_power_outage(topology: dict[str, Any], cabinets: list[dict[str, Any]], battery_wh: float = 450.0) -> dict[str, Any]:
+    """Who stays on when the power goes, and for how long. The watts are those set in the Rack Designer; a device without
+    them counts as a typical 25 W (server, NAS) or 12 W and is marked "estimated"."""
     nodes = (topology or {}).get("nodes") or []
-    racks = ((saved or {}).get("v24Rack") or {}).get("cabinets") or []
+    wh = number_between("wh", battery_wh, 1, 1_000_000)
     watts_by_node: dict[str, float] = {}
-    for cab in racks:
+    for cab in cabinets or []:
         for sl in cab.get("slots") or []:
-            if sl.get("nodeId"):
-                watts_by_node[str(sl["nodeId"])] = watts_by_node.get(str(sl["nodeId"]), 0.0) + float(sl.get("watts") or 15.0)
+            w = to_float(sl.get("watts"))
+            if sl.get("nodeId") and w and w > 0:
+                watts_by_node[str(sl["nodeId"])] = watts_by_node.get(str(sl["nodeId"]), 0.0) + w
 
     protected = []
     unprotected = []
@@ -304,14 +314,14 @@ def simulate_power_outage(saved: dict[str, Any], topology: dict[str, Any], batte
         w = watts_by_node.get(nid, 25.0 if cat in ("server", "nas") else 12.0)
         if on_ups:
             total_ups_watts += w
-            protected.append({"id": nid, "label": lbl, "watts": round(w, 1)})
+            protected.append({"id": nid, "label": lbl, "watts": round(w, 1), "estimated": nid not in watts_by_node})
         else:
-            unprotected.append({"id": nid, "label": lbl, "watts": round(w, 1)})
+            unprotected.append({"id": nid, "label": lbl, "watts": round(w, 1), "estimated": nid not in watts_by_node})
 
-    est_min = round((float(battery_wh or 450.0) * 0.85 / max(5.0, total_ups_watts)) * 60.0, 1)
+    est_min = round((wh * 0.85 / max(5.0, total_ups_watts)) * 60.0, 1)
     return {
         "ok": True,
-        "batteryWh": float(battery_wh or 450.0),
+        "batteryWh": wh,
         "protectedLoadW": round(total_ups_watts, 1),
         "estRuntimeMin": est_min,
         "protectedCount": len(protected),
@@ -326,7 +336,8 @@ def simulate_power_outage(saved: dict[str, Any], topology: dict[str, Any], batte
 def _udp_dns_a_query(domain: str, resolver_ip: str, timeout: float = 2.0) -> list[str]:
     txid = secrets.randbelow(65535)
     header = struct.pack(">HHHHHH", txid, 0x0100, 1, 0, 0, 0)
-    qname = b"".join(bytes([len(p)]) + p.encode("ascii", errors="ignore") for p in domain.strip(".").split(".") if p) + b"\x00"
+    # "idna" turns ä into the form that DNS uses, and refuses a part that is too long
+    qname = b"".join(bytes([len(p)]) + p for p in domain.strip(".").encode("idna").split(b".") if p) + b"\x00"
     packet = header + qname + struct.pack(">HH", 1, 1)  # QTYPE=A, QCLASS=IN
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(timeout)
@@ -335,8 +346,8 @@ def _udp_dns_a_query(domain: str, resolver_ip: str, timeout: float = 2.0) -> lis
         data, _ = sock.recvfrom(1024)
     finally:
         sock.close()
-    if len(data) < 12:
-        return []
+    if len(data) < 12 or data[:2] != header[:2]:
+        raise ValueError("Not an answer to this question")
     ancount = struct.unpack(">H", data[6:8])[0]
     idx = 12
     while idx < len(data) and data[idx] != 0:
@@ -371,24 +382,25 @@ def run_split_dns_check(domain: str) -> dict[str, Any]:
         local_ips = sorted({ai[4][0] for ai in socket.getaddrinfo(dom, None, socket.AF_INET)})
     except Exception:
         pass
-    cf_ips = []
-    gg_ips = []
-    try:
-        cf_ips = sorted(set(_udp_dns_a_query(dom, "1.1.1.1")))
-    except Exception:
-        pass
-    try:
-        gg_ips = sorted(set(_udp_dns_a_query(dom, "8.8.8.8")))
-    except Exception:
-        pass
+    answers: dict[str, list[str]] = {}  # only the resolvers that answered; an empty list means "no such name"
+    for resolver in ("1.1.1.1", "8.8.8.8"):
+        try:
+            answers[resolver] = sorted(set(_udp_dns_a_query(dom, resolver)))
+        except Exception:
+            pass
+    cf_ips, gg_ips = answers.get("1.1.1.1", []), answers.get("8.8.8.8", [])
     sinkholed = any(ip in ("0.0.0.0", "127.0.0.1") for ip in local_ips)
-    split_detected = bool(local_ips and cf_ips and set(local_ips) != set(cf_ips))
+    # Split DNS: the local resolver knows a private address that the public ones do not give. Two different public
+    # addresses prove nothing, because large sites answer everyone differently.
+    public = {ip for ips in answers.values() for ip in ips}
+    split_detected = bool(answers) and not sinkholed and any(not ipaddress.ip_address(ip).is_global and ip not in public for ip in local_ips)
     return {
         "ok": True,
         "domain": dom,
         "local": local_ips,
         "cloudflare": cf_ips,
         "google": gg_ips,
+        "answered": sorted(answers),
         "sinkholed": sinkholed,
         "splitDns": split_detected,
     }
@@ -402,7 +414,7 @@ def list_assets(topology: dict[str, Any]) -> dict[str, Any]:
     total_cost = 0.0
     for n in nodes:
         meta = n.get("asset") if isinstance(n.get("asset"), dict) else {}
-        cost = float(meta.get("cost") or 0.0)
+        cost = to_float(meta.get("cost")) or 0.0
         total_cost += cost
         rows.append({
             "id": str(n.get("id") or ""),
@@ -426,7 +438,7 @@ def update_node_asset(topology: dict[str, Any], body: dict[str, Any]) -> dict[st
         "serial": str(body.get("serial") or "").strip()[:64],
         "purchaseDate": str(body.get("purchaseDate") or "").strip()[:20],
         "warrantyEnd": str(body.get("warrantyEnd") or "").strip()[:20],
-        "cost": max(0.0, float(body.get("cost") or 0.0)),
+        "cost": number_between("cost", body.get("cost") or 0, 0, 1_000_000_000),
     }
     return {"ok": True, "nodeId": nid, "asset": node["asset"]}
 
@@ -436,7 +448,7 @@ def export_assets_csv(topology: dict[str, Any]) -> str:
     w = csv.writer(buf)
     w.writerow(["Device", "Vendor", "Location", "Serial", "Purchase Date", "Warranty End", "Cost (EUR)"])
     for r in list_assets(topology)["assets"]:
-        w.writerow([r["label"], r["vendor"], r["room"], r["serial"], r["purchaseDate"], r["warrantyEnd"], r["cost"]])
+        w.writerow([csv_cell(r[k]) for k in ("label", "vendor", "room", "serial", "purchaseDate", "warrantyEnd", "cost")])
     return buf.getvalue()
 
 
@@ -481,7 +493,7 @@ def due_self_heal_rules(saved: dict[str, Any], topology: dict[str, Any]) -> list
         if not r.get("enabled", True) or not rid:
             continue
         tgt = str(r.get("target") or "").strip().lower()
-        node = next((n for n in nodes if tgt in (str(n.get("ip") or "").lower(), str(n.get("id") or "").lower(), str(n.get("label") or "").lower())), None)
+        node = next((n for n in nodes if tgt in (*node_ips(n), str(n.get("id") or "").lower(), str(n.get("label") or "").lower())), None)
         off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
         if not off:
             _SELF_HEAL_OFFLINE_SINCE.pop(rid, None)
@@ -506,18 +518,31 @@ def delete_self_heal_rule(saved: dict[str, Any], rule_id: str) -> list[dict[str,
     return arr
 
 
+def _outcome(res: dict[str, Any], done: str, failed: str) -> dict[str, Any]:
+    if res.get("ok"):
+        return {"ok": True, "message": done}
+    why = res.get("error") or res.get("message") or ""
+    return {"ok": False, "message": f"{failed}: {why}" if why else failed}
+
+
 def execute_self_heal_rule(
     saved: dict[str, Any],
     topology: dict[str, Any],
     data_dir: Any,
     rule_id: str,
+    check_lock: bool = True,
 ) -> dict[str, Any]:
-    """Execute a Self-Healing Automation Rule (Ansible Playbook, Semaphore/AWX Template, etc.)."""
+    """Execute a Self-Healing Automation Rule (Ansible Playbook, Semaphore/AWX Template, etc.).
+    A device that somebody locked is left alone: "skipped" is True, and lastRun stays, so that the rule runs once the
+    lock is gone if the device is still offline."""
     from pathlib import Path
     rules = list_self_heal_rules(saved)
     rule = next((r for r in rules if str(r.get("id")) == str(rule_id)), None)
     if not rule:
         raise ValueError("Self-healing rule not found")
+    lock = rule_lock(Path(data_dir), topology, rule) if check_lock else None
+    if lock:
+        return {"ok": False, "skipped": True, "first": lock["first"], "message": f"Skipped: {lock['error']}"}
 
     action = str(rule.get("action") or "alert").strip().lower()
     action_target = str(rule.get("actionTarget") or "").strip()
@@ -544,9 +569,9 @@ def execute_self_heal_rule(
         # These four used to answer "queued" without doing anything.
         from lannoc_ops_features import power_cycle_plug
         plug = action_target or target
-        kind = "home-assistant" if plug.startswith("switch.") else "shelly"
+        kind = "ha" if plug.startswith("switch.") else "shelly"
         res = power_cycle_plug(saved, {"kind": kind, "target": plug, "delaySec": 10})
-        result = {"ok": bool(res.get("ok")), "action": action, "message": f"Power-cycled smart plug '{plug}'", "plug": res}
+        result = {"action": action, **_outcome(res, f"Power-cycled smart plug '{plug}'", f"Smart plug '{plug}' was not power-cycled"), "plug": res}
     elif action == "docker_restart":
         # "container" (local Docker socket) or "container@host[:port]" (Docker TCP API)
         cont, _, host = (action_target or "").partition("@")
@@ -555,7 +580,7 @@ def execute_self_heal_rule(
         h, _, prt = host.partition(":")
         from lannoc_ops_features import run_docker_quick_action
         res = run_docker_quick_action(cont.strip(), "restart", host=h.strip(), port=int(prt or 2375))
-        result = {"ok": bool(res.get("ok")), "action": action, "message": f"Restarted Docker container '{cont.strip()}'", "docker": res}
+        result = {"action": action, **_outcome(res, f"Restarted Docker container '{cont.strip()}'", f"Docker container '{cont.strip()}' was not restarted"), "docker": res}
     elif action == "proxmox_reboot":
         # "node/vmid" or "node/qemu|lxc/vmid"
         parts = [p for p in (action_target or "").split("/") if p.strip()]
@@ -564,11 +589,12 @@ def execute_self_heal_rule(
         node, vt, vmid = (parts[0], "qemu", parts[1]) if len(parts) == 2 else (parts[0], parts[1], parts[2])
         from lannoc_ops_features import run_proxmox_quick_action
         res = run_proxmox_quick_action(saved, node, vt, vmid, "reboot")
-        result = {"ok": bool(res.get("ok")), "action": action, "message": f"Rebooted Proxmox {vt} {vmid} on {node}", "proxmox": res}
+        result = {"action": action, **_outcome(res, f"Rebooted Proxmox {vt} {vmid} on {node}", f"Proxmox {vt} {vmid} on {node} was not rebooted"), "proxmox": res}
     else:
         from lannoc_ops_features import send_routed_alert
         res = send_routed_alert(saved, "Self-healing rule", f"{target} has been offline for {rule.get('offlineMin')}+ minutes", severity="critical")
-        result = {"ok": bool(res.get("ok")), "action": "alert", "message": f"Routed alert sent for '{target}'", "alert": res}
+        sent = f"Routed alert not sent for '{target}': quiet hours" if res.get("suppressed") else f"Routed alert sent for '{target}'"
+        result = {"action": "alert", **_outcome(res, sent, f"Routed alert not sent for '{target}'"), "alert": res}
 
     rule["lastRun"] = now_iso
     saved["v40SelfHeal"] = rules
@@ -591,8 +617,7 @@ def _route_maintenance_get(req: Any) -> None:
 
 
 def _route_power_sim(req: Any) -> None:
-    wh = float(req.query("wh", "450") or 450)
-    req.send(200, simulate_power_outage(req.settings(), req.topology(), battery_wh=wh))
+    req.send(200, simulate_power_outage(req.topology(), load_rack_cabinets(req.data_dir), battery_wh=req.query("wh", "450") or 450))
 
 
 def _route_assets_get(req: Any) -> None:
@@ -646,9 +671,10 @@ def _route_maintenance_delete(req: Any) -> None:
 def _route_assets_save(req: Any) -> None:
     try:
         body = req.body(allow_empty=False)
-        topo = req.topology()
-        res = update_node_asset(topo, body)
-        req.service("save_topology")(topo)
+        with req.service("scan_lock"):  # a scan saving its older copy of the map would undo it
+            topo = req.topology()
+            res = update_node_asset(topo, body)
+            req.service("save_topology")(topo)
         req.send(200, res)
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
@@ -679,11 +705,18 @@ def _route_self_heal_run(req: Any) -> None:
     try:
         body = req.body(allow_empty=False)
         rid = str(body.get("id") or "")
-        def _mut(cur: dict[str, Any]) -> dict[str, Any]:
-            topo = req.topology()
-            res = execute_self_heal_rule(cur, topo, req.data_dir, rid)
-            return {**res, "rules": list_self_heal_rules(cur)}
-        req.send(200, req.update_settings(_mut))
+        rule = next((r for r in list_self_heal_rules(req.settings()) if str(r.get("id")) == rid), None)
+        if rule and lock_refusal(req, body, *rule_devices(rule)):
+            return
+        # The action may take a minute; every other save would wait if it ran inside update_settings.
+        res = execute_self_heal_rule(req.settings(), req.topology(), req.data_dir, rid, check_lock=False)
+
+        def _stamp(cur: dict[str, Any]) -> list[dict[str, Any]]:
+            for r in cur.get("v40SelfHeal") or []:
+                if isinstance(r, dict) and str(r.get("id")) == rid:
+                    r["lastRun"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            return list_self_heal_rules(cur)
+        req.send(200, {**res, "rules": req.update_settings(_stamp)})
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 

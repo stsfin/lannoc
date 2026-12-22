@@ -23,6 +23,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from lannoc_common import node_ips
+
 _TOKEN_CACHE: dict[str, tuple[str, float]] = {}
 
 
@@ -177,14 +179,14 @@ def _local_lan_nets(topology: dict[str, Any]) -> list[ipaddress.IPv4Network]:
     nets: list[ipaddress.IPv4Network] = []
     seen: set[str] = set()
     for n in (topology or {}).get("nodes") or []:
-        ip_s = str(n.get("ip") or "").strip()
-        try:
-            net = ipaddress.IPv4Network(f"{ip_s}/24", strict=False)
+        for ip_s in node_ips(n):
+            try:
+                net = ipaddress.IPv4Network(f"{ip_s}/24", strict=False)
+            except ValueError:
+                continue
             if str(net) not in seen and net.is_private:
                 seen.add(str(net))
                 nets.append(net)
-        except Exception:
-            pass
     return nets
 
 

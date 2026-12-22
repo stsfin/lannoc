@@ -51,26 +51,28 @@ def _save_json(path: Path, payload: Any, mode: int | None = None) -> None:
 # 30.3 Automated CVE & Software Vulnerability Scanner (Offline OSV / NVD Feed)
 # ─────────────────────────────────────────────────────────────────────────────
 
+# Checked against the CVE registry (cveawg.mitre.org) on 2026-12-22. "fixed" holds the first fixed version of every release
+# line that got the fix; "since" is the first affected version; "os" limits an entry to one system.
 BUILTIN_CVE_FEED: list[dict[str, Any]] = [
-    {"cve": "CVE-2024-11477", "product": "7-zip", "aliases": ["7-zip", "7zip", "p7zip"], "fixed_version": "24.07", "cvss": 7.8, "severity": "high", "summary": "7-Zip Zstandard decompression integer underflow RCE", "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip"},
-    {"cve": "CVE-2025-0994", "product": "7-zip", "aliases": ["7-zip", "7zip"], "fixed_version": "24.09", "cvss": 7.0, "severity": "high", "summary": "7-Zip Mark-of-the-Web (MotW) bypass on nested archives", "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip"},
-    {"cve": "CVE-2024-7971", "product": "google chrome", "aliases": ["google chrome", "chrome", "chromium"], "fixed_version": "128.0.6613.84", "cvss": 8.8, "severity": "critical", "summary": "V8 type confusion remote code execution (actively exploited)", "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome"},
-    {"cve": "CVE-2025-2783", "product": "google chrome", "aliases": ["google chrome", "chrome"], "fixed_version": "134.0.6998.177", "cvss": 8.3, "severity": "critical", "summary": "Mojo sandbox escape on Windows", "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome"},
-    {"cve": "CVE-2024-9680", "product": "mozilla firefox", "aliases": ["mozilla firefox", "firefox"], "fixed_version": "131.0.2", "cvss": 9.8, "severity": "critical", "summary": "Animation timeline use-after-free RCE", "winget": "Mozilla.Firefox", "apt": "firefox", "brew": "firefox"},
-    {"cve": "CVE-2024-6387", "product": "openssh", "aliases": ["openssh", "openssh-server", "openssh server"], "fixed_version": "9.8", "cvss": 8.1, "severity": "high", "summary": "regreSSHion signal handler race condition RCE in sshd", "winget": "Microsoft.OpenSSH.Beta", "apt": "openssh-server", "brew": "openssh"},
-    {"cve": "CVE-2024-5535", "product": "openssl", "aliases": ["openssl"], "fixed_version": "3.0.14", "cvss": 7.5, "severity": "high", "summary": "SSL_select_next_proto buffer overread", "winget": "ShiningLight.OpenSSL", "apt": "openssl", "brew": "openssl@3"},
-    {"cve": "CVE-2023-38545", "product": "curl", "aliases": ["curl", "libcurl"], "fixed_version": "8.4.0", "cvss": 9.8, "severity": "critical", "summary": "SOCKS5 heap buffer overflow in curl/libcurl", "winget": "cURL.cURL", "apt": "curl", "brew": "curl"},
-    {"cve": "CVE-2024-32002", "product": "git", "aliases": ["git", "git for windows"], "fixed_version": "2.45.1", "cvss": 9.0, "severity": "critical", "summary": "Recursive clone symlink RCE on case-insensitive filesystems", "winget": "Git.Git", "apt": "git", "brew": "git"},
-    {"cve": "CVE-2024-41869", "product": "adobe acrobat reader", "aliases": ["adobe acrobat", "adobe reader", "acrobat reader"], "fixed_version": "24.003.20112", "cvss": 7.8, "severity": "high", "summary": "Use-after-free arbitrary code execution in PDF parser", "winget": "Adobe.Acrobat.Reader.64-bit", "apt": "", "brew": "adobe-acrobat-reader"},
-    {"cve": "CVE-2024-46461", "product": "vlc media player", "aliases": ["vlc", "vlc media player"], "fixed_version": "3.0.21", "cvss": 7.5, "severity": "high", "summary": "MMS integer overflow in VLC demuxer", "winget": "VideoLAN.VLC", "apt": "vlc", "brew": "vlc"},
-    {"cve": "CVE-2023-40031", "product": "notepad++", "aliases": ["notepad++", "notepadplusplus"], "fixed_version": "8.5.7", "cvss": 7.8, "severity": "high", "summary": "Heap buffer write overflow in Utf8_16_Read::convert", "winget": "Notepad++.Notepad++", "apt": "", "brew": ""},
-    {"cve": "CVE-2024-31497", "product": "putty", "aliases": ["putty"], "fixed_version": "0.81", "cvss": 8.6, "severity": "high", "summary": "Biased ECDSA nonce generation enables NIST P-521 private key recovery", "winget": "PuTTY.PuTTY", "apt": "putty", "brew": "putty"},
-    {"cve": "CVE-2023-38831", "product": "winrar", "aliases": ["winrar"], "fixed_version": "6.23", "cvss": 7.8, "severity": "high", "summary": "ZIP archive double-extension arbitrary code execution", "winget": "RARLab.WinRAR", "apt": "", "brew": ""},
-    {"cve": "CVE-2024-22025", "product": "node.js", "aliases": ["node.js", "nodejs"], "fixed_version": "20.11.1", "cvss": 6.5, "severity": "medium", "summary": "Denial of service in Brotli decompression", "winget": "OpenJS.NodeJS.LTS", "apt": "nodejs", "brew": "node"},
-    {"cve": "CVE-2024-6232", "product": "python", "aliases": ["python", "python 3"], "fixed_version": "3.12.6", "cvss": 7.5, "severity": "high", "summary": "tarfile regular expression denial of service", "winget": "Python.Python.3.12", "apt": "python3", "brew": "python@3.12"},
-    {"cve": "CVE-2024-38077", "product": "filezilla", "aliases": ["filezilla"], "fixed_version": "3.67.1", "cvss": 7.5, "severity": "high", "summary": "Terrapin SSH prefix truncation vulnerability", "winget": "TimKosse.FileZilla.Client", "apt": "filezilla", "brew": "filezilla"},
-    {"cve": "CVE-2024-45421", "product": "tailscale", "aliases": ["tailscale"], "fixed_version": "1.74.0", "cvss": 6.8, "severity": "medium", "summary": "ACL bypass on shared subnet router tags", "winget": "tailscale.tailscale", "apt": "tailscale", "brew": "tailscale"},
+    {"cve": "CVE-2024-11477", "product": "7-zip", "aliases": ["7-zip", "7zip", "p7zip", "sevenzip"], "fixed": ["24.07"], "cvss": 7.8, "severity": "high", "summary": "7-Zip Zstandard decompression integer underflow RCE", "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip"},
+    {"cve": "CVE-2025-0411", "product": "7-zip", "aliases": ["7-zip", "7zip"], "fixed": ["24.09"], "cvss": 7.0, "severity": "high", "os": "windows", "summary": "7-Zip Mark-of-the-Web (MotW) bypass on nested archives", "winget": "7zip.7zip", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-7971", "product": "google chrome", "aliases": ["google chrome", "chrome", "chromium", "google-chrome", "google-chrome-stable"], "fixed": ["128.0.6613.84"], "cvss": 8.8, "severity": "high", "summary": "V8 type confusion remote code execution (actively exploited)", "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome"},
+    {"cve": "CVE-2025-2783", "product": "google chrome", "aliases": ["google chrome", "chrome"], "fixed": ["134.0.6998.177"], "cvss": 8.3, "severity": "high", "os": "windows", "summary": "Mojo sandbox escape on Windows", "winget": "Google.Chrome", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-9680", "product": "mozilla firefox", "aliases": ["mozilla firefox", "firefox", "firefox-esr"], "fixed": ["115.16.1", "128.3.1", "131.0.2"], "line": 1, "cvss": 9.8, "severity": "critical", "summary": "Animation timeline use-after-free RCE", "winget": "Mozilla.Firefox", "apt": "firefox", "brew": "firefox"},
+    {"cve": "CVE-2024-6387", "product": "openssh", "aliases": ["openssh", "openssh-server"], "fixed": ["9.8"], "since": "8.5", "cvss": 8.1, "severity": "high", "os": "linux", "summary": "regreSSHion signal handler race condition RCE in sshd", "winget": "", "apt": "openssh-server", "brew": ""},
+    {"cve": "CVE-2024-5535", "product": "openssl", "aliases": ["openssl"], "fixed": ["3.0.15", "3.1.7", "3.2.3", "3.3.2"], "cvss": 9.1, "severity": "medium", "summary": "SSL_select_next_proto buffer overread", "winget": "ShiningLight.OpenSSL", "apt": "openssl", "brew": "openssl@3"},
+    {"cve": "CVE-2023-38545", "product": "curl", "aliases": ["curl", "libcurl", "libcurl4"], "fixed": ["8.4.0"], "since": "7.69.0", "cvss": 9.8, "severity": "critical", "summary": "SOCKS5 heap buffer overflow in curl/libcurl", "winget": "cURL.cURL", "apt": "curl", "brew": "curl"},
+    {"cve": "CVE-2024-32002", "product": "git", "aliases": ["git", "git for windows"], "fixed": ["2.39.4", "2.40.2", "2.41.1", "2.42.2", "2.43.4", "2.44.1", "2.45.1"], "cvss": 9.0, "severity": "critical", "summary": "Recursive clone symlink RCE on case-insensitive filesystems", "winget": "Git.Git", "apt": "git", "brew": "git"},
+    {"cve": "CVE-2024-41869", "product": "adobe acrobat reader", "aliases": ["adobe acrobat", "adobe acrobat reader", "adobe reader", "acrobat reader"], "fixed": ["20.005.30680", "24.001.30187", "24.003.20112"], "cvss": 7.8, "severity": "high", "summary": "Use-after-free arbitrary code execution in PDF parser", "winget": "Adobe.Acrobat.Reader.64-bit", "apt": "", "brew": "adobe-acrobat-reader"},
+    {"cve": "CVE-2024-46461", "product": "vlc media player", "aliases": ["vlc", "vlc media player"], "fixed": ["3.0.21"], "cvss": 7.5, "severity": "high", "summary": "MMS integer overflow in VLC demuxer", "winget": "VideoLAN.VLC", "apt": "vlc", "brew": "vlc"},
+    {"cve": "CVE-2023-40031", "product": "notepad++", "aliases": ["notepad++", "notepadplusplus"], "fixed": ["8.5.7"], "cvss": 7.8, "severity": "high", "summary": "Heap buffer write overflow in Utf8_16_Read::convert", "winget": "Notepad++.Notepad++", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-31497", "product": "putty", "aliases": ["putty"], "fixed": ["0.81"], "since": "0.68", "cvss": 5.9, "severity": "medium", "summary": "Biased ECDSA nonce generation enables NIST P-521 private key recovery", "winget": "PuTTY.PuTTY", "apt": "putty", "brew": "putty"},
+    {"cve": "CVE-2023-38831", "product": "winrar", "aliases": ["winrar"], "fixed": ["6.23"], "cvss": 7.8, "severity": "high", "summary": "ZIP archive double-extension arbitrary code execution", "winget": "RARLab.WinRAR", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-22025", "product": "node.js", "aliases": ["node.js", "nodejs", "node"], "fixed": ["18.19.1", "20.11.1", "21.6.2"], "line": 1, "cvss": 6.5, "severity": "medium", "summary": "Denial of service in Brotli decompression", "winget": "OpenJS.NodeJS.LTS", "apt": "nodejs", "brew": "node"},
+    {"cve": "CVE-2024-6232", "product": "python", "aliases": ["python", "python3", "python3.8", "python3.9", "python3.10", "python3.11", "python3.12"], "fixed": ["3.8.20", "3.9.20", "3.10.15", "3.11.10", "3.12.6"], "cvss": 7.5, "severity": "high", "summary": "tarfile regular expression denial of service", "winget": "Python.Python.3.12", "apt": "python3", "brew": "python@3.12"},
+    {"cve": "CVE-2023-48795", "product": "filezilla", "aliases": ["filezilla", "filezilla client"], "fixed": ["3.66.4"], "cvss": 5.9, "severity": "medium", "summary": "Terrapin SSH prefix truncation vulnerability", "winget": "TimKosse.FileZilla.Client", "apt": "filezilla", "brew": "filezilla"},
 ]
+_REPORT_FORMAT = 2  # raised when the list or the matching changes, so an old saved report is not shown again
 
 
 def _parse_ver_tuple(ver_str: str) -> tuple[int, ...]:
@@ -97,6 +99,30 @@ def _version_lt(installed: str, fixed: str) -> bool:
     return ap < bp
 
 
+def _advisory_match(adv: dict[str, Any], name: str, version: str) -> tuple[str, str] | None:
+    """(installed version, version with the fix) when this program is one the advisory is about and is older; else None.
+
+    The product must be the whole name, not a part of it: "git" is no part of "Logitech" and "Python Launcher" is no Python.
+    """
+    low = name.lower().strip()
+    aliases = sorted({str(a).lower() for a in (adv.get("aliases") or [adv.get("product") or ""]) if a}, key=len, reverse=True)
+    rest = next((low[len(a):] for a in aliases if low.startswith(a)
+                 and re.match(r"$|@|\s*\(|\s+v?\d|\s+(?:version|release|esr|light|dc|client|x64|x86|64-bit|32-bit)\b", low[len(a):])), None)
+    if rest is None:
+        return None
+    # Python's own version field says 3.11.9150.0 for 3.11.9, but its name has it right. Homebrew's "@3.12" is no version.
+    in_name = None if rest.startswith("@") else re.search(r"\d+(?:\.\d+)+", rest)
+    installed = in_name.group(0) if in_name else version
+    fixed = [str(f) for f in (adv.get("fixed") or [adv.get("fixed_version")]) if f]
+    have = _parse_ver_tuple(installed)
+    if not have or not fixed or (adv.get("since") and _version_lt(installed, str(adv["since"]))):
+        return None
+    n = int(adv.get("line") or 2)
+    same_line = [f for f in fixed if _parse_ver_tuple(f)[:n] == have[:n]]
+    target = same_line[0] if same_line else fixed[-1]
+    return (installed, target) if _version_lt(installed, target) else None
+
+
 def get_cve_feed(data_dir: Path) -> list[dict[str, Any]]:
     cache = _load_json(Path(data_dir) / "cve_feed_cache_v30.json", {})
     extra = cache.get("advisories") if isinstance(cache.get("advisories"), list) else []
@@ -119,6 +145,7 @@ def scan_fleet_cves(
         except Exception:
             agents = []
 
+    from lannoc_rmm_agent import os_kind
     feed = get_cve_feed(data_dir)
     findings: list[dict[str, Any]] = []
     affected_agents: set[str] = set()
@@ -130,6 +157,7 @@ def scan_fleet_cves(
         aid = str(ag.get("agent_id") or "").strip()
         host = str(ag.get("hostname") or aid)
         os_name = str(ag.get("os") or "windows").lower()
+        kind = os_kind(os_name)
         inv = ag.get("inventory") if isinstance(ag.get("inventory"), dict) else {}
         tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
         sw_list = inv.get("software") or tel.get("software") or ag.get("installed_software") or []
@@ -145,20 +173,22 @@ def scan_fleet_cves(
                 sw_name, sw_ver = str(sw or "").strip(), ""
             if not sw_name or not sw_ver:
                 continue
-            sw_low = sw_name.lower()
+            # Distributions put fixes into old version numbers, so a package version cannot show that the hole is open.
+            distro = kind == "linux" and str((sw.get("source") if isinstance(sw, dict) else "") or "").lower() not in ("flatpak", "snap")
             for adv in feed:
-                aliases = [str(a).lower() for a in (adv.get("aliases") or [adv.get("product") or ""])]
-                if not any(a and a in sw_low for a in aliases):
+                if adv.get("os") and adv["os"] != kind:
                     continue
-                if not _version_lt(sw_ver, str(adv.get("fixed_version") or "")):
+                hit = _advisory_match(adv, sw_name, sw_ver)
+                if not hit:
                     continue
                 key = f"{aid}:{adv['cve']}"
                 if key in seen_agent_cve:
                     continue
                 seen_agent_cve.add(key)
                 sev = str(adv.get("severity") or "medium").lower()
-                sev_counts[sev] = sev_counts.get(sev, 0) + 1
-                affected_agents.add(aid)
+                if not distro:
+                    sev_counts[sev] = sev_counts.get(sev, 0) + 1
+                    affected_agents.add(aid)
                 findings.append({
                     "cve": adv["cve"],
                     "severity": sev,
@@ -167,28 +197,28 @@ def scan_fleet_cves(
                     "hostname": host,
                     "os": os_name,
                     "software": sw_name,
-                    "installed_version": sw_ver,
-                    "fixed_version": adv["fixed_version"],
+                    "installed_version": hit[0],
+                    "fixed_version": hit[1],
+                    "unsure": distro,
                     "summary": adv.get("summary") or "",
                     "winget": adv.get("winget") or "",
                     "apt": adv.get("apt") or "",
                     "brew": adv.get("brew") or "",
                     "patchable": bool(
-                        (os_name.startswith("win") and adv.get("winget"))
-                        or ("mac" in os_name and adv.get("brew"))
-                        or (not os_name.startswith("win") and "mac" not in os_name and adv.get("apt"))
+                        adv.get({"windows": "winget", "macos": "brew"}.get(kind, "apt"))
                     ),
                 })
 
     sev_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-    findings.sort(key=lambda x: (sev_rank.get(x["severity"], 9), -x["cvss"], x["hostname"]))
+    findings.sort(key=lambda x: (x["unsure"], sev_rank.get(x["severity"], 9), -x["cvss"], x["hostname"]))
     report = {
         "ok": True,
+        "format": _REPORT_FORMAT,
         "scanned_at": _now_iso(),
         "feed_size": len(feed),
         "endpoints_scanned": len(agents or []),
         "affected_endpoints": len(affected_agents),
-        "total_findings": len(findings),
+        "total_findings": sum(1 for f in findings if not f["unsure"]),
         "severity_counts": sev_counts,
         "findings": findings[:500],
     }
@@ -199,7 +229,7 @@ def scan_fleet_cves(
 
 def get_cve_scan_report(data_dir: Path) -> dict[str, Any]:
     rep = _load_json(Path(data_dir) / "cve_scan_v30.json", {})
-    if rep and isinstance(rep.get("findings"), list):
+    if rep.get("format") == _REPORT_FORMAT and isinstance(rep.get("findings"), list):
         return rep
     return scan_fleet_cves(data_dir)
 
@@ -226,28 +256,13 @@ def patch_vulnerable_app(
     ag = next((a for a in (agents or []) if str(a.get("agent_id") or "") == aid), None)
     if not ag:
         return {"ok": False, "error": "Agent not found"}
-    os_low = str(ag.get("os") or "windows").lower()
-    if os_low.startswith("win"):
-        pkg = str(adv.get("winget") or "").strip()
-        if not pkg:
-            return {"ok": False, "error": f"No winget package mapped for {adv['product']}"}
-        pkg_s = pkg.replace("'", "").replace(";", "").replace("&", "")
-        shell, script = (
-            "powershell",
-            f"winget upgrade --id '{pkg_s}' --exact --silent --accept-package-agreements --accept-source-agreements",
-        )
-    elif "mac" in os_low or "darwin" in os_low:
-        pkg = str(adv.get("brew") or "").strip()
-        if not pkg:
-            return {"ok": False, "error": f"No Homebrew package mapped for {adv['product']}"}
-        pkg_s = pkg.replace("'", "").replace(";", "").replace("&", "")
-        shell, script = "bash", f"brew upgrade '{pkg_s}'"
-    else:
-        pkg = str(adv.get("apt") or "").strip()
-        if not pkg:
-            return {"ok": False, "error": f"No apt package mapped for {adv['product']}"}
-        pkg_s = pkg.replace("'", "").replace(";", "").replace("&", "")
-        shell, script = "bash", f"DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install --only-upgrade -y '{pkg_s}'"
+    # The same script as the scheduled app updates: finds winget for the system account, runs brew as its owner.
+    from lannoc_rmm_agent import build_app_patch_script, os_kind
+    app = {k: str(adv.get(k) or "") for k in ("winget", "brew", "apt")}
+    built = build_app_patch_script(os_kind(ag.get("os")), [app])
+    if not built:
+        return {"ok": False, "error": f"No package is known for {adv['product']} on this system"}
+    shell, script = built
 
     if dispatch_fn is None:
         from lannoc_rmm_agent import dispatch_signed_command
@@ -408,6 +423,12 @@ def _laps_settle(data_dir: Path, st: dict[str, Any]) -> bool:
     return changed
 
 
+def _account_name(raw: Any, windows: bool) -> str:
+    """The account name without anything a script could trip over. Windows names its administrator in its own language
+    ("Järjestelmänvalvoja") and allows spaces, so letters of every language stay."""
+    return re.sub(r"[^\w .-]" if windows else r"[^A-Za-z0-9._-]", "", str(raw or "")).strip()[:48]
+
+
 def get_laps_state(data_dir: Path) -> dict[str, Any]:
     """Return LAPS policy + redacted per-endpoint escrow metadata (NEVER returns passwords or ciphertext)."""
     with _LOCK:
@@ -458,9 +479,9 @@ def save_laps_policy(data_dir: Path, patch: dict[str, Any], actor: str = "admin"
         if "password_length" in patch:
             pol["password_length"] = max(14, min(32, int(patch["password_length"] or 20)))
         if "win_account" in patch and str(patch["win_account"]).strip():
-            pol["win_account"] = re.sub(r"[^A-Za-z0-9._-]", "", str(patch["win_account"]).strip())[:48] or "Administrator"
+            pol["win_account"] = _account_name(patch["win_account"], True) or "Administrator"
         if "linux_account" in patch and str(patch["linux_account"]).strip():
-            pol["linux_account"] = re.sub(r"[^A-Za-z0-9._-]", "", str(patch["linux_account"]).strip())[:48] or "root"
+            pol["linux_account"] = _account_name(patch["linux_account"], False) or "root"
         st["policy"] = pol
         _save_json(p, st, mode=0o600)
     try:
@@ -496,7 +517,7 @@ def rotate_laps_password(
     is_win = os_low.startswith("win")
     is_mac = "mac" in os_low or "darwin" in os_low
     default_acct = pol["win_account"] if is_win else pol["linux_account"]
-    acct = re.sub(r"[^A-Za-z0-9._-]", "", str(account_override or default_acct).strip())[:48] or default_acct
+    acct = _account_name(account_override or default_acct, is_win) or default_acct
     pw = _generate_laps_password(int(pol.get("password_length") or 20))
 
     if is_win:
@@ -650,16 +671,32 @@ def rotate_due_laps_passwords(
 
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
 
+def _own_findings(req: Any, report: dict[str, Any]) -> dict[str, Any]:
+    """The report about the endpoints of the customers the caller's role is limited to."""
+    from lannoc_rmm_endpoint_tools import scoped_agent_ids
+    ids = scoped_agent_ids(req)
+    if ids is None:
+        return report
+    rows = [f for f in report.get("findings") or [] if f.get("agent_id") in ids]
+    sure = [f for f in rows if not f.get("unsure")]
+    counts = {sev: sum(1 for f in sure if f.get("severity") == sev) for sev in report.get("severity_counts") or {}}
+    return {**report, "findings": rows, "total_findings": len(sure), "severity_counts": counts,
+            "affected_endpoints": len({f["agent_id"] for f in sure}), "endpoints_scanned": len(ids)}
+
+
 def route_cve_report(req: Any) -> None:
-    req.send(200, get_cve_scan_report(req.data_dir))
+    req.send(200, _own_findings(req, get_cve_scan_report(req.data_dir)))
 
 
 def route_cve_scan(req: Any) -> None:
-    req.send(200, scan_fleet_cves(req.data_dir))
+    req.send(200, _own_findings(req, scan_fleet_cves(req.data_dir)))
 
 
 def route_cve_patch(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
     body = req.body()
+    if not allowed(req, "rmm_updates", [body.get("agent_id")]):
+        return
     req.send_result(patch_vulnerable_app(
         req.data_dir,
         str(body.get("agent_id") or ""),
@@ -669,15 +706,24 @@ def route_cve_patch(req: Any) -> None:
 
 
 def route_laps_state(req: Any) -> None:
-    req.send(200, get_laps_state(req.data_dir))
+    from lannoc_rmm_endpoint_tools import visible
+    res = get_laps_state(req.data_dir)
+    req.send(200, {**res, "endpoints": visible(req, res["endpoints"])})
 
 
 def route_laps_policy(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
+    from lannoc_rmm_scope_gate import own_customers_only
+    if not allowed(req, "rmm_agent_admin") or not own_customers_only(req, ""):
+        return
     req.send(200, save_laps_policy(req.data_dir, req.body(), actor=req.actor()))
 
 
 def route_laps_rotate(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
     body = req.body()
+    if not allowed(req, "rmm_agent_admin", [body.get("agent_id")]):
+        return
     ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to rotate LAPS credentials.", "stepUpRequired")
     if not ok:
         return
@@ -690,7 +736,10 @@ def route_laps_rotate(req: Any) -> None:
 
 
 def route_laps_reveal(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
     body = req.body()
+    if not allowed(req, "rmm_agent_admin", [body.get("agent_id")]):
+        return
     ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to reveal escrowed LAPS passwords.", "stepUpRequired")
     if not ok:
         return

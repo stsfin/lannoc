@@ -31,7 +31,9 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+from lannoc_alerts import mask_webhook_url
 from lannoc_cloud_hybrid import _ssl_ctx
+from lannoc_common import node_ips
 
 # Z9 Control Center v3.8.0 — Remote Site Agent Receiver, Alert Routing + Quiet Hours
 #   (Slack / Microsoft Teams / Ntfy / Gotify), IPAM Pro (Utilization, Next Free IP,
@@ -51,13 +53,15 @@ def generate_agent_script(server_url: str, site_name: str = "Branch-Office") -> 
     site = site_name or "Branch-Office"
     srv_lit = json.dumps(srv)
     site_lit = json.dumps(site)
-    srv_doc = srv.replace('"""', "").replace("\n", "").replace("\r", "")
-    site_doc = site.replace('"""', "").replace("\n", "").replace("\r", "")
+    # Both values come from the request, so they stand only in these two string literals, never in the text or the code.
     return f'''#!/usr/bin/env python3
 """
 Z9 Control Center Lightweight Remote Site Agent (Zero Dependencies — Python 3.8+)
 Run on any remote Raspberry Pi, branch Linux box, or cloud VM behind NAT:
-  LANNOC_URL="{srv_doc}" LANNOC_API_KEY="lm_..." LANNOC_SITE="{site_doc}" python3 lannoc-agent.py
+  LANNOC_API_KEY="lm_..." python3 lannoc-agent.py
+The server address and the site name below can be changed with LANNOC_URL and LANNOC_SITE. The server's certificate is
+checked. For a self-signed one, give its file in LANNOC_CA, or turn the check off with LANNOC_INSECURE=1: then anyone
+between this machine and the server can read the API key.
 """
 import json, os, platform, re, socket, ssl, subprocess, time, urllib.request
 
@@ -65,6 +69,8 @@ SERVER = os.environ.get("LANNOC_URL", {srv_lit}).rstrip("/")
 API_KEY = os.environ.get("LANNOC_API_KEY", "")
 SITE = os.environ.get("LANNOC_SITE", {site_lit})
 INTERVAL = max(15, int(os.environ.get("LANNOC_INTERVAL", "60")))
+CA_FILE = os.environ.get("LANNOC_CA", "")
+INSECURE = os.environ.get("LANNOC_INSECURE", "") == "1"
 
 def read_arp():
     hosts = []
@@ -78,6 +84,17 @@ def read_arp():
         pass
     return hosts
 
+def own_host():
+    """This machine itself: it is never in its own neighbour table."""
+    try:
+        out = subprocess.check_output(["ip", "route", "get", "192.0.2.1"], text=True, timeout=5)
+        m = re.search(r"\\bdev\\s+(\\S+).*?\\bsrc\\s+(\\d+\\.\\d+\\.\\d+\\.\\d+)", out, re.S)
+        with open("/sys/class/net/" + m.group(1) + "/address", encoding="ascii") as f:
+            mac = f.read().strip().upper()
+        return [{{"ip": m.group(2), "mac": mac, "hostname": socket.gethostname(), "online": True}}] if mac else []
+    except Exception:
+        return []
+
 def host_metrics():
     load1 = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0
     return {{"hostname": socket.gethostname(), "os": platform.platform()[:60], "load1": round(load1, 2)}}
@@ -86,7 +103,7 @@ def push_once():
     payload = json.dumps({{
         "site": SITE,
         "agent": host_metrics(),
-        "hosts": read_arp(),
+        "hosts": own_host() + read_arp(),
         "ts": time.time(),
     }}).encode("utf-8")
     req = urllib.request.Request(
@@ -95,9 +112,10 @@ def push_once():
         headers={{"Content-Type": "application/json", "X-Api-Key": API_KEY}},
         method="POST",
     )
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
+    ctx = ssl.create_default_context(cafile=CA_FILE or None)
+    if INSECURE:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
     with urllib.request.urlopen(req, timeout=15, context=ctx if SERVER.startswith("https://") else None) as r:
         print(f"[lannoc-agent] pushed site={{SITE}} -> HTTP {{r.status}}")
 
@@ -111,6 +129,23 @@ if __name__ == "__main__":
             print("[lannoc-agent] error:", exc)
         time.sleep(INTERVAL)
 '''
+
+
+MAX_AGENT_HOSTS = 1024
+AGENT_ONLINE_SEC = 300
+
+
+def seen_by_agent(node: dict[str, Any]) -> bool:
+    """Whether a remote site agent reported this device in the last minutes: this server cannot reach it itself, so its
+    own scan must not mark it offline."""
+    try:
+        return time.time() - float(node.get("agentSeen") or 0) < AGENT_ONLINE_SEC
+    except (TypeError, ValueError):
+        return False
+
+
+def _macs(value: Any) -> list[str]:
+    return [m.upper().replace("-", ":") for m in re.split(r"[/,;\s]+", str(value or "")) if m]
 
 
 def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr: str = "") -> dict[str, Any]:
@@ -132,30 +167,40 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
             "lastTs": time.time(),
         }
     nodes = topology.setdefault("nodes", [])
+    prefix = f"agent-{id_site.lower().replace(' ', '-')}-"
+    by_id = {str(n.get("id")): n for n in nodes if isinstance(n, dict)}
     by_mac: dict[str, dict[str, Any]] = {}
-    by_ip: dict[str, dict[str, Any]] = {}
-    for n in nodes:  # every address of a device, or a known one would be added a second time
-        for m in re.split(r"[/,;\s]+", " ".join(str(x) for x in (n.get("mac") or "", *(n.get("macs") or [])))):
-            if m:
-                by_mac.setdefault(m.upper().replace("-", ":"), n)
-        for ip in (n.get("ip"), *(n.get("ips") or [])):
-            if ip:
-                by_ip.setdefault(str(ip).strip(), n)
+    by_ip: dict[str, tuple[dict[str, Any], bool]] = {}
+    for n in by_id.values():  # every address of a device, or a known one would be added a second time
+        macs = _macs(" ".join(str(x) for x in (n.get("mac") or "", *(n.get("macs") or []))))
+        for m in macs:
+            by_mac.setdefault(m, n)
+        for ip in node_ips(n):
+            by_ip.setdefault(ip, (n, bool(macs)))
     added = 0
     updated = 0
-    for h in hosts[:120]:
+    now = time.time()
+    reported: set[str] = set()
+    for h in hosts[:MAX_AGENT_HOSTS]:
         if not isinstance(h, dict):
             continue
         hip = str(h.get("ip") or "").strip()
         hmac_s = str(h.get("mac") or "").strip().upper().replace("-", ":")
         if not hip:
             continue
-        existing = (by_mac.get(hmac_s) if hmac_s else None) or by_ip.get(hip)
+        nid = f"{prefix}{hip.replace('.', '-')}"
+        same_ip, has_mac = by_ip.get(hip) or (None, False)
+        if hmac_s and has_mac:  # two sites may use the same private address: another MAC is another device
+            same_ip = None
+        existing = (by_mac.get(hmac_s) if hmac_s else None) or by_id.get(nid) or same_ip
+        up = bool(h.get("online", True))
         if existing:
-            existing["online"] = bool(h.get("online", True))
+            reported.add(str(existing.get("id")))
+            existing["online"] = up
+            existing["agentSeen"] = now if up else 0
             updated += 1
         else:
-            nid = f"agent-{id_site.lower().replace(' ', '-')}-{hip.replace('.', '-')}"
+            reported.add(nid)
             nodes.append({
                 "id": nid,
                 "label": str(h.get("hostname") or hip),
@@ -165,13 +210,21 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
                 "mac": hmac_s,
                 "room": site,
                 "category": "compute",
-                "online": bool(h.get("online", True)),
+                "online": up,
+                "agentSeen": now if up else 0,
                 "notes": f"Discovered by remote site agent ({id_site})",
                 "x": 160 + (len(nodes) % 8) * 140,
                 "y": 140 + (len(nodes) // 8) * 90,
             })
+            by_id[nid] = nodes[-1]
             added += 1
-    return {"ok": True, "site": site, "added": added, "updated": updated, "reported": len(hosts)}
+    gone = 0
+    for n in nodes:  # devices this site reported before and no longer does
+        if isinstance(n, dict) and str(n.get("id") or "") == f"{prefix}{str(n.get('ip') or '').replace('.', '-')}" and str(n["id"]) not in reported and n.get("online"):
+            n["online"] = False
+            n["agentSeen"] = 0
+            gone += 1
+    return {"ok": True, "site": site, "added": added, "offline": gone, "updated": updated, "reported": len(hosts)}
 
 
 def list_remote_agents() -> list[dict[str, Any]]:
@@ -180,7 +233,7 @@ def list_remote_agents() -> list[dict[str, Any]]:
         out = []
         for a in _AGENTS_STATE.values():
             item = dict(a)
-            item["online"] = (now - float(a.get("lastTs") or 0)) < 300
+            item["online"] = (now - float(a.get("lastTs") or 0)) < AGENT_ONLINE_SEC
             out.append(item)
         return sorted(out, key=lambda x: x.get("lastSeen") or "", reverse=True)
 
@@ -214,16 +267,25 @@ def get_alert_routing_config(saved: dict[str, Any], mask_secret: bool = True) ->
         ev.update(raw["events"])
     cfg["events"] = ev
     cfg["hasToken"] = bool(cfg.get("token"))
-    if mask_secret:
+    if mask_secret:  # a webhook address is a password: whoever knows it can post there
         cfg["token"] = ""
+        cfg["url"] = mask_webhook_url(str(cfg.get("url") or ""))
     return cfg
+
+
+def _kept_webhook(new: Any, old: str) -> str:
+    """The address to use: the masked form that the page was given stands for the saved one."""
+    n = str(new or "").strip()
+    return old if old and n == mask_webhook_url(old) else n
 
 
 def save_alert_routing_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     cur = get_alert_routing_config(saved, mask_secret=False)
-    for k in ("preset", "url", "quietStart", "quietEnd"):
+    for k in ("preset", "quietStart", "quietEnd"):
         if k in body and isinstance(body[k], str):
             cur[k] = body[k].strip()
+    if isinstance(body.get("url"), str):
+        cur["url"] = _kept_webhook(body["url"], str(cur.get("url") or ""))
     if cur["preset"] not in ("slack", "teams", "ntfy", "gotify", "discord", "generic"):
         cur["preset"] = "slack"
     for bk in ("enabled", "quietEnabled", "bypassCritical"):
@@ -260,9 +322,11 @@ def is_in_quiet_hours(cfg: dict[str, Any], now_dt: datetime.datetime | None = No
 def send_routed_alert(saved: dict[str, Any], title: str, message: str, *, severity: str = "info", override: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = get_alert_routing_config(saved, mask_secret=False)
     if override:
-        for k in ("preset", "url", "quietEnabled", "quietStart", "quietEnd", "bypassCritical"):
+        for k in ("preset", "quietEnabled", "quietStart", "quietEnd", "bypassCritical"):
             if k in override and override[k] is not None:
                 cfg[k] = override[k]
+        if override.get("url") is not None:
+            cfg["url"] = _kept_webhook(override["url"], str(cfg.get("url") or ""))
         if override.get("token"):
             cfg["token"] = str(override["token"]).strip()
     if not override and is_in_quiet_hours(cfg):
@@ -274,7 +338,8 @@ def send_routed_alert(saved: dict[str, Any], title: str, message: str, *, severi
         raise ValueError("Webhook / Server URL is required")
     preset = cfg.get("preset") or "slack"
     tok = str(cfg.get("token") or "").strip()
-    hdrs: dict[str, str] = {"User-Agent": "LAN-NOC-Alerts/3.8"}
+    title = " ".join(str(title or "").split())
+    hdrs: dict[str, str] = {"User-Agent": "Z9-Control-Center"}
 
     if preset == "slack":
         data = json.dumps({"text": f"*{title}*\n{message}"}).encode("utf-8")
@@ -291,7 +356,8 @@ def send_routed_alert(saved: dict[str, Any], title: str, message: str, *, severi
         hdrs["Content-Type"] = "application/json"
     elif preset == "ntfy":
         data = message.encode("utf-8")
-        hdrs["Title"] = title
+        # A header holds plain ASCII only; ntfy reads the RFC 2047 form of anything else.
+        hdrs["Title"] = title if title.isascii() else "=?UTF-8?B?" + base64.b64encode(title.encode("utf-8")).decode("ascii") + "?="
         hdrs["Priority"] = "high" if severity == "critical" else "default"
         if tok:
             hdrs["Authorization"] = f"Bearer {tok}"
@@ -349,7 +415,7 @@ def _route_alert_test_channel(req: Any) -> None:
         res = send_routed_alert(
             req.settings(),
             "Z9 Control Center Test Alert",
-            "Test notification from Z9 Control Center v3.8 Alert Routing.",
+            "Test notification from Z9 Control Center.",
             severity="info",
             override=body if isinstance(body, dict) and body else None,
         )

@@ -340,31 +340,21 @@ def ingest_records(data_dir: Path | None, records: Any) -> dict[str, Any]:
 
 
 def ingest_sample(body: dict[str, Any], topology: dict[str, Any] | None = None, data_dir: Path | None = None) -> dict[str, Any]:
-    """Stats ingest (/api/v52/netflow/ingest): {flows:[...]} or one {src, dst}; an empty body adds
-    example flows between devices on the map, so the matrix can be tried without a router."""
+    """Stats ingest (/api/v52/netflow/ingest): {flows:[...]} or one {src, dst}. Only flows that were sent are counted."""
     _use_data_dir(data_dir)
-    flows = body.get("flows")
-    if isinstance(flows, list) and flows:
-        for f in flows[:50]:
-            if isinstance(f, dict):
-                record_flow(str(f.get("src") or ""), str(f.get("dst") or ""), int(f.get("dstPort") or 443),
-                            f.get("proto") or 6, int(f.get("bytes") or 125000), int(f.get("packets") or 90))
-    elif body.get("src") and body.get("dst"):
-        record_flow(str(body["src"]), str(body["dst"]), int(body.get("dstPort") or 443), body.get("proto") or 6,
-                    int(body.get("bytes") or 250000), int(body.get("packets") or 180))
-    else:
-        nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict) and (n.get("ips") or n.get("ip"))]
-        ips = [((n.get("ips") or [n.get("ip")])[0]) for n in nodes[:8] if ((n.get("ips") or [n.get("ip")])[0])]
-        if len(ips) < 2:
-            ips = ["192.168.0.10", "192.168.0.1", "192.168.0.50", "10.20.0.15"]
-        for s_ip, d_ip, dp, pr, b, p in (
-            (ips[0], ips[1], 443, 6, 48_500_000, 34_200),
-            (ips[min(2, len(ips) - 1)], ips[0], 445, 6, 128_000_000, 89_000),
-            (ips[0], "1.1.1.1", 53, 17, 1_450_000, 12_400),
-            (ips[-1], ips[1], 22, 6, 6_200_000, 8_100),
-        ):
-            record_flow(s_ip, d_ip, dp, pr, b, p)
+    flows = body.get("flows") if isinstance(body.get("flows"), list) else [body]
+    flows = [f for f in flows[:50] if isinstance(f, dict) and f.get("src") and f.get("dst")]
+    if not flows:
+        return {"ok": False, "error": "Send flows with src and dst."}
+    for f in flows:
+        record_flow(str(f["src"]), str(f["dst"]), int(f.get("dstPort") or 0), f.get("proto") or 6,
+                    int(f.get("bytes") or 0), int(f.get("packets") or 1))
     return matrix_view(topology)
+
+
+def _remember(req: Any, enabled: bool, port: int) -> None:
+    """Every card's switch is the same switch: the collector comes back the same way after a restart."""
+    req.update_settings(lambda saved: saved.__setitem__("netflow", {"enabled": enabled, "port": port}))
 
 
 # ── HTTP routes (modules/core/lannoc_router.py) ──────────────────────────────
@@ -377,7 +367,7 @@ def route_v25_config(req: Any) -> None:
     body = req.body(allow_empty=True)
     enabled = bool(body.get("enabled"))
     port = max(1024, min(65535, int(body.get("port") or 2055)))
-    req.update_settings(lambda saved: saved.__setitem__("netflow", {"enabled": enabled, "port": port}))
+    _remember(req, enabled, port)
     if enabled:
         res = start(netflow_port=port, data_dir=req.data_dir)
         res = {"ok": res["ok"], "running": res["running"], "port": port, **({"error": res["error"]} if not res["ok"] else {})}
@@ -394,17 +384,22 @@ def route_v52_matrix(req: Any) -> None:
 
 def route_v52_start(req: Any) -> None:
     body = req.body(allow_empty=True)
-    start(int(body.get("netflowPort") or 2055), int(body.get("sflowPort") or 6343), data_dir=req.data_dir)
+    res = start(int(body.get("netflowPort") or 2055), int(body.get("sflowPort") or 6343), data_dir=req.data_dir)
+    if not res["ok"]:
+        req.send(400, {"ok": False, "error": f"The collector could not start: {res['error']}", "error_key": "nfErrStart",
+                       "error_params": {"why": res["error"]}})
+        return
+    _remember(req, True, res["netflowPort"])
     req.send(200, matrix_view(req.topology()))
 
 
 def route_v52_stop(req: Any) -> None:
-    stop()
+    _remember(req, False, stop()["netflowPort"])
     req.send(200, matrix_view(req.topology()))
 
 
 def route_v52_ingest(req: Any) -> None:
-    req.send(200, ingest_sample(req.body(allow_empty=True), topology=req.topology(), data_dir=req.data_dir))
+    req.send_result(ingest_sample(req.body(allow_empty=True), topology=req.topology(), data_dir=req.data_dir))
 
 
 def route_v59_top_talkers(req: Any) -> None:
@@ -419,10 +414,12 @@ def route_v59_control(req: Any) -> None:
     body = req.body(allow_empty=True)
     if str(body.get("action") or "").lower() == "start":
         res = start(netflow_port=max(1, min(65535, int(body.get("port") or 2055))), data_dir=req.data_dir)
+        if res["ok"]:
+            _remember(req, True, res["netflowPort"])
         out = {"ok": True, "running": True, "port": res["netflowPort"]} if res["ok"] else \
             {"ok": False, "error": f"Failed to bind UDP :{res['netflowPort']}: {res['error']}"}
     else:
-        stop()
+        _remember(req, False, stop()["netflowPort"])
         out = {"ok": True, "running": False}
     req.send_result(out)
 

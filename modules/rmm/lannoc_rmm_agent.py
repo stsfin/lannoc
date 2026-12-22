@@ -382,6 +382,15 @@ MASS_TOKEN_MAX_TTL_SEC = 7 * 86400
 UNLIMITED_TOKEN_EXPIRES_AT = 4102444800.0
 
 
+def enrollment_token_valid(data_dir: Path, raw_token: str) -> bool:
+    """Whether a device could enrol with this token now. Does not use it up."""
+    tok_hash, now = _sha256_hex(str(raw_token or "").strip()), time.time()
+    with _STATE_LOCK:
+        return any(t.get("token_hash") == tok_hash and float(t.get("expires_at", 0)) >= now
+                   and not (t.get("max_uses") and int(t.get("uses") or 0) >= int(t["max_uses"]))
+                   for t in _load_state_ro(data_dir).get("enroll_tokens", []))
+
+
 def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
     """Active, unused enrollment tokens (reusable and single-use), without the token itself."""
     with _STATE_LOCK:
@@ -395,7 +404,7 @@ def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
             if not t.get("token_id"):  # created before tokens had ids
                 t["token_id"] = "enr_" + secrets.token_hex(5)
                 changed = True
-            out.append({k: t.get(k) for k in ("token_id", "label", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
+            out.append({k: t.get(k) for k in ("token_id", "label", "customer_id", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
                        | {"expires_in_sec": int(float(t.get("expires_at", 0)) - now), "unlimited": bool(t.get("unlimited")), "multi_use": bool(t.get("multi_use"))})
         if changed:
             _save_state(data_dir, st)
@@ -787,6 +796,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             )
         except Exception:
             pass
+        _release_held_tickets(data_dir, ag)
         emit_rmm_event("telemetry", {"agent_id": agent_id, "hostname": ag.get("hostname", ""), "cpu_pct": ag["telemetry"].get("cpu_pct"), "mem_pct": ag["telemetry"].get("mem_pct")})
         if isinstance(body.get("features"), list):
             ag["features"] = [str(x)[:40] for x in body["features"][:32]]
@@ -1345,9 +1355,37 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     )
 
 
+def asset_group_ids_of(state: dict[str, Any], agent_id: str) -> list[str]:
+    """The asset groups an endpoint is in. Groups hold their members; the endpoint itself does not know them."""
+    return [str(g.get("id")) for g in state.get("asset_groups") or [] if agent_id in resolve_group_agent_ids(state, g)]
+
+
+def _in_maintenance(data_dir: Path, ag: dict[str, Any]) -> bool:
+    import lannoc_maintenance as _mw
+    if not _mw.get_active_windows(data_dir):
+        return False
+    groups = asset_group_ids_of(_load_state_ro(data_dir), str(ag.get("agent_id") or ""))
+    return _mw.is_endpoint_in_maintenance(data_dir, {**ag, "group_ids": groups}) is not None
+
+
+def _release_held_tickets(data_dir: Path, ag: dict[str, Any]) -> None:
+    """Opens the tickets a maintenance window held back, for the alerts that are still there once it is over."""
+    held = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("ticket_held")]
+    if not held or _in_maintenance(data_dir, ag):
+        return
+    for a in held:
+        a.pop("ticket_held", None)
+        _psa_alert_ticket(data_dir, ag, str(a.get("title") or ""), str(a.get("severity") or "warn"), a)
+
+
 def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: str, alert: dict[str, Any] | None = None) -> None:
-    """Endpoint alerts open or group into a PSA ticket (27.6); a PSA failure never blocks the alert itself."""
+    """Endpoint alerts open or group into a PSA ticket (27.6); a PSA failure never blocks the alert itself.
+    A maintenance window that mutes alerts holds the ticket back (see _release_held_tickets), but not for critical alerts
+    or a user asking for help."""
     try:
+        if isinstance(alert, dict) and severity != "critical" and not str(alert.get("id") or "").startswith("sup_") and _in_maintenance(data_dir, ag):
+            alert["ticket_held"] = True
+            return
         import lannoc_psa_ext as _psa
         i18n = {k: alert[k] for k in ("title_key", "title_params") if isinstance(alert, dict) and k in alert}
         _psa.endpoint_alert_ticket(data_dir, str(ag.get("agent_id") or ""), title, severity, str(ag.get("customer_id") or ""), i18n)
@@ -1387,7 +1425,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             alerts[:] = [a for a in alerts if a.get("title") != title]
             alerts.insert(0, rec)
             del alerts[30:]
-            _psa_alert_ticket(data_dir, ag, title, rec["severity"])
+            _psa_alert_ticket(data_dir, ag, title, rec["severity"], rec)
         elif action == "clear_alert":
             title = str(body.get("title") or "").strip()
             aid_clr = str(body.get("alert_id") or "").strip()
@@ -2496,7 +2534,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         pol_out = st.get("auto_update") or _default_update_policy()
     if pol_out.get("enabled", True):
         _maybe_auto_refresh_release(data_dir)
-    return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": pol_out}
+    return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": public_update_policy(pol_out)}
 
 
 _LAST_AUTO_REFRESH_TS: float = 0.0
@@ -2616,6 +2654,11 @@ def get_update_policy(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
         return {"ok": True, "policy": _private_copy(st.get("auto_update") or _default_update_policy())}
+
+
+def public_update_policy(policy: dict[str, Any]) -> dict[str, Any]:
+    """The policy for the console: whether an uninstall PIN is set, not its hash (a short PIN is quickly guessed from it)."""
+    return {**{k: v for k, v in policy.items() if k != "win_uninstall_pin_hash"}, "win_uninstall_pin_set": bool(policy.get("win_uninstall_pin_hash"))}
 
 
 def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -2916,7 +2959,9 @@ def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "customer_id": str(body.get("customer_id") or "").strip()[:64],
             "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
             "agent_ids": [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()],
-            "fim_paths": [str(p).strip()[:260] for p in (body.get("fim_paths") if "fim_paths" in body else (existing_grp.get("fim_paths") if existing_grp else [])) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20],
+            "fim_paths": [str(p).strip()[:260] for p in ((body if "fim_paths" in body else existing_grp or {}).get("fim_paths") or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20],
+            # Set in the Services window, not in the group form: keep them.
+            **{k: existing_grp[k] for k in ("watched_services", "ignored_services") if existing_grp and k in existing_grp},
             "updated_at": _now_iso(),
         }
         groups[:] = [g for g in groups if g.get("id") != gid]
@@ -3381,8 +3426,9 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
         cust = str(ag.get("customer_id") or "")
         # Maintenance windows from the one store (modules/rmm/lannoc_maintenance.py) that cover this agent.
         import lannoc_maintenance as _mw
+        in_groups = asset_group_ids_of(st, agent_id)
         for w in _mw.list_windows(data_dir).get("windows") or []:
-            if not w.get("enabled", True) or not _mw._window_matches_agent(w, {**ag, "customer_id": cust}):
+            if not w.get("enabled", True) or not _mw._window_matches_agent(w, {**ag, "customer_id": cust, "group_ids": in_groups}):
                 continue
             nxt = _mw.next_start(w, horizon_days=7)
             if nxt is None:
@@ -6194,8 +6240,10 @@ def migrate_agent_maintenance_windows(data_dir: Path) -> int | None:
         return n
 
 
-def export_fleet_compliance_csv(data_dir: Path) -> str:
+def export_fleet_compliance_csv(data_dir: Path, only_agents: set[str] | None = None) -> str:
+    """only_agents: the endpoints the caller's role may see, None for all."""
     import csv, io
+    from lannoc_common import csv_cell
     res = list_rmm_agents(data_dir)
     buf = io.StringIO()
     w = csv.writer(buf)
@@ -6205,11 +6253,13 @@ def export_fleet_compliance_csv(data_dir: Path) -> str:
         "Encryption", "Warranty End", "Warranty Status", "Software Count", "Last Seen",
     ])
     for a in res.get("agents") or []:
+        if only_agents is not None and str(a.get("agent_id") or "") not in only_agents:
+            continue
         tel = a.get("telemetry") or {}
         inv = a.get("inventory") or {}
         war = a.get("warranty") if isinstance(a.get("warranty"), dict) else {}
         pms = ", ".join(a.get("package_managers") or []) if isinstance(a.get("package_managers"), list) else ""
-        w.writerow([
+        w.writerow(csv_cell(v) for v in [
             a.get("hostname", ""),
             a.get("customer_name", ""),
             a.get("site", ""),
@@ -6659,11 +6709,19 @@ fi
 """
 
 
+def _failover_flag(urls: list[str] | None) -> str:
+    """The enroll option with the standby servers, or nothing. The callers pass checked addresses only."""
+    from lannoc_ha_reports import SERVER_URL_RE
+    csv_urls = ",".join(u.strip().rstrip("/") for u in urls or [] if SERVER_URL_RE.fullmatch(str(u).strip()))
+    return f" --failover-urls '{csv_urls}'" if csv_urls else ""
+
+
 def generate_linux_installer_sh(
     server_url: str,
     enroll_token: str,
     cert_sha256: str = "",
     allow_remote_exec: bool = False,
+    failover_urls: list[str] | None = None,
 ) -> str:
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
@@ -6697,7 +6755,7 @@ chmod 0755 /usr/local/bin/lannoc-agent
 
 mkdir -p /etc/lannoc-agent
 chmod 0700 /etc/lannoc-agent
-/usr/local/bin/lannoc-agent enroll --server '{srv}' --token '{enroll_token}' --config /etc/lannoc-agent/config.json{pin_flag}{exec_flag}
+/usr/local/bin/lannoc-agent enroll --server '{srv}' --token '{enroll_token}' --config /etc/lannoc-agent/config.json{pin_flag}{exec_flag}{_failover_flag(failover_urls)}
 chmod 0600 /etc/lannoc-agent/config.json
 
 cat >/etc/systemd/system/lannoc-agent.service <<'UNIT'
@@ -6730,6 +6788,7 @@ def generate_windows_installer_ps1(
     allow_remote_exec: bool = False,
     uninstall_pin_hash: str = "",
     virtual_display: bool = False,
+    failover_urls: list[str] | None = None,
 ) -> str:
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_arg = f' --pin-sha256 "{cert_sha256}"' if cert_sha256 else ""
@@ -6782,7 +6841,7 @@ $IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
 try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile $IconFile -TimeoutSec 10 }} catch {{}}
 
 $CfgPath = Join-Path $DataDir 'config.json'
-& $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}
+& $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}{_failover_flag(failover_urls)}
 # A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
 # still install and start a service without a config.
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $CfgPath)) {{ throw "Enrollment failed (exit $LASTEXITCODE). Check that the token is valid and not expired." }}
@@ -6946,8 +7005,7 @@ def generate_macos_installer_sh(
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
     exec_flag = " --allow-remote-exec" if allow_remote_exec else ""
-    ha_csv = ",".join(u.strip().rstrip("/") for u in (failover_urls or []) if u and u.strip().startswith(("http://", "https://")))
-    ha_flag = f" --failover-urls '{ha_csv}'" if ha_csv else ""
+    ha_flag = _failover_flag(failover_urls)
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 # Z9 Control Center Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)
@@ -7991,14 +8049,14 @@ def _maybe_auto_remediate(data_dir: Path, agent_id: str, cmd: dict[str, Any], ex
 # ---------------------------------------------------------------------------
 # Phase 23.10: Scheduled Weekly Warranty Refresh & Expiry Digest
 # ---------------------------------------------------------------------------
-def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90) -> dict[str, Any]:
-    """Return expired and expiring-soon hardware warranties across all active RMM endpoints."""
+def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90, only_agents: set[str] | None = None) -> dict[str, Any]:
+    """Return expired and expiring-soon hardware warranties across all active RMM endpoints (only_agents: of these)."""
     today = datetime.date.today()
     expired: list[dict[str, Any]] = []
     expiring_soon: list[dict[str, Any]] = []
     tracked = 0
     for ag in (list_rmm_agents(data_dir).get("agents") or []):
-        if ag.get("revoked"):
+        if ag.get("revoked") or (only_agents is not None and str(ag.get("agent_id") or "") not in only_agents):
             continue
         w = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else None
         w_end = str((w or {}).get("warranty_end") or "").strip()[:10]

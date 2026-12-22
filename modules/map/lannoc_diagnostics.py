@@ -11,16 +11,16 @@ from __future__ import annotations
 import concurrent.futures
 import ipaddress
 import math
-import os
 import re
 import socket
 import ssl
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 from typing import Any
+
+from lannoc_cert_info import decode_certificate
 
 DIAG_PORTS: tuple[int, ...] = (
     21, 22, 23, 25, 53, 80, 111, 139, 443, 445, 515, 548, 631,
@@ -136,20 +136,7 @@ def _inspect_tls_cert(ip_norm: str) -> dict[str, Any]:
                     cipher = cipher_info[0] if cipher_info else ""
             if not der:
                 continue
-            cert_dict: dict[str, Any] = {}
-            pem = ssl.DER_cert_to_PEM_cert(der)
-            tmp_path = ""
-            try:
-                with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False, encoding="utf-8") as tf:
-                    tf.write(pem)
-                    tmp_path = tf.name
-                cert_dict = ssl._ssl._test_decode_cert(tmp_path) or {}
-            finally:
-                if tmp_path:
-                    try:
-                        os.unlink(tmp_path)
-                    except OSError:
-                        pass
+            cert_dict = decode_certificate(der)
 
             def _flat_name(tuples: Any) -> str:
                 parts: list[str] = []

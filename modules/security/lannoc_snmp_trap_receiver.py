@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import node_ips, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 
 _TRAP_LOCK = threading.Lock()
@@ -43,15 +43,17 @@ def record_snmp_trap(
         "varbinds": [[str(o), str(v)[:120]] for o, v in (varbinds or [])[:12]],
         "triggered_flows": [],
     }
+    label = next((str(n.get("label") or "") for n in (topology or {}).get("nodes") or [] if ev["source_ip"] in node_ips(n)), "")
     if trigger_flows and isinstance(saved, dict):
-        try:
-            from lannoc_automation import execute_flow  # type: ignore
-            flows = saved.get("v41Flows") or saved.get("flows") or []
-            for fl in flows if isinstance(flows, list) else []:
-                if not isinstance(fl, dict) or not fl.get("enabled", True):
-                    continue
-                trig = next((n for n in (fl.get("nodes") or []) if isinstance(n, dict) and str(n.get("type") or "") == "trigger_snmp_trap"), None)
-                if trig is None or not _trap_matches(trig.get("config") or trig.get("cfg") or {}, ev):
+        from lannoc_automation import execute_flow  # type: ignore
+        flows = saved.get("v41Flows") or saved.get("flows") or []
+        for fl in flows if isinstance(flows, list) else []:
+            if not isinstance(fl, dict) or not fl.get("enabled", True):
+                continue
+            try:  # one broken flow must not stop the others
+                starts = tuple(str(n.get("id")) for n in fl.get("nodes") or [] if isinstance(n, dict)
+                               and n.get("type") == "trigger_snmp_trap" and _trap_matches(n.get("config") or n.get("cfg") or {}, ev))
+                if not starts:
                     continue
                 fid = str(fl.get("id") or "")
                 now = time.time()
@@ -62,14 +64,16 @@ def record_snmp_trap(
                 ctx = {"trigger.reason": f"SNMP trap from {ev['source_ip']}: {ev['summary']}", "node.ip": ev["source_ip"],
                        "trap.oid": ev["oid"], "trap.summary": ev["summary"], "trap.severity": ev["severity"],
                        "prev.output": ev["summary"]}
-                for n in (topology or {}).get("nodes") or []:
-                    if isinstance(n, dict) and ev["source_ip"] in (n.get("ips") or []):
-                        ctx["node.label"] = str(n.get("label") or "")
-                        break
-                r = execute_flow(saved, topology or {"nodes": []}, data_dir, fid, dry_run=False, initial_ctx=ctx)
+                if label:
+                    ctx["node.label"] = label
+                r = execute_flow(saved, topology or {"nodes": []}, data_dir, fid, dry_run=False, initial_ctx=ctx, start_at=starts)
                 ev["triggered_flows"].append({"flow_id": fid, "ok": bool(r.get("ok", True))})
-        except Exception as exc:
-            ev["flow_error"] = str(exc)[:200]
+            except Exception as exc:
+                ev["flow_error"] = str(exc)[:200]
+    if isinstance(saved, dict):
+        from lannoc_syslog_rules import apply_syslog_rules
+        ev["rules"] = apply_syslog_rules(data_dir, saved, topology or {}, {"source": ev["source_ip"], "message": f"{ev['oid']} {ev['summary']}",
+                                                                         "severity": ev["severity"], "label": label})
     with _TRAP_LOCK:
         rows = _read_json(_traps_path(data_dir), [])
         if not isinstance(rows, list):
@@ -112,6 +116,10 @@ def get_snmp_traps_status(data_dir: Path) -> dict[str, Any]:
         "traps": list(reversed(rows[-100:])),
         "count": len(rows),
     }
+
+
+def listener_running() -> bool:
+    return _TRAP_RUNNING
 
 
 def _close_listener() -> None:

@@ -1,289 +1,196 @@
-"""Rack environmental/leak sensors and dual-PSU/UPS power redundancy planner.
-Extracted from modules/map/lannoc_telemetry.py.
+"""Rack sensors: temperature, humidity, water leak and cabinet door (/api/v52/rack-env*).
+
+Values come from Home Assistant, a Shelly device, SNMP, or are typed by hand. serve_map polls them every five minutes;
+a sensor that crosses a limit, or finds water or an open door, sends an alert once, and another when it is fine again.
+A sensor that cannot be read keeps its last value and says why it is old.
 """
 from __future__ import annotations
 
-import base64
-import csv
-import datetime
-import hashlib
-import html
-import html as html_lib
-import io
-import ipaddress
 import json
-import os
-import platform
-import re
-import shutil
-import socket
-import struct
-import subprocess
-import tempfile
+import ssl
 import threading
 import time
 import urllib.parse
 import urllib.request
-import uuid
-import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Optional
 
+from lannoc_common import now_iso, read_json, to_float, write_json
 
-def _now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+_LOCK = threading.RLock()
+_LIMITS = {"temp": (10.0, 38.0), "humidity": (20.0, 75.0)}  # (low, high) when none is set
+_UNITS = {"temp": "°C", "humidity": "%"}
+_WET = ("wet", "leak", "on", "true", "1", "detected")
+_OPEN = ("open", "on", "true", "1")
+_DRY = ("dry", "off", "false", "0", "ok", "closed", "close", "clear")
 
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
-
-# 3. Rack Environmental & Leak Sensor Wall (Temp / Humidity / Water-Leak / Door)
-# ══════════════════════════════════════════════════════════════════════════════
 
 def _rack_env_file(data_dir: Path) -> Path:
     return data_dir / "v52_rack_env.json"
 
 
+def _load(data_dir: Path) -> Dict[str, Any]:
+    raw = read_json(_rack_env_file(data_dir), {})
+    raw = raw if isinstance(raw, dict) else {}
+    return {"lastPoll": "", **raw, "sensors": [s for s in raw.get("sensors") or [] if isinstance(s, dict)]}
+
+
 def _evaluate_sensor_status(s: Dict[str, Any]) -> str:
-    stype = str(s.get("type") or "temp").lower()
-    val = s.get("value")
-    # Home Assistant reports binary sensors as "on"/"off": any non-empty string used to count as wet / open.
-    if stype == "leak":
-        return "critical" if val is True or str(val).strip().lower() in ("wet", "leak", "on", "true", "1", "detected") else "ok"
-    if stype == "door":
-        return "warn" if val is True or str(val).strip().lower() in ("open", "on", "true", "1") else "ok"
-    try:
-        num = float(val)
-        hi = float(s.get("maxThreshold") or (38.0 if stype == "temp" else 75.0))
-        lo = float(s.get("minThreshold") or (10.0 if stype == "temp" else 20.0))
-        if num >= hi:
-            return "critical"
-        if num >= hi * 0.9 or num <= lo:
-            return "warn"
-    except Exception:
+    """ok, warn, critical, or unknown when there is no usable reading."""
+    stype, val = str(s.get("type") or "temp").lower(), s.get("value")
+    if stype in ("leak", "door"):
+        text = str(val).strip().lower()
+        if text in (_WET if stype == "leak" else _OPEN):
+            return "critical" if stype == "leak" else "warn"
+        return "ok" if text in _DRY else "unknown"
+    num = to_float(val)
+    if num is None:
         return "unknown"
+    low, high = _LIMITS.get(stype, (None, None))
+    low = to_float(s.get("minThreshold")) if to_float(s.get("minThreshold")) is not None else low
+    high = to_float(s.get("maxThreshold")) if to_float(s.get("maxThreshold")) is not None else high
+    if high is not None and num >= high:
+        return "critical"
+    if (high is not None and high > 0 and num >= high * 0.9) or (low is not None and num <= low):
+        return "warn"
     return "ok"
 
 
 def get_rack_env_sensors(data_dir: Path) -> Dict[str, Any]:
-    raw = _read_json(_rack_env_file(data_dir), {})
-    sensors = raw.get("sensors") if isinstance(raw, dict) else []
-    if not isinstance(sensors, list):
-        sensors = []
-    alerts = 0
-    enriched = []
-    for s in sensors:
-        st = _evaluate_sensor_status(s)
-        if st in ("critical", "warn"):
-            alerts += 1
-        enriched.append({**s, "status": st})
-    return {"ok": True, "sensors": enriched, "alertCount": alerts, "lastPoll": (raw or {}).get("lastPoll", "")}
+    raw = _load(data_dir)
+    rows = [{**s, "status": _evaluate_sensor_status(s)} for s in raw["sensors"]]
+    return {"ok": True, "sensors": rows, "alertCount": sum(s["status"] in ("critical", "warn") for s in rows), "lastPoll": raw["lastPoll"]}
 
 
 def save_rack_env_sensor(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any]:
-    raw = _read_json(_rack_env_file(data_dir), {"sensors": [], "lastPoll": ""})
-    sensors = list(raw.get("sensors") or [])
-    sid = str(body.get("id") or f"env-{int(time.time() * 1000)}").strip()
+    stype = str(body.get("type") or "temp").strip().lower()
+    value = body.get("value")
     item = {
-        "id": sid,
+        "id": str(body.get("id") or f"env-{int(time.time() * 1000)}").strip(),
         "name": str(body.get("name") or "Rack Sensor").strip()[:80],
         "rack": str(body.get("rack") or "Main Rack").strip()[:64],
-        "type": str(body.get("type") or "temp").strip().lower(),  # temp | humidity | leak | door
-        "source": str(body.get("source") or "manual").strip().lower(),  # manual | ha | shelly | snmp | mqtt
+        "type": stype,  # temp | humidity | leak | door
+        "source": str(body.get("source") or "manual").strip().lower(),  # manual | ha | shelly | snmp
         "entityId": str(body.get("entityId") or "").strip()[:140],
-        "value": body.get("value", 24.5 if str(body.get("type") or "temp").lower() == "temp" else 42),
-        "unit": str(body.get("unit") or ("°C" if str(body.get("type") or "temp").lower() == "temp" else ("%" if str(body.get("type") or "").lower() == "humidity" else ""))).strip()[:8],
-        "maxThreshold": body.get("maxThreshold", 38 if str(body.get("type") or "temp").lower() == "temp" else 75),
-        "minThreshold": body.get("minThreshold", 10 if str(body.get("type") or "temp").lower() == "temp" else 20),
-        "updatedAt": _now_iso(),
+        "value": "" if value is None else value,
+        "unit": str(body.get("unit") or _UNITS.get(stype, "")).strip()[:8],
+        "minThreshold": to_float(body.get("minThreshold")),
+        "maxThreshold": to_float(body.get("maxThreshold")),
+        "updatedAt": now_iso() if value not in (None, "") else "",
     }
-    sensors = [x for x in sensors if x.get("id") != sid]
-    sensors.append(item)
-    raw["sensors"] = sensors[:60]
-    _write_json(_rack_env_file(data_dir), raw)
+    with _LOCK:
+        raw = _load(data_dir)
+        raw["sensors"] = [x for x in raw["sensors"] if x.get("id") != item["id"]][:59] + [item]
+        write_json(_rack_env_file(data_dir), raw)
     return get_rack_env_sensors(data_dir)
 
 
 def delete_rack_env_sensor(data_dir: Path, sensor_id: str) -> Dict[str, Any]:
-    raw = _read_json(_rack_env_file(data_dir), {"sensors": [], "lastPoll": ""})
-    raw["sensors"] = [x for x in (raw.get("sensors") or []) if x.get("id") != sensor_id]
-    _write_json(_rack_env_file(data_dir), raw)
+    with _LOCK:
+        raw = _load(data_dir)
+        raw["sensors"] = [x for x in raw["sensors"] if x.get("id") != sensor_id]
+        write_json(_rack_env_file(data_dir), raw)
     return get_rack_env_sensors(data_dir)
 
 
-def poll_rack_env_sensors(data_dir: Path, saved: Dict[str, Any]) -> Dict[str, Any]:
-    """Pull live environmental readings from Home Assistant (if configured) or Shelly HTTP sensors."""
-    raw = _read_json(_rack_env_file(data_dir), {"sensors": [], "lastPoll": ""})
-    sensors = list(raw.get("sensors") or [])
+def _get_json(url: str, headers: Optional[Dict[str, str]] = None, timeout: float = 6, insecure: bool = False) -> Any:
+    ctx = ssl._create_unverified_context() if insecure else None
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=timeout, context=ctx) as resp:
+        return json.loads(resp.read().decode("utf-8", "ignore"))
+
+
+def shelly_reading(data: Any, stype: str) -> Any:
+    """The value of a Shelly status answer: first generation (tmp, hum, flood) or Gen2 and later ("temperature:0"), or None."""
+    if not isinstance(data, dict):
+        return None
+
+    def part(name: str) -> Dict[str, Any]:
+        return next((v for k, v in data.items() if (k == name or k.startswith(f"{name}:")) and isinstance(v, dict)), {})
+    if stype == "temp":
+        got = part("temperature").get("tC")
+        return got if got is not None else part("tmp").get("tC", part("tmp").get("value"))
+    if stype == "humidity":
+        got = part("humidity").get("rh")
+        return got if got is not None else part("hum").get("value")
+    if stype == "leak":
+        wet = part("flood").get("alarm", data.get("flood"))
+        return None if not isinstance(wet, bool) else ("on" if wet else "off")
+    if stype == "door":
+        door = part("sensor").get("state")
+        return door if door in ("open", "close") else None
+    return None
+
+
+def _snmp_reading(spec: str) -> Any:
+    """ "snmp://community@host[:port]/1.3.6.1...[?div=10]" or "host 1.3.6.1..." (community public)."""
+    from snmp_client import snmp_get
+    if spec.startswith("snmp://"):
+        u = urllib.parse.urlparse(spec)
+        host, port, comm, oid = u.hostname or "", u.port or 161, urllib.parse.unquote(u.username or "public"), u.path.strip("/")
+        div = to_float((urllib.parse.parse_qs(u.query).get("div") or ["1"])[0]) or 1.0
+    else:
+        host, oid = (spec.split(None, 1) + ["", ""])[:2]
+        port, comm, div = 161, "public", 1.0
+    val = next(iter(snmp_get(host, [oid.strip()], community=comm, port=port, timeout=2.5).values()), None)
+    num = to_float(val)
+    return round(num / div, 2) if num is not None else val
+
+
+def poll_rack_env_sensors(data_dir: Path, saved: Dict[str, Any], notify: Optional[Callable[..., Any]] = None) -> Dict[str, Any]:
+    """Reads every sensor that has a source, stores what came and alerts when one crosses a limit or is fine again."""
     from lannoc_core_features import ha_url_and_token
-    ha_url, ha_tok = ha_url_and_token(saved or {})
-    pulled = 0
-
-    if ha_url and ha_tok:
+    todo = [s for s in _load(data_dir)["sensors"] if s.get("source") in ("ha", "shelly", "snmp")]
+    ha_states: Dict[str, Any] = {}
+    ha_error = ""
+    if any(s["source"] == "ha" for s in todo):
+        ha_url, ha_tok = ha_url_and_token(saved or {})
         try:
-            req = urllib.request.Request(
-                f"{ha_url}/api/states",
-                headers={"Authorization": f"Bearer {ha_tok}", "Content-Type": "application/json"},
-            )
-            import ssl as _ssl
-            with urllib.request.urlopen(req, timeout=6, context=_ssl._create_unverified_context()) as resp:
-                states = json.loads(resp.read().decode("utf-8", "ignore"))
-            by_eid = {str(x.get("entity_id") or ""): x for x in (states if isinstance(states, list) else [])}
-            for s in sensors:
-                eid = str(s.get("entityId") or "").strip()
-                if s.get("source") == "ha" and eid in by_eid:
-                    st_val = by_eid[eid].get("state")
-                    if st_val not in (None, "unknown", "unavailable"):
-                        s["value"] = st_val
-                        s["updatedAt"] = _now_iso()
-                        pulled += 1
-        except Exception:
-            pass
-
-    for s in sensors:
-        if s.get("source") == "shelly" and str(s.get("entityId") or "").startswith(("http://", "https://")):
-            try:
-                with urllib.request.urlopen(str(s["entityId"]), timeout=4) as resp:
-                    jd = json.loads(resp.read().decode("utf-8", "ignore"))
-                if s.get("type") == "temp" and "tmp" in jd:
-                    s["value"] = jd["tmp"].get("tC", s["value"])
-                    pulled += 1
-                elif s.get("type") == "humidity" and "hum" in jd:
-                    s["value"] = jd["hum"].get("value", s["value"])
-                    pulled += 1
-                s["updatedAt"] = _now_iso()
-            except Exception:
-                pass
-
-    # SNMP: entityId "snmp://community@host[:port]/1.3.6.1...[?div=10]" or "host 1.3.6.1..." (community public).
-    # Offered in the form but never polled before.
-    for s in sensors:
-        if s.get("source") != "snmp":
-            continue
+            if not ha_url or not ha_tok:
+                raise RuntimeError("Home Assistant is not set up")
+            rows = _get_json(f"{ha_url}/api/states", {"Authorization": f"Bearer {ha_tok}"}, insecure=True)
+            ha_states = {str(x.get("entity_id") or ""): x.get("state") for x in rows if isinstance(x, dict)}
+        except Exception as exc:
+            ha_error = str(exc)[:160]
+    got: Dict[str, tuple[Any, str]] = {}  # sensor id -> (value or None, why not)
+    for s in todo:
+        where = str(s.get("entityId") or "").strip()
         try:
-            import urllib.parse as _up
-            from snmp_client import snmp_get
-            spec = str(s.get("entityId") or "").strip()
-            if spec.startswith("snmp://"):
-                u = _up.urlparse(spec)
-                host, port, comm = u.hostname or "", u.port or 161, _up.unquote(u.username or "public")
-                oid = u.path.strip("/")
-                div = float((_up.parse_qs(u.query).get("div") or ["1"])[0] or 1)
+            if s["source"] == "ha":
+                val = ha_states.get(where)
+                if val in (None, "unknown", "unavailable"):
+                    raise RuntimeError(ha_error or f"{where or '?'}: {val or 'not found'}")
+            elif s["source"] == "shelly":
+                url = where if where.startswith(("http://", "https://")) else f"http://{where}/status"
+                val = shelly_reading(_get_json(url, timeout=4), str(s.get("type")))
             else:
-                host, oid = (spec.split(None, 1) + [""])[:2]
-                port, comm, div = 161, "public", 1.0
-            got = snmp_get(host, [oid.strip()], community=comm, port=port, timeout=2.5)
-            val = next(iter(got.values()), None)
-            if val is not None:
-                s["value"] = round(float(val) / (div or 1), 2) if str(val).lstrip("-").replace(".", "", 1).isdigit() else val
-                s["updatedAt"] = _now_iso()
-                pulled += 1
-        except Exception:
-            pass
+                val = _snmp_reading(where)
+            got[s["id"]] = (val, "" if val is not None else "No reading in the answer")
+        except Exception as exc:
+            got[s["id"]] = (None, str(exc)[:160])
 
-    raw["sensors"] = sensors
-    raw["lastPoll"] = _now_iso()
-    _write_json(_rack_env_file(data_dir), raw)
-    res = get_rack_env_sensors(data_dir)
-    res["pulled"] = pulled
-    return res
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-
-# ══════════════════════════════════════════════════════════════════════════════
-# 5. Dual-PSU & UPS A/B Power Bus Redundancy Planner
-# ══════════════════════════════════════════════════════════════════════════════
-
-def analyze_rack_redundancy(data_dir: Path, simulate_failure: str = "none") -> Dict[str, Any]:
-    raw = _read_json(data_dir / "v24_racks.json", {})
-    cabinets = raw.get("cabinets") if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
-    fail = str(simulate_failure or "none").strip().lower()  # none | pdu-a | pdu-b
-    results = []
-    total_spofs = 0
-    total_protected = 0
-    total_down = 0
-
-    for cab in (cabinets or []):
-        slots = cab.get("slots") or []
-        bus_a_w = 0.0
-        bus_b_w = 0.0
-        fail_bus_a_w = 0.0
-        fail_bus_b_w = 0.0
-        spofs = []
-        protected = []
-        down_devs = []
-
-        for s in slots:
-            w = float(s.get("watts") or 0)
-            dual = bool(s.get("dualPsu", False))
-            psu_a = str(s.get("psuA") or "pdu-a").lower()
-            psu_b = str(s.get("psuB") or ("pdu-b" if dual else "none")).lower()
-            if dual and psu_a != psu_b and psu_b in ("pdu-a", "pdu-b"):
-                bus_a_w += w / 2.0
-                bus_b_w += w / 2.0
-                protected.append({"id": s.get("id"), "label": s.get("label"), "watts": w, "feeds": [psu_a, psu_b]})
-                if fail == "pdu-a":
-                    fail_bus_b_w += w
-                elif fail == "pdu-b":
-                    fail_bus_a_w += w
-                else:
-                    fail_bus_a_w += w / 2.0
-                    fail_bus_b_w += w / 2.0
-            else:
-                if psu_a == "pdu-b":
-                    bus_b_w += w
-                    if fail != "pdu-b":
-                        fail_bus_b_w += w
-                else:
-                    bus_a_w += w
-                    if fail != "pdu-a":
-                        fail_bus_a_w += w
-                spof_item = {"id": s.get("id"), "label": s.get("label"), "watts": w, "feed": psu_a}
-                spofs.append(spof_item)
-                if fail in ("pdu-a", "pdu-b") and psu_a == fail:
-                    down_devs.append(spof_item)
-
-        total_spofs += len(spofs)
-        total_protected += len(protected)
-        total_down += len(down_devs)
-        results.append({
-            "cabinetId": cab.get("id"),
-            "cabinetName": cab.get("name") or "Rack",
-            "busAWatts": round(bus_a_w, 1),
-            "busBWatts": round(bus_b_w, 1),
-            "simBusAWatts": round(fail_bus_a_w, 1),
-            "simBusBWatts": round(fail_bus_b_w, 1),
-            "protectedCount": len(protected),
-            "spofCount": len(spofs),
-            "downCount": len(down_devs),
-            "spofs": spofs,
-            "downDevices": down_devs,
-        })
-
-    return {
-        "ok": True,
-        "simulateFailure": fail,
-        "totalProtected": total_protected,
-        "totalSpofs": total_spofs,
-        "totalDown": total_down,
-        "cabinets": results,
-    }
+    alerts = []
+    with _LOCK:
+        raw = _load(data_dir)  # again: a sensor may have been added or removed meanwhile
+        for s in raw["sensors"]:
+            val, why = got.get(s.get("id"), (None, ""))
+            if s.get("id") in got:
+                s["lastError"] = why
+                if val is not None:
+                    s["value"], s["updatedAt"] = val, now_iso()
+            status, before = _evaluate_sensor_status(s), str(s.get("alerted") or "ok")
+            if status != "unknown" and status != before:
+                s["alerted"] = status
+                alerts.append((s, status))
+        raw["lastPoll"] = now_iso()
+        write_json(_rack_env_file(data_dir), raw)
+    for s, status in alerts if notify else []:
+        text = f"{s.get('name')} ({s.get('rack')}): {s.get('value')}{s.get('unit') or ''}"
+        notify("rack_sensor_ok" if status == "ok" else f"rack_sensor_{status}", str(s["id"]), str(s.get("name")),
+               f"{text}, back to normal" if status == "ok" else text, now_iso())
+    return {**get_rack_env_sensors(data_dir), "pulled": sum(v is not None for v, _ in got.values())}
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# ── HTTP routes (modules/core/lannoc_router.py) ──────────────────────────────
 def route_v52_rack_env_get(req: Any) -> None:
     req.send(200, get_rack_env_sensors(req.data_dir))
 
@@ -297,12 +204,7 @@ def route_v52_rack_env_delete(req: Any) -> None:
 
 
 def route_v52_rack_env_poll(req: Any) -> None:
-    req.send(200, poll_rack_env_sensors(req.data_dir, req.settings()))
-
-
-def route_v52_rack_redundancy(req: Any) -> None:
-    sim = req.query("simulate", "none").strip().lower()
-    req.send(200, analyze_rack_redundancy(req.data_dir, simulate_failure=sim))
+    req.send(200, poll_rack_env_sensors(req.data_dir, req.settings(), req.alert_callback()))
 
 
 ROUTES = [
@@ -310,5 +212,4 @@ ROUTES = [
     ("POST", "/api/v52/rack-env", route_v52_rack_env_save, "rack_ipam"),
     ("POST", "/api/v52/rack-env/delete", route_v52_rack_env_delete, "rack_ipam"),
     ("POST", "/api/v52/rack-env/poll", route_v52_rack_env_poll, "rack_ipam"),
-    ("GET", "/api/v52/rack-redundancy", route_v52_rack_redundancy, "rack_ipam"),
 ]

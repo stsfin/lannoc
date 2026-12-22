@@ -10,6 +10,7 @@ from typing import Any
 
 from lannoc_cloud_hybrid import power_cycle_plug
 from lannoc_ops import remote_power_action
+from lannoc_plugins_warroom import lock_refusal
 
 
 def _route_wol(req: Any) -> None:
@@ -37,6 +38,8 @@ def _route_wol(req: Any) -> None:
 def _route_power_action(req: Any) -> None:
     body = req.body(allow_empty=False)
     kind, host, action = str(body.get("kind") or "").strip().lower(), str(body.get("host") or "").strip(), str(body.get("action") or "").strip().lower()
+    if lock_refusal(req, body, host):
+        return
     cfg = req.service("raw_integrations")
     if kind == "windows":
         res = remote_power_action(kind, host, action, user=str(cfg.get("windowsUser") or ""), secret=str(cfg.get("windowsPass") or ""), port=int(cfg.get("windowsPort") or 22))
@@ -48,7 +51,9 @@ def _route_power_action(req: Any) -> None:
 
 
 def _route_power_cycle(req: Any) -> None:
-    req.send(200, power_cycle_plug(req.settings(), req.body(allow_empty=False)))
+    body = req.body(allow_empty=False)
+    if not lock_refusal(req, body, body.get("target"), body.get("nodeId")):
+        req.send(200, power_cycle_plug(req.settings(), body))
 
 
 ROUTES = [

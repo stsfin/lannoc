@@ -15,7 +15,6 @@ from lannoc_netflow_switch import (  # noqa: F401
 from lannoc_rack_env_power import (  # noqa: F401
     _evaluate_sensor_status,
     _rack_env_file,
-    analyze_rack_redundancy,
     delete_rack_env_sensor,
     get_rack_env_sensors,
     poll_rack_env_sensors,

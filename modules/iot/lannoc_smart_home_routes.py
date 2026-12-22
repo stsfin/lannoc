@@ -21,6 +21,7 @@ from ha_client import HaConfig, HomeAssistantClient, apply_ha_snapshot, discover
 from homey_client import apply_homey_snapshot, remove_homey_map_nodes
 from hue_client import apply_hue_snapshot, remove_hue_map_nodes, validate_hue_host
 from hue_client import discover_bridges as discover_hue_bridges
+import lannoc_alert_followup
 from lannoc_ops import diff_golden_baseline, discover_ssdp_services
 
 
@@ -138,7 +139,7 @@ def run_hub_sync(req: Any, kind: str, sync_to_map: bool | None = None) -> dict[s
         res = h["apply"](topo, snap, now_iso, host=client.cfg.host, sync_to_map=use_sync_to_map)
         _sync_history(rt, res, h["history"], now_iso)
         meta = _bump_and_save(req, topo)
-        if kind == "dirigera" and rt["alert_settings"]().get("onBaselineDrift"):
+        if kind == "dirigera" and (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
             # Only the DIRIGERA sync checks the golden baseline (as it did before the move).
             try:
                 base_path = str(Path(req.topology_path()).parent / "baseline.json")

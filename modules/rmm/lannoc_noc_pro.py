@@ -685,14 +685,28 @@ def _agents(req: Any) -> list[dict[str, Any]]:
 
 def _route_pro_summary(req: Any) -> None:
     from lannoc_rmm_agent import get_command_statuses
-    req.send(200, get_noc_pro_summary(req.data_dir, command_lookup=lambda ids: get_command_statuses(req.data_dir, ids)))
+    from lannoc_rmm_endpoint_tools import scoped_agent_ids
+    res, ids = get_noc_pro_summary(req.data_dir, command_lookup=lambda ids: get_command_statuses(req.data_dir, ids)), scoped_agent_ids(req)
+    if ids is not None:  # a role limited to some customers
+        res["quick_jobs"] = [j for j in res["quick_jobs"] if set(j.get("targets") or {}) <= ids]
+    req.send(200, res)
+
+
+def _for_everybody(req: Any) -> bool:
+    """Rules and probes work for every customer: a role limited to some of them cannot change these."""
+    from lannoc_rmm_scope_gate import own_customers_only
+    return own_customers_only(req, "")
 
 
 def _route_rules_save(req: Any) -> None:
+    if not _for_everybody(req):
+        return
     req.send_result(save_auto_rule(req.data_dir, req.body()))
 
 
 def _route_rules_delete(req: Any) -> None:
+    if not _for_everybody(req):
+        return
     req.send_result(delete_auto_rule(req.data_dir, str(req.body().get("id") or "")), 404)
 
 
@@ -702,26 +716,34 @@ def _route_rules_evaluate(req: Any) -> None:
 
 
 def _route_probes_save(req: Any) -> None:
+    if not _for_everybody(req):
+        return
     req.send_result(save_custom_probe(req.data_dir, req.body()))
 
 
 def _route_probes_delete(req: Any) -> None:
+    if not _for_everybody(req):
+        return
     req.send_result(delete_custom_probe(req.data_dir, str(req.body().get("id") or "")), 404)
 
 
 def _route_quick_jobs_create(req: Any) -> None:
     from lannoc_rmm_agent import dispatch_signed_command
+    from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
     body = req.body()
+    targets = [str(a) for a in body["target_agent_ids"]] if isinstance(body.get("target_agent_ids"), list) else []
+    if not allowed(req, "rmm_scripting", targets) or not (who := confirmed_actor(req, body)):  # runs a script, like the terminal
+        return
     ags = {a.get("agent_id"): a for a in _agents(req) if a.get("agent_id")}
     res = create_quick_job(
         req.data_dir,
         str(body.get("name") or ""),
         str(body.get("script") or ""),
         str(body.get("shell") or "bash"),
-        body.get("target_agent_ids") or [],
+        targets,
         ags,
         queue_offline=bool(body.get("queue_offline", True)),
-        dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(req.data_dir, a_id, scr, shell=sh, script_name=f"[QuickJob] {body.get('name','')}", timeout_sec=60, actor=req.actor()),
+        dispatch_fn=lambda a_id, scr, sh: dispatch_signed_command(req.data_dir, a_id, scr, shell=sh, script_name=f"[QuickJob] {body.get('name','')}", timeout_sec=60, actor=who),
     )
     req.send_result(res)
 

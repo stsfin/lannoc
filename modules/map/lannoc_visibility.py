@@ -38,6 +38,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from lannoc_common import first_node_ip
+
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
@@ -190,7 +192,6 @@ from lannoc_canary_cve import (  # noqa: F401
     get_fw_matrix,
     save_fw_rule,
     scan_cve_radar,
-    seed_fw_matrix,
     start_canary_listeners,
     stop_canary_listeners,
 )
@@ -262,132 +263,16 @@ from lannoc_crypto_cmdb import (  # noqa: F401
     run_crypto_audit,
     save_audio_config,
     save_cmdb_config,
-    sync_cmdb,
+    compare_cmdb,
     test_cmdb_connection,
 )
 
-# =============================================================================
-# 2. Smart Power-Off / Graceful Shutdown Sequencer (UPS Low-Battery Playbook)
-# =============================================================================
-
-def _shutdown_file(data_dir: Path) -> Path:
-    return data_dir / "v45_shutdown_seqs.json"
-
-
-def list_shutdown_seqs(data_dir: Path) -> Dict[str, Any]:
-    seqs = _read_json(_shutdown_file(data_dir), [])
-    if not isinstance(seqs, list):
-        seqs = []
-    return {"ok": True, "sequences": seqs}
-
-
-def save_shutdown_seq(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
-    name = str(payload.get("name") or "").strip()
-    if not name:
-        return {"ok": False, "error": "Sequence name is required"}
-    steps_in = payload.get("steps") or []
-    if not isinstance(steps_in, list) or not steps_in:
-        return {"ok": False, "error": "At least one shutdown step is required"}
-    clean_steps = []
-    for st in steps_in[:30]:
-        if not isinstance(st, dict):
-            continue
-        clean_steps.append({
-            "label": str(st.get("label") or st.get("host") or "Step").strip()[:80],
-            "method": str(st.get("method") or "ssh").strip().lower(),
-            "host": str(st.get("host") or "").strip(),
-            "user": str(st.get("user") or "root").strip(),
-            "keyId": str(st.get("keyId") or "").strip(),
-            "command": str(st.get("command") or "sudo shutdown -h now").strip()[:240],
-            "webhookUrl": str(st.get("webhookUrl") or "").strip(),
-            "delaySec": max(0, min(600, int(st.get("delaySec") or 0))),
-        })
-    seqs = _read_json(_shutdown_file(data_dir), [])
-    if not isinstance(seqs, list):
-        seqs = []
-    sid = str(payload.get("id") or "").strip() or f"sd-{uuid.uuid4().hex[:8]}"
-    entry = {
-        "id": sid,
-        "name": name,
-        "upsThresholdPct": max(5, min(90, int(payload.get("upsThresholdPct") or 20))),
-        "enabled": bool(payload.get("enabled", True)),
-        "steps": clean_steps,
-        "updatedAt": _now_iso(),
-    }
-    seqs = [s for s in seqs if s.get("id") != sid]
-    seqs.append(entry)
-    _write_json(_shutdown_file(data_dir), seqs)
-    return {"ok": True, "sequence": entry}
-
-
-def delete_shutdown_seq(data_dir: Path, seq_id: str) -> Dict[str, Any]:
-    seqs = _read_json(_shutdown_file(data_dir), [])
-    if not isinstance(seqs, list):
-        seqs = []
-    before = len(seqs)
-    seqs = [s for s in seqs if s.get("id") != seq_id]
-    _write_json(_shutdown_file(data_dir), seqs)
-    return {"ok": True, "deleted": before - len(seqs)}
-
-
-def run_shutdown_seq(data_dir: Path, seq_id: str, dry_run: bool = True) -> Dict[str, Any]:
-    seqs = _read_json(_shutdown_file(data_dir), [])
-    seq = next((s for s in (seqs if isinstance(seqs, list) else []) if s.get("id") == seq_id), None)
-    if not seq:
-        return {"ok": False, "error": "Shutdown sequence not found"}
-    logs: List[Dict[str, Any]] = []
-    for idx, st in enumerate(seq.get("steps") or [], start=1):
-        method = st.get("method", "ssh")
-        host = st.get("host", "")
-        delay = int(st.get("delaySec") or 0)
-        if dry_run:
-            logs.append({
-                "step": idx,
-                "label": st.get("label") or host,
-                "method": method,
-                "host": host,
-                "delaySec": delay,
-                "status": "dry-run",
-                "detail": f"Would run {method} on {host or st.get('webhookUrl', '')} (wait {delay}s)",
-            })
-            continue
-        if delay > 0:
-            time.sleep(min(delay, 30))
-        if method == "webhook" and st.get("webhookUrl"):
-            try:
-                req = urllib.request.Request(
-                    st["webhookUrl"],
-                    data=json.dumps({"event": "lan_noc_graceful_shutdown", "sequence": seq["name"], "step": st.get("label")}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=8) as resp:
-                    logs.append({"step": idx, "label": st.get("label"), "status": "ok", "detail": f"HTTP {resp.status}"})
-            except Exception as exc:
-                logs.append({"step": idx, "label": st.get("label"), "status": "error", "detail": str(exc)})
-        else:
-            try:
-                from lannoc_automation import run_remote_console  # type: ignore
-                res = run_remote_console(
-                    data_dir,
-                    mode="ssh",
-                    host=host,
-                    user=st.get("user") or "root",
-                    port=22,
-                    key_id=st.get("keyId") or "",
-                    script=st.get("command") or "sudo shutdown -h now",
-                )
-                logs.append({
-                    "step": idx,
-                    "label": st.get("label") or host,
-                    "status": "ok" if res.get("exitCode") == 0 else "error",
-                    "detail": (res.get("stdout") or res.get("stderr") or f"exit {res.get('exitCode')}")[:200],
-                })
-            except Exception as exc:
-                logs.append({"step": idx, "label": st.get("label") or host, "status": "error", "detail": str(exc)})
-    return {"ok": True, "sequence": seq["name"], "dryRun": bool(dry_run), "executedAt": _now_iso(), "steps": logs}
-
-
+from lannoc_shutdown_seq import (  # noqa: E402,F401
+    delete_shutdown_seq,
+    list_shutdown_seqs,
+    run_shutdown_seq,
+    save_shutdown_seq,
+)
 
 # =============================================================================
 # 5. Local AI / Ollama Z9 Copilot (Optional, 100% Local)
@@ -504,15 +389,15 @@ def _build_noc_context(data_dir: Path, topology_path: Path, history_path: Path) 
     nodes = _load_topology_nodes(topology_path)
     online = [n for n in nodes if n.get("online", True) is not False]
     offline = [n for n in nodes if n.get("online") is False]
-    off_list = ", ".join(f"{n.get('label') or n.get('id')} ({n.get('ip') or 'no-ip'})" for n in offline[:20]) or "None"
+    off_list = ", ".join(f"{n.get('label') or n.get('id')} ({first_node_ip(n) or 'no-ip'})" for n in offline[:20]) or "None"
     port_nodes = []
     for n in nodes:
         svcs = n.get("services") or []
         if svcs:
             ports = ",".join(str(s.get("port") or s.get("name") or "") for s in svcs[:8])
-            port_nodes.append(f"{n.get('label') or n.get('ip')}[{ports}]")
+            port_nodes.append(f"{n.get('label') or first_node_ip(n)}[{ports}]")
     hist = _read_json(history_path, {})
-    events = (hist.get("events") or [])[-12:] if isinstance(hist, dict) else []
+    events = (hist.get("events") or [])[:12] if isinstance(hist, dict) else []
     ev_lines = "; ".join(f"{e.get('kind')}:{e.get('label') or e.get('nodeId')}({e.get('ts', '')[:16]})" for e in events) or "None"
     pr = list_proxy_routes(data_dir, topology_path)
     wd = list_watchdogs(data_dir)
@@ -625,6 +510,9 @@ def _postmortems_path(data_dir: Path) -> Path:
     return Path(data_dir) / "v49_postmortems.json"
 
 
+_POSTMORTEMS_LOCK = threading.Lock()
+
+
 def list_postmortems(data_dir: Path) -> list[dict[str, Any]]:
     p = _postmortems_path(data_dir)
     if not p.is_file():
@@ -649,11 +537,11 @@ def generate_postmortem(
     use_ollama = bool(body.get("useOllama", False))
 
     nodes = (topology or {}).get("nodes") or []
-    edges = (topology or {}).get("edges") or []
+    edges = (topology or {}).get("links") or []
     node_map = {str(n.get("id")): n for n in nodes}
     root_node = node_map.get(node_id) or next((n for n in nodes if str(n.get("label") or "").lower() == node_id.lower()), None)
     root_label = str((root_node or {}).get("label") or node_id or "WAN / Core Gateway")
-    root_ip = str((root_node or {}).get("ip") or "-")
+    root_ip = first_node_ip(root_node or {}) or "-"
 
     # Compute downstream impact via BFS
     adj: dict[str, list[str]] = {}
@@ -667,8 +555,12 @@ def generate_postmortem(
         rid = str(root_node.get("id"))
         for nb in adj.get(rid, [])[:12]:
             if nb in node_map:
-                affected.append(f"{node_map[nb].get('label') or nb} ({node_map[nb].get('ip') or '-'})")
+                affected.append(f"{node_map[nb].get('label') or nb} ({first_node_ip(node_map[nb]) or '-'})")
 
+    hist = _read_json(Path(data_dir) / "history.json", {})
+    rid = str((root_node or {}).get("id") or "")
+    events = [e for e in (hist.get("events") or []) if isinstance(e, dict) and rid and str(e.get("nodeId") or "") == rid] if isinstance(hist, dict) else []
+    timeline = [f"- **{str(e.get('ts') or '')[:19]}**: {e.get('kind')} {e.get('detail') or ''}".rstrip() for e in reversed(events[:10])]  # stored newest first
     sla_impact = round((duration_min / (30.0 * 24.0 * 60.0)) * 100.0, 4)
     ai_note = ""
     if use_ollama:
@@ -706,9 +598,7 @@ def generate_postmortem(
         *(["- " + a for a in affected] if affected else ["- No adjacent downstream nodes mapped."]),
         "",
         "## Timeline",
-        f"- **T+0m**: Alert triggered for {root_label}",
-        f"- **T+{max(1, duration_min // 3)}m**: Diagnostics / automated recovery flow evaluated",
-        f"- **T+{duration_min}m**: Service restored and reachability verified",
+        *(timeline or ["- No events recorded for this device."]),
         "",
         "## Follow-Up Action Items",
         "- [ ] Verify redundant uplink / failover path in Chaos Simulator",
@@ -740,30 +630,18 @@ pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:14
         "markdown": markdown,
         "html": html_doc,
     }
-    arr = list_postmortems(data_dir)
-    arr.insert(0, rec)
-    _postmortems_path(data_dir).write_text(json.dumps(arr[:30], indent=2), encoding="utf-8")
+    with _POSTMORTEMS_LOCK:
+        _store_postmortem(data_dir, rec)
     return {"ok": True, "postmortem": rec}
 
 
+def _store_postmortem(data_dir: Path, rec: dict[str, Any]) -> None:
+    arr = list_postmortems(data_dir)
+    arr.insert(0, rec)
+    _write_json(_postmortems_path(data_dir), arr[:30])
+
+
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-def route_v45_shutdown_list(req: Any) -> None:
-    req.send(200, list_shutdown_seqs(req.data_dir))
-
-
-def route_v45_shutdown_save(req: Any) -> None:
-    req.send(200, save_shutdown_seq(req.data_dir, req.body()))
-
-
-def route_v45_shutdown_delete(req: Any) -> None:
-    req.send(200, delete_shutdown_seq(req.data_dir, str(req.body().get("id") or "")))
-
-
-def route_v45_shutdown_run(req: Any) -> None:
-    body = req.body()
-    req.send(200, run_shutdown_seq(req.data_dir, str(body.get("id") or ""), dry_run=bool(body.get("dryRun", True))))
-
-
 def route_v45_ai_config_get(req: Any) -> None:
     req.send(200, get_ai_config(req.data_dir, redact=True))
 
@@ -806,10 +684,6 @@ def route_v49_postmortem_generate(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET", "/api/v45/shutdown-seqs", route_v45_shutdown_list, "flows"),
-    ("POST", "/api/v45/shutdown-seqs", route_v45_shutdown_save, "flows"),
-    ("POST", "/api/v45/shutdown-seqs/delete", route_v45_shutdown_delete, "flows"),
-    ("POST", "/api/v45/shutdown-seqs/run", route_v45_shutdown_run, "flows"),
     ("GET", "/api/v45/ai/config", route_v45_ai_config_get, None),
     ("POST", "/api/v45/ai/config", route_v45_ai_config_save, None),
     ("POST", "/api/v45/ai/models", route_v45_ai_models, None),

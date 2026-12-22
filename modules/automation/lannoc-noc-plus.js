@@ -359,14 +359,14 @@
     ];
 
     const nodes = getNodes().slice(0, 200).map((n) => ({
-      label: `${n.label || n.id} (${n.ip || n.mac || n.category || ""})`,
+      label: `${n.label || n.id} (${window.LanMapCore.nodeIp(n) || n.mac || n.category || ""})`,
       sub: `${n.online ? "🟢" : "🔴"} ${n.room || n.category || ""}`,
-      search: `${n.label || ""} ${n.ip || ""} ${n.mac || ""} ${n.room || ""} ${n.vlan || ""}`.toLowerCase(),
+      search: `${n.label || ""} ${window.LanMapCore.nodeIp(n)} ${n.mac || ""} ${n.room || ""} ${n.vlan || ""}`.toLowerCase(),
       run: () => {
         if (typeof window.selectNodeById === "function") window.selectNodeById(n.id);
         else {
           const s = document.getElementById("search-input");
-          if (s) { s.value = n.ip || n.label || ""; s.dispatchEvent(new Event("input", { bubbles: true })); }
+          if (s) { s.value = window.LanMapCore.nodeIp(n) || n.label || ""; s.dispatchEvent(new Event("input", { bubbles: true })); }
         }
       },
     }));
@@ -1310,7 +1310,7 @@
       const d = await authFetch(`${apiBase()}/api/noc/dhcp-dns`).then((r) => r.json());
       const confHtml = [...(d.ipConflicts || []).map((c) => `⚠️ IP ${esc(c.ip)}: ${esc(c.devices.join(", "))}`), ...(d.macConflicts || []).map((c) => `⚠️ MAC ${esc(c.mac)}: ${esc(c.devices.join(", "))}`)].join("<br>");
       out.innerHTML = `${confHtml ? `<div class="nocp-disclaimer">${confHtml}</div>` : ""}<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>PTR</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
-        (d.dnsRows || []).slice(0, 40).map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${esc(r.ptr || "—")}</td><td>${r.mismatch ? `<span class="badge warn">PTR≠A</span>` : `<span class="badge ok">OK</span>`}</td></tr>`).join("")
+        (d.dnsRows || []).slice(0, 40).map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${esc(r.ptr || "—")}</td><td>${r.mismatch ? `<span class="badge warn">PTR≠A</span>` : (r.ptr && r.forwardIp ? `<span class="badge ok">OK</span>` : "—")}</td></tr>`).join("")
       }</tbody></table>`;
     };
     document.getElementById("nocp-fw-run").onclick = async () => {

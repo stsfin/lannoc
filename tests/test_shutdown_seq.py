@@ -1,0 +1,110 @@
+"""Shutdown sequences on made-up hosts: no SSH connection and no UPS is contacted."""
+import _paths  # noqa: F401
+
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import lannoc_automation
+import lannoc_shutdown_seq as sd
+
+
+class ShutdownTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="z9_sd_", ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.d = Path(tmp.name)
+        self.ssh, self.waits = [], []
+        self.answers = {}
+
+        def fake(data_dir, host, script, **kw):
+            self.ssh.append((host, script, kw))
+            ans = self.answers.get(host, {"ok": True, "exitCode": 0, "stdout": "", "stderr": ""})
+            if isinstance(ans, Exception):
+                raise ans
+            return ans
+        for p in (mock.patch.object(lannoc_automation, "run_remote_script", fake), mock.patch.object(sd, "_wait", self.waits.append)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def save(self, **kw):
+        body = {"name": "Syn rack", "steps": [{"host": "10.9.0.11", "user": "ops", "keyId": "k1"}, {"host": "10.9.0.12", "delaySec": 300}], **kw}
+        return sd.save_shutdown_seq(self.d, body)["sequence"]["id"]
+
+    def done(self):
+        end = time.monotonic() + 5
+        while time.monotonic() < end:
+            s = sd.list_shutdown_seqs(self.d)["sequences"][0]
+            if s.get("lastRun") and s["lastRun"]["finishedAt"] and not s["running"]:
+                return s["lastRun"]
+            time.sleep(0.02)
+        self.fail("run did not finish")
+
+    def test_dry_run_touches_nothing(self):
+        res = sd.run_shutdown_seq(self.d, self.save())
+        self.assertEqual([s["status"] for s in res["steps"]], ["dry-run", "dry-run"])
+        self.assertIn("ops@10.9.0.11", res["steps"][0]["detail"])
+        self.assertEqual(self.ssh, [])
+
+    def test_live_run_reaches_every_host_with_its_user_key_and_full_wait(self):
+        self.answers["10.9.0.11"] = OSError("syn unreachable")
+        self.assertTrue(sd.run_shutdown_seq(self.d, self.save(), dry_run=False)["started"])
+        run = self.done()
+        self.assertEqual([s["status"] for s in run["steps"]], ["error", "ok"])
+        self.assertEqual(self.ssh[0], ("10.9.0.11", "sudo shutdown -h now", {"user": "ops", "key_id": "k1"}))
+        self.assertEqual(self.waits, [300])
+
+    def test_a_host_that_hangs_up_is_going_down_but_a_refused_login_is_an_error(self):
+        self.answers["10.9.0.11"] = {"ok": False, "exitCode": 255, "stdout": "", "stderr": "Connection to 10.9.0.11 closed by remote host."}
+        self.answers["10.9.0.12"] = {"ok": False, "exitCode": 255, "stdout": "", "stderr": "Permission denied (publickey)."}
+        sd.run_shutdown_seq(self.d, self.save(), dry_run=False)
+        self.assertEqual([s["status"] for s in self.done()["steps"]], ["ok", "error"])
+
+    def test_the_same_sequence_does_not_run_twice_at_once(self):
+        sid = self.save()
+        with mock.patch.object(sd, "_RUNNING", {sid}):
+            self.assertFalse(sd.run_shutdown_seq(self.d, sid, dry_run=False)["ok"])
+
+    def test_ups_starts_it_once_and_only_when_armed_on_battery_and_low(self):
+        ups = {"ok": True, "status": "OL CHRG", "chargePct": 10}
+        sent = []
+
+        def check():
+            return sd.check_ups(self.d, lambda *a: sent.append(a), lambda *a: dict(ups))
+        sid = self.save()
+        ups.update(status="OB DISCHRG")
+        self.assertEqual(check(), [])  # not armed
+        self.save(id=sid, autoRun=True, upsHost="10.9.0.50", upsThresholdPct=20)
+        ups.update(status="OL CHRG")
+        self.assertEqual(check(), [])  # low, but on mains
+        ups.update(status="OB DISCHRG", chargePct=60)
+        self.assertEqual(check(), [])
+        ups.update(chargePct=20)
+        self.assertEqual(check(), [sid])
+        self.assertEqual(self.done()["reason"], "ups")
+        self.assertEqual(check(), [])  # once per outage
+        ups.update(ok=False, status="", chargePct=None)
+        self.assertEqual(check(), [])  # no answer does not arm it again
+        ups.update(ok=True, status="OB LB")
+        self.assertEqual(check(), [])
+        ups.update(status="OL", chargePct=80)
+        check()
+        ups.update(status="OB LB", chargePct=None)
+        self.assertEqual(check(), [sid])
+        self.done()
+        self.assertEqual([a[0] for a in sent], ["ups_shutdown", "ups_shutdown"])
+
+    def test_auto_run_needs_a_ups_and_a_webhook_secret_is_not_shown(self):
+        self.assertFalse(sd.save_shutdown_seq(self.d, {"name": "x", "steps": [{"host": "h"}], "autoRun": True})["ok"])
+        full = "https://hook.test/x?token=syn-secret"
+        sid = self.save(steps=[{"method": "webhook", "webhookUrl": full}])
+        shown = sd.list_shutdown_seqs(self.d)["sequences"][0]
+        self.assertNotIn("syn-secret", str(shown) + str(sd.run_shutdown_seq(self.d, sid)))
+        sd.save_shutdown_seq(self.d, {"id": sid, "name": "y", "steps": shown["steps"]})
+        self.assertIn("syn-secret", (self.d / "v45_shutdown_seqs.json").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

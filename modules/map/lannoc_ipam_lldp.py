@@ -32,6 +32,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import csv_cell, node_ips
+from lannoc_lldp import _index as _device_index, _port_number
+from snmp_client import poll_lldp_cdp_neighbors
+
 # ── 3. IPAM Pro (Utilization, Next Free IP, Conflicts & NetBox CSV) ──────────
 
 def _node_ips(n: dict[str, Any]) -> list[str]:
@@ -184,7 +188,7 @@ def export_netbox_csv(topology: dict[str, Any]) -> str:
                 plen = max((nt.prefixlen for nt in nets if addr in nt), default=24)
             else:
                 plen = 64
-            w.writerow([f"{addr}/{plen}", "active", name, desc])
+            w.writerow([f"{addr}/{plen}", "active", csv_cell(name), csv_cell(desc)])
     return buf.getvalue()
 
 
@@ -254,8 +258,9 @@ def _probe_target(ip_s: str, timeout: float = 1.5) -> float | None:
     try:
         t0 = time.perf_counter()
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 1.0)
-        if proc.returncode == 0:
-            m = re.search(r"time[=<]\s*([\d.]+)\s*ms", proc.stdout, re.I)
+        # Windows also returns 0 when a router answers "destination unreachable"; only a real answer has a TTL (IPv4).
+        if proc.returncode == 0 and (not is_win or ":" in ip_s or "TTL=" in proc.stdout.upper()):
+            m = re.search(r"[=<]\s*([\d.]+)\s*ms", proc.stdout, re.I)  # the word before it is translated on Windows
             return round(float(m.group(1)), 1) if m else round((time.perf_counter() - t0) * 1000.0, 1)
     except Exception:
         pass
@@ -323,6 +328,16 @@ def run_ping_matrix(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str
 
 # ── 5. Visual Network Change Feed ("What Changed?") ──────────────────────────
 
+def _event_time(value: Any) -> float:
+    """Seconds since 1970 of a time stored as a number or as text, or 0 when it cannot be read."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    try:
+        return datetime.datetime.fromisoformat(str(value or "").strip().replace("Z", "+00:00")).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return 0.0
+
+
 def build_network_change_feed(data_dir: pathlib.Path, days: int = 30, query: str = "") -> dict[str, Any]:
     cutoff = time.time() - max(1, int(days or 30)) * 86400
     q = str(query or "").strip().lower()
@@ -342,7 +357,7 @@ def build_network_change_feed(data_dir: pathlib.Path, days: int = 30, query: str
             if not isinstance(it, dict):
                 continue
             ts_val = it.get("ts") or it.get("timestamp") or ""
-            ts_num = float(ts_val) if isinstance(ts_val, (int, float)) else 0.0
+            ts_num = _event_time(ts_val)
             if ts_num and ts_num < cutoff:
                 continue
             msg = str(it.get("message") or it.get("summary") or it.get("detail") or it.get("event") or "").strip()
@@ -355,7 +370,7 @@ def build_network_change_feed(data_dir: pathlib.Path, days: int = 30, query: str
             if q and q not in hay:
                 continue
             ts_str = (
-                datetime.datetime.fromtimestamp(ts_num, tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M")
+                datetime.datetime.fromtimestamp(ts_num).strftime("%Y-%m-%d %H:%M")
                 if ts_num else str(ts_val)[:19]
             )
             events.append({
@@ -380,8 +395,9 @@ def build_network_change_feed(data_dir: pathlib.Path, days: int = 30, query: str
 
 # ── 1. LLDP / CDP Neighbor Auto-Wiring ───────────────────────────────────────
 
-def discover_lldp_cdp_links(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
-    """Probe SNMP LLDP-MIB / CISCO-CDP-MIB on switches/routers and infer missing physical links."""
+def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None = None, normalize_mac: Any = None) -> dict[str, Any]:
+    """The links that the neighbour tables (LLDP and CDP over SNMP) of the switches, routers and access points show.
+    `ask` holds community, version, port and timeout from the SNMP card. Nothing is changed: the page shows the list."""
     nodes = (topology or {}).get("nodes") or []
     links = (topology or {}).get("links") or []
     existing_pairs = set()
@@ -390,57 +406,36 @@ def discover_lldp_cdp_links(saved: dict[str, Any], topology: dict[str, Any]) -> 
         if a and b:
             existing_pairs.add(tuple(sorted((a, b))))
 
-    by_name: dict[str, dict[str, Any]] = {}
-    by_ip: dict[str, dict[str, Any]] = {}
-    by_mac: dict[str, dict[str, Any]] = {}
-    for n in nodes:
-        for nm in (n.get("label"), n.get("name"), n.get("hostname"), n.get("id")):
-            if nm:
-                by_name[str(nm).strip().lower()] = n
-        for ip_s in ([n.get("ip")] + list(n.get("ips") or [])):
-            if ip_s:
-                by_ip[str(ip_s).strip()] = n
-        if n.get("mac"):
-            by_mac[str(n["mac"]).strip().upper()] = n
-
-    community = str(((saved or {}).get("snmp") or {}).get("community") or "public")
+    norm = normalize_mac or (lambda m: str(m or "").strip().upper().replace("-", ":"))
+    by_mac, by_name = _device_index([n for n in nodes if isinstance(n, dict)], norm)
     discovered: list[dict[str, Any]] = []
-    probed = 0
+    infra = [(n, node_ips(n)[0]) for n in nodes if n.get("category") in ("switch", "router", "ap", "unmanaged_switch") and node_ips(n)][:24]
 
-    try:
-        from snmp_client import snmp_walk  # optional zero-dep stdlib module in repo
-    except Exception:
-        snmp_walk = None
+    def neighbours(host: str) -> list[dict[str, str]]:
+        try:
+            return poll_lldp_cdp_neighbors(host, **(ask or {"timeout": 1.2}))
+        except Exception:  # no answer, or an address SNMP cannot use
+            return []
 
-    # 1a. Active SNMP LLDP-MIB walk on switches/routers
-    if snmp_walk:
-        infra = [n for n in nodes if n.get("category") in ("switch", "router", "ap", "unmanaged_switch") and (n.get("ip") or (n.get("ips") or []))]
-        for sw in infra[:12]:
-            ip_s = str(sw.get("ip") or (sw.get("ips") or [""])[0]).strip()
-            if not ip_s:
+    # 1a. Neighbour tables, several devices at a time: one that does not answer costs seconds
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        answers = list(pool.map(neighbours, [ip for _, ip in infra]))
+    for (sw, _ip), found in zip(infra, answers):
+        for nb in found:
+            name = str(nb.get("remoteName") or "").strip().lower()
+            target = by_mac.get(norm(nb.get("remoteMac") or "") or "-") or (by_name.get(name) or by_name.get(name.split(".")[0]) if name else None)
+            if not target or target.get("id") == sw.get("id"):
                 continue
-            probed += 1
-            try:
-                # lldpRemSysName = 1.0.8802.1.1.2.1.4.1.1.9
-                rem_names = snmp_walk(ip_s, community, "1.0.8802.1.1.2.1.4.1.1.9", timeout=1.2) or []
-                for oid, val in rem_names:
-                    v = str(val or "").strip()
-                    target = by_name.get(v.lower()) or by_name.get(v.split(".")[0].lower()) or by_ip.get(v)
-                    if target and target.get("id") != sw.get("id"):
-                        pair = tuple(sorted((str(sw["id"]), str(target["id"]))))
-                        parts = str(oid).split(".")
-                        local_port = f"Port {parts[-2]}" if len(parts) >= 2 and parts[-2].isdigit() else ""
-                        discovered.append({
-                            "srcId": str(sw["id"]),
-                            "srcLabel": str(sw.get("label") or sw.get("name") or sw["id"]),
-                            "dstId": str(target["id"]),
-                            "dstLabel": str(target.get("label") or target.get("name") or target["id"]),
-                            "srcPort": local_port,
-                            "protocol": "LLDP",
-                            "alreadyExists": pair in existing_pairs,
-                        })
-            except Exception:
-                pass
+            discovered.append({
+                "srcId": str(sw["id"]),
+                "srcLabel": str(sw.get("label") or sw.get("name") or sw["id"]),
+                "dstId": str(target["id"]),
+                "dstLabel": str(target.get("label") or target.get("name") or target["id"]),
+                "srcPort": str(nb.get("localPort") or ""),
+                "dstPort": str(nb.get("remotePort") or ""),
+                "protocol": str(nb.get("protocol") or "LLDP"),
+                "alreadyExists": tuple(sorted((str(sw["id"]), str(target["id"])))) in existing_pairs,
+            })
 
     # 1b. Topology uplink/parent metadata heuristic (unwired nodes sharing uplinkId or switchPort)
     for n in nodes:
@@ -461,23 +456,26 @@ def discover_lldp_cdp_links(saved: dict[str, Any], topology: dict[str, Any]) -> 
                         "alreadyExists": False,
                     })
 
-    # Deduplicate
+    # Both ends of a cable report it: list it once
     seen_p = set()
     unique = []
     for d in discovered:
-        k = (d["srcId"], d["dstId"])
+        k = tuple(sorted((d["srcId"], d["dstId"])))
         if k not in seen_p:
             seen_p.add(k)
             unique.append(d)
 
-    return {"ok": True, "probedSwitches": probed, "links": unique}
+    return {"ok": True, "probedSwitches": len(infra), "links": unique}
 
 
 def apply_discovered_links(topology: dict[str, Any], to_add: list[dict[str, Any]]) -> dict[str, Any]:
     links = topology.setdefault("links", [])
     existing = {tuple(sorted((str(lk.get("from") or ""), str(lk.get("to") or "")))) for lk in links}
+    known = {str(n.get("id")) for n in (topology.get("nodes") or []) if isinstance(n, dict)}
     added = 0
-    for item in to_add or []:
+    for item in to_add if isinstance(to_add, list) else []:
+        if not isinstance(item, dict) or str(item.get("srcId")) not in known or str(item.get("dstId")) not in known:
+            continue
         src = str(item.get("srcId") or "").strip()
         dst = str(item.get("dstId") or "").strip()
         if not src or not dst or src == dst:
@@ -486,13 +484,15 @@ def apply_discovered_links(topology: dict[str, Any], to_add: list[dict[str, Any]
         if pair in existing:
             continue
         lk: dict[str, Any] = {
+            "id": f"lldp-{src}-{dst}-{len(links) + 1}",
             "from": src,
             "to": dst,
             "type": "ethernet",
-            "label": f"{item.get('protocol', 'LLDP')} {item.get('srcPort', '')}".strip(),
+            "label": f"{str(item.get('protocol') or 'LLDP')[:12]}: {str(item.get('srcPort') or '?')[:40]} ↔ {str(item.get('dstPort') or '?')[:40]}",
         }
-        if item.get("srcPort"):
-            lk["srcPort"] = str(item["srcPort"])
+        for key in ("srcPort", "dstPort"):
+            if _port_number(item.get(key)):
+                lk[key] = _port_number(item.get(key))
         links.append(lk)
         existing.add(pair)
         added += 1
@@ -519,18 +519,18 @@ def build_routing_tunnels_overview(saved: dict[str, Any], topology: dict[str, An
     vpn = (saved or {}).get("vpnMesh") or {}
     if vpn.get("enabled"):
         tunnels.append({"provider": str(vpn.get("provider") or "Tailscale").title(), "name": "Live VPN Mesh", "state": "configured", "detail": vpn.get("tailnet") or "Mesh"})
-    fw = (saved or {}).get("routerFirewall") or {}
-    if fw.get("enabled"):
-        tunnels.append({"provider": str(fw.get("platform") or "Router").upper(), "name": f"BGP/OSPF Gateway ({fw.get('host') or ''})", "state": "configured", "detail": "Active API"})
 
-    # Also include any topology links marked as vpn / wan / bgp
+    # Links on the map marked as vpn / wan / bgp. Their state is that of the two devices: nothing measures the tunnel itself.
+    by_id = {str(n.get("id")): n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict)}
     for lk in (topology or {}).get("links") or []:
         ltype = str(lk.get("type") or "").lower()
         if any(k in ltype for k in ("vpn", "wan", "bgp", "ospf", "tunnel")):
+            ends = [by_id.get(str(lk.get(k) or "")) or {} for k in ("from", "to")]
+            on = [e.get("online") for e in ends]
             tunnels.append({
                 "provider": ltype.upper(),
-                "name": f"{lk.get('from', '?')} ↔ {lk.get('to', '?')}",
-                "state": "up",
+                "name": " ↔ ".join(str(e.get("label") or lk.get(k) or "?") for e, k in zip(ends, ("from", "to"))),
+                "state": "down" if False in on else "up" if on == [True, True] else "configured",
                 "detail": str(lk.get("label") or ""),
             })
     return {"ok": True, "tunnels": tunnels[:30]}
@@ -608,14 +608,12 @@ def _route_changes(req: Any) -> None:
 def _route_ipam_import_csv(req: Any) -> None:
     try:
         body = req.body(allow_empty=False)
-        topo = req.topology()
-        res = import_netbox_csv(str(body.get("csv") or ""), topo)
-        if not res.get("ok"):
-            req.send(400, res)
-            return
-        if res.get("added") or res.get("updated"):
-            req.service("save_topology")(topo)
-        req.send(200, res)
+        with req.service("scan_lock"):  # a scan saving its older copy of the map would undo the import
+            topo = req.topology()
+            res = import_netbox_csv(str(body.get("csv") or ""), topo)
+            if res.get("ok") and (res.get("added") or res.get("updated")):
+                req.service("save_topology")(topo)
+        req.send(200 if res.get("ok") else 400, res)
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 
@@ -625,18 +623,21 @@ def _route_ipam_import_csv(req: Any) -> None:
 
 def _route_lldp_discover(req: Any) -> None:
     try:
-        saved = req.settings()
-        req.send(200, discover_lldp_cdp_links(saved, req.topology()))
+        cfg = req.service("network_clients")["snmp"]["client"]
+        ask = {"community": cfg.community or "public", "version": cfg.version or "v2c", "port": cfg.port or 161,
+               "timeout": max(0.5, min(5.0, float(cfg.timeout_sec or 2.0)))}
+        req.send(200, discover_lldp_cdp_links(req.topology(), ask, req.service("home_router")["normalize_mac"]))
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 
 
 def _route_lldp_apply(req: Any) -> None:
     body = req.body(allow_empty=False)
-    topo = req.topology()
-    res = apply_discovered_links(topo, body.get("links") or [])
-    if res.get("added"):
-        req.service("save_topology")(topo)
+    with req.service("scan_lock"):
+        topo = req.topology()
+        res = apply_discovered_links(topo, body.get("links") or [])
+        if res.get("added"):
+            req.service("save_topology")(topo)
     req.send(200, res)
 
 

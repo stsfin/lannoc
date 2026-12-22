@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip
 from lannoc_ups import get_ups_power_mappings
 
 # ---------------------------------------------------------------------------
@@ -70,13 +70,13 @@ def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[
                     "id": nid,
                     "label": nd.get("label") or nid,
                     "category": nd.get("category") or "",
-                    "ip": nd.get("ip") or "",
+                    "ip": first_node_ip(nd),
                     "port": (lnk or {}).get("port") or (lnk or {}).get("label") or "",
                     "vlan": (lnk or {}).get("vlan") or nd.get("vlan") or "",
                 })
     if not path_hops:
         nd = by_id[node_id]
-        path_hops.append({"id": node_id, "label": nd.get("label") or node_id, "category": nd.get("category") or "", "ip": nd.get("ip") or "", "port": "", "vlan": nd.get("vlan") or ""})
+        path_hops.append({"id": node_id, "label": nd.get("label") or node_id, "category": nd.get("category") or "", "ip": first_node_ip(nd), "port": "", "vlan": nd.get("vlan") or ""})
 
     # Find connected UPS from ups_mappings.json
     ups_map = get_ups_power_mappings(data_dir)
@@ -84,7 +84,7 @@ def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[
     for ups_id, dev_ids in ups_map.items():
         if node_id in (dev_ids or []):
             u_node = by_id.get(ups_id, {})
-            powered_by.append({"upsId": ups_id, "label": u_node.get("label") or ups_id, "ip": u_node.get("ip") or ""})
+            powered_by.append({"upsId": ups_id, "label": u_node.get("label") or ups_id, "ip": first_node_ip(u_node)})
 
     # Build Rack Power Tree
     power_tree = []
@@ -93,8 +93,8 @@ def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[
         power_tree.append({
             "upsId": ups_id,
             "label": u_node.get("label") or ups_id,
-            "ip": u_node.get("ip") or "",
-            "devices": [{"id": d, "label": (by_id.get(d) or {}).get("label") or d, "ip": (by_id.get(d) or {}).get("ip") or ""} for d in (dev_ids or [])],
+            "ip": first_node_ip(u_node),
+            "devices": [{"id": d, "label": (by_id.get(d) or {}).get("label") or d, "ip": first_node_ip(by_id.get(d) or {})} for d in (dev_ids or [])],
         })
 
     return {"ok": True, "nodeId": node_id, "hops": path_hops, "poweredBy": powered_by, "powerTree": power_tree}
@@ -103,6 +103,23 @@ def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[
 # ---------------------------------------------------------------------------
 # 4. DHCP Lease / IP Conflict & DNS Record Explorer
 # ---------------------------------------------------------------------------
+DNS_CHECK_SEC = 5.0  # the answer goes out after this; names that took longer count as not found
+
+
+def _dns_row(n: dict[str, Any], ptr: str, fwd: str) -> dict[str, Any]:
+    ip = first_node_ip(n)
+    return {
+        "nodeId": n.get("id"),
+        "label": str(n.get("label") or n.get("id") or ip),
+        "ip": ip,
+        "mac": n.get("mac") or "",
+        "ptr": ptr,
+        "forwardIp": fwd,
+        "mismatch": bool(fwd and fwd != ip),
+        "unmapped": bool(n.get("discovered") and not n.get("manual")),
+    }
+
+
 def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     ip_owners: dict[str, list[str]] = collections.defaultdict(list)
@@ -122,41 +139,31 @@ def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
     ip_conflicts = [{"ip": ip, "devices": devs} for ip, devs in ip_owners.items() if len(devs) > 1]
     mac_conflicts = [{"mac": mac, "devices": devs} for mac, devs in mac_owners.items() if len(devs) > 1]
 
-    # Parallel PTR / Forward DNS checks (cap at 60 nodes for speed)
-    check_nodes = [n for n in nodes if n.get("ip")][:60]
+    # Parallel PTR / Forward DNS checks (cap at 60 nodes for speed). The system resolver has no timeout of its own to
+    # set: socket.setdefaulttimeout() does not reach it and cut off every other connection of the server instead.
+    check_nodes = [n for n in nodes if first_node_ip(n)][:60]
 
     def _dns_check(n: dict[str, Any]) -> dict[str, Any]:
-        ip = str(n.get("ip") or "").strip()
-        lbl = str(n.get("label") or n.get("id") or ip)
+        ip = first_node_ip(n)
         ptr = ""
         fwd = ""
-        mismatch = False
         try:
-            socket.setdefaulttimeout(1.0)
             ptr = socket.gethostbyaddr(ip)[0]
             try:
                 fwd = socket.gethostbyname(ptr)
-                if fwd and fwd != ip:
-                    mismatch = True
             except Exception:
                 pass
         except Exception:
             pass
-        return {
-            "nodeId": n.get("id"),
-            "label": lbl,
-            "ip": ip,
-            "mac": n.get("mac") or "",
-            "ptr": ptr,
-            "forwardIp": fwd,
-            "mismatch": mismatch,
-            "unmapped": bool(n.get("discovered") and not n.get("manual")),
-        }
+        return _dns_row(n, ptr, fwd)
 
     dns_rows: list[dict[str, Any]] = []
     if check_nodes:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-            dns_rows = list(pool.map(_dns_check, check_nodes))
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(check_nodes), thread_name_prefix="ptr")
+        jobs = [pool.submit(_dns_check, n) for n in check_nodes]
+        concurrent.futures.wait(jobs, timeout=DNS_CHECK_SEC)
+        pool.shutdown(wait=False, cancel_futures=True)
+        dns_rows = [j.result() if j.done() and not j.cancelled() else _dns_row(n, "", "") for n, j in zip(check_nodes, jobs)]
 
     return {
         "ok": True,
@@ -200,7 +207,7 @@ def analyze_firmware_eol(data_dir: Path, topo: dict[str, Any]) -> dict[str, Any]
         rows.append({
             "nodeId": n.get("id"),
             "label": n.get("label") or n.get("id"),
-            "ip": n.get("ip") or "",
+            "ip": first_node_ip(n),
             "vendor": vendor,
             "model": model,
             "firmware": fw,
