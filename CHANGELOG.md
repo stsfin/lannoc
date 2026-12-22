@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.26.1] — 2026-12-22
+
 ### Security
 - **Google Drive Backup Left Its Zip Open to Others**: While an upload ran, the zip with the settings was in the shared temporary folder under a name that could be guessed. It is now in a folder that only the server's user can open.
 
