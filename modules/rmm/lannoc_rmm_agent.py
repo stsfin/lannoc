@@ -3761,13 +3761,17 @@ def set_agent_app_patch_skip(data_dir: Path, agent_id: str, skip: bool, actor: s
     return {"ok": True, "app_patch_skip": bool(skip)}
 
 
-def dispatch_app_patching(data_dir: Path, apps: list[dict[str, Any]], actor: str = "app-patching") -> dict[str, Any]:
-    """Send the third-party app update script to every online endpoint that allows remote execution."""
+def dispatch_app_patching(data_dir: Path, apps: list[dict[str, Any]], actor: str = "app-patching", agent_ids: set[str] | None = None) -> dict[str, Any]:
+    """Send the third-party app update script to every online endpoint that allows remote execution (of agent_ids, when given)."""
     with _STATE_LOCK:
         agents = [dict(a) for a in _load_state(data_dir).get("agents", {}).values()]
     sent, skipped = [], 0
     for ag in agents:
-        if ag.get("revoked") or not ag.get("online", True) or not (ag.get("capabilities") or {}).get("remote_exec") or ag.get("app_patch_skip"):
+        if agent_ids is not None and str(ag.get("agent_id")) not in agent_ids:
+            continue
+        # A queued command would run whenever the endpoint comes back, also outside the maintenance window.
+        online = time.time() - float(ag.get("last_seen_ts") or 0) <= ONLINE_GRACE_SEC
+        if ag.get("revoked") or not online or not (ag.get("capabilities") or {}).get("remote_exec") or ag.get("app_patch_skip"):
             skipped += 1
             continue
         built = build_app_patch_script(os_kind(ag.get("os")), apps)
@@ -8048,7 +8052,7 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
     for ag in agents:
         if refreshed >= max_per_tick:
             break
-        ser = str(ag.get("serial") or "").strip()
+        ser = str(ag.get("serial_number") or ag.get("serial") or "").strip()
         mfg = str(ag.get("manufacturer") or "").strip()
         if not ser or not mfg:
             continue
@@ -8065,8 +8069,11 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
             continue
         try:
             from lannoc_rmm_features import lookup_hardware_warranty
-            lookup_hardware_warranty(data_dir, str(ag.get("agent_id") or ""), mfg, ser, hostname=str(ag.get("hostname") or ""), model=str(ag.get("model") or ""))
-            refreshed += 1
+            aid = str(ag.get("agent_id") or "")
+            res = lookup_hardware_warranty(data_dir, "auto", ser, device_id=aid, hostname=str(ag.get("hostname") or ""), manufacturer=mfg)
+            if res.get("ok"):
+                sync_agent_warranty(data_dir, aid, res["item"])
+                refreshed += 1
         except Exception:
             pass
     return refreshed

@@ -15,6 +15,13 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Switch front-panel faceplate in Rack view** [32.1]: *exists*: PoE bounce, access VLAN change and port label from the switch patch panel (MikroTik / UniFi / Aruba / OPNsense). *To do*: draw the switch front panel in Rack view with live port LEDs (link up, alerting, off) and per-port PoE watts, with **Bounce PoE** on each port.
 - **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
 - **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
+- **Floor plan walls**: *exists*: walls and their signal loss can be saved through the API. *To do*: drawing them on the floor plan.
+- **Mark a device as "mobile" (it can leave the premises)**: a switch on the device for laptops, phones and tablets that people take with them. It has nothing to do with the device type "mobile phone": any device can be marked.
+  - A marked device that drops off the Wi-Fi or the network counts as *away*, not as a fault: no offline alarm (alert routing, push, flows, self-healing), no incident in the log, and it doesn't lower the health score or the uptime figures.
+  - The map, the device card and the lists show it as "away" with the time it was last seen, and the switch can be set for several devices at once.
+  - Suggest the mark for devices that come and go often, but never set it without asking.
+  - An endpoint with the RMM agent that is away but still checks in over the internet stays online in RMM.
+- **Ask My Network in other languages**: *exists*: it looks for English keywords. *To do*: understand questions in the language of the page.
 
 ## core: platform
 
@@ -24,6 +31,10 @@ Where part of an item already exists, the entry says what exists and what is lef
   - *Tier 2, read-only summaries*: combine stopped services, event log errors, pending patches and audit diffs into a short troubleshooting summary.
   - *Tier 3, previewed actions*: suggest only allow-listed actions (restart a service, add a maintenance window, isolate a host, open a ticket) as a preview card the user confirms, behind RBAC and step-up auth. Never runs destructive actions by itself, and never sends AI-written scripts without a person reviewing them.
 - **API reference page in the manual**: a page under `docs/manual/` listing every `/api/...` route with its method, what it does, who may call it (sign-in, Admin PIN, Business Mode permission, or its own token such as webhooks and probes) and the module that owns it. Generate the list from each module's `ROUTES` (see [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)) plus a short description per route, and add a test that fails when a route has no description. Start once Step 4 of the split is done, so the paths stop moving.
+- **Each module brings its own help (?)**: the context-aware help is one central table today. Split it so that every module registers its own topic (planned in [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)). Topics to write then:
+  - *Private CA*: the cloud backup does not include the root key, so copy `private_ca/root.key.pem` from the data folder to a safe place yourself. Without it a restored server has no CA, and a new root has to be installed on every computer. Also: revoking a certificate only marks it in the list, and devices accept it until it expires. Update both notes once the revocation list and the root key backup (under *security*) exist.
+- **A page for saved boards**: *exists*: boards with a name and the order of their widgets (Settings → Appearance). *To do*: a page that shows a board with live widgets, one of them as the start page, and a link for sharing one read-only.
+- **Two servers kept in step**: *exists*: agents try the standby servers in turn, and a copy of the map, endpoints, tickets and golden templates can be taken on one server and loaded on the other by hand. *To do*: do it on a schedule over HTTPS, encrypted because the copy holds the command keys, and show on both servers how old the last copy is.
 
 ## iot: energy and smart-home hubs
 
@@ -36,18 +47,25 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Approve / Deny from the phone notification** [32.6]: *exists*: web push notifications, which open `/mobile` when tapped. *To do*: **Approve** and **Deny** buttons in the notification itself for step-up requests and flow approval gates.
 - **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
 - **Git-backed library of flows and rules** [32.5]: subscribe to a public or private Git repository of flows, ComStore components and compliance rules, and keep them in sync.
+- **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it.
+- **Proxmox in Settings**: *exists*: the flow block that starts and stops a VM or container. *To do*: it needs the host and an API token, and no settings card asks for them, so the block can't work yet.
+- **Alerts over the Mobile Push card**: *exists*: ntfy and Gotify settings with a test message. *To do*: nothing else is sent there; alerts use Alert Routing. Make it one setting, or remove the card.
+- **One alert for an outage, not twenty**: *exists*: the card *Outage Cause & Flapping Devices* shows which offline device is the cause, what is cut off behind it, and what keeps going up and down. *To do*: hold back the alerts of the devices behind it and name them in the alert of the cause, send one alert for a flapping device, and pass an alert on when nobody takes it. Never hold one back without showing it.
+- **What idle machines cost**: *exists*: a list of idle and switched-off Proxmox machines and idle servers. *To do*: an amount per month, from prices entered per host or from measured power, never from a fixed guess.
 
 ## security: detection and hardening
 
 - **CIS benchmark and NIS2 hardening score** [31.3]: run CIS Level 1 checks per endpoint (firewall, SMBv1, RDP NLA, BitLocker, UAC, SSH root login, unattended upgrades) with a **Fix all safe items** button.
 - **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
-- **Look inside packet captures in the browser** [31.7]: *exists*: 30-second remote captures with `tcpdump` / `pktmon` on an endpoint, downloaded as `.pcap`. *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
+- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Not tried on real endpoints yet. *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
+- **Private CA: revocation and root key backup**: revoking a certificate only marks it in the list. Publish a revocation list that devices can check. The root key (`private_ca/root.key.pem`) is not in the cloud backup, so a restored server has no CA; offer an encrypted export and import of it.
 - **Only trust verified SSO email addresses**: Z9 does not check whether the SSO provider has verified a user's email address (the `email_verified` claim), and administrator rights can depend on that address. Refuse an address the provider marks as unverified, and say so on the sign-in page.
 - **Use each 2FA code only once**: a 2FA code can be used again for about 90 seconds, for as long as it is valid. Remember the last code period used per account and refuse it a second time.
 - **Ask for a code before turning off 2FA**: a signed-in user can turn off their own 2FA without a code, so an unlocked browser is enough. Ask for a current 2FA code first.
 - **Watch for unknown DHCP servers**: the check exists and can raise an alert, but nothing tells it which DHCP servers answer on the network, so it never finds one. Listen for DHCP offers, or ask for them on a schedule.
 - **Blocklist check on a schedule**: *alert when listed* is saved, but the check runs only by hand and sends no alert.
 - **Encrypt FileVault recovery keys**: they are stored as plain text in the data folder, and no agent sends them yet; they only arrive through the API.
+- **Decoy ports on servers and probes**: *exists*: the canary ports on the Z9 server itself, and a route for hits that other tools report. *To do*: let an agent or a probe open decoy ports, with a warning about ports in use, and report who knocked.
 
 ## rmm: remote support
 
@@ -60,6 +78,12 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Length limit for events from outside**: `/api/v1/webhook/event` stores `title`, `detail`, `kind` and `nodeId` at any length in the history. It needs admin rights or an API key. Cut each text to a sensible length.
 - **Probe mode of the agent**: the switch in Deep Control is saved, but no agent reads it, so nothing is scanned. Build it into the agents, or take the switch out. Its guide is in English only.
 - **USB guard on macOS, and lasting on Linux**: macOS is refused today. On Linux the 30-minute access does not end if the endpoint restarts in the meantime, and *Disable ALL* affects only devices plugged in later and ends at a restart. No agent reports USB events yet.
+- **Ticket desk page**: *exists*: tickets with priority, SLA and customer (`/api/v57/tickets`), created from the phone page. *To do*: the desktop UI has no page that lists them, so a ticket found with *Search All* opens its endpoint or customer instead.
+- **Billing for backups**: MSP billing counts servers, workstations, network gear and MDM devices. Nothing tells Z9 which endpoints are backed up, so the *Backup* column was always 0 and was removed. Bring it back once the backup state of an endpoint is known.
+- **Runbook secrets**: *exists*: a runbook can hold a secret. *To do*: it is stored unencrypted and cannot be shown again in the page. Encrypt it, and show it after a Step-Up.
+- **MDM connectors**: *exists*: *Sync Now* for Microsoft Intune and Workspace ONE, tested only against made-up answers. *To do*: sync on a schedule, sign in to Workspace ONE with OAuth (it takes a pasted token, which expires), and ask for the token again when the server address changes.
+- **Customer portal page**: *exists*: `/api/v60/portal/*` without a page of its own, next to the older `/api/v56/portal/*`. *To do*: merge the two.
+- **Fix more with golden templates**: *exists*: *Fix now* blocks USB storage and installs updates. *To do*: start a service that must run, switch on disk encryption (with the recovery key stored first), and check on a schedule with an alert.
 
 ## Hardware page
 
@@ -73,4 +97,4 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Removed from the old list
 
-- **Hardware warranty lookup from serials** [32.7] was already built as the Hardware Warranty & Lifecycle Tracker (Dell / HP / Lenovo lookup and manual entry, in `rmm/lannoc_warranty_wiki.py`).
+- **Hardware warranty lookup from serials** [32.7] was already built as the Hardware Warranty & Lifecycle Tracker (Dell / HP / Lenovo lookup and manual entry, in `rmm/lannoc_hardware_warranty.py`).

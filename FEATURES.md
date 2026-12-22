@@ -4,7 +4,28 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: One Hardware Page, Safer Sign-In and Deep Control That Asks First (v5.25.0)
+## Latest: Customer Data Kept Apart, a Private CA That Works and Honest Results (v5.26.0)
+
+### Customers and roles
+- **A role limited to some customers sees only theirs** in *Search All*, *Ask My Network*, the MSP dashboard, billing, warranties, runbooks, golden templates and merged endpoints.
+- **Asks first**: passkey changes, app updates, packet captures, certificates and the copy for a standby server need the Admin PIN, a passkey or single sign-on.
+
+### Security tools
+- **Private CA**: a root certificate to install on your computers, and server certificates signed with it ([manual](docs/manual/private-ca.md)). Revoking only marks a certificate in the list for now.
+- **Packet capture on an endpoint** for up to a minute, with `tcpdump` or `pktmon` ([manual](docs/manual/packet-capture.md)).
+
+### Endpoints
+- **Golden templates** compare disk encryption, USB storage, waiting updates and services with what each endpoint reported.
+- **Merging endpoints** can be undone from the same window.
+
+### Overviews
+- **Outage cause**: which offline device is the cause, what is cut off behind it, and what keeps going up and down. It does not hold back alerts.
+- **Idle machines**: Proxmox machines and servers that are off or hardly used, without a price.
+- **MSP dashboard**: contract renewals, open tickets and the patch level of the endpoints that have reported.
+
+---
+
+## One Hardware Page, Safer Sign-In and Deep Control That Asks First (v5.25.0)
 
 ### Hardware
 - **One Hardware page** (*Settings → Hardware*): one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type; its row shows what Z9 reads from it and how the last sync went, with *Sync* and *Edit*.
@@ -107,6 +128,9 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Web Terminal** for Linux and macOS is a real terminal: colours, full-screen programs (`top`, `htop`, `nano`, `vim`, `tmux`), scrollback and copy and paste. Macs without python3 get an *Install python3 on this Mac* button.
 - **Process panel** in Remote Desktop and the Web Terminal, closed by default: Task Manager on Windows, a `top`-style view on Linux and macOS, sortable and filterable, with *End task* and an auto-refresh checkbox.
 - **File manager** (*Files* on the endpoint page, in Remote Desktop and in the Web Terminal): copy files both ways between this computer and the endpoint's drives and folders.
+- **Golden endpoint templates** (Audit): how endpoints should be set up (disk encryption, USB storage, waiting updates, services that must run), which ones differ, and a fix for USB storage and updates.
+- **Merge duplicate endpoints**: combine a re-enrolled endpoint with its old record or link it to a map device, with undo.
+- **Copy for a standby server**: the map, endpoints, tickets and golden templates as one file, taken and loaded by hand by an administrator.
 - **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent; screens are not recorded).
 - **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN (since v5.22.0 also with a passkey or YubiKey).
 
@@ -144,7 +168,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ## 1. Topology Mapping, Discovery & Editing
 
-- **Unified Front-Page Omni-Search (`Ctrl+Shift+F` / `Search All`)**: Searches simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Runbook Wiki, Automation Flows, Alerts, Customers/Sites, and Settings Cards with instant grouped results and 1-click jump; map toolbar filter clearly labeled **"Filter by IP, MAC, Vendor..."**.
+- **Unified Front-Page Omni-Search (`Ctrl+Shift+F` / `Search All`)**: Searches simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Warranties, Runbook Wiki, Automation Flows, Alerts, Customers/Sites, and Settings Cards with instant grouped results and 1-click jump; map toolbar filter clearly labeled **"Filter by IP, MAC, Vendor..."**.
 
 - **Interactive Canvas Editor**: Drag nodes with 10px grid snapping, zoom/pan with mouse wheel or floating `+` / `−` buttons, `Fit View`, clean **2-tier non-scrolling topbar** (`Sync ▾`, `Edit ▾`, `View ▾`, `Export ▾` dropdown menus + context-sensitive filter sub-bar), Search (`IP`, `MAC`, `vendor`, `name`, `notes`, `online`/`offline`), Room filter with **`🎯 Only Room` isolation mode** (hides all other rooms instead of just dimming), Category filter, Online/Offline status filter, `Hide Wi-Fi/Unconfirmed` links toggle, and `Hide Zigbee` smart-home sub-device toggle.
 - **Smart Device Merge & Unmerge**: Automatically detects close/similar device names (e.g., randomized-MAC phone duplicates) with a **"Do you want to merge these devices?"** comparison popup (`⇄ Swap Primary`, `🔀 Merge`, `✕ Ignore`), plus a **🔀 Device Merging & Duplicates** Settings card and Inspector box supporting manual merge and full reversible **`↩ Unmerge`**.
@@ -244,7 +268,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Full Rack & Switch Port Elevation (`🗄 Rack` tab)**: Side-by-side 19"-rack chassis view across all routers, managed/unmanaged switches, and patch panels with color-coded port LEDs (`10GbE`, `2.5GbE`, `PoE`, `1GbE`, `Offline`, `Free`) and one-click map jump.
 - **Critical Infrastructure Uptime (`24h / 7d`)**: Computes rolling 24-hour and 7-day uptime percentages from `history.json` for WAN, modem, router, and critical homelab servers.
 - **Portable `.zip` Backup Bundle (`📦 Export Bundle` / `📥 Import Bundle`)**: One-click `.zip` export & restore bundling `topology.json`, `images/`, `mac-cache.json`, and `history.json`.
-- **Air-Gapped Offline Bundle & USB Audit-Pull Sync**: Export SHA-256 verifiable USB Audit-Pull bundles from air-gapped sites and import them into a main LAN NOC instance with tamper rejection.
+- **Air-Gapped Offline Bundle & USB Audit-Pull Sync**: Export SHA-256 verifiable USB Audit-Pull bundles from air-gapped sites and import them into a main Z9 instance with tamper rejection.
 - **Multi-Room Wallboard URLs & Auto-Tour**: Launch isolated rooms via `#wallboard&room=Office` or auto-cycle through all rooms via `#wallboard&cycle=20` and the **`🔄 Auto-Tour`** strip button.
 - **Wi-Fi AP Coverage Rings (`📶 AP Rings`)**: Toggleable concentric 5 GHz (`200px`) and 2.4 GHz (`340px`) coverage rings around every online router and access point.
 - **Docker Container Discovery (`🐳 Discover`)**: Inspect running/stopped containers (`name`, `image`, `state`, published ports) on any server/PC/router node via `/var/run/docker.sock` or TCP `:2375` (`POST /api/docker-containers`).
@@ -307,7 +331,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Enterprise & MSP Bridges**: **🏢 Company White-Label Branding** (3 size-bounded upload slots — Topbar `≤1 MB` with configurable `16–36px` height cap, Reports & Posters `≤3 MB`, Favicon `≤512 KB` — overwriting `🗺️ LAN NOC`, tab title/favicon, reports, QR posters & Wallboard), **🎫 Ticketing Integrations** (Zendesk, Jira Service Management, Zoho Desk, Zammad with deduplication & auto-resolve), **📘 IT Glue MSP Documentation Sync** (US/EU/AU + deep links), and **🗄️ NetBox / Snipe-IT Two-Way CMDB Sync**.
     - **Spectrum, Presence, Energy, Crypto, Post-Mortem & Audio**: **📡 Wi-Fi Channel Congestion & Neighbor AP Radar** (2.4/5 GHz best-channel recommendations), **🏠 Family / Presence & Screen-Time Dashboard** (HA webhooks + Parental Pause), **⚡ Real-Time Electricity Spot-Price Rack Cost Tracker** (Nord Pool / `spot-hinta.fi` 24h chart + spike alerts), **🔐 SSL/TLS & SSH Weak-Cipher Scanner**, **📝 Automated Incident Post-Mortem Generator** (Markdown + Branded PDF + optional Ollama AI), and **🔊 NOC Audio / Voice Alerts & Wallboard Chimes** (Web Audio + TTS + quiet hours).
     - **Expanded Visual Automation Flow System**: 8 triggers (Spot-Price Spike, Presence Event, UPS Low Battery, SSL/Cipher Alert, Inbound Webhook), Time-of-Day & HTTP Status logic gates, HTTP Webhook / Create Ticket / Post-Mortem / IT Glue / CMDB / Audio actions, 5 ready-to-use Flow Templates, Duplicate, Export/Import JSON, Delete, persistent Execution History, and an **Integration-Sensitive Flow Builder Palette** (defaults to **Ready Only**, hiding unconfigured integration blocks, with a 1-click **Show All** toggle showing dimmed blocks + `⚙↗` jump to Settings).
-    - **Green Energy Power Scheduler**: Off-hours shutdown & morning Wake-on-LAN scheduler with estimated monthly/annual kWh, cost, and CO₂ kg savings plus safe Dry-Run simulation.
+    - **Off-Hours Power Savings Calculator**: Estimated monthly/annual kWh, cost, and CO₂ kg savings from switching devices off outside working hours. It switches nothing itself; a flow with a schedule trigger does that.
   - **v4.3.0 Autonomous Flow Scheduler, Cross-Integration Pipelines, Atlassian JSM Assets, Multi-Tenant Workspaces, Full PrusaLink Control & Automated Smoke Tests (`lannoc_automation.py`, `lannoc-automation.js`, `tests/test_api_smoke.py`)**:
     - **Autonomous Flows & Pipelines**: 24/7 background Flow Scheduler daemon with flap-damping circuit-breakers & Human-in-the-Loop Admin Approval Queue; Cross-Integration **Pull & Pipelines** blocks (`Pull IT Glue`, `Pull CMDB / JSM`, `Pull RMM`, `Pull Open Tickets`, `Filter & Map Fields`, `Call Sub-Flow`, `Quarantine Host`, `Sync Atlassian JSM Assets`) with `{{item.*}}`/`{{node.ip}}`/`{{prev.output}}` tokens and live animated canvas playback.
     - **Enterprise, Audit, Lifecycle & Wallboard**: **Atlassian JSM Assets (Insight) CMDB**, **Standalone Multi-Tenant MSP Workspaces**, **White-Label `/status` Page** (30-day uptime bars & Maintenance Windows), **Automated Rogue-Host Quarantine**, **Syslog/SNMP Trap Flow Trigger Rules**, **Disaster-Recovery Backup Drill & Integrity Verifier**, **3-Year Hardware TCO Replacement Forecast**, **Isometric 3D-Style Wallboard View**, and smart hiding of empty Stats category pills.

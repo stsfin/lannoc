@@ -4438,6 +4438,20 @@
     document.getElementById("tab-rmm")?.click();
   }
 
+  // Opens RMM with only this customer's endpoints ("" for all).
+  function openRmmTabForCustomer(customerId = "") {
+    _rmmCustFilter = customerId;
+    _rmmSearch = "";
+    _rmmSelId = "";
+    openRmmTabForAgent();
+  }
+
+  // For search results and links in other tabs.
+  window.LanMapRmmConsole = {
+    openAgent: (id) => { _rmmCustFilter = ""; _rmmSearch = ""; openRmmTabForAgent(id); },
+    openCustomer: openRmmTabForCustomer,
+  };
+
   function syncRmmTabVisibility(enrolledCount = -1) {
     const enabled = isRmmTabEnabled(enrolledCount);
     const tabsWrap = document.getElementById("tab-map")?.parentElement;
@@ -6225,8 +6239,8 @@
       ${mainSectionHtml}
     `;
 
-    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.());
-    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapV63?.openRmmMergeModal?.());
+    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapSessionLog?.open());
+    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapEndpointMerge?.open());
 
     // Phase 22.5: Suggested RMM <-> LAN Map auto-links banner
     const autoSlot = view.querySelector("#v78-rmm-autolink-slot");
@@ -6872,7 +6886,9 @@
             serial: sel.serial_number || sel.serial || "",
           }),
         });
-        showToast(r.item?.warranty_end ? `${t("v77Warranty", "Warranty")}: ${r.item.warranty_end}` : (r.api_note || t("v78WarrantyRechecked", "Warranty status refreshed")));
+        showToast(r.item?.warranty_end ? `${t("v77Warranty", "Warranty")}: ${r.item.warranty_end}` : (r.note_key
+          ? t(r.note_key, r.api_note).replace(/\{(\w+)\}/g, (m, k) => (r.note_params && k in r.note_params ? String(r.note_params[k]) : m))
+          : t("v78WarrantyRechecked", "Warranty status refreshed")));
         renderRmmTabView(false);
       } catch (e) {
         showToast(e.message, "err");
@@ -7186,7 +7202,7 @@
           const r = await fetchJson("/api/v63/rmm/ai-script", {
             method: "POST",
             headers: rmmHeaders(),
-            body: JSON.stringify({ prompt: pr, os: sel.os || "linux", mode: "draft" }),
+            body: JSON.stringify({ prompt: pr, os: sel.os || "linux", mode: "draft", lang: window.LanMapI18n?.getLang?.() || "en" }),
           });
           const scrEl = view.querySelector("#v56-rmm-d-script");
           if (scrEl && r.script) scrEl.value = r.script;
@@ -7207,7 +7223,7 @@
           const r = await fetchJson("/api/v63/rmm/ai-script", {
             method: "POST",
             headers: rmmHeaders(),
-            body: JSON.stringify({ existing_script: scr, os: sel.os || "linux", mode: "explain" }),
+            body: JSON.stringify({ existing_script: scr, os: sel.os || "linux", mode: "explain", lang: window.LanMapI18n?.getLang?.() || "en" }),
           });
           if (outEl) outEl.textContent = r.explanation || "";
         } catch (e) {
@@ -7362,7 +7378,7 @@
       // Stay on the page the operator was looking at when the view refreshes.
       renderCmdHistory(_rmmHistPage.agentId === sel.agent_id ? _rmmHistPage.page : 1);
 
-      view.querySelector("#v68-rmm-log")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.({ agentId: sel.agent_id }));
+      view.querySelector("#v68-rmm-log")?.addEventListener("click", () => window.LanMapSessionLog?.open({ agentId: sel.agent_id }));
       view.querySelector("#v68-rmm-reboot")?.addEventListener("click", async () => {
         const ok = await uiConfirm(t("v68RebootConfirm", "Restart {h}? The computer restarts 60 seconds after the agent receives the command; unsaved work of anyone signed in there is lost.").replace("{h}", sel.hostname || sel.agent_id));
         if (!ok) return;

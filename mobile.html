@@ -568,6 +568,7 @@
       async function load() {
         if (loading) return;
         loading = true;
+        $("m-qr-open").href = "/api/v60/cable-qr-labels?title=" + encodeURIComponent(t("timeTravelQrLabels", "Print cable & rack QR labels"));
         const denied = (e) => (e && e.auth ? t("v69MobNeedPin", "Sign in with the Admin PIN first.") : (e ? e.message : ""));
         try {
           const [topo, qa, hist, rmm, tk, storms] = await Promise.allSettled([

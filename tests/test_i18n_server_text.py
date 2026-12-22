@@ -147,5 +147,29 @@ class ServerTextI18nTests(unittest.TestCase):
                 self.assertNotIn(n, src, f"{f}: {n}")
 
 
+
+class SharedFetchTests(unittest.TestCase):
+    def test_only_core_provides_the_shared_fetch(self) -> None:
+        """The app shell used to replace it with a copy that showed every server error in English."""
+        import re
+        from pathlib import Path
+        mods = Path(__file__).resolve().parents[1] / "modules"
+        makers = [f.name for f in mods.rglob("*.js") if re.search(r"window\.LanMapCore = [^\n]*\bfetchJson\b", f.read_text(encoding="utf-8"))]
+        self.assertEqual(makers, ["lannoc-core.js"])
+        self.assertIn("error_key", (mods / "core" / "lannoc-core.js").read_text(encoding="utf-8"))
+
+    def test_nothing_replaces_what_core_exports(self) -> None:
+        """The app shell also replaced t() with a copy that left {n} in the text instead of the number."""
+        import re
+        from pathlib import Path
+        mods = Path(__file__).resolve().parents[1] / "modules"
+        core = re.search(r"window\.LanMapCore = \{([^}]*)\}", (mods / "core" / "lannoc-core.js").read_text(encoding="utf-8"))[1]
+        exports = set(re.findall(r"\w+", core))
+        self.assertIn("t", exports)
+        for f in mods.rglob("*.js"):
+            for added in re.findall(r"Object\.assign\(window\.LanMapCore[^{]*(?:\{\}, )?\{([^}]*)\}", f.read_text(encoding="utf-8")):
+                self.assertFalse(exports & set(re.findall(r"\w+", added)), f.name)
+
+
 if __name__ == "__main__":
     unittest.main()

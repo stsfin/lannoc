@@ -1,0 +1,25 @@
+# WAN traceroute and packet capture
+
+**Tools → Visual WAN Traceroute & Live PCAP**.
+
+## Traceroute
+
+Runs from the server to a host name or an IP address, for up to 45 seconds. Each hop shows its address, the average delay, lost packets and where it is: LAN, CGNAT (the provider's shared range 100.64.0.0/10, or private addresses after the second hop), provider, internet or target. The first hop that is 30 ms or more slower than the one before is marked.
+
+If the target does not answer, the hops found so far are shown. The last good trace is in `v62_wan_trace.json`; a failed run does not replace it.
+
+On Linux the server needs the `traceroute` program.
+
+## Packet capture
+
+Records traffic on an endpoint for 10 to 60 seconds, up to 10 MB, as a signed command to the agent. The list shows whether it is waiting, done or failed, with the size and the path of the file.
+
+- It needs the *Scripting* permission for that endpoint's customer, and the Admin PIN, a passkey or single sign-on.
+- **Linux and macOS** use `tcpdump`, which must be installed. The file is in `/tmp`, readable by the administrator only.
+- **Windows** uses the built-in `pktmon`. The file is in `C:\ProgramData\LAN-NOC-Agent\captures`, open to SYSTEM and administrators only. Packet filters that were set in `pktmon` by hand are removed.
+- The file stays on the endpoint until you delete it. Fetch it with the endpoint's file manager.
+- An offline endpoint starts the capture when it comes back.
+
+Filters are written as for `tcpdump`, for example `tcp port 443`. On Windows a filter can use `tcp`, `udp`, `icmp`, `port` and `host`, joined with `and`, each once.
+
+The captures are listed in `v62_pcap_captures.json` (the last 50).

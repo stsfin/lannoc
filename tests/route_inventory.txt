@@ -885,7 +885,6 @@ POST /api/v59/traps/control
 POST /api/v59/traps/test
 POST /api/v59/usb/event
 POST /api/v59/usb/policy
-POST /api/v60/*
 POST /api/v60/mdm/config
 POST /api/v60/mdm/sync
 POST /api/v60/mobile-push/config
@@ -905,14 +904,12 @@ POST /api/v60/warranties/lookup
 POST /api/v60/warranties/save
 POST /api/v60/wiki/delete
 POST /api/v60/wiki/save
-POST /api/v61/*
 POST /api/v61/airgap/import-audit
 POST /api/v61/green-energy/delete
 POST /api/v61/green-energy/run
 POST /api/v61/green-energy/save
 POST /api/v61/home-view
 POST /api/v61/msp-billing/rates
-POST /api/v62/*
 POST /api/v62/app-patching/policy
 POST /api/v62/app-patching/run
 POST /api/v62/bufferbloat/record
@@ -921,7 +918,6 @@ POST /api/v62/ca/issue
 POST /api/v62/ca/revoke
 POST /api/v62/pcap/start
 POST /api/v62/wan-trace/run
-POST /api/v63/*
 POST /api/v63/alert-correlation/config
 POST /api/v63/alert-correlation/evaluate
 POST /api/v63/dashboards/delete

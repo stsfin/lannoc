@@ -111,21 +111,21 @@ def queue_file_upload(
 def _route_list(req: Any) -> None:
     body = req.body()
     aid = str(body.get("agent_id") or "")
-    if allowed(req, "rmm_remote_exec", [aid]) and (who := confirmed_actor(req, body)):
+    if allowed(req, "rmm_scripting", [aid]) and (who := confirmed_actor(req, body)):
         req.send_result(queue_file_list(req.data_dir, aid, str(body.get("path") or "/"), actor=who))
 
 
 def _route_download(req: Any) -> None:
     body = req.body()
     aid = str(body.get("agent_id") or "")
-    if allowed(req, "rmm_remote_exec", [aid]) and (who := confirmed_actor(req, body)):
+    if allowed(req, "rmm_scripting", [aid]) and (who := confirmed_actor(req, body)):
         req.send_result(queue_file_download(req.data_dir, aid, str(body.get("path") or ""), actor=who))
 
 
 def _route_upload(req: Any) -> None:
     body = req.body()
     aid = str(body.get("agent_id") or "")
-    if allowed(req, "rmm_remote_exec", [aid]) and (who := confirmed_actor(req, body)):
+    if allowed(req, "rmm_scripting", [aid]) and (who := confirmed_actor(req, body)):
         req.send_result(queue_file_upload(req.data_dir, aid, str(body.get("dest_path") or ""), str(body.get("content_b64") or ""), actor=who))
 
 

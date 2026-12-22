@@ -1,0 +1,101 @@
+"""Mobile push through ntfy and Gotify: the settings and the test message."""
+from __future__ import annotations
+
+import json
+import threading
+import urllib.parse
+import urllib.request
+from email.header import Header
+from pathlib import Path
+from typing import Any
+
+from lannoc_common import read_json as _read_json, write_json as _write_json
+
+_LOCK = threading.Lock()
+
+
+def _push_path(data_dir: Path) -> Path:
+    return data_dir / "mobile_push_v60.json"
+
+
+def get_mobile_push_config(data_dir: Path, redact: bool = True) -> dict[str, Any]:
+    cfg = _read_json(_push_path(data_dir), {"ntfy_url": "", "ntfy_topic": "", "ntfy_token": "", "gotify_url": "", "gotify_token": ""})
+    if not isinstance(cfg, dict):
+        cfg = {}
+    out = {
+        "ntfy_url": str(cfg.get("ntfy_url") or "https://ntfy.sh"),
+        "ntfy_topic": str(cfg.get("ntfy_topic") or ""),
+        "ntfy_has_token": bool(cfg.get("ntfy_token")),
+        "gotify_url": str(cfg.get("gotify_url") or ""),
+        "gotify_has_token": bool(cfg.get("gotify_token")),
+    }
+    if not redact:
+        out["ntfy_token"] = str(cfg.get("ntfy_token") or "")
+        out["gotify_token"] = str(cfg.get("gotify_token") or "")
+    return out
+
+
+def save_mobile_push_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        cur = get_mobile_push_config(data_dir, redact=False)
+        for k in ("ntfy_url", "ntfy_topic", "gotify_url"):
+            if k in payload:
+                cur[k] = str(payload[k] or "").strip()
+        for tk in ("ntfy_token", "gotify_token"):
+            if tk in payload and str(payload[tk] or "") != "__KEEP__":
+                cur[tk] = str(payload[tk] or "").strip()
+        _write_json(_push_path(data_dir), cur)
+    return {"ok": True, "config": get_mobile_push_config(data_dir, redact=True)}
+
+
+def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4) -> dict[str, Any]:
+    cfg = get_mobile_push_config(data_dir, redact=False)
+    sent = []
+    errors = []
+    if cfg.get("ntfy_topic"):
+        try:
+            url = f"{cfg['ntfy_url'].rstrip('/')}/{urllib.parse.quote(cfg['ntfy_topic'])}"
+            # Headers are Latin-1 only: ntfy reads RFC 2047 for the rest.
+            hdrs = {"Title": Header(title[:120], "utf-8").encode(maxlinelen=0) if not title.isascii() else title[:120], "Priority": str(max(1, min(5, int(priority))))}
+            if cfg.get("ntfy_token"):
+                hdrs["Authorization"] = f"Bearer {cfg['ntfy_token']}"
+            req = urllib.request.Request(url, data=message.encode("utf-8"), headers=hdrs, method="POST")
+            with urllib.request.urlopen(req, timeout=8.0):
+                sent.append("ntfy")
+        except Exception as exc:
+            errors.append(f"ntfy: {exc}")
+    if cfg.get("gotify_url") and cfg.get("gotify_token"):
+        try:
+            url = f"{cfg['gotify_url'].rstrip('/')}/message"
+            body = json.dumps({"title": title, "message": message, "priority": int(priority)}).encode("utf-8")
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "X-Gotify-Key": cfg["gotify_token"]}, method="POST")
+            with urllib.request.urlopen(req, timeout=8.0):
+                sent.append("gotify")
+        except Exception as exc:
+            errors.append(f"gotify: {exc}")
+    if not sent and not errors:
+        return {"ok": False, "error": "Configure an ntfy topic or Gotify server first.", "error_key": "v60ErrPushSetup"}
+    if not sent:
+        detail = "; ".join(errors)
+        return {"ok": False, "sent": sent, "errors": errors, "error": f"The notification could not be sent: {detail}", "error_key": "v60ErrPushSend", "error_params": {"detail": detail}}
+    return {"ok": True, "sent": sent, "errors": errors}
+
+
+def _route_config(req: Any) -> None:
+    req.send(200, {"ok": True, "config": get_mobile_push_config(req.data_dir, redact=True)})
+
+
+def _route_config_save(req: Any) -> None:
+    req.send_result(save_mobile_push_config(req.data_dir, req.body()))
+
+
+def _route_test(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send_result(send_mobile_push(req.data_dir, str(body.get("title") or "Z9 Control Center"), str(body.get("message") or "Test message")))
+
+
+ROUTES = [
+    ("GET", "/api/v60/mobile-push/config", _route_config, None),
+    ("POST", "/api/v60/mobile-push/config", _route_config_save, None),
+    ("POST", "/api/v60/mobile-push/test",   _route_test, None),
+]

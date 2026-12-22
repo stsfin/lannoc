@@ -49,6 +49,26 @@ def to_float(val: Any) -> float | None:
         return None
 
 
+class NumberError(ValueError):
+    """A number from outside that is missing, not a number, or out of range. refusal() is the answer for the caller."""
+
+    def __init__(self, name: str, low: float, high: float) -> None:
+        self.name, self.low, self.high = name, f"{low:g}", f"{high:g}"
+        super().__init__(f"{name} must be a number from {self.low} to {self.high}.")
+
+    def refusal(self) -> dict[str, Any]:
+        return {"ok": False, "error_key": "errNumberRange", "error": str(self),
+                "error_params": {"name": self.name, "min": self.low, "max": self.high}}
+
+
+def number_between(name: str, value: Any, low: float, high: float) -> float:
+    """The value as a number from low to high, or NumberError."""
+    num = None if isinstance(value, bool) else to_float(value)
+    if num is None or not low <= num <= high:
+        raise NumberError(name, low, high)
+    return num
+
+
 def redact_secret(text: str, secret: str = "") -> str:
     cleaned = str(text or "")
     if secret and len(secret) >= 3:

@@ -1,7 +1,7 @@
 FROM python:3.12-alpine
 
-# Install iputils (ICMP ping), iproute2 (`ip neigh` / `ip addr`), and openssh-client + sshpass for Windows Server PowerShell metrics
-RUN apk add --no-cache iputils iproute2 tzdata openssh-client sshpass
+# iputils (ICMP ping), iproute2 (`ip neigh` / `ip addr`), openssh-client + sshpass (Windows Server PowerShell metrics), openssl (Google Cloud service accounts)
+RUN apk add --no-cache iputils iproute2 tzdata openssh-client sshpass openssl
 
 WORKDIR /app
 

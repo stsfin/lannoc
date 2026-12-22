@@ -67,6 +67,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in or a passkey / YubiKey), and is logged.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Local admin password rotation (LAPS) with the passwords held on the server, and OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on.
+- Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage and updates.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for.
 
 **Automation**
@@ -77,6 +78,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
+- A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint.
 - 31 languages, light and dark themes.
 
 ---
@@ -199,7 +201,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 | Path | What is there |
 | :--- | :--- |
-| [`serve_map.py`](serve_map.py) | The server: web pages, sign-in and permission checks, scans and schedulers. Most API routes are listed in their feature module's `ROUTES` table and served by [`modules/core/lannoc_router.py`](modules/core/lannoc_router.py). The only Python file at the root. |
+| [`serve_map.py`](serve_map.py) | The server: web pages, sign-in and permission checks, scans and schedulers. The API routes are listed in their feature module's `ROUTES` table and served by [`modules/core/lannoc_router.py`](modules/core/lannoc_router.py). The only Python file at the root. |
 | [`network-map.html`](network-map.html), [`mobile.html`](mobile.html), [`setup.html`](setup.html) | The web pages, with [`lannoc-extras.css`](lannoc-extras.css), [`sw.js`](sw.js) and [`manifest.json`](manifest.json). |
 | [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`lannoc_*.py`, `*_client.py`) and browser scripts (`lannoc-*.js`) for that area. |
 | [`modules/demo/`](modules/demo) | Synthetic demo data: the demo map, and later interactive feature demos. |

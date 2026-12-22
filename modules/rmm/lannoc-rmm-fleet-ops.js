@@ -507,7 +507,7 @@
               body: JSON.stringify({ entry, os: agent.os }),
             });
             const bodyTxt = ex.explanation_key ? tf(ex.explanation_key, ex.explanation, ex.explanation_params || {}) : ex.explanation;
-            outEl.textContent = `[${ex.source === "ollama" ? `Ollama · ${ex.model}` : t("v83BuiltinAnalysis", "Built-in Analysis")}]\n${bodyTxt}`;
+            outEl.textContent = `[${ex.source === "ai" ? ex.model : t("v83BuiltinAnalysis", "Built-in Analysis")}]\n${bodyTxt}`;
           } catch (err) { outEl.textContent = err.message; }
         }));
       } catch (err) { rowsEl.innerHTML = `<div class="hint">${esc(err.message)}</div>`; }

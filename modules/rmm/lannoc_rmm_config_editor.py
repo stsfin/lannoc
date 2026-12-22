@@ -188,7 +188,7 @@ def _route_snapshots(req: Any) -> None:
     if allowed(req, "rmm_view", [aid]):
         res = list_config_snapshots(req.data_dir, agent_id=aid)
         rows = visible(req, res["snapshots"])
-        if not check_rmm_permission(req.data_dir, req.group(), "rmm_remote_exec")[0]:
+        if not check_rmm_permission(req.data_dir, req.group(), "rmm_scripting")[0]:
             # What stands in the files and keys is only for those who may read them on the endpoint.
             rows = [{k: v for k, v in r.items() if k not in ("old_value", "new_value", "diff")} for r in rows]
         req.send(200, {**res, "snapshots": rows})
@@ -201,7 +201,7 @@ def _target(body: dict[str, Any]) -> tuple[str, str, str, str]:
 def _route_read(req: Any) -> None:
     body = req.body()
     aid, kind, key, name = _target(body)
-    if allowed(req, "rmm_remote_exec", [aid]) and (who := confirmed_actor(req, body)):
+    if allowed(req, "rmm_scripting", [aid]) and (who := confirmed_actor(req, body)):
         req.send_result(queue_config_read(req.data_dir, aid, kind, key, name, actor=who))
 
 

@@ -842,7 +842,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
         names = {p.name for p in py_files}
         for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
                     "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py", "lannoc_telemetry.py",
-                    "lannoc_rmm_features.py", "lannoc_rmm_routes.py"):
+                    "lannoc_rmm_features.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
                           and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_peers.py")], [])
@@ -1017,96 +1017,10 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(v60.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
             self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
 
-    def test_v61_omni_msp_billing_green_airgap_and_integrations(self) -> None:
-        import lannoc_msp as v61
-        with tempfile.TemporaryDirectory() as td:
-            d = pathlib.Path(td)
-            topo = {
-                "nodes": [
-                    {"id": "sw1", "label": "Core-SW1", "ip": "10.0.0.1", "mac": "AA:BB:CC:00:00:01", "vendor": "Cisco", "type": "switch", "online": True},
-                    {"id": "srv1", "label": "WinSrv01", "ip": "10.0.0.55", "type": "server", "online": True},
-                ]
-            }
-            (d / "rmm_agents.json").write_text(json.dumps({
-                "agents": [
-                    {"agent_id": "agt1", "hostname": "WinSrv01", "ip": "10.0.0.55", "os": "Windows Server 2022", "device_role": "server", "customer_id": "acme", "online": True, "pending_updates": 3, "critical_updates": 1, "av_status": "active", "bitlocker_enabled": True, "backup_enabled": True},
-                    {"agent_id": "agt2", "hostname": "Laptop02", "ip": "10.0.0.88", "os": "Windows 11", "device_role": "workstation", "customer_id": "acme", "online": False, "last_seen_ts": time.time() - 10 * 86400, "pending_updates": 0, "av_status": "active", "bitlocker_enabled": False},
-                ]
-            }), encoding="utf-8")
-            (d / "rmm_customers.json").write_text(json.dumps({"customers": [{"id": "acme", "name": "Acme Corp", "site": "HQ"}]}), encoding="utf-8")
-            (d / "tickets.json").write_text(json.dumps([{"id": "t1", "title": "VPN down", "status": "open", "priority": "critical", "customer_id": "acme"}]), encoding="utf-8")
-
-            # 20.3 Omni-Search
-            r_omni = v61.omni_search(d, topo, "WinSrv01")
-            self.assertTrue(r_omni["ok"])
-            self.assertEqual(len(r_omni["groups"]["devices"]), 1)
-            self.assertEqual(len(r_omni["groups"]["rmm_agents"]), 1)
-            # Settings cards are searched in the browser; the server only lists cards outside Settings.
-            r_set = v61.omni_search(d, topo, "dnsbl")
-            self.assertEqual([x["action"] for x in r_set["groups"]["settings"]], ["open_audit_card"])
-            js = (pathlib.Path(__file__).resolve().parents[1] / "modules" / "core" / "lannoc-shell.js").read_text(encoding="utf-8")
-            self.assertIn("function searchSettingsCards", js)
-
-            # 20.4 MSP Command Dashboard + Home View persistence
-            self.assertEqual(v61.save_home_view_config(d, {"default_home_view": "msp"})["default_home_view"], "msp")
-            self.assertEqual(v61.get_home_view_config(d)["default_home_view"], "msp")
-            dash = v61.get_msp_dashboard_summary(d, topo)
-            self.assertEqual(dash["fleet"]["total_agents"], 2)
-            self.assertEqual(dash["fleet"]["stale_agents_7d"], 1)
-            self.assertEqual(dash["patching"]["not_updated_pct"], 50.0)
-            self.assertEqual(dash["patching"]["critical_patches_total"], 1)
-            self.assertEqual(dash["operations"]["open_tickets"], 1)
-            self.assertEqual(dash["operations"]["sla_breaches"], 1)
-
-            # 20.5 Integration-Sensitive Flow Builder status
-            ist = v61.get_integrations_status(d, topo)
-            self.assertTrue(ist["ok"])
-            self.assertTrue(ist["integrations"]["rmm"])
-            self.assertFalse(ist["integrations"]["proxmox"])
-
-            # 20.6 Multi-Tenant MSP Billing & CSV Export
-            self.assertTrue(v61.save_msp_billing_rates(d, {"currency": "EUR", "server": 30, "workstation": 10})["ok"])
-            bill = v61.get_msp_billing_summary(d, topo, month="2026-12")
-            self.assertGreater(bill["grand_total"], 0)
-            csv_txt = v61.export_msp_billing_csv(d, topo, month="2026-12")
-            self.assertIn("Acme Corp", csv_txt)
-
-            # 20.7 Green Energy Power Scheduler
-            gs = v61.save_green_energy_schedule(d, {"name": "Lab Night Off", "targets": ["AA:BB:CC:11:22:33", "AA:BB:CC:44:55:66"], "shutdown_time": "20:00", "wake_time": "07:00", "watts_per_device": 80})
-            self.assertTrue(gs["ok"])
-            self.assertGreater(gs["schedule"]["savings"]["monthly_kwh_saved"], 0)
-            gr = v61.run_green_energy_schedule(d, gs["schedule"]["id"], action="wake", dry_run=True)
-            self.assertEqual(gr["target_count"], 2)
-            self.assertTrue(v61.delete_green_energy_schedule(d, gs["schedule"]["id"])["deleted"])
-
-            # 20.8 Air-Gapped USB Audit-Pull Sync (SHA-256 verification + tamper rejection + idempotency)
-            bundle = v61.export_airgap_audit_bundle(d, topo, site_tag="OT-Plant-A", app_version="5.7.0")
-            self.assertTrue(bundle["ok"])
-            self.assertEqual(len(bundle["sha256"]), 64)
-            # Tamper test must fail
-            tampered = json.loads(json.dumps(bundle))
-            tampered["payload"]["site_tag"] = "Evil-Site"
-            self.assertFalse(v61.import_airgap_audit_bundle(d, tampered)["ok"])
-            # Valid import + idempotent re-import
-            imp1 = v61.import_airgap_audit_bundle(d, bundle)
-            imp2 = v61.import_airgap_audit_bundle(d, bundle)
-            self.assertTrue(imp1["ok"] and imp2["ok"])
-            self.assertEqual(v61.list_imported_airgap_sites(d)["count"], 1)
-
-    def test_v62_pcap_ca_apppatch_wantrace_bufferbloat_ipam(self) -> None:
+    def test_v62_apppatch_wantrace_bufferbloat_ipam(self) -> None:
         import lannoc_telemetry as v62
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
-            # 20.10 PCAP
-            pc = v62.start_pcap_capture(d, "agt1", interface="eth0", bpf_filter="port 443", duration_sec=30, max_mb=5)
-            self.assertTrue(pc["ok"] and "tcpdump" in pc["capture"]["command"])
-            self.assertEqual(v62.list_pcap_captures(d)["count"], 1)
-            # 20.11 Private CA
-            ca = v62.init_private_ca(d, "Test Root CA")
-            self.assertTrue(ca["initialized"])
-            crt = v62.issue_internal_cert(d, "proxmox.lan.local", sans="proxmox.lan.local,192.168.0.10")
-            self.assertTrue(crt["ok"] and crt["cert"]["status"] == "active")
-            self.assertTrue(v62.revoke_internal_cert(d, crt["cert"]["cert_id"])["revoked"])
             # 20.12 Third-Party App Patching
             self.assertTrue(v62.save_app_patching_policy(d, {"rules": {"vlc": "block"}})["ok"])
             run_p = v62.run_app_patching_dry_or_live(d, os_target="windows", dry_run=True)
@@ -1140,134 +1054,14 @@ class TestPhase19Endpoints(unittest.TestCase):
             zone_pihole, _ = v62.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)
 
-    def test_phase20_v63_features(self):
-        import lannoc_rmm_features as v63
-        from lannoc_telemetry import build_enterprise_demo_topology
-        with tempfile.TemporaryDirectory() as td:
-            d = pathlib.Path(td)
-            # Seed synthetic topology & RMM agents
-            topo = build_enterprise_demo_topology()
-            (d / "data.json").write_text(json.dumps(topo), encoding="utf-8")
-            agents_seed = {
-                "agents": {
-                    "agt_primary": {"agent_id": "agt_primary", "hostname": "SRV-01", "device_role": "server", "mac": "00:11:22:33:44:55", "tags": ["prod"], "telemetry": {"cpu_pct": 1.1, "encryption_status": "off", "pending_updates": 7}},
-                    "agt_dup": {"agent_id": "agt_dup", "hostname": "SRV-01-OLD", "device_role": "server", "mac": "00:11:22:33:44:66", "tags": ["legacy"], "serial_number": "DL999X"},
-                }
-            }
-            (d / "rmm_agents.json").write_text(json.dumps(agents_seed), encoding="utf-8")
-
-            # 20.16 Session Replay
-            rec = v63.record_session_replay_event(d, "rd_s1", "rd", "agt_primary", "Admin", {"width": 1920, "height": 1080})
-            self.assertTrue(rec["ok"] and rec["event_count"] == 1)
-            self.assertEqual(len(v63.list_session_replays(d)["sessions"]), 1)
-            self.assertTrue(v63.get_session_replay(d, "rd_s1")["ok"])
-
-            # 20.17 Golden Templates & Drift
-            gt = v63.save_golden_template(d, {"name": "Prod Baseline", "bitlocker_required": True, "max_pending_updates": 3})
-            self.assertTrue(gt["ok"])
-            dr = v63.evaluate_golden_drift(d, gt["template"]["id"])
-            self.assertTrue(dr["ok"] and dr["compliant_count"] < dr["total_checked"])
-            rem = v63.remediate_golden_drift(d, gt["template"]["id"])
-            self.assertTrue(rem["ok"] and rem["queued_count"] >= 1)
-
-            # 20.18 FinOps Idle VM Radar
-            fin = v63.scan_finops_idle_resources(d, cpu_threshold_pct=2.0, idle_days=14)
-            self.assertTrue(fin["ok"] and fin["finding_count"] >= 1 and fin["est_monthly_savings_eur"] > 0)
-
-            # 20.19 Rack Thermal & PDU Power
-            import lannoc_core_features as v24
-            v24.save_rack_cabinets(d, [{"id": "rack-main", "name": "Main", "totalU": 12, "slots": [{"id": "s1", "label": "Core", "startU": 1, "watts": 80}]}])
-            rk = v63.compute_rack_thermal_power(d)
-            self.assertTrue(rk["ok"] and len(rk["racks"]) >= 1 and rk["racks"][0]["total_watts"] > 0)
-
-            # 20.20 WireGuard / Tailscale Mesh Overlay
-            mp = v63.save_mesh_peer(d, {"label": "HQ-WG", "mesh_ip": "10.8.0.1", "mesh_type": "wireguard"})
-            self.assertTrue(mp["ok"])
-            ov = v63.get_mesh_overlay(d)
-            self.assertTrue(ov["ok"] and ov["peer_count"] >= 2 and len(ov["tunnels"]) >= 1)
-
-            # 20.21 Custom Dashboard Builder
-            db = v63.save_custom_dashboard(d, {"name": "NOC Board", "widgets": [{"type": "kpi_uptime", "title": "Uptime"}]})
-            self.assertTrue(db["ok"])
-            self.assertEqual(len(v63.list_custom_dashboards(d)["dashboards"]), 1)
-
-            # 20.22 Root-Cause Alert Grouping & Flapping Suppression
-            (d / "data.json").write_text(json.dumps({
-                "nodes": [{"id": "sw1", "label": "Core-SW1"}, {"id": "ap1", "label": "AP-1"}, {"id": "flap1", "label": "Flappy"}],
-                "links": [{"from": "sw1", "to": "ap1"}],
-            }), encoding="utf-8")
-            corr = v63.evaluate_alert_correlation(d, alerts=[
-                {"node_id": "sw1", "label": "Core-SW1", "transitions": 1},
-                {"node_id": "ap1", "label": "AP-1", "transitions": 1},
-                {"node_id": "flap1", "label": "Flappy", "transitions": 6},
-            ])
-            self.assertTrue(corr["ok"])
-            self.assertEqual(corr["muted_downstream_count"], 1)
-            self.assertEqual(corr["flapping_suppressed_count"], 1)
-
-            # 20.25 Manual RMM Endpoint Merge & Unmerge
-            mg = v63.merge_rmm_or_device_records(d, "agt_primary", duplicate_agent_id="agt_dup")
-            self.assertTrue(mg["ok"])
-            after_m = json.loads((d / "rmm_agents.json").read_text(encoding="utf-8"))
-            self.assertTrue(after_m["agents"]["agt_dup"]["revoked"])
-            self.assertIn("00:11:22:33:44:66", after_m["agents"]["agt_primary"]["merged_macs"])
-            self.assertTrue(v63.unmerge_rmm_record(d, mg["merge"]["merge_id"])["ok"])
-
-            # 20.28 MSP Expanded Summary
-            ct = v63.save_msp_customer_contract(d, {"customer_id": "cust_1", "sla_target_pct": 99.95, "renewal_date": "2026-12-30T00:00:00Z"})
-            self.assertTrue(ct["ok"])
-            msp = v63.get_msp_expanded_summary(d)
-            self.assertTrue(msp["ok"] and len(msp["compliance_sparkline"]) == 7 and len(msp["renewals_soon"]) == 1)
-
-            # 20.29 Active-Passive HA DB Health & Signed /data Snapshot Sync
-            hah = v63.get_ha_db_health(d)
-            self.assertTrue(hah["ok"] and hah["snapshot_sync_available"])
-            snap = v63.export_ha_sync_snapshot(d)
-            self.assertTrue(snap["ok"] and snap["file_count"] >= 2)
-            with tempfile.TemporaryDirectory() as td2:
-                ap = v63.apply_ha_sync_snapshot(pathlib.Path(td2), snap)
-                self.assertTrue(ap["ok"] and "data.json" in ap["applied_files"])
-
-            # 20.30 LAN Honeypot / Canary Sensors (Admin opt-in + Servers & Probes ONLY, blocked on workstations)
-            self.assertFalse(v63.save_honeypot_config(d, {"enabled": True, "acknowledged_risks": False})["ok"])
-            # Add a workstation agent and verify it is strictly rejected
-            rmm_tmp = json.loads((d / "rmm_agents.json").read_text(encoding="utf-8"))
-            rmm_tmp["agents"]["agt_ws1"] = {"agent_id": "agt_ws1", "hostname": "PC-01", "device_role": "workstation"}
-            (d / "rmm_agents.json").write_text(json.dumps(rmm_tmp), encoding="utf-8")
-            self.assertFalse(v63.save_honeypot_config(d, {"enabled": True, "acknowledged_risks": True, "sensor_ids": ["agt_ws1"]})["ok"])
-            self.assertTrue(v63.save_honeypot_config(d, {"enabled": True, "acknowledged_risks": True, "sensor_ids": ["agt_primary"]})["ok"])
-            hit = v63.record_honeypot_hit(d, {"sensor_id": "agt_primary", "src_ip": "10.20.40.88", "dst_port": 2222, "service": "Fake SSH Trap"})
-            self.assertTrue(hit["ok"] and hit["event"]["severity"] == "critical")
-            self.assertEqual(v63.list_honeypot_events(d)["count"], 1)
-
-            # 20.31 War Room 1-Click Incident Post-Mortem Report Export
-            (d / "v53_war_room.json").write_text(json.dumps({
-                "active": True,
-                "incident": {"title": "Core-SW1 Outage", "owner": "Admin", "openedAt": "2026-12-13T20:00:00Z"},
-                "locks": {"sw1": {"action": "Reboot", "owner": "Admin"}},
-                "notes": [{"nodeId": "sw1", "author": "Admin", "text": "PSU2 fault", "ts": "2026-12-13T20:02:00Z"}],
-            }), encoding="utf-8")
-            md_txt, md_ct = v63.build_warroom_postmortem(d, fmt="md")
-            self.assertIn("Core-SW1 Outage", md_txt)
-            self.assertIn("PSU2 fault", md_txt)
-            html_txt, html_ct = v63.build_warroom_postmortem(d, fmt="html")
-            self.assertIn("LAN NOC Incident Post-Mortem", html_txt)
-
-            # 21.1 AI Script Assistant (disabled guard + OS-aware draft & explain)
-            ai_off = v63.draft_or_explain_rmm_script(d, {"localAi": {"enabled": False}}, "list large logs", os_name="linux")
-            self.assertFalse(ai_off["ok"])
-            self.assertTrue(ai_off.get("ai_disabled"))
-            ai_win = v63.draft_or_explain_rmm_script(
-                d, {"localAi": {"enabled": True}}, "check spooler", os_name="windows", mode="draft",
-                _mock_ollama_response="```powershell\nGet-Service Spooler\n```",
-            )
-            self.assertTrue(ai_win["ok"] and ai_win["shell"] == "powershell" and ai_win["script"] == "Get-Service Spooler")
-            ai_exp = v63.draft_or_explain_rmm_script(
-                d, {"localAi": {"enabled": True}}, "", os_name="linux", mode="explain",
-                existing_script="df -h /", _mock_ollama_response="- Shows root disk usage.",
-            )
-            self.assertTrue(ai_exp["ok"] and "root disk usage" in ai_exp["explanation"])
-
+    def test_the_rmm_facade_still_offers_what_moved_out(self):
+        """lannoc_rmm_features re-exports these; what each one does is tested with its own module."""
+        import lannoc_rmm_features as facade
+        for name in ("record_session_replay_event", "save_golden_template", "evaluate_golden_drift", "remediate_golden_drift", "scan_finops_idle_resources",
+                     "compute_rack_thermal_power", "save_mesh_peer", "get_mesh_overlay", "save_custom_dashboard", "evaluate_alert_correlation",
+                     "merge_rmm_or_device_records", "unmerge_rmm_record", "save_msp_customer_contract", "get_msp_expanded_summary", "get_ha_db_health",
+                     "export_ha_sync_snapshot", "save_honeypot_config", "record_honeypot_hit", "build_warroom_postmortem", "draft_or_explain_rmm_script"):
+            self.assertTrue(callable(getattr(facade, name, None)), name)
 
 
 class TestAutomationDoesWhatItSays(unittest.TestCase):

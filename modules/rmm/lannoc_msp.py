@@ -6,7 +6,9 @@ Split into dedicated single-feature modules:
 - modules/core/lannoc_plugins_warroom.py
 - modules/rmm/lannoc_msp_ops.py
 - modules/core/lannoc_ha_reports.py
-- modules/rmm/lannoc_msp_hub.py
+- modules/rmm/lannoc_msp_dashboard.py, lannoc_msp_billing.py, lannoc_msp_fleet_data.py
+- modules/core/lannoc_omni_search.py, lannoc_home_view.py, lannoc_airgap_bundle.py
+- modules/automation/lannoc_flow_integrations.py, lannoc_power_schedule.py
 """
 from __future__ import annotations
 
@@ -196,35 +198,25 @@ from lannoc_ha_reports import (  # noqa: F401
     save_report_schedule,
     save_ui_visibility,
 )
-from lannoc_msp_hub import (  # noqa: F401
-    DEFAULT_BILLING_RATES,
-    SETTINGS_SEARCH_CATALOG,
-    _calc_schedule_savings,
-    _canonical_sha256,
-    _is_stale_7d,
-    _now_iso_plain,
-    _safe_list_agents,
-    _safe_list_alerts,
-    _safe_list_customers,
-    _safe_list_flows,
-    _safe_list_mdm,
-    _safe_list_tickets,
-    _safe_list_warranties,
-    _safe_list_wiki,
-    delete_green_energy_schedule,
+from lannoc_airgap_bundle import (  # noqa: F401
     export_airgap_audit_bundle,
+    import_airgap_audit_bundle,
+    list_imported_airgap_sites,
+)
+from lannoc_flow_integrations import get_integrations_status  # noqa: F401
+from lannoc_home_view import get_home_view_config, save_home_view_config  # noqa: F401
+from lannoc_msp_billing import (  # noqa: F401
+    DEFAULT_BILLING_RATES,
     export_msp_billing_csv,
-    get_home_view_config,
-    get_integrations_status,
     get_msp_billing_rates,
     get_msp_billing_summary,
-    get_msp_dashboard_summary,
-    import_airgap_audit_bundle,
+    save_msp_billing_rates,
+)
+from lannoc_msp_dashboard import get_msp_dashboard_summary  # noqa: F401
+from lannoc_omni_search import SETTINGS_SEARCH_CATALOG, omni_search  # noqa: F401
+from lannoc_power_schedule import (  # noqa: F401
+    delete_green_energy_schedule,
     list_green_energy_schedules,
-    list_imported_airgap_sites,
-    omni_search,
     run_green_energy_schedule,
     save_green_energy_schedule,
-    save_home_view_config,
-    save_msp_billing_rates,
 )

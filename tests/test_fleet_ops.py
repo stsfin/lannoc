@@ -141,7 +141,7 @@ class TestPhase25Wave2(unittest.TestCase):
         flt.store_log_snapshot(self.data_dir, "ag1", "System", [{"ts": "2026-06-01T00:00:00Z", "level": "Error", "source": "NTFS", "id": 55, "message": "Disk bad block detected"}])
         snap = flt.get_log_snapshot(self.data_dir, "ag1")["snapshot"]
         self.assertEqual(len(snap["entries"]), 1)
-        ex = flt.explain_log_entry_ai(snap["entries"][0], ollama_url="")
+        ex = flt.explain_log_entry_ai(snap["entries"][0])
         self.assertTrue(ex["ok"])
         self.assertIn("S.M.A.R.T.", ex["explanation"])
 
