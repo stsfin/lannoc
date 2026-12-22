@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Fixed
+- **Automations Missed the AI Settings After a Restart**: On a server started without the `DATA_DIR` variable, flows and schedules treated the AI as switched off until someone used the AI flow builder or opened its options. Docker, Helm and the Linux service were not affected.
+
 ## [5.26.0] — 2026-12-22
 
 ### Security
