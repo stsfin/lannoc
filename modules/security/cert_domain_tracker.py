@@ -198,3 +198,50 @@ def merge_results(current: list[dict[str, Any]], checked: list[dict[str, Any]]) 
     results = {key(x): x for x in checked}
     return [{**results.get(key(x), {}), **{k: x[k] for k in ("type", "target", "port", "warnDays") if k in x}} if key(x) in results else x
             for x in current if isinstance(x, dict)]
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router.
+
+def _tracked(settings: dict[str, Any]) -> list[dict[str, Any]]:
+    items = settings.get("trackedDomainsCerts")
+    return items if isinstance(items, list) else []
+
+
+def _route_list(req: Any) -> None:
+    req.send(200, {"ok": True, "items": _tracked(req.settings())})
+
+
+def _check_and_save(req: Any, new_items: list[dict[str, Any]] | None) -> None:
+    """Checks the given list, or the saved one, saves the results and sends the expiry alerts."""
+    try:
+        # Outside the settings lock: every check waits for a server on the internet.
+        res = check_tracked_items(new_items if new_items is not None else _tracked(req.settings()))
+
+        def _mut(cur: dict[str, Any]) -> None:
+            cur["trackedDomainsCerts"] = res["items"] if new_items is not None else merge_results(_tracked(cur), res["items"])
+
+        req.update_settings(_mut)
+        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        for exp in res.get("expiring") or []:
+            req.service("alerts").notify("tls_expiring", exp.get("target", ""), exp.get("target", ""),
+                                         f"{str(exp.get('type', '')).upper()} {exp.get('target')} expires in {exp.get('daysLeft')}d", now_iso)
+        req.send(200, res)
+    except Exception as exc:
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_save(req: Any) -> None:
+    items = req.body(allow_empty=True).get("items")
+    _check_and_save(req, items if isinstance(items, list) else None)
+
+
+def _route_check(req: Any) -> None:
+    _check_and_save(req, None)
+
+
+ROUTES = [
+    ("GET", "/api/domains-certs", _route_list, None),
+    ("POST", "/api/domains-certs", _route_save, None),
+    ("POST", "/api/domains-certs/check", _route_check, None),
+]

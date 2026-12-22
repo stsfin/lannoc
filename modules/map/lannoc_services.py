@@ -13,6 +13,7 @@ Compatibility re-exports (split into dedicated single-feature modules):
 from __future__ import annotations
 
 import concurrent.futures
+import datetime
 import http.client
 import socket
 import ssl
@@ -406,3 +407,46 @@ def probe_topology_services(
         "downTransitions": down_transitions,
         "expiringTls": expiring_tls,
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router.
+
+def _route_service_check(req: Any) -> None:
+    log, hist, notify = req.service("log"), req.service("history"), req.service("alerts").notify
+    try:
+        body = req.body(allow_empty=True)
+        only = body.get("nodeIds")
+        only = [str(x) for x in only if str(x).strip()] if isinstance(only, list) else None
+        with req.service("scan_lock"):
+            topo = req.topology()
+            res = probe_topology_services(topo, deep=bool(body.get("deep")), node_ids=only)
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            hist.record_service_latency(topo, now_iso)
+            for tr in res.get("downTransitions") or []:
+                hist.add_event("service_down", tr["nodeId"], tr["label"], f"{tr['name']} (:{tr['port']}) unreachable", now_iso, persist=False)
+                notify("service_down", tr["nodeId"], tr["label"], f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down", now_iso)
+            for exp in res.get("expiringTls") or []:
+                notify("tls_expiring", exp["nodeId"], exp["label"], f"TLS certificate for {exp['name']} (:{exp['port']}) expires in {exp['tlsDaysLeft']}d", now_iso)
+            if res.get("downTransitions"):
+                hist.flush()
+            req.service("save_topology")(topo)
+        log(f"Service check done in {res['durationMs']}ms: {res['checked']} probed ({res['up']} up, {res['down']} down)")
+        req.send(200, {"ok": True, **{k: res[k] for k in ("checked", "up", "down", "durationMs")}, "topology": topo})
+    except Exception as exc:
+        log(f"Service check error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_discover(req: Any) -> None:
+    from lannoc_ops import discover_ssdp_services  # here: lannoc_ops imports from this area
+    try:
+        req.send(200, {"ok": True, "found": discover_ssdp_services(1.5)})
+    except Exception as exc:
+        req.send(200, {"ok": False, "found": [], "error": str(exc)})
+
+
+ROUTES = [
+    ("POST", "/api/service-check", _route_service_check, None),
+    ("POST", "/api/discover-services", _route_discover, None),
+]

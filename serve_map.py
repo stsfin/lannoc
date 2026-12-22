@@ -93,7 +93,6 @@ from sagemcom_client import (
 )
 from snmp_client import (
     SnmpConfig,
-    poll_lldp_cdp_neighbors,
     validate_oid,
     validate_snmp_host,
 )
@@ -144,30 +143,18 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_ops import (
-    DIAG_PORT_SET,
     ImageStore,
     ImageValidationError,
-    OpsNodeNotFoundError,
     WanLatencyMonitor,
-    apply_metrics_results,
     build_openapi_spec,
     diff_golden_baseline,
-    discover_ssdp_services,
-    fetch_dns_guard_stats,
-    fetch_docker_containers,
-    fetch_nut_ups,
     fetch_vpn_peers,
     format_prometheus_metrics,
-    plan_metrics_targets,
-    probe_metrics_targets,
-    remote_power_action,
-    run_diagnostics,
     run_isp_speedtest,
     save_golden_baseline,
     fetch_speedtest_tracker,
     test_integration_connection,
 )
-from cert_domain_tracker import check_tracked_items, merge_results
 from report_mailer import (
     build_pdf_report,
     send_report_email,
@@ -178,7 +165,6 @@ from lannoc_services import (
     BackupManager,
     HistoryStore,
     MacLookupClient,
-    NodeNotFoundError,
     mask_webhook_url,
     probe_topology_services,
 )
@@ -229,7 +215,6 @@ from lannoc_core_features import (
 from lannoc_core_features import (
     build_expiry_calendar,
     evaluate_due_wol_schedules,
-    fetch_docker_containers,
     fetch_k8s_pods,
     fetch_truenas_apps,
     load_rack_cabinets,
@@ -302,7 +287,6 @@ from lannoc_ops_features import (
     fetch_aws_overview,
     fetch_cloudflare_overview,
     get_cloud_public_config,
-    power_cycle_plug,
     save_cloud_config,
 )
 from business_mode import (
@@ -718,13 +702,12 @@ from lannoc_tls import (
 import lannoc_session_log
 import lannoc_status_history
 import lannoc_file_relay
-import lannoc_ops as _opsf  # noqa: E402  (see the note below)
-import lannoc_noc_features as _nocf  # noqa: E402
+import lannoc_noc_features as _nocf  # noqa: E402  (see the note below)
 import lannoc_ops_features as _v38f  # noqa: E402
 import lannoc_ops_features as _v40f  # noqa: E402
 import lannoc_msp as _v48f  # noqa: E402
 # ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,
-#   delete_maintenance_window, fetch_docker_containers, create_ticket, list_tickets).
+#   delete_maintenance_window, create_ticket, list_tickets).
 #   The routes of the older module call it through these handles; a test checks no other clash appears.
 from lannoc_rmm_agent import (
     authenticate_rmm_agent,
@@ -964,6 +947,13 @@ import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
 import lannoc_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
 import lannoc_network_devices as _lannoc_network_devices_mod  # noqa: E402
 import nokia_client as _nokia_client_mod  # noqa: E402
+import lannoc_mac_lookup as _lannoc_mac_lookup_mod  # noqa: E402
+import lannoc_diagnostics as _lannoc_diagnostics_mod  # noqa: E402
+import lannoc_services as _lannoc_services_mod  # noqa: E402
+import lannoc_metrics_probes as _lannoc_metrics_probes_mod  # noqa: E402
+import cert_domain_tracker as _cert_domain_tracker_mod  # noqa: E402
+import lannoc_lldp as _lannoc_lldp_mod  # noqa: E402
+import lannoc_power_actions as _lannoc_power_actions_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
@@ -1122,6 +1112,13 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_asus_sync_mod,
     _lannoc_network_devices_mod,
     _nokia_client_mod,
+    _lannoc_mac_lookup_mod,
+    _lannoc_diagnostics_mod,
+    _lannoc_services_mod,
+    _lannoc_metrics_probes_mod,
+    _cert_domain_tracker_mod,
+    _lannoc_lldp_mod,
+    _lannoc_power_actions_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
     _ilo_client_mod,
@@ -1173,6 +1170,8 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
+        "mac_lookup": lambda: _mac_lookup,
+        "node_macs": lambda: get_node_mac_list,
         "network_clients": lambda: _network_clients(),
         "home_router": lambda: {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
         "new_macs": lambda: (lambda: _last_new_macs, _set_new_macs),
@@ -1339,6 +1338,8 @@ _last_ha_status: dict[str, Any] = {
     "climateCount": 0,
 }
 
+# A Business Mode user needs "devices:power" for these, not "settings:write".
+DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle"})
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
@@ -5807,18 +5808,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_get_image(path)
             return
 
-        if path == "/api/mac-lookup":
-            self._handle_mac_lookup()
-            return
-
         if path == "/api/history":
             self._send_json(HTTPStatus.OK, _history.get_payload())
-            return
-
-        if path == "/api/domains-certs":
-            saved = _read_settings_file()
-            items = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
-            self._send_json(HTTPStatus.OK, {"ok": True, "items": items})
             return
 
         if path == "/api/vpn-inventory":
@@ -6390,7 +6381,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 if _bm_usr is not None and not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
                     perms = set(_bm_usr.get("permissions") or [])
-                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" else ("devices:power" if path in ("/api/wol", "/api/power-action", "/api/v33/power-cycle") else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
+                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
                     if req_perm not in perms:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"Missing permission: {req_perm}"})
                         return
@@ -6508,17 +6499,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 profs = save_profiles(DATA_DIR, body.get("profiles") or [])
                 self._send_json(HTTPStatus.OK, {"ok": True, "profiles": profs})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v33/power-cycle":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                res = power_cycle_plug(cur, body)
-                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -7102,31 +7082,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/diagnostics":
-            self._handle_diagnostics()
-            return
-
-        if path == "/api/docker-containers":
-            try:
-                body = self._read_json_body(allow_empty=True)
-                ip_val = body.get("ip", "") if isinstance(body, dict) else ""
-                self._send_json(HTTPStatus.OK, _opsf.fetch_docker_containers(ip_val, _get_raw_integrations_settings()))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/discover-services":
-            try:
-                found = discover_ssdp_services(1.5)
-                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
-            return
-
-        if path == "/api/node-metrics":
-            self._handle_node_metrics()
-            return
-
         if path == "/api/images":
             self._handle_upload_image()
             return
@@ -7137,40 +7092,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/quick-scan":
             self._handle_quick_scan()
-            return
-
-        if path == "/api/service-check":
-            self._handle_service_check()
-            return
-
-        if path in ("/api/domains-certs", "/api/domains-certs/check"):
-            try:
-                body = self._read_json_body(allow_empty=True)
-                new_items = body.get("items") if (path == "/api/domains-certs" and isinstance(body, dict) and isinstance(body.get("items"), list)) else None
-                # Outside the settings lock: every check waits for a server on the internet.
-                res = check_tracked_items(new_items if new_items is not None else (_read_settings_under_lock().get("trackedDomainsCerts") or []))
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    saved["trackedDomainsCerts"] = res["items"] if new_items is not None else merge_results(saved.get("trackedDomainsCerts") or [], res["items"])
-                    _write_settings_file(saved)
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                for exp in (res.get("expiring") or []):
-                    _alerts.notify("tls_expiring", exp.get("target", ""), exp.get("target", ""), f"{str(exp.get('type','')).upper()} {exp.get('target')} expires in {exp.get('daysLeft')}d", now_iso)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/mac-enrich":
-            self._handle_mac_enrich()
-            return
-
-        if path == "/api/mac-cache/clear":
-            self._handle_mac_cache_clear()
-            return
-
-        if path == "/api/lldp/discover":
-            self._handle_lldp_discover()
             return
 
         if path == "/api/import-bundle":
@@ -7189,30 +7110,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.OK, diff_golden_baseline(base_path, topo))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/dns-guard":
-            try:
-                body = self._read_json_body(allow_empty=True)
-                saved_s = _read_settings_file()
-                cfg = body if isinstance(body, dict) and body.get("url") else (saved_s.get("dnsGuard") or {})
-                if not (isinstance(cfg, dict) and cfg.get("url")) and str(saved_s.get("dnsBlockerProvider") or "none") in ("adguard", "pihole"):
-                    # The DNS settings card now saves dnsBlocker*; build the same config from it.
-                    prov = str(saved_s.get("dnsBlockerProvider"))
-                    usr, sec = str(saved_s.get("dnsBlockerUser") or ""), str(saved_s.get("dnsBlockerSecret") or "")
-                    cfg = {"type": prov, "url": str(saved_s.get("dnsBlockerUrl") or ""), "token": f"{usr}:{sec}" if prov == "adguard" and usr else sec}
-                self._send_json(HTTPStatus.OK, fetch_dns_guard_stats(cfg))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/ups-status":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                res = fetch_nut_ups(body.get("ip", ""), body.get("port", 3493), body.get("upsName", "ups"))
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/integrations/test":
@@ -7240,24 +7137,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, test_integration_connection(kind, host, key))
             except Exception as exc:
                 self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/power-action":
-            try:
-                body = self._read_json_body(allow_empty=False)
-                kind = str(body.get("kind") or "").strip().lower()
-                host = str(body.get("host") or "").strip()
-                action = str(body.get("action") or "").strip().lower()
-                raw_int = _get_raw_integrations_settings()
-                if kind == "windows":
-                    res = remote_power_action(kind, host, action, user=str(raw_int.get("windowsUser") or ""), secret=str(raw_int.get("windowsPass") or ""), port=int(raw_int.get("windowsPort") or 22))
-                elif kind == "truenas":
-                    res = remote_power_action(kind, host, action, secret=str(raw_int.get("truenasApiKey") or ""))
-                else:
-                    res = {"ok": False, "error": "Unsupported power kind"}
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/settings":
@@ -7327,40 +7206,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/wol":
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length) if length > 0 else b"{}"
-                body = json.loads(raw.decode("utf-8"))
-                topo = load_topology()
-                subnet_str = SUBNET_OVERRIDE or topo.get("meta", {}).get("subnet") or "192.168.0.0/24"
-
-                macs_to_wake: list[str] = []
-                if body.get("mac"):
-                    for part in re.split(r"[/,;\s]+", str(body["mac"])):
-                        nm = normalize_mac(part)
-                        if nm and nm not in macs_to_wake:
-                            macs_to_wake.append(nm)
-                elif body.get("nodeId"):
-                    for n in topo.get("nodes", []):
-                        if n.get("id") == body["nodeId"]:
-                            macs_to_wake = get_node_mac_list(n)
-                            break
-
-                if not macs_to_wake:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No valid MAC address provided"})
-                    return
-
-                sent_results = []
-                for m in macs_to_wake:
-                    dests = send_wol(m, subnet_str)
-                    sent_results.append({"mac": m, "targets": dests})
-                log(f"Sent Wake-on-LAN packet to {', '.join(macs_to_wake)}")
-                self._send_json(HTTPStatus.OK, {"ok": True, "sent": sent_results})
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
 
     def _handle_quick_scan(self) -> None:
@@ -7369,182 +7214,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, res)
         except Exception as exc:
             log(f"Quick scan error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_service_check(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            deep = bool(body.get("deep")) if isinstance(body, dict) else False
-            only = body.get("nodeIds") if isinstance(body, dict) else None
-            only = [str(x) for x in only if str(x).strip()] if isinstance(only, list) else None
-            with _scan_lock:
-                topo = load_topology()
-                svc_res = probe_topology_services(topo, deep=deep, node_ids=only)
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                _history.record_service_latency(topo, now_iso)
-                for tr in svc_res.get("downTransitions") or []:
-                    _history.add_event(
-                        "service_down",
-                        tr["nodeId"],
-                        tr["label"],
-                        f"{tr['name']} (:{tr['port']}) unreachable",
-                        now_iso,
-                        persist=False,
-                    )
-                    _alerts.notify(
-                        "service_down",
-                        tr["nodeId"],
-                        tr["label"],
-                        f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down",
-                        now_iso,
-                    )
-                for exp in svc_res.get("expiringTls") or []:
-                    _alerts.notify(
-                        "tls_expiring",
-                        exp["nodeId"],
-                        exp["label"],
-                        f"TLS certificate for {exp['name']} (:{exp['port']}) expires in {exp['tlsDaysLeft']}d",
-                        now_iso,
-                    )
-                if svc_res.get("downTransitions"):
-                    _history.flush()
-                save_topology(topo)
-            log(
-                f"Service check done in {svc_res['durationMs']}ms: "
-                f"{svc_res['checked']} probed ({svc_res['up']} up, {svc_res['down']} down)"
-            )
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "checked": svc_res["checked"],
-                "up": svc_res["up"],
-                "down": svc_res["down"],
-                "durationMs": svc_res["durationMs"],
-                "topology": topo,
-            })
-        except Exception as exc:
-            log(f"Service check error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_mac_lookup(self) -> None:
-        qs = parse_qs(urlparse(self.path).query)
-        raw_mac = (qs.get("mac") or [""])[0].strip()
-        refresh_raw = (qs.get("refresh") or [""])[0].strip().lower()
-        force_refresh = refresh_raw in ("1", "true", "yes", "on")
-        if not raw_mac:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Query parameter 'mac' is required"})
-            return
-        try:
-            info, cached = _mac_lookup.lookup(raw_mac, force_refresh=force_refresh)
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "mac": info["mac"],
-                "cached": cached,
-                "info": info,
-            })
-        except ValueError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"MAC lookup error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_mac_enrich(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            raw_node_id = body.get("nodeId")
-            node_id = str(raw_node_id).strip() if raw_node_id is not None and str(raw_node_id).strip() else None
-            force_raw = body.get("force")
-            if isinstance(force_raw, bool):
-                force = force_raw
-            elif force_raw is not None:
-                force = str(force_raw).strip().lower() in ("1", "true", "yes", "on")
-            else:
-                force = False
-            with _scan_lock:
-                topo = load_topology()
-                res = _mac_lookup.enrich_topology(topo, node_id=node_id, force=force)
-                if res.get("enriched", 0) > 0:
-                    save_topology(topo)
-            log(
-                f"MAC enrich done: {res['enriched']}/{res['totalNodes']} nodes "
-                f"({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)"
-            )
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "totalNodes": res["totalNodes"],
-                "enriched": res["enriched"],
-                "fromCache": res["fromCache"],
-                "apiCalls": res["apiCalls"],
-                "errors": res["errors"],
-                "cacheCount": res["cacheCount"],
-                "topology": topo,
-            })
-        except NodeNotFoundError as exc:
-            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"MAC enrich error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_mac_cache_clear(self) -> None:
-        try:
-            count = _mac_lookup.clear_cache()
-            log("Cleared MAC lookup cache")
-            self._send_json(HTTPStatus.OK, {"ok": True, "cacheCount": count})
-        except Exception as exc:
-            log(f"MAC cache clear error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_diagnostics(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=False)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            mode = str(body.get("mode") or "").strip().lower()
-            raw_save = body.get("savePorts")
-            if isinstance(raw_save, bool):
-                save_ports = raw_save
-            elif raw_save is None:
-                save_ports = False
-            else:
-                save_ports = str(raw_save).strip().lower() in ("1", "true", "yes", "on")
-            if mode == "ports" and save_ports and _is_pin_enabled():
-                token = self.headers.get("X-LanMap-Token")
-                if not _auth.is_valid_token(token):
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {
-                        "ok": False,
-                        "locked": True,
-                        "error": "Admin PIN required",
-                    })
-                    return
-            res = run_diagnostics(body.get("ip"), mode)
-            if mode == "ports" and save_ports and body.get("nodeId"):
-                node_id = str(body["nodeId"]).strip()
-                if node_id:
-                    with _scan_lock:
-                        topo = load_topology()
-                        for node in topo.get("nodes") or []:
-                            if isinstance(node, dict) and node.get("id") == node_id:
-                                existing: set[int] = set()
-                                for raw_p in node.get("ports") or []:
-                                    try:
-                                        existing.add(int(raw_p))
-                                    except (TypeError, ValueError):
-                                        continue
-                                custom_ports = {p for p in existing if p not in DIAG_PORT_SET}
-                                node["ports"] = sorted(custom_ports | set(res["openPorts"]))
-                                save_topology(topo)
-                                res["topology"] = topo
-                                break
-            self._send_json(HTTPStatus.OK, res)
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Diagnostics error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
     def _handle_wan_latency(self) -> None:
@@ -7556,41 +7225,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, res)
         except Exception as exc:
             log(f"WAN latency error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_node_metrics(self) -> None:
-        try:
-            t0 = time.monotonic()
-            body = self._read_json_body(allow_empty=True)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            raw_nid = body.get("nodeId")
-            node_id = str(raw_nid).strip() if raw_nid is not None and str(raw_nid).strip() else None
-            integrations_cfg = _get_raw_integrations_settings()
-            with _scan_lock:
-                topo = load_topology()
-                jobs = plan_metrics_targets(topo, integrations_cfg, node_id=node_id)
-            results = probe_metrics_targets(jobs, integrations_cfg)
-            with _scan_lock:
-                topo = load_topology()
-                updated = apply_metrics_results(topo, results)
-                if updated > 0:
-                    save_topology(topo)
-            duration_ms = int((time.monotonic() - t0) * 1000)
-            log(f"Node metrics probe done in {duration_ms}ms: {updated}/{len(jobs)} updated")
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "updated": updated,
-                "durationMs": duration_ms,
-                "topology": topo,
-            })
-        except OpsNodeNotFoundError as exc:
-            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Node metrics error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
     def _handle_get_image(self, path: str) -> None:
@@ -7835,143 +7469,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
         except Exception as exc:
             log(f"Auth set-pin error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_lldp_discover(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=True)
-            req_host = str(body.get("host") or "").strip() if isinstance(body, dict) else ""
-            comm = str((body.get("community") if isinstance(body, dict) else "") or _snmp_cfg.community or "public").strip()
-            ver = str((body.get("version") if isinstance(body, dict) else "") or _snmp_cfg.version or "v2c").strip().lower()
-            port = _parse_port(body.get("port") if isinstance(body, dict) else None, _snmp_cfg.port)
-            timeout = max(0.5, min(10.0, float(_snmp_cfg.timeout_sec or 2.0)))
-
-            def _extract_port_num(pstr: str) -> int | None:
-                m = re.search(r"(\d+)\s*$", str(pstr or "").strip())
-                if not m:
-                    return None
-                n = int(m.group(1))
-                return n if 1 <= n <= 128 else None
-
-            with _scan_lock:
-                topo = load_topology()
-                nodes = topo.get("nodes") or []
-                links = topo.get("links") or []
-                infra_cats = {"switch", "unmanaged_switch", "router", "ap", "server"}
-                targets: list[tuple[dict[str, Any], str]] = []
-                for n in nodes:
-                    if not isinstance(n, dict):
-                        continue
-                    h = str((n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
-                    if not h or ":" in h:
-                        continue
-                    if req_host and h != req_host:
-                        continue
-                    if req_host or n.get("category") in infra_cats or isinstance(n.get("snmp"), dict):
-                        targets.append((n, h))
-
-                by_mac: dict[str, dict[str, Any]] = {}
-                by_name: dict[str, dict[str, Any]] = {}
-                for n in nodes:
-                    if not isinstance(n, dict):
-                        continue
-                    for m in [n.get("mac"), *(n.get("macs") or [])]:
-                        nm = normalize_mac(m or "")
-                        if nm:
-                            by_mac[nm] = n
-                    for nm_raw in [n.get("label"), n.get("dhcpHostname"), n.get("id")]:
-                        s = str(nm_raw or "").strip().lower()
-                        if s:
-                            by_name[s] = n
-                            short = s.split(".")[0]
-                            if short:
-                                by_name.setdefault(short, n)
-
-                polled = 0
-                neighbors_found = 0
-                links_created = 0
-                links_confirmed = 0
-                details: list[dict[str, Any]] = []
-
-                for src_node, h in targets:
-                    try:
-                        nbrs = poll_lldp_cdp_neighbors(h, community=comm, version=ver, port=port, timeout=timeout)
-                        polled += 1
-                    except Exception:
-                        continue
-                    for nb in nbrs:
-                        neighbors_found += 1
-                        rmac = normalize_mac(nb.get("remoteMac") or "")
-                        rname = str(nb.get("remoteName") or "").strip().lower()
-                        dst_node = by_mac.get(rmac) if rmac else None
-                        if not dst_node and rname:
-                            dst_node = by_name.get(rname) or by_name.get(rname.split(".")[0])
-                        if not dst_node or dst_node.get("id") == src_node.get("id"):
-                            continue
-
-                        src_id = src_node["id"]
-                        dst_id = dst_node["id"]
-                        sp = _extract_port_num(nb.get("localPort") or "")
-                        dp = _extract_port_num(nb.get("remotePort") or "")
-
-                        existing = next(
-                            (l for l in links if isinstance(l, dict) and (
-                                (l.get("from") == src_id and l.get("to") == dst_id) or
-                                (l.get("from") == dst_id and l.get("to") == src_id)
-                            )),
-                            None,
-                        )
-                        if existing:
-                            if not existing.get("confirmed"):
-                                existing["confirmed"] = True
-                                links_confirmed += 1
-                            if existing.get("from") == src_id:
-                                if sp and not existing.get("srcPort"):
-                                    existing["srcPort"] = sp
-                                if dp and not existing.get("dstPort"):
-                                    existing["dstPort"] = dp
-                            else:
-                                if dp and not existing.get("srcPort"):
-                                    existing["srcPort"] = dp
-                                if sp and not existing.get("dstPort"):
-                                    existing["dstPort"] = sp
-                        else:
-                            new_link: dict[str, Any] = {
-                                "id": f"lldp-{src_id}-{dst_id}-{len(links) + 1}",
-                                "from": src_id,
-                                "to": dst_id,
-                                "type": "ethernet",
-                                "confirmed": True,
-                                "label": f"{nb.get('protocol', 'LLDP')}: {nb.get('localPort') or '?'} ↔ {nb.get('remotePort') or '?'}",
-                            }
-                            if sp:
-                                new_link["srcPort"] = sp
-                            if dp:
-                                new_link["dstPort"] = dp
-                            links.append(new_link)
-                            links_created += 1
-
-                        details.append({
-                            "from": src_node.get("label") or src_id,
-                            "to": dst_node.get("label") or dst_id,
-                            "protocol": nb.get("protocol", "LLDP"),
-                            "localPort": nb.get("localPort", ""),
-                            "remotePort": nb.get("remotePort", ""),
-                        })
-
-                if links_created or links_confirmed:
-                    topo["links"] = links
-                    save_topology(topo)
-
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "polled": polled,
-                "neighborsFound": neighbors_found,
-                "linksCreated": links_created,
-                "linksConfirmed": links_confirmed,
-                "details": details[:40],
-            })
-        except Exception as exc:
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
     def _handle_export_bundle(self) -> None:

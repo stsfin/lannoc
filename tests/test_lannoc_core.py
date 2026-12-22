@@ -549,12 +549,9 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
                 for a in node.names:
                     seen[a.asname or a.name].add(node.module)
         clashes = {k for k, v in seen.items() if len(v) > 1}
-        handled = {"run_ping_matrix", "list_maintenance_windows", "delete_maintenance_window", "fetch_docker_containers",
+        handled = {"run_ping_matrix", "list_maintenance_windows", "delete_maintenance_window",
                    "create_ticket", "list_tickets", "render_status_page_html"}
         self.assertEqual(clashes - handled, set(), "new clash: call the older module through a module handle")
-        src = (ROOT / "serve_map.py").read_text(encoding="utf-8")
-        for call in ("_opsf.fetch_docker_containers(ip_val",):
-            self.assertIn(call, src)
 
     def test_incidents_accept_iso_history_timestamps(self):
         import lannoc_core_features as v28

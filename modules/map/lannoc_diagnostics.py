@@ -307,3 +307,55 @@ def run_diagnostics(raw_ip: Any, raw_mode: Any) -> dict[str, Any]:
         "hostname": hostname,
         "aliases": aliases,
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router.
+
+def _save_ports(req: Any, node_id: str, open_ports: list[int]) -> dict[str, Any] | None:
+    """Puts the open ports on a device of the map, keeping the ones added by hand; the map, or None without such a device."""
+    with req.service("scan_lock"):
+        topo = req.topology()
+        node = next((n for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("id") == node_id), None)
+        if node is None:
+            return None
+        custom: set[int] = set()
+        for raw in node.get("ports") or []:
+            try:
+                custom.add(int(raw))
+            except (TypeError, ValueError):
+                continue
+        node["ports"] = sorted({p for p in custom if p not in DIAG_PORT_SET} | set(open_ports))
+        req.service("save_topology")(topo)
+        return topo
+
+
+def _route_diagnostics(req: Any) -> None:
+    try:
+        body = req.http._read_json_body(allow_empty=False)
+        if not isinstance(body, dict):
+            req.send(400, {"ok": False, "error": "Invalid JSON body"})
+            return
+        mode = str(body.get("mode") or "").strip().lower()
+        raw_save = body.get("savePorts")
+        save_ports = mode == "ports" and (raw_save if isinstance(raw_save, bool) else str(raw_save or "").strip().lower() in ("1", "true", "yes", "on"))
+        if save_ports and req.service("is_pin_enabled") and not req.service("admin_token_valid")(req.headers.get("X-LanMap-Token")):
+            req.send(401, {"ok": False, "locked": True, "error": "Admin PIN required"})
+            return
+        res = run_diagnostics(body.get("ip"), mode)
+        node_id = str(body.get("nodeId") or "").strip()
+        if save_ports and node_id:
+            topo = _save_ports(req, node_id, res["openPorts"])
+            if topo is not None:
+                res["topology"] = topo
+        req.send(200, res)
+    except ValueError as exc:  # a malformed JSON body too
+        req.send(400, {"ok": False, "error": str(exc)})
+    except Exception as exc:
+        req.service("log")(f"Diagnostics error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("POST", "/api/diagnostics", _route_diagnostics, None),
+]

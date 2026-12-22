@@ -413,8 +413,23 @@ def _route_truenas_pools(req: Any) -> None:
 def _route_ha_power_sensors(req: Any) -> None:
     req.send(200, fetch_ha_power_sensors(req.settings()))
 
+def _route_dns_guard(req: Any) -> None:
+    """Statistics of the DNS blocker: the one typed in the form, the saved dnsGuard, or the one of the DNS settings card."""
+    from lannoc_ops import fetch_dns_guard_stats
+    try:
+        body, saved = req.body(allow_empty=True), req.settings()
+        cfg = body if body.get("url") else (saved.get("dnsGuard") or {})
+        prov = str(saved.get("dnsBlockerProvider") or "none")
+        if not (isinstance(cfg, dict) and cfg.get("url")) and prov in ("adguard", "pihole"):
+            usr, sec = str(saved.get("dnsBlockerUser") or ""), str(saved.get("dnsBlockerSecret") or "")
+            cfg = {"type": prov, "url": str(saved.get("dnsBlockerUrl") or ""), "token": f"{usr}:{sec}" if prov == "adguard" and usr else sec}
+        req.send(200, fetch_dns_guard_stats(cfg))
+    except Exception as exc:
+        req.send(200, {"ok": False, "error": str(exc)})
+
 
 ROUTES = [
     ("GET", "/api/v29/truenas-pools",     _route_truenas_pools,     None),
     ("GET", "/api/v29/ha-power-sensors",  _route_ha_power_sensors,  None),
+    ("POST", "/api/dns-guard", _route_dns_guard, None),
 ]
