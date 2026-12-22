@@ -167,7 +167,7 @@ from lannoc_ops import (
     fetch_speedtest_tracker,
     test_integration_connection,
 )
-from cert_domain_tracker import check_tracked_items
+from cert_domain_tracker import check_tracked_items, merge_results
 from report_mailer import (
     build_pdf_report,
     send_report_email,
@@ -7146,11 +7146,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path in ("/api/domains-certs", "/api/domains-certs/check"):
             try:
                 body = self._read_json_body(allow_empty=True)
+                new_items = body.get("items") if (path == "/api/domains-certs" and isinstance(body, dict) and isinstance(body.get("items"), list)) else None
+                # Outside the settings lock: every check waits for a server on the internet.
+                res = check_tracked_items(new_items if new_items is not None else (_read_settings_under_lock().get("trackedDomainsCerts") or []))
                 with _settings_lock:
                     saved = _read_settings_file()
-                    items = body.get("items") if (path == "/api/domains-certs" and isinstance(body, dict) and isinstance(body.get("items"), list)) else (saved.get("trackedDomainsCerts") or [])
-                    res = check_tracked_items(items)
-                    saved["trackedDomainsCerts"] = res["items"]
+                    saved["trackedDomainsCerts"] = res["items"] if new_items is not None else merge_results(saved.get("trackedDomainsCerts") or [], res["items"])
                     _write_settings_file(saved)
                 now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
                 for exp in (res.get("expiring") or []):

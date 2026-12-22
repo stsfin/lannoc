@@ -190,3 +190,11 @@ def check_tracked_items(items: list[dict[str, Any]]) -> dict[str, Any]:
         if isinstance(dl, int) and dl <= warn_days:
             expiring.append(merged)
     return {"ok": True, "items": results, "expiring": expiring}
+
+
+def merge_results(current: list[dict[str, Any]], checked: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The list as it is now with the results of a check that ran meanwhile; entries added, changed or removed since stay so."""
+    key = lambda x: (str(x.get("type") or "domain").strip().lower(), str(x.get("target") or "").strip(), str(x.get("port") or 443))
+    results = {key(x): x for x in checked}
+    return [{**results.get(key(x), {}), **{k: x[k] for k in ("type", "target", "port", "warnDays") if k in x}} if key(x) in results else x
+            for x in current if isinstance(x, dict)]

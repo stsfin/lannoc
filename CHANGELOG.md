@@ -29,6 +29,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Sync of a UniFi, OPNsense, pfSense, Omada or FRITZ!Box Router Showed Nonsense**: The sync itself worked, but its answer lacked what the page shows, so it read "synced (NaNs): undefined clients" and the map on screen did not update. It answers like an ASUS sync now, and the router card's status follows it.
 - **The Router Brand Did Nothing**: The brand picked on the router card was never saved or read, so every router was treated as an ASUS. UniFi, TP-Link Omada, FRITZ!Box and OPNsense now work: *Test*, *Sync* and the scan use the chosen brand, the form explains which account each one needs, and live figures say that they are for ASUS routers only.
 - **FRITZ!Box and Omada Sign-In**: The FRITZ!Box client used a sign-in that a FRITZ!Box does not accept and hid the error, so a sync could only find 0 clients. It now signs in the way FRITZ!Box asks for. A wrong password is an error for both, not an empty list.
+- **Checking Domains and Certificates Froze the Server**: Z9 asked every tracked domain and server while it held the settings lock, so all other requests waited, for a minute or more when some did not answer. The check no longer holds it, and changes made to the list during a check are kept.
 
 ## [5.24.1] — 2026-12-21
 
