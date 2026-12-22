@@ -2,7 +2,13 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from live_server import LiveServerCase
 
@@ -20,7 +26,7 @@ class PacketCaptureTests(LiveServerCase):
             st["commands"] = {}
             st["agents"] = {a: {"agent_id": a, "hostname": a.upper(), "os": o, "customer_id": c, "capabilities": {"remote_exec": True}} for a, (o, c) in AGENTS.items()}
             rmm._save_state(self.d, st)
-        rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "rmm_remote_exec": True}})
+        rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "rmm_scripting": True}})
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def start(self, aid: str, group: str = "ugrp_admins", step: bool = True, **body: object) -> tuple[int, dict]:
@@ -85,13 +91,43 @@ class PacketCaptureTests(LiveServerCase):
         self.assertEqual(self.start("syn-lin", step=False)[1].get("step_up_required"), True)
         self.assertEqual(self.commands(), [])
         self.start("syn-b")
-        self.start("syn-lin", group=TECH_A)
+        st, res = self.start("syn-lin", group=TECH_A)
+        self.assertEqual(st, 200, res)
         self.assertEqual({c["agent_id"] for c in self.listed(TECH_A)}, {"syn-lin"})
 
     def test_odd_numbers_are_kept_inside_the_limits(self) -> None:
         st, res = self.start("syn-lin", duration_sec=9999, max_mb=9999)
         self.assertEqual((st, res["capture"]["duration_sec"], res["capture"]["max_mb"]), (200, 60, 10))
         self.assertEqual(self.start("syn-lin", duration_sec="abc")[0], 200)
+
+    @unittest.skipUnless(shutil.which("sh"), "no sh on this computer")
+    def test_the_script_for_linux_runs(self) -> None:
+        """With a made-up tcpdump: a capture, one that hits the size limit, and one that fails."""
+        import lannoc_packet_capture as cap
+        with tempfile.TemporaryDirectory() as td:
+            fake = Path(td) / "tcpdump"
+            if sys.platform == "win32":  # "timeout" is another program there
+                (Path(td) / "timeout").write_bytes(b'#!/bin/sh\nshift 3\nexec "$@"\n')
+            out = (Path(td) / "x.pcap").as_posix()
+            env = {**os.environ, "PATH": td + os.pathsep + os.environ["PATH"]}
+            for body, limit, want in (("printf 0123456789", 100, (0, 10)), ("printf 0123456789", 4, (0, 4)), ("echo 'no permission' >&2; exit 1", 100, (1, 0))):
+                fake.write_bytes(f"#!/bin/sh\n{body}\n".encode())
+                fake.chmod(0o755)
+                p = subprocess.run(["sh", "-c", cap._unix_script(out, False, "any", "tcp port 443", 10, limit)], capture_output=True, text=True, env=env, timeout=30)
+                self.assertEqual(p.returncode, want[0], p.stderr)
+                self.assertEqual(os.path.exists(out), not want[0])
+                self.assertIn(f"Z9-CAPTURE {want[1]}\n" if not want[0] else "no permission", p.stdout + p.stderr)
+                self.assertFalse(os.path.exists(out + ".log"))
+
+    @unittest.skipUnless(sys.platform == "win32", "PowerShell syntax check")
+    def test_the_script_for_windows_is_valid(self) -> None:
+        import lannoc_packet_capture as cap
+        for flt in ("", "tcp port 443 and host 192.0.2.1"):
+            script = cap._windows_script("C:\\ProgramData\\LAN-NOC-Agent\\captures\\x.pcapng", cap._windows_filter(flt) or "", 10, 5)
+            check = "$e=$null; [void][Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(),[ref]$null,[ref]$e); $e.Count"
+            p = subprocess.run(["powershell", "-NoProfile", "-Command", check], input=script, capture_output=True, text=True, timeout=60)
+            self.assertEqual(p.stdout.strip(), "0", script)
+        self.assertEqual(cap._windows_filter("tcp port 443 and host 192.0.2.1"), "-t TCP -p 443 -i 192.0.2.1")
 
 
 if __name__ == "__main__":

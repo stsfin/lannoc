@@ -52,10 +52,8 @@ class IpamToolsTests(LiveServerCase):
         self.assertEqual({r[0]: r[3] for r in rows if r[0].startswith("synthetic")}, {"synthetic-nas": "192.0.2.10", "synthetic-nas-2": "192.0.2.11"})
         self.assertIn("2001:db8::12", z)
 
-    def test_a_zone_without_a_name_server_address_uses_a_device_of_the_map(self) -> None:
-        """A zone whose name server has no address does not load."""
-        z, _ = self.export("format=bind&domain=syn.test")
-        self.assertRegex(z, r"(?m)^ns1 +IN A ")
+    def test_without_a_name_server_a_device_keeps_the_name_ns1(self) -> None:
+        self.assertRegex(self.export("format=bind&domain=syn.test")[0], r"(?m)^ns1 +IN A 192.0.2.12")
 
     def test_the_other_formats(self) -> None:
         self.assertIn("address=/synthetic-nas.syn.test/192.0.2.10", self.export("format=pihole&domain=syn.test")[0])

@@ -147,5 +147,17 @@ class ServerTextI18nTests(unittest.TestCase):
                 self.assertNotIn(n, src, f"{f}: {n}")
 
 
+
+class SharedFetchTests(unittest.TestCase):
+    def test_only_core_provides_the_shared_fetch(self) -> None:
+        """The app shell used to replace it with a copy that showed every server error in English."""
+        import re
+        from pathlib import Path
+        mods = Path(__file__).resolve().parents[1] / "modules"
+        makers = [f.name for f in mods.rglob("*.js") if re.search(r"window\.LanMapCore = [^\n]*\bfetchJson\b", f.read_text(encoding="utf-8"))]
+        self.assertEqual(makers, ["lannoc-core.js"])
+        self.assertIn("error_key", (mods / "core" / "lannoc-core.js").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

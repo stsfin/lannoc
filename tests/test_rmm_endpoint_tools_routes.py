@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import unittest
+from pathlib import Path
 
 from live_server import LiveServerCase
 
@@ -37,7 +38,7 @@ class EndpointToolsTests(LiveServerCase):
                                   "capabilities": {"remote_exec": True}} for aid, (os_, cust, role) in AGENTS.items()}
             rmm._save_state(self.d, st)
         rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A techs", "customer_ids": ["syn-a"], "permissions": {
-            "rmm_view": True, "rmm_remote_exec": True, "rmm_agent_admin": True, "rmm_updates": True}})
+            "rmm_view": True, "rmm_scripting": True, "rmm_agent_admin": True, "rmm_updates": True}})
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def go(self, method: str, path: str, body: dict | None = None, group: str = ADMIN, step: bool = True) -> tuple[int, dict]:
@@ -251,6 +252,18 @@ class EndpointToolsTests(LiveServerCase):
         self.assertFalse(early, "written without the lock")
         ag = self.rmm._load_state(self.d)["agents"]["syn-lin-a"]
         self.assertEqual((ag["last_seen"], ag["device_role"]), ("synthetic", "server"))
+
+
+class PermissionNameTests(unittest.TestCase):
+    def test_every_checked_permission_is_one_a_role_can_have(self) -> None:
+        """A name that is not in the list shuts everyone but the Admins out."""
+        import re
+        from lannoc_rmm_agent import RMM_PERMISSIONS
+        root = Path(__file__).resolve().parents[1]
+        for f in [root / "serve_map.py", *(root / "modules").rglob("*.py")]:
+            src = f.read_text(encoding="utf-8")
+            for name in re.findall(r'"(rmm_(?:view|scripting|updates?|remote|agent_admin|unattended|exec)\w*)"', src if "check_rmm_permission" in src or "allowed(" in src else ""):
+                self.assertIn(name, RMM_PERMISSIONS, f.name)
 
 
 if __name__ == "__main__":

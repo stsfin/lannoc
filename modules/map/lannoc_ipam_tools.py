@@ -14,7 +14,7 @@ def calculate_subnet_cidr(cidr: str, split_prefix: int | None = None) -> dict[st
     try:
         net = ipaddress.ip_network(str(cidr or "192.168.1.0/24").strip(), strict=False)
     except Exception as exc:
-        return {"ok": False, "error": f"Invalid CIDR: {exc}"}
+        return {"ok": False, "error_key": "ipamErrCidr", "error": f"Not a network in CIDR form: {exc}"}
     # computed, not listed (listing hosts() was skipped above 65536 addresses, and was wrong for IPv6)
     if net.version == 4 and net.prefixlen < 31:
         first_usable, last_usable = str(net.network_address + 1), str(net.broadcast_address - 1)
@@ -29,6 +29,7 @@ def calculate_subnet_cidr(cidr: str, split_prefix: int | None = None) -> dict[st
     subnets: list[str] = []
     subnet_total = 0
     split_error = ""
+    split_params: dict[str, int] = {}
     if split_prefix is not None:
         sp = int(split_prefix)
         if net.prefixlen < sp <= net.max_prefixlen:
@@ -38,6 +39,7 @@ def calculate_subnet_cidr(cidr: str, split_prefix: int | None = None) -> dict[st
                     break
                 subnets.append(str(sub))
         else:
+            split_params = {"min": net.prefixlen, "max": net.max_prefixlen}
             split_error = f"Split prefix must be longer than /{net.prefixlen} and at most /{net.max_prefixlen}"
     return {
         "ok": True,
@@ -53,6 +55,7 @@ def calculate_subnet_cidr(cidr: str, split_prefix: int | None = None) -> dict[st
         "subnets": subnets,
         "subnet_total": subnet_total,  # the list stops at 256; this says how many there are
         "split_error": split_error,
+        **({"split_error_key": "ipamErrSplit", "split_error_params": split_params} if split_error else {}),
     }
 
 
@@ -94,7 +97,7 @@ def export_dns_zone(topology: dict[str, Any] | None, fmt: str = "bind", domain: 
     f = str(fmt or "bind").lower()
     nodes = (topology or {}).get("nodes") if isinstance(topology, dict) else []
     entries: list[tuple[str, str, str]] = []
-    used_names: dict[str, str] = {}
+    used_names: dict[str, str] = {"ns1": ""} if str(ns_host or "").strip() else {}  # ns1 is the name server of the zone
     for n in (nodes if isinstance(nodes, list) else []):
         if not isinstance(n, dict):
             continue
@@ -111,6 +114,7 @@ def export_dns_zone(topology: dict[str, Any] | None, fmt: str = "bind", domain: 
             host = f"{host}-{i}"
         used_names[host] = nid
         mac = str(n.get("mac") or "").strip()
+        mac = mac if re.fullmatch(r"[0-9A-Fa-f:.-]{12,23}", mac) else ""
         for ip in ips:
             try:
                 ipaddress.ip_address(ip)
@@ -119,10 +123,10 @@ def export_dns_zone(topology: dict[str, Any] | None, fmt: str = "bind", domain: 
             entries.append((host, ip, mac))
 
     if f == "dnsmasq" or f == "pihole":
-        lines = [f"# LAN NOC dnsmasq / Pi-hole export ({dom})"] + [f"address=/{h}.{dom}/{ip}" for h, ip, _ in entries]
+        lines = [f"# Z9 Control Center: dnsmasq / Pi-hole export ({dom})"] + [f"address=/{h}.{dom}/{ip}" for h, ip, _ in entries]
         return "\n".join(lines) + "\n", "text/plain; charset=utf-8"
     if f == "adguard":
-        lines = [f"# LAN NOC AdGuard Home rewrites ({dom})"] + [f"||{h}.{dom}^$dnsrewrite={ip}" for h, ip, _ in entries]
+        lines = [f"# Z9 Control Center: AdGuard Home rewrites ({dom})"] + [f"||{h}.{dom}^$dnsrewrite={ip}" for h, ip, _ in entries]
         return "\n".join(lines) + "\n", "text/plain; charset=utf-8"
     if f == "csv":
         buf = io.StringIO()
@@ -156,14 +160,20 @@ def _route_calc(req: Any) -> None:
     req.send_result(calculate_subnet_cidr(req.query("cidr", "192.168.1.0/24"), split_prefix=int(split) if split.isdigit() else None))
 
 
+def _days(text: str) -> int:
+    return max(1, min(3650, int(text))) if text.isdigit() else 60
+
+
 def _route_stale(req: Any) -> None:
-    req.send(200, find_stale_reserved_ips(req.topology(), stale_days=int(req.query("days", "60") or 60)))
+    req.send(200, find_stale_reserved_ips(req.topology(), stale_days=_days(req.query("days", "60"))))
 
 
 def _route_export_dns(req: Any) -> None:
     text, ctype = export_dns_zone(req.topology(), fmt=req.query("format", "bind"), domain=req.query("domain", "lan.local"), ns_host=req.query("ns")[:64])
-    req.send_bytes(200, ctype, text.encode("utf-8"))
+    req.send_bytes(200, ctype, text.encode("utf-8"), {"Content-Disposition": f'attachment; filename="{_FILE_NAMES.get(req.query("format", "bind").lower(), "lan.zone")}"'})
 
+
+_FILE_NAMES = {"pihole": "pihole-dnsmasq.conf", "dnsmasq": "pihole-dnsmasq.conf", "adguard": "adguard-rewrites.txt", "csv": "dhcp-dns-export.csv"}
 
 ROUTES = [
     ("GET", "/api/v62/ipam/calc",       _route_calc, None),

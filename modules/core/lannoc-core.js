@@ -54,8 +54,8 @@
   }
 
   async function fetchJson(url, opts = {}) {
-    const timeoutMs = Number(opts.timeoutMs || 15000);
-    const ctrl = (!opts.signal && typeof AbortController !== "undefined") ? new AbortController() : null;
+    const timeoutMs = Number(opts.timeoutMs || 0);  // 0: as long as the server needs
+    const ctrl = (timeoutMs && !opts.signal && typeof AbortController !== "undefined") ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     try {
       const merged = ctrl ? Object.assign({ signal: ctrl.signal }, opts) : opts;

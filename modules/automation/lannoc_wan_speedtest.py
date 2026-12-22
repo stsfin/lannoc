@@ -215,6 +215,22 @@ def _ensure_migrated(data_dir: Path, saved_settings: dict[str, Any] | None = Non
                 changed = True
                 print(f"[wan-speedtest] moved {moved} sample(s) from v42SpeedHistory", flush=True)
 
+        # 3. Legacy v62_bufferbloat.json, a second store that only the API filled (kept as .migrated)
+        bloat_src = Path(data_dir) / "v62_bufferbloat.json"
+        if bloat_src.is_file():
+            try:
+                for row in json.loads(bloat_src.read_text(encoding="utf-8")).get("samples") or []:
+                    rec = _build_record(st["config"], {"ts": row.get("ts"), "isp_name": row.get("isp"), "down_mbps": row.get("download_mbps"), "up_mbps": row.get("upload_mbps"),
+                                                       "idle_ms": row.get("unloaded_ms"), "loaded_ms": row.get("loaded_ms")}, source="api")
+                    k = _dedup_key(rec)
+                    if k not in existing:
+                        st["history"].append(rec)
+                        existing.add(k)
+                bloat_src.replace(Path(data_dir) / "v62_bufferbloat.json.migrated")
+                changed = True
+            except (OSError, ValueError, AttributeError, TypeError) as exc:
+                print(f"[wan-speedtest] v62_bufferbloat.json not moved, unreadable: {exc}", flush=True)
+
         # Keep time order (also repairs a store that an earlier version of this migration left out of order).
         ordered = _in_time_order(st["history"])
         if ordered != st["history"]:
@@ -284,7 +300,7 @@ def measure_wan_live(timeout: float = 15.0) -> dict[str, Any]:
     ctx = ssl.create_default_context()
     try:
         # 2. Download test (8 MB)
-        req_d = urllib.request.Request(_CLOUDFLARE_DOWN_URL, headers={"User-Agent": "LAN-NOC-Speedtest/1.0"})
+        req_d = urllib.request.Request(_CLOUDFLARE_DOWN_URL, headers={"User-Agent": "Z9-Control-Center-Speedtest/1.0"})
         t0 = time.perf_counter()
         total_d = 0
         with urllib.request.urlopen(req_d, timeout=timeout, context=ctx) as resp:
@@ -301,7 +317,7 @@ def measure_wan_live(timeout: float = 15.0) -> dict[str, Any]:
         req_u = urllib.request.Request(
             _CLOUDFLARE_UP_URL,
             data=payload,
-            headers={"User-Agent": "LAN-NOC-Speedtest/1.0", "Content-Type": "application/octet-stream"},
+            headers={"User-Agent": "Z9-Control-Center-Speedtest/1.0", "Content-Type": "application/octet-stream"},
             method="POST",
         )
         t1 = time.perf_counter()
@@ -606,6 +622,37 @@ def route_tracker_sync(req: Any) -> None:
     _handle_tracker(req, sync=True)
 
 
+# ── /api/v62/bufferbloat: the same samples under other field names, for scripts that send their own measurements ──
+
+def _bufferbloat_view(rec: dict[str, Any]) -> dict[str, Any]:
+    return {"ts": rec["ts"], "download_mbps": rec["down_mbps"], "upload_mbps": rec["up_mbps"], "unloaded_ms": rec["idle_ms"], "loaded_ms": rec["loaded_ms"],
+            "bloat_delta_ms": rec["bloat_ms"], "grade": rec["grade"], "isp": rec["isp_name"]}
+
+
+def record_bufferbloat_sample(data_dir: Path, download_mbps: Any, upload_mbps: Any, unloaded_ms: Any, loaded_ms: Any, isp: str = "") -> dict[str, Any]:
+    from lannoc_common import to_float
+    vals = [to_float(v) for v in (download_mbps, upload_mbps, unloaded_ms, loaded_ms)]
+    if any(v is None or v < 0 for v in vals):
+        return {"ok": False, "error_key": "bloatErrNumbers", "error": "Give download_mbps, upload_mbps, unloaded_ms and loaded_ms as numbers from 0 up."}
+    added = record_samples(data_dir, [{"ts": _now_iso(), "isp_name": str(isp or "")[:64], "down_mbps": vals[0], "up_mbps": vals[1], "idle_ms": vals[2], "loaded_ms": vals[3]}], source="api")
+    return {"ok": True, "sample": _bufferbloat_view(added[0])}
+
+
+def get_bufferbloat_history(data_dir: Path) -> dict[str, Any]:
+    with _LOCK:
+        rows = [_bufferbloat_view(r) for r in reversed(_ensure_migrated(data_dir)["history"][-50:])]
+    return {"ok": True, "samples": rows, "latest": rows[0] if rows else None}
+
+
+def route_bufferbloat_history(req: Any) -> None:
+    req.send(200, get_bufferbloat_history(req.data_dir))
+
+
+def route_bufferbloat_record(req: Any) -> None:
+    body = req.body()
+    req.send_result(record_bufferbloat_sample(req.data_dir, *(body.get(k) for k in ("download_mbps", "upload_mbps", "unloaded_ms", "loaded_ms")), isp=str(body.get("isp") or "")))
+
+
 # Always on: both Stats (/api/isp-speedtest, /api/v42/speedtest) and RMM Ops & Radars (/api/v56/wan-speedtest) use it.
 ROUTES = [
     ("GET", "/api/v56/wan-speedtest", route_wan_status, None),
@@ -617,4 +664,6 @@ ROUTES = [
     ("POST", "/api/isp-speedtest", route_isp_speedtest, None),
     ("POST", "/api/speedtest-tracker/test", route_tracker_test, None),
     ("POST", "/api/speedtest-tracker/sync", route_tracker_sync, None),
+    ("GET", "/api/v62/bufferbloat/history", route_bufferbloat_history, None),
+    ("POST", "/api/v62/bufferbloat/record", route_bufferbloat_record, None),
 ]

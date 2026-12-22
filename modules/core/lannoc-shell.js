@@ -5,7 +5,7 @@
 
 /* ═══ formerly lannoc-v47.js ═══ */
 /* Z9 Control Center v4.7 — Phase 'Later' & 'Later Later':
- * 1. Shared window.LanMapCore helpers (fetchJson, esc, adminHeaders, t)
+ * 1. Shared window.LanMapCore helpers (esc, adminHeaders, t); fetchJson comes from lannoc-core.js
  * 2. Dedicated 🧰 Tools Top-Level Tab & Utility Launcher (consolidating non-Stats/Audit tools)
  * 3. Unified QR Code & Cable Tag Print Studio (with live visual previews)
  * 4. Daily Guest-Network Login & Auto-Rotating QR Generator (OpenWrt uBUS, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel)
@@ -27,18 +27,11 @@
     return h;
   }
 
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const { fetchJson } = window.LanMapCore;
 
   // Expose shared core helpers for consolidation across modules
   // Merge, don't replace: lannoc-core.js also exports toast, safeHttpUrl, copyText, ensureSettingsCard, …
-  window.LanMapCore = Object.assign(window.LanMapCore || {}, { t, trMsg, esc, adminHeaders, fetchJson });
+  window.LanMapCore = Object.assign(window.LanMapCore || {}, { t, trMsg, esc, adminHeaders });
 
   let _toolsSub = "utilities";
   let _guestCfg = null;

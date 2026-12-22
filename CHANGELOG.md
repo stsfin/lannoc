@@ -13,6 +13,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Search All, the MSP Dashboard and Billing Showed Other Customers**: A role limited to some customers saw the endpoints, tickets, warranties and invoices of all of them. It sees its own customers now.
 - **Air-Gap Export Held Every Customer's Data**: The bundle has the whole map, all tickets and the audit log, and a role limited to some customers could download it. That role is refused now.
 - **Billing File Name**: The month in the address of the CSV export went into the file name unchecked, so it could add its own response headers. Only a month such as *2026-12* is accepted.
+- **Packet Capture, App Updates and the Private CA Ask First**: Starting a capture, updating apps on the endpoints and issuing certificates need the Admin PIN, a passkey or single sign-on.
+- **App Updates and Captures Ignored the Role's Customers**: A role limited to some customers could update apps on the endpoints of all customers and change the schedule for all of them. It now reaches its own customers only.
 
 ### Added & Changed
 - **Port-Exposure Drift Names the Ports**: The check told only how many devices had changed. It now lists each device with its newly open ports, and *Accept Baseline* takes them as the new normal. Ports are tried side by side, so a check takes seconds.
@@ -23,6 +25,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Off-Hours Card Says What It Is**: It was called a scheduler and promised to switch devices off and on, but nothing ever did. It is a savings calculator now, and says that a flow with a schedule trigger does the switching. The electricity price comes from the settings.
 - **Explain Log Asks Your AI Model**: The explanation of an endpoint's log entry never used the AI model from the settings. It does now, and shows which model answered; without a model, the built-in explanations stay.
 - **Billing Without Backups**: The *Backup* column and its price are gone, because nothing tells Z9 which endpoints are backed up. It was always 0.
+- **The Private CA Makes Real Certificates**: Until now it only kept a list; there was no key and no certificate behind it. It now creates a root certificate to install on your computers, and signs server certificates with it. The key of a certificate is downloaded once and not stored. A list from an older version has nothing to carry over: set the CA up again.
+- **Packet Capture Runs on the Endpoint**: Until now a capture was only written down and never sent. It now runs as a signed command (tcpdump on Linux and macOS, pktmon on Windows) for up to a minute, and the window shows whether it worked and where the file is.
+- **App Update Schedule Is Off Until You Turn It On**: It was on by default. If you never saved the card, switch *Run on schedule* on to keep it.
+- **No More Invented Urgency on Apps**: The *high* and *med* badges on the app list were fixed texts with no vulnerability data behind them. They are gone.
+- **Texts in All 31 Languages**: The private CA, packet capture, traceroute and subnet calculator were partly English only.
 
 ### Fixed
 - **A Warranty Lookup Erased the Date**: A lookup that found nothing overwrote the warranty that was entered by hand. It stays now. For Dell, the support level comes from the contract that ends last.
@@ -41,6 +48,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Billing Counted Wrong**: Linux workstations were billed as servers, and revoked endpoints were billed too.
 - **Off-Hours Schedules Lost Fields**: Editing one cleared what was left out, and an empty list still claimed savings.
 - **Air-Gap Bundles Failed Their Own Check**: A bundle saved in the browser was refused at import as changed. It also always said version 5.7.0, held no tickets, and sites with similar names overwrote each other.
+- **Server Errors Showed in English**: In the cards that use the shared request helper, an error came in English even when a translation existed.
+- **Technicians Were Locked Out of the File Manager**: The endpoint file manager and saving in the config editor checked for a permission that no role can have, so only Admins got in. They need *Scripting* now.
+- **App Updates Went to Offline Endpoints**: They were queued and ran whenever the endpoint came back, also outside the maintenance window. *Update now* also switched the schedule on, and a maintenance window that cannot be read was saved.
+- **WAN Traceroute**: Addresses of the provider's shared range (100.64.0.0/10) were shown as LAN, lost packets were not counted, IPv6 hops were missing, a failed run replaced the last good one, and a slow one lost all its hops.
+- **Bufferbloat Had Two Lists**: Samples sent through the API were kept apart from the speed tests. They are one history now, and the old samples move over.
+- **DNS Zone Export**: A device named *ns1* clashed with the name server of the zone, and the CSV export could hold a formula in the MAC column.
+- **Google Cloud Service Accounts in Docker**: The image had no `openssl`, which signing in with a service account needs.
+- **Finnish Welcome Text**: It reads *Tervetuloa Z9 Control Centeriin*.
 
 ## [5.25.0] — 2026-12-22
 

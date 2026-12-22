@@ -78,12 +78,18 @@ class WanTraceTests(LiveServerCase):
         self.assertEqual((st, res["sample"]["grade"], res["sample"]["bloat_delta_ms"]), (200, "D", 80.0), res)
         hist = self.call("GET", "/api/v62/bufferbloat/history")[1]
         self.assertEqual((hist["latest"]["download_mbps"], hist["latest"]["isp"]), (100.0, "Synthetic ISP"))
-        self.assertEqual(self.call("GET", "/api/v56/wan-speedtest")[1]["latest"]["down_mbps"], 100.0)
+        self.assertEqual(self.call("GET", "/api/v56/wan-speedtest")[1]["history"][0]["down_mbps"], 100.0)
 
     def test_a_measured_speed_test_is_in_the_bufferbloat_history(self) -> None:
         from lannoc_wan_speedtest import record_samples
         record_samples(self.d, [{"down_mbps": 50, "up_mbps": 10, "idle_ms": 10, "loaded_ms": 12}])
         self.assertEqual(self.call("GET", "/api/v62/bufferbloat/history")[1]["latest"]["grade"], "A+")
+
+    def test_samples_of_the_old_second_store_move_over(self) -> None:
+        import json
+        (self.d / "v62_bufferbloat.json").write_text(json.dumps({"samples": [{"ts": "2026-01-01T00:00:00Z", "download_mbps": 77, "upload_mbps": 7, "unloaded_ms": 5, "loaded_ms": 6, "isp": "Old ISP"}]}), encoding="utf-8")
+        for _ in range(2):
+            self.assertEqual([(x["download_mbps"], x["isp"]) for x in self.call("GET", "/api/v62/bufferbloat/history")[1]["samples"]], [(77.0, "Old ISP")])
 
     def test_numbers_that_are_none_are_refused(self) -> None:
         for bad in ("abc", "nan", "inf", -5, None):

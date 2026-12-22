@@ -30,12 +30,9 @@ from lannoc_isp_multiwan import (  # noqa: F401
     build_isp_evidence_pack_csv,
     build_isp_evidence_pack_html,
     capture_isp_evidence_probe,
-    get_bufferbloat_history,
     get_isp_sla_config,
     get_multi_wan_config,
-    grade_bufferbloat,
     probe_multi_wan,
-    record_bufferbloat_sample,
     save_isp_sla_config,
     save_multi_wan_config,
 )
@@ -56,6 +53,10 @@ from lannoc_demo_replay import (  # noqa: F401
     _make_demo_floorplan_svg,
     build_enterprise_demo_topology,
     generate_replay_clip_svg,
+)
+from lannoc_wan_speedtest import (  # noqa: F401
+    get_bufferbloat_history,
+    record_bufferbloat_sample,
 )
 from lannoc_wan_trace import (  # noqa: F401
     _classify_hop,

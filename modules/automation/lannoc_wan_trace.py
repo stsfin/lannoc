@@ -10,81 +10,91 @@ from typing import Any
 
 from lannoc_common import now_iso, read_json, write_json
 
+_LAN = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "fc00::/7", "fe80::/10"))
+_CGNAT = ipaddress.ip_network("100.64.0.0/10")
+_TARGET_RE = re.compile(r"[A-Za-z0-9:][A-Za-z0-9.:-]{0,119}")
 
-def _classify_hop(idx: int, ip: str, total: int) -> str:
+
+def _hop_ip(rest: str) -> str:
+    for word in rest.split():
+        word = word.strip("()[]").split("%")[0]
+        if "." in word or ":" in word:
+            try:
+                return str(ipaddress.ip_address(word))
+            except ValueError:
+                pass
+    return "*"
+
+
+def _parse_hops(text: str) -> list[dict[str, Any]]:
+    hops = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*(\d+)\s+(.*)$", line)
+        if not m:
+            continue
+        rtts, lost = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*ms", m.group(2))], m.group(2).split().count("*")
+        hops.append({"hop": int(m.group(1)), "ip": _hop_ip(m.group(2)), "rtt_ms": round(sum(rtts) / len(rtts), 2) if rtts else 0.0,
+                     "loss_pct": round(100.0 * lost / (lost + len(rtts)), 1) if lost + len(rtts) else 100.0})
+    return hops
+
+
+def _classify_hop(idx: int, ip: str, target_ip: str) -> str:
     if not ip or ip == "*":
         return "timeout"
-    try:
-        addr = ipaddress.ip_address(ip)
-        if addr.is_private or addr.is_link_local:
-            return "LAN" if idx <= 2 else "ISP-CGNAT"
-    except Exception:
-        pass
-    if idx == total:
+    if ip == target_ip:
         return "Destination"
-    if idx <= 3:
-        return "ISP First Hop"
-    return "IXP / Transit"
+    addr = ipaddress.ip_address(ip)
+    if addr in _CGNAT:
+        return "ISP-CGNAT"
+    if any(addr in net for net in _LAN):
+        return "LAN" if idx <= 2 else "ISP-CGNAT"
+    return "ISP First Hop" if idx <= 3 else "IXP / Transit"
+
+
+def _trace(target: str, max_hops: int) -> tuple[str, str]:
+    """(output, what went wrong). A trace that takes too long keeps the hops it has."""
+    if platform.system().lower().startswith("win"):
+        cmd = ["tracert", "-d", "-h", str(max_hops), "-w", "800", target]
+    else:
+        cmd = ["traceroute", "-n", "-q", "2", "-m", str(max_hops), "-w", "1", target]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=45)
+        return p.stdout or "", (p.stderr or "").strip()[-200:]
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout or b""
+        return out.decode("utf-8", "replace") if isinstance(out, bytes) else out, "timed out"
 
 
 def run_wan_traceroute(data_dir: Path, target: str = "1.1.1.1", max_hops: int = 12, synthetic_hops: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    tgt = re.sub(r"[^a-zA-Z0-9.:-]", "", str(target or "1.1.1.1"))[:120] or "1.1.1.1"
-    hops: list[dict[str, Any]] = []
+    tgt = str(target or "").strip()
+    if not _TARGET_RE.fullmatch(tgt):
+        return {"ok": False, "error_key": "traceErrTarget", "error": "Give a host name or an IP address."}
     if isinstance(synthetic_hops, list):
-        raw_hops = synthetic_hops
-        for i, h in enumerate(raw_hops, 1):
-            ip = str(h.get("ip") or "*")
-            rtt = float(h.get("rtt_ms") or 0.0)
-            loss = float(h.get("loss_pct") or 0.0)
-            hops.append({
-                "hop": i,
-                "ip": ip,
-                "rtt_ms": round(rtt, 2),
-                "loss_pct": round(loss, 1),
-                "segment": _classify_hop(i, ip, len(raw_hops)),
-                "spike": False,
-            })
+        hops = [{"hop": i, "ip": str(h.get("ip") or "*"), "rtt_ms": round(float(h.get("rtt_ms") or 0.0), 2), "loss_pct": round(float(h.get("loss_pct") or 0.0), 1)}
+                for i, h in enumerate(synthetic_hops, 1)]
+        text = ""
     else:
-        is_win = platform.system().lower().startswith("win")
-        cmd = ["tracert", "-d", "-h", str(max(3, min(20, int(max_hops)))), "-w", "800", tgt] if is_win else ["traceroute", "-n", "-m", str(max(3, min(20, int(max_hops)))), "-w", "1", tgt]
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=18)
-            for ln in (p.stdout or "").splitlines():
-                m = re.match(r"^\s*(\d+)\s+(.*)$", ln)
-                if not m:
-                    continue
-                idx = int(m.group(1))
-                rest = m.group(2)
-                ip_m = re.search(r"(\d{1,3}(?:\.\d{1,3}){3})", rest)
-                rtts = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*ms", rest)]
-                ip = ip_m.group(1) if ip_m else "*"
-                rtt = round(sum(rtts) / len(rtts), 2) if rtts else 0.0
-                loss = 100.0 if ip == "*" else 0.0
-                hops.append({"hop": idx, "ip": ip, "rtt_ms": rtt, "loss_pct": loss, "segment": "", "spike": False})
-        except Exception:
-            pass
-        for h in hops:
-            h["segment"] = _classify_hop(h["hop"], h["ip"], len(hops))
+            text, problem = _trace(tgt, max(3, min(20, int(max_hops))))
+        except OSError:
+            return {"ok": False, "error_key": "traceErrTool", "error": "The traceroute program is not installed on the server."}
+        hops = _parse_hops(text)
+        if not hops:
+            return {"ok": False, "error_key": "traceErrNoHops", "error": f"The traceroute found no hops. {problem}".strip()}
+    try:
+        target_ip = str(ipaddress.ip_address(tgt))
+    except ValueError:  # a name: the first line of the output says its address
+        target_ip = next((ip for ip in (_hop_ip(ln) for ln in text.splitlines()[:3] if not re.match(r"^\s*\d+\s", ln)) if ip != "*"), "")
 
-    # Flag first hop where latency jumps by >= 30ms
-    prev_rtt = 0.0
-    bottleneck_hop = None
+    # The hop where the delay jumps by 30 ms or more
+    prev_rtt, bottleneck = 0.0, None
     for h in hops:
-        if h["rtt_ms"] > 0:
-            if prev_rtt > 0 and (h["rtt_ms"] - prev_rtt) >= 30.0:
-                h["spike"] = True
-                if bottleneck_hop is None:
-                    bottleneck_hop = h
-            prev_rtt = h["rtt_ms"]
-
-    res = {
-        "ok": True,
-        "target": tgt,
-        "traced_at": now_iso(),
-        "hop_count": len(hops),
-        "bottleneck": bottleneck_hop,
-        "hops": hops,
-    }
+        h["segment"] = _classify_hop(h["hop"], h["ip"], target_ip)
+        h["spike"] = h["rtt_ms"] > 0 and prev_rtt > 0 and h["rtt_ms"] - prev_rtt >= 30.0
+        bottleneck = bottleneck or (h if h["spike"] else None)
+        prev_rtt = h["rtt_ms"] or prev_rtt
+    res = {"ok": True, "target": tgt, "traced_at": now_iso(), "hop_count": len(hops), "reached": any(h["segment"] == "Destination" for h in hops),
+           "bottleneck": bottleneck, "hops": hops}
     write_json(data_dir / "v62_wan_trace.json", res)
     return res
 
@@ -102,7 +112,7 @@ def _route_last(req: Any) -> None:
 
 def _route_run(req: Any) -> None:
     body = req.body()
-    req.send_result(run_wan_traceroute(req.data_dir, target=str(body.get("target") or "1.1.1.1"), max_hops=int(body.get("max_hops") or 12)))
+    req.send_result(run_wan_traceroute(req.data_dir, target=str(body.get("target", "1.1.1.1") or ""), max_hops=int(body.get("max_hops") or 12)))
 
 
 ROUTES = [

@@ -1,4 +1,4 @@
-"""ISP outage & SLA evidence pack, multi-WAN probes and bufferbloat grading.
+"""ISP outage & SLA evidence pack and multi-WAN probes.
 Extracted from modules/map/lannoc_telemetry.py.
 """
 from __future__ import annotations
@@ -380,57 +380,6 @@ def probe_multi_wan(cfg: Dict[str, Any], probe_fn=None) -> Dict[str, Any]:
 
 
 
-# ---------------------------------------------------------------------------
-# 20.14 Scheduled Speedtest & Bufferbloat Grade (A+–F) Monitor
-# ---------------------------------------------------------------------------
-
-def grade_bufferbloat(unloaded_ms: float, loaded_ms: float) -> tuple[str, float]:
-    delta = max(0.0, round(float(loaded_ms) - float(unloaded_ms), 2))
-    if delta < 5.0:
-        return "A+", delta
-    if delta < 15.0:
-        return "A", delta
-    if delta < 30.0:
-        return "B", delta
-    if delta < 60.0:
-        return "C", delta
-    if delta < 120.0:
-        return "D", delta
-    return "F", delta
-
-
-def record_bufferbloat_sample(
-    data_dir: Path,
-    download_mbps: float,
-    upload_mbps: float,
-    unloaded_ms: float,
-    loaded_ms: float,
-    isp: str = "",
-) -> dict[str, Any]:
-    grade, delta = grade_bufferbloat(unloaded_ms, loaded_ms)
-    sample = {
-        "ts": now_iso(),
-        "download_mbps": round(max(0.0, float(download_mbps)), 2),
-        "upload_mbps": round(max(0.0, float(upload_mbps)), 2),
-        "unloaded_ms": round(max(0.0, float(unloaded_ms)), 2),
-        "loaded_ms": round(max(0.0, float(loaded_ms)), 2),
-        "bloat_delta_ms": delta,
-        "grade": grade,
-        "isp": str(isp or "")[:64],
-    }
-    raw = read_json(data_dir / "v62_bufferbloat.json", {"samples": []})
-    samples = raw.get("samples") if isinstance(raw, dict) and isinstance(raw.get("samples"), list) else []
-    samples.insert(0, sample)
-    write_json(data_dir / "v62_bufferbloat.json", {"samples": samples[:200]})
-    return {"ok": True, "sample": sample}
-
-
-def get_bufferbloat_history(data_dir: Path) -> dict[str, Any]:
-    raw = read_json(data_dir / "v62_bufferbloat.json", {"samples": []})
-    samples = raw.get("samples") if isinstance(raw, dict) and isinstance(raw.get("samples"), list) else []
-    return {"ok": True, "samples": samples[:50], "latest": samples[0] if samples else None}
-
-
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def route_v52_isp_sla_get(req: Any) -> None:
     req.send(200, get_isp_sla_config(req.data_dir))
@@ -473,16 +422,6 @@ def _route_multi_wan_probe(req: Any) -> None:
     req.send(200, res)
 
 
-def _route_bufferbloat_history(req: Any) -> None:
-    req.send(200, get_bufferbloat_history(req.data_dir))
-
-
-def _route_bufferbloat_record(req: Any) -> None:
-    body = req.body()
-    req.send_result(record_bufferbloat_sample(req.data_dir, float(body.get("download_mbps") or 0), float(body.get("upload_mbps") or 0),
-                                              float(body.get("unloaded_ms") or 0), float(body.get("loaded_ms") or 0), isp=str(body.get("isp") or "")))
-
-
 ROUTES = [
     ("GET", "/api/v52/isp-sla", route_v52_isp_sla_get, "stats"),
     ("POST", "/api/v52/isp-sla", route_v52_isp_sla_save, "stats"),
@@ -492,6 +431,4 @@ ROUTES = [
     ("GET", "/api/v55/multi-wan", _route_multi_wan_get, None),
     ("POST", "/api/v55/multi-wan/config", _route_multi_wan_config, None),
     ("POST", "/api/v55/multi-wan/probe", _route_multi_wan_probe, None),
-    ("GET", "/api/v62/bufferbloat/history", _route_bufferbloat_history, None),
-    ("POST", "/api/v62/bufferbloat/record", _route_bufferbloat_record, None),
 ]

@@ -1,81 +1,138 @@
-"""Packet capture on an endpoint."""
+"""Packet capture on an endpoint: tcpdump on Linux and macOS, pktmon on Windows, for up to a minute.
+
+It runs as a signed command. The file stays on the endpoint, readable by administrators only; fetch it with the file manager."""
 from __future__ import annotations
 
 import re
+import threading
 import uuid
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import append_audit, now_iso, read_json, write_json
+from lannoc_common import append_audit, now_iso, read_json, to_float, write_json
+from lannoc_rmm_endpoint_tools import _agent_os_kind, _load_agents, _queue_agent_cmd, allowed, confirmed_actor, visible
+
+_LOCK = threading.Lock()
+_FILTER_RE = re.compile(r"(?!-)[A-Za-z0-9 .:/()_=!<>&|\[\]-]{0,120}")
+_WIN_PART_RE = re.compile(r"(?:(tcp|udp|icmp)|(?:(tcp|udp) )?port (\d{1,5})|host ([0-9a-f.:]+))", re.I)
+
+
+def _captures(data_dir: Path) -> list[dict[str, Any]]:
+    raw = read_json(data_dir / "v62_pcap_captures.json", {})
+    caps = raw.get("captures") if isinstance(raw, dict) else None
+    return [c for c in caps if isinstance(c, dict)] if isinstance(caps, list) else []
 
 
 def list_pcap_captures(data_dir: Path) -> dict[str, Any]:
-    raw = read_json(data_dir / "v62_pcap_captures.json", {"captures": []})
-    caps = raw.get("captures") if isinstance(raw, dict) and isinstance(raw.get("captures"), list) else []
-    return {"ok": True, "captures": caps[:50], "count": len(caps)}
+    """The captures with how far they are, taken from their commands. Entries of older versions were never sent: left out."""
+    cmds = _load_agents(data_dir).get("commands") or {}
+    out = []
+    for cap in _captures(data_dir):
+        if not cap.get("command_id"):
+            continue
+        cmd = cmds.get(cap["command_id"]) or {}
+        status = str(cmd.get("status") or "unknown")
+        row = {**cap, "status": status, "size_bytes": None, "error": ""}
+        if status == "completed":
+            size = re.search(r"^Z9-CAPTURE (\d+)", str(cmd.get("stdout") or ""), re.M)
+            row.update(status="done" if size else "failed", size_bytes=int(size.group(1)) if size else None)
+        if row["status"] == "failed":
+            row["error"] = str(cmd.get("stderr") or cmd.get("stdout") or "").strip()[-300:]
+        out.append(row)
+    return {"ok": True, "captures": out, "count": len(out)}
 
 
-def start_pcap_capture(
-    data_dir: Path,
-    agent_id: str,
-    interface: str = "any",
-    bpf_filter: str = "",
-    duration_sec: int = 20,
-    max_mb: int = 10,
-    os_hint: str = "linux",
-) -> dict[str, Any]:
-    aid = str(agent_id or "").strip()
-    if not aid:
-        return {"ok": False, "error": "agent_id is required"}
-    dur = max(10, min(60, int(duration_sec or 20)))
-    cap_mb = max(1, min(10, int(max_mb or 10)))
-    iface = re.sub(r"[^a-zA-Z0-9._:-]", "", str(interface or "any"))[:32] or "any"
-    bpf = re.sub(r"[;&|`$<>]", "", str(bpf_filter or "")).strip()[:120]
-    cid = f"pcap_{uuid.uuid4().hex[:10]}"
-    is_win = str(os_hint or "").lower().startswith("win")
-    if is_win:
-        cmd_preview = f"pktmon start --capture --pkt-size 0 --file-size {cap_mb} --file-name C:\\ProgramData\\LAN-NOC-Agent\\{cid}.etl; Start-Sleep {dur}; pktmon stop; pktmon etl2pcap C:\\ProgramData\\LAN-NOC-Agent\\{cid}.etl -o C:\\ProgramData\\LAN-NOC-Agent\\{cid}.pcapng"
+def _unix_script(path: str, mac: bool, interface: str, bpf: str, seconds: int, max_bytes: int) -> str:
+    # macOS has no "any" and no timeout program. tcpdump writes to a pipe, so head can stop it at the size limit.
+    where = "" if mac and interface == "any" else f"-i {interface} "
+    return f"""command -v tcpdump >/dev/null 2>&1 || {{ echo 'tcpdump is not installed' >&2; exit 1; }}
+umask 077
+limit() {{ if command -v timeout >/dev/null 2>&1; then timeout -s INT "$@"; else perl -e 'alarm shift; exec @ARGV' "$@"; fi; }}
+limit {seconds} tcpdump -n -U -s 0 {where}-w - '{bpf}' 2>'{path}.log' | head -c {max_bytes} >'{path}'
+size=$(wc -c <'{path}' | tr -d ' ')
+if [ "$size" -eq 0 ]; then tail -n 3 '{path}.log' >&2; rm -f '{path}' '{path}.log'; exit 1; fi
+rm -f '{path}.log'
+echo "Z9-CAPTURE $size"
+echo '{path}'"""
+
+
+def _windows_filter(bpf: str) -> str | None:
+    """pktmon knows no BPF: "tcp port 443", "udp", "host 192.0.2.1", joined with "and". None for anything else."""
+    args: dict[str, str] = {}
+    for part in filter(None, re.split(r"\s+and\s+", " ".join(bpf.split()), flags=re.I)):
+        m = _WIN_PART_RE.fullmatch(part)
+        if not m:
+            return None
+        for flag, value in (("-t", (m.group(1) or m.group(2) or "").upper()), ("-p", m.group(3)), ("-i", m.group(4))):
+            if value and flag in args:
+                return None
+            if value:
+                args[flag] = value
+    return " ".join(f"{k} {v}" for k, v in args.items())
+
+
+def _windows_script(path: str, flt: str, seconds: int, max_mb: int) -> str:
+    folder = path.rsplit("\\", 1)[0]
+    return f"""$ErrorActionPreference = 'Stop'
+if (-not (Get-Command pktmon -ErrorAction SilentlyContinue)) {{ throw 'pktmon is not on this Windows version' }}
+New-Item -ItemType Directory -Force '{folder}' | Out-Null
+icacls '{folder}' /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+pktmon filter remove | Out-Null
+{f"pktmon filter add Z9 {flt} | Out-Null" if flt else ""}
+$out = pktmon start --capture --pkt-size 0 --file-size {max_mb} --file-name '{path}.etl' | Out-String
+if ($LASTEXITCODE -ne 0) {{ throw "pktmon did not start: $out" }}
+try {{ Start-Sleep -Seconds {seconds} }} finally {{ pktmon stop | Out-Null; pktmon filter remove | Out-Null }}
+$out = pktmon etl2pcap '{path}.etl' --out '{path}' | Out-String
+Remove-Item -Force '{path}.etl'
+if (-not (Test-Path '{path}')) {{ throw "No capture file: $out" }}
+Write-Output "Z9-CAPTURE $((Get-Item '{path}').Length)"
+Write-Output '{path}'"""
+
+
+def start_pcap_capture(data_dir: Path, agent_id: str, interface: str = "any", bpf_filter: str = "", duration_sec: Any = 20,
+                       max_mb: Any = 10, actor: str = "admin") -> dict[str, Any]:
+    agent = (_load_agents(data_dir).get("agents") or {}).get(agent_id)
+    if not isinstance(agent, dict):
+        return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+    bpf = str(bpf_filter or "").strip(" ")
+    if not _FILTER_RE.fullmatch(bpf):
+        return {"ok": False, "error_key": "pcapErrFilter", "error": "The filter has characters that a capture filter does not use."}
+    seconds, mb = (int(max(lo, min(hi, to_float(v) or std))) for v, lo, hi, std in ((duration_sec, 10, 60, 20), (max_mb, 1, 10, 10)))
+    iface = re.sub(r"[^a-zA-Z0-9._:]", "", str(interface or ""))[:32] or "any"
+    os_kind, cid = _agent_os_kind(agent), f"pcap_{uuid.uuid4().hex[:10]}"
+    if os_kind == "windows":
+        flt = _windows_filter(bpf)
+        if flt is None:
+            return {"ok": False, "error_key": "pcapErrWinFilter", "error": "On Windows the filter can be: tcp, udp or icmp, port, host, joined with \"and\"."}
+        path, shell = f"C:\\ProgramData\\LAN-NOC-Agent\\captures\\{cid}.pcapng", "powershell"
+        script = _windows_script(path, flt, seconds, mb)
     else:
-        flt = f" '{bpf}'" if bpf else ""
-        cmd_preview = f"timeout {dur} tcpdump -i {iface} -C {cap_mb} -W 1 -w /tmp/{cid}.pcap{flt}"
-
-    rec = {
-        "capture_id": cid,
-        "agent_id": aid,
-        "interface": iface,
-        "bpf_filter": bpf,
-        "duration_sec": dur,
-        "max_mb": cap_mb,
-        "os": "windows" if is_win else "linux",
-        "command": cmd_preview,
-        "status": "queued",
-        "created_at": now_iso(),
-    }
-    raw = read_json(data_dir / "v62_pcap_captures.json", {"captures": []})
-    caps = raw.get("captures") if isinstance(raw, dict) and isinstance(raw.get("captures"), list) else []
-    caps.insert(0, rec)
-    write_json(data_dir / "v62_pcap_captures.json", {"captures": caps[:50]})
-    append_audit(data_dir, "pcap_start", agent_id=aid, detail=f"{cid} ({dur}s, {iface}, filter={bpf or 'none'})")
-    return {"ok": True, "capture": rec}
+        path, shell = f"/tmp/{cid}.pcap", "bash"
+        script = _unix_script(path, os_kind == "macos", iface, bpf, seconds, mb * 1024 * 1024)
+    res = _queue_agent_cmd(data_dir, agent_id, f"Packet capture ({seconds} s)", shell, script, actor=actor)
+    if not res.get("ok"):
+        return res
+    cap = {"capture_id": cid, "agent_id": agent_id, "hostname": str(agent.get("hostname") or agent_id), "command_id": res["command_id"], "path": path,
+           "interface": iface, "bpf_filter": bpf, "duration_sec": seconds, "max_mb": mb, "os": os_kind, "created_at": now_iso()}
+    with _LOCK:
+        write_json(data_dir / "v62_pcap_captures.json", {"captures": [cap, *_captures(data_dir)][:50]})
+    append_audit(data_dir, "pcap_start", actor=actor, agent_id=agent_id, detail=f"{cid} ({seconds} s, {iface}, filter={bpf or 'none'})")
+    return {"ok": True, "capture": {**cap, "status": "queued"}}
 
 
 # --- routes --------------------------------------------------------------------------------------------------------
 
 def _route_list(req: Any) -> None:
-    req.send(200, list_pcap_captures(req.data_dir))
+    caps = visible(req, list_pcap_captures(req.data_dir)["captures"])
+    req.send(200, {"ok": True, "captures": caps, "count": len(caps)})
 
 
 def _route_start(req: Any) -> None:
     body = req.body()
-    req.send_result(start_pcap_capture(
-        req.data_dir,
-        str(body.get("agent_id") or ""),
-        interface=str(body.get("interface") or "any"),
-        bpf_filter=str(body.get("bpf_filter") or ""),
-        duration_sec=int(body.get("duration_sec") or 20),
-        max_mb=int(body.get("max_mb") or 10),
-        os_hint=str(body.get("os") or "linux"),
-    ))
+    aid = str(body.get("agent_id") or "").strip()
+    if allowed(req, "rmm_scripting", [aid]) and (who := confirmed_actor(req, body)):
+        req.send_result(start_pcap_capture(req.data_dir, aid, interface=str(body.get("interface") or "any"), bpf_filter=str(body.get("bpf_filter") or ""),
+                                           duration_sec=body.get("duration_sec"), max_mb=body.get("max_mb"), actor=who))
 
 
 ROUTES = [

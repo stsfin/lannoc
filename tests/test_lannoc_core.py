@@ -1017,20 +1017,10 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(v60.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
             self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
 
-    def test_v62_pcap_ca_apppatch_wantrace_bufferbloat_ipam(self) -> None:
+    def test_v62_apppatch_wantrace_bufferbloat_ipam(self) -> None:
         import lannoc_telemetry as v62
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
-            # 20.10 PCAP
-            pc = v62.start_pcap_capture(d, "agt1", interface="eth0", bpf_filter="port 443", duration_sec=30, max_mb=5)
-            self.assertTrue(pc["ok"] and "tcpdump" in pc["capture"]["command"])
-            self.assertEqual(v62.list_pcap_captures(d)["count"], 1)
-            # 20.11 Private CA
-            ca = v62.init_private_ca(d, "Test Root CA")
-            self.assertTrue(ca["initialized"])
-            crt = v62.issue_internal_cert(d, "proxmox.lan.local", sans="proxmox.lan.local,192.168.0.10")
-            self.assertTrue(crt["ok"] and crt["cert"]["status"] == "active")
-            self.assertTrue(v62.revoke_internal_cert(d, crt["cert"]["cert_id"])["revoked"])
             # 20.12 Third-Party App Patching
             self.assertTrue(v62.save_app_patching_policy(d, {"rules": {"vlc": "block"}})["ok"])
             run_p = v62.run_app_patching_dry_or_live(d, os_target="windows", dry_run=True)
