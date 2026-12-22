@@ -136,14 +136,9 @@ from lannoc_watchtower_arp import (  # noqa: F401
 )
 from lannoc_chaos_compliance import (  # noqa: F401
     DNSBL_ZONES,
-    _compute_infra_fingerprints,
     _http_get_text,
-    _in_maintenance,
-    approve_config_baseline,
     build_compliance_audit_pack_zip,
     check_public_net_intel,
-    get_config_drift_status,
-    run_config_drift_check,
     simulate_chaos_failover,
 )
 from lannoc_proxy_watchdog import (  # noqa: F401

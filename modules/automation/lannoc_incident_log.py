@@ -3,29 +3,15 @@ Extracted from modules/core/lannoc_core_features.py.
 """
 from __future__ import annotations
 
-import base64
-import collections
-import concurrent.futures
 import datetime
-import http.client
-import json
-import os
 import re
 import secrets
-import shutil
-import socket
-import ssl
-import struct
-import subprocess
 import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, number_between, to_float as _to_float
 
 # ---------------------------------------------------------------------------
 # 2. Incident Timeline & Post-Mortem Log
@@ -39,20 +25,12 @@ def _incidents_file(data_dir: Path) -> Path:
 
 
 def _load_incidents_raw(data_dir: Path) -> list[dict[str, Any]]:
-    fp = _incidents_file(data_dir)
-    if fp.is_file():
-        try:
-            raw = json.loads(fp.read_text(encoding="utf-8-sig"))
-            if isinstance(raw, list):
-                return [x for x in raw if isinstance(x, dict)]
-        except Exception:
-            pass
-    return []
+    raw = _read_json(_incidents_file(data_dir), [])
+    return [x for x in raw if isinstance(x, dict)] if isinstance(raw, list) else []
 
 
 def _save_incidents_raw(data_dir: Path, items: list[dict[str, Any]]) -> None:
-    items_sorted = sorted(items, key=lambda x: str(x.get("startedAt") or ""), reverse=True)[:150]
-    _incidents_file(data_dir).write_text(json.dumps(items_sorted, indent=2), encoding="utf-8")
+    _write_json(_incidents_file(data_dir), sorted(items, key=lambda x: str(x.get("startedAt") or ""), reverse=True)[:150])
 
 
 def _dismissed_file(data_dir: Path) -> Path:
@@ -74,105 +52,124 @@ def _parse_iso_ts(val: str) -> float:
         return 0.0
 
 
+def _iso(ts: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+
+
+def _outages(history_payload: dict[str, Any] | None, nodes: dict[str, dict[str, Any]], now: float) -> list[dict[str, Any]]:
+    """Every outage in the history, oldest first: {start, end, id, label, wan}. end is None while the device is offline."""
+    rows = []
+    for ev in (history_payload or {}).get("events") or []:
+        if not isinstance(ev, dict):
+            continue
+        kind = str(ev.get("type") or ev.get("kind") or ev.get("event") or "").lower()
+        # History events carry "ts" as an ISO string ("2026-12-16T12:41:42+00:00"), older ones as epoch seconds.
+        raw = ev.get("ts") or ev.get("timestamp") or ev.get("time")
+        ts = _to_float(raw) or _parse_iso_ts(str(raw or ""))
+        down = any(w in kind for w in ("offline", "down", "outage"))
+        if ts and (down or kind in ("online", "device_online", "up")):
+            rows.append((ts, down, ev))
+    rows.sort(key=lambda r: r[0])
+    found: list[dict[str, Any]] = []
+    going: dict[str, dict[str, Any]] = {}
+    for ts, down, ev in rows:
+        nid = str(ev.get("nodeId") or ev.get("id") or "")
+        node = nodes.get(nid) or {}
+        label = str(node.get("label") or ev.get("label") or nid or "?")
+        key = nid or label
+        if not down:
+            if key in going:
+                going.pop(key)["end"] = ts
+        elif key not in going:
+            wan = str(node.get("category") or "").lower() in ("wan", "modem") or bool(re.search(r"\bwan\b", label, re.I))
+            going[key] = {"start": ts, "end": None, "id": key, "label": label, "wan": wan}
+            found.append(going[key])
+    for key, out in going.items():
+        if (nodes.get(key) or {}).get("online") is not False:  # back or gone from the map, and nobody saw when
+            out["end"], out["guess"] = out["start"], True
+    return found
+
+
+def _describe(group: list[dict[str, Any]], now: float) -> dict[str, Any]:
+    """What an incident says about a group of outages."""
+    affected = {o["id"]: o["label"] for o in group}
+    wan, n, start = any(o["wan"] for o in group), len(affected), group[0]["start"]
+    if wan:
+        title = ("incAutoWan", "Internet connection down ({n} devices offline)", {"n": n})
+    elif n > 1:
+        title = ("incAutoMany", "{n} devices went offline", {"n": n})
+    else:
+        title = ("incAutoOne", "{name} went offline", {"name": group[0]["label"]})
+    going = any(o["end"] is None for o in group)
+    end = now if going else max(o["end"] for o in group)
+    over = not going and (now - end > 1800 or not any(o.get("guess") for o in group))
+    return {
+        "titleKey": title[0], "titleParams": title[2], "title": title[1].format(**title[2])[:120],
+        "severity": "critical" if wan or n >= 3 else "warning",
+        "status": "resolved" if over else "open", "resolvedAt": _iso(end) if over else "",
+        "startedAt": _iso(start), "durationMin": max(1, round((end - start) / 60)),
+        "affectedNodes": [{"id": k, "label": v} for k, v in list(affected.items())[:20]],
+    }
+
+
 def sync_incidents_from_history(
     data_dir: Path,
     history_payload: dict[str, Any] | None,
     topology: dict[str, Any] | None,
 ) -> list[dict[str, Any]]:
-    """Auto-group recent outage events from history into incidents without duplicating existing ones."""
+    """Keeps an incident for every outage in the history: outages that begin within 15 minutes of each other are one. It
+    stays open while a device in it is offline. What a person has set (status, title) stays as it is."""
+    nodes = {str(n["id"]): n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict) and n.get("id")}
+    now = time.time()
+    groups: list[list[dict[str, Any]]] = []
+    for out in _outages(history_payload, nodes, now):
+        if groups and out["start"] - groups[-1][-1]["start"] <= 900:
+            groups[-1].append(out)
+        else:
+            groups.append([out])
     with _incidents_lock:
         incidents = _load_incidents_raw(data_dir)
-        # Deleted auto-grouped incidents stay deleted: their outage window would otherwise be grouped again.
-        existing_windows = {str(x.get("autoKey") or "") for x in incidents if x.get("autoKey")} | _load_dismissed_keys(data_dir)
-        node_labels = {
-            str(n.get("id") or ""): str(n.get("label") or n.get("id") or "")
-            for n in ((topology or {}).get("nodes") or [])
-            if isinstance(n, dict)
-        }
-
-        events = list((history_payload or {}).get("events") or [])
-        outage_events: list[tuple[float, dict[str, Any]]] = []
-        for ev in events:
-            if not isinstance(ev, dict):
-                continue
-            kind = str(ev.get("type") or ev.get("kind") or ev.get("event") or "").lower()
-            msg = str(ev.get("message") or ev.get("summary") or "").lower()
-            if any(w in kind for w in ("offline", "down", "outage")) or "went offline" in msg or "wan down" in msg:
-                # History events carry "ts" as an ISO string ("2026-12-16T12:41:42+00:00"), older ones as epoch seconds.
-                raw_ts = ev.get("ts")
-                try:
-                    ts = float(raw_ts or 0.0)
-                except (TypeError, ValueError):
-                    ts = _parse_iso_ts(str(raw_ts))
-                ts = ts or _parse_iso_ts(str(ev.get("timestamp") or ev.get("time") or ""))
-                if ts > 0:
-                    outage_events.append((ts, ev))
-
-        outage_events.sort(key=lambda x: x[0])
-
-        # Group outage events within 15 minutes (900s) of each other
-        groups: list[list[tuple[float, dict[str, Any]]]] = []
-        for item in outage_events:
-            if not groups or (item[0] - groups[-1][-1][0]) > 900.0:
-                groups.append([item])
-            else:
-                groups[-1].append(item)
-
-        changed = False
-        # An auto-grouped outage logged while it was still going on stays "open" until the outage has been
-        # over for 30 minutes; then it resolves itself, unless someone set its status by hand.
-        now_ts = time.time()
-        for inc in incidents:
-            if inc.get("autoGrouped") and inc.get("status") == "open" and not inc.get("statusSetByUser"):
-                end_ts = _parse_iso_ts(str(inc.get("startedAt") or "")) + 60.0 * float(inc.get("durationMin") or 0)
-                if end_ts > 0 and now_ts - end_ts > 1800:
-                    inc["status"] = "resolved"
-                    inc["resolvedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(end_ts))
-                    changed = True
-
+        # An incident knows its outages by quarter hours, so it is still recognised when the oldest have left the history.
+        by_key = {k: inc for inc in incidents for k in (inc.get("autoKey"), *(inc.get("autoKeys") or [])) if k}
+        deleted = _load_dismissed_keys(data_dir)
+        changed, seen = False, set()
         for grp in groups[-25:]:
-            start_ts = grp[0][0]
-            end_ts = grp[-1][0]
-            auto_key = f"auto-{int(start_ts // 900)}"
-            if auto_key in existing_windows:
+            keys = [f"auto-{int(o['start'] // 900)}" for o in grp]
+            if deleted.intersection(keys):
                 continue
-            affected_map: dict[str, str] = {}
-            is_wan = False
-            for _, ev in grp:
-                nid = str(ev.get("nodeId") or ev.get("id") or "")
-                lbl = str(ev.get("label") or node_labels.get(nid) or nid or "Network")
-                if "wan" in str(ev.get("type") or "").lower() or "wan" in lbl.lower():
-                    is_wan = True
-                if nid or lbl:
-                    affected_map[nid or lbl] = lbl
-            affected = [{"id": k, "label": v} for k, v in list(affected_map.items())[:20]]
-            sev = "critical" if (is_wan or len(affected) >= 3) else "warning"
-            title = (
-                f"WAN / Multi-Device Outage ({len(affected)} affected)"
-                if is_wan or len(affected) >= 2
-                else f"{affected[0]['label']} went offline"
-                if affected
-                else "Network Outage"
-            )
-            started_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(start_ts))
-            dur_min = max(1, int(round((end_ts - start_ts) / 60.0)))
-            incidents.append({
-                "id": f"inc-{int(start_ts)}-{len(incidents)}",
-                "autoKey": auto_key,
-                "autoGrouped": True,
-                "title": title[:120],
-                "severity": sev,
-                "status": "resolved" if (time.time() - end_ts) > 1800 else "open",
-                "startedAt": started_iso,
-                "resolvedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(end_ts)) if (time.time() - end_ts) > 1800 else "",
-                "durationMin": dur_min,
-                "affectedNodes": affected,
-                "rootCause": "",
-                "resolution": "",
-            })
-            existing_windows.add(auto_key)
-            changed = True
-
+            facts = _describe(grp, now)
+            inc = next((by_key[k] for k in keys if k in by_key), None)
+            if inc is None:
+                inc = {"id": f"inc-{int(grp[0]['start'])}-{len(incidents)}", "autoKey": keys[0], "autoGrouped": True, "rootCause": "", "resolution": ""}
+                incidents.append(inc)
+            seen.add(id(inc))
+            if str(inc.get("startedAt") or "~") < facts["startedAt"]:  # its first outages have left the history
+                started = _parse_iso_ts(inc["startedAt"])
+                facts["durationMin"] += max(0, round((grp[0]["start"] - started) / 60))
+                facts["startedAt"] = inc["startedAt"]
+                old = {str(a.get("id")): a for a in inc.get("affectedNodes") or [] if isinstance(a, dict)}
+                if set(old) - {a["id"] for a in facts["affectedNodes"]}:
+                    for k in ("affectedNodes", "title", "titleKey", "titleParams", "severity"):
+                        facts.pop(k)
+            if inc.get("statusSetByUser"):
+                for k in ("status", "resolvedAt", "durationMin"):
+                    facts.pop(k)
+            if inc.get("titleSetByUser"):
+                for k in ("title", "titleKey", "titleParams"):
+                    facts.pop(k, None)
+            if inc.get("severitySetByUser"):
+                facts.pop("severity", None)
+            facts["autoKeys"] = sorted({*(inc.get("autoKeys") or []), *keys})
+            if any(inc.get(k) != v for k, v in facts.items() if k != "durationMin" or facts.get("status") != "open"):
+                changed = True
+            inc.update(facts)
+        for inc in incidents:  # an open one that the history no longer mentions ends when its devices answer again
+            if inc.get("autoGrouped") and inc.get("status") == "open" and not inc.get("statusSetByUser") and id(inc) not in seen:
+                ids = [str(a.get("id")) for a in inc.get("affectedNodes") or [] if isinstance(a, dict)]
+                if not any((nodes.get(i) or {}).get("online") is False for i in ids):
+                    started = _parse_iso_ts(str(inc.get("startedAt") or "")) or now
+                    inc.update(status="resolved", resolvedAt=_iso(min(now, started + 60 * float(inc.get("durationMin") or 0))))
+                    changed = True
         if changed:
             _save_incidents_raw(data_dir, incidents)
         return sorted(incidents, key=lambda x: str(x.get("startedAt") or ""), reverse=True)
@@ -197,8 +194,12 @@ def save_incident(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
 
         if existing is not None:
             if "title" in payload and str(payload["title"]).strip():
-                existing["title"] = str(payload["title"]).strip()[:120]
-            existing["severity"] = sev
+                title = str(payload["title"]).strip()[:120]
+                if title != existing.get("title"):
+                    existing.update(title=title, titleSetByUser=True)
+                    existing.pop("titleKey", None)
+            if sev != existing.get("severity"):
+                existing.update(severity=sev, severitySetByUser=True)
             if "status" in payload and status != existing.get("status"):
                 existing["statusSetByUser"] = True
             existing["status"] = status
@@ -228,7 +229,7 @@ def save_incident(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
                 "status": status,
                 "startedAt": str(payload.get("startedAt") or now_iso),
                 "resolvedAt": now_iso if status == "resolved" else "",
-                "durationMin": int(payload.get("durationMin") or 0),
+                "durationMin": int(number_between("durationMin", payload.get("durationMin") or 0, 0, 525600)),
                 "affectedNodes": payload.get("affectedNodes") if isinstance(payload.get("affectedNodes"), list) else [],
                 "rootCause": str(payload.get("rootCause") or "")[:2000],
                 "resolution": str(payload.get("resolution") or "")[:2000],
@@ -245,7 +246,7 @@ def delete_incident(data_dir: Path, inc_id: str) -> bool:
         gone = [x for x in incidents if x.get("id") == inc_id]
         if not gone:
             return False
-        keys = [str(x.get("autoKey")) for x in gone if x.get("autoKey")]
+        keys = [str(k) for x in gone for k in (x.get("autoKey"), *(x.get("autoKeys") or [])) if k]
         if keys:
             dismissed = sorted(_load_dismissed_keys(data_dir) | set(keys))[-500:]
             _write_json(_dismissed_file(data_dir), dismissed)

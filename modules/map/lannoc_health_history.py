@@ -58,9 +58,9 @@ def compute_health_score(
         avail_score -= min(10.0, offline_ratio * 10.0)
     avail_score = max(0.0, round(avail_score, 1))
 
-    uptime_pct = float((sla_data or {}).get("uptimePct", 100.0))
-    sla_met = bool((sla_data or {}).get("slaMet", True))
-    wan_score = round(max(0.0, min(25.0, (uptime_pct / 100.0) * 25.0 - (0.0 if sla_met else 4.0))), 1)
+    # Without a measured uptime the internet part is left out and the others make up the 100.
+    uptime_pct, sla_met = (sla_data or {}).get("uptimePct"), (sla_data or {}).get("slaMet")
+    wan_score = None if uptime_pct is None else round(max(0.0, min(25.0, uptime_pct / 4.0 - (0.0 if sla_met else 4.0))), 1)
 
     high_risk = int((vlan_audit or {}).get("highRiskCount", 0))
     med_risk = int((vlan_audit or {}).get("mediumRiskCount", 0))
@@ -74,7 +74,8 @@ def compute_health_score(
     exp_penalty = min(15.0, expired_cnt * 6.0 + crit_exp_cnt * 3.0 + warn_exp_cnt * 1.0)
     exp_score = round(max(0.0, 15.0 - exp_penalty), 1)
 
-    total_score = int(round(max(0.0, min(100.0, avail_score + wan_score + sec_score + exp_score))))
+    points = avail_score + sec_score + exp_score
+    total_score = int(round(max(0.0, min(100.0, points / 0.75 if wan_score is None else points + wan_score))))
     grade = "A" if total_score >= 90 else ("B" if total_score >= 78 else ("C" if total_score >= 62 else "D"))
     status = "ok" if total_score >= 80 else ("warn" if total_score >= 60 else "err")
 
@@ -288,7 +289,7 @@ def _route_health_score(req: Any) -> None:
     from lannoc_net_audit import compute_isp_sla, compute_vlan_and_nat_audit
     from lannoc_network_tools import expiry_events
     topo = req.topology()
-    sla = compute_isp_sla(req.settings(), req.service("history").get_payload())
+    sla = compute_isp_sla(req.settings(), req.service("history").get_payload(), topo, req.data_dir)
     vlans = compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router"))
     req.send(200, compute_health_score(topo, sla, vlans, expiry_events(req, topo)))
 

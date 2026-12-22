@@ -333,7 +333,7 @@ Completed batches (each verified with the full test suite and the route inventor
   - *AWS and Cloudflare* (3) — `modules/integrations/lannoc_cloud_hybrid.py`.
   - *Git backup* (6) — `modules/core/lannoc_git_backup.py`: the map and saved switch configurations in a Git repository, with compare and restore.
   - *Incident log* (4) — `modules/automation/lannoc_incident_log.py`.
-  - *Configuration drift* (3) — `modules/security/lannoc_chaos_compliance.py`.
+  - *Configuration drift* (3) — `modules/security/lannoc_config_drift.py` (moved there in the audit).
   - *Multi-WAN* (3) — `modules/automation/lannoc_isp_multiwan.py`, and the *ISP scorecard* (2) — `modules/security/lannoc_net_audit.py`.
   - Router services added: `history_payload`, `backups`.
   - A Git push wrote back old settings; fixed in its own commit (`c74b4f1`).
@@ -667,6 +667,28 @@ Audit progress:
   - *Left*: the incident report is in English unless a model writes it, version 3 traps cannot be read, and the firmware list is short and kept by hand.
   - *Not tried*: real Netgear, Linksys, ZTE, Huawei, FortiGate, Kasa and HomeKit devices, a real trap sender, a real model.
   - *Tests*: `test_ai_reports_import_and_map_query`, `test_vendor_clients_and_polling`, `test_network_checks_and_traps`, `test_noc_v29_v35_v51_routes`.
+- **Batch 18 (Checkmk, Azure, fibre, AWS and Cloudflare, Git backup, incidents, drift, multi-WAN, ISP scorecard)**
+  - *Result*: of 9 features,
+    - 1 worked: multi-WAN.
+    - 5 in part: Checkmk, Azure, fibre, AWS / Cloudflare, Git backup.
+    - 3 not what they said: incident log, configuration drift, ISP scorecard.
+  - *Fixed*:
+    - Restore from Git called a backup method that does not exist and hid the error.
+    - Drift hashed the open ports, not the configuration, and had no schedule.
+    - The incident log used the time between events as the length of an outage.
+    - The ISP scorecard fell back to 100 % and an invented plan.
+    - `/metrics` had the same series twice for pools of the same name.
+  - *For developers*:
+    - `open_url()` in `lannoc_common.py` for requests with a password or token: it follows no redirect.
+    - `secret_for()` keeps a saved secret with the server it was saved for.
+    - `LanMapCore.addMapNode()` adds a device to the map, `errorText()` gives the translated error of an answer, `LanMapV25.generateQrSvg()` draws a QR code (up to 134 bytes).
+  - *Tried*:
+    - Git backup on a real Gitea 1.27: test, push, compare, a map of 2 MB, wrong and read-only tokens.
+    - `/metrics` with a real Prometheus 2.53.
+    - The cards in a browser with made-up services.
+  - *Left*: a baseline from before this version has to be approved again. Reasons an outside service gives are in its own language.
+  - *Not tried*: a real Checkmk, Azure, AWS, Cloudflare, GitHub or GitLab, and a real fibre modem.
+  - *Tests*: `test_config_drift`, `test_incident_log`, `test_isp_scorecard`, `test_checkmk_and_safe_requests`, `test_cloud_overviews`, `test_git_backup_repository`, `test_fibre_modem_reading`, `test_prometheus_metrics`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

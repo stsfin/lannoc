@@ -10,23 +10,24 @@ Client Credentials (Service Principal with Reader role on Subscription):
 """
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import json
-import ssl
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-_TOKEN_CACHE: dict[tuple[str, str], tuple[str, float]] = {}
+from lannoc_common import KeyedError, Remembered, open_url, service_refused
+from lannoc_router import error_answer
+
+_TOKEN_CACHE: dict[tuple[str, str, str], tuple[str, float]] = {}
+_overview = Remembered(60)
 
 ARM_BASE = "https://management.azure.com"
 PORTAL_BASE = "https://portal.azure.com/#@"
-
-
-def _ssl_ctx() -> ssl.SSLContext:
-    return ssl.create_default_context()
 
 
 def _http_json(
@@ -38,7 +39,7 @@ def _http_json(
 ) -> dict[str, Any]:
     req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_ctx()) as resp:
+        with open_url(req, timeout) as resp:
             raw = resp.read().decode("utf-8", errors="replace")
             return json.loads(raw) if raw.strip() else {}
     except urllib.error.HTTPError as e:
@@ -53,22 +54,20 @@ def _http_json(
             )
         except Exception:
             detail = str(e.reason)
-        raise RuntimeError(f"Azure HTTP {e.code}: {detail}") from e
-    except Exception as e:
-        raise RuntimeError(f"Azure request failed: {e}") from e
+        raise service_refused("Azure", e.code, detail) from e
 
 
-def _get_access_token(tenant_id: str, client_id: str, client_secret: str) -> str:
+def _get_access_token(tenant_id: str, client_id: str, client_secret: str, fresh: bool = False) -> str:
     tid = (tenant_id or "").strip()
     cid = (client_id or "").strip()
     csec = (client_secret or "").strip()
     if not tid or not cid or not csec:
-        raise ValueError("Azure Tenant ID, Client ID, and Client Secret are required")
+        raise KeyedError("azureErrSetup", "Enter the tenant ID, the client ID and the client secret.")
 
-    cache_key = (tid, cid)
+    cache_key = (tid, cid, hashlib.sha256(csec.encode("utf-8")).hexdigest())
     cached = _TOKEN_CACHE.get(cache_key)
     now = time.time()
-    if cached and cached[1] > now + 60:
+    if cached and cached[1] > now + 60 and not fresh:
         return cached[0]
 
     token_url = f"https://login.microsoftonline.com/{urllib.parse.quote(tid, safe='')}/oauth2/v2.0/token"
@@ -111,7 +110,7 @@ def _arm_get(token: str, path: str) -> dict[str, Any]:
     )
 
 
-def _arm_list_all(token: str, path: str, max_pages: int = 4) -> list[dict[str, Any]]:
+def _arm_list_all(token: str, path: str, max_pages: int = 50) -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     next_url: str | None = path
     pages = 0
@@ -182,14 +181,12 @@ def save_azure_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, 
         az["clientSecret"] = str(body.get("clientSecret")).strip()
     elif body.get("clearSecret"):
         az["clientSecret"] = ""
-    # Invalidate cached token for this tenant/client
-    _TOKEN_CACHE.pop((az.get("tenantId", ""), az.get("clientId", "")), None)
     saved["azure"] = az
     return get_azure_public_config(saved)
 
 
 def _resolve_subscription(token: str, configured_sub: str) -> tuple[str, str, list[dict[str, str]]]:
-    subs_raw = _arm_list_all(token, "/subscriptions?api-version=2022-12-01", max_pages=2)
+    subs_raw = _arm_list_all(token, "/subscriptions?api-version=2022-12-01")
     subs = [
         {
             "id": str(s.get("subscriptionId") or ""),
@@ -212,7 +209,7 @@ def _resolve_subscription(token: str, configured_sub: str) -> tuple[str, str, li
             return s["id"], s["name"], subs
     if subs:
         return subs[0]["id"], subs[0]["name"], subs
-    raise RuntimeError("No Azure subscriptions accessible to this Service Principal (assign Reader role)")
+    raise KeyedError("azureErrNoSub", "This app sees no subscription. Give it the Reader role on the subscription.")
 
 
 def test_azure_connection(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -220,8 +217,9 @@ def test_azure_connection(cfg: dict[str, Any]) -> dict[str, Any]:
     cid = str(cfg.get("clientId") or "").strip()
     csec = str(cfg.get("clientSecret") or "").strip()
     sub_cfg = str(cfg.get("subscriptionId") or "").strip()
-    token = _get_access_token(tid, cid, csec)
+    token = _get_access_token(tid, cid, csec, fresh=True)  # a remembered one would pass with a wrong secret
     sub_id, sub_name, subs = _resolve_subscription(token, sub_cfg)
+    _arm_list_all(token, f"/subscriptions/{sub_id}/resources?api-version=2021-04-01&$top=1", max_pages=1)  # Reader role there?
     return {
         "ok": True,
         "tenantId": tid,
@@ -241,7 +239,7 @@ def fetch_azure_overview(
     cid = str(cfg.get("clientId") or "").strip()
     csec = str(cfg.get("clientSecret") or "").strip()
     if not tid or not cid or not csec:
-        return {"enabled": True, "configured": False, "error": "Azure Service Principal credentials incomplete"}
+        return {"enabled": True, "configured": False}
 
     token = _get_access_token(tid, cid, csec)
     sub_id, sub_name, subs = _resolve_subscription(token, str(cfg.get("subscriptionId") or ""))
@@ -255,7 +253,10 @@ def fetch_azure_overview(
         except Exception:
             pass
 
-    errors: list[str] = []
+    errors: list[dict[str, str]] = []  # what could not be read, shown on the card with the part's own name
+
+    def failed(part: str, exc: Exception) -> None:
+        errors.append({**error_answer(exc, f"azure {part}"), "part": part})
 
     # 1. Virtual Networks
     vnets: list[dict[str, Any]] = []
@@ -294,15 +295,16 @@ def fetch_azure_overview(
                 }
             )
     except Exception as e:
-        errors.append(f"VNets: {e}")
+        failed("vnets", e)
 
     # 2. VPN / ExpressRoute Connections
     connections: list[dict[str, Any]] = []
     try:
-        raw_conns = _arm_list_all(
-            token,
-            f"/subscriptions/{sub_id}/providers/Microsoft.Network/connections?api-version=2023-11-01",
-        )
+        # Azure lists connections only per resource group, and that list has no status: find them, then ask for each.
+        found = _arm_list_all(token, f"/subscriptions/{sub_id}/resources?api-version=2021-04-01&$filter="
+                              + urllib.parse.quote("resourceType eq 'Microsoft.Network/connections'"))
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            raw_conns = list(pool.map(lambda c: _arm_get(token, f"{c['id']}?api-version=2023-11-01"), found))
         for c in raw_conns:
             props = c.get("properties") or {}
             connections.append(
@@ -320,7 +322,7 @@ def fetch_azure_overview(
                 }
             )
     except Exception as e:
-        errors.append(f"VPN Connections: {e}")
+        failed("connections", e)
 
     # 3. NIC & Public IP lookup maps (best effort for VM private/public IPs)
     nic_ip_map: dict[str, dict[str, str]] = {}
@@ -329,21 +331,19 @@ def fetch_azure_overview(
         raw_pips = _arm_list_all(
             token,
             f"/subscriptions/{sub_id}/providers/Microsoft.Network/publicIPAddresses?api-version=2023-11-01",
-            max_pages=2,
         )
         for p in raw_pips:
             pid = (p.get("id") or "").lower()
             ip = (p.get("properties") or {}).get("ipAddress") or ""
             if pid and ip:
                 pip_map[pid] = ip
-    except Exception:
-        pass
+    except Exception as e:
+        failed("addresses", e)
 
     try:
         raw_nics = _arm_list_all(
             token,
             f"/subscriptions/{sub_id}/providers/Microsoft.Network/networkInterfaces?api-version=2023-11-01",
-            max_pages=2,
         )
         for nic in raw_nics:
             nid = (nic.get("id") or "").lower()
@@ -359,22 +359,23 @@ def fetch_azure_overview(
                     pub = pip_map[pub_ref]
             if nid:
                 nic_ip_map[nid] = {"privateIp": priv, "publicIp": pub}
-    except Exception:
-        pass
+    except Exception as e:
+        failed("addresses", e)
 
     # 4. Virtual Machines
     vms: list[dict[str, Any]] = []
     try:
-        raw_vms = _arm_list_all(
-            token,
-            f"/subscriptions/{sub_id}/providers/Microsoft.Compute/virtualMachines?api-version=2024-03-01&statusOnly=true",
-        )
+        # One list has the size and the network, the other (statusOnly) has the power state.
+        path = f"/subscriptions/{sub_id}/providers/Microsoft.Compute/virtualMachines?api-version=2024-03-01"
+        raw_vms = _arm_list_all(token, path)
+        states = {str(v.get("id") or "").lower(): (v.get("properties") or {}).get("instanceView") or {}
+                  for v in (_arm_list_all(token, path + "&statusOnly=true") if raw_vms else [])}
         for vm in raw_vms:
             props = vm.get("properties") or {}
             hw = props.get("hardwareProfile") or {}
             os_type = ((props.get("storageProfile") or {}).get("osDisk") or {}).get("osType") or ""
             power = "Unknown"
-            for st in ((props.get("instanceView") or {}).get("statuses") or []):
+            for st in states.get(str(vm.get("id") or "").lower(), {}).get("statuses") or []:
                 code = str(st.get("code") or "")
                 if code.startswith("PowerState/"):
                     power = st.get("displayStatus") or code.split("/", 1)[1]
@@ -402,7 +403,7 @@ def fetch_azure_overview(
                 }
             )
     except Exception as e:
-        errors.append(f"VMs: {e}")
+        failed("vms", e)
 
     # 5. Azure Arc-Enabled Hybrid Servers
     arc_machines: list[dict[str, Any]] = []
@@ -427,9 +428,9 @@ def fetch_azure_overview(
                     "portalUrl": _portal_link(tid, m.get("id") or ""),
                 }
             )
-    except Exception:
-        # HybridCompute provider may not be registered on the subscription — ignore silently
-        pass
+    except Exception as e:
+        if "regist" not in str(e).lower():  # a subscription that never used Arc has nothing to list
+            failed("arcMachines", e)
 
     overlap_count = sum(len(v["overlaps"]) for v in vnets)
     return {
@@ -480,10 +481,10 @@ def _local_cidrs(req: Any) -> list[str]:
 def _route_azure_overview(req: Any) -> None:
     try:
         saved = req.settings()
-        data = fetch_azure_overview(saved.get("azure") or {}, local_cidrs=_local_cidrs(req))
-        req.send(200, {"ok": True, **data})
+        cfg, cidrs = saved.get("azure") or {}, _local_cidrs(req)
+        req.send(200, _overview.get((cfg, cidrs), lambda: {"ok": True, **fetch_azure_overview(cfg, local_cidrs=cidrs)}, req.query("fresh") == "1"))
     except Exception as exc:
-        req.send(200, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+        req.send(200, {"enabled": True, "configured": True, **error_answer(exc, "azure")})
 
 
 def _route_azure_config_get(req: Any) -> None:

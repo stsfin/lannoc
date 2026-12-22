@@ -403,10 +403,7 @@ from lannoc_automation import (
     test_secret_ref,
 )
 from lannoc_visibility import (
-    approve_config_baseline,
     build_compliance_audit_pack_zip,
-    get_config_drift_status,
-    run_config_drift_check,
 )
 from lannoc_visibility import (
     build_cable_book_labels_html,
@@ -861,6 +858,7 @@ import lannoc_cloud_hybrid as _lannoc_cloud_hybrid_routes_mod  # noqa: E402
 import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
 import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
 import lannoc_chaos_compliance as _lannoc_chaos_compliance_routes_mod  # noqa: E402
+import lannoc_config_drift  # noqa: E402
 import lannoc_noc_pro as _lannoc_noc_pro_routes_mod  # noqa: E402
 import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
 import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
@@ -1112,6 +1110,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_git_backup_routes_mod,
     _lannoc_incident_log_routes_mod,
     _lannoc_chaos_compliance_routes_mod,
+    lannoc_config_drift,
     _lannoc_noc_pro_routes_mod,
     _lannoc_reg_portal_routes_mod,
     _lannoc_i18n_overrides_routes_mod,
@@ -6411,6 +6410,10 @@ def background_ops_monitor() -> None:
             _maybe_run_cloud_auto_backup()
         except Exception as exc:
             log(f"Scheduled Google Drive backup check failed: {exc}")
+        try:
+            lannoc_config_drift.check_if_due(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, load_topology)
+        except Exception as exc:
+            log(f"Config drift check failed: {exc}")
 
         if _ops_wake_event.wait(timeout=60.0):
             _ops_wake_event.clear()

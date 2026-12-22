@@ -228,7 +228,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             </label>
             <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="${esc(t("v47PsTitlePh", "Primary Title / SSID"))}" />
             <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="${esc(t("v47PsSubPh", "Subtitle / Password / Port Trace"))}" />
-            <input id="v47-ps-qr" type="text" value="http://192.168.0.101:30027/" placeholder="${esc(t("v47PsQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
+            <input id="v47-ps-qr" type="text" value="${esc(window.location.origin)}/" placeholder="${esc(t("v47PsQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" class="btn xs primary" id="v47-ps-print">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</button>
               <a id="v47-ps-cable-link" href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🔌 ${esc(t("v47PsCableSheetBtn", "Cable Book Sheet"))}</a>
@@ -272,7 +272,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const qr = body.querySelector("#v47-ps-qr")?.value || title;
       const w = sz === "sm" ? 230 : (sz === "lg" ? 390 : 310);
       const qrSz = sz === "sm" ? 72 : (sz === "lg" ? 160 : 105);
-      const qrImg = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${qrSz}x${qrSz}&data=${encodeURIComponent(qr)}" width="${qrSz}" height="${qrSz}" alt="QR" style="border-radius:6px;border:1px solid #cbd5e1;background:#fff;padding:4px" />`;
+      const qrImg = `<div style="flex-shrink:0;line-height:0;border-radius:6px;border:1px solid #cbd5e1;background:#fff;padding:4px">${window.LanMapV25?.generateQrSvg?.(qr, qrSz) || `<span style="display:block;width:${qrSz}px;line-height:1.3;font-size:10px;color:#b91c1c">${esc(t("qrTooLong", "Too long for a QR code"))}</span>`}</div>`;
       const prev = body.querySelector("#v47-ps-preview");
       if (!prev) return;
       if (typ === "cable") {

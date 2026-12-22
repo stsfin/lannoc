@@ -8,8 +8,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **TrueNAS API Key Sent Unencrypted**: When the secure connection to TrueNAS failed, the storage pool card tried again over plain HTTP and sent the API key readable. It no longer does. If your TrueNAS was ever unreachable over HTTPS, make a new API key in it.
 - **Saved Passwords Could Go to Another Address**: Changing the address of a saved vendor integration, or the VPN mesh service, kept the old password and sent it to the new address. The password must now be entered again.
 - **SNMP Trap Log Showed the Community**: The community of a trap, which is a password, was part of the logged message. Traps are now read properly: the log shows what happened (*linkDown*, *coldStart* and so on) and the values that came with it, without the community.
+- **Device Addresses Went to a QR Website**: The QR stickers and the *Print Studio* had their codes drawn by api.qrserver.com, which saw the address in every code. Z9 now draws them itself.
+- **Saved Tokens Stay With Their Server**: Checkmk, Git backup and the fibre modem no longer send a saved password or token to a changed address, and none of the cloud services follows a redirect with it.
 
 ### Added & Changed
+- **Configuration Drift Works**: The card compared open ports, so a passing scan was a "drift" and a changed configuration was not. It now compares the newest saved configuration, the firmware, the addresses, the VLAN and the port forwards, by itself every 15 minutes, says what changed and alerts once per change. **Approve the baseline again after the update.**
+- **ISP Scorecard Without Made-Up Numbers**: It showed 100 % after eight outages and a 1000/100 plan nobody had entered. It now uses the history of the internet connection on the map and your own speed tests, and says so when there is nothing measured yet. The health score leaves the internet part out then.
+- **Checkmk Shows All States**: The card lists hosts that are down and services with a warning, with *Ack* and *1h Downtime* on each, and works with Checkmk 2.5 too. The test says whether the address, the site or the sign-in is wrong.
+- **Prometheus**: The free space and health of a pool carry the name of the NAS. The copied `prometheus.yml` has the lines for the API key, which `/metrics` needs.
 - **Saved Integrations Are Really Polled**: *Save for Auto-Poll* only polled when you pressed the button. Z9 now asks the saved devices every 15 minutes, and the Proxmox of your settings too, so the search for idle machines has fresh data.
 - **UniFi With an API Key**: *Network devices* signs in to a UniFi console with an API key: leave the username empty and enter the key as the password. Make the key on the console itself (UniFi Network: *Settings › Control Plane › Integrations*); a key from unifi.ui.com does not work, and the message now says so. For an account with two-factor sign-in, Z9 says that this is the reason instead of blaming the password.
 - **UniFi Knows Its Neighbours**: *LLDP / CDP Discovery* also reads the neighbours a UniFi console has found, without SNMP. It lists found neighbours that are not on the map yet; before, they were left out without a word.
@@ -19,6 +25,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Port Changes**: The card also shows devices whose ports have all closed, devices that left the map and new ones.
 
 ### Fixed
+- **Restoring From Git Made No Backup First**: The card promised one, but it failed without a word. The map is now saved before it is replaced, and nothing is replaced when that fails.
+- **Git Backup**: *Test* accepted a token that could only read. An unchanged map no longer makes an empty commit. The card says when the branch is missing and warns when the repository is public.
+- **Incident Log Closed Outages That Were Still Going On**: A device that had been down for four hours was "resolved" after one minute. An incident now stays open until the device is back and shows how long it lasted.
+- **A Failed Pool Looked Healthy in Prometheus**: With pools of the same name on two TrueNAS systems, only the first one arrived. An odd character in a pool name could make the page unreadable.
+- **Add to Map** did nothing on the Azure and fibre cards.
+- **Cloud Cards**: One service without rights emptied the whole Azure or AWS card. The rest is now shown, with the reason. AWS tunnels count as up only when they are, and Cloudflare lists all zones.
+- **Fibre Modems**: Any web page passed as a modem, and Huawei values could land in the wrong place. The card says when the modem shows nothing without signing in.
+- **Long Texts in QR Codes** were cut without a word, which made a code that led nowhere. Z9 now says that the text is too long.
 - **Incident Report Made Things Up**: Without an AI the report said that the connection was "restored and verified" and had an invented timeline. It now holds what Z9 recorded about the device in the last 24 hours, and marks the parts for you to fill in. The AI is told not to invent anything. The *CVE and configuration explainer* says that it needs the AI instead of giving a ready-made text.
 - **Import Matcher**: Lists separated by semicolons, as a Finnish or German Excel saves them, were read as one column. "Description" was taken for an IP address and "Snmp" for a serial number, and MAC addresses with dashes never matched.
 - **Firmware Check Said OK Without Checking**: Every reported version got a green *ok*. The card now says that a version is not on its short list of old ones, and the list knows more old systems.

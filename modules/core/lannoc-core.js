@@ -180,8 +180,31 @@
     return ok;
   }
 
+  // What a server answer says went wrong, translated.
+  const errorText = (j) => errorFrom(j, "").message;
+
+  // Puts a device on the map next to the router and links the two. Undo takes it off again.
+  function addMapNode(node, link) {
+    const app = window.LanMapApp;
+    const topo = app?.getData?.();
+    if (!topo) return false;
+    const of = (...cats) => topo.nodes.find((n) => cats.includes(n.category));
+    const router = of("router") || of("modem", "wan");
+    app.pushUndoState?.(node.label);
+    const { dx = 200, dy = -90, ...rest } = node;
+    topo.nodes.push({ ips: [], mac: null, vendor: "", ports: [], pingMs: null, room: "", notes: "", online: null, discovered: false, confirmed: true, ...rest,
+      x: Number(router?.x ?? 400) + dx, y: Math.max(40, Number(router?.y ?? 160) + dy) });
+    if (router) {
+      topo.links = topo.links || [];
+      topo.links.push({ id: `l-${Date.now()}`, from: router.id, to: node.id, confirmed: true, ...link });
+    }
+    app.saveData?.(true);
+    app.render?.();
+    return true;
+  }
+
   // The translator remembers the first placeholder of a field and would put it back over a new one.
   const setPlaceholder = (el, text) => { delete el.dataset.i18nPhOrig; el.placeholder = text; };
 
-  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
+  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
 })();

@@ -15,6 +15,7 @@ import ssl
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -82,6 +83,54 @@ def number_between(name: str, value: Any, low: float, high: float) -> float:
     if num is None or not low <= num <= high:
         raise NumberError(name, low, high)
     return num
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_a: Any, **_k: Any) -> None:
+        return None
+
+
+def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLContext | None = None) -> Any:
+    """urlopen for requests that carry a password or token: urllib would send it along to wherever a redirect points."""
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context or make_ssl_ctx(insecure)), NoRedirect())
+    try:
+        return opener.open(req, timeout=timeout)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (301, 302, 303, 307, 308):
+            to = url_without_secrets(urllib.parse.urljoin(exc.url or "", exc.headers.get("Location") or ""))
+            exc.close()
+            raise KeyedError("errRedirected", f"The server points to another address: {to}. Enter that address if it is the right one.",
+                             {"url": to}) from None
+        raise
+    except (OSError, http.client.HTTPException) as exc:
+        host = urllib.parse.urlsplit(req.full_url if isinstance(req, urllib.request.Request) else req).netloc.rsplit("@", 1)[-1]
+        why = getattr(exc, "reason", None) or exc
+        raise KeyedError("v60WrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": str(why)}) from exc
+
+
+def service_refused(service: str, status: int, detail: Any) -> KeyedError:
+    detail = " ".join(str(detail or "").split())[:220]
+    return KeyedError("errServiceAnswer", f"{service} answered HTTP {status}: {detail}", {"service": service, "status": status, "detail": detail})
+
+
+def _origin(url: Any) -> tuple[str, str, int]:
+    s = str(url or "").strip()
+    try:
+        u = urllib.parse.urlsplit(s if "://" in s else "https://" + s)
+        return u.scheme.lower(), (u.hostname or "").lower(), u.port or (80 if u.scheme.lower() == "http" else 443)
+    except ValueError:
+        return "", s, 0
+
+
+def secret_for(typed: Any, saved: Any, new_url: Any, saved_url: Any) -> str:
+    """The password or token to use with an address. An empty field means the saved one, but only for the server it was
+    saved for: otherwise a changed address would be enough to have it sent anywhere."""
+    secret = str(typed or "").strip()
+    if secret or not saved:
+        return secret
+    if _origin(new_url) != _origin(saved_url):
+        raise KeyedError("errSecretNewAddress", "The address changed. Enter the password or token again.")
+    return str(saved)
 
 
 class Remembered:

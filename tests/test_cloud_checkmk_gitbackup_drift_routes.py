@@ -2,6 +2,7 @@
 Cloudflare, Git backup, incidents, config drift, multi-WAN and ISP SLA. Every outside call is stubbed."""
 import _paths  # noqa: F401
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -9,16 +10,17 @@ from unittest import mock
 import azure_client
 import checkmk_client
 import fiber_ont_client
-import lannoc_chaos_compliance
 import lannoc_cloud_hybrid
+import lannoc_config_drift
 import lannoc_git_backup
 import lannoc_incident_log
 import lannoc_isp_multiwan
 import lannoc_net_audit
 import lannoc_router
+from lannoc_backup import BackupManager
 
 MODS = (checkmk_client, azure_client, fiber_ont_client, lannoc_cloud_hybrid, lannoc_git_backup, lannoc_incident_log,
-        lannoc_chaos_compliance, lannoc_isp_multiwan, lannoc_net_audit)
+        lannoc_config_drift, lannoc_isp_multiwan, lannoc_net_audit)
 
 
 class FakeHttp:
@@ -46,7 +48,6 @@ class Batch18RouteTests(unittest.TestCase):
         self.topo = {"meta": {"subnet": "10.96.0.0/24"}, "networks": [{"cidr": "10.97.0.0/24"}],
                      "nodes": [{"id": "gw", "label": "Synthetic router", "ip": "10.96.0.1", "category": "router"}], "links": []}
         self.saved_topos = []
-        self.snapshots = []
         self.history = {"samples": [], "events": []}
 
         def update(mut):
@@ -55,11 +56,12 @@ class Batch18RouteTests(unittest.TestCase):
             self.saved = cur
             self.writes += 1
             return res
-        backups = mock.Mock()
-        backups.create_snapshot.side_effect = lambda topo, reason="": self.snapshots.append(reason)
+        # The real backup class: a stand-in with a made-up method once hid that no backup was ever made.
+        self.backups = BackupManager(self.d / "backups")
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
-            "save_topology": lambda: self.saved_topos.append, "history_payload": lambda: self.history, "backups": lambda: backups,
+            "save_topology": lambda: self.saved_topos.append, "history_payload": lambda: self.history, "backups": lambda: self.backups,
+            "scan_lock": threading.Lock, "forget_new_macs_on_map": lambda: lambda topo: None,
         })
         for mod in MODS:
             self.router.add(mod)
@@ -85,12 +87,14 @@ class Batch18RouteTests(unittest.TestCase):
             st, res = self.call("GET", "/api/v59/checkmk/status")
         self.assertEqual(f.call_args.args[0]["secret"], "SYN-CMK")
         self.assertNotIn("SYN-CMK", str(res))
-        with mock.patch.object(checkmk_client, "test_checkmk_connection", return_value={"ok": False, "error": "refused"}) as t:
+        with mock.patch.object(checkmk_client, "test_checkmk_connection", return_value={"ok": True}) as t:
             st, res = self.call("POST", "/api/v59/checkmk/test", {"url": "http://127.0.0.1:2", "site": ""})
-        self.assertEqual((st, t.call_args.args[0]["url"], t.call_args.args[0]["site"]), (400, "http://127.0.0.1:2", "syn"))
+            self.assertEqual((st, res["error_key"], t.called), (400, "errSecretNewAddress", False), "the saved secret goes nowhere else")
+            st, res = self.call("POST", "/api/v59/checkmk/test", {"url": "http://127.0.0.1:2", "site": "", "secret": "SYN-NEW"})
+        self.assertEqual((st, t.call_args.args[0]["url"], t.call_args.args[0]["secret"]), (200, "http://127.0.0.1:2", "SYN-NEW"))
         with mock.patch.object(checkmk_client, "acknowledge_checkmk_problem", return_value={"ok": True}) as ack:
             st, _ = self.call("POST", "/api/v59/checkmk/acknowledge", {"host_name": "gw", "service": "CPU"})
-        self.assertEqual((st, ack.call_args.args[1], ack.call_args.kwargs["comment"]), (200, "gw", "Acknowledged via Z9 Control Center"))
+        self.assertEqual((st, ack.call_args.args[1], ack.call_args.kwargs["comment"]), (200, "gw", ""))
         with mock.patch.object(checkmk_client, "schedule_checkmk_downtime", return_value={"ok": True}) as dt:
             self.call("POST", "/api/v59/checkmk/downtime", {"host_name": "gw", "duration_min": "30"})
         self.assertEqual(dt.call_args.kwargs["duration_min"], 30)
@@ -106,9 +110,9 @@ class Batch18RouteTests(unittest.TestCase):
         with mock.patch.object(azure_client, "fetch_azure_overview", return_value={"vnets": []}) as ov:
             st, res = self.call("GET", "/api/v31/azure")
         self.assertEqual((res, ov.call_args.kwargs["local_cidrs"]), ({"ok": True, "vnets": []}, ["10.96.0.0/24", "10.97.0.0/24"]))
-        with mock.patch.object(azure_client, "fetch_azure_overview", side_effect=RuntimeError("synthetic")):
-            st, res = self.call("GET", "/api/v31/azure")
-        self.assertEqual((st, res["ok"], res["error"]), (200, False, "synthetic"))
+        with mock.patch.object(azure_client, "fetch_azure_overview", side_effect=azure_client.KeyedError("azureErrNoSub", "synthetic")):
+            st, res = self.call("GET", "/api/v31/azure", qs={"fresh": ["1"]})
+        self.assertEqual((st, res["ok"], res["error_key"]), (200, False, "azureErrNoSub"))
         with mock.patch.object(azure_client, "test_azure_connection", return_value={"ok": True}) as t:
             self.call("POST", "/api/v31/azure/test", {"subscriptionId": "s9"})
         self.assertEqual((t.call_args.args[0]["clientSecret"], t.call_args.args[0]["subscriptionId"]), ("SYN-AZ", "s9"))
@@ -127,7 +131,9 @@ class Batch18RouteTests(unittest.TestCase):
         st, res = self.call("GET", "/api/v32/fiber/config")
         self.assertEqual((res["config"]["host"], res["config"]["hasPassword"]), ("127.0.0.1", True))
         with mock.patch.object(fiber_ont_client, "probe_fiber_ont", return_value={"ok": False}) as probe:
-            self.call("POST", "/api/v32/fiber/test", {"https": True})
+            st, res = self.call("POST", "/api/v32/fiber/test", {"host": "127.0.0.2"})
+            self.assertEqual((res["error_key"], probe.called), ("errSecretNewAddress", False))
+            self.call("POST", "/api/v32/fiber/test", {"https": True, "password": "SYN-ONT"})
         self.assertEqual((probe.call_args.args[0]["password"], probe.call_args.args[0]["https"]), ("SYN-ONT", True))
         with mock.patch.object(fiber_ont_client, "fetch_fiber_overview", return_value={"ok": True, "rxDbm": -18.2}):
             st, res = self.call("GET", "/api/v32/fiber")
@@ -154,7 +160,13 @@ class Batch18RouteTests(unittest.TestCase):
         old = {"nodes": [{"id": "old"}], "links": []}
         with mock.patch.object(lannoc_git_backup, "fetch_git_topology_at_sha", return_value=old):
             st, res = self.call("POST", "/api/v36/git-backup/restore", {"sha": "abcdef1234"})
-        self.assertEqual((res, self.saved_topos, self.snapshots), ({"ok": True, "sha": "abcdef1234", "nodes": 1}, [old], ["pre-git-restore-abcdef12"]))
+        self.assertEqual((res, self.saved_topos), ({"ok": True, "sha": "abcdef1234", "nodes": 1}, [old]))
+        self.assertEqual(len(list((self.d / "backups").iterdir())), 1, "the map of before is on disk")
+        self.assertEqual(old["meta"]["version"], 2, "newer than the map that it replaces")
+        with mock.patch.object(lannoc_git_backup, "fetch_git_topology_at_sha", return_value=old), \
+                mock.patch.object(self.backups, "create_backup", side_effect=OSError("disk full")):
+            st, res = self.call("POST", "/api/v36/git-backup/restore", {"sha": "abcdef1234"})
+        self.assertEqual((res["ok"], len(self.saved_topos)), (False, 1), "no backup, no restore")
 
     def test_incidents(self):
         st, res = self.call("POST", "/api/v28/incidents", {"title": "Synthetic outage", "severity": "high"})
@@ -169,10 +181,10 @@ class Batch18RouteTests(unittest.TestCase):
         self.assertEqual(st, 400)
 
     def test_config_drift_writes_settings(self):
-        with mock.patch.object(lannoc_chaos_compliance, "run_config_drift_check", side_effect=lambda cur, topo, d: cur.setdefault("drift", "checked") and {"ok": True, "drifted": 0}):
+        with mock.patch.object(lannoc_config_drift, "run_config_drift_check", side_effect=lambda cur, topo, d: cur.setdefault("drift", "checked") and {"ok": True, "drifted": 0}):
             st, res = self.call("POST", "/api/v44/config-drift/check")
         self.assertEqual((res, self.saved.get("drift")), ({"ok": True, "drifted": 0}, "checked"))
-        with mock.patch.object(lannoc_chaos_compliance, "approve_config_baseline", side_effect=RuntimeError("synthetic")):
+        with mock.patch.object(lannoc_config_drift, "approve_config_baseline", side_effect=RuntimeError("synthetic")):
             st, res = self.call("POST", "/api/v44/config-drift/approve")
         self.assertEqual(st, 400)
         st, res = self.call("GET", "/api/v44/config-drift")
@@ -193,10 +205,10 @@ class Batch18RouteTests(unittest.TestCase):
         self.assertEqual(res["config"]["lastProbeTs"], "2027-01-01T00:00:00Z")
 
     def test_isp_sla(self):
-        st, res = self.call("POST", "/api/v25/isp-sla/config", {"ispName": "Synthetic ISP", "planDownMbps": "0", "slaTargetPct": 120})
-        self.assertEqual(self.saved["ispSla"], {"ispName": "Synthetic ISP", "planDownMbps": 1.0, "planUpMbps": 100.0, "slaTargetPct": 100.0})
+        st, res = self.call("POST", "/api/v25/isp-sla/config", {"ispName": "Synthetic ISP", "planDownMbps": "500", "slaTargetPct": 99.9})
+        self.assertEqual(self.saved["ispSla"], {"ispName": "Synthetic ISP", "planDownMbps": 500.0, "planUpMbps": None, "slaTargetPct": 99.9})
         st, res2 = self.call("GET", "/api/v25/isp-sla")
-        self.assertEqual((st, res), (200, res2))
+        self.assertEqual((st, {**res, "generatedAt": ""}), (200, {**res2, "generatedAt": ""}))
         st, res = self.call("POST", "/api/v25/isp-sla/config", {"planDownMbps": "fast"})
         self.assertEqual(st, 400)
         self.assertEqual(self.saved["ispSla"]["ispName"], "Synthetic ISP", "a bad value writes nothing")

@@ -10,16 +10,9 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from lannoc_common import KeyedError, make_ssl_ctx, to_float
+from lannoc_common import KeyedError, NoRedirect, make_ssl_ctx, to_float
 
 API_KEY_USER = "api-key"
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """urllib would send the API key along to wherever a redirect points."""
-
-    def redirect_request(self, *_a: Any, **_k: Any) -> None:
-        return None
 
 
 class UnifiConsole:
@@ -30,7 +23,7 @@ class UnifiConsole:
         self._by_key = user == API_KEY_USER
         tls = urllib.request.HTTPSHandler(context=make_ssl_ctx(not verify_ssl))
         if self._by_key:
-            self._opener = urllib.request.build_opener(tls, _NoRedirect())
+            self._opener = urllib.request.build_opener(tls, NoRedirect())
             self._headers["X-API-KEY"] = password
             self._prefix = "/proxy/network/api/s/default/stat/"
         else:

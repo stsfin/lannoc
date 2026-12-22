@@ -269,7 +269,7 @@
         const parts = [];
         const say = window.LanMapCore.serverText;
         if (d.latestSpeedtest) parts.push(say("digSpeed", "Speed test {ts}: {down} Mbps down, {ping} ms", { ts: d.latestSpeedtest.ts, down: d.latestSpeedtest.downMbps, ping: d.latestSpeedtest.pingMs }));
-        if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.ponState || "OK", rx: d.fiberOnt.rxDbm ?? "—" }));
+        if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.linkUp === true ? t("svcUpWord", "up") : d.fiberOnt.linkUp === false ? t("svcDownWord", "down") : d.fiberOnt.ponState || t("v69StUnknown", "Unknown"), rx: d.fiberOnt.rxDbm ?? "—" }));
         if (Array.isArray(d.recentAudit) && d.recentAudit.length) parts.push(say("digAudit", "Audit log entries: {n}", { n: d.recentAudit.length }));
         if (out) out.innerHTML = parts.map((x) => `<div>${esc(x)}</div>`).join("") || esc(t("digNone", "There is no speed test, fibre or audit log data yet."));
       } catch (e) {
@@ -346,12 +346,12 @@
     const histHtml = hist.length
       ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px">${hist
           .map((h) => {
-            const sha = esc(h.sha || "ok");
+            const sha = esc(String(h.sha || "").slice(0, 8));
             const shaEl = h.url
               ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-family:ui-monospace,Consolas,monospace">${sha}</a>`
               : `<span style="font-family:ui-monospace,Consolas,monospace;color:var(--accent)">${sha}</span>`;
             return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:6px">
-              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(h.pushedAt || "")})</span></span>
+              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(window.LanMapI18n?.formatDateTime?.(h.pushedAt) || h.pushedAt || "")})</span></span>
               <span style="display:flex;gap:4px">
                 <button type="button" class="btn xs v37-git-diff" data-sha="${esc(h.sha || "")}">🔍 ${esc(t("v37GitDiffBtn", "Diff"))}</button>
                 <button type="button" class="btn xs v37-git-restore" data-sha="${esc(h.sha || "")}">↩ ${esc(t("v37GitRestoreBtn", "Restore"))}</button>
@@ -360,6 +360,9 @@
           })
           .join("")}</div>`
       : "";
+    const core = window.LanMapCore;
+    const noConfigs = () => t("gitNoSwitchConfigs", "The switch configurations could not be read, so only the map was pushed.");
+    const call = (what, body) => core.postJson(`/api/v36/git-backup/${what}`, body, core.authHeaders());
     const gitActive = Boolean(g.enabled);
     card.innerHTML = `
       <div class="settings-card-head">
@@ -393,7 +396,7 @@
         <input id="v36-git-base" type="text" placeholder="https://git.example.com (Gitea / GitLab)" value="${esc(g.apiBase || "")}" style="flex:1;min-width:180px" />
         <input id="v36-git-tok" type="password" placeholder="${esc(g.hasToken ? t("v36GitTokenSavedPh", "Personal Access Token (saved)") : t("v36GitTokenPh", "Personal Access Token"))}" style="flex:1;min-width:170px" />
       </div>
-      <div class="hint" id="v36-git-msg" style="margin-top:6px">${g.lastStatus === "error" && g.lastError ? "❌ " + esc(g.lastError) : ""}</div>
+      <div class="hint" id="v36-git-msg" style="margin-top:6px">${g.lastStatus === "error" && g.lastError ? "❌ " + esc(core.errorText({ error: g.lastError, error_key: g.lastErrorKey, error_params: g.lastErrorParams })) : g.lastWarning ? "⚠ " + esc(noConfigs()) : ""}</div>
       ${histHtml}
     `;
     const collect = () => ({
@@ -411,48 +414,39 @@
       const msg = card.querySelector("#v36-git-msg");
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
-        const res = await fetchJson("/api/v36/git-backup/config", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify(collect()),
-        });
+        const res = await call("config", collect());
         _gitCfg = res.config || _gitCfg;
         mountGitBackupCard();
         const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
         if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelector("#v36-git-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
-        const res = await fetchJson("/api/v36/git-backup/test", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify(collect()),
-        });
-        if (msg) msg.textContent = `✅ ${res.repo} (${res.provider}, branch: ${res.defaultBranch})`;
+        const res = await call("test", collect());
+        const notes = [`✅ ${res.repo} (${res.branch})`];
+        if (!res.branchFound) notes.push(`⚠ ${core.t("gitNoBranch", "The branch {branch} does not exist yet. Make it in the repository first.", { branch: res.branch })}`);
+        if (!res.private) notes.push(`⚠ ${t("gitPublicWarn", "This repository is public: anyone who can open the server can read your map there.")}`);
+        if (msg) msg.textContent = notes.join(" ");
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelector("#v36-git-push")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v36-git-msg");
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
-        const res = await fetchJson("/api/v36/git-backup/push", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({ reason: "Manual backup from Settings" }),
-        });
+        const res = await call("push", {});
         if (res.config) _gitCfg = res.config;
         mountGitBackupCard();
         const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
-        if (m2) m2.textContent = `${t("v36GitPushedOk", "✓ Pushed to Git")} (${res.commitSha || "ok"})`;
+        if (m2) m2.textContent = (res.unchanged ? t("gitUnchanged", "Nothing has changed since the last push.") : `${t("v36GitPushedOk", "✓ Pushed to Git")} (${res.commitSha.slice(0, 8)})`) + (res.warning ? ` ⚠ ${noConfigs()}` : "");
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelectorAll(".v37-git-diff").forEach((btn) => {
@@ -462,14 +456,11 @@
         if (!sha) return;
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
-          const d = await fetchJson("/api/v36/git-backup/diff", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ sha }),
-          });
-          if (msg) msg.textContent = `🔍 ${sha}: ${d.commitNodes} → ${d.currentNodes} nodes (+${(d.addedSinceCommit || []).length} / -${(d.removedSinceCommit || []).length} / ~${(d.changedNodes || []).length} changed)`;
+          const d = await call("diff", { sha });
+          const names = (rows) => (rows.length ? rows.slice(0, 8).join(", ") + (rows.length > 8 ? ` ${core.t("listMore", "+{n} more", { n: rows.length - 8 })}` : "") : "–");
+          if (msg) msg.textContent = `🔍 ${core.t("gitDiffLine", "Devices since {sha}: {old} → {now}. Added: {added}. Removed: {removed}. Changed: {changed}.", { sha: sha.slice(0, 8), old: d.commitNodes, now: d.currentNodes, added: names(d.addedSinceCommit), removed: names(d.removedSinceCommit), changed: names(d.changedNodes) })}`;
         } catch (e) {
-          if (msg) msg.textContent = "❌ " + trMsg(e.message);
+          if (msg) msg.textContent = "❌ " + e.message;
         }
       });
     });
@@ -478,18 +469,14 @@
         const msg = card.querySelector("#v36-git-msg");
         const sha = btn.dataset.sha;
         if (!sha) return;
-        if (!window.confirm(t("v37GitRestoreConfirm", `Restore topology.json from commit ${sha}? A local safety backup will be created first.`))) return;
+        if (!(await window.LanMapUI.confirm(t("v37GitRestoreConfirm", "Restore topology.json from this Git commit? A local safety backup will be created first."), { danger: true }))) return;
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
-          const r = await fetchJson("/api/v36/git-backup/restore", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ sha }),
-          });
-          if (msg) msg.textContent = `✅ Restored ${r.nodes} nodes from ${sha}. Reloading…`;
+          const r = await call("restore", { sha });
+          if (msg) msg.textContent = `✅ ${core.t("gitRestored", "The map from {sha} is back (devices: {n}). The page reloads now.", { sha: sha.slice(0, 8), n: r.nodes })}`;
           setTimeout(() => window.location.reload(), 900);
         } catch (e) {
-          if (msg) msg.textContent = "❌ " + trMsg(e.message);
+          if (msg) msg.textContent = "❌ " + e.message;
         }
       });
     });
@@ -879,7 +866,7 @@
           <button type="button" class="btn xs primary" id="v42-inc-add">＋</button>
         </div>
         ${incs.slice(0, 6).map((i) => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-          <span style="${i.status === "resolved" ? "text-decoration:line-through;opacity:.65" : ""}"><b>${esc(i.title)}</b> <span class="hint">${esc(incTs(i))}</span></span>
+          <span style="${i.status === "resolved" ? "text-decoration:line-through;opacity:.65" : ""}"><b>${esc(window.LanMapCore.serverText(i.titleKey, i.title, i.titleParams))}</b> <span class="hint">${esc(incTs(i))}</span></span>
           <button type="button" class="btn xs v42-inc-res" data-id="${esc(i.id)}" data-status="${i.status === "resolved" ? "open" : "resolved"}">${i.status === "resolved" ? "↺" : "✓"}</button>
         </div>`).join("") || `<div class="hint">${esc(t("v42IncEmpty", "No incidents logged yet."))}</div>`}
       `;
@@ -1705,7 +1692,7 @@
  * 1. Chaos / Failover Simulator ("Click to Cut Cable" — NOC Tools modal)
  * 2. One-Click Compliance & MSP Audit Pack (ISO 27001 / NIS2 ZIP — Report Center & NOC Tools)
  * 3. Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Monitor (Stats tab)
- * 4. Live Config Drift Alerting (Audit tab, Maintenance Window aware)
+ * 4. Config drift alerts (Audit tab, Maintenance Window aware)
  */
 (() => {
   "use strict";
@@ -1889,7 +1876,7 @@
     } catch (_) {}
   }
 
-  // ── 3. Live Config Drift Alerting Card (Audit Tab) ───────────────────────
+  // ── 3. Config drift alerts Card (Audit Tab) ───────────────────────
   async function renderConfigDriftCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
@@ -1904,21 +1891,28 @@
     try {
       const d = await fetchJson("/api/v44/config-drift");
       const badgeCol = d.driftedCount > 0 ? "#ef4444" : "#22c55e";
-      const rows = (d.items || []).slice(0, 8).map((it) => {
+      const parts = { config: t("driftPartConfig", "configuration"), firmware: t("v26FieldFirmware", "Firmware"), address: t("v75Ip", "IP address"), vlan: "VLAN", forwards: t("driftPartForwards", "port forwards") };
+      const items = d.items || [];
+      const rows = items.slice(0, 8).map((it) => {
         const stCol = it.status === "drifted" ? (it.suppressed ? "#f59e0b" : "#ef4444") : "#22c55e";
         const stTxt = it.status === "drifted"
           ? (it.suppressed ? t("v44DriftMuted", "Muted (Maint)") : t("v44DriftAlert", "Drifted"))
           : (it.status === "clean" ? t("v44DriftClean", "Clean") : t("v44DriftPending", "Pending"));
+        const what = it.changed.map((k) => parts[k] || k).join(", ") || (it.hasConfig ? "" : t("driftNoConfig", "no saved configuration"));
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px;min-width:0">
-          <span style="min-width:0;word-break:break-word"><b>${esc(it.label)}</b> <span class="hint">(${esc(it.category)})</span></span>
-          <span style="color:${stCol};font-weight:700;white-space:nowrap;flex-shrink:0">${esc(stTxt)} <code class="hint">${esc(it.hash)}</code></span>
+          <span style="min-width:0;word-break:break-word"><b>${esc(it.label)}</b> <span class="hint">${esc(what)}</span></span>
+          <span style="color:${stCol};font-weight:700;white-space:nowrap;flex-shrink:0">${esc(stTxt)}</span>
         </div>`;
       }).join("") || `<div class="hint">${esc(t("v44DriftEmpty", "No router, switch, or firewall nodes tracked yet."))}</div>`;
+      const more = items.length > 8 ? `<div class="hint">${esc(window.LanMapCore.t("listMore", "+{n} more", { n: items.length - 8 }))}</div>` : "";
+      const about = d.initialized
+        ? t("driftHint", "Every 15 minutes Z9 compares the newest saved configuration, the firmware, the addresses, the VLAN and the port forwards with the state you approved. Configurations are saved with Config backup.")
+        : t("driftNoBase", "Nothing is approved yet, so nothing is compared. Approve today's state to begin.");
 
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;max-width:100%">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 180px">
-            <h3 style="margin:0;white-space:normal;word-break:break-word;line-height:1.25">🧬 ${esc(t("v44DriftTitle", "Live Config Drift Alerting"))}</h3>
+            <h3 style="margin:0;white-space:normal;word-break:break-word;line-height:1.25">🧬 ${esc(t("v44DriftTitle", "Config drift alerts"))}</h3>
             <span class="badge" style="color:${badgeCol};border-color:${badgeCol};white-space:nowrap;flex-shrink:0">${d.driftedCount || 0} / ${d.trackedCount || 0}</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;max-width:100%">
@@ -1926,7 +1920,8 @@
             <button type="button" class="btn xs" id="v44-drift-approve">✓ ${esc(t("v44DriftApproveBtn", "Approve Baseline"))}</button>
           </div>
         </div>
-        ${rows}
+        <p class="hint" style="margin:0 0 6px">${esc(about)}</p>
+        ${rows}${more}
       `;
       card.querySelector("#v44-drift-check")?.addEventListener("click", async () => {
         try {
@@ -1946,7 +1941,9 @@
           window.LanMapUI?.toast?.(trMsg(err.message || "Approve baseline failed"), "err");
         }
       });
-    } catch (_) {}
+    } catch (err) {
+      card.innerHTML = `<h3>🧬 ${esc(t("v44DriftTitle", "Config drift alerts"))}</h3><div class="hint">⚠ ${esc(trMsg(err.message))}</div>`;
+    }
   }
 
   function refreshAll() {

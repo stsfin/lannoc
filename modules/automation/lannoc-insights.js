@@ -93,7 +93,7 @@
             </button>
             <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
               <span>${esc(t("v26HealthWan", "WAN SLA"))} ↗</span>
-              <b>${ws.uptimePct ?? 100}% (${ws.score ?? 0}/${ws.max ?? 25})</b>
+              <b>${ws.uptimePct == null ? esc(t("noDataShort", "no data")) : `${ws.uptimePct}% (${ws.score}/${ws.max})`}</b>
             </button>
             <button type="button" class="v24-pill ${se.highRisk ? "err" : (se.mediumRisk ? "warn" : "ok")}" data-health-cat="security" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
               <span>${esc(t("v26HealthSec", "Security Audit"))} ↗</span>
@@ -604,11 +604,16 @@
     try {
       const j = await fetchJson("/api/v28/incidents");
       cachedIncidents = Array.isArray(j.incidents) ? j.incidents : [];
-    } catch (_) {
-      cachedIncidents = [];
+    } catch (err) {
+      const listEl = document.getElementById("v28-inc-list");
+      if (listEl) listEl.textContent = `⚠ ${trMsg(err.message)}`;
+      return;
     }
     renderIncidents();
   }
+
+  // 95 -> "1 h 35 min"
+  const lasted = (min) => [[Math.floor(min / 1440), "d"], [Math.floor((min % 1440) / 60), "h"], [min % 60, "min"]].filter(([n]) => n).map(([n, unit]) => `${n} ${unit}`).join(" ");
 
   function renderIncidents() {
     const listEl = document.getElementById("v28-inc-list");
@@ -644,10 +649,10 @@
         <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
           <div class="v28-inc-head">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span class="v24-pill ${sevCls}">${esc(inc.severity)}</span>
+              <span class="v24-pill ${sevCls}">${esc({ critical: t("v28SevCrit", "Critical"), warning: t("v28SevWarn", "Warning"), info: t("v28SevInfo", "Info") }[inc.severity] || inc.severity)}</span>
               <span class="v24-pill ${stCls}">${esc(stLbl)}</span>
-              <strong>${esc(inc.title)}</strong>
-              <small class="hint">${esc(dt)}${inc.durationMin ? ` · ${inc.durationMin}m` : ""}</small>
+              <strong>${esc(window.LanMapCore.serverText(inc.titleKey, inc.title, inc.titleParams))}</strong>
+              <small class="hint">${esc(dt)}${inc.durationMin ? ` · ${esc(lasted(inc.durationMin))}${inc.autoGrouped && inc.status === "open" ? ` (${esc(t("incGoing", "still going"))})` : ""}` : ""}</small>
             </div>
             <div style="display:flex;gap:5px">
               <button type="button" class="btn xs" data-inc-toggle="${esc(inc.id)}">${inc.status === "resolved" ? esc(t("v28IncReopen", "Reopen")) : esc(t("v28IncResolve", "Resolve"))}</button>
@@ -662,7 +667,7 @@
           </div>
         </div>
       `;
-    }).join("");
+    }).join("") + (visible.length > 12 ? `<div class="hint">${esc(window.LanMapCore.t("listMore", "+{n} more", { n: visible.length - 12 }))}</div>` : "");
 
     listEl.querySelectorAll("[data-inc-save]").forEach((btn) => {
       btn.addEventListener("click", async () => {

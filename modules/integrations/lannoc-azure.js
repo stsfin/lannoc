@@ -3,28 +3,12 @@
   "use strict";
 
   const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const AZURE_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><path d="M13.05 3.2L6.6 18.8H2.2l6.9-14.3a1.3 1.3 0 0 1 1.18-.75h2.77z" fill="currentColor" opacity=".75"/><path d="M13.55 3.2l6.9 14.3a1.1 1.1 0 0 1-.98 1.6H9.9l4.2-3.4 2.1.4-4.1-9.8 1.45-3.1z" fill="currentColor"/><path d="M9.9 19.1h9.57l-2.6-3.1-7.95-1.15-2.32 4.25z" fill="currentColor" opacity=".55"/></svg>`;
 
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1");
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const { fetchJson, authHeaders: adminHeaders, errorText, addMapNode } = window.LanMapCore;
+  const more = (rows, shown) => (rows.length > shown ? `<div class="hint">${esc(window.LanMapCore.t("listMore", "+{n} more", { n: rows.length - shown }))}</div>` : "");
 
   function fmtBytes(b) {
     const n = Number(b) || 0;
@@ -86,7 +70,7 @@
         const subLabel = res.subscriptionName || res.subscriptionId || "";
         if (msg) msg.textContent = `✅ ${t("v31AzureConnected", "Connected")}: ${subLabel}`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
 
@@ -110,7 +94,7 @@
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
         refreshStats();
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -132,7 +116,7 @@
 
   async function loadConfig() {
     try {
-      const j = await fetchJson("/api/v31/azure/config");
+      const j = await fetchJson("/api/v31/azure/config", { headers: adminHeaders() });
       _lastConfig = j.config || {};
       mountSettingsCard();
     } catch (_) {}
@@ -145,37 +129,20 @@
     if (!data || !topo || !Array.isArray(topo.nodes)) return;
     const existing = topo.nodes.find((n) => n.id === "azure-cloud-gw" || n.icon === "azure");
     if (existing) {
-      (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v31AzureAlreadyOnMap", "Azure Cloud Gateway node is already on your Topology Map."));
+      window.LanMapUI.alert(t("v31AzureAlreadyOnMap", "Azure Cloud Gateway node is already on your Topology Map."));
       return;
     }
-    const router = topo.nodes.find((n) => n.category === "infra" && /router|gateway|modem|wan/i.test(`${n.name} ${n.role || ""} ${n.icon || ""}`)) || topo.nodes[0];
-    const rx = Number(router?.x || 400);
-    const ry = Number(router?.y || 160);
-    const vnetSummary = (data.vnets || []).map((v) => `${v.name} (${(v.prefixes || []).join(", ")})`).join(" · ");
-    const node = {
+    const conns = data.connections || [];
+    addMapNode({
       id: "azure-cloud-gw",
-      name: `Azure Cloud (${data.subscriptionName || "VNet"})`,
-      ip: (data.vnets?.[0]?.prefixes?.[0]) || "Azure",
-      category: "infra",
+      label: `Azure${data.subscriptionName ? ` (${data.subscriptionName})` : ""}`,
+      category: "server",
+      vendor: "Microsoft",
       icon: "azure",
-      role: "Microsoft Azure Hybrid Cloud",
-      notes: vnetSummary || "Microsoft Azure VNet / VPN Gateway",
-      status: (data.summary?.connectionsUp > 0 || (data.vnets || []).length > 0) ? "online" : "offline",
-      x: rx + 210,
-      y: Math.max(40, ry - 90),
-    };
-    topo.nodes.push(node);
-    if (router && Array.isArray(topo.links)) {
-      topo.links.push({
-        source: router.id,
-        target: node.id,
-        type: "vpn",
-        label: (data.connections?.[0]?.type) || "Azure VPN",
-      });
-    }
-    try { app?.markDirty?.(); } catch (_) {}
-    try { app?.render?.(); } catch (_) {}
-    (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v31AzureAddedToMap", "Added Microsoft Azure node to your Topology Map! Click 💾 Save in the toolbar to persist."));
+      notes: (data.vnets || []).map((v) => `${v.name} (${(v.prefixes || []).join(", ")})`).join(" · "),
+      online: conns.length ? data.summary.connectionsUp > 0 : null,
+    }, { type: "s2s-vpn", label: conns[0]?.type || "VPN" });
+    window.LanMapUI.alert(t("v31AzureAddedToMap", "Added Microsoft Azure node to your Topology Map! Click 💾 Save in the toolbar to persist."));
   }
 
   function renderStatsCard(data) {
@@ -216,7 +183,7 @@
     `;
 
     if (data.error) {
-      html += `<div class="hint" style="color:#f87171">❌ ${esc(trMsg(data.error))}</div>`;
+      html += `<div class="hint" style="color:#f87171">❌ ${esc(errorText(data))}</div>`;
     } else {
       html += `
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -243,7 +210,7 @@
               <span style="color:${stColor};font-weight:700;white-space:nowrap">● ${esc(c.status)}</span>
             </div>`;
         }
-        html += `</div>`;
+        html += `</div>${more(conns, 12)}`;
       }
 
       // VNets
@@ -264,7 +231,7 @@
               <span class="hint" style="white-space:nowrap">${esc(v.location)}</span>
             </div>`;
         }
-        html += `</div>`;
+        html += `</div>${more(vnets, 12)}`;
       }
 
       // VMs
@@ -283,7 +250,7 @@
               <span style="color:${stColor};font-weight:700;white-space:nowrap">● ${esc(vm.powerState)}</span>
             </div>`;
         }
-        html += `</div>`;
+        html += `</div>${more(vms, 15)}`;
       }
 
       // Azure Arc
@@ -301,29 +268,33 @@
               <span style="color:${stColor};font-weight:700;white-space:nowrap">● ${esc(m.status)}</span>
             </div>`;
         }
-        html += `</div>`;
+        html += `</div>${more(arcs, 12)}`;
       }
 
-      if (!vnets.length && !conns.length && !vms.length && !arcs.length) {
+      if (!vnets.length && !conns.length && !vms.length && !arcs.length && !(data.errors || []).length) {
         html += `<div class="hint">${esc(t("v31AzureEmpty", "Connected, but no VNets, VPN Connections, VMs, or Azure Arc servers were found in this subscription."))}</div>`;
       }
 
+      const partNames = { vnets: t("v31AzureVnets", "VNets"), connections: t("v31AzureVpns", "VPN / ER"), vms: t("v31AzureVms", "VMs"), arcMachines: t("v31AzureArc", "Azure Arc"), addresses: t("v75Ip", "IP address") };
       if ((data.errors || []).length) {
-        html += `<div class="hint" style="color:#fbbf24;margin-top:6px">⚠ ${esc(data.errors.join(" · "))}</div>`;
+        html += `<div class="hint" style="color:#fbbf24;margin-top:6px">${data.errors.map((e) => `⚠ ${esc(partNames[e.part] || e.part)}: ${esc(errorText(e))}`).join("<br>")}</div>`;
       }
     }
 
     card.innerHTML = html;
-    card.querySelector("#v31-az-refresh")?.addEventListener("click", () => refreshStats());
+    card.querySelector("#v31-az-refresh")?.addEventListener("click", (ev) => { ev.currentTarget.disabled = true; refreshStats(true); });
     card.querySelector("#v31-az-add-map")?.addEventListener("click", () => addAzureToMap());
   }
 
-  async function refreshStats() {
+  async function refreshStats(fresh) {
     try {
-      const data = await fetchJson("/api/v31/azure");
+      const data = await fetchJson(`/api/v31/azure${fresh === true ? "?fresh=1" : ""}`, { headers: adminHeaders() });
       _lastAzureData = data;
       renderStatsCard(data);
-    } catch (_) {}
+    } catch (e) {
+      const btn = document.getElementById("v31-az-refresh");
+      if (btn) { btn.disabled = false; window.LanMapCore.toast(e.message, "err"); }
+    }
   }
 
   function refreshLanguage() {

@@ -2043,16 +2043,18 @@
   // or Version 4-L, 33x33, up to 78 bytes) in pure JS so phones can scan it directly!
   // -------------------------------------------------------------------------
   function generateQrSvg(text, size = 148) {
-    // Compact GF(256) Reed-Solomon QR encoder (ECC Level L, byte mode, auto version 2..4)
+    // Compact GF(256) Reed-Solomon QR encoder (ECC Level L, byte mode, version 2..6). "" when the text is too long.
     const bytes = Array.from(new TextEncoder().encode(String(text || "")));
     const versions = [
       { v: 2, sz: 25, dataCw: 34, ecCw: 10, align: [18] },
       { v: 3, sz: 29, dataCw: 55, ecCw: 15, align: [22] },
       { v: 4, sz: 33, dataCw: 80, ecCw: 20, align: [26] },
       { v: 5, sz: 37, dataCw: 108, ecCw: 26, align: [30] },
+      { v: 6, sz: 41, dataCw: 136, ecCw: 18, align: [34], blocks: 2 },
     ];
-    const spec = versions.find((x) => bytes.length + 3 <= x.dataCw) || versions[versions.length - 1];
-    const payload = bytes.slice(0, spec.dataCw - 3);
+    const spec = versions.find((x) => bytes.length + 2 <= x.dataCw);
+    if (!spec) return "";
+    const payload = bytes;
 
     // Build bit stream: mode 0100 (4b), count (8b), payload, terminator, pad
     const bits = [];
@@ -2095,16 +2097,22 @@
       }
       gen = next;
     }
-    const ec = new Array(spec.ecCw).fill(0);
-    for (const cw of codewords) {
-      const factor = cw ^ ec[0];
-      ec.shift();
-      ec.push(0);
-      if (factor) {
-        for (let i = 0; i < spec.ecCw; i++) ec[i] ^= gfMul(gen[i + 1], factor);
+    const checkOf = (block) => {
+      const ec = new Array(spec.ecCw).fill(0);
+      for (const cw of block) {
+        const factor = cw ^ ec[0];
+        ec.shift();
+        ec.push(0);
+        if (factor) {
+          for (let i = 0; i < spec.ecCw; i++) ec[i] ^= gfMul(gen[i + 1], factor);
+        }
       }
-    }
-    const allCw = codewords.concat(ec);
+      return ec;
+    };
+    const len = spec.dataCw / (spec.blocks || 1);
+    const blocks = Array.from({ length: spec.blocks || 1 }, (_, i) => codewords.slice(i * len, (i + 1) * len));
+    const interleave = (rows) => rows[0].flatMap((_, i) => rows.map((r) => r[i]));
+    const allCw = [...interleave(blocks), ...interleave(blocks.map(checkOf))];
     const allBits = [];
     for (const cw of allCw) {
       for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1);
@@ -2142,10 +2150,12 @@
         }
       }
     }
-    setMod(sz - 8, 8, 1, 1);
     // Reserve format info
     for (let i = 0; i < 9; i++) { setMod(8, i, 0, 1); setMod(i, 8, 0, 1); }
     for (let i = 0; i < 8; i++) { setMod(8, sz - 1 - i, 0, 1); setMod(sz - 1 - i, 8, 0, 1); }
+    setMod(6, 8, 1, 1);  // the timing lines cross it here
+    setMod(8, 6, 1, 1);
+    setMod(sz - 8, 8, 1, 1);
 
     // Place data bits with mask 0 ((r + c) % 2 === 0)
     let bi = 0;
@@ -2340,15 +2350,18 @@
         const upEl = document.getElementById("v25-sla-up");
         const tgEl = document.getElementById("v25-sla-target");
         if (ispEl && !ispEl.value) ispEl.value = j.config.ispName || "";
-        if (dnEl && !dnEl.value) dnEl.value = j.config.planDownMbps || 1000;
-        if (upEl && !upEl.value) upEl.value = j.config.planUpMbps || 100;
+        if (dnEl && !dnEl.value) dnEl.value = j.config.planDownMbps || "";
+        if (upEl && !upEl.value) upEl.value = j.config.planUpMbps || "";
         if (tgEl && !tgEl.value) tgEl.value = j.config.slaTargetPct || 99.5;
       }
-      const statusPill = j.slaMet
+      const pct = (v) => (v == null ? "" : ` (${v}%)`);
+      const statusPill = j.uptimePct == null
+        ? `<span class="v24-pill">${esc(t("ispNoData", "No measurements yet. Z9 follows the internet connection or modem on the map."))}</span>`
+        : j.slaMet
         ? `<span class="v24-pill ok">✓ ${esc(t("v25SlaMet", "SLA Met"))} (${j.uptimePct}%)</span>`
         : `<span class="v24-pill err">⚠ ${esc(t("v25SlaMissed", "SLA Missed"))} (${j.uptimePct}%)</span>`;
       const speedLine = (j.avgDownMbps != null || j.avgUpMbps != null)
-        ? `⬇ ${j.avgDownMbps ?? "—"} Mbps (${j.downCompliancePct ?? "—"}%) · ⬆ ${j.avgUpMbps ?? "—"} Mbps (${j.upCompliancePct ?? "—"}%)`
+        ? `${esc(window.LanMapCore.t("ispSpeedAvg", "Average of {n} speed tests", { n: j.speedTests }))}: ⬇ ${j.avgDownMbps ?? "—"} Mbps${pct(j.downCompliancePct)} · ⬆ ${j.avgUpMbps ?? "—"} Mbps${pct(j.upCompliancePct)}`
         : esc(t("v25NoSpeedSamples", "Run an ISP Speedtest in Stats to compare actual vs. contracted speeds."));
       body.innerHTML = `
         <div class="v24-row" style="margin-bottom:6px">
@@ -2369,9 +2382,9 @@
         method: "POST",
         headers: adminHeaders(),
         body: JSON.stringify({
-          ispName: document.getElementById("v25-sla-isp")?.value || "ISP",
-          planDownMbps: Number(document.getElementById("v25-sla-down")?.value) || 1000,
-          planUpMbps: Number(document.getElementById("v25-sla-up")?.value) || 100,
+          ispName: document.getElementById("v25-sla-isp")?.value || "",
+          planDownMbps: Number(document.getElementById("v25-sla-down")?.value) || null,
+          planUpMbps: Number(document.getElementById("v25-sla-up")?.value) || null,
           slaTargetPct: Number(document.getElementById("v25-sla-target")?.value) || 99.5,
         }),
       });
@@ -2385,18 +2398,18 @@
   function exportSlaReport() {
     const j = lastSlaData;
     if (!j) return;
+    const pct = (v) => (v == null ? "" : ` (${v}%)`);
+    const when = (ts) => window.LanMapI18n?.formatDateTime?.(ts) || ts;
     const lines = [
       `# ${t("v25SlaTitle", "ISP SLA Scorecard & Outage Log")} — ${j.config?.ispName || "ISP"}`,
-      `- ${t("v24ColDate", "Date")}: ${j.generatedAt || new Date().toISOString()}`,
-      `- ${t("v25SlaPlanLbl", "Contracted Plan")}: ${j.config?.planDownMbps} / ${j.config?.planUpMbps} Mbps (SLA ${j.config?.slaTargetPct}%)`,
-      `- ${t("v25UptimeLbl", "30-Day Uptime")}: ${j.uptimePct}% (${j.slaMet ? t("v25SlaMet", "SLA Met") : t("v25SlaMissed", "SLA Missed")})`,
+      `- ${t("v24ColDate", "Date")}: ${when(j.generatedAt)}`,
+      `- ${t("v25SlaPlanLbl", "Contracted Plan")}: ${j.config?.planDownMbps ?? "—"} / ${j.config?.planUpMbps ?? "—"} Mbps (SLA ${j.config?.slaTargetPct}%)`,
+      `- ${t("v25UptimeLbl", "30-Day Uptime")}: ${j.uptimePct == null ? t("noDataShort", "no data") : `${j.uptimePct}% (${j.slaMet ? t("v25SlaMet", "SLA Met") : t("v25SlaMissed", "SLA Missed")})`}`,
       `- ${t("v25OutagesLbl", "Outages")}: ${j.outageCount || 0}`,
-      j.avgDownMbps != null ? `- Avg Download: ${j.avgDownMbps} Mbps (${j.downCompliancePct}%)` : "",
-      j.avgUpMbps != null ? `- Avg Upload: ${j.avgUpMbps} Mbps (${j.upCompliancePct}%)` : "",
-      j.avgLatencyMs != null ? `- Avg Latency: ${j.avgLatencyMs} ms` : "",
+      j.speedTests ? `- ${window.LanMapCore.t("ispSpeedAvg", "Average of {n} speed tests", { n: j.speedTests })}: ⬇ ${j.avgDownMbps ?? "—"} Mbps${pct(j.downCompliancePct)} · ⬆ ${j.avgUpMbps ?? "—"} Mbps${pct(j.upCompliancePct)} · ${j.avgLatencyMs ?? "—"} ms` : "",
       "",
       `## ${t("v25OutagesLbl", "Outages")}`,
-      ...(j.outages || []).map((o) => `- ${o.ts} — ${o.message || o.kind}`),
+      ...(j.outages || []).map((o) => `- ${when(o.ts)} – ${o.until ? when(o.until) : t("incGoing", "still going")}: ${o.label}`),
     ].filter((x) => x !== "");
     const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
     const a = document.createElement("a");
@@ -2766,7 +2779,7 @@
     } catch (_) {}
   }
 
-  window.LanMapV25 = { refreshLanguage, checkUpdates, openQrLabelModal };
+  window.LanMapV25 = { refreshLanguage, checkUpdates, openQrLabelModal, generateQrSvg };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 500));
@@ -3450,23 +3463,8 @@
   const AWS_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/><text x="12" y="13.2" text-anchor="middle" fill="currentColor" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="6.4">AWS</text><path d="M6 16.8c3.5 1.8 8.5 1.8 12 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
   const CF_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><path d="M18.6 15.8H6.4a3.2 3.2 0 0 1-.4-6.37A4.8 4.8 0 0 1 15.2 8a3.6 3.6 0 0 1 3.4 7.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const { fetchJson, authHeaders: adminHeaders, errorText } = window.LanMapCore;
+  const say = window.LanMapCore.t;  // with {name} parts
 
   let _cloudCfg = null;
   let _cloudData = null;
@@ -3536,10 +3534,14 @@
         _cloudCfg = res.config || _cloudCfg;
         if (card.querySelector("#v33-aws-sk")) card.querySelector("#v33-aws-sk").value = "";
         if (card.querySelector("#v33-cf-tok")) card.querySelector("#v33-cf-tok").value = "";
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
-        refreshCloudStats();
+        if (msg) msg.textContent = `${t("v24SavedOk", "✓ Saved.")} ${t("v24Testing", "Testing…")}`;
+        // The answer of the services shows at once whether the keys work.
+        const d = await refreshCloudStats(true);
+        const wrong = [d.aws, d.cloudflare].flatMap((x) => (x?.enabled ? [...(x.errors || []), ...(x.error ? [x] : [])] : []));
+        const lines = [...new Set(wrong.map(errorText))];
+        if (msg) msg.textContent = [t("v24SavedOk", "✓ Saved."), ...(lines.length ? lines.map((x) => `❌ ${x}`) : d.aws?.configured || d.cloudflare?.configured ? [`✅ ${t("v31AzureConnected", "Connected")}`] : [])].join(" ");
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -3573,33 +3575,30 @@
       </div>
     `;
 
+    const row = (url, name, small, right, ok) => `<div style="font-size:11.5px;padding:3px 6px;border-radius:6px;background:rgba(148,163,184,.08);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:600">${esc(name)} ↗</a> <span class="hint">${small}</span></span><span style="white-space:nowrap;${ok == null ? "" : `font-weight:700;color:${ok ? "#34d399" : "#f87171"}`}">${esc(right)}</span></div>`;
+    const list = (rows, shown, one) => (rows || []).slice(0, shown).map(one).join("") + ((rows || []).length > shown ? `<div class="hint">${esc(say("listMore", "+{n} more", { n: rows.length - shown }))}</div>` : "");
+    const names = { vpcs: "VPC", vpns: "VPN", ec2s: "EC2", tunnels: "Tunnel", zones: "DNS" };
+    const failed = (d) => (d.errors || []).map((e) => `<div class="hint" style="color:#f87171">❌ ${esc(names[e.part] || e.part)}: ${esc(errorText(e))}</div>`).join("") + (d.error ? `<div class="hint" style="color:#f87171">❌ ${esc(errorText(d))}</div>` : "");
+    const named = (x) => (x.name ? `${x.name} (${x.id})` : x.id);
+
     if (showAws) {
       const s = aws.summary || {};
-      html += `<div style="font-size:11.5px;font-weight:700;margin:4px 0">${AWS_SVG} AWS (${esc(aws.region || "")}) — VPCs: ${s.vpcs || 0} · VPNs: ${s.vpnsUp || 0}/${s.vpns || 0} · EC2: ${s.ec2Running || 0}/${s.ec2s || 0}</div>`;
-      if (aws.error) html += `<div class="hint" style="color:#f87171">❌ ${esc(trMsg(aws.error))}</div>`;
-      for (const v of (aws.vpcs || []).slice(0, 6)) {
-        const ov = (v.overlaps || []).length ? `<span style="color:#f87171;font-weight:700;margin-left:6px">⚠ ${esc(v.overlaps.join(", "))}</span>` : "";
-        html += `<div style="font-size:11.5px;padding:3px 6px;border-radius:6px;background:rgba(148,163,184,.08);margin-bottom:3px"><a href="${esc(v.consoleUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:600">${esc(v.id)} ↗</a> <span class="hint">${esc(v.cidr)} · ${esc(v.state)}</span>${ov}</div>`;
-      }
-      for (const e of (aws.ec2s || []).slice(0, 8)) {
-        html += `<div style="font-size:11.5px;padding:3px 6px;border-radius:6px;background:rgba(148,163,184,.08);margin-bottom:3px;display:flex;justify-content:space-between"><a href="${esc(e.consoleUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:600">${esc(e.id)} ↗ <span class="hint">${esc(e.type)} ${esc(e.privateIp || "")}</span></a><span style="color:${e.running ? "#34d399" : "#94a3b8"};font-weight:700">● ${esc(e.state)}</span></div>`;
-      }
+      html += `<div style="font-size:11.5px;font-weight:700;margin:4px 0">${AWS_SVG} AWS (${esc(aws.region || "")}) · VPC: ${s.vpcs || 0} · VPN: ${s.vpnsUp || 0}/${s.vpns || 0} · EC2: ${s.ec2Running || 0}/${s.ec2s || 0}</div>${failed(aws)}`;
+      html += list(aws.vpcs, 6, (v) => row(v.consoleUrl, named(v), `${esc(v.cidr)}${v.overlaps.length ? ` <span style="color:#f87171;font-weight:700">⚠ ${esc(v.overlaps.join(", "))}</span>` : ""}`, v.state));
+      html += list(aws.vpns, 6, (v) => row(v.consoleUrl, named(v), "VPN", say("cloudTunnelsUp", "{up} of {n} tunnels up", { up: v.tunnelsUp, n: v.tunnels }), v.tunnelsUp > 0));
+      html += list(aws.ec2s, 8, (e) => row(e.consoleUrl, named(e), esc([e.type, e.privateIp, e.publicIp].filter(Boolean).join(" · ")), e.state, e.running));
     }
 
     if (showCf) {
       const s = cf.summary || {};
-      html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 4px">${CF_SVG} Cloudflare — Tunnels: ${s.tunnelsHealthy || 0}/${s.tunnels || 0} · Zones: ${s.zones || 0}</div>`;
-      if (cf.error) html += `<div class="hint" style="color:#f87171">❌ ${esc(trMsg(cf.error))}</div>`;
-      for (const tun of (cf.tunnels || []).slice(0, 8)) {
-        html += `<div style="font-size:11.5px;padding:3px 6px;border-radius:6px;background:rgba(148,163,184,.08);margin-bottom:3px;display:flex;justify-content:space-between"><a href="${esc(tun.dashUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:600">${esc(tun.name)} ↗ <span class="hint">(${tun.connectors} conn)</span></a><span style="color:${tun.healthy ? "#34d399" : "#f87171"};font-weight:700">● ${esc(tun.status)}</span></div>`;
-      }
-      for (const z of (cf.zones || []).slice(0, 8)) {
-        html += `<div style="font-size:11.5px;padding:3px 6px;border-radius:6px;background:rgba(148,163,184,.08);margin-bottom:3px;display:flex;justify-content:space-between"><a href="${esc(z.dashUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:600">${esc(z.name)} ↗</a><span class="hint">${esc(z.status)}</span></div>`;
-      }
+      html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 4px">${CF_SVG} Cloudflare · ${esc(names.tunnels)}: ${s.tunnelsHealthy || 0}/${s.tunnels || 0} · ${esc(names.zones)}: ${s.zones || 0}</div>${failed(cf)}`;
+      if (cf.needsAccount) html += `<div class="hint">${esc(say("cfNeedsAccount", "Add the account ID in Settings to see the tunnels too."))}</div>`;
+      html += list(cf.tunnels, 8, (x) => row(x.dashUrl, x.name, `cloudflared: ${Number(x.connectors)}`, x.status, x.healthy));
+      html += list(cf.zones, 8, (z) => row(z.dashUrl, z.name, esc(z.plan), z.status));
     }
 
     card.innerHTML = html;
-    card.querySelector("#v33-cloud-refresh")?.addEventListener("click", () => refreshCloudStats());
+    card.querySelector("#v33-cloud-refresh")?.addEventListener("click", (ev) => { ev.currentTarget.disabled = true; refreshCloudStats(true); });
   }
 
   // ── 3. Public IPv4 / IPv6, ASN & ISP Rotation Monitor (Stats Card) ────────
@@ -3673,14 +3672,13 @@
         if (!res) { if (msg) msg.textContent = ""; return; }
         if (msg) msg.textContent = `✅ ${t("v33PowerOk", "Power-cycle triggered")} (${res.kind}, ${res.delaySec}s)`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
 
   // ── 5. Device Asset QR Stickers (hosted in 🧰 Tools → QR & Cable Print Studio) ──
   function printAllAssetStickers() {
-    const qrImgUrl = (txt) => `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(txt)}`;
     const topo = window.LanMapApp?.getData?.() || window.topologyData || {};
     const nodes = (topo.nodes || []).slice(0, 48);
     const origin = window.location.origin;
@@ -3689,7 +3687,7 @@
     const cards = nodes.map((n) => {
       const url = `${origin}/#focus=${encodeURIComponent(n.id || "")}`;
       const ip = n.ip || (n.ips && n.ips[0]) || "";
-      return `<div class="lbl"><img src="${qrImgUrl(url)}" width="84" height="84" /><div><b>${esc(n.label || n.name || n.id)}</b><div>${esc(ip)}</div><small>${esc(n.room || n.category || "")}</small></div></div>`;
+      return `<div class="lbl">${window.LanMapV25.generateQrSvg(url, 84)}<div><b>${esc(n.label || n.name || n.id)}</b><div>${esc(ip)}</div><small>${esc(n.room || n.category || "")}</small></div></div>`;
     }).join("");
     w.document.write(`<!doctype html><html><head><title>Z9 Control Center Asset QR Labels</title><style>body{font-family:system-ui,sans-serif;padding:16px;background:#fff;color:#0f172a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lbl{border:1px dashed #64748b;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center;font-size:11px;break-inside:avoid}</style></head><body><div style="margin-bottom:12px"><button onclick="window.print()">🖨 Print Asset Labels (${nodes.length})</button></div><div class="grid">${cards}</div></body></html>`);
     w.document.close();
@@ -3701,23 +3699,28 @@
 
   async function loadCloudConfig() {
     try {
-      const j = await fetchJson("/api/v33/cloud/config");
+      const j = await fetchJson("/api/v33/cloud/config", { headers: adminHeaders() });
       _cloudCfg = j.config || {};
       mountCloudSettingsCard();
     } catch (_) {}
   }
 
-  async function refreshCloudStats() {
+  async function refreshCloudStats(fresh) {
     try {
-      const d = await fetchJson("/api/v33/cloud");
+      const d = await fetchJson(`/api/v33/cloud${fresh === true ? "?fresh=1" : ""}`, { headers: adminHeaders() });
       _cloudData = d;
       renderCloudStatsCard(d);
-    } catch (_) {}
+      return d;
+    } catch (e) {
+      const btn = document.getElementById("v33-cloud-refresh");
+      if (btn) { btn.disabled = false; window.LanMapCore.toast(e.message, "err"); }
+      return { aws: { enabled: true, configured: true, errors: [{ error: e.message }] } };
+    }
   }
 
   async function refreshPublicIp() {
     try {
-      const d = await fetchJson("/api/v33/public-ip");
+      const d = await fetchJson("/api/v33/public-ip", { headers: adminHeaders() });
       _pubIpData = d;
       renderPublicIpCard(d);
     } catch (_) {}
@@ -3868,7 +3871,7 @@
         if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
         refreshFwStats();
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelector("#v38-fw-test")?.addEventListener("click", async () => {
@@ -3878,7 +3881,7 @@
         const res = await fetchJson("/api/v38/fw/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
         if (msg) msg.textContent = `✅ ${res.hostname || res.platform} (${res.version || "OK"}) · ${(res.interfaces || []).length} interfaces`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -4040,7 +4043,7 @@
         const m2 = document.querySelector("#settings-v38-alerts-card #v38-al-msg");
         if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
     card.querySelector("#v38-al-test")?.addEventListener("click", async () => {
@@ -4050,7 +4053,7 @@
         const res = await fetchJson("/api/v38/alerts/test-channel", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
         if (msg) msg.textContent = `✅ ${t("v69SentOk", "Sent.")} ${res.preset} (HTTP ${res.status})`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -4127,7 +4130,7 @@
           const m2 = document.getElementById("v38-ipam-msg");
           if (m2) m2.textContent = `✅ ${done}`;
         } catch (e) {
-          if (m) m.textContent = "❌ " + trMsg(e.message);
+          if (m) m.textContent = "❌ " + e.message;
         }
       });
     } catch (_) {}
@@ -4419,10 +4422,10 @@
               body: JSON.stringify({ links: chosen }),
             });
             out.textContent = `✅ ${t("v39LldpAdded", "Links added to the map: {n}").replace("{n}", r2.added)}`;
-          } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
+          } catch (e) { out.textContent = "❌ " + e.message; }
         });
       } catch (e) {
-        if (out) out.textContent = "❌ " + trMsg(e.message);
+        if (out) out.textContent = "❌ " + e.message;
       }
     });
   }
@@ -4488,7 +4491,7 @@
         if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
         refreshKumaStats();
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -4577,7 +4580,7 @@
         });
         await loadConfigDiff(did);
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -4788,7 +4791,7 @@
         if (m) m.textContent = `✅ ${t("v39UpdSuccess", "Update started! Reloading in 5 seconds…")} (${res.mode || "ok"})`;
         setTimeout(() => window.location.reload(), 5000);
       } catch (e) {
-        if (m) m.textContent = "❌ " + trMsg(e.message);
+        if (m) m.textContent = "❌ " + e.message;
       }
     });
     modal.classList.add("open");
@@ -4857,7 +4860,7 @@
         const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
         if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -4970,7 +4973,7 @@
     try { return await fetchJson(url); }
     catch (e) {
       if (e.key === "moduleDisabled") { card.remove(); return null; }
-      setTimeout(() => say(card, "❌ " + trMsg(e.message)), 0);
+      setTimeout(() => say(card, "❌ " + e.message), 0);
       return empty;
     }
   }
@@ -5050,9 +5053,9 @@
         renderLog();
         if (metaEl) metaEl.textContent = `✓ ${res.provider || "ollama"} · ${res.model || ""} · ${res.latencyMs || 0} ms`;
       } catch (e) {
-        _aiChatHistory.push({ role: "assistant", content: "❌ " + trMsg(e.message) });
+        _aiChatHistory.push({ role: "assistant", content: "❌ " + e.message });
         renderLog();
-        if (metaEl) metaEl.textContent = "❌ " + trMsg(e.message);
+        if (metaEl) metaEl.textContent = "❌ " + e.message;
       }
     };
 
@@ -5204,7 +5207,7 @@
         }
         if (msgEl) msgEl.textContent = `✅ ${list.length} ${t("v45AiModelsFound", "model(s) found")}`;
       } catch (e) {
-        if (msgEl) msgEl.textContent = "❌ " + trMsg(e.message);
+        if (msgEl) msgEl.textContent = "❌ " + e.message;
       }
     });
 
@@ -5229,7 +5232,7 @@
         if (!res.ok) throw new Error(res.error || "Save failed");
         if (msgEl) msgEl.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
-        if (msgEl) msgEl.textContent = "❌ " + trMsg(e.message);
+        if (msgEl) msgEl.textContent = "❌ " + e.message;
       }
     });
   }
@@ -5308,12 +5311,12 @@
         });
         if (!res.ok) throw new Error(res.error);
         mountProxyRoutesCard();
-      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelector("#v45-pr-probe")?.addEventListener("click", async () => {
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try { await fetchJson("/api/v45/proxy-routes/probe", { method: "POST", headers: adminHeaders(), body: "{}" }); mountProxyRoutesCard(); }
-      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelector("#v45-pri-go")?.addEventListener("click", async () => {
       if (msg) msg.textContent = t("v24Loading", "Loading…");
@@ -5328,11 +5331,11 @@
         });
         if (!res.ok) throw new Error(res.error);
         mountProxyRoutesCard();
-      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-pr-del").forEach((b) => b.addEventListener("click", async () => {
       try { await fetchJson("/api/v45/proxy-routes/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountProxyRoutesCard(); }
-      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
   }
 
@@ -5403,16 +5406,16 @@
         });
         if (!res.ok) throw new Error(res.error);
         mountWatchdogCard();
-      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelector("#v45-wd-run")?.addEventListener("click", async () => {
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try { await fetchJson("/api/v45/watchdogs/run", { method: "POST", headers: adminHeaders(), body: "{}" }); mountWatchdogCard(); }
-      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-wd-del").forEach((b) => b.addEventListener("click", async () => {
       try { await fetchJson("/api/v45/watchdogs/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountWatchdogCard(); }
-      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
   }
 
@@ -5491,11 +5494,11 @@
         });
         if (!res.ok) throw new Error(res.error);
         mountFwMatrixCard();
-      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-fw-del").forEach((b) => b.addEventListener("click", async () => {
       try { await fetchJson("/api/v45/fw-matrix/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountFwMatrixCard(); }
-      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
   }
 
@@ -5565,11 +5568,11 @@
         });
         if (!res.ok) throw new Error(res.error);
         mountCableBookCard();
-      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-cb-del").forEach((b) => b.addEventListener("click", async () => {
       try { await fetchJson("/api/v45/cable-book/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountCableBookCard(); }
-      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
   }
 
@@ -5642,7 +5645,7 @@
 
     const out = card.querySelector("#v45-sd-out");
     const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
-    const oops = (e) => { if (out) out.textContent = "❌ " + trMsg(e.message); };
+    const oops = (e) => { if (out) out.textContent = "❌ " + e.message; };
     const val = (id) => (card.querySelector(id)?.value || "").trim();
     card.querySelector("#v45-sd-add")?.addEventListener("click", async () => {
       try {
@@ -5731,7 +5734,7 @@
   const say = (el, text) => { if (el) el.textContent = text; };
   // Runs a button's work and shows what went wrong on the card.
   const onClick = (card, sel, msgSel, fn) => card.querySelector(sel)?.addEventListener("click", async () => {
-    try { await fn(); } catch (e) { say(card.querySelector(msgSel), "❌ " + trMsg(e.message)); }
+    try { await fn(); } catch (e) { say(card.querySelector(msgSel), "❌ " + e.message); }
   });
 
   // ── 1. NetFlow v5 collector and traffic matrix (Stats) ────
@@ -5996,7 +5999,7 @@
     if (!card) return;
     let d = { config: {} };
     let failed = "";
-    try { d = await fetchJson("/api/v52/cloud-backup/config"); } catch (e) { failed = "❌ " + trMsg(e.message); }
+    try { d = await fetchJson("/api/v52/cloud-backup/config"); } catch (e) { failed = "❌ " + e.message; }
     const c = d.config || {};
     // Saved passwords stay on the server: the field says that there is one, and leaving it empty keeps it.
     const secretPh = (name, label) => esc((c.saved || []).includes(name) ? `${label} (${t("v82Saved", "Saved")})` : label);
@@ -6098,7 +6101,7 @@
       try {
         const r = await post(`/api/v52/cloud-backup/run-${target}`);
         text = "✅ " + window.LanMapCore.serverText(r.message_key, r.message, { file: r.file });
-      } catch (e) { text = "❌ " + trMsg(e.message); }
+      } catch (e) { text = "❌ " + e.message; }
       await refreshCloudBackupCard(card);
       say(card.querySelector(MSG), text);
     };

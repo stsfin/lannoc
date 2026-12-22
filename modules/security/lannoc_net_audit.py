@@ -25,7 +25,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import first_node_ip, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+import lannoc_status_history
+import lannoc_wan_speedtest
+from lannoc_common import first_node_ip, number_between, to_float, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 # ---------------------------------------------------------------------------
 # 1. WireGuard & Tailscale VPN Overlay
@@ -42,98 +44,61 @@ from lannoc_vpn_peers import (  # noqa: E402,F401  (re-exported for lannoc_core_
 # ---------------------------------------------------------------------------
 # 2. ISP SLA Scorecard & Outage Log
 # ---------------------------------------------------------------------------
-def compute_isp_sla(settings: dict[str, Any], history_payload: dict[str, Any]) -> dict[str, Any]:
-    sla_cfg = settings.get("ispSla") if isinstance(settings.get("ispSla"), dict) else {}
-    isp_name = str(sla_cfg.get("ispName") or "").strip() or "ISP"
-    plan_down = float(sla_cfg.get("planDownMbps") or 1000.0)
-    plan_up = float(sla_cfg.get("planUpMbps") or 100.0)
-    target_pct = float(sla_cfg.get("slaTargetPct") or 99.5)
+def compute_isp_sla(settings: dict[str, Any], history_payload: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    """The internet connection over the last 30 days: how long the internet device on the map was up, its outages and the
+    speed tests. What was not measured is None, never a guess."""
+    cfg = settings.get("ispSla") if isinstance(settings.get("ispSla"), dict) else {}
+    plan_down, plan_up = to_float(cfg.get("planDownMbps")), to_float(cfg.get("planUpMbps"))
+    target = to_float(cfg.get("slaTargetPct")) or 99.5
+    nodes = [n for n in topology.get("nodes") or [] if isinstance(n, dict) and n.get("id")]
+    lines = {}
+    for category in ("wan", "modem"):  # the internet itself; without it on the map, the modem
+        lines = lines or {str(n["id"]): str(n.get("label") or n["id"]) for n in nodes if str(n.get("category") or "").lower() == category}
 
-    events = history_payload.get("events") if isinstance(history_payload.get("events"), list) else []
-    telemetry = history_payload.get("telemetry") if isinstance(history_payload.get("telemetry"), list) else []
+    seen = lannoc_status_history.device_history(data_dir, 30)
+    uptimes = [seen[i]["uptime_pct"] for i in lines if (seen.get(i) or {}).get("uptime_pct") is not None]
+    uptime = round(sum(uptimes) / len(uptimes), 2) if uptimes else None
 
-    # Collect WAN outage events over the last 30 days
-    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=30)
-    outages: list[dict[str, Any]] = []
-    for ev in events:
-        if not isinstance(ev, dict):
+    since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=30)
+
+    def recent(ts: Any) -> bool:
+        try:
+            at = datetime.datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        return (at if at.tzinfo else at.astimezone()) >= since
+
+    outages, ended = [], {}
+    for ev in (history_payload or {}).get("events") or []:  # newest first
+        nid = str(ev.get("nodeId") or "") if isinstance(ev, dict) else ""
+        if nid not in lines or not recent(ev.get("ts")):
             continue
-        kind = str(ev.get("kind") or "").lower()
-        msg = str(ev.get("message") or "")
-        if kind in ("wan_down", "wan_offline") or "wan" in kind:
-            ts_str = str(ev.get("ts") or ev.get("time") or "")
-            outages.append({
-                "ts": ts_str,
-                "kind": kind,
-                "message": msg,
-            })
+        if ev.get("kind") == "online":
+            ended[nid] = ev["ts"]
+        elif ev.get("kind") == "offline":
+            outages.append({"ts": ev["ts"], "until": ended.pop(nid, ""), "label": lines[nid]})
 
-    # Estimate WAN uptime % from telemetry samples (or 100% if no failures recorded)
-    total_samples = 0
-    up_samples = 0
-    down_speeds: list[float] = []
-    up_speeds: list[float] = []
-    latencies: list[float] = []
+    tests = [r for r in lannoc_wan_speedtest.get_status(data_dir, settings)["history"] if not r.get("error") and recent(r.get("ts"))]
 
-    for pt in telemetry:
-        if not isinstance(pt, dict):
-            continue
-        total_samples += 1
-        wan_ok = pt.get("wanOnline")
-        if wan_ok is not False:
-            up_samples += 1
-        d_mbps = pt.get("speedDownMbps") or pt.get("ispDownMbps")
-        u_mbps = pt.get("speedUpMbps") or pt.get("ispUpMbps")
-        lat = pt.get("wanLatencyMs") or pt.get("latencyMs")
-        try:
-            if d_mbps is not None and float(d_mbps) > 0:
-                down_speeds.append(float(d_mbps))
-        except (TypeError, ValueError):
-            pass
-        try:
-            if u_mbps is not None and float(u_mbps) > 0:
-                up_speeds.append(float(u_mbps))
-        except (TypeError, ValueError):
-            pass
-        try:
-            if lat is not None and float(lat) > 0:
-                latencies.append(float(lat))
-        except (TypeError, ValueError):
-            pass
+    def average(key: str) -> float | None:
+        vals = [v for v in (to_float(r.get(key)) for r in tests) if v]
+        return round(sum(vals) / len(vals), 1) if vals else None
 
-    if total_samples > 0:
-        uptime_pct = round((up_samples / total_samples) * 100.0, 3)
-    elif outages:
-        # Rough fallback if only outage events exist: assume ~5 min per outage over 30d (43200 min)
-        uptime_pct = round(max(0.0, 100.0 - (len(outages) * 5.0 / 43200.0) * 100.0), 3)
-    else:
-        uptime_pct = 100.0
-
-    avg_down = round(sum(down_speeds) / len(down_speeds), 1) if down_speeds else None
-    avg_up = round(sum(up_speeds) / len(up_speeds), 1) if up_speeds else None
-    avg_lat = round(sum(latencies) / len(latencies), 1) if latencies else None
-    down_pct = round((avg_down / plan_down) * 100.0, 1) if (avg_down is not None and plan_down > 0) else None
-    up_pct = round((avg_up / plan_up) * 100.0, 1) if (avg_up is not None and plan_up > 0) else None
-    sla_met = uptime_pct >= target_pct
-
+    down, up = average("down_mbps"), average("up_mbps")
     return {
         "ok": True,
-        "config": {
-            "ispName": isp_name,
-            "planDownMbps": plan_down,
-            "planUpMbps": plan_up,
-            "slaTargetPct": target_pct,
-        },
-        "uptimePct": uptime_pct,
-        "slaMet": sla_met,
-        "samples": total_samples,
+        "config": {"ispName": str(cfg.get("ispName") or ""), "planDownMbps": plan_down, "planUpMbps": plan_up, "slaTargetPct": target},
+        "hasLine": bool(lines),
+        "uptimePct": uptime,
+        "slaMet": None if uptime is None else uptime >= target,
         "outageCount": len(outages),
-        "outages": outages[-25:],
-        "avgDownMbps": avg_down,
-        "avgUpMbps": avg_up,
-        "avgLatencyMs": avg_lat,
-        "downCompliancePct": down_pct,
-        "upCompliancePct": up_pct,
+        "outages": outages[:25],
+        "speedTests": len(tests),
+        "avgDownMbps": down,
+        "avgUpMbps": up,
+        "avgLatencyMs": average("idle_ms"),
+        "downCompliancePct": round(down / plan_down * 100, 1) if down and plan_down else None,
+        "upCompliancePct": round(up / plan_up * 100, 1) if up and plan_up else None,
         "generatedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
     }
 
@@ -387,22 +352,18 @@ def _route_port_baseline_post(req: Any) -> None:
 # ── Routes (/api/v25/isp-sla: ISP plan SLA from the uptime history) ──
 
 def _route_isp_sla_get(req: Any) -> None:
-    req.send(200, compute_isp_sla(req.settings(), req.service("history_payload")))
+    req.send(200, compute_isp_sla(req.settings(), req.service("history_payload"), req.topology(), req.data_dir))
 
 
 def _route_isp_sla_config(req: Any) -> None:
     body = req.body(allow_empty=True)
 
-    def mutate(saved: dict) -> dict:
-        saved["ispSla"] = {
-            "ispName": str(body.get("ispName") or "ISP").strip()[:80],
-            "planDownMbps": max(1.0, float(body.get("planDownMbps") or 1000)),
-            "planUpMbps": max(1.0, float(body.get("planUpMbps") or 100)),
-            "slaTargetPct": min(100.0, max(50.0, float(body.get("slaTargetPct") or 99.5))),
-        }
-        return saved
-    saved = req.update_settings(mutate)
-    req.send(200, compute_isp_sla(saved, req.service("history_payload")))
+    def plan(key: str) -> float | None:
+        return number_between(key, body[key], 0.1, 1_000_000) if body.get(key) not in (None, "", 0) else None
+    cfg = {"ispName": str(body.get("ispName") or "").strip()[:80], "planDownMbps": plan("planDownMbps"), "planUpMbps": plan("planUpMbps"),
+           "slaTargetPct": number_between("slaTargetPct", body.get("slaTargetPct") or 99.5, 50, 100)}
+    req.update_settings(lambda saved: saved.update(ispSla=cfg))
+    _route_isp_sla_get(req)
 
 
 def _route_vlan_audit(req: Any) -> None:

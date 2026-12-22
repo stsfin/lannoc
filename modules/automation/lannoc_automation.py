@@ -602,6 +602,7 @@ _PAGE_ALERTS: dict[str, tuple[str, str, str, str, str, str]] = {
     "critical_offline": ("notifyCriticalOffline", "v43EvOffline", "{name} is offline", "", "", "critical"),
     "rogue_arp": ("notifyRogueArp", "v43EvMac", "{ip} ({name}) answers from an unknown device: {mac}", "", "", "critical"),
     "flow": ("notifyFlowTrigger", "v43EvFlow", "A webhook started the flow {name}", "v43EvFlowMsg", "From {ip}, steps: {n}", "info"),
+    "config_drift": ("", "v43EvDrift", "The configuration of {name} has changed", "", "", "warn"),
 }
 
 
