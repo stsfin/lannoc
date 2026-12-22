@@ -1674,7 +1674,8 @@
         const m = card.querySelector("#v40-sh-msg");
         if (m) m.textContent = t("v24Loading", "Loading…");
         try {
-          const res = await fetchJson("/api/v40/self-heal/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v40/self-heal/run", { id: b.dataset.id, ...extra }, adminHeaders()));
+          if (!res) { if (m) m.textContent = ""; return; }
           _healRules = res.rules || _healRules;
           mountSelfHealCard();
           const m2 = document.querySelector("#settings-v40-selfheal-card #v40-sh-msg");

@@ -27,7 +27,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Formulas in CSV Files**: A device or customer name that starts like a formula could run in Excel when an export was opened. The compliance, billing, report and savings exports write such names as text now.
 
 ### Added & Changed
-- **Device Locks Work**: A device that someone locked in the war room could still be restarted. The power buttons, endpoint restarts and bulk restarts now say who holds the lock and ask first. Going on anyway is written to the audit log. Flows and self-healing do not ask.
+- **Device Locks Work**: A device that someone locked in the war room could still be restarted. The power buttons, endpoint restarts and bulk restarts now say who holds the lock and ask first. Going on anyway is written to the audit log. Flows and self-healing cannot ask, so they leave a locked device alone and write that in the audit log. A self-healing rule tries again when the lock is gone; a flow block goes on along its *fail* branch.
 - **Multi-WAN Checks Itself**: The lines are checked once a minute while the card is on; before, only the button did it. You can get an alert when a line goes down or comes back. A line that drops the port is tried with ping before it counts as down.
 - **Internet Line Evidence**: Samples can be taken every 10 minutes by themselves, and the report includes your speed tests.
 - **Rack Sensor Alerts**: A sensor that goes over its limit or gets wet sends an alert. You can set the lowest and highest value, and the card shows when each sensor was last read and why a reading failed.
@@ -45,6 +45,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **NetFlow Sample Button Removed**: *Ingest Sample Flows* mixed made-up traffic with the real one.
 
 ### Fixed
+- **Self-Healing With a Home Assistant Plug**: A rule that power-cycles a plug through Home Assistant always failed. It works now.
 - **Agents Had No Standby Server**: The Linux and Windows installers left out the standby addresses, so those agents could not move when the main server was down. Agents installed after this update get them; install older ones again. An address that is not valid is refused when you save.
 - **Unknown Shown as Good**: Lines that were never checked showed as *Online* with 100 % SLA, an internet line without samples had 100 % uptime and a 1000/500 Mbps contract, sensors that could not be read were green, and remote clients had a response time nobody had measured. They show a dash or *Not checked yet* now.
 - **Ping in Other Languages**: On a Windows server that is not in English the response time was missing, and *Destination host unreachable* counted as an answer.

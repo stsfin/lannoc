@@ -26,6 +26,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_automation_locks import block_lock
 from lannoc_common import first_node_ip, node_ips
 
 
@@ -1262,7 +1263,12 @@ def execute_flow(
         if is_action:
             ctx.pop("prev.exit_code", None)
 
-        if ntype.startswith("trigger_"):
+        locked = block_lock(data_dir, topology, str(flow.get("name") or flow_id), ntype, cfg, ctx, _rv) if is_action and not dry_run else None
+        if locked:
+            branch = "fail"
+            detail = f"Skipped: {locked['error']}"
+            extra = {"skipped": True}
+        elif ntype.startswith("trigger_"):
             tgt = str(cfg.get("target") or "").strip()
             if tgt and not ctx.get("node.ip"):
                 ctx["node.ip"] = tgt

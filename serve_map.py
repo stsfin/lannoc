@@ -6574,6 +6574,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 for rid in due_self_heal_rules(cur_sh, topo):
                     try:
                         res_sh = execute_self_heal_rule(cur_sh, topo, DATA_DIR, rid)
+                        if res_sh.get("skipped"):  # locked in the war room: try again later, without the cooldown
+                            if res_sh.get("first"):
+                                log(f"Self-healing rule {rid}: {res_sh.get('message')}")
+                            continue
                         log(f"Self-healing rule {rid} fired: {res_sh.get('message')}")
                     except Exception as exc_sh:
                         log(f"Self-healing rule {rid} failed: {exc_sh}")

@@ -32,7 +32,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from lannoc_automation_locks import rule_devices, rule_lock
 from lannoc_common import csv_cell, node_ips
+from lannoc_plugins_warroom import lock_refusal
 
 # Z9 Control Center v4.0 — Smart Network Health Advisor, Attack Surface Grader,
 #   Visual CIDR/VLAN Planner, Executive NOC Report, Planned Maintenance Windows,
@@ -513,13 +515,19 @@ def execute_self_heal_rule(
     topology: dict[str, Any],
     data_dir: Any,
     rule_id: str,
+    check_lock: bool = True,
 ) -> dict[str, Any]:
-    """Execute a Self-Healing Automation Rule (Ansible Playbook, Semaphore/AWX Template, etc.)."""
+    """Execute a Self-Healing Automation Rule (Ansible Playbook, Semaphore/AWX Template, etc.).
+    A device that somebody locked is left alone: "skipped" is True, and lastRun stays, so that the rule runs once the
+    lock is gone if the device is still offline."""
     from pathlib import Path
     rules = list_self_heal_rules(saved)
     rule = next((r for r in rules if str(r.get("id")) == str(rule_id)), None)
     if not rule:
         raise ValueError("Self-healing rule not found")
+    lock = rule_lock(Path(data_dir), topology, rule) if check_lock else None
+    if lock:
+        return {"ok": False, "skipped": True, "first": lock["first"], "message": f"Skipped: {lock['error']}"}
 
     action = str(rule.get("action") or "alert").strip().lower()
     action_target = str(rule.get("actionTarget") or "").strip()
@@ -546,7 +554,7 @@ def execute_self_heal_rule(
         # These four used to answer "queued" without doing anything.
         from lannoc_ops_features import power_cycle_plug
         plug = action_target or target
-        kind = "home-assistant" if plug.startswith("switch.") else "shelly"
+        kind = "ha" if plug.startswith("switch.") else "shelly"
         res = power_cycle_plug(saved, {"kind": kind, "target": plug, "delaySec": 10})
         result = {"ok": bool(res.get("ok")), "action": action, "message": f"Power-cycled smart plug '{plug}'", "plug": res}
     elif action == "docker_restart":
@@ -681,9 +689,12 @@ def _route_self_heal_run(req: Any) -> None:
     try:
         body = req.body(allow_empty=False)
         rid = str(body.get("id") or "")
+        rule = next((r for r in list_self_heal_rules(req.settings()) if str(r.get("id")) == rid), None)
+        if rule and lock_refusal(req, body, *rule_devices(rule)):
+            return
         def _mut(cur: dict[str, Any]) -> dict[str, Any]:
             topo = req.topology()
-            res = execute_self_heal_rule(cur, topo, req.data_dir, rid)
+            res = execute_self_heal_rule(cur, topo, req.data_dir, rid, check_lock=False)
             return {**res, "rules": list_self_heal_rules(cur)}
         req.send(200, req.update_settings(_mut))
     except Exception as exc:

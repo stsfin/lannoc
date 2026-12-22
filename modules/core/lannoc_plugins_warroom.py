@@ -5,6 +5,7 @@ add one. A plugin that fails to load is listed with its error and does not stop 
 
 War room: who leads an outage, notes on devices, and device locks. While a device is locked, restarting it or cycling
 its power from here is refused for everybody else (lock_refusal), unless they confirm that they want to go on anyway.
+Flows and self-healing leave it alone (automation_lock).
 
 Remote edge: peers typed by hand, VPN devices found on the map, and the peers of the VPN mesh set up in Settings.
 """
@@ -428,7 +429,7 @@ def _names(node: Dict[str, Any]) -> set[str]:
     return {str(v).strip().lower() for v in (node.get("id"), node.get("label"), node.get("name"), node.get("hostname"), *node_ips(node)) if v}
 
 
-def find_device_lock(data_dir: Path, topology: Dict[str, Any], devices: List[Any], owner: str) -> Optional[Dict[str, Any]]:
+def find_device_lock(data_dir: Path, topology: Dict[str, Any], devices: List[Any], owner: Optional[str]) -> Optional[Dict[str, Any]]:
     """Somebody else's lock on one of the devices, each given by map id, name or address."""
     locks = [lk for lk in get_warroom_state(data_dir)["locks"] if lk.get("owner") != owner]
     asked = {str(d).strip().lower() for d in devices if d}
@@ -452,6 +453,25 @@ def lock_refusal(req: Any, body: Dict[str, Any], *devices: Any) -> bool:
         return False
     req.send(409, _locked_answer(lock))
     return True
+
+
+_skips_noted: Dict[Any, Any] = {}  # (who, device) -> the lock already in the audit log
+
+
+def automation_lock(data_dir: Path, topology: Dict[str, Any], who: str, devices: List[Any]) -> Optional[Dict[str, Any]]:
+    """For flows and self-healing, which cannot ask: the answer that tells who holds the lock, or None to go ahead.
+    A lock counts whoever owns it. The audit log gets one line per lock, not one per try ("first" is True then)."""
+    lock = find_device_lock(data_dir, topology, devices, None)
+    if not lock:
+        return None
+    key, since = (str(data_dir), who, lock.get("nodeId")), lock.get("acquiredAt")
+    first = _skips_noted.get(key) != since
+    if first:
+        if len(_skips_noted) > 500:
+            _skips_noted.clear()
+        _skips_noted[key] = since
+        append_audit(data_dir, "device_lock_respected", who, "", f"{lock.get('nodeLabel')}, locked by {lock.get('owner')}: nothing was done")
+    return {**_locked_answer(lock), "first": first}
 
 
 def acquire_device_lock(data_dir: Path, body: Dict[str, Any], actor: str = "Admin") -> Dict[str, Any]:
