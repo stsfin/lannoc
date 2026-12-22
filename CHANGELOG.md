@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Security
+- **Read-Only Users Could Export the Settings With Every Password**: *Export Bundle* with secrets asked for a signed-in user, not for an administrator, so any Business Mode user could download all saved passwords, tokens and keys. The export without secrets was open to read-only users and guest links, and held the hash of the Admin PIN and the SNMP community names. Both exports now need an administrator (Admin PIN, API key or *settings:write*), and hashes and community names count as secrets. **Update if you use Business Mode or guest links. If someone else may have made an export, change the Admin PIN and the passwords saved in Z9, and do not share older export files.**
 - **Scans and Router Syncs by a Plain Link**: *Check now* and the router sync also answered GET (`/api/quick-scan`, `/api/asus-sync`), and the check for write rights covers only POST. So a signed-in user with read rights could start them, and with *Require login* off any web page opened on the network could. They answer only POST now; scripts that used GET need to switch to POST with an API key.
 
 ### Added & Changed
@@ -30,6 +31,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **The Router Brand Did Nothing**: The brand picked on the router card was never saved or read, so every router was treated as an ASUS. UniFi, TP-Link Omada, FRITZ!Box and OPNsense now work: *Test*, *Sync* and the scan use the chosen brand, the form explains which account each one needs, and live figures say that they are for ASUS routers only.
 - **FRITZ!Box and Omada Sign-In**: The FRITZ!Box client used a sign-in that a FRITZ!Box does not accept and hid the error, so a sync could only find 0 clients. It now signs in the way FRITZ!Box asks for. A wrong password is an error for both, not an empty list.
 - **Checking Domains and Certificates Froze the Server**: Z9 asked every tracked domain and server while it held the settings lock, so all other requests waited, for a minute or more when some did not answer. The check no longer holds it, and changes made to the list during a check are kept.
+- **Importing a Bundle Without Secrets Emptied Device Passwords**: The import kept the saved password of a single device, but not those in a list, such as switches, Windows hosts and the new device list. Saved secrets now stay wherever the bundle has none.
+- **Setup Wizard and Factory Reset Without a Backup**: Both replaced the map without keeping the old one. It is backed up first now, and can be restored from *Topology Backups*.
 
 ## [5.24.1] — 2026-12-21
 

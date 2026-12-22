@@ -233,6 +233,7 @@ from lannoc_core_features import (
 from lannoc_core_features import (
     compute_health_score,
     export_config_bundle,
+    merge_bundle_settings,
     get_device_history,
     record_topology_changes,
     validate_and_extract_bundle,
@@ -5960,6 +5961,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v26/bundle/export":
             qs = parse_qs(urlparse(self.path).query)
             inc_sec = str((qs.get("secrets") or [""])[0]).lower() in ("1", "true", "yes")
+            if not self._report_admin_ok():  # hosts, users and the like: not for read-only users and guests
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin PIN or API Key required"})
+                return
             if inc_sec and not self._post_session_ok():
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "locked": True, "error": "Admin authentication required to export secrets"})
                 return
@@ -6437,21 +6441,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 topo, settings_obj, racks, wol = validate_and_extract_bundle(body)
                 if topo is not None:
                     with _scan_lock:
-                        _backup_before_bundle_import()
+                        _backup_before_replacing("a bundle import")
                         save_topology(topo)
                 if settings_obj is not None:
                     with _settings_lock:
                         cur = _read_settings_file()
-                        # Preserve existing secrets if imported bundle stripped them
-                        for k, v in settings_obj.items():
-                            if isinstance(v, dict) and isinstance(cur.get(k), dict):
-                                merged = dict(cur[k])
-                                for sk, sv in v.items():
-                                    if sv != "" or sk not in merged:
-                                        merged[sk] = sv
-                                cur[k] = merged
-                            else:
-                                cur[k] = v
+                        merge_bundle_settings(cur, settings_obj)
                         _write_settings_file(cur)
                         _apply_runtime_settings_locked(cur)
                 if racks is not None:
@@ -6827,6 +6822,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     _apply_runtime_settings_locked({})
                 with _scan_lock:
                     _last_new_macs = []
+                    _backup_before_replacing("the factory reset")
                     blank_topo = _build_blank_topology(subnet_str=det_sub, gw_ip=det_gw, room_name="Network")
                     blank_topo.setdefault("meta", {})["version"] = 1
                     save_topology(blank_topo)
@@ -6866,6 +6862,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         except Exception:
                             prev_ver = 1
                         demo_topo.setdefault("meta", {})["version"] = max(2, prev_ver + 1)
+                        _backup_before_replacing("the setup wizard")
                         save_topology(demo_topo)
                     self._send_json(HTTPStatus.OK, {"ok": True, "action": "demo"})
                     return
@@ -6901,6 +6898,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         room_name = str(body.get("roomName") or "").strip() or ONBOARDING_ROOM_NAMES.get(lang, "Network")
                         blank_topo = _build_blank_topology(subnet_str=sub_norm, gw_ip=gw_norm, room_name=room_name)
                         blank_topo.setdefault("meta", {})["version"] = max(2, prev_ver + 1)
+                        _backup_before_replacing("the setup wizard")
                         save_topology(blank_topo)
                     scan_res = None
                     if action == "scan":
@@ -7520,7 +7518,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid topology.json in bundle"})
                     return
                 with _scan_lock:
-                    _backup_before_bundle_import()
+                    _backup_before_replacing("a bundle import")
                     meta = new_topo.setdefault("meta", {})
                     meta["version"] = int(meta.get("version") or 1) + 1
                     save_topology(new_topo)
@@ -7546,12 +7544,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
 
-def _backup_before_bundle_import() -> None:
-    """Backs up the map that a bundle import is about to replace (call under _scan_lock)."""
+def _backup_before_replacing(what: str) -> None:
+    """Backs up the map that something is about to replace (call under _scan_lock)."""
     try:
-        _backups.create_backup(load_topology(), label="pre-bundle-import")
+        _backups.create_backup(load_topology(), label="pre-replace")
     except Exception as exc:
-        log(f"Backup before the bundle import failed: {exc}")
+        log(f"Backup before {what} failed: {exc}")
 
 
 def _background_enrich_after_onboarding() -> None:

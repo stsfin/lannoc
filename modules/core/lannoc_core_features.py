@@ -301,15 +301,18 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
 # ---------------------------------------------------------------------------
 # 3. One-Click Config Export / Import Migration Bundle
 # ---------------------------------------------------------------------------
-SECRET_KEY_TOKENS = ("pass", "password", "secret", "token", "apikey", "api_key", "key", "webhook")
+SECRET_KEY_TOKENS = ("pass", "password", "secret", "token", "apikey", "api_key", "key", "webhook", "hash", "salt", "community", "credential", "cookie", "dsn")
+
+
+def _is_secret(name: Any) -> bool:
+    return any(tok in str(name).lower() for tok in SECRET_KEY_TOKENS)
 
 
 def _strip_secrets(obj: Any) -> Any:
     if isinstance(obj, dict):
         out: dict[str, Any] = {}
         for k, v in obj.items():
-            kl = str(k).lower()
-            if any(tok in kl for tok in SECRET_KEY_TOKENS) and isinstance(v, str) and v:
+            if _is_secret(k) and isinstance(v, str) and v:
                 out[k] = ""
             else:
                 out[k] = _strip_secrets(v)
@@ -342,6 +345,37 @@ def export_config_bundle(
         "racks": racks,
         "wolAutomation": wol,
     }
+
+
+def _fill_secrets(new: Any, old: Any) -> Any:
+    """new with the secrets that are empty in it taken from old: at any depth, and in lists from the entry with the same id
+    or else the same address and name."""
+    if isinstance(new, dict) and isinstance(old, dict):
+        return {k: old[k] if v == "" and _is_secret(k) and old.get(k) else _fill_secrets(v, old.get(k)) for k, v in new.items()}
+    if isinstance(new, list) and isinstance(old, list):
+        entries = [x for x in old if isinstance(x, dict)]
+
+        def match(item: dict[str, Any]) -> dict[str, Any] | None:
+            if item.get("id"):
+                return next((x for x in entries if x.get("id") == item["id"]), None)
+            who = [item.get(k) for k in ("host", "ip", "url", "target", "name")]
+            return next((x for x in entries if any(who) and [x.get(k) for k in ("host", "ip", "url", "target", "name")] == who), None)
+        return [_fill_secrets(x, match(x)) if isinstance(x, dict) else x for x in new]
+    return new
+
+
+def merge_bundle_settings(current: dict[str, Any], imported: dict[str, Any]) -> None:
+    """Puts the settings of a bundle into the current ones. A bundle exported without secrets has them empty: those that are
+    saved here stay."""
+    for k, v in imported.items():
+        if v == "" and _is_secret(k) and current.get(k):
+            continue
+        if isinstance(v, dict) and isinstance(current.get(k), dict):
+            merged = dict(current[k])
+            merged.update({sk: sv for sk, sv in _fill_secrets(v, current[k]).items() if sv != "" or sk not in merged})
+            current[k] = merged
+        else:
+            current[k] = _fill_secrets(v, current.get(k))
 
 
 def validate_and_extract_bundle(bundle: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None, Any, Any]:
