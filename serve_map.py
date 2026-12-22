@@ -439,13 +439,12 @@ from lannoc_automation import (
     list_flow_webhooks,
     delete_flow_webhook,
     list_risers,
-    push_alert_event,
     save_push_config,
     save_riser,
     save_secrets_config,
     set_flow_webhook_enabled,
     test_secret_ref,
-    trigger_flow_webhook,
+    run_flow_webhook,
 )
 from lannoc_visibility import (
     approve_config_baseline,
@@ -6552,7 +6551,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 tok = self.headers.get("X-LanMap-Token") or ""
                 with _settings_lock:
                     cur = _read_settings_file()
-                authed = _auth.is_valid_token(tok) or (bm_get_session_user(cur, tok) is not None)
+                bm_usr = bm_get_session_user(cur, tok)
+                authed = _auth.is_valid_token(tok) or (bm_usr is not None)
                 if not authed and api_key:
                     try:
                         authed = bool(_auth.is_valid_api_key(api_key))
@@ -6561,12 +6561,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not authed:
                     self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Valid X-Api-Key or session required"})
                     return
+                if bm_usr is not None and not _auth.is_valid_token(tok) and "map:write" not in (bm_usr.get("permissions") or []):
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Missing permission: map:write"})
+                    return
                 body = self._read_json_body(allow_empty=False) or {}
-                topo = load_topology()
                 src_ip = self.client_address[0] if self.client_address else ""
-                res = ingest_agent_report(body, topo, ip_addr=src_ip)
-                if res.get("added") or res.get("updated"):
-                    save_topology(topo)
+                with _scan_lock:
+                    topo = load_topology()
+                    res = ingest_agent_report(body, topo, ip_addr=src_ip)
+                    if res.get("added") or res.get("updated"):
+                        save_topology(topo)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -6613,12 +6617,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 src_ip = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or (
                     self.client_address[0] if getattr(self, "client_address", None) else ""
                 )
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    res = trigger_flow_webhook(cur, load_topology(), DATA_DIR, fid, provided_secret, body, src_ip)
-                    if cur.get("v43Push", {}).get("notifyFlowTrigger", True):
-                        push_alert_event(cur, f"Flow Triggered: {res.get('flowName') or fid}", f"Webhook from {src_ip or 'external'} ({len(res.get('trace') or [])} steps)", "info")
-                    _write_settings_file(cur)
+                res = run_flow_webhook(_read_settings_under_lock, _update_settings_under_lock, load_topology(), DATA_DIR, fid, provided_secret, body, src_ip)
                 self._send_json(HTTPStatus.OK, res)
             except PermissionError as exc:
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
@@ -6819,12 +6818,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 dev_id = urllib.parse.unquote(path[len("/api/v1/devices/"):-len("/wol")]).strip("/")
                 topo = load_topology()
                 node = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and (n.get("id") == dev_id or str(n.get("label") or "").lower() == dev_id.lower())), None)
-                if not node or not node.get("mac"):
+                macs = get_node_mac_list(node) if node else []
+                if not macs:
                     self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device or MAC not found for {dev_id}"})
                     return
-                mac = str(node["mac"]).strip()
-                send_wol_magic_packet(mac)
-                self._send_json(HTTPStatus.OK, {"ok": True, "id": node.get("id"), "mac": mac})
+                for m in macs:  # a device with several network ports: wake it on each
+                    send_wol_magic_packet(m)
+                self._send_json(HTTPStatus.OK, {"ok": True, "id": node.get("id"), "mac": macs[0], "macs": macs})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

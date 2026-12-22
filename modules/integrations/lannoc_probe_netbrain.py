@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import csv
 import datetime
+import functools
 import hashlib
 import hmac
 import html as _html
@@ -24,7 +25,7 @@ import urllib.request
 import uuid
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
@@ -67,6 +68,18 @@ def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+# Around every read-change-save of the probe store: two at once would undo each other, or both use a one-time token.
+_STORE_LOCK = threading.RLock()
+
+
+def _alone(fn: Callable[..., Any]) -> Callable[..., Any]:
+    @functools.wraps(fn)
+    def run(*args: Any, **kwargs: Any) -> Any:
+        with _STORE_LOCK:
+            return fn(*args, **kwargs)
+    return run
+
+
 def _load_store(data_dir: Path) -> dict[str, Any]:
     p = data_dir / PROBE_STORE_FILE
     if p.exists():
@@ -94,6 +107,7 @@ def _prune_enroll_tokens(store: dict[str, Any], now_ts: float) -> None:
     ][-20:]
 
 
+@_alone
 def create_enrollment_token(
     data_dir: Path,
     *,
@@ -128,6 +142,7 @@ def create_enrollment_token(
     }
 
 
+@_alone
 def register_probe(data_dir: Path, body: dict[str, Any], source_ip: str = "") -> dict[str, Any]:
     raw_enroll = str(body.get("enrollToken") or "").strip()
     if not raw_enroll:
@@ -217,6 +232,7 @@ def _infer_host_category(hostname: str, open_ports: list[int]) -> str:
     return "unknown"
 
 
+@_alone
 def ingest_probe_report(
     data_dir: Path,
     topo: dict[str, Any],
@@ -316,6 +332,7 @@ def ingest_probe_report(
     }
 
 
+@_alone
 def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_iso: str) -> dict[str, Any]:
     store = _load_store(data_dir)
     probe = next((p for p in (store.get("probes") or []) if isinstance(p, dict) and p.get("id") == probe_id), None)
@@ -479,6 +496,7 @@ def list_probes(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "probes": probes_out, "activeEnrollTokens": active_tokens}
 
 
+@_alone
 def update_probe(data_dir: Path, probe_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Set a probe's site and notes from the probe page. The site then stays, whatever the probe reports."""
     pid = str(probe_id or "").strip()
@@ -500,6 +518,7 @@ def update_probe(data_dir: Path, probe_id: str, body: dict[str, Any]) -> dict[st
     raise ValueError("Probe not found")
 
 
+@_alone
 def revoke_probe(data_dir: Path, probe_id: str, delete: bool = False) -> dict[str, Any]:
     pid = str(probe_id or "").strip()
     if not pid:

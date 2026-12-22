@@ -7,6 +7,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Security
 - **Read-Only Users Could Export the Settings With Every Password**: *Export Bundle* with secrets asked for a signed-in user, not for an administrator, so any Business Mode user could download all saved passwords, tokens and keys. The export without secrets was open to read-only users and guest links, and held the hash of the Admin PIN and the SNMP community names. Both exports now need an administrator (Admin PIN, API key or *settings:write*), and hashes and community names count as secrets. **Update if you use Business Mode or guest links. If someone else may have made an export, change the Admin PIN and the passwords saved in Z9, and do not share older export files.**
 - **Scans and Router Syncs by a Plain Link**: *Check now* and the router sync also answered GET (`/api/quick-scan`, `/api/asus-sync`), and the check for write rights covers only POST. So a signed-in user with read rights could start them, and with *Require login* off any web page opened on the network could. They answer only POST now; scripts that used GET need to switch to POST with an API key.
+- **One Probe Token Could Enroll Several Probes**: A one-time enrollment token was accepted more than once when several probes used it at the same moment. It lets exactly one in now.
+- **Read-Only Users Could Change the Map Through the Site Agent Report**: `/api/v38/agent/report` took a report from any signed-in Business Mode user. It needs *map:write*, the Admin PIN or an API key now.
 
 ### Added & Changed
 - **One Hardware Page With One Device List**: *Routers & Modems* and *Switches & Wi-Fi APs* are now one page, **Settings → Hardware**, with one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type, and its row shows what Z9 reads from it, how the last sync went, and *Sync*, *Edit*, *Pause* and *Remove*. Several devices of every type can be added. Devices saved before appear by themselves, and older versions can still read the settings. See the [manual page](docs/manual/network-devices.md).
@@ -34,6 +36,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Importing a Bundle Without Secrets Emptied Device Passwords**: The import kept the saved password of a single device, but not those in a list, such as switches, Windows hosts and the new device list. Saved secrets now stay wherever the bundle has none.
 - **Setup Wizard and Factory Reset Without a Backup**: Both replaced the map without keeping the old one. It is backed up first now, and can be restored from *Topology Backups*.
 - **Saves Could Fail on Windows While Something Read the Same File**: Windows does not replace a file that is open, so saving the map or the settings failed now and then with "Access is denied", and a read at that moment could see the settings as empty. Both now wait a moment and try again.
+- **A Flow Started by a Webhook Froze the Server**: The whole flow ran while Z9 held the settings lock, so a flow that waits or calls a slow service stopped every other request until it was done. It no longer does, and settings saved while the flow runs are kept.
+- **Site Agent Added Devices Twice**: A remote site agent added a device again when the map knew it by another of its addresses, and its report could be lost, or undo a scan that ran at the same time.
+- **Waking a Device by API Failed With Two Network Ports**: `/api/v1/devices/<id>/wol` used both MAC addresses as one and answered with an error. It wakes the device on each of them.
+- **Probe Reports Undid Each Other**: Changes to the probe list made at the same moment, such as two reports or a revoked probe, could overwrite each other.
 
 ## [5.24.1] — 2026-12-21
 

@@ -164,6 +164,39 @@ def trigger_flow_webhook(
     return {"ok": True, "flowId": fid, "flowName": flow.get("name"), "dryRun": dry_run, "trace": res.get("trace") or [], "logEntry": entry}
 
 
+def run_flow_webhook(read_settings: Callable[[], dict[str, Any]], update_settings: Callable[[Callable[[dict[str, Any]], Any]], Any], topology: dict[str, Any],
+                     data_dir: Path, flow_id: str, secret: str, payload: dict[str, Any], source_ip: str) -> dict[str, Any]:
+    """trigger_flow_webhook() on a copy of the settings, without holding their lock: a flow can wait, or call slow services.
+    What the flow and the log changed is then saved, unless someone else changed the same setting meanwhile."""
+    work = read_settings()
+    before = json.loads(json.dumps(work))
+    res = trigger_flow_webhook(work, topology, data_dir, flow_id, secret, payload, source_ip)
+
+    def _inbox(settings: dict[str, Any]) -> list[Any]:
+        push = settings.get("v43Push")
+        items = push.get("inbox") if isinstance(push, dict) else None
+        return items if isinstance(items, list) else []
+
+    old_ids = {e.get("id") for e in _inbox(before) if isinstance(e, dict)}
+    from_flow = [e for e in _inbox(work) if isinstance(e, dict) and e.get("id") not in old_ids]
+
+    def _save(cur: dict[str, Any]) -> None:
+        for k, v in work.items():
+            if k not in ("v43WebhookLog", "v43Push") and v != before.get(k) and cur.get(k) == before.get(k):
+                cur[k] = v
+        log = cur.get("v43WebhookLog")
+        cur["v43WebhookLog"] = [res["logEntry"], *(log if isinstance(log, list) else [])][:50]
+        push = cur.get("v43Push") if isinstance(cur.get("v43Push"), dict) else {}
+        if from_flow:
+            push["inbox"] = [*from_flow, *_inbox(cur)][:25]
+            cur["v43Push"] = push
+        if push.get("notifyFlowTrigger", True):
+            push_alert_event(cur, f"Flow Triggered: {res.get('flowName') or flow_id}", f"Webhook from {source_ip or 'external'} ({len(res.get('trace') or [])} steps)", "info")
+
+    update_settings(_save)
+    return res
+
+
 # ── 2. External Secrets Bridge (Env / Vault / Bitwarden / 1Password) ─────────
 
 SECRET_REF_RE = re.compile(r"^\$\{(ENV|VAULT|BW|OP):([^}]+)\}$")

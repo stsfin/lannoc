@@ -132,15 +132,22 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
             "lastTs": time.time(),
         }
     nodes = topology.setdefault("nodes", [])
-    by_mac = {str(n.get("mac") or "").upper(): n for n in nodes if n.get("mac")}
-    by_ip = {str(n.get("ip") or ""): n for n in nodes if n.get("ip")}
+    by_mac: dict[str, dict[str, Any]] = {}
+    by_ip: dict[str, dict[str, Any]] = {}
+    for n in nodes:  # every address of a device, or a known one would be added a second time
+        for m in re.split(r"[/,;\s]+", " ".join(str(x) for x in (n.get("mac") or "", *(n.get("macs") or [])))):
+            if m:
+                by_mac.setdefault(m.upper().replace("-", ":"), n)
+        for ip in (n.get("ip"), *(n.get("ips") or [])):
+            if ip:
+                by_ip.setdefault(str(ip).strip(), n)
     added = 0
     updated = 0
     for h in hosts[:120]:
         if not isinstance(h, dict):
             continue
         hip = str(h.get("ip") or "").strip()
-        hmac_s = str(h.get("mac") or "").strip().upper()
+        hmac_s = str(h.get("mac") or "").strip().upper().replace("-", ":")
         if not hip:
             continue
         existing = (by_mac.get(hmac_s) if hmac_s else None) or by_ip.get(hip)
