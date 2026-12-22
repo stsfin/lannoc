@@ -355,7 +355,6 @@ from lannoc_ops_features import (
     update_node_asset,
 )
 from lannoc_automation import (
-    build_backup_audit,
     build_power_cost_summary,
     delete_boot_sequence,
     delete_console_script,
@@ -566,21 +565,14 @@ from lannoc_automation import (
     build_tco_forecast,
     decide_approval,
     evaluate_scheduled_flows,
-    get_jsm_assets_config,
     get_scheduler_config,
-    get_syslog_rules,
     list_approvals,
     list_quarantined,
     list_workspaces,
     quarantine_host,
-    run_dr_backup_drill,
-    save_jsm_assets_config,
     save_scheduler_config,
-    save_syslog_rule,
     save_workspace,
     start_flow_scheduler,
-    sync_jsm_assets,
-    test_jsm_assets_connection,
 )
 from lannoc_automation import (
     ai_explain_diff_or_cve,
@@ -844,6 +836,9 @@ import lannoc_alert_followup as _alert_followup  # noqa: E402
 import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
+import lannoc_backup_audit as _backup_audit_mod  # noqa: E402
+import lannoc_jsm_assets as _jsm_assets_mod  # noqa: E402
+import lannoc_syslog_rules as _syslog_rules_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
 import lannoc_rack_wol as _rack_wol  # noqa: E402
@@ -1090,6 +1085,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _router_fw,
     _automation_secrets,
     _prusa_mod,
+    _backup_audit_mod,
+    _jsm_assets_mod,
+    _syslog_rules_mod,
     _vpn_peers,
     _business_mode,
     _watchtower_arp,
@@ -6629,6 +6627,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
             log(f"SNMP trap receiver: {_tr.get('error')}")
     except Exception as exc_tr:
         log(f"SNMP trap receiver autostart failed: {exc_tr}")
+    try:  # syslog receiver: the same
+        _sy = _syslog_traps_mod.autostart_syslog_trap_listeners(DATA_DIR, _read_settings_file, load_topology)
+        if _sy.get("running") or _sy.get("lastError"):
+            log(f"Syslog receiver: {_sy.get('lastError') or 'listening on UDP ' + str(_sy.get('syslogPort'))}")
+    except Exception as exc_sy:
+        log(f"Syslog receiver autostart failed: {exc_sy}")
     try:  # canary port trap: open it again if it was armed before the restart
         _can = _canary_cve.autostart_canary(DATA_DIR, Path(TOPOLOGY_PATH), _alerts.notify)
         if _can.get("running"):

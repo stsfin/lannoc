@@ -3,29 +3,15 @@ Extracted from modules/core/lannoc_core_features.py.
 """
 from __future__ import annotations
 
-import base64
-import collections
-import concurrent.futures
-import datetime
-import http.client
-import json
-import os
 import re
 import secrets
-import shutil
 import socket
-import ssl
-import struct
-import subprocess
 import threading
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import node_ips, now_iso as _now_iso, number_between, read_json as _read_json, write_json as _write_json
 
 # ---------------------------------------------------------------------------
 # 2. UDP Syslog & SNMP Trap Receiver + Live Log Stream
@@ -46,7 +32,7 @@ def _append_syslog_event(data_dir: Path, evt: dict[str, Any], topo_nodes: list[d
     ip = evt.get("sourceIp", "")
     if topo_nodes and ip:
         for n in topo_nodes:
-            if n.get("ip") == ip or ip in (n.get("ips") or []):
+            if ip in node_ips(n):
                 evt["nodeId"] = n.get("id", "")
                 evt["nodeName"] = n.get("label") or n.get("id") or ip
                 break
@@ -98,11 +84,31 @@ def _parse_snmp_trap_packet(raw: bytes, src_ip: str) -> dict[str, Any]:
     }
 
 
+def _receive(data_dir: Path, evt: dict[str, Any], topology: dict[str, Any], saved: dict[str, Any]) -> None:
+    """Keeps the message, then runs the rules that match it."""
+    from lannoc_syslog_rules import apply_syslog_rules
+    _append_syslog_event(data_dir, evt, topology.get("nodes") or [])
+    apply_syslog_rules(data_dir, saved, topology, {"source": evt["sourceIp"], "message": evt["message"], "severity": evt["severity"], "label": evt.get("nodeName") or ""})
+
+
+def _cfg_path(data_dir: Path) -> Path:
+    return data_dir / "syslog_receiver_cfg.json"
+
+
+def autostart_syslog_trap_listeners(data_dir: Path, settings_loader: Callable[[], dict[str, Any]], topo_loader: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    """Starts the receiver again if it was running before the restart."""
+    cfg = _read_json(_cfg_path(data_dir), {})
+    if not isinstance(cfg, dict) or not cfg.get("autoStart"):
+        return {"ok": True, "running": False, "lastError": ""}
+    return start_syslog_trap_listeners(data_dir, topo_loader, int(cfg.get("syslogPort") or 5140), int(cfg.get("trapPort") or 1620), settings_loader=settings_loader)
+
+
 def start_syslog_trap_listeners(
     data_dir: Path,
     topo_loader: Callable[[], dict[str, Any]],
     syslog_port: int = 5140,
     trap_port: int = 1620,
+    settings_loader: Callable[[], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     stop_syslog_trap_listeners()
     _SYSLOG_STOP.clear()
@@ -110,39 +116,38 @@ def start_syslog_trap_listeners(
     _SYSLOG_STATE["trapPort"] = int(trap_port or 1620)
     _SYSLOG_STATE["lastError"] = ""
 
-    def _udp_loop(port: int, kind: str) -> None:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sock.settimeout(1.0)
-        try:
-            sock.bind(("0.0.0.0", port))
-        except Exception as exc:
-            _SYSLOG_STATE["lastError"] = f"{kind} UDP :{port} bind failed: {exc}"
-            sock.close()
-            return
+    def _udp_loop(sock: socket.socket, kind: str) -> None:
         try:
             while not _SYSLOG_STOP.is_set():
                 try:
                     data, addr = sock.recvfrom(4096)
+                    topo = topo_loader() or {}
+                    saved = (settings_loader() if settings_loader else None) or {}
+                    _receive(data_dir, _parse_syslog_packet(data, addr[0]) if kind == "syslog" else _parse_snmp_trap_packet(data, addr[0]), topo, saved)
                 except socket.timeout:
                     continue
-                except Exception:
-                    break
-                try:
-                    nodes = (topo_loader() or {}).get("nodes") or []
-                except Exception:
-                    nodes = []
-                evt = _parse_syslog_packet(data, addr[0]) if kind == "syslog" else _parse_snmp_trap_packet(data, addr[0])
-                _append_syslog_event(data_dir, evt, nodes)
+                except Exception as exc:  # one bad message must not end the receiver
+                    _SYSLOG_STATE["lastError"] = f"{kind}: {exc}"
+                    time.sleep(0.2)
         finally:
             sock.close()
 
-    t1 = threading.Thread(target=_udp_loop, args=(_SYSLOG_STATE["syslogPort"], "syslog"), daemon=True, name="noc-syslog")
-    t2 = threading.Thread(target=_udp_loop, args=(_SYSLOG_STATE["trapPort"], "trap"), daemon=True, name="noc-snmp-trap")
-    t1.start()
-    t2.start()
-    _SYSLOG_THREADS[:] = [t1, t2]
-    _SYSLOG_STATE["running"] = True
+    errors = []
+    for kind, port in (("syslog", _SYSLOG_STATE["syslogPort"]), ("trap", _SYSLOG_STATE["trapPort"])):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.settimeout(1.0)
+            sock.bind(("0.0.0.0", port))
+        except (OSError, OverflowError) as exc:
+            errors.append(f"{kind} UDP :{port} bind failed: {exc}")
+            sock.close()
+            continue
+        th = threading.Thread(target=_udp_loop, args=(sock, kind), daemon=True, name=f"noc-{kind}")
+        th.start()
+        _SYSLOG_THREADS.append(th)
+    _SYSLOG_STATE["lastError"] = "; ".join(errors)
+    _SYSLOG_STATE["running"] = bool(_SYSLOG_THREADS)
     return get_syslog_trap_state(data_dir)
 
 
@@ -174,7 +179,7 @@ def emit_test_syslog_trap(data_dir: Path, topo_nodes: list[dict[str, Any]] | Non
         "sourceIp": "127.0.0.1",
         "facility": 1,
         "severity": "notice",
-        "message": "LAN NOC test syslog/trap event",
+        "message": "Z9 Control Center test message",
         "ts": _now_iso(),
     }
     _append_syslog_event(data_dir, evt, topo_nodes)
@@ -192,6 +197,7 @@ def _route_syslog_post(req: Any) -> None:
     act = str(body.get("action") or "start").strip().lower()
     if act == "stop":
         res = stop_syslog_trap_listeners()
+        _write_json(_cfg_path(req.data_dir), {"autoStart": False})
     elif act == "clear":
         res = clear_syslog_traps(req.data_dir)
     elif act == "test":
@@ -200,9 +206,12 @@ def _route_syslog_post(req: Any) -> None:
         res = start_syslog_trap_listeners(
             req.data_dir,
             req.service("topology_loader"),
-            int(body.get("syslogPort") or 5140),
-            int(body.get("trapPort") or 1620),
+            int(number_between("syslogPort", body.get("syslogPort") or 5140, 1, 65535)),
+            int(number_between("trapPort", body.get("trapPort") or 1620, 1, 65535)),
+            settings_loader=req.settings,
         )
+        if res.get("running"):  # start again after a restart
+            _write_json(_cfg_path(req.data_dir), {"autoStart": True, "syslogPort": res["syslogPort"], "trapPort": res["trapPort"]})
     req.send(200, res)
 
 

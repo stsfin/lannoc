@@ -61,6 +61,21 @@ class NumberError(ValueError):
                 "error_params": {"name": self.name, "min": self.low, "max": self.high}}
 
 
+class KeyedError(ValueError):
+    """A refusal the page shows in the user's language: a language key, the English text and what goes in it."""
+
+    def __init__(self, key: str, text: str, params: dict[str, Any] | None = None) -> None:
+        self.key, self.params = key, dict(params or {})
+        super().__init__(text)
+
+    def refusal(self) -> dict[str, Any]:
+        return {"ok": False, "error_key": self.key, "error": str(self), "error_params": self.params}
+
+
+def list_full(limit: int) -> KeyedError:
+    return KeyedError("v63ErrFull", f"At most {limit} can be saved. Delete one first.", {"n": limit})
+
+
 def number_between(name: str, value: Any, low: float, high: float) -> float:
     """The value as a number from low to high, or NumberError."""
     num = None if isinstance(value, bool) else to_float(value)

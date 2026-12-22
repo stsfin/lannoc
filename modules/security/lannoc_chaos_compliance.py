@@ -167,7 +167,8 @@ def simulate_chaos_failover(
 
 def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> tuple[bytes, str]:
     advisor = v40.build_health_advisor(saved, topology)
-    backup = v41.build_backup_audit(saved, data_dir)
+    from lannoc_backup_audit import build_backup_audit
+    backup = build_backup_audit(saved, data_dir)
     ssl_rep = scan_ssl_watchtower(saved)
     arp_rep = check_arp_dhcp_guard(saved, topology)
     runbooks = list_runbooks_and_incidents(saved, data_dir)

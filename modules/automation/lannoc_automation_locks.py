@@ -25,12 +25,12 @@ def block_devices(data_dir: Path, ntype: str, cfg: dict[str, Any], ctx: dict[str
     if ntype == "act_plug":
         return [fill(cfg.get("target") or cfg.get("plug")).strip(), *started_by]
     if ntype == "act_ansible":
-        limit = [x.strip() for x in str(cfg.get("limit") or "").replace(":", ",").split(",") if x.strip()]
+        limit = [x.strip() for x in fill(cfg.get("limit")).replace(":", ",").split(",") if x.strip()]
         return limit or started_by
     if ntype == "act_semaphore":
         return started_by
     if ntype in ("act_bash_ssh", "act_powershell"):
-        return [str(cfg.get("host") or "").strip()]
+        return [fill(cfg.get("host")).strip()]
     if ntype == "act_docker":
         return [fill(cfg.get("host")).strip()]
     if ntype == "act_proxmox":

@@ -27,6 +27,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Formulas in CSV Files**: A device or customer name that starts like a formula could run in Excel when an export was opened. The compliance, billing, report and savings exports write such names as text now.
 - **Remote Site Agent**: The site name in the download link ended up in the script unchecked, so a crafted link could put commands into it. The script also sent the API key without checking the server's certificate. **Download the script again.** With a self-signed certificate, set `LANNOC_CA` to its file, or the agent stops reporting.
 - **Webhook Addresses**: The Alert Routing address and the Home Assistant webhooks of family members were sent to every signed-in user. They stay on the server now.
+- **Flows, Scripts and Approvals Were Open to Read-Only Users**: Every signed-in user could read the scripts, addresses and webhook keys inside flows, saved console scripts and the data of waiting approvals. They see names and triggers now.
+- **SSH Keys**: On Windows an imported key could be read by other accounts on the server. A key that is damaged or has a passphrase was accepted, and a damaged one got a made-up fingerprint. A script also ran without the chosen key when that key was gone. All of these are refused with a reason now.
+- **Host and User Names for SSH**: Characters that are not allowed were left out of the name, so a script could run on another computer than the one you typed. Such a name is refused now.
 
 ### Added & Changed
 - **Device Locks Work**: A device that someone locked in the war room could still be restarted. The power buttons, endpoint restarts and bulk restarts now say who holds the lock and ask first. Going on anyway is written to the audit log. Flows and self-healing cannot ask, so they leave a locked device alone and write that in the audit log. A self-healing rule tries again when the lock is gone; a flow block goes on along its *fail* branch.
@@ -48,6 +51,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alert Routing Sends Alerts**: The Slack, Teams, ntfy, Gotify or Discord channel only ever got the test message. It now gets the kinds of alert you ticked. **If you filled the card in earlier and left it on, messages start to arrive after the update.**
 - **NetBox / Snipe-IT Is a Comparison**: The card promised a two-way sync, but it never wrote anything. It now lists which devices are missing on which side, and says that it changes nothing.
 - **Spot Price Settings**: Margin, transfer and tax, and the spike limit can be set on the card.
+- **Flows Can Be Turned Off**: Each flow has an *Enabled* switch. One that is off starts neither by schedule nor by webhook. The example flow *Fiber ONT Auto-Recovery* is off until you turn it on, because its addresses are made up.
+- **Flow Builder**: Click a line between two blocks to remove it. Lists such as the rules of *IF (AND / OR)* are checked while you edit them. Running a flow for real and deleting one ask first, and the history names the block that failed.
+- **Approvals Answer Both Ways**: Approving goes on along the green connections, denying along the red ones, with the values the flow had when it stopped. A question nobody answers in a week goes out of date.
+- **Syslog and Trap Rules Work**: Saved rules were never compared with any message, and the page had no way to add one. A rule now opens a ticket or runs a flow, once a minute per sender at most. You can add, turn off and delete rules, and see how often each one matched. **Rules saved earlier start to work after the update.**
+- **Syslog Receiver Starts Again**: It comes back after a restart if it was on.
+- **Quarantine Is a List**: *Quarantine Host* never blocked a device anywhere, it only wrote the address down. The card and the flow block say so now, and the block goes on along its *fail* branch. **Check the flows that counted on it.** Blocking on the router or switch is on the roadmap.
+- **Workspaces Are a List of Client Networks**: Switching the workspace changed nothing, so the switch is gone. Names and IT Glue IDs are kept.
+- **JSM Assets Is a Comparison**: *Sync* said that devices were ready even without settings, and sent nothing. It now lists what is missing on which side, and changes nothing.
 
 ### Fixed
 - **Self-Healing With a Home Assistant Plug**: A rule that power-cycles a plug through Home Assistant always failed. It works now.
@@ -98,6 +109,21 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Ping on Windows**: "Destination host unreachable" counted as an answer, and times were misread on a Windows in another language.
 - **Change Feed**: It showed old changes as recent ones.
 - **Sound Alerts**: They only played for what the open page itself noticed, *Wallboard TV mode only* did nothing, and a volume of 0 was turned up.
+- **3-2-1 Backup Check**: It called a backup good because it was switched on or a folder existed, and never found Google Drive. It reads what each backup recorded about its last run now, so your grade can drop after the update.
+- **Restore Drill**: It looked for a database that Z9 does not make. It opens the map, the settings, the newest snapshot and every database that is there.
+- **Replacement Forecast Was Always 0**: It read a place where nothing is saved. It uses the asset register now, and shows separately what has a price but no warranty date.
+- **Flows With Several Triggers**: One trigger started the branches of all of them. Only its own branch runs now.
+- **Triggers Lost During the Cooldown**: An outage that came while a flow was in its cooldown never started it. It runs after the cooldown if the outage is still there.
+- **Flows Disappeared Without a Word**: The 26th flow pushed the oldest one out, and so did long lists of scripts, SSH keys and boot sequences. Saving is refused now, with the limit.
+- **Values in Flow Blocks**: *Ping Check*, the HTTP blocks, Wake-on-LAN, SSH hosts and sounds did not fill in `{{node.ip}}` and the like. A text in a number field stopped the whole flow; now only that block fails.
+- **Script Output in Flows**: `{{prev.output}}` held a one-line summary. It holds the output of the script or the answer of the web address now. **If a condition looks for *Exit 0* in the text, use `exit_code` instead.**
+- **Open Tickets in Flows**: *Pull Open Tickets* only saw the tickets sent to a helpdesk, not those in Z9.
+- **Sub-Flows and Approvals**: A flow went on although its sub-flow was still waiting for an approval.
+- **PowerShell in the Console**: Progress bars showed up as errors, and letters such as *ä* came out wrong.
+- **Sounds of Scheduled Flows**: They were never heard, because no page asked for them.
+- **SNMP Traps**: A flow that failed stopped the other flows waiting for the same trap, and one flow could not wait for two kinds of trap.
+- **3D Printer Card**: Pausing, stopping and starting a print said nothing when the printer refused. The card shows the reason now, and files over 11 MB are refused before the upload.
+- **Confirmation Windows**: The buttons *Confirm* and *Cancel* were in English in every language.
 
 ## [5.26.1] — 2026-12-22
 

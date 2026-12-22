@@ -809,8 +809,8 @@
         <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("activity", 15, true)}</span>${esc(t("v55WbRecentRuns", "Recent Flow Executions"))} <span class="badge">${recentRuns.length}</span></h3>
         ${recentRuns.length ? recentRuns.map((h) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
-            <span style="color:${h.status === "ok" ? "#22c55e" : "#ef4444"};font-weight:700">${h.status === "ok" ? "●" : "✕"}</span>
-            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(h.flowName || "Flow")}</b> ${h.dryRun ? `<span class="hint">(dry)</span>` : ""}</span>
+            <span style="color:${{ ok: "#22c55e", paused: "#f59e0b" }[h.status] || "#ef4444"};font-weight:700">${{ ok: "●", paused: "⏸" }[h.status] || "✕"}</span>
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(h.flowName || "Flow")}</b> ${h.dryRun ? `<span class="hint">(${esc(t("v41FlowDry", "Dry-Run"))})</span>` : ""}</span>
             <span class="hint">${h.durationMs || 0}ms</span>
           </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneRuns", "No flow executions recorded yet."))}</div>`}
       </div>
@@ -6731,7 +6731,7 @@
               <textarea id="v78-gfim-paths" rows="6" placeholder="/etc/ssh/sshd_config&#10;/etc/hosts" style="font-family:monospace;font-size:11.5px;width:100%;box-sizing:border-box">${esc(curPaths.join("\n"))}</textarea>
             </label>
             <div style="display:flex;justify-content:flex-end;gap:8px">
-              <button type="button" class="btn xs" id="v78-gfim-c">${esc(t("v24Cancel", "Cancel"))}</button>
+              <button type="button" class="btn xs" id="v78-gfim-c">${esc(t("cancelBtn", "Cancel"))}</button>
               <button type="button" class="btn xs primary" id="v78-gfim-save">${ico("save", 12)} ${esc(t("v78FimSaveBtn", "Save Watchlist"))}</button>
             </div>
           </div>`;
@@ -7012,7 +7012,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between"><strong>${esc(t("v78BulkScript", "Run Script"))} (${_rmmBulkSel.size})</strong><button type="button" class="btn xs" id="v78-bs-x">✕</button></div>
         <select id="v78-bs-sh"><option value="bash">Bash (Linux / macOS)</option><option value="powershell">PowerShell (Windows)</option></select>
         <textarea id="v78-bs-code" rows="6" placeholder="${esc(t("v78BulkScriptPh", "Enter script commands to run on selected endpoints..."))}" style="font-family:monospace;font-size:12px"></textarea>
-        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-bs-c">${esc(t("v24Cancel", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-bs-go">${ico("play", 11)} ${esc(t("v78BulkRunBtn", "Run"))}</button></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-bs-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-bs-go">${ico("play", 11)} ${esc(t("v78BulkRunBtn", "Run"))}</button></div>
       </div>`;
       const close = () => bg.remove();
       bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
@@ -7035,7 +7035,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between"><strong>${esc(t("v78BulkAssign", "Assign Customer / Site"))} (${_rmmBulkSel.size})</strong><button type="button" class="btn xs" id="v78-ba-x">✕</button></div>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v78-ba-cust">${custOptions("", "")}</select></label>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Site", "Site"))}</span><input id="v78-ba-site" type="text" placeholder="${esc(t("v78BulkSitePh", "Site name (e.g. HQ, Office)"))}" /></label>
-        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-ba-c">${esc(t("v24Cancel", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-ba-go">${ico("save", 11)} ${esc(t("v78BulkApplyBtn", "Apply"))}</button></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-ba-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-ba-go">${ico("save", 11)} ${esc(t("v78BulkApplyBtn", "Apply"))}</button></div>
       </div>`;
       const close = () => bg.remove();
       bg.addEventListener("click", (e) => { if (e.target === bg) close(); });

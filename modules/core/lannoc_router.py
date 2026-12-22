@@ -36,6 +36,8 @@ _NOT_A_NUMBER = re.compile(r"invalid literal for int|could not convert string to
 
 def error_answer(exc: Exception, where: str) -> dict[str, Any]:
     """What the caller gets when a handler raised. Call it inside the except block."""
+    if callable(getattr(exc, "refusal", None)):  # KeyedError, NumberError
+        return exc.refusal()
     if isinstance(exc, (ValueError, TypeError, OverflowError)) and _NOT_A_NUMBER.match(str(exc)):
         return {"ok": False, "error_key": "errNotANumber", "error": "A number in the request is not valid."}
     if isinstance(exc, (TypeError, AttributeError, KeyError, IndexError)):  # Python's own words help nobody but the log
@@ -132,6 +134,11 @@ class Request:
     def alert_callback(self) -> Callable[..., Any] | None:
         """serve_map's alert dispatcher (kind, node_id, title, message, ts), for features that raise alerts."""
         return self._services.get("notify_alert")
+
+    def is_admin(self) -> bool:
+        """An administrator asks: the Admin PIN, an API key or a user who may change settings. For GET answers with details."""
+        check = getattr(self.http, "_report_admin_ok", None)
+        return bool(check()) if check else False
 
     def actor(self, step_up: dict[str, Any] | None = None) -> str:
         return self.http._rmm_actor(step_up)
@@ -247,7 +254,8 @@ class Router:
         except Exception as exc:  # same answer the legacy chain gave: 500 for GET, 400 for POST
             status = HTTPStatus.INTERNAL_SERVER_ERROR if method == "GET" else HTTPStatus.BAD_REQUEST
             answer = error_answer(exc, f"{method} {path}")
-            req.send(HTTPStatus.BAD_REQUEST if answer.get("error_key") == "errNotANumber" else status, answer)
+            theirs = answer.get("error_key") == "errNotANumber" or callable(getattr(exc, "refusal", None))
+            req.send(HTTPStatus.BAD_REQUEST if theirs else status, answer)
         return True
 
 

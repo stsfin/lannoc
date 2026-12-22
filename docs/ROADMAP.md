@@ -45,12 +45,17 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (spot-hinta.fi) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
 - **Homey "remove from map" like the other hubs**: `/api/homey/clear-nodes` always bumps the map version and saves the map, even when nothing was removed, and answers `removed` where DIRIGERA, Hue and Home Assistant answer `removedCount`. Bump and save only when something was removed, and answer `removedCount` (the Homey card reads the old key, so change both together).
 - **Baseline drift alert on every hub sync**: only the DIRIGERA sync checks the golden baseline and raises the drift alert. Hue, Homey and Home Assistant syncs change the map too but never check it; give all four the same check.
+- **5 GHz in the Wi-Fi channel chart** (small bug): *exists*: the *Wi-Fi Channel Congestion Radar* card on the Stats tab scans both bands, names the best channel of each and lists the networks, and the server already works out the load of every 5 GHz channel. *To do*: the bars only show 2.4 GHz; add a switch between 2.4 and 5 GHz above them, which also picks the networks in the list.
 
 ## automation: flows and approvals
 
 - **Approve / Deny from the phone notification** [32.6]: *exists*: web push notifications, which open `/mobile` when tapped. *To do*: **Approve** and **Deny** buttons in the notification itself for step-up requests and flow approval gates.
 - **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
 - **Git-backed library of flows and rules** [32.5]: subscribe to a public or private Git repository of flows, ComStore components and compliance rules, and keep them in sync.
+- **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
+- **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
+- **SSH host keys**: *exists*: flows, the console and shutdown sequences sign in with a key from the vault. *To do*: they accept any host key; remember it at the first connection and refuse when it changes.
+- **Flow blocks in every language**: *exists*: the names of the blocks and most settings are translated. *To do*: the names of some settings and the result texts of the blocks are in English.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it.
 - **Proxmox in Settings**: *exists*: the flow block that starts and stops a VM or container. *To do*: it needs the host and an API token, and no settings card asks for them, so the block can't work yet.
 - **Alerts over the Mobile Push card**: *exists*: ntfy and Gotify settings with a test message. *To do*: nothing else is sent there; alerts use Alert Routing. Make it one setting, or remove the card.
@@ -59,7 +64,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## integrations: documentation systems
 
-- **Send devices to NetBox and Snipe-IT**: *exists*: a comparison that lists what is missing on which side. *To do*: create and update the chosen devices there, with a preview and one confirmation, and never overwrite a field someone changed there.
+- **Send devices to NetBox, Snipe-IT and Atlassian JSM Assets**: *exists*: comparisons that list what is missing on which side. *To do*: create and update the chosen devices there, with a preview and one confirmation, and never overwrite a field someone changed there.
 - **Reports in your own language**: the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
 
 ## security: detection and hardening

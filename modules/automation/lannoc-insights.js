@@ -1860,10 +1860,11 @@
     const fresh = _heard ? events.filter((e) => !_heard.has(id(e))) : [];
     _heard = new Set(events.map(id));
     if (!fresh.length) return;
-    const bad = fresh.filter((e) => e.kind !== "online");
-    playChime(bad.length ? "critical" : "recovery");
-    speakAlert((bad.length ? bad : fresh).slice(0, 3).map((e) => (
-      e.kind === "service_down" ? `${e.label}: ${e.detail}`
+    const flows = fresh.filter((e) => e.kind === "flow");  // an Audio block: detail is its chime, label what it says
+    const bad = fresh.filter((e) => e.kind !== "online" && e.kind !== "flow");
+    playChime(bad.length ? "critical" : (flows.length ? flows[0].detail || "alert" : "recovery"));
+    speakAlert((bad.length || flows.length ? [...bad, ...flows] : fresh).slice(0, 3).map((e) => (
+      e.kind === "flow" ? e.label : e.kind === "service_down" ? `${e.label}: ${e.detail}`
         : (e.kind === "online" ? t("v49AudioSayUp", "{device} is back online") : t("v49AudioSayDown", "{device} is offline")).replace("{device}", () => e.label)
     )).join(". "));
   }

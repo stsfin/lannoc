@@ -66,6 +66,8 @@ class OpsRouteTests(LiveServerCase):
     def test_audio_events_and_masked_routing(self) -> None:
         self.save_map({"nodes": [{"id": "nas", "label": "NAS", "critical": True}], "links": [], "meta": {}})
         self.sm._history.add_event("offline", "nas", "NAS")
+        import lannoc_automation
+        lannoc_automation._FLOW_SOUNDS.clear()  # kept for the whole process, so other tests may have left some
         st, r = self.call("GET", "/api/v49/audio/events")
         self.assertEqual((st, r["events"][0]["label"], r["events"][0]["kind"]), (200, "NAS", "offline"))
         self.assertEqual(self.call("GET", "/api/v49/audio/events", token=False)[0], 401)

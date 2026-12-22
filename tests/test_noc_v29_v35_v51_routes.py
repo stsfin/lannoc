@@ -153,6 +153,8 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual(res["events"], [])
         with mock.patch.object(lannoc_syslog_traps, "start_syslog_trap_listeners", return_value={"ok": True}) as start:
             self.call("POST", "/api/noc/syslog", {})
+            st, res = self.call("POST", "/api/noc/syslog", {"syslogPort": 70000})
+        self.assertEqual((st, res["error_key"], start.call_count), (400, "errNumberRange", 1))
         self.assertEqual(start.call_args.args[1:], (self.loader, 5140, 1620), "the listener gets the loader, not a snapshot")
         with mock.patch.object(lannoc_syslog_traps, "stop_syslog_trap_listeners", return_value={"ok": True, "running": False}) as stop:
             st, res = self.call("POST", "/api/noc/syslog", {"action": "STOP"})
