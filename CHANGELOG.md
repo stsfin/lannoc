@@ -25,6 +25,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Helpdesk Secret and Report Recipients**: The secret of the inbound ticket webhook and the e-mail addresses of scheduled reports were sent to every signed-in user.
 - **Status Page Passwords Could Be Guessed**: The password of a public status page could be tried without limit. Ten wrong tries from one address now block it for 15 minutes.
 - **Formulas in CSV Files**: A device or customer name that starts like a formula could run in Excel when an export was opened. The compliance, billing, report and savings exports write such names as text now.
+- **Remote Site Agent**: The site name in the download link ended up in the script unchecked, so a crafted link could put commands into it. The script also sent the API key without checking the server's certificate. **Download the script again.** With a self-signed certificate, set `LANNOC_CA` to its file, or the agent stops reporting.
+- **Webhook Addresses**: The Alert Routing address and the Home Assistant webhooks of family members were sent to every signed-in user. They stay on the server now.
 
 ### Added & Changed
 - **Device Locks Work**: A device that someone locked in the war room could still be restarted. The power buttons, endpoint restarts and bulk restarts now say who holds the lock and ask first. Going on anyway is written to the audit log. Flows and self-healing cannot ask, so they leave a locked device alone and write that in the audit log. A self-healing rule tries again when the lock is gone; a flow block goes on along its *fail* branch.
@@ -43,6 +45,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 - **Bounce PoE Removed**: The button in the rack view never did anything. The other two say now that they note the VLAN or label on the map and leave the switch as it is. PoE restarts on real switches are on the roadmap.
 - **NetFlow Sample Button Removed**: *Ingest Sample Flows* mixed made-up traffic with the real one.
+- **Alert Routing Sends Alerts**: The Slack, Teams, ntfy, Gotify or Discord channel only ever got the test message. It now gets the kinds of alert you ticked. **If you filled the card in earlier and left it on, messages start to arrive after the update.**
+- **NetBox / Snipe-IT Is a Comparison**: The card promised a two-way sync, but it never wrote anything. It now lists which devices are missing on which side, and says that it changes nothing.
+- **Spot Price Settings**: Margin, transfer and tax, and the spike limit can be set on the card.
 
 ### Fixed
 - **Self-Healing With a Home Assistant Plug**: A rule that power-cycles a plug through Home Assistant always failed. It works now.
@@ -80,6 +85,19 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Empty Cards on the Stats Tab**: Camera discovery never found a camera, the bandwidth list ignored NetFlow data, and a device with several IPv6 addresses showed them as one text. Cameras that ask for a password work with `http://user:password@address`.
 - **Errors Were Hidden**: The cards of the Audit and Stats tabs did nothing when saving failed. They show the reason now, and more of their texts are translated. Printed cable labels come in all 31 languages.
 - **Post-Mortem Timeline**: The timeline was invented. It lists the recorded events of the device now, and the neighbours on the map.
+- **LLDP / CDP Discovery**: The search never asked a switch anything. It reads the neighbour tables over SNMP now, and the links you accept get the right ports.
+- **Tickets Follow the Outage**: *Create a ticket on outage* and *resolve on recovery* were switches without a function. Closing a ticket works in Jira too, and Z9 tells you when the helpdesk did not accept it.
+- **IT Glue Sync**: It counted devices as synced without a key and never ran on its schedule. It needs the key and the organization now, sends serial numbers, and stops after three failures in a row.
+- **Self-Healing Tells the Truth**: A rule said that it had restarted something even when the action failed. The message now says what went wrong.
+- **TLS and SSH Check**: Servers that only speak TLS 1.0 or 1.1 showed as unreachable, weak SSH methods were not seen, and a check that reached nothing gave an A+.
+- **Wi-Fi, Presence and Spot Price**: The Wi-Fi card invented signal strengths and gave channel advice without data. Presence missed devices with several addresses. Quarter-hour prices were read as hours. Without a live price the card uses your fixed rate and says so.
+- **Remote Site Devices**: The server marked devices of another site offline, because it cannot reach them itself, and mixed them up with devices here that have the same private address. The agent also reports the machine it runs on.
+- **Advisor and Power Cut Simulator**: Devices that were never checked counted as offline, and guessed power figures looked measured. Guesses are marked now.
+- **Split DNS Check**: Large sites that answer everyone differently were called split DNS, and a name that only your own DNS knows was not.
+- **Subnet Planner**: A very large network could hang the server.
+- **Ping on Windows**: "Destination host unreachable" counted as an answer, and times were misread on a Windows in another language.
+- **Change Feed**: It showed old changes as recent ones.
+- **Sound Alerts**: They only played for what the open page itself noticed, *Wallboard TV mode only* did nothing, and a volume of 0 was turned up.
 
 ## [5.26.1] — 2026-12-22
 

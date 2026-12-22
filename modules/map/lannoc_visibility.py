@@ -263,7 +263,7 @@ from lannoc_crypto_cmdb import (  # noqa: F401
     run_crypto_audit,
     save_audio_config,
     save_cmdb_config,
-    sync_cmdb,
+    compare_cmdb,
     test_cmdb_connection,
 )
 
@@ -510,6 +510,9 @@ def _postmortems_path(data_dir: Path) -> Path:
     return Path(data_dir) / "v49_postmortems.json"
 
 
+_POSTMORTEMS_LOCK = threading.Lock()
+
+
 def list_postmortems(data_dir: Path) -> list[dict[str, Any]]:
     p = _postmortems_path(data_dir)
     if not p.is_file():
@@ -627,10 +630,15 @@ pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:14
         "markdown": markdown,
         "html": html_doc,
     }
+    with _POSTMORTEMS_LOCK:
+        _store_postmortem(data_dir, rec)
+    return {"ok": True, "postmortem": rec}
+
+
+def _store_postmortem(data_dir: Path, rec: dict[str, Any]) -> None:
     arr = list_postmortems(data_dir)
     arr.insert(0, rec)
-    _postmortems_path(data_dir).write_text(json.dumps(arr[:30], indent=2), encoding="utf-8")
-    return {"ok": True, "postmortem": rec}
+    _write_json(_postmortems_path(data_dir), arr[:30])
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────

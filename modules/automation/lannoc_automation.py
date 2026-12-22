@@ -1018,7 +1018,7 @@ FLOW_TEMPLATES: list[dict[str, Any]] = [
         "nodes": [
             {"id": "n1", "type": "trigger_cron", "label": "Nightly 03:00", "x": 30, "y": 120, "cfg": {"cron": "0 3 * * *"}},
             {"id": "n2", "type": "act_itglue_sync", "label": "Sync IT Glue Docs", "x": 280, "y": 60, "cfg": {}},
-            {"id": "n3", "type": "act_cmdb_sync", "label": "Sync NetBox/Snipe-IT", "x": 280, "y": 190, "cfg": {}},
+            {"id": "n3", "type": "act_cmdb_sync", "label": "Compare with NetBox/Snipe-IT", "x": 280, "y": 190, "cfg": {}},
             {"id": "n4", "type": "notify_alert", "label": "Sync Complete", "x": 560, "y": 120, "cfg": {"message": "Nightly MSP & CMDB documentation sync finished."}},
         ],
         "edges": [
@@ -1665,16 +1665,16 @@ def execute_flow(
                     detail = f"IT Glue sync error: {exc}"
         elif ntype == "act_cmdb_sync":
             if dry_run:
-                detail = "Dry-run NetBox / Snipe-IT CMDB Sync"
+                detail = "Dry-run NetBox / Snipe-IT comparison"
             else:
                 try:
-                    from lannoc_visibility import sync_cmdb
-                    r = sync_cmdb(saved, topology, data_dir, dry_run=False)
+                    from lannoc_crypto_cmdb import compare_cmdb
+                    r = compare_cmdb(saved, topology)
                     branch = "ok" if r.get("ok") else "fail"
-                    detail = str(r.get("summary") or "CMDB synced")
+                    detail = str(r.get("summary") or "")
                 except Exception as exc:
                     branch = "fail"
-                    detail = f"CMDB sync error: {exc}"
+                    detail = f"CMDB error: {exc}"
         elif ntype == "notify_audio":
             kind = str(cfg.get("kind") or "alert")
             msg = str(cfg.get("message") or node.get("label") or "Z9 Control Center Alert")

@@ -42,7 +42,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## iot: energy and smart-home hubs
 
-- **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (Nord Pool / spot-hinta.fi / ENTSO-E / Tibber) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
+- **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (spot-hinta.fi) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
 - **Homey "remove from map" like the other hubs**: `/api/homey/clear-nodes` always bumps the map version and saves the map, even when nothing was removed, and answers `removed` where DIRIGERA, Hue and Home Assistant answer `removedCount`. Bump and save only when something was removed, and answer `removedCount` (the Homey card reads the old key, so change both together).
 - **Baseline drift alert on every hub sync**: only the DIRIGERA sync checks the golden baseline and raises the drift alert. Hue, Homey and Home Assistant syncs change the map too but never check it; give all four the same check.
 
@@ -56,6 +56,11 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Alerts over the Mobile Push card**: *exists*: ntfy and Gotify settings with a test message. *To do*: nothing else is sent there; alerts use Alert Routing. Make it one setting, or remove the card.
 - **One alert for an outage, not twenty**: *exists*: the card *Outage Cause & Flapping Devices* shows which offline device is the cause, what is cut off behind it, and what keeps going up and down. *To do*: hold back the alerts of the devices behind it and name them in the alert of the cause, send one alert for a flapping device, and pass an alert on when nobody takes it. Never hold one back without showing it.
 - **What idle machines cost**: *exists*: a list of idle and switched-off Proxmox machines and idle servers. *To do*: an amount per month, from prices entered per host or from measured power, never from a fixed guess.
+
+## integrations: documentation systems
+
+- **Send devices to NetBox and Snipe-IT**: *exists*: a comparison that lists what is missing on which side. *To do*: create and update the chosen devices there, with a preview and one confirmation, and never overwrite a field someone changed there.
+- **Reports in your own language**: the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
 
 ## security: detection and hardening
 

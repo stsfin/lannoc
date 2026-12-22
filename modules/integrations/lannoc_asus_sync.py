@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from asus_client import AsusConfig
+import lannoc_alert_followup
 from lannoc_alt_router import fetch_alt_router_sync
 from lannoc_ops import diff_golden_baseline
 
@@ -206,7 +207,7 @@ def _sync_alt_router(req: Any, brand: str) -> dict[str, Any]:
 
 
 def _alert_baseline_drift(req: Any, topo: dict[str, Any], now_iso: str) -> None:
-    if not req.service("alert_settings").get("onBaselineDrift"):
+    if not (req.service("alert_settings").get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
         return
     try:
         base_path = str(Path(req.topology_path()).parent / "baseline.json")

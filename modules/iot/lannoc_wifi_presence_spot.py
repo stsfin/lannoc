@@ -31,7 +31,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from lannoc_common import node_ips
+from lannoc_common import node_ips, number_between, read_json, to_float, write_json
 
 
 def _now_iso() -> str:
@@ -203,11 +203,11 @@ def _scan_linux_wifi() -> list[dict[str, Any]]:
     return aps
 
 
-def _rssi_to_pct(rssi: Any) -> int:
-    try:
-        v = float(rssi)
-    except Exception:
-        return 60
+def _rssi_to_pct(rssi: Any) -> int | None:
+    """Signal in percent, or None when nobody measured it."""
+    v = to_float(rssi)
+    if v is None:
+        return None
     if 0 <= v <= 100:
         return int(round(v))
     return max(5, min(100, int(round((v + 100.0) * 100.0 / 65.0))))
@@ -263,8 +263,8 @@ def _scan_unifi_wifi(saved: dict[str, Any]) -> list[dict[str, Any]]:
                         "bssid": str(row.get("bssid") or "").lower(),
                         "channel": ch,
                         "band": band,
-                        "signalPct": _rssi_to_pct(row.get("rssi") or row.get("signal") or -65),
-                        "security": str(row.get("security") or "WPA2"),
+                        "signalPct": _rssi_to_pct(row.get("rssi") or row.get("signal")),
+                        "security": str(row.get("security") or ""),
                         "source": "unifi",
                     })
                 if aps:
@@ -283,7 +283,7 @@ def _scan_topology_router_wifi(topology: dict[str, Any] | None) -> list[dict[str
     aps: list[dict[str, Any]] = []
     seen: set[tuple[str, int]] = set()
 
-    def _add(ssid: str, bssid: str, ch: Any, sig: Any = 78, sec: str = "WPA2/3") -> None:
+    def _add(ssid: str, bssid: str, ch: Any, sig: Any = None, sec: str = "") -> None:
         try:
             chn = int(re.match(r"(\d+)", str(ch).strip()).group(1))
         except Exception:
@@ -313,29 +313,29 @@ def _scan_topology_router_wifi(topology: dict[str, Any] | None) -> list[dict[str
         m = n.get("metrics") if isinstance(n.get("metrics"), dict) else {}
         for ck in ("channel", "wifiChannel", "ch24", "ch5", "ch6", "channel24", "channel5", "channel6", "radio_2g_ch", "radio_5g_ch", "radio_6g_ch"):
             if m.get(ck):
-                _add(str(m.get("ssid") or lbl), mac, m.get(ck), m.get("rssi") or m.get("signal") or 80)
+                _add(str(m.get("ssid") or lbl), mac, m.get(ck), m.get("rssi") or m.get("signal"))
             if n.get(ck):
-                _add(str(n.get("ssid") or lbl), mac, n.get(ck), n.get("rssi") or 80)
+                _add(str(n.get("ssid") or lbl), mac, n.get(ck), n.get("rssi"))
         radios = m.get("radios") or m.get("wifiRadios") or n.get("radios") or []
         if isinstance(radios, list):
             for rd in radios:
                 if isinstance(rd, dict) and rd.get("channel"):
-                    _add(str(rd.get("ssid") or lbl), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi") or rd.get("signal") or 82)
+                    _add(str(rd.get("ssid") or lbl), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi") or rd.get("signal"))
         elif isinstance(radios, dict):
             for bname, rd in radios.items():
                 if isinstance(rd, dict) and rd.get("channel"):
-                    _add(str(rd.get("ssid") or f"{lbl} ({bname})"), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi") or 82)
+                    _add(str(rd.get("ssid") or f"{lbl} ({bname})"), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi"))
         w = m.get("wifi") or n.get("wifi")
         if isinstance(w, dict):
             for bname, rd in w.items():
                 if isinstance(rd, dict) and rd.get("channel"):
-                    _add(str(rd.get("ssid") or f"{lbl} ({bname})"), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi") or 82)
+                    _add(str(rd.get("ssid") or f"{lbl} ({bname})"), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi"))
 
     top_radio = topology.get("radio") or topology.get("wifi") or {}
     if isinstance(top_radio, dict):
         for k, v in top_radio.items():
             if isinstance(v, dict) and v.get("channel"):
-                _add(str(v.get("ssid") or k), str(v.get("bssid") or ""), v.get("channel"), v.get("rssi") or 85)
+                _add(str(v.get("ssid") or k), str(v.get("bssid") or ""), v.get("channel"), v.get("rssi"))
     return aps
 
 
@@ -365,21 +365,22 @@ def scan_wifi_radar(saved: dict[str, Any], topology: dict[str, Any] | None = Non
 
     source = "+".join(sources) if sources else "no_wifi_nic"
 
-    # Congestion calculation for 2.4 GHz (channels 1-13, overlap radius ±2)
+    # 2.4 GHz channels are 5 MHz apart and a network is 20 MHz wide, so one is heard up to four channels away
     ch24_scores: dict[int, float] = {ch: 0.0 for ch in range(1, 14)}
     ch5_scores: dict[int, float] = {ch: 0.0 for ch in (36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 149, 153, 157, 161, 165)}
     for ap in aps:
         ch = int(ap.get("channel") or 0)
-        weight = max(0.15, float(ap.get("signalPct") or 50) / 100.0)
+        weight = max(0.15, float(ap["signalPct"] if ap.get("signalPct") is not None else 50) / 100.0)
         if 1 <= ch <= 13:
-            for c in range(max(1, ch - 2), min(13, ch + 2) + 1):
-                decay = 1.0 if c == ch else (0.6 if abs(c - ch) == 1 else 0.3)
+            for c in range(max(1, ch - 4), min(13, ch + 4) + 1):
+                decay = (1.0, 0.75, 0.5, 0.25, 0.1)[abs(c - ch)]
                 ch24_scores[c] = round(ch24_scores[c] + weight * decay * 100.0, 1)
         elif ch in ch5_scores:
             ch5_scores[ch] = round(ch5_scores[ch] + weight * 100.0, 1)
 
-    best24 = min((1, 6, 11), key=lambda c: ch24_scores.get(c, 0.0))
-    best5 = min((36, 40, 44, 48, 149, 153, 157, 161), key=lambda c: ch5_scores.get(c, 0.0))
+    # No advice about a band that nothing was heard on
+    best24 = min((1, 6, 11), key=lambda c: ch24_scores.get(c, 0.0)) if any(ch24_scores.values()) else None
+    best5 = min((36, 40, 44, 48, 149, 153, 157, 161), key=lambda c: ch5_scores.get(c, 0.0)) if any(ch5_scores.values()) else None
 
     return {
         "ok": True,
@@ -401,21 +402,15 @@ def _presence_log_path(data_dir: Path) -> Path:
 
 
 def _load_presence_state(data_dir: Path) -> dict[str, Any]:
-    p = _presence_log_path(data_dir)
-    if not p.is_file():
-        return {"lastState": {}, "minutesToday": {}, "day": time.strftime("%Y-%m-%d"), "events": []}
-    try:
-        j = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(j, dict):
-            return j
-    except Exception:
-        pass
+    j = read_json(_presence_log_path(data_dir), None)
+    if isinstance(j, dict):
+        return j
     return {"lastState": {}, "minutesToday": {}, "day": time.strftime("%Y-%m-%d"), "events": []}
 
 
 def _save_presence_state(data_dir: Path, st: dict[str, Any]) -> None:
     st["events"] = (st.get("events") or [])[:120]
-    _presence_log_path(data_dir).write_text(json.dumps(st, indent=2), encoding="utf-8")
+    write_json(_presence_log_path(data_dir), st)
 
 
 def _fire_webhook_best_effort(url: str, payload: dict[str, Any]) -> None:
@@ -431,13 +426,29 @@ def _fire_webhook_best_effort(url: str, payload: dict[str, Any]) -> None:
         pass
 
 
+_PRESENCE_LOCK = threading.Lock()
+
+
+def shown_member(m: dict[str, Any]) -> dict[str, Any]:
+    """A member as the page gets it: whoever has the webhook address can start that automation in Home Assistant."""
+    return {**{k: v for k, v in m.items() if k != "haWebhookUrl"}, "hasWebhook": bool(m.get("haWebhookUrl"))}
+
+
 def get_presence_dashboard(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    """Who is at home. Counts the minutes and notes arrivals and departures since the last call; the background loop of
+    serve_map calls it every half a minute, so nobody has to keep the page open."""
+    with _PRESENCE_LOCK:
+        return _presence_dashboard(saved, topology, data_dir)
+
+
+def _presence_dashboard(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     members = (saved or {}).get("v49PresenceMembers")
     if not isinstance(members, list):
         members = []
     nodes = (topology or {}).get("nodes") or []
     online_ips = {ip.lower() for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online" for ip in node_ips(n)}
-    online_macs = {str(n.get("mac") or "").strip().lower() for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online"}
+    online_macs = {m.lower().replace("-", ":") for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online"
+                   for m in re.split(r"[/,;\s]+", " ".join(str(x) for x in (n.get("mac") or "", *(n.get("macs") or [])))) if m}
 
     st = _load_presence_state(data_dir)
     today = time.strftime("%Y-%m-%d")
@@ -454,7 +465,7 @@ def get_presence_dashboard(saved: dict[str, Any], topology: dict[str, Any], data
     for m in members:
         mid = str(m.get("id") or "")
         ip = str(m.get("ip") or "").strip().lower()
-        mac = str(m.get("mac") or "").strip().lower()
+        mac = str(m.get("mac") or "").strip().lower().replace("-", ":")
         is_home = bool((ip and ip in online_ips) or (mac and mac in online_macs))
         prev = st.get("lastState", {}).get(mid)
         if prev is not None and bool(prev) != is_home:
@@ -467,12 +478,12 @@ def get_presence_dashboard(saved: dict[str, Any], topology: dict[str, Any], data
             }
             st.setdefault("events", []).insert(0, ev)
             if m.get("haWebhookUrl"):
-                _fire_webhook_best_effort(str(m.get("haWebhookUrl")), ev)
+                threading.Thread(target=_fire_webhook_best_effort, args=(str(m.get("haWebhookUrl")), ev), daemon=True).start()
         st.setdefault("lastState", {})[mid] = is_home
         if is_home and not m.get("paused"):
-            st.setdefault("minutesToday", {})[mid] = round(float(st.get("minutesToday", {}).get(mid, 0.0)) + delta_min, 1)
+            st.setdefault("minutesToday", {})[mid] = round(float(st.get("minutesToday", {}).get(mid, 0.0)) + delta_min, 3)
         result_members.append({
-            **m,
+            **shown_member(m),
             "isHome": is_home,
             "minutesToday": round(float(st.get("minutesToday", {}).get(mid, 0.0))),
         })
@@ -493,13 +504,15 @@ def save_presence_member(saved: dict[str, Any], body: dict[str, Any]) -> list[di
         members = [m for m in members if str(m.get("id")) != str(body.get("deleteId"))]
     else:
         mid = str(body.get("id") or ("mem_" + secrets.token_hex(4)))
+        old = next((m for m in members if str(m.get("id")) == mid), {})
+        hook = str(body.get("haWebhookUrl") if "haWebhookUrl" in body else old.get("haWebhookUrl") or "").strip()
         item = {
             "id": mid,
             "name": str(body.get("name") or "Member").strip()[:48],
             "device": str(body.get("device") or "Phone").strip()[:48],
             "ip": str(body.get("ip") or "").strip(),
             "mac": str(body.get("mac") or "").strip().lower(),
-            "haWebhookUrl": str(body.get("haWebhookUrl") or "").strip(),
+            "haWebhookUrl": hook,
             "paused": bool(body.get("paused", False)),
         }
         members = [m for m in members if str(m.get("id")) != mid]
@@ -519,7 +532,7 @@ def toggle_presence_pause(saved: dict[str, Any], member_id: str, paused: bool) -
     if not target:
         raise ValueError("Member not found")
     saved["v49PresenceMembers"] = members
-    return {"ok": True, "member": target}
+    return {"ok": True, "member": shown_member(target)}
 
 
 # ── 3. Real-Time Electricity Spot-Price Rack Cost Tracker ────────────────────
@@ -532,13 +545,10 @@ def get_spot_price_config(saved: dict[str, Any]) -> dict[str, Any]:
     cfg = raw if isinstance(raw, dict) else {}
     return {
         "enabled": bool(cfg.get("enabled", True)),
-        "provider": str(cfg.get("provider") or "spot_hinta"),
         "region": str(cfg.get("region") or "FI"),
         "marginCents": float(cfg.get("marginCents") if cfg.get("marginCents") is not None else 0.5),
         "transferCents": float(cfg.get("transferCents") if cfg.get("transferCents") is not None else 6.5),
         "spikeThresholdCents": float(cfg.get("spikeThresholdCents") if cfg.get("spikeThresholdCents") is not None else 25.0),
-        "spikeFlowId": str(cfg.get("spikeFlowId") or ""),
-        "apiTokenMasked": _mask(str(cfg.get("apiToken") or "")),
     }
 
 
@@ -546,19 +556,10 @@ def save_spot_price_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[
     cur = (saved or {}).get("v49SpotPrice")
     cfg = dict(cur) if isinstance(cur, dict) else {}
     cfg["enabled"] = bool(body.get("enabled", cfg.get("enabled", True)))
-    cfg["provider"] = str(body.get("provider") or cfg.get("provider") or "spot_hinta")
     cfg["region"] = str(body.get("region") or cfg.get("region") or "FI").upper()[:6]
-    if "marginCents" in body:
-        cfg["marginCents"] = float(body.get("marginCents") or 0.0)
-    if "transferCents" in body:
-        cfg["transferCents"] = float(body.get("transferCents") or 0.0)
-    if "spikeThresholdCents" in body:
-        cfg["spikeThresholdCents"] = float(body.get("spikeThresholdCents") or 25.0)
-    if "spikeFlowId" in body:
-        cfg["spikeFlowId"] = str(body.get("spikeFlowId") or "").strip()
-    new_tok = str(body.get("apiToken") or "").strip()
-    if new_tok and not new_tok.startswith("••"):
-        cfg["apiToken"] = new_tok
+    for k in ("marginCents", "transferCents", "spikeThresholdCents"):
+        if k in body:
+            cfg[k] = number_between(k, body[k], 0, 1000)
     saved["v49SpotPrice"] = cfg
     _SPOT_CACHE["ts"] = 0.0
     return get_spot_price_config(saved)
@@ -566,22 +567,26 @@ def save_spot_price_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[
 
 def _fetch_spot_hinta_hours(region: str) -> list[dict[str, Any]]:
     now = time.time()
-    if _SPOT_CACHE["hours"] and _SPOT_CACHE["region"] == region and (now - _SPOT_CACHE["ts"]) < 1800:
+    today = time.strftime("%Y-%m-%d")
+    if _SPOT_CACHE["hours"] and _SPOT_CACHE["region"] == region and _SPOT_CACHE.get("day") == today and (now - _SPOT_CACHE["ts"]) < 1800:
         return _SPOT_CACHE["hours"]
     url = f"https://api.spot-hinta.fi/Today?region={region}"
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "LAN-NOC/4.9"})
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "Z9-Control-Center"})
     with urllib.request.urlopen(req, timeout=6) as resp:
         raw = json.loads(resp.read().decode("utf-8", errors="replace"))
-    hours: list[dict[str, Any]] = []
-    if isinstance(raw, list):
-        for item in raw:
-            dt_str = str(item.get("DateTime") or "")
-            m = re.search(r"T(\d{2}):", dt_str)
-            hr = int(m.group(1)) if m else len(hours)
-            eur_kwh = float(item.get("PriceWithTax") or item.get("PriceNoTax") or 0.0)
-            hours.append({"hour": hr, "centsKwh": round(eur_kwh * 100.0, 2)})
-    if hours:
-        _SPOT_CACHE.update({"ts": now, "region": region, "hours": hours})
+    by_hour: dict[int, list[float]] = {}  # the market sells quarter hours: an hour's price is the mean of its parts
+    for item in raw if isinstance(raw, list) else []:
+        try:
+            hr = _dt.datetime.fromisoformat(str(item.get("DateTime") or "").replace("Z", "+00:00")).astimezone().hour
+        except ValueError:
+            continue
+        eur = to_float(item.get("PriceWithTax") if item.get("PriceWithTax") is not None else item.get("PriceNoTax"))
+        if eur is not None:
+            by_hour.setdefault(hr, []).append(eur * 100.0)
+    hours = [{"hour": h, "centsKwh": round(sum(v) / len(v), 2)} for h, v in sorted(by_hour.items())]
+    if not hours:
+        raise ValueError("No prices in the answer")
+    _SPOT_CACHE.update({"ts": now, "region": region, "hours": hours, "day": today})
     return hours
 
 
@@ -594,7 +599,8 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
         hours = _fetch_spot_hinta_hours(cfg["region"])
     except Exception:
         source = "offline_fallback"
-        base_rate = float(((saved or {}).get("v41PowerCfg") or {}).get("rateEurKwh") or 0.15) * 100.0
+        extra_cents = 0.0  # the fixed rate of the power cost card is the whole price, margin and transfer included
+        base_rate = (to_float((saved or {}).get("v41PowerRateEur")) or 0.15) * 100.0
         hours = [{"hour": h, "centsKwh": round(base_rate, 2)} for h in range(24)]
 
     cur_hour = _dt.datetime.now().hour
@@ -620,7 +626,7 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
     eur_per_hour = round(kw * (cur_total_cents / 100.0), 4)
     eur_today = round(kw * sum((x["centsKwh"] + extra_cents) / 100.0 for x in hours), 2)
     eur_month_est = round(kw * 24.0 * 30.0 * (avg_total_cents / 100.0), 2)
-    is_spike = cur_total_cents >= cfg["spikeThresholdCents"]
+    is_spike = source != "offline_fallback" and cur_total_cents >= cfg["spikeThresholdCents"]  # a fixed rate never spikes
 
     return {
         "ok": True,
@@ -651,7 +657,7 @@ def route_v49_presence_get(req: Any) -> None:
 def route_v49_presence_members(req: Any) -> None:
     body = req.body()
     members = req.update_settings(lambda cur: save_presence_member(cur, body))
-    req.send(200, {"ok": True, "members": members})
+    req.send(200, {"ok": True, "members": [shown_member(m) for m in members]})
 
 
 def route_v49_presence_pause(req: Any) -> None:

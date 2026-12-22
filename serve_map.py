@@ -557,7 +557,7 @@ from lannoc_visibility import (
     save_presence_member,
     save_spot_price_config,
     scan_wifi_radar,
-    sync_cmdb,
+    compare_cmdb,
     test_cmdb_connection,
     toggle_presence_pause,
 )
@@ -840,6 +840,7 @@ import lannoc_wifi_presence_spot as _wifi_presence_spot  # noqa: E402
 import lannoc_crypto_cmdb as _crypto_cmdb  # noqa: E402
 import lannoc_ops_advisor as _ops_advisor  # noqa: E402
 import lannoc_site_alerts as _site_alerts  # noqa: E402
+import lannoc_alert_followup as _alert_followup  # noqa: E402
 import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
@@ -2702,6 +2703,18 @@ def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str,
     if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or ""), label=str(label or ""), room=room):
         return
     _orig_alerts_notify(kind, node_id, label, message, ts)
+    _alert_followup.start(DATA_DIR, _saved_settings, kind, str(node_id or ""), str(label or ""), str(message or ""), log,
+                          lambda: _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"))
+
+
+def _saved_settings() -> dict[str, Any]:
+    with _settings_lock:
+        return _read_settings_file()
+
+
+def _baseline_drift_wanted() -> bool:
+    """The comparison costs time, so it runs only when the main alerts or the Alert Routing channel ask for it."""
+    return bool(_get_raw_alert_settings().get("onBaselineDrift")) or _alert_followup.wants(_saved_settings(), "drift")
 
 
 _alerts.notify = _maintenance_aware_notify  # type: ignore[method-assign]
@@ -5162,6 +5175,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     ping_val = node.get("pingMs")
                     detail = f"Online ({ping_val}ms)" if ping_val is not None else "Online"
                     _history.add_event("online", nid, label, detail, now_iso, persist=False)
+            elif _site_alerts.seen_by_agent(node):  # behind another site's NAT: its agent knows, this scan does not
+                online_count += 1 if node.get("online") else 0
             elif node.get("discovered") or has_ip:
                 node["online"] = False
                 offline_count += 1
@@ -5223,7 +5238,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         meta["version"] = int(meta.get("version") or 1) + 1
         save_topology(topo)
 
-        if _get_raw_alert_settings().get("onBaselineDrift"):
+        if _baseline_drift_wanted():
             try:
                 base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
                 if os.path.exists(base_path):
@@ -6316,7 +6331,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         meta["version"] = int(meta.get("version") or 1) + 1
         save_topology(topo)
 
-        if _get_raw_alert_settings().get("onBaselineDrift"):
+        if _baseline_drift_wanted():
             try:
                 base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
                 if os.path.exists(base_path):
@@ -6568,9 +6583,16 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                             log(f"Nokia SR OS poll: {changed} state change(s)")
                 except Exception as exc_nk:
                     log(f"Nokia SR OS poll failed: {exc_nk}")
+                cur_sh = _saved_settings()
+                try:
+                    if cur_sh.get("v49PresenceMembers") and _modules_cfg.is_module_enabled(DATA_DIR, "iot"):
+                        get_presence_dashboard(cur_sh, topo, DATA_DIR)
+                    if _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"):
+                        _alert_followup.resolve_recovered(DATA_DIR, cur_sh, topo)
+                        _branding_psa.run_due_itglue_sync(cur_sh, topo, DATA_DIR, _update_settings_under_lock, log)
+                except Exception as exc_bg:
+                    log(f"Presence / helpdesk tick failed: {exc_bg}")
                 # Self-healing rules: "if <device> offline > N min -> action"
-                with _settings_lock:
-                    cur_sh = _read_settings_file()
                 for rid in due_self_heal_rules(cur_sh, topo):
                     try:
                         res_sh = execute_self_heal_rule(cur_sh, topo, DATA_DIR, rid)

@@ -26,7 +26,7 @@ from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from lannoc_common import first_node_ip
+from lannoc_common import first_node_ip, number_between, read_json, write_json
 
 def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
@@ -267,6 +267,7 @@ def read_branding_logo(saved: dict[str, Any], data_dir: Path, slot: str = "topba
 # ── 2. Ticketing System API Integrations (Zendesk, Jira, Zoho Desk, Zammad) ──
 
 TICKETING_PROVIDERS = ("zendesk", "jira", "zoho", "zammad")
+_TICKETS_LOCK = threading.RLock()  # held while the ticket file is read, changed and written, never during a call to a helpdesk
 
 
 def _tickets_path(data_dir: Path) -> Path:
@@ -274,18 +275,12 @@ def _tickets_path(data_dir: Path) -> Path:
 
 
 def _load_tickets(data_dir: Path) -> list[dict[str, Any]]:
-    p = _tickets_path(data_dir)
-    if not p.is_file():
-        return []
-    try:
-        arr = json.loads(p.read_text(encoding="utf-8"))
-        return arr if isinstance(arr, list) else []
-    except Exception:
-        return []
+    arr = read_json(_tickets_path(data_dir), [])
+    return arr if isinstance(arr, list) else []
 
 
 def _save_tickets(data_dir: Path, items: list[dict[str, Any]]) -> None:
-    _tickets_path(data_dir).write_text(json.dumps(items[:300], indent=2), encoding="utf-8")
+    write_json(_tickets_path(data_dir), items[:300])
 
 
 def get_ticketing_config(saved: dict[str, Any]) -> dict[str, Any]:
@@ -418,22 +413,23 @@ def create_psa_ticket(
     source: str = "manual",
 ) -> dict[str, Any]:
     cfg = (saved or {}).get("v48Ticketing") or {}
-    tickets = _load_tickets(data_dir)
-    subj = str(subject or "LAN NOC Alert").strip()[:160]
+    subj = (str(subject or "").strip() or "Z9 Control Center Alert")[:160]
     desc = str(description or "").strip()[:4000]
     prio = str(priority or cfg.get("defaultPriority") or "high").strip().lower()
     prov = str(cfg.get("provider") or "zendesk").lower()
 
     # Deduplicate open ticket for same node + subject
     if cfg.get("deduplicateOpen", True) and (node_id or node_ip):
-        for tk in tickets:
-            if tk.get("status") == "open" and (
-                (node_id and tk.get("nodeId") == node_id) or (node_ip and tk.get("nodeIp") == node_ip)
-            ) and tk.get("subject") == subj:
-                tk["hitCount"] = int(tk.get("hitCount") or 1) + 1
-                tk["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-                _save_tickets(data_dir, tickets)
-                return {"ok": True, "deduplicated": True, "ticket": tk}
+        with _TICKETS_LOCK:
+            tickets = _load_tickets(data_dir)
+            for tk in tickets:
+                if tk.get("status") == "open" and (
+                    (node_id and tk.get("nodeId") == node_id) or (node_ip and tk.get("nodeIp") == node_ip)
+                ) and tk.get("subject") == subj:
+                    tk["hitCount"] = int(tk.get("hitCount") or 1) + 1
+                    tk["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                    _save_tickets(data_dir, tickets)
+                    return {"ok": True, "deduplicated": True, "ticket": tk}
 
     remote_id = ""
     remote_url = ""
@@ -514,6 +510,7 @@ def create_psa_ticket(
         "provider": prov,
         "remoteId": remote_id,
         "remoteUrl": remote_url,
+        "remoteBase": str(cfg.get("baseUrl") or "").rstrip("/") if remote_id else "",
         "subject": subj,
         "description": desc,
         "nodeId": str(node_id or ""),
@@ -526,38 +523,63 @@ def create_psa_ticket(
         "createdAt": now_iso,
         "updatedAt": now_iso,
     }
-    tickets.insert(0, tk)
-    _save_tickets(data_dir, tickets)
+    with _TICKETS_LOCK:
+        _save_tickets(data_dir, [tk, *_load_tickets(data_dir)])
     return {"ok": True, "deduplicated": False, "ticket": tk}
 
 
-def resolve_ticket(saved: dict[str, Any], data_dir: Path, ticket_id: str, resolution_note: str = "Resolved by LAN NOC") -> dict[str, Any]:
+def _close_remote(cfg: dict[str, Any], prov: str, base: str, rid: str, note: str) -> None:
+    """Closes the ticket in the helpdesk, or raises."""
+    hdrs = _ticketing_auth_headers(cfg)
+    if prov == "zendesk":
+        _http_json(f"{base}/api/v2/tickets/{rid}.json", "PUT", hdrs, {"ticket": {"status": "solved", "comment": {"body": note}}})
+    elif prov == "zammad":
+        _http_json(f"{base}/api/v1/tickets/{rid}", "PUT", hdrs, {"state": "closed"})
+    elif prov == "zoho":
+        _http_json(f"{base}/api/v1/tickets/{rid}", "PATCH", hdrs, {"status": "Closed"})
+    elif prov == "jira":  # a project names its own steps, so take the one that leads to a "done" status
+        _, res = _http_json(f"{base}/rest/api/3/issue/{rid}/transitions", "GET", hdrs)
+        step = next((t for t in (res.get("transitions") or []) if (((t.get("to") or {}).get("statusCategory") or {}).get("key")) == "done"), None)
+        if not step:
+            raise RuntimeError("Jira offers no step to a done status for this issue")
+        _http_json(f"{base}/rest/api/3/issue/{rid}/transitions", "POST", hdrs, {"transition": {"id": str(step.get("id"))}})
+    else:
+        raise RuntimeError(f"Unknown helpdesk: {prov}")
+
+
+def resolve_ticket(saved: dict[str, Any], data_dir: Path, ticket_id: str, resolution_note: str = "Resolved by Z9 Control Center") -> dict[str, Any]:
+    """Closes the ticket here and in the helpdesk that it was created in. "remote" says whether the helpdesk was updated
+    (None: the ticket was never there)."""
     cfg = (saved or {}).get("v48Ticketing") or {}
-    tickets = _load_tickets(data_dir)
-    target = next((x for x in tickets if x.get("id") == ticket_id), None)
-    if not target:
+    found = next((x for x in _load_tickets(data_dir) if x.get("id") == ticket_id), None)
+    if not found:
         raise ValueError("Ticket not found")
-    target["status"] = "resolved"
-    target["resolvedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    target["resolutionNote"] = str(resolution_note or "Resolved")
-
-    if cfg.get("enabled") and target.get("remoteId") and cfg.get("baseUrl") and cfg.get("apiToken"):
-        base = str(cfg.get("baseUrl")).rstrip("/")
-        prov = str(target.get("provider") or cfg.get("provider") or "zendesk").lower()
-        hdrs = _ticketing_auth_headers(cfg)
-        rid = str(target.get("remoteId"))
-        try:
-            if prov == "zendesk":
-                _http_json(f"{base}/api/v2/tickets/{rid}.json", "PUT", hdrs, {"ticket": {"status": "solved", "comment": {"body": target["resolutionNote"]}}})
-            elif prov == "zammad":
-                _http_json(f"{base}/api/v1/tickets/{rid}", "PUT", hdrs, {"state": "closed"})
-            elif prov == "zoho":
-                _http_json(f"{base}/api/v1/tickets/{rid}", "PATCH", hdrs, {"status": "Closed"})
-        except Exception as exc:
-            target["note"] = f"Resolved locally; remote update failed: {exc}"
-
-    _save_tickets(data_dir, tickets)
-    return {"ok": True, "ticket": target}
+    text = str(resolution_note or "Resolved")
+    note, remote = "", None
+    if found.get("remoteId"):
+        prov = str(found.get("provider") or "").lower()
+        base = str(cfg.get("baseUrl") or "").rstrip("/")
+        remote = False
+        if not (cfg.get("enabled") and base and cfg.get("apiToken")):
+            note = "Resolved locally only; the ticketing integration is off"
+        elif prov != str(cfg.get("provider") or "zendesk").lower() or (found.get("remoteBase") or base) != base:
+            note = f"Resolved locally only; the ticket is in another helpdesk ({prov})"  # its number means another ticket here
+        else:
+            try:
+                _close_remote(cfg, prov, base, str(found["remoteId"]), text)
+                remote = True
+            except Exception as exc:
+                note = f"Resolved locally; remote update failed: {exc}"
+    with _TICKETS_LOCK:
+        tickets = _load_tickets(data_dir)
+        target = next((x for x in tickets if x.get("id") == ticket_id), None)
+        if not target:
+            raise ValueError("Ticket not found")
+        target.update({"status": "resolved", "resolvedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "resolutionNote": text})
+        if note:
+            target["note"] = note
+        _save_tickets(data_dir, tickets)
+    return {"ok": True, "ticket": target, "remote": remote}
 
 
 # ── 3. IT Glue MSP Documentation Integration ─────────────────────────────────
@@ -585,10 +607,6 @@ def get_itglue_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
         "organizationId": str(cfg.get("organizationId") or ""),
         "organizationName": str(cfg.get("organizationName") or ""),
         "syncIntervalMin": int(cfg.get("syncIntervalMin") or 60),
-        "syncDevices": bool(cfg.get("syncDevices", True)),
-        "syncVlans": bool(cfg.get("syncVlans", True)),
-        "syncSsl": bool(cfg.get("syncSsl", True)),
-        "syncTopologySvg": bool(cfg.get("syncTopologySvg", True)),
         "lastSyncAt": str(cfg.get("lastSyncAt") or ""),
         "lastSyncSummary": str(cfg.get("lastSyncSummary") or ""),
         "linkedCount": len(links),
@@ -608,10 +626,7 @@ def save_itglue_config(saved: dict[str, Any], data_dir: Path, body: dict[str, An
         cfg["apiKey"] = new_key
     cfg["organizationId"] = str(body.get("organizationId") if "organizationId" in body else cfg.get("organizationId", "")).strip()
     cfg["organizationName"] = str(body.get("organizationName") if "organizationName" in body else cfg.get("organizationName", "")).strip()
-    cfg["syncIntervalMin"] = max(5, min(1440, int(body.get("syncIntervalMin") or cfg.get("syncIntervalMin") or 60)))
-    for k in ("syncDevices", "syncVlans", "syncSsl", "syncTopologySvg"):
-        if k in body:
-            cfg[k] = bool(body.get(k))
+    cfg["syncIntervalMin"] = int(number_between("syncIntervalMin", body.get("syncIntervalMin") or cfg.get("syncIntervalMin") or 60, 5, 1440))
     saved["v48ItGlue"] = cfg
     return get_itglue_config(saved, data_dir)
 
@@ -647,90 +662,122 @@ def test_itglue_connection(saved: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "status": status, "organizations": orgs}
 
 
+# IT Glue wants a type for every configuration, and each account names its own: the words to look for, best first.
+_ITGLUE_TYPE_WORDS = {"router": ("router", "firewall", "network"), "modem": ("modem", "router", "network"), "switch": ("switch", "network"),
+                      "unmanaged_switch": ("switch", "network"), "ap": ("wireless", "access point", "network"), "server": ("server",),
+                      "nas": ("nas", "storage", "server"), "printer": ("printer",)}
+_ITGLUE_SYNC = threading.Lock()
+
+
+def _itglue_type_id(types: list[tuple[str, str]], category: str) -> str:
+    for word in (*_ITGLUE_TYPE_WORDS.get(category, ()), "other", "network"):
+        hit = next((tid for tid, name in types if word in name), "")
+        if hit:
+            return hit
+    if not types:
+        raise ValueError("IT Glue has no configuration types")
+    return types[0][0]
+
+
 def sync_itglue(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, dry_run: bool = False) -> dict[str, Any]:
+    """Sends the devices on the map (name, IP, MAC, serial number) to the organization as configurations. One way: nothing
+    is read back. The caller notes the result in the settings (_note_itglue_sync)."""
     cfg = (saved or {}).get("v48ItGlue") or {}
-    nodes = (topology or {}).get("nodes") or []
-    reg = str(cfg.get("region") or "eu")
-    api_base, app_base = ITGLUE_REGIONS.get(reg, ITGLUE_REGIONS["eu"])
+    nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)]
+    api_base, app_base = ITGLUE_REGIONS.get(str(cfg.get("region") or "eu"), ITGLUE_REGIONS["eu"])
     org_id = str(cfg.get("organizationId") or "").strip()
     key = _resolve_secret(str(cfg.get("apiKey") or ""))
-
-    assets = (saved or {}).get("v40Assets") or {}
-    ssl_targets = (saved or {}).get("v42SslTargets") or []
-    vlans = sorted({str(n.get("vlan")) for n in nodes if n.get("vlan")})
-
-    synced = 0
-    errors: list[str] = []
-    links = get_itglue_links(data_dir)
-    preview: list[dict[str, Any]] = []
-
+    rows = []
     for n in nodes:
+        asset = n.get("asset") if isinstance(n.get("asset"), dict) else {}
         nid = str(n.get("id") or "")
-        label = str(n.get("label") or nid or "Device")
-        ip = first_node_ip(n)
-        mac = str(n.get("mac") or "")
-        asset = assets.get(nid) if isinstance(assets, dict) else {}
-        serial = str((asset or {}).get("serial") or n.get("serial") or "")
-        item = {
-            "nodeId": nid,
-            "name": label,
-            "ip": ip,
-            "mac": mac,
-            "serial": serial,
-            "vendor": str(n.get("vendor") or ""),
-            "vlan": str(n.get("vlan") or ""),
-        }
-        preview.append(item)
-
-        if not dry_run and key and org_id and cfg.get("syncDevices", True):
-            hdrs = {"x-api-key": key, "Content-Type": "application/vnd.api+json"}
-            payload = {
-                "data": {
-                    "type": "configurations",
-                    "attributes": {
-                        "name": label,
-                        "primary-ip": ip or None,
-                        "mac-address": mac or None,
-                        "serial-number": serial or None,
-                        "notes": f"Synced from LAN NOC (Node ID: {nid}, VLAN: {n.get('vlan') or '-'})",
-                    },
-                }
-            }
+        rows.append({"nodeId": nid, "name": str(n.get("label") or nid or "Device"), "ip": first_node_ip(n), "mac": str(n.get("mac") or ""),
+                     "serial": str(asset.get("serial") or n.get("serial") or ""), "vendor": str(n.get("vendor") or ""),
+                     "vlan": str(n.get("vlan") or ""), "category": str(n.get("category") or "")})
+    links = get_itglue_links(data_dir)
+    if dry_run:
+        return {"ok": True, "dryRun": True, "deviceCount": len(rows), "syncedCount": 0, "errors": [], "preview": rows[:30], "links": links}
+    if not key or not org_id:
+        raise ValueError("IT Glue API key and organization ID are required")
+    if not _ITGLUE_SYNC.acquire(blocking=False):
+        raise ValueError("An IT Glue sync is already running")
+    synced, in_a_row = 0, 0
+    errors: list[str] = []
+    hdrs = {"x-api-key": key, "Content-Type": "application/vnd.api+json"}
+    configs = f"{api_base}/organizations/{org_id}/relationships/configurations"
+    types: list[tuple[str, str]] | None = None
+    try:
+        for r in rows:
+            attrs = {"name": r["name"], "primary-ip": r["ip"] or None, "mac-address": r["mac"] or None, "serial-number": r["serial"] or None,
+                     "notes": f"Synced from Z9 Control Center (Node ID: {r['nodeId']}, VLAN: {r['vlan'] or '-'})"}
             try:
-                existing_id = str((links.get(nid) or {}).get("itglueId") or "")
-                if existing_id:
-                    _, res = _http_json(f"{api_base}/organizations/{org_id}/relationships/configurations/{existing_id}", "PATCH", hdrs, payload)
-                else:
-                    _, res = _http_json(f"{api_base}/organizations/{org_id}/relationships/configurations", "POST", hdrs, payload)
-                cid = str((res.get("data") or {}).get("id") or existing_id)
-                if cid:
-                    links[nid] = {
-                        "itglueId": cid,
-                        "name": label,
-                        "url": f"{app_base}/{org_id}/configurations/{cid}",
-                        "syncedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                    }
-                    synced += 1
+                known = str((links.get(r["nodeId"]) or {}).get("itglueId") or "")
+                res: Any = {}
+                if known:
+                    try:
+                        _, res = _http_json(f"{configs}/{known}", "PATCH", hdrs, {"data": {"type": "configurations", "attributes": attrs}})
+                    except RuntimeError as exc:
+                        if not str(exc).startswith("HTTP 404"):
+                            raise
+                        known = ""  # deleted in IT Glue: create it again
+                if not known:
+                    if types is None:
+                        _, listed = _http_json(f"{api_base}/configuration_types?page[size]=500", "GET", hdrs)
+                        types = [(str(t.get("id")), str((t.get("attributes") or {}).get("name") or "").lower()) for t in (listed.get("data") or [])]
+                    attrs["configuration-type-id"] = _itglue_type_id(types, r["category"])
+                    _, res = _http_json(configs, "POST", hdrs, {"data": {"type": "configurations", "attributes": attrs}})
+                cid = str((res.get("data") or {}).get("id") or known)
+                if not cid:
+                    raise RuntimeError("IT Glue answered without an ID")
+                links[r["nodeId"]] = {"itglueId": cid, "name": r["name"], "url": f"{app_base}/{org_id}/configurations/{cid}",
+                                      "syncedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                synced += 1
+                in_a_row = 0
             except Exception as exc:
-                errors.append(f"{label}: {exc}")
+                errors.append(f"{r['name']}: {exc}")
+                in_a_row += 1
+                if in_a_row >= 3:  # a wrong key or no network: the rest would fail the same way
+                    break
+        write_json(_itglue_links_path(data_dir), links)
+    finally:
+        _ITGLUE_SYNC.release()
+    return {"ok": not errors, "dryRun": False, "deviceCount": len(rows), "syncedCount": synced, "errors": errors[:15], "preview": rows[:30], "links": links}
 
-    if not dry_run:
-        _itglue_links_path(data_dir).write_text(json.dumps(links, indent=2), encoding="utf-8")
-        if isinstance(saved.get("v48ItGlue"), dict):
-            saved["v48ItGlue"]["lastSyncAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            saved["v48ItGlue"]["lastSyncSummary"] = f"{synced}/{len(nodes)} devices · {len(vlans)} VLANs · {len(ssl_targets)} SSL targets"
 
-    return {
-        "ok": len(errors) == 0,
-        "dryRun": dry_run,
-        "deviceCount": len(nodes),
-        "syncedCount": synced,
-        "vlanCount": len(vlans),
-        "sslCount": len(ssl_targets),
-        "errors": errors[:15],
-        "preview": preview[:30],
-        "links": links,
-    }
+def _note_itglue_sync(saved: dict[str, Any], res: dict[str, Any]) -> None:
+    cfg = saved.get("v48ItGlue")
+    if isinstance(cfg, dict):
+        cfg["lastSyncAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        cfg["lastSyncSummary"] = f"{res.get('syncedCount', 0)}/{res.get('deviceCount', 0)}" + (f" · {res['errors'][0]}" if res.get("errors") else "")
+
+
+def itglue_sync_due(saved: dict[str, Any], now: float | None = None) -> bool:
+    """Whether the card's interval has passed since the last sync, failed ones included."""
+    cfg = (saved or {}).get("v48ItGlue")
+    if not isinstance(cfg, dict) or not (cfg.get("enabled") and cfg.get("apiKey") and cfg.get("organizationId")):
+        return False
+    try:
+        last = _dt.strptime(str(cfg.get("lastSyncAt") or ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return True
+    return (now or time.time()) - last >= max(5, int(cfg.get("syncIntervalMin") or 60)) * 60
+
+
+def run_due_itglue_sync(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, update_settings: Any, log: Any = print) -> bool:
+    """Starts the scheduled sync in the background when it is due."""
+    if not itglue_sync_due(saved) or _ITGLUE_SYNC.locked():
+        return False
+
+    def run() -> None:
+        try:
+            res = sync_itglue(saved, topology, data_dir)
+        except Exception as exc:
+            res = {"syncedCount": 0, "deviceCount": len((topology or {}).get("nodes") or []), "errors": [str(exc)]}
+        update_settings(lambda cur: _note_itglue_sync(cur, res))
+        log(f"IT Glue sync: {res['syncedCount']}/{res['deviceCount']} devices" + (f", {res['errors'][0]}" if res["errors"] else ""))
+
+    threading.Thread(target=run, daemon=True, name="itglue-sync").start()
+    return True
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
@@ -745,7 +792,8 @@ def route_v48_branding_logo(req: Any) -> None:
         req.send(404, {"ok": False, "error": "Logo not found"})
         return
     raw_bytes, mime = res
-    req.send_bytes(200, mime, raw_bytes, {"Cache-Control": "no-cache"})
+    # An SVG opened on its own is a page: it may draw, and nothing else.
+    req.send_bytes(200, mime, raw_bytes, {"Cache-Control": "no-cache", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"})
 
 
 def route_v48_branding_save(req: Any) -> None:
@@ -821,9 +869,8 @@ def route_v48_itglue_sync(req: Any) -> None:
     cur = req.settings()
     dry = bool(body.get("dryRun", False))
     res = sync_itglue(cur, req.topology(), req.data_dir, dry_run=dry)
-    if not dry and isinstance(cur.get("v48ItGlue"), dict):
-        new_cfg = cur["v48ItGlue"]
-        req.update_settings(lambda latest: latest.__setitem__("v48ItGlue", new_cfg))
+    if not dry:
+        req.update_settings(lambda latest: _note_itglue_sync(latest, res))
     req.send(200, res)
 
 

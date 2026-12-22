@@ -3875,7 +3875,7 @@
     }
     const ifRows = (data.interfaces || []).slice(0, 8).map((i) =>
       `<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-        <span>${i.up ? "🟢" : "⚪"} <b>${esc(i.name)}</b> <span class="hint">${esc(i.proto || "")}</span></span>
+        <span>${i.up == null ? "" : i.up ? "🟢" : "⚪"} <b>${esc(i.name)}</b> <span class="hint">${esc(i.proto || "")}</span></span>
         <code>${esc(i.ip || "—")}</code>
       </div>`
     ).join("");
@@ -3904,7 +3904,7 @@
     const onlineCnt = (_agents || []).filter((a) => a.online).length;
     const rows = (_agents || []).map((a) =>
       `<div style="display:flex;justify-content:space-between;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span>${a.online ? "🟢" : "⚪"} <b>${esc(a.site)}</b> · ${esc(a.hostname)} (${a.hostCount} hosts)</span>
+        <span>${a.online ? "🟢" : "⚪"} <b>${esc(a.site)}</b> · ${esc(a.hostname)} (${a.hostCount} ${esc(t("hostsWord", "hosts"))})</span>
         <span class="hint">${esc(a.lastSeen || "")}</span>
       </div>`
     ).join("");
@@ -3968,7 +3968,7 @@
           <option value="discord" ${preset === "discord" ? "selected" : ""}>Discord</option>
           <option value="generic" ${preset === "generic" ? "selected" : ""}>Generic JSON</option>
         </select>
-        <input id="v38-al-url" type="text" placeholder="https://ntfy.sh/my-topic or Webhook URL" value="${esc(c.url || "")}" style="flex:1.4;min-width:190px" />
+        <input id="v38-al-url" type="text" placeholder="https://ntfy.sh/my-topic" value="${esc(c.url || "")}" style="flex:1.4;min-width:190px" />
         <input id="v38-al-tok" type="password" placeholder="${esc(c.hasToken ? t("v36GitTokenSavedPh", "Token (saved)") : t("v38AlertTokPh", "Token (optional, Ntfy/Gotify)"))}" style="flex:1;min-width:140px" />
       </div>
       <div class="v24-row" style="margin-top:8px;gap:12px">
@@ -4020,7 +4020,7 @@
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/alerts/test-channel", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
-        if (msg) msg.textContent = `✅ Sent via ${res.preset} (HTTP ${res.status})`;
+        if (msg) msg.textContent = `✅ ${t("v69SentOk", "Sent.")} ${res.preset} (HTTP ${res.status})`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
@@ -4093,8 +4093,11 @@
         if (m) m.textContent = t("v24Loading", "Loading…");
         try {
           const res = await fetchJson("/api/v38/ipam/import-csv", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ csv: txt }) });
-          if (m) m.textContent = `✅ Imported: +${res.added} added, ${res.updated} updated.`;
-          refreshIpamProBar();
+          const done = `${t("addedWord", "added")}: ${res.added} · ${t("updatedWord", "updated")}: ${res.updated}`;
+          if (m) m.textContent = `✅ ${done}`;
+          await refreshIpamProBar();
+          const m2 = document.getElementById("v38-ipam-msg");
+          if (m2) m2.textContent = `✅ ${done}`;
         } catch (e) {
           if (m) m.textContent = "❌ " + trMsg(e.message);
         }
@@ -4357,9 +4360,9 @@
           <label class="chk" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;display:flex;justify-content:space-between">
             <span style="display:inline-flex;align-items:center;gap:8px">
               <input type="checkbox" class="v39-lldp-chk" data-idx="${idx}" ${l.alreadyExists ? "" : "checked"} ${l.alreadyExists ? "disabled" : ""} />
-              <span><b>${esc(l.srcLabel)}</b> ${l.srcPort ? `(${esc(l.srcPort)})` : ""} ↔ <b>${esc(l.dstLabel)}</b></span>
+              <span><b>${esc(l.srcLabel)}</b> ${l.srcPort ? `(${esc(l.srcPort)})` : ""} ↔ <b>${esc(l.dstLabel)}</b> ${l.dstPort ? `(${esc(l.dstPort)})` : ""}</span>
             </span>
-            <span class="badge ${l.alreadyExists ? "ok" : ""}">${l.alreadyExists ? "Exists" : esc(l.protocol)}</span>
+            <span class="badge ${l.alreadyExists ? "ok" : ""}">${l.alreadyExists ? esc(t("v39LldpOnMap", "On the map")) : esc(l.protocol)}</span>
           </label>
         `).join("");
         out.innerHTML = `
@@ -4373,12 +4376,14 @@
             if (item) chosen.push(item);
           });
           if (!chosen.length) return;
-          const r2 = await fetchJson("/api/v39/lldp/apply", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ links: chosen }),
-          });
-          out.textContent = `✅ Added ${r2.added} link(s) to topology.`;
+          try {
+            const r2 = await fetchJson("/api/v39/lldp/apply", {
+              method: "POST",
+              headers: adminHeaders(),
+              body: JSON.stringify({ links: chosen }),
+            });
+            out.textContent = `✅ ${t("v39LldpAdded", "Links added to the map: {n}").replace("{n}", r2.added)}`;
+          } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
         });
       } catch (e) {
         if (out) out.textContent = "❌ " + trMsg(e.message);
@@ -4555,7 +4560,7 @@
     const list = d?.tunnels || [];
     const rows = list.map((x) => `
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
-        <span><span class="badge ok" style="font-size:10px">${esc(x.provider)}</span> <b>${esc(x.name)}</b></span>
+        <span><span class="badge ${x.state === "up" ? "ok" : x.state === "down" ? "warn" : ""}" style="font-size:10px">${esc(x.provider)}</span> <b>${esc(x.name)}</b></span>
         <span class="hint">${esc(x.detail || x.state)}</span>
       </div>
     `).join("");

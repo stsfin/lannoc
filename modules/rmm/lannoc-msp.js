@@ -43,7 +43,6 @@
   }
 
   let _branding = null;
-  let _itglueLinks = {};
   let _tickets = [];
 
   // ── 1. Apply Company White-Label Branding across UI ───────────────────────
@@ -319,7 +318,7 @@
         <h3>🎫 ${esc(t("v48TicketTitle", "Ticketing System Integrations (Zendesk / Jira / Zoho / Zammad)"))}</h3>
         <button type="button" class="btn xs" id="v48-tk-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v48TicketDesc", "Auto-create, deduplicate, and auto-resolve helpdesk tickets from critical outages, SSL/Config Drift findings, and Automation Flows. Supports \${ENV:VAR} secrets."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v48TicketDesc", "Opens a helpdesk ticket when the internet, a critical device or a monitored service goes down, and closes it when it is back. Automation flows can open tickets too. The token can be a secret such as ${ENV:VAR}."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
           <span>${esc(t("v48TkProv", "Provider"))}</span>
@@ -393,7 +392,11 @@
       `).join("");
       box.querySelectorAll(".v48-tk-resbtn").forEach((b) => {
         b.addEventListener("click", async () => {
-          await fetchJson("/api/v48/ticketing/resolve", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          const st = card.querySelector("#v48-tk-status");
+          try {
+            const r = await fetchJson("/api/v48/ticketing/resolve", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+            st.textContent = r.remote === false ? `⚠ ${t("v48TkRemoteOpen", "Closed here, but still open in the helpdesk.")} ${r.ticket?.note || ""}` : "";
+          } catch (e) { st.textContent = `✕ ${e.message}`; }
           await loadTickets();
         });
       });
@@ -446,7 +449,7 @@
 
     card.querySelector("#v48-tk-test")?.addEventListener("click", async () => {
       const st = card.querySelector("#v48-tk-status");
-      st.textContent = "Testing…";
+      st.textContent = t("v24Testing", "Testing…");
       try {
         const r = await fetchJson("/api/v48/ticketing/test", { method: "POST", headers: adminHeaders(), body: "{}" });
         st.textContent = `✓ ${r.provider}: ${r.identity}`;
@@ -476,7 +479,7 @@
         <h3>📘 ${esc(t("v48ItgTitle", "IT Glue MSP Documentation Sync"))}</h3>
         <button type="button" class="btn xs" id="v48-itg-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v48ItgDesc", "Two-way / scheduled sync of discovered devices, IPs, MACs, serials, VLANs, SSL certificates, and topology snapshots into IT Glue Organizations & Flexible Assets with 1-click Device Inspector deep links."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v48ItgDesc", "Sends the devices on the map (name, IP, MAC and serial number) to one IT Glue organization as configurations, by hand or on a schedule. One way: nothing is read back from IT Glue."))}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
           <span>${esc(t("v48ItgRegion", "IT Glue Region"))}</span>
@@ -501,10 +504,6 @@
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-dev" checked /> ${esc(t("v48ItgDevices", "Devices"))}</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-vlan" checked /> VLANs</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-ssl" checked /> SSL</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-svg" checked /> Topology SVG</label>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v48-itg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -521,14 +520,8 @@
       card.querySelector("#v48-itg-key").placeholder = c.apiKeyMasked || "ITG.••••••••";
       card.querySelector("#v48-itg-org").value = c.organizationId || "";
       card.querySelector("#v48-itg-int").value = c.syncIntervalMin || 60;
-      card.querySelector("#v48-itg-dev").checked = c.syncDevices !== false;
-      card.querySelector("#v48-itg-vlan").checked = c.syncVlans !== false;
-      card.querySelector("#v48-itg-ssl").checked = c.syncSsl !== false;
-      card.querySelector("#v48-itg-svg").checked = c.syncTopologySvg !== false;
-      if (c.lastSyncSummary) card.querySelector("#v48-itg-status").textContent = `${c.lastSyncSummary} (${c.linkedCount} linked)`;
+      if (c.lastSyncSummary) card.querySelector("#v48-itg-status").textContent = `${window.LanMapI18n?.formatTs?.(c.lastSyncAt) ?? c.lastSyncAt}: ${c.lastSyncSummary}`;
     }).catch(() => {});
-
-    fetchJson("/api/v48/itglue/links").then((r) => { _itglueLinks = r.links || {}; }).catch(() => {});
 
     card.querySelector("#v48-itg-save")?.addEventListener("click", async () => {
       const st = card.querySelector("#v48-itg-status");
@@ -542,10 +535,6 @@
             apiKey: card.querySelector("#v48-itg-key").value,
             organizationId: card.querySelector("#v48-itg-org").value,
             syncIntervalMin: Number(card.querySelector("#v48-itg-int").value || 60),
-            syncDevices: card.querySelector("#v48-itg-dev").checked,
-            syncVlans: card.querySelector("#v48-itg-vlan").checked,
-            syncSsl: card.querySelector("#v48-itg-ssl").checked,
-            syncTopologySvg: card.querySelector("#v48-itg-svg").checked,
           }),
         });
         st.textContent = t("v48SavedOk", "Saved ✓");
@@ -554,22 +543,21 @@
 
     card.querySelector("#v48-itg-test")?.addEventListener("click", async () => {
       const st = card.querySelector("#v48-itg-status");
-      st.textContent = "Testing…";
+      st.textContent = t("v24Testing", "Testing…");
       try {
         const r = await fetchJson("/api/v48/itglue/test", { method: "POST", headers: adminHeaders(), body: "{}" });
-        st.textContent = `✓ Connected (${(r.organizations || []).length} orgs)`;
+        st.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${(r.organizations || []).map((o) => o.name || o.id).slice(0, 3).join(", ")})`;
       } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
 
     const doSync = async (dryRun) => {
       const st = card.querySelector("#v48-itg-status");
-      st.textContent = dryRun ? "Previewing…" : "Syncing…";
+      st.textContent = t("v24Loading", "Loading…");
       try {
         const r = await fetchJson("/api/v48/itglue/sync", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ dryRun }) });
-        _itglueLinks = r.links || _itglueLinks;
         st.textContent = dryRun
-          ? `Preview: ${r.deviceCount} devices · ${r.vlanCount} VLANs · ${r.sslCount} SSL`
-          : `Synced ${r.syncedCount}/${r.deviceCount} devices${r.errors?.length ? ` (${r.errors.length} err)` : " ✓"}`;
+          ? t("v48ItgPreview", "Devices to send: {n}").replace("{n}", r.deviceCount)
+          : `${r.ok ? "✓" : "⚠"} ${t("v48ItgSent", "Devices sent: {done} of {n}").replace("{done}", r.syncedCount).replace("{n}", r.deviceCount)}${r.errors?.length ? ` · ${r.errors[0]}` : ""}`;
       } catch (e) { st.textContent = `✕ ${e.message}`; }
     };
     card.querySelector("#v48-itg-dry")?.addEventListener("click", () => doSync(true));
@@ -592,7 +580,6 @@
   window.LanMapV48 = {
     getBranding: () => _branding,
     loadBranding,
-    getItGlueLink: (nodeId) => _itglueLinks[nodeId] || null,
     getOpenTicketsForNode: (nodeId, nodeIp) => _tickets.filter((tk) => tk.status === "open" && ((nodeId && tk.nodeId === nodeId) || (nodeIp && tk.nodeIp === nodeIp))),
   };
 })();;

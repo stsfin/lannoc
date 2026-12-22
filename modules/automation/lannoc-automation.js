@@ -373,7 +373,7 @@
       { type: "act_ticket", icon: "🎫", labelKey: "v41BlkTicket", label: "Create Ticket", cfg: { subject: "Z9 Control Center Incident", priority: "high", description: "" } },
       { type: "act_postmortem", icon: "📝", labelKey: "v41BlkPostmortem", label: "Post-Mortem Report", cfg: { title: "Automated Outage Post-Mortem", durationMin: 15 } },
       { type: "act_itglue_sync", icon: "📘", labelKey: "v41BlkItGlue", label: "Sync IT Glue", cfg: {} },
-      { type: "act_cmdb_sync", icon: "🗄️", labelKey: "v41BlkCmdb", label: "Sync NetBox/Snipe-IT", cfg: {} },
+      { type: "act_cmdb_sync", icon: "🗄️", labelKey: "v41BlkCmdb", label: "Compare with NetBox/Snipe-IT", cfg: {} },
       { type: "act_jsm_assets_sync", icon: "🔷", labelKey: "v50BlkJsmSync", label: "Sync Atlassian JSM Assets", cfg: {} },
       { type: "act_ai_analyze", icon: "🧠", labelKey: "v51BlkAiAnalyze", label: "AI Triage / Summarize", cfg: { mode: "triage", instruction: "Classify severity (critical/warn/ignore) and summarize", input: "{{prev.output}}" } },
       { type: "act_plugin_block", icon: "🧩", labelKey: "v53BlkPlugin", label: "Plugin SDK Block", cfg: { pluginId: "sample_ping_health", blockId: "sample_log_summary", input: "{{prev.output}}" } },

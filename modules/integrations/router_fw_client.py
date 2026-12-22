@@ -158,7 +158,7 @@ def _poll_opnsense(base: str, key: str, secret: str, verify: bool) -> dict[str, 
         for name, d in list((st.get("statistics") or {}).items())[:16]:
             ifaces.append({
                 "name": name,
-                "up": True,
+                "up": None,  # the statistics do not say
                 "proto": d.get("network") or "",
                 "ip": d.get("address") or "",
             })
@@ -288,7 +288,8 @@ def fetch_fw_status(saved: dict[str, Any], override: dict[str, Any] | None = Non
     base = _base_url(cfg)
     plat = str(cfg.get("platform") or "openwrt").lower()
     user = str(cfg.get("username") or "").strip()
-    sec = str(cfg.get("secret") or cfg.get("password") or "").strip()
+    from lannoc_automation import resolve_secret  # ${ENV:...}, ${VAULT:...} as in the other cards
+    sec = resolve_secret(str(cfg.get("secret") or cfg.get("password") or ""))
     verify = bool(cfg.get("verifySsl", False))
 
     if plat == "openwrt":

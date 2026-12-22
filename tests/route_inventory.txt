@@ -179,6 +179,7 @@ GET /api/v48/itglue/links
 GET /api/v48/ticketing/config
 GET /api/v48/ticketing/tickets
 GET /api/v49/audio/config
+GET /api/v49/audio/events
 GET /api/v49/cmdb/config
 GET /api/v49/crypto-audit
 GET /api/v49/postmortem/list
