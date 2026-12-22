@@ -8048,7 +8048,7 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
     for ag in agents:
         if refreshed >= max_per_tick:
             break
-        ser = str(ag.get("serial") or "").strip()
+        ser = str(ag.get("serial_number") or ag.get("serial") or "").strip()
         mfg = str(ag.get("manufacturer") or "").strip()
         if not ser or not mfg:
             continue
@@ -8065,8 +8065,11 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
             continue
         try:
             from lannoc_rmm_features import lookup_hardware_warranty
-            lookup_hardware_warranty(data_dir, str(ag.get("agent_id") or ""), mfg, ser, hostname=str(ag.get("hostname") or ""), model=str(ag.get("model") or ""))
-            refreshed += 1
+            aid = str(ag.get("agent_id") or "")
+            res = lookup_hardware_warranty(data_dir, "auto", ser, device_id=aid, hostname=str(ag.get("hostname") or ""), manufacturer=mfg)
+            if res.get("ok"):
+                sync_agent_warranty(data_dir, aid, res["item"])
+                refreshed += 1
         except Exception:
             pass
     return refreshed

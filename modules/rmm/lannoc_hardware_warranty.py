@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_rmm_endpoint_tools import allowed, scoped_agent_ids
 
 _LOCK = threading.Lock()
 
@@ -115,7 +116,7 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
     dev_id = str(payload.get("device_id") or payload.get("agent_id") or "").strip()
     serial = str(payload.get("serial") or "").strip().upper()
     if not dev_id and not serial:
-        return {"ok": False, "error": "device_id or serial is required"}
+        return {"ok": False, "error": "device_id or serial is required", "error_key": "v60ErrWrSerial"}
     key = dev_id or serial
     needs_key = bool(payload.get("needs_api_key"))
     rec = {
@@ -177,13 +178,14 @@ def lookup_hardware_warranty(
     v_in = str(vendor or "").strip().lower()
     s = str(serial or "").strip().upper()
     if not s:
-        return {"ok": False, "error": "Serial number / Service Tag is required"}
+        return {"ok": False, "error": "Serial number / Service Tag is required", "error_key": "v60ErrWrSerial"}
     if v_in in ("dell", "hp", "lenovo", "asus"):
         v = v_in
     elif manufacturer:
         v = detect_warranty_vendor(manufacturer, s, allow_serial_guess=False)
         if not v:
-            return {"ok": False, "unsupported_vendor": True, "vendor": manufacturer, "error": f"Warranty lookup is supported for Dell, HP, Lenovo, and ASUS (detected: {manufacturer})"}
+            return {"ok": False, "unsupported_vendor": True, "vendor": manufacturer, "error": f"Warranty lookup is supported for Dell, HP, Lenovo, and ASUS (detected: {manufacturer})",
+                    "error_key": "v60ErrWrVendor", "error_params": {"vendor": manufacturer}}
     else:
         v = detect_warranty_vendor("", s, allow_serial_guess=True)
 
@@ -235,10 +237,11 @@ def lookup_hardware_warranty(
                     data = json.loads(resp.read().decode("utf-8", errors="replace"))
                 if isinstance(data, list) and data and isinstance(data[0], dict):
                     ents = data[0].get("entitlements") or []
-                    ends = [str(e.get("endDate") or "")[:10] for e in ents if isinstance(e, dict) and e.get("endDate")]
+                    ends = [e for e in ents if isinstance(e, dict) and e.get("endDate")]
                     if ends:
-                        res_meta["warranty_end"] = max(ends)
-                        res_meta["support_tier"] = str(ents[-1].get("serviceLevelDescription") or "Dell Support")
+                        last = max(ends, key=lambda e: str(e["endDate"])[:10])
+                        res_meta["warranty_end"] = str(last["endDate"])[:10]
+                        res_meta["support_tier"] = str(last.get("serviceLevelDescription") or "Dell Support")
                         res_meta["lookup_mode"] = "dell_techdirect_api"
             except Exception as exc:
                 res_meta["api_note"] = str(exc)
@@ -456,6 +459,15 @@ def lookup_hardware_warranty(
             res_meta["lookup_mode"] = "api_key_required"
             res_meta["api_note"] = "Lenovo detected — please configure API credentials in Settings"
 
+    found = bool(res_meta["warranty_end"])
+    if not found:
+        # Nothing new: what was entered by hand or found before stays.
+        old = _read_json(_warranty_path(data_dir), {})
+        old = old.get(device_id or s) if isinstance(old, dict) else None
+        if isinstance(old, dict) and old.get("warranty_end") and str(old.get("serial") or s) == s:
+            for k in ("warranty_end", "purchase_date", "support_tier", "model"):
+                res_meta[k] = str(old.get(k) or "")
+            res_meta["kept_source"] = str(old.get("source") or "manual")
     saved_item = save_hardware_warranty(data_dir, {
         "device_id": device_id or s,
         "hostname": hostname or s,
@@ -465,13 +477,17 @@ def lookup_hardware_warranty(
         "purchase_date": res_meta.get("purchase_date", ""),
         "warranty_end": res_meta["warranty_end"],
         "support_tier": res_meta["support_tier"],
-        "source": res_meta["lookup_mode"],
+        "source": res_meta.get("kept_source") or res_meta["lookup_mode"],
         "portal_url": res_meta["portal_url"],
         "needs_api_key": res_meta["needs_api_key"],
         "api_note": res_meta["api_note"],
     })["item"]
+    note_key = "" if found else ("v60WrNeedKey" if res_meta["needs_api_key"] else ("v60WrFailed" if res_meta["api_note"] else "v60WrNotFound"))
     return {
         "ok": True,
+        "found": found,
+        "note_key": note_key,
+        "note_params": {"vendor": vendor_display, "detail": res_meta["api_note"]},
         "item": saved_item,
         "portal_url": res_meta["portal_url"],
         "lookup_mode": res_meta["lookup_mode"],
@@ -481,7 +497,12 @@ def lookup_hardware_warranty(
 
 
 def _route_list(req: Any) -> None:
-    req.send(200, list_hardware_warranties(req.data_dir))
+    res = list_hardware_warranties(req.data_dir)
+    ids = scoped_agent_ids(req)
+    if ids is not None:
+        res["items"] = [i for i in res["items"] if i.get("device_id") in ids]
+        res["count"] = len(res["items"])
+    req.send(200, res)
 
 
 def _route_config(req: Any) -> None:
@@ -501,6 +522,8 @@ def _to_endpoint(req: Any, body: dict[str, Any], res: dict[str, Any]) -> None:
 
 def _route_save(req: Any) -> None:
     body = req.body()
+    if not allowed(req, "rmm_view", [body.get("device_id") or body.get("agent_id")]):
+        return
     res = save_hardware_warranty(req.data_dir, body)
     _to_endpoint(req, body, res)
     req.send_result(res)
@@ -508,6 +531,8 @@ def _route_save(req: Any) -> None:
 
 def _route_lookup(req: Any) -> None:
     body = req.body()
+    if not allowed(req, "rmm_view", [body.get("device_id")]):
+        return
     res = lookup_hardware_warranty(
         req.data_dir,
         str(body.get("vendor") or "auto"),

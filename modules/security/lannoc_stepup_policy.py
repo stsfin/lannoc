@@ -62,7 +62,8 @@ def save_stepup_policy(data_dir: Path, payload: dict[str, Any], actor: str = "ad
             if k in payload:
                 cur[k] = bool(payload[k])
         if not (cur["allow_pin"] or cur["allow_passkey"] or cur["allow_sso"]):
-            return {"ok": False, "error": "At least one Step-Up confirmation method (PIN, Passkey/YubiKey, or SSO) must remain enabled."}
+            return {"ok": False, "error": "At least one Step-Up confirmation method (PIN, Passkey/YubiKey, or SSO) must remain enabled.",
+                    "error_key": "v60ErrStepUpMethod"}
         if "require_stepup_for" in payload and isinstance(payload["require_stepup_for"], list):
             cur["require_stepup_for"] = [str(x).strip() for x in payload["require_stepup_for"] if str(x).strip()]
         for k in ("sso_provider", "sso_protocol", "sso_issuer_url", "sso_client_id", "saml_entity_id", "saml_sso_url"):
@@ -257,25 +258,38 @@ def _route_challenge(req: Any) -> None:
     req.send(200, create_webauthn_challenge("create"))
 
 
+def _confirmed(req: Any, body: dict[str, Any]) -> str:
+    """Who is acting, after a Step-Up; "" after answering 403. Without it a session left open could add its own passkey,
+    and Step-Up would protect nothing any more. The first passkey needs none while no PIN or SSO is set up."""
+    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
+    return req.actor(step_up) if ok else ""
+
+
 def _route_policy_save(req: Any) -> None:
-    req.send_result(save_stepup_policy(req.data_dir, req.body()))
+    body = req.body()
+    if who := _confirmed(req, body):
+        req.send_result(save_stepup_policy(req.data_dir, body, actor=who))
 
 
 def _route_register(req: Any) -> None:
     body = req.body()
-    req.send_result(register_passkey(
-        req.data_dir,
-        str(body.get("label") or "Passkey"),
-        str(body.get("attestation_object") or ""),
-        str(body.get("client_data_json") or ""),
-        str(body.get("credential_id") or ""),
-        # The RP ID is this server's host name as the browser reached it, never a value from the body.
-        rp_id=str(urllib.parse.urlsplit("//" + str(req.headers.get("Host") or "").strip()).hostname or ""),
-    ))
+    if who := _confirmed(req, body):
+        req.send_result(register_passkey(
+            req.data_dir,
+            str(body.get("label") or "Passkey"),
+            str(body.get("attestation_object") or ""),
+            str(body.get("client_data_json") or ""),
+            str(body.get("credential_id") or ""),
+            # The RP ID is this server's host name as the browser reached it, never a value from the body.
+            rp_id=str(urllib.parse.urlsplit("//" + str(req.headers.get("Host") or "").strip()).hostname or ""),
+            user=who,
+        ))
 
 
 def _route_delete(req: Any) -> None:
-    req.send_result(delete_passkey(req.data_dir, str(req.body().get("id") or "")))
+    body = req.body()
+    if who := _confirmed(req, body):
+        req.send_result(delete_passkey(req.data_dir, str(body.get("id") or ""), actor=who))
 
 
 ROUTES = [

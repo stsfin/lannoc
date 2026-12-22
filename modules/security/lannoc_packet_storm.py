@@ -14,6 +14,7 @@ _LOCK = threading.Lock()
 
 
 _STORM_PREV: dict[str, dict[str, Any]] = {}
+SAME_STORM_SEC = 600.0  # counters over the limit again within this time belong to the same storm
 
 
 def _storm_path(data_dir: Path) -> Path:
@@ -32,7 +33,9 @@ def evaluate_packet_storm(
 ) -> dict[str, Any]:
     now = float(ts_now if ts_now is not None else time.time())
     key = f"{device_id}::{interface}"
-    prev = _STORM_PREV.get(key)
+    with _LOCK:
+        prev = _STORM_PREV.get(key)
+        _STORM_PREV[key] = {"ts": now, "bcast": bcast_pkts, "mcast": mcast_pkts, "err": err_pkts}
     bcast_pps = 0.0
     mcast_pps = 0.0
     err_pps = 0.0
@@ -43,7 +46,6 @@ def evaluate_packet_storm(
         mcast_pps = max(0.0, (mcast_pkts - prev["mcast"]) / dt)
         err_pps = max(0.0, (err_pkts - prev["err"]) / dt)
         storm = (bcast_pps + mcast_pps) >= float(threshold_pps)
-    _STORM_PREV[key] = {"ts": now, "bcast": bcast_pkts, "mcast": mcast_pkts, "err": err_pkts}
     res = {
         "ok": True,
         "device_id": device_id,
@@ -56,23 +58,23 @@ def evaluate_packet_storm(
         "isolation_approval_id": "",
     }
     if storm:
-        ev = {
-            "id": "storm_" + secrets.token_hex(4),
-            "ts": _now_iso(),
-            "device_id": device_id,
-            "interface": interface,
-            "bcast_pps": res["bcast_pps"],
-            "mcast_pps": res["mcast_pps"],
-            "isolation_status": "awaiting_approval",
-        }
-        res["isolation_approval_id"] = ev["id"]
+        rates = {"bcast_pps": res["bcast_pps"], "mcast_pps": res["mcast_pps"], "last_seen": now}
         with _LOCK:
             rows = _read_json(_storm_path(data_dir), [])
             if not isinstance(rows, list):
                 rows = []
-            rows.append(ev)
+            ev = next((r for r in reversed(rows) if isinstance(r, dict) and r.get("device_id") == device_id and r.get("interface") == interface), None)
+            same = ev is not None and 0 <= now - float(ev.get("last_seen") or 0) <= SAME_STORM_SEC
+            if ev is not None and same:
+                ev.update(rates)
+            else:
+                ev = {"id": "storm_" + secrets.token_hex(4), "ts": _now_iso(), "device_id": device_id, "interface": interface, **rates,
+                      "isolation_status": "awaiting_approval"}
+                rows.append(ev)
             _write_json(_storm_path(data_dir), rows[-100:])
-        _audit(data_dir, "packet_storm_detected", actor="system", detail=f"{device_id} {interface} bcast={res['bcast_pps']}pps mcast={res['mcast_pps']}pps")
+        res["isolation_approval_id"] = ev["id"]
+        if not same:
+            _audit(data_dir, "packet_storm_detected", actor="system", detail=f"{device_id} {interface} bcast={res['bcast_pps']}pps mcast={res['mcast_pps']}pps")
     return res
 
 
@@ -81,12 +83,12 @@ def approve_storm_port_isolation(data_dir: Path, storm_id: str, actor: str = "ad
         rows = _read_json(_storm_path(data_dir), [])
         ev = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("id") == storm_id), None)
         if not ev:
-            return {"ok": False, "error": f"Storm event '{storm_id}' not found"}
+            return {"ok": False, "error": f"Storm event '{storm_id}' not found", "error_key": "v60ErrStorm"}
         ev["isolation_status"] = "approved_isolated"
         ev["approved_by"] = actor
         ev["approved_at"] = _now_iso()
         _write_json(_storm_path(data_dir), rows)
-    _audit(data_dir, "packet_storm_port_isolated", actor=actor, detail=f"{ev['device_id']} {ev['interface']}")
+    _audit(data_dir, "packet_storm_isolation_approved", actor=actor, detail=f"{ev['device_id']} {ev['interface']}")
     return {"ok": True, "event": ev}
 
 
@@ -108,7 +110,7 @@ def _route_evaluate(req: Any) -> None:
 
 
 def _route_approve(req: Any) -> None:
-    req.send_result(approve_storm_port_isolation(req.data_dir, str(req.body().get("storm_id") or "")))
+    req.send_result(approve_storm_port_isolation(req.data_dir, str(req.body().get("storm_id") or ""), actor=req.actor()))
 
 
 ROUTES = [

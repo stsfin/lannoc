@@ -1214,6 +1214,13 @@
   }
 
   // ── 19.14 Step-Up Confirmation (PIN / YubiKey Passkey / SSO) Card ─────────
+  // The server asks for a fresh confirmation before it changes who can confirm. null: the user gave up.
+  async function postConfirmed(url, body, label) {
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    const tok = window.getRmmStepUpToken?.() || "";
+    return fetchJson(url, { method: "POST", headers: { ...authHeaders(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
+  }
+
   async function renderStepUpPolicyCard() {
     const card = ensureSettingsCard("settings-v60-stepup-card", "security");
     if (!card) return;
@@ -1261,7 +1268,7 @@
         </div>
         <div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("v87SuOthersNotActive", "The action list, the Admin PIN and SSO switches and the SSO fields above are saved only: Step-Up still uses the Admin PIN and the server's SSO sign-in whenever they are set up."))}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("saveBtn", "Save Policy"))}</button>
+          <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("v82SaveBtn", "Save"))}</button>
           <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
           <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} ${esc(t("v60SuPkRegBtn", "Register Passkey / YubiKey"))}</button>
         </div>
@@ -1271,9 +1278,7 @@
       card.querySelector("#v60-su-save")?.addEventListener("click", async () => {
         const reqs = Array.from(card.querySelectorAll("[data-su-act]:checked")).map((c) => c.dataset.suAct);
         try {
-          await fetchJson("/api/v60/stepup/policy", {
-            method: "POST", headers: authHeaders(),
-            body: JSON.stringify({
+          const done = await postConfirmed("/api/v60/stepup/policy", {
               allow_pin: card.querySelector("#v60-su-pin")?.checked,
               allow_passkey: card.querySelector("#v60-su-pk")?.checked,
               allow_sso: card.querySelector("#v60-su-sso")?.checked,
@@ -1282,8 +1287,8 @@
               sso_protocol: card.querySelector("#v60-sso-proto")?.value,
               sso_issuer_url: card.querySelector("#v60-sso-iss")?.value,
               sso_client_id: card.querySelector("#v60-sso-cid")?.value,
-            }),
-          });
+          }, t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"));
+          if (!done) return;
           toast(t("v87SuPolicySaved", "Step-Up confirmation policy saved"), "ok");
           renderStepUpPolicyCard();
         } catch (e) { toast(e.message, "err"); }
@@ -1297,6 +1302,7 @@
         const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
         try {
+          if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(t("v60SuPkRegBtn", "Register Passkey / YubiKey")))) return;
           const ch = await fetchJson("/api/v60/stepup/challenge", { headers: authHeaders() });
           const existing = (p.passkeys || []).filter((pk) => pk.public_key && pk.rp_id === window.location.hostname);
           const cred = await navigator.credentials.create({
@@ -1313,16 +1319,13 @@
             },
           });
           if (!cred) return;
-          await fetchJson("/api/v60/stepup/passkeys/register", {
-            method: "POST",
-            headers: authHeaders(),
-            body: JSON.stringify({
-              label: lbl,
-              credential_id: b64u(cred.rawId),
-              attestation_object: b64u(cred.response.attestationObject),
-              client_data_json: b64u(cred.response.clientDataJSON),
-            }),
-          });
+          const done = await postConfirmed("/api/v60/stepup/passkeys/register", {
+            label: lbl,
+            credential_id: b64u(cred.rawId),
+            attestation_object: b64u(cred.response.attestationObject),
+            client_data_json: b64u(cred.response.clientDataJSON),
+          }, t("v60SuPkRegBtn", "Register Passkey / YubiKey"));
+          if (!done) return;
           toast(t("v87PkRegistered", "Passkey {label} registered").replace("{label}", lbl), "ok");
           renderStepUpPolicyCard();
         } catch (e) {
@@ -1332,8 +1335,10 @@
         }
       });
       card.querySelectorAll("[data-pk-del]").forEach((b) => b.addEventListener("click", async () => {
-        await fetchJson("/api/v60/stepup/passkeys/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.pkDel }) });
-        renderStepUpPolicyCard();
+        const label = (p.passkeys || []).find((k) => k.id === b.dataset.pkDel)?.label || "";
+        try {
+          if (await postConfirmed("/api/v60/stepup/passkeys/delete", { id: b.dataset.pkDel }, label)) renderStepUpPolicyCard();
+        } catch (e) { toast(e.message, "err"); }
       }));
     } catch (_) {}
   }
@@ -1348,7 +1353,7 @@
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("monitor", 15)} ${esc(t("v60MdmTitle", "Microsoft Intune & Omnissa Workspace ONE UEM"))}</h2>
-          <span class="badge">${d.count || 0} MDM device(s)</span>
+          <span class="badge">${d.count || 0}</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60MdmDesc", "Opt-in MDM connectors syncing managed Windows, macOS, iOS, and Android devices, compliance state, serial numbers (for warranty tracking), and Wi-Fi MACs."))}</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -1357,17 +1362,17 @@
             <input id="v60-in-tid" type="text" value="${esc(c.intune_tenant_id || "")}" placeholder="Entra Tenant ID" />
             <input id="v60-in-cid" type="text" value="${esc(c.intune_client_id || "")}" placeholder="App Client ID" />
             <input id="v60-in-sec" type="password" value="${c.intune_has_secret ? "__KEEP__" : ""}" placeholder="Client Secret" />
-            <button type="button" class="btn xs" id="v60-in-sync">Sync Intune Devices</button>
+            <button type="button" class="btn xs" id="v60-in-sync">${esc(t("v48SyncNow", "Sync Now"))}</button>
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:6px">
             <label style="font-weight:700;font-size:12px"><input type="checkbox" id="v60-ws-en" ${c.ws1_enabled ? "checked" : ""} /> Omnissa Workspace ONE UEM</label>
             <input id="v60-ws-url" type="text" value="${esc(c.ws1_api_url || "")}" placeholder="https://asXXX.awmdm.com" />
             <input id="v60-ws-ten" type="text" value="${esc(c.ws1_tenant_code || "")}" placeholder="aw-tenant-code" />
             <input id="v60-ws-sec" type="password" value="${c.ws1_has_secret ? "__KEEP__" : ""}" placeholder="OAuth Token / Secret" />
-            <button type="button" class="btn xs" id="v60-ws-sync">Sync Workspace ONE</button>
+            <button type="button" class="btn xs" id="v60-ws-sync">${esc(t("v48SyncNow", "Sync Now"))}</button>
           </div>
         </div>
-        <div><button type="button" class="btn primary xs" id="v60-mdm-save">${esc(t("saveBtn", "Save MDM Settings"))}</button></div>
+        <div><button type="button" class="btn primary xs" id="v60-mdm-save">${esc(t("v82SaveBtn", "Save"))}</button></div>
       `;
       const saveMdm = () => fetchJson("/api/v60/mdm/config", {
         method: "POST", headers: authHeaders(),
@@ -1383,13 +1388,13 @@
         }),
       });
       card.querySelector("#v60-mdm-save")?.addEventListener("click", async () => {
-        try { await saveMdm(); toast("MDM connectors saved", "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+        try { await saveMdm(); toast(t("v61Saved", "Saved"), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
       });
       card.querySelector("#v60-in-sync")?.addEventListener("click", async () => {
-        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "intune" }) }); toast(`Synced ${r.synced} Intune device(s)`, "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "intune" }) }); toast(fill(t("v60MdmSynced", "{name}: {n} devices synced"), { name: "Microsoft Intune", n: r.synced }), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
       });
       card.querySelector("#v60-ws-sync")?.addEventListener("click", async () => {
-        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "workspace_one" }) }); toast(`Synced ${r.synced} Workspace ONE device(s)`, "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "workspace_one" }) }); toast(fill(t("v60MdmSynced", "{name}: {n} devices synced"), { name: "Workspace ONE", n: r.synced }), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
       });
     } catch (_) {}
   }
@@ -1404,7 +1409,7 @@
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("shield", 15)} ${esc(t("v60WarrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo)"))}</h2>
-          <span class="badge">${d.count || 0} tracked</span>
+          <span class="badge">${d.count || 0}</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60WarrantyDesc", "Enter a device serial number / service tag to look up Dell, HP, or Lenovo warranty status or track manual purchase and expiration dates."))}</p>
         <div style="border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel)">
@@ -1423,21 +1428,21 @@
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px">
-          <input id="v60-wr-host" type="text" placeholder="Device / Hostname" />
+          <input id="v60-wr-host" type="text" placeholder="${esc(t("v83Hostname", "Hostname"))}" />
           <select id="v60-wr-vnd">
-            <option value="auto">Auto-Detect Vendor</option>
-            <option value="dell">Dell (Service Tag)</option>
+            <option value="auto">${esc(t("v60WrAuto", "Detect the vendor"))}</option>
+            <option value="dell">Dell</option>
             <option value="hp">HP / HPE</option>
             <option value="lenovo">Lenovo</option>
             <option value="asus">ASUS</option>
-            <option value="other">Other / Manual</option>
+            <option value="other">${esc(t("v60WrOther", "Other / manual"))}</option>
           </select>
-          <input id="v60-wr-ser" type="text" placeholder="Serial / Service Tag" />
-          <input id="v60-wr-end" type="date" title="Warranty End Date" />
+          <input id="v60-wr-ser" type="text" placeholder="${esc(t("v75Serial", "Serial number"))}" />
+          <input id="v60-wr-end" type="date" title="${esc(t("v2513ColExpiry", "Expires"))}" aria-label="${esc(t("v2513ColExpiry", "Expires"))}" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn primary xs" id="v60-wr-lookup">Lookup Dell / HP / Lenovo</button>
-          <button type="button" class="btn xs" id="v60-wr-save">Save Manual Entry</button>
+          <button type="button" class="btn primary xs" id="v60-wr-lookup">${esc(t("v60WrLookup", "Look up warranty"))}</button>
+          <button type="button" class="btn xs" id="v60-wr-save">${esc(t("v60WrSaveManual", "Save manual entry"))}</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
           ${(d.items || []).slice(0, 6).map((it) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span><b>${esc(it.hostname)}</b> · ${esc(it.vendor)} <code>${esc(it.serial)}</code></span><span class="badge ${it.status === "expired" ? "err" : (it.status === "expiring_soon" || it.status === "api_key_required" ? "warn" : "ok")}">${esc(it.warranty_end || (it.needs_api_key ? t("v77ApiKeyNeededBadge", "API key needed") : it.status))}</span></div>`).join("")}
@@ -1465,8 +1470,9 @@
             method: "POST", headers: authHeaders(),
             body: JSON.stringify({ hostname: card.querySelector("#v60-wr-host")?.value, vendor: card.querySelector("#v60-wr-vnd")?.value, serial: card.querySelector("#v60-wr-ser")?.value }),
           });
-          toast(`Warranty record saved (${r.lookup_mode})`, "ok");
-          if (r.portal_url) window.open(r.portal_url, "_blank", "noopener");
+          toast(r.found ? fill(t("v60WrFound", "Warranty until {date}"), { date: r.item.warranty_end })
+            : fill(t(r.note_key, r.api_note || "No warranty date found."), r.note_params || {}), r.found ? "ok" : "err");
+          if (!r.found && r.portal_url) window.open(r.portal_url, "_blank", "noopener");
           renderWarrantyCard();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -1476,7 +1482,7 @@
             method: "POST", headers: authHeaders(),
             body: JSON.stringify({ hostname: card.querySelector("#v60-wr-host")?.value, vendor: card.querySelector("#v60-wr-vnd")?.value, serial: card.querySelector("#v60-wr-ser")?.value, warranty_end: card.querySelector("#v60-wr-end")?.value }),
           });
-          toast("Warranty entry saved", "ok");
+          toast(t("v61Saved", "Saved"), "ok");
           renderWarrantyCard();
         } catch (e) { toast(e.message, "err"); }
       });
@@ -1494,15 +1500,16 @@
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("bell", 15)} ${esc(t("v60PushTitle", "Mobile Push Notifications (ntfy / Gotify)"))}</h2>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
-          <input id="v60-ntfy-url" type="text" value="${esc(c.ntfy_url || "https://ntfy.sh")}" placeholder="ntfy Server URL" />
+          <input id="v60-ntfy-url" type="text" value="${esc(c.ntfy_url || "https://ntfy.sh")}" placeholder="https://ntfy.sh" />
           <input id="v60-ntfy-top" type="text" value="${esc(c.ntfy_topic || "")}" placeholder="ntfy Topic" />
-          <input id="v60-ntfy-tok" type="password" value="${c.ntfy_has_token ? "__KEEP__" : ""}" placeholder="ntfy Bearer Token (optional)" />
-          <input id="v60-got-url" type="text" value="${esc(c.gotify_url || "")}" placeholder="Gotify URL (optional)" />
-          <input id="v60-got-tok" type="password" value="${c.gotify_has_token ? "__KEEP__" : ""}" placeholder="Gotify App Token" />
+          <input id="v60-ntfy-tok" type="password" value="${c.ntfy_has_token ? "__KEEP__" : ""}" placeholder="${esc(t("v38AlertTokPh", "Token (optional, Ntfy/Gotify)"))}" />
+          <input id="v60-got-url" type="text" value="${esc(c.gotify_url || "")}" placeholder="https://gotify.example.com" />
+          <input id="v60-got-tok" type="password" value="${c.gotify_has_token ? "__KEEP__" : ""}" placeholder="${esc(t("v38AlertTokPh", "Token (optional, Ntfy/Gotify)"))}" />
         </div>
+        <div class="hint" style="margin:0;font-size:11.5px">${esc(fill(t("v60PushNotAlerts", "Only the test message is sent this way for now. For alerts, use the card: {card}"), { card: t("v38AlertTitle", "Alert Routing, Quiet Hours & Native Presets") }))}</div>
         <div style="display:flex;gap:8px">
-          <button type="button" class="btn primary xs" id="v60-push-save">${esc(t("saveBtn", "Save"))}</button>
-          <button type="button" class="btn xs" id="v60-push-test">Send Test Push</button>
+          <button type="button" class="btn primary xs" id="v60-push-save">${esc(t("v82SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v60-push-test">${esc(t("v43PushTest", "Send Test Push"))}</button>
         </div>
       `;
       const saveP = () => fetchJson("/api/v60/mobile-push/config", {
@@ -1515,9 +1522,11 @@
           gotify_token: card.querySelector("#v60-got-tok")?.value,
         }),
       });
-      card.querySelector("#v60-push-save")?.addEventListener("click", async () => { await saveP(); toast("Push settings saved", "ok"); });
+      card.querySelector("#v60-push-save")?.addEventListener("click", async () => {
+        try { await saveP(); toast(t("v61Saved", "Saved"), "ok"); } catch (e) { toast(e.message, "err"); }
+      });
       card.querySelector("#v60-push-test")?.addEventListener("click", async () => {
-        try { await saveP(); const r = await fetchJson("/api/v60/mobile-push/test", { method: "POST", headers: authHeaders(), body: "{}" }); toast(`Push sent via ${(r.sent || []).join(", ")}`, "ok"); }
+        try { await saveP(); const r = await fetchJson("/api/v60/mobile-push/test", { method: "POST", headers: authHeaders(), body: "{}" }); toast(`${t("v69MobTestSent", "Test alert sent")}: ${(r.sent || []).join(", ")}`, "ok"); }
         catch (e) { toast(e.message, "err"); }
       });
     } catch (_) {}
@@ -1608,7 +1617,7 @@
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("clock", 14)} ${esc(t("timeTravelTitle", "Topology time travel"))}</h4>
             <div id="v60-tm-view"></div>
-            <div><a class="btn xs" href="/api/v60/cable-qr-labels" target="_blank" rel="noopener">${esc(t("timeTravelQrLabels", "Print cable & rack QR labels"))} ↗</a></div>
+            <div><a class="btn xs" href="/api/v60/cable-qr-labels?title=${encodeURIComponent(t("timeTravelQrLabels", "Print cable & rack QR labels"))}" target="_blank" rel="noopener">${esc(t("timeTravelQrLabels", "Print cable & rack QR labels"))} ↗</a></div>
           </div>
         `;
         if (window.LanMapV42?.renderTimeTravel) await window.LanMapV42.renderTimeTravel(box.querySelector("#v60-tm-view"));
@@ -1633,6 +1642,17 @@
           try {
             const r = await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: "{}" });
             out.textContent = fill(t("v60ExposureResult", "Scanned {n} hosts · drifted: {d}"), { n: (r.results || []).length, d: r.drift_count || 0 });
+            const drifted = (r.results || []).filter((x) => x.drifted);
+            if (drifted.length) {
+              out.innerHTML = `<div>${esc(out.textContent)}</div>${drifted.map((x) => `<div>${esc(fill(t("v60ExposureDrift", "{host}: newly open ports {ports}"), { host: x.label, ports: x.unexpected_ports.join(", ") }))}</div>`).join("")}
+                <button type="button" class="btn xs" id="v60-pe-accept" style="margin-top:6px">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>`;
+              out.querySelector("#v60-pe-accept").addEventListener("click", async () => {
+                try {
+                  await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ accept_ips: drifted.map((x) => x.ip) }) });
+                  out.textContent = t("v61Saved", "Saved");
+                } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+              });
+            }
           } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
         });
         box.querySelectorAll("[data-st-app]").forEach((b) => b.addEventListener("click", async () => {

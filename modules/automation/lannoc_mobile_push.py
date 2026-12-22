@@ -5,6 +5,7 @@ import json
 import threading
 import urllib.parse
 import urllib.request
+from email.header import Header
 from pathlib import Path
 from typing import Any
 
@@ -54,7 +55,8 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
     if cfg.get("ntfy_topic"):
         try:
             url = f"{cfg['ntfy_url'].rstrip('/')}/{urllib.parse.quote(cfg['ntfy_topic'])}"
-            hdrs = {"Title": title[:120], "Priority": str(max(1, min(5, int(priority))))}
+            # Headers are Latin-1 only: ntfy reads RFC 2047 for the rest.
+            hdrs = {"Title": Header(title[:120], "utf-8").encode(maxlinelen=0) if not title.isascii() else title[:120], "Priority": str(max(1, min(5, int(priority))))}
             if cfg.get("ntfy_token"):
                 hdrs["Authorization"] = f"Bearer {cfg['ntfy_token']}"
             req = urllib.request.Request(url, data=message.encode("utf-8"), headers=hdrs, method="POST")
@@ -64,16 +66,19 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
             errors.append(f"ntfy: {exc}")
     if cfg.get("gotify_url") and cfg.get("gotify_token"):
         try:
-            url = f"{cfg['gotify_url'].rstrip('/')}/message?token={urllib.parse.quote(cfg['gotify_token'])}"
+            url = f"{cfg['gotify_url'].rstrip('/')}/message"
             body = json.dumps({"title": title, "message": message, "priority": int(priority)}).encode("utf-8")
-            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "X-Gotify-Key": cfg["gotify_token"]}, method="POST")
             with urllib.request.urlopen(req, timeout=8.0):
                 sent.append("gotify")
         except Exception as exc:
             errors.append(f"gotify: {exc}")
     if not sent and not errors:
-        return {"ok": False, "error": "Configure an ntfy topic or Gotify server first."}
-    return {"ok": bool(sent), "sent": sent, "errors": errors}
+        return {"ok": False, "error": "Configure an ntfy topic or Gotify server first.", "error_key": "v60ErrPushSetup"}
+    if not sent:
+        detail = "; ".join(errors)
+        return {"ok": False, "sent": sent, "errors": errors, "error": f"The notification could not be sent: {detail}", "error_key": "v60ErrPushSend", "error_params": {"detail": detail}}
+    return {"ok": True, "sent": sent, "errors": errors}
 
 
 def _route_config(req: Any) -> None:
@@ -86,7 +91,7 @@ def _route_config_save(req: Any) -> None:
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send_result(send_mobile_push(req.data_dir, str(body.get("title") or "LAN NOC Push Test"), str(body.get("message") or "Mobile push pipeline OK!")))
+    req.send_result(send_mobile_push(req.data_dir, str(body.get("title") or "Z9 Control Center"), str(body.get("message") or "Test message")))
 
 
 ROUTES = [

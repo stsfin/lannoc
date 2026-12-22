@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html as _html
+import ssl
 import urllib.parse
 from typing import Any
 
@@ -12,7 +13,7 @@ def _mini_qr_svg(url_text: str, size: int = 84) -> str:
     return qr_svg(url_text, size)
 
 
-def generate_cable_qr_labels_html(topology: dict[str, Any], base_url: str = "http://localhost:8080", device_ids: list[str] | None = None) -> str:
+def generate_cable_qr_labels_html(topology: dict[str, Any], base_url: str = "http://localhost:8080", device_ids: list[str] | None = None, title: str = "") -> str:
     nodes = (topology.get("nodes") or []) if isinstance(topology, dict) else []
     want = set(device_ids or [])
     cards = []
@@ -30,18 +31,21 @@ def generate_cable_qr_labels_html(topology: dict[str, Any], base_url: str = "htt
             f'<div class="u">{_html.escape(url)}</div></div></div>'
         )
     return (
-        "<!doctype html><html><head><meta charset='utf-8'><title>LAN NOC Cable & Rack Labels</title>"
+        "<!doctype html><html><head><meta charset='utf-8'><title>Z9 Control Center</title>"
         "<style>body{font-family:system-ui,sans-serif;padding:16px;background:#fff;color:#0f172a}"
         ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}"
         ".lbl{display:flex;gap:10px;align-items:center;border:1px dashed #64748b;border-radius:6px;padding:8px;page-break-inside:avoid}"
         ".t{font-weight:700;font-size:13px}.m{font-size:11px;color:#334155}.u{font-size:9px;color:#64748b;word-break:break-all}</style>"
-        f"</head><body><h2>LAN NOC Physical Cable & Rack QR Labels ({len(cards)})</h2>"
+        f"</head><body><h2>{_html.escape(title or 'Z9 Control Center')} ({len(cards)})</h2>"
         f"<div class='grid'>{''.join(cards)}</div></body></html>"
     )
 
 
 def _route_labels(req: Any) -> None:
-    html = generate_cable_qr_labels_html(req.topology(), base_url=f"http://{req.headers.get('Host') or 'localhost:8080'}")
+    https = str(req.headers.get("X-Forwarded-Proto") or "").lower() == "https" or isinstance(req.http.connection, ssl.SSLSocket)
+    # The heading comes from the link that opens this page, in the viewer's language.
+    html = generate_cable_qr_labels_html(req.topology(), base_url=f"{'https' if https else 'http'}://{req.headers.get('Host') or 'localhost:8080'}",
+                                         title=req.query("title")[:120])
     req.send_bytes(200, "text/html; charset=utf-8", html.encode("utf-8"))
 
 

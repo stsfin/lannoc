@@ -1,0 +1,53 @@
+"""The runbook wiki (/api/v60/wiki) with made-up articles."""
+from __future__ import annotations
+
+import json
+import unittest
+
+from live_server import LiveServerCase
+
+V = "/api/v60/wiki"
+TECH_A = "ugrp_syn_wiki_a"
+
+
+class RunbookWikiTests(LiveServerCase):
+    def setUp(self) -> None:
+        import lannoc_rmm_agent as rmm
+        (self.d / "runbook_wiki.json").unlink(missing_ok=True)
+        rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
+
+    def save(self, **f: object) -> dict:
+        st, res = self.call("POST", V + "/save", {"title": "Synthetic runbook", "body_md": "Step 1", **f})
+        self.assertEqual(st, 200, res)
+        return res["article"]
+
+    def test_save_find_and_delete(self) -> None:
+        a = self.save(tags="backup, nas", customer_id="syn-a", device_id="nas")
+        self.save(title="Other")
+        self.assertEqual(a["tags"], ["backup", "nas"])
+        for qs, n in (("", 2), ("?q=STEP", 2), ("?q=nas", 1), ("?customer_id=syn-a", 1), ("?device_id=nas", 1), ("?q=missing", 0)):
+            self.assertEqual(len(self.call("GET", V + qs)[1]["articles"]), n, qs)
+        self.assertEqual(self.call("POST", V + "/delete", {"id": a["id"]})[0], 200)
+        self.assertEqual([x["title"] for x in self.call("GET", V)[1]["articles"]], ["Other"])
+        st, res = self.call("POST", V + "/save", {"title": ""})
+        self.assertEqual((st, bool(res.get("error_key"))), (400, True))
+
+    def test_the_secret_is_masked_and_survives_an_edit(self) -> None:
+        a = self.save(secret_snippet="syn-secret", customer_id="syn-a", tags="x")
+        self.assertNotIn("syn-secret", json.dumps([a, self.call("GET", V)[1]]))
+        b = self.save(id=a["id"], body_md="Step 2")
+        self.assertEqual((b["has_secret_snippet"], b["customer_id"], b["tags"], b["body_md"]), (True, "syn-a", ["x"], "Step 2"))
+        self.assertFalse(self.save(id=a["id"], secret_snippet="")["has_secret_snippet"])
+
+    def test_it_names_who_wrote_it(self) -> None:
+        self.assertEqual(self.save()["updated_by"], "Admin PIN")
+
+    def test_a_role_does_not_read_another_customers_runbooks(self) -> None:
+        for c in ("syn-a", "syn-b", ""):
+            self.save(title=f"For {c or 'everyone'}", customer_id=c)
+        raw = self.raw("GET", V, headers={"X-LanMap-Rmm-Group": TECH_A})[1]
+        self.assertEqual({a["title"] for a in json.loads(raw)["articles"]}, {"For syn-a", "For everyone"})
+
+
+if __name__ == "__main__":
+    unittest.main()

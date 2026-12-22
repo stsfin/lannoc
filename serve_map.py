@@ -1918,6 +1918,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/stepup/policy",
     "/api/v60/stepup/passkeys/register",
     "/api/v60/stepup/passkeys/delete",
+    "/api/v60/warranties/config",
     "/api/v60/warranties/save",
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",

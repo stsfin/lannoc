@@ -1,0 +1,103 @@
+"""Hardware warranties (/api/v60/warranties): made-up endpoints and serial numbers, vendor answers are faked."""
+from __future__ import annotations
+
+import io
+import json
+import unittest
+import urllib.request
+from unittest import mock
+
+from live_server import LiveServerCase
+
+V = "/api/v60/warranties"
+TECH_A = "ugrp_syn_warranty_a"
+
+
+class WarrantyTests(LiveServerCase):
+    def setUp(self) -> None:
+        import lannoc_rmm_agent as rmm
+        self.rmm = rmm
+        for f in ("hardware_warranties.json", "warranty_api_config.json"):
+            (self.d / f).unlink(missing_ok=True)
+        with rmm._STATE_LOCK:
+            st = rmm._load_state(self.d)
+            st.pop("warranty_weekly_refresh_ts", None)
+            st["agents"] = {
+                "syn-a1": {"agent_id": "syn-a1", "hostname": "SYN-A1", "customer_id": "syn-a", "manufacturer": "Dell Inc.", "serial_number": "SYN0001"},
+                "syn-b1": {"agent_id": "syn-b1", "hostname": "SYN-B1", "customer_id": "syn-b", "manufacturer": "Dell Inc.", "serial_number": "SYN0002"},
+            }
+            rmm._save_state(self.d, st)
+        rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "rmm_agent_admin": True}})
+        # No vendor is asked unless a test says what it answers.
+        self.net = mock.patch.object(urllib.request, "urlopen", side_effect=OSError("synthetic: offline"))
+        self.net.start()
+        self.addCleanup(self.net.stop)
+
+    def as_tech(self, method: str, path: str, body: object = None) -> tuple[int, dict]:
+        st, raw, _ = self.raw(method, path, body, headers={"X-LanMap-Rmm-Group": TECH_A})
+        return st, json.loads(raw)
+
+    def test_a_manual_entry_and_its_status(self) -> None:
+        for end, status in (("2099-01-01", "active"), ("2001-01-01", "expired"), ("", "unknown")):
+            st, res = self.call("POST", V + "/save", {"hostname": "SYN-X", "vendor": "other", "serial": "synx1", "warranty_end": end})
+            self.assertEqual((st, res["item"]["status"], res["item"]["serial"]), (200, status, "SYNX1"))
+        self.assertEqual(self.call("GET", V)[1]["count"], 1)
+        st, res = self.call("POST", V + "/save", {"hostname": "SYN-X"})
+        self.assertEqual((st, bool(res.get("error_key"))), (400, True))
+
+    def test_an_entry_for_an_endpoint_reaches_its_page(self) -> None:
+        self.call("POST", V + "/save", {"device_id": "syn-a1", "serial": "SYN0001", "warranty_end": "2099-01-01"})
+        self.assertEqual(self.rmm._load_state(self.d)["agents"]["syn-a1"]["warranty"]["warranty_end"], "2099-01-01")
+
+    def test_the_credentials(self) -> None:
+        st, res = self.call("POST", V + "/config", {"dell_client_id": "syn-id", "dell_client_secret": "syn-secret", "hp_api_key": "syn-hp"})
+        self.assertEqual((st, res["config"]["dell_has_secret"]), (200, True))
+        self.call("POST", V + "/config", {"dell_client_secret": "__KEEP__", "hp_api_key": ""})
+        res = self.call("GET", V + "/config")[1]
+        self.assertEqual((res["config"]["dell_has_secret"], res["config"]["hp_has_api_key"], res["config"]["dell_client_id"]), (True, False, "syn-id"))
+        self.assertNotIn("syn-secret", json.dumps([res, self.call("GET", V)[1]]))
+
+    def test_the_credentials_need_the_administrator(self) -> None:
+        with mock.patch.dict(self.sm._security_settings, {"requireLogin": False}):
+            self.assertEqual(self.call("POST", V + "/config", {"dell_client_id": "intruder"}, token=False)[0], 401)
+
+    def test_a_vendor_answer(self) -> None:
+        self.call("POST", V + "/config", {"dell_client_id": "syn-id", "dell_client_secret": "syn-secret"})
+
+        def dell(req: urllib.request.Request, timeout: float = 0) -> io.BytesIO:
+            if "token" in req.full_url:
+                return io.BytesIO(b'{"access_token": "syn-token"}')
+            return io.BytesIO(json.dumps([{"entitlements": [{"endDate": "2030-05-01T00:00:00Z", "serviceLevelDescription": "Pro"},
+                                                            {"endDate": "2028-05-01T00:00:00Z", "serviceLevelDescription": "Basic"}]}]).encode())
+        with mock.patch.object(urllib.request, "urlopen", dell):
+            st, res = self.call("POST", V + "/lookup", {"device_id": "syn-a1", "vendor": "auto", "manufacturer": "Dell Inc.", "serial": "SYN0001"})
+        self.assertEqual((st, res["item"]["warranty_end"], res["item"]["support_tier"]), (200, "2030-05-01", "Pro"))
+
+    def test_a_lookup_without_an_answer_keeps_what_was_entered(self) -> None:
+        self.call("POST", V + "/save", {"device_id": "syn-a1", "serial": "SYN0001", "vendor": "Dell", "warranty_end": "2099-01-01", "purchase_date": "2020-01-01", "support_tier": "Own note"})
+        st, res = self.call("POST", V + "/lookup", {"device_id": "syn-a1", "vendor": "dell", "serial": "SYN0001"})
+        item = self.call("GET", V)[1]["items"][0]
+        self.assertEqual((item["warranty_end"], item["purchase_date"], item["support_tier"], item["status"]), ("2099-01-01", "2020-01-01", "Own note", "active"))
+        self.assertEqual((st, res["found"], res["note_key"]), (200, False, "v60WrNeedKey"))
+
+    def test_lookup_refusals_can_be_translated(self) -> None:
+        for body in ({"vendor": "dell", "serial": ""}, {"vendor": "auto", "manufacturer": "Synthetic PCs", "serial": "S1"}):
+            st, res = self.call("POST", V + "/lookup", body)
+            self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
+
+    def test_the_weekly_refresh_looks_up_the_right_machine(self) -> None:
+        self.assertEqual(self.rmm.tick_weekly_warranty_refresh(self.d), 2)
+        items = {i["device_id"]: i for i in self.call("GET", V)[1]["items"]}
+        self.assertEqual({k: (v["vendor"], v["serial"]) for k, v in items.items()}, {"syn-a1": ("Dell", "SYN0001"), "syn-b1": ("Dell", "SYN0002")})
+        self.assertEqual(self.rmm.tick_weekly_warranty_refresh(self.d), 0, "once a week")
+
+    def test_a_role_stays_inside_its_customers(self) -> None:
+        for a in ("syn-a1", "syn-b1"):
+            self.call("POST", V + "/save", {"device_id": a, "serial": a, "warranty_end": "2099-01-01"})
+        self.assertEqual([i["device_id"] for i in self.as_tech("GET", V)[1]["items"]], ["syn-a1"])
+        self.assertEqual(self.as_tech("POST", V + "/save", {"device_id": "syn-b1", "warranty_end": "2001-01-01"})[0], 403)
+        self.assertEqual(self.as_tech("POST", V + "/lookup", {"device_id": "syn-b1", "vendor": "dell", "serial": "SYN0002"})[0], 403)
+
+
+if __name__ == "__main__":
+    unittest.main()

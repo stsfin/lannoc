@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import read_json as _read_json, write_json as _write_json
+from lannoc_common import to_float, read_json as _read_json, write_json as _write_json
 
 _LOCK = threading.Lock()
 
@@ -32,12 +32,11 @@ def save_floorplan_walls(data_dir: Path, floor_key: str, walls: list[dict[str, A
         if not isinstance(w, dict):
             continue
         mat = str(w.get("material") or "drywall").lower()
-        clean.append({
-            "x1": float(w.get("x1") or 0), "y1": float(w.get("y1") or 0),
-            "x2": float(w.get("x2") or 0), "y2": float(w.get("y2") or 0),
-            "material": mat,
-            "loss_db": float(w.get("loss_db") or WALL_MATERIAL_DB.get(mat, 3.5)),
-        })
+        pos = {k: to_float(w.get(k) or 0) for k in ("x1", "y1", "x2", "y2")}
+        if None in pos.values():
+            continue
+        loss = to_float(w.get("loss_db"))
+        clean.append({**pos, "material": mat, "loss_db": WALL_MATERIAL_DB.get(mat, 3.5) if loss is None else loss})
     with _LOCK:
         db = _read_json(_walls_path(data_dir), {})
         if not isinstance(db, dict):
@@ -63,7 +62,7 @@ def simulate_rf_signal_dbm(
     walls_crossed = 0
     for w in walls:
         if _seg_intersect(ap_x, ap_y, pt_x, pt_y, w["x1"], w["y1"], w["x2"], w["y2"]):
-            wall_loss += float(w.get("loss_db") or 3.5)
+            wall_loss += float(w.get("loss_db", 3.5))
             walls_crossed += 1
     rssi = round(tx_dbm - fspl - wall_loss, 1)
     return {"rssi_dbm": rssi, "distance_m": round(dist_m, 2), "walls_crossed": walls_crossed, "wall_loss_db": round(wall_loss, 1)}

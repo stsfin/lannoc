@@ -39,25 +39,27 @@ def list_runbook_wiki(data_dir: Path, query: str = "", customer_id: str = "", de
 def save_runbook_wiki(data_dir: Path, payload: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     title = str(payload.get("title") or "").strip()
     if not title:
-        return {"ok": False, "error": "Runbook title is required"}
+        return {"ok": False, "error": "Runbook title is required", "error_key": "v60ErrWikiTitle"}
     aid = str(payload.get("id") or ("kb_" + secrets.token_hex(4))).strip()
-    tags_raw = payload.get("tags") or []
-    if isinstance(tags_raw, str):
-        tags_raw = [x.strip() for x in tags_raw.split(",") if x.strip()]
     with _LOCK:
         rows = _read_json(_wiki_path(data_dir), [])
         if not isinstance(rows, list):
             rows = []
         prev = next((r for r in rows if isinstance(r, dict) and r.get("id") == aid), {})
-        sec = str(payload.get("secret_snippet") or "")
+        # An edit that leaves a field out keeps it.
+        val = {k: payload[k] if k in payload else prev.get(k) for k in ("body_md", "customer_id", "device_id", "tags", "secret_snippet")}
+        tags_raw = val["tags"] or []
+        if isinstance(tags_raw, str):
+            tags_raw = tags_raw.split(",")
+        sec = str(val["secret_snippet"] or "")
         if sec == "••••••••":
             sec = str(prev.get("secret_snippet") or "")
         rec = {
             "id": aid,
             "title": title,
-            "body_md": str(payload.get("body_md") or ""),
-            "customer_id": str(payload.get("customer_id") or "").strip(),
-            "device_id": str(payload.get("device_id") or "").strip(),
+            "body_md": str(val["body_md"] or ""),
+            "customer_id": str(val["customer_id"] or "").strip(),
+            "device_id": str(val["device_id"] or "").strip(),
             "tags": [str(x).strip() for x in tags_raw if str(x).strip()][:12],
             "secret_snippet": sec,
             "updated_by": actor,
@@ -78,11 +80,16 @@ def delete_runbook_wiki(data_dir: Path, article_id: str) -> dict[str, Any]:
 
 
 def _route_list(req: Any) -> None:
-    req.send(200, list_runbook_wiki(req.data_dir, query=req.query("q"), customer_id=req.query("customer_id"), device_id=req.query("device_id")))
+    from lannoc_rmm_agent import rmm_group_customer_scope
+    res = list_runbook_wiki(req.data_dir, query=req.query("q"), customer_id=req.query("customer_id"), device_id=req.query("device_id"))
+    scope = rmm_group_customer_scope(req.data_dir, req.group())
+    if scope is not None:  # a role limited to some customers: theirs, and the runbooks for everyone
+        res["articles"] = [a for a in res["articles"] if not a.get("customer_id") or a["customer_id"] in scope]
+    req.send(200, res)
 
 
 def _route_save(req: Any) -> None:
-    req.send_result(save_runbook_wiki(req.data_dir, req.body()))
+    req.send_result(save_runbook_wiki(req.data_dir, req.body(), actor=req.actor()))
 
 
 def _route_delete(req: Any) -> None:

@@ -6872,7 +6872,9 @@
             serial: sel.serial_number || sel.serial || "",
           }),
         });
-        showToast(r.item?.warranty_end ? `${t("v77Warranty", "Warranty")}: ${r.item.warranty_end}` : (r.api_note || t("v78WarrantyRechecked", "Warranty status refreshed")));
+        showToast(r.item?.warranty_end ? `${t("v77Warranty", "Warranty")}: ${r.item.warranty_end}` : (r.note_key
+          ? t(r.note_key, r.api_note).replace(/\{(\w+)\}/g, (m, k) => (r.note_params && k in r.note_params ? String(r.note_params[k]) : m))
+          : t("v78WarrantyRechecked", "Warranty status refreshed")));
         renderRmmTabView(false);
       } catch (e) {
         showToast(e.message, "err");

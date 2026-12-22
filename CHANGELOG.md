@@ -4,6 +4,30 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **A Session Left Open Could Add Its Own Passkey**: Registering or removing a passkey and changing the Step-Up policy asked for no confirmation, so anyone at a signed-in browser could add a passkey and confirm everything with it. These steps now take the Admin PIN, a passkey or single sign-on. Until a PIN, single sign-on or passkey is set up, there is nothing to ask for.
+- **Warranties, Runbooks and Ask My Network Showed Other Customers**: A role limited to some customers saw the warranties, runbooks and endpoints of all customers, and could change warranties outside its scope. It sees its own customers now, plus runbooks written for everyone.
+- **Read-Only Users Could Save Warranty API Keys**: Saving the Dell, HP and Lenovo credentials did not need administrator rights.
+- **Customer Portal**: A portal without a customer showed the endpoints of all customers, and a ticket could be sent without the portal password. A portal now needs a customer, a ticket needs the password, and 10 wrong passwords in 15 minutes close the portal to that caller. The password can go in the `X-Portal-Password` header, so it stays out of logs.
+- **Gotify Token in the Address**: The mobile push sent the Gotify token as part of the web address, where proxies log it. It goes in a header now.
+
+### Added & Changed
+- **Port-Exposure Drift Names the Ports**: The check told only how many devices had changed. It now lists each device with its newly open ports, and *Accept Baseline* takes them as the new normal. Ports are tried side by side, so a check takes seconds.
+- **Warranty Lookup Says What It Found**: The date, that nothing was found, that API credentials are missing, or that the vendor did not answer.
+- **Mobile Push Card**: It says that only the test message is sent this way for now, and where alerts are set up.
+- **Texts in All 31 Languages**: The MDM, warranty and push cards, and the errors of the Step-Up, runbook and packet storm tools, had English texts in the code.
+
+### Fixed
+- **A Warranty Lookup Erased the Date**: A lookup that found nothing overwrote the warranty that was entered by hand. It stays now. For Dell, the support level comes from the contract that ends last.
+- **The Weekly Warranty Refresh Never Ran**: It failed without a message for every endpoint. It works now, and the result also reaches the endpoint's own card.
+- **Editing a Runbook Lost Fields**: A change that left out the secret, customer, device or tags cleared them.
+- **One Storm Filled the Storm List**: Every reading over the limit added a new event. One storm is one event now. Approving the isolation is logged as an approval, because Z9 does not switch the port off by itself.
+- **MDM Sync Stopped at the First Page**: Only the first page of devices was read from Intune and Workspace ONE. Devices removed there also stayed in Z9. Unknown encryption and sync times were shown as known.
+- **Push Titles With Special Letters**: An ntfy message with letters such as *ł* or *日* in its title was not sent.
+- **Cable Label QR Codes Behind HTTPS**: The codes pointed to `http://`. The page also has the right product name and a heading in your language.
+- **Floor Plan Walls**: A wall with a loss of 0 dB became 3.5 dB, and a wall with an invalid position was saved.
+- **Ask My Network and Portal Numbers**: Updates, disk encryption, antivirus and online state were read from fields that are not stored, so the answers were wrong. Devices without a known state counted as offline.
+
 ## [5.25.0] — 2026-12-22
 
 ### Security

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sys as _sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,18 @@ def _agent_os_kind(agent: dict[str, Any]) -> str:
     if "win" in os_s:
         return "windows"
     return "linux"
+
+
+def last_check_in(agent: dict[str, Any]) -> dict[str, Any]:
+    """What an endpoint said at its last check-in: online now, waiting updates, disk encryption and antivirus (None: not known)."""
+    from lannoc_rmm_agent import ONLINE_GRACE_SEC
+    tel = agent.get("telemetry") if isinstance(agent.get("telemetry"), dict) else {}
+    return {
+        "online": not agent.get("revoked") and time.time() - float(agent.get("last_seen_ts") or 0) <= ONLINE_GRACE_SEC,
+        "pending_updates": int(tel.get("pending_updates") or 0),
+        "bitlocker_active": tel.get("bitlocker_active"),
+        "av_active": tel.get("antivirus_active"),
+    }
 
 
 def _validate_remote_path(raw_path: str) -> str:
