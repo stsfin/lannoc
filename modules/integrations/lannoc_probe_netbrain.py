@@ -895,6 +895,44 @@ def _route_netbrain_apply(req: Any) -> None:
     req.send(200, {**res, "version": version, "topology": topo})
 
 
+def _peer(req: Any) -> str:
+    return str((req.http.client_address or ("",))[0])
+
+
+def _route_probe_register(req: Any) -> None:
+    """A new probe: no sign-in, but a one-time enrollment token; answers with the probe's own token."""
+    try:
+        req.send(200, register_probe(req.data_dir, req.body(allow_empty=True), source_ip=_peer(req)))
+    except PermissionError as exc:
+        req.send(401, {"ok": False, "error": str(exc)})
+
+
+def _route_probe_report(req: Any) -> None:
+    """What a probe has found, with the probe's own token."""
+    auth = str(req.headers.get("Authorization") or "").strip()
+    probe = authenticate_probe(req.data_dir, auth[7:].strip() if auth.lower().startswith("bearer ") else str(req.headers.get("X-Probe-Token") or "").strip())
+    if not probe:
+        req.send(401, {"ok": False, "error": "Invalid or revoked probe token"})
+        return
+    body = req.body(allow_empty=True)
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    try:
+        with req.service("scan_lock"):
+            topo = req.topology()
+            res = ingest_probe_report(req.data_dir, topo, str(probe["id"]), body, now_iso, source_ip=_peer(req))
+            if res.get("matched", 0) > 0:
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                req.service("save_topology")(topo)
+    except PermissionError as exc:
+        req.send(401, {"ok": False, "error": str(exc)})
+        return
+    agent = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
+    if agent.is_file():
+        res["latestAgentSha256"] = hashlib.sha256(agent.read_bytes()).hexdigest()  # the probe updates itself when it differs
+    req.send(200, res)
+
+
 ROUTES = [
     ("GET",  "/api/v52/probe/list",          _route_probe_list,            None),
     ("GET",  "/api/v52/probe/script",        _route_probe_script,          None),
@@ -906,4 +944,6 @@ ROUTES = [
     ("POST", "/api/v52/probe/revoke",        _route_probe_revoke,          None),
     ("POST", "/api/v52/netbrain/config",     _route_netbrain_config_post,  None),
     ("POST", "/api/v52/netbrain/apply",      _route_netbrain_apply,        None),
+    ("POST", "/api/v52/probe/register", _route_probe_register, None),
+    ("POST", "/api/v52/probe/report", _route_probe_report, None),
 ]

@@ -81,7 +81,7 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         return (http.raw[-1] if http.raw else http.sent[-1])
 
     def test_route_counts(self):
-        self.assertEqual([len(probes.ROUTES), len(containers.ROUTES), len([r for r in nettools.ROUTES if r[1].startswith("/api/v24/")])], [10, 3, 3])
+        self.assertEqual([len(probes.ROUTES), len(containers.ROUTES), len([r for r in nettools.ROUTES if r[1].startswith("/api/v24/")])], [12, 3, 3])
 
     def _registered_probe(self):
         st, res = self.call("POST", "/api/v52/probe/enroll-token", {"siteName": "Synthetic branch", "subnet": "10.97.0.0/24", "ttlSec": 5})

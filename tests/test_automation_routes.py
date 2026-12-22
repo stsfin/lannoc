@@ -53,7 +53,7 @@ class AutomationRouteTests(unittest.TestCase):
 
     def test_every_v41_path_is_on_the_router(self):
         paths = {(m, p) for m, p, *_ in auto.ROUTES if p.startswith("/api/v41/")}
-        self.assertEqual(len(paths), 24)
+        self.assertEqual(len(paths), 25)
 
     def test_scripts_flows_and_boot_sequences_round_trip(self):
         for kind, save_body, list_key, item_key in (

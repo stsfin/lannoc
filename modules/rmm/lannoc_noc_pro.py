@@ -726,6 +726,10 @@ def _route_quick_jobs_create(req: Any) -> None:
     req.send_result(res)
 
 
+def _route_poll_custom_probes(req: Any) -> None:
+    req.send(200, poll_all_custom_probes(req.data_dir))
+
+
 ROUTES = [
     ("GET",  "/api/v56/noc/pro-summary",       _route_pro_summary,       "rmm"),
     ("POST", "/api/v56/noc/rules/save",        _route_rules_save,        "rmm"),
@@ -734,4 +738,5 @@ ROUTES = [
     ("POST", "/api/v56/noc/probes/save",       _route_probes_save,       "rmm"),
     ("POST", "/api/v56/noc/probes/delete",     _route_probes_delete,     "rmm"),
     ("POST", "/api/v56/noc/quick-jobs/create", _route_quick_jobs_create, "rmm"),
+    ("POST", "/api/v81/noc-pro/probes/poll-now", _route_poll_custom_probes, None),
 ]

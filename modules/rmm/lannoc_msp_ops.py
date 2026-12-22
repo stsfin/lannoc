@@ -903,6 +903,13 @@ def route_v57_ai_correlate(req: Any) -> None:
     ))
 
 
+def _route_ticket_inbox(req: Any) -> None:
+    """Tickets from a helpdesk system: no sign-in, but the inbound secret of the PSA settings."""
+    secret = str(req.headers.get("X-PSA-Secret") or str(req.headers.get("Authorization") or "").replace("Bearer ", "")).strip()
+    res = handle_psa_inbound_webhook(req.data_dir, secret, req.http._read_json_body(allow_empty=False) or {})
+    req.send(int(res.pop("_status", 200 if res.get("ok") else 400)), res)
+
+
 ROUTES = [
     ("GET", "/api/v57/tickets", route_v57_tickets_list, "psa_billing"),
     ("POST", "/api/v57/tickets/create", route_v57_tickets_create, "psa_billing"),
@@ -913,4 +920,5 @@ ROUTES = [
     ("POST", "/api/v57/status-pages/save", route_v57_status_pages_save, "services_view"),
     ("POST", "/api/v57/status-pages/delete", route_v57_status_pages_delete, "services_view"),
     ("POST", "/api/v57/ai/correlate", route_v57_ai_correlate, None),
+    ("POST", "/api/v57/tickets/webhook-inbound", _route_ticket_inbox, None),
 ]

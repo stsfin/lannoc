@@ -146,7 +146,6 @@ from lannoc_common import read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
-    build_openapi_spec,
     diff_golden_baseline,
     fetch_vpn_peers,
     format_prometheus_metrics,
@@ -351,7 +350,6 @@ from lannoc_ops_features import (
     generate_agent_script,
     get_alert_routing_config,
     import_netbox_csv,
-    ingest_agent_report,
     list_remote_agents,
     run_ping_matrix,
     save_alert_routing_config,
@@ -410,7 +408,6 @@ from lannoc_automation import (
     save_boot_sequence,
     save_console_script,
     save_flow,
-    send_wol_magic_packet,
 )
 from lannoc_visibility import (
     add_incident_entry,
@@ -444,7 +441,6 @@ from lannoc_automation import (
     save_secrets_config,
     set_flow_webhook_enabled,
     test_secret_ref,
-    run_flow_webhook,
 )
 from lannoc_visibility import (
     approve_config_baseline,
@@ -638,13 +634,10 @@ from lannoc_automation import (
 )
 from lannoc_msp import (
     apply_netbrain_suggestion,
-    authenticate_probe,
     create_enrollment_token as create_probe_enrollment_token,
     get_netbrain_config,
     import_probe_hosts,
-    ingest_probe_report,
     list_probes,
-    register_probe,
     revoke_probe,
     update_probe,
     run_netbrain_analysis,
@@ -667,7 +660,6 @@ from lannoc_msp import (
     generate_report,
     get_ha_config,
     get_ui_visibility,
-    handle_psa_inbound_webhook,
     list_report_schedules,
     due_report_schedules,
     get_report_schedule,
@@ -954,6 +946,7 @@ import lannoc_bundle_routes as _lannoc_bundle_routes_mod  # noqa: E402
 import lannoc_onboarding_routes as _lannoc_onboarding_routes_mod  # noqa: E402
 import lannoc_image_store as _lannoc_image_store_mod  # noqa: E402
 import lannoc_baseline_routes as _lannoc_baseline_routes_mod  # noqa: E402
+import lannoc_public_api as _lannoc_public_api_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
@@ -1123,6 +1116,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_onboarding_routes_mod,
     _lannoc_image_store_mod,
     _lannoc_baseline_routes_mod,
+    _lannoc_public_api_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
     _ilo_client_mod,
@@ -1174,6 +1168,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
+        "caller": lambda: _caller,
         "app_version": lambda: APP_VERSION,
         "images": lambda: _images,
         "setup_tools": lambda: {
@@ -2169,6 +2164,8 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
 })
+# The same for paths that end in an id: a flow webhook checks the secret of its flow.
+LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/",)
 
 
 # ---------------------------------------------------------------------------
@@ -5847,57 +5844,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/plain; version=0.0.4; charset=utf-8", txt.encode("utf-8"))
             return
 
-        if path == "/api/docs":
-            self._send_json(HTTPStatus.OK, build_openapi_spec())
-            return
-
-        if path == "/api/v1/summary":
-            topo = load_topology()
-            nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
-            online = sum(1 for n in nodes if n.get("online") is True)
-            offline = sum(1 for n in nodes if n.get("online") is False)
-            meta = topo.get("meta") or {}
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "version": meta.get("version"),
-                "scannedAt": meta.get("scannedAt"),
-                "nodesTotal": len(nodes),
-                "online": online,
-                "offline": offline,
-                "wan": meta.get("router") or {},
-            })
-            return
-
-        if path == "/api/v1/devices":
-            topo = load_topology()
-            devs = [
-                {
-                    "id": n.get("id"),
-                    "label": n.get("label"),
-                    "category": n.get("category"),
-                    "room": n.get("room"),
-                    "ips": n.get("ips") or [],
-                    "mac": n.get("mac") or "",
-                    "online": n.get("online"),
-                    "pingMs": n.get("pingMs"),
-                    "vlan": n.get("vlan") or "",
-                }
-                for n in (topo.get("nodes") or [])
-                if isinstance(n, dict)
-            ]
-            self._send_json(HTTPStatus.OK, {"ok": True, "count": len(devs), "devices": devs})
-            return
-
-        if path.startswith("/api/v1/devices/"):
-            dev_id = urllib.parse.unquote(path[len("/api/v1/devices/"):]).strip("/")
-            topo = load_topology()
-            node = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id") == dev_id), None)
-            if not node:
-                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device not found: {dev_id}"})
-                return
-            self._send_json(HTTPStatus.OK, {"ok": True, "device": node})
-            return
-
         if path == "/api/v25/vlan-audit":
             topo = load_topology()
             self._send_json(HTTPStatus.OK, compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router")))
@@ -6278,7 +6224,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
         if (path.startswith("/api/")
                 and path not in LOGIN_GATE_EXEMPT_POST_PATHS
-                and not path.startswith("/api/v41/flows/webhook/")
+                and not path.startswith(LOGIN_GATE_EXEMPT_POST_PREFIXES)
                 and _is_require_login()
                 and not self._post_session_ok()):
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
@@ -6543,39 +6489,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v38/agent/report":
-            try:
-                api_key = self.headers.get("X-Api-Key") or ""
-                if not api_key and str(self.headers.get("Authorization") or "").startswith("Bearer "):
-                    api_key = str(self.headers.get("Authorization"))[7:].strip()
-                tok = self.headers.get("X-LanMap-Token") or ""
-                with _settings_lock:
-                    cur = _read_settings_file()
-                bm_usr = bm_get_session_user(cur, tok)
-                authed = _auth.is_valid_token(tok) or (bm_usr is not None)
-                if not authed and api_key:
-                    try:
-                        authed = bool(_auth.is_valid_api_key(api_key))
-                    except Exception:
-                        authed = False
-                if not authed:
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Valid X-Api-Key or session required"})
-                    return
-                if bm_usr is not None and not _auth.is_valid_token(tok) and "map:write" not in (bm_usr.get("permissions") or []):
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Missing permission: map:write"})
-                    return
-                body = self._read_json_body(allow_empty=False) or {}
-                src_ip = self.client_address[0] if self.client_address else ""
-                with _scan_lock:
-                    topo = load_topology()
-                    res = ingest_agent_report(body, topo, ip_addr=src_ip)
-                    if res.get("added") or res.get("updated"):
-                        save_topology(topo)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v39/update/config":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -6597,30 +6510,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     _backups.create_backup(load_topology(), label=f"pre-self-update-{APP_VERSION}")
                 res = perform_self_update(cur, APP_DIR, APP_VERSION, backup_fn=_safety_bak)
                 self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path.startswith("/api/v41/flows/webhook/"):
-            fid = path[len("/api/v41/flows/webhook/"):].strip("/")
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                auth_hdr = str(self.headers.get("Authorization") or "")
-                bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
-                qs = parse_qs(urlparse(self.path).query)
-                provided_secret = (
-                    str(self.headers.get("X-Webhook-Secret") or "").strip()
-                    or bearer
-                    or str((qs.get("secret") or [""])[0]).strip()
-                    or str(body.get("secret") or "").strip()
-                )
-                src_ip = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or (
-                    self.client_address[0] if getattr(self, "client_address", None) else ""
-                )
-                res = run_flow_webhook(_read_settings_under_lock, _update_settings_under_lock, load_topology(), DATA_DIR, fid, provided_secret, body, src_ip)
-                self._send_json(HTTPStatus.OK, res)
-            except PermissionError as exc:
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -6664,75 +6553,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         # Remote file manager (lannoc_file_relay): same rules as the web terminal.
-        if path == "/api/v57/tickets/webhook-inbound":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                sec_hdr = str(self.headers.get("X-PSA-Secret") or self.headers.get("Authorization", "").replace("Bearer ", "")).strip()
-                res = handle_psa_inbound_webhook(DATA_DIR, sec_hdr, body)
-                code = int(res.pop("_status", 200 if res.get("ok") else 400))
-                self._send_json(code, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         # --- Phase 19.1 Checkmk REST API v1 Endpoints ---
         def _read_settings_locked() -> dict[str, Any]:
             with _settings_lock:
                 return _read_settings_file()
         if handle_v59_v60_post(self, path, DATA_DIR, load_topology, _read_settings_locked):
-            return
-
-        if path == "/api/v81/noc-pro/probes/poll-now":
-            try:
-                import lannoc_noc_pro as _np
-                res = _np.poll_all_custom_probes(DATA_DIR)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/probe/register":
-            try:
-                body = self._read_json_body() or {}
-                src_ip = str((self.client_address or ("",))[0])
-                res = register_probe(DATA_DIR, body, source_ip=src_ip)
-                self._send_json(HTTPStatus.OK, res)
-            except PermissionError as exc:
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v52/probe/report":
-            try:
-                auth_h = str(self.headers.get("Authorization") or "").strip()
-                bearer = auth_h[7:].strip() if auth_h.lower().startswith("bearer ") else str(self.headers.get("X-Probe-Token") or "").strip()
-                probe = authenticate_probe(DATA_DIR, bearer)
-                if not probe:
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked probe token"})
-                    return
-                body = self._read_json_body() or {}
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                src_ip = str((self.client_address or ("",))[0])
-                with _scan_lock:
-                    topo = load_topology()
-                    res = ingest_probe_report(DATA_DIR, topo, str(probe["id"]), body, now_iso, source_ip=src_ip)
-                    if res.get("matched", 0) > 0:
-                        meta = topo.setdefault("meta", {})
-                        meta["version"] = int(meta.get("version") or 1) + 1
-                        save_topology(topo)
-                try:
-                    ag_file = APP_DIR / "modules" / "rmm" / "lannoc-agent.py"
-                    if ag_file.exists():
-                        import hashlib as _hl
-                        res["latestAgentSha256"] = _hl.sha256(ag_file.read_bytes()).hexdigest()
-                except Exception:
-                    pass
-                self._send_json(HTTPStatus.OK, res)
-            except PermissionError as exc:
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/auth/setup":
@@ -6777,54 +6602,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     _write_settings_file(saved)
                     _apply_runtime_settings_locked(saved)
                 self._send_json(HTTPStatus.OK, {"ok": True, "apiKey": new_key, "apiKeyPrefix": new_key[:10], "hasApiKey": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v1/scan":
-            self._handle_quick_scan()
-            return
-
-        if path == "/api/v1/webhook/event":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                nid = str(body.get("nodeId") or "external").strip()
-                title = str(body.get("title") or "External Event").strip()
-                detail = str(body.get("detail") or "").strip()
-                kind = str(body.get("kind") or "info").strip()
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                _history.add_event(kind, nid, title, detail, now_iso, persist=True)
-                self._send_json(HTTPStatus.OK, {"ok": True, "ts": now_iso})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path.startswith("/api/v1/devices/") and path.endswith("/wol"):
-            tok = str(self.headers.get("X-LanMap-Token") or "").strip()
-            auth_hdr = str(self.headers.get("Authorization") or "")
-            api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")).strip()
-            with _settings_lock:
-                _s_wol = _read_settings_file()
-            _bm_u = bm_get_session_user(_s_wol, tok) if tok else None
-            _wol_ok = bool(
-                (tok and _auth.is_valid_token(tok))
-                or (api_key and _auth.is_valid_api_key(api_key))
-                or (_bm_u and ("*" in (_bm_u.get("permissions") or []) or "devices:power" in (_bm_u.get("permissions") or []) or "admin" in [str(g).lower() for g in (_bm_u.get("groups") or [])]))
-            )
-            if not _wol_ok:
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin PIN or devices:power permission required"})
-                return
-            try:
-                dev_id = urllib.parse.unquote(path[len("/api/v1/devices/"):-len("/wol")]).strip("/")
-                topo = load_topology()
-                node = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and (n.get("id") == dev_id or str(n.get("label") or "").lower() == dev_id.lower())), None)
-                macs = get_node_mac_list(node) if node else []
-                if not macs:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device or MAC not found for {dev_id}"})
-                    return
-                for m in macs:  # a device with several network ports: wake it on each
-                    send_wol_magic_packet(m)
-                self._send_json(HTTPStatus.OK, {"ok": True, "id": node.get("id"), "mac": macs[0], "macs": macs})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -7309,6 +7086,21 @@ def _take_oauth_state(kind: str, state: str) -> tuple[str, str, float] | None:
     with _REPORT_OAUTH_LOCK:
         rec = _REPORT_OAUTH_STATES.pop(state, None) if state.startswith(f"{kind}_") else None
     return rec if rec and rec[2] >= time.time() else None
+
+
+def _caller(headers: Any) -> dict[str, Any]:
+    """Who sent a request that the sign-in gate lets through: "admin" for the Admin PIN session or an API key, "user" for a
+    signed-in Business Mode user, with that user's permissions and groups."""
+    tok = str(headers.get("X-LanMap-Token") or "").strip()
+    auth = str(headers.get("Authorization") or "")
+    key = str(headers.get("X-Api-Key") or (auth[7:] if auth.lower().startswith("bearer ") else "")).strip()
+    usr = bm_get_session_user(_read_settings_under_lock(), tok) if tok else None
+    return {
+        "admin": bool((tok and _auth.is_valid_token(tok)) or (key and _auth.is_valid_api_key(key))),
+        "user": usr is not None,
+        "permissions": list((usr or {}).get("permissions") or []),
+        "groups": list((usr or {}).get("groups") or []),
+    }
 
 
 def _set_new_macs(items: list[dict[str, Any]]) -> None:

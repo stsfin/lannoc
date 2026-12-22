@@ -358,12 +358,32 @@ def _route_alert_test_channel(req: Any) -> None:
         req.send(400, {"ok": False, "error": str(exc)})
 
 
+def _route_agent_report(req: Any) -> None:
+    """The hosts a remote site agent has found (API key, the Admin PIN session, or a user who may change the map)."""
+    caller = req.service("caller")(req.headers)
+    if not caller["admin"] and not caller["user"]:
+        req.send(401, {"ok": False, "error": "Valid X-Api-Key or session required"})
+        return
+    if not caller["admin"] and "map:write" not in caller["permissions"]:
+        req.send(403, {"ok": False, "error": "Missing permission: map:write"})
+        return
+    body = req.http._read_json_body(allow_empty=False) or {}
+    peer = req.http.client_address
+    with req.service("scan_lock"):
+        topo = req.topology()
+        res = ingest_agent_report(body, topo, ip_addr=peer[0] if peer else "")
+        if res.get("added") or res.get("updated"):
+            req.service("save_topology")(topo)
+    req.send(200, res)
+
+
 ROUTES = [
     ("GET",  "/api/v38/agent/download",      _route_agent_download,     None),
     ("GET",  "/api/v38/agents",              _route_agents_list,        None),
     ("GET",  "/api/v38/alerts/routing",      _route_alert_routing_get,  None),
     ("POST", "/api/v38/alerts/routing",      _route_alert_routing_post, None),
     ("POST", "/api/v38/alerts/test-channel", _route_alert_test_channel, None),
+    ("POST", "/api/v38/agent/report", _route_agent_report, None),
 ]
 
 

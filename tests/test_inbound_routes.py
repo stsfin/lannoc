@@ -52,13 +52,11 @@ class InboundRouteTests(LiveServerCase):
             self.assertEqual(self.call("POST", "/api/v1/" + path, {}, token=False)[0], 401, path)
 
     def test_wake_a_device(self) -> None:
-        import lannoc_automation
+        import lannoc_public_api
         sent = []
-        for mod in (self.sm, lannoc_automation):
-            if hasattr(mod, "send_wol_magic_packet"):
-                p = mock.patch.object(mod, "send_wol_magic_packet", lambda mac, *a: sent.append(mac))
-                p.start()
-                self.addCleanup(p.stop)
+        p = mock.patch.object(lannoc_public_api, "send_wol_magic_packet", sent.append)
+        p.start()
+        self.addCleanup(p.stop)
         st, res = self.call("POST", "/api/v1/devices/office%20pc/wol", {})
         self.assertEqual((st, res["id"], sent), (200, "pc", [A, B]), res)  # every address of the device
         self.assertEqual(self.call("POST", "/api/v1/devices/cam%201/wol", {})[0], 404)
