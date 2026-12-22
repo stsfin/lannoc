@@ -162,7 +162,9 @@ def _prune_recordings(data_dir: Path) -> None:
             pass
 
 
-def list_entries(data_dir: Path, kind: str = "", agent_id: str = "", query: str = "", page: int = 1, per_page: int = 25) -> dict[str, Any]:
+def list_entries(data_dir: Path, kind: str = "", agent_id: str = "", query: str = "", page: int = 1, per_page: int = 25,
+                 only_agents: set[str] | None = None) -> dict[str, Any]:
+    """only_agents: the endpoints the caller's role may see, None for all."""
     with _LOCK:
         entries = _load(data_dir)
     q = (query or "").strip().lower()
@@ -171,6 +173,8 @@ def list_entries(data_dir: Path, kind: str = "", agent_id: str = "", query: str 
         if kind and e.get("kind") != kind:
             continue
         if agent_id and e.get("agent_id") != agent_id:
+            continue
+        if only_agents is not None and str(e.get("agent_id") or "") not in only_agents:
             continue
         if q and q not in " ".join(str(e.get(k) or "") for k in ("hostname", "operator", "agent_id", "script_name", "reason", "status", "ai_summary")).lower():
             continue

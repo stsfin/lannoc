@@ -193,7 +193,11 @@ class FeatureFixTests(unittest.TestCase):
     # ── 28.5 Quick Jobs ─────────────────────────────────────────────────────
     def _run_quick_job(self, name: str, exit_code: int) -> dict:
         aid = self.agents["linux"]["id"]
-        st, r = self._call("POST", "/api/v56/noc/quick-jobs/create", {"name": name, "script": "uptime", "shell": "bash", "target_agent_ids": [aid]})
+        body = {"name": name, "script": "uptime", "shell": "bash", "target_agent_ids": [aid]}
+        st, r = self._call("POST", "/api/v56/noc/quick-jobs/create", body)
+        self.assertEqual((st, r.get("step_up_required")), (403, True), "a script on an endpoint needs a confirmation")
+        tok = self._call("POST", "/api/v56/rmm-agent/step-up", {"pin": PIN})[1]["step_up_token"]
+        st, r = self._call("POST", "/api/v56/noc/quick-jobs/create", body, headers={"X-LanMap-StepUp-Token": tok})
         self.assertEqual(st, 200, r)
         tgt = r["job"]["targets"][aid]
         self.assertEqual(tgt["status"], "running")

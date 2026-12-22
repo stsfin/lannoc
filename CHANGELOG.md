@@ -9,8 +9,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Any Signed-In User Could Install ComStore Apps**: The *ComStore* tab of the Enterprise NOC card sends install commands to endpoints, and the server asked for no role and no confirmation. It now needs *Updates*, keeps to the role's customers and asks for the Admin PIN, a passkey or single sign-on.
 - **Enterprise NOC Settings Were Open to Read-Only Users**: Patch policies, configuration rules, tenant scopes, the recording and scale settings and notes in the compliance log could be changed by every signed-in user. They are for administrators now.
 - **More Lists Showed Other Customers**: The customer list, the fleet compliance CSV, the warranty digest, the links between endpoints and the map, the RMM audit log, tickets, the executive scorecard and the compliance log. A role limited to some customers sees and changes only what belongs to them.
+- **Groups, Schedules and Sessions Led Around Customer Limits**: The customer check only looked at endpoint ids. A technician limited to some customers could reach the others through a group, schedule, queued command, rolling run, enrollment token, Wake-on-LAN relay or script library entry. All of these are checked now, and their lists show only what belongs to the role's customers. Onboarding rules, log alert rules, maintenance windows, patch rings and the agent update policy apply to everybody, so a limited role cannot change them.
+- **Live Sessions Check the Role**: Remote Desktop, terminal and file manager sessions were open to anyone signed in who knew the session id, and the RMM audit log shows those ids. Every request now needs a role that could have started the session.
+- **Quick Jobs Ask for Confirmation**: *Quick Jobs* ran any script on any endpoint without checking a role, a customer or a confirmation. It now needs *Scripting*, keeps to the role's customers and asks for the Admin PIN, a passkey or single sign-on.
+- **LAPS, CVE Patches, Policies, Billing and Portal Links**: Revealing or rotating a local admin password, patching a vulnerable app and assigning a policy folder now check the role and its customers. Contracts, invoices, time entries, alert tickets, custom fields and customer portal links check the customers.
+- **View-Only Roles Could Change Scripts and Rules**: The script library, onboarding rules, log alert rules, map links and patch rings asked for an administrator sign-in but not for an RMM permission.
 
 ### Fixed
+- **Service Watchlist for a Group**: Saving one always answered *Unknown Asset Group*. It works now, and editing the group keeps it.
+- **Group Could Not Be Saved After Resetting Its File Paths**: Saving failed with an error once the watched file paths of the group had been reset.
 - **Tenancy Tab Says It Does Nothing Yet**: *Strict Tenant Isolation* and the co-managed scopes are saved, but nothing uses them. The tab says so now. Roles under *RMM > User Groups* are what limits a technician to customers.
 
 ## [5.26.1] — 2026-12-22

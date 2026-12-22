@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
+from lannoc_rmm_endpoint_tools import allowed, scoped_agent_ids, visible
 import lannoc_session_log
 
 
@@ -91,13 +92,15 @@ def _route_session_log(req: Any) -> None:
     q1 = lambda k, d="": str(req.query(k, d)).strip()  # noqa: E731
     req.send(200, lannoc_session_log.list_entries(
         req.data_dir, kind=q1("kind"), agent_id=q1("agent_id"), query=q1("q"),
-        page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25)))
+        page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25), only_agents=scoped_agent_ids(req)))
 
 
 def _route_session_log_entry(req: Any) -> None:
     if not _allowed(req, "rmm_agent_admin"):
         return
     res = lannoc_session_log.get_entry(req.data_dir, str(req.query("id")).strip())
+    if res.get("ok") and not allowed(req, "rmm_agent_admin", [str(res["entry"].get("agent_id") or "")]):
+        return
     req.send(200 if res.get("ok") else 404, res)
 
 
@@ -113,7 +116,8 @@ def _route_admin_drift(req: Any) -> None:
     if not _allowed(req, "rmm_view"):
         return
     aid = str(req.query("agent_id")).strip()
-    req.send(200, _flt.get_admin_drift_status(req.data_dir, _agent(req, aid) if aid else None))
+    res = _flt.get_admin_drift_status(req.data_dir, _agent(req, aid) if aid else None)
+    req.send(200, {**res, "alerts": visible(req, res.get("alerts") or [])})
 
 
 def _route_registry_snapshot(req: Any) -> None:
@@ -127,7 +131,11 @@ def _route_security_ops(req: Any) -> None:
     import lannoc_security_ops as _sec
     if not _allowed(req, "rmm_view"):
         return
-    req.send(200, _sec.get_security_ops_status(req.data_dir, str(req.query("agent_id")).strip()))
+    res, ids = _sec.get_security_ops_status(req.data_dir, str(req.query("agent_id")).strip()), scoped_agent_ids(req)
+    if ids is not None and "isolated_agents" in res:
+        res["isolated_agents"] = {a: v for a, v in res["isolated_agents"].items() if a in ids}
+        res["canary_events"] = visible(req, res["canary_events"])
+    req.send(200, res)
 
 
 # --- agent callback -------------------------------------------------------------------------------------------
@@ -157,6 +165,9 @@ def _route_location(req: Any) -> None:
 def _route_session_summarize(req: Any) -> None:
     body = req.body()
     if not _allowed(req, "rmm_agent_admin"):
+        return
+    seen = lannoc_session_log.get_entry(req.data_dir, str(body.get("id") or ""))
+    if seen.get("ok") and not allowed(req, "rmm_agent_admin", [str(seen["entry"].get("agent_id") or "")]):
         return
     req.send_result(lannoc_session_log.summarize_entry(req.data_dir, str(body.get("id") or ""), req.service("session_summary_ai"),
                                                        requested_by=req.actor()))

@@ -2870,7 +2870,7 @@
     };
     try {
       const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
-      ptyWs = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/pty/ws?session_id=${encodeURIComponent(sid)}`);
+      ptyWs = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/pty/ws?session_id=${encodeURIComponent(sid)}&role=${encodeURIComponent(_rmmActiveGroupId || "ugrp_admins")}`);
       ptyWs.onopen = () => {
         ptyWsActive = true;
         if (connected) setSt("ok", `${t("v56PtyConnected", "Connected")} · WS`);
@@ -3726,10 +3726,10 @@
       try {
         await fetchJson("/api/v56/rmm-agent/rd/chat", {
           method: "POST",
-          headers: adminHeaders(),
+          headers: rmmHeaders(),
           body: JSON.stringify({ session_id: sid, text: txt }),
         });
-        const r = await fetchJson(`/api/v56/rmm-agent/rd/chat?session_id=${encodeURIComponent(sid)}&since=0`);
+        const r = await fetchJson(`/api/v56/rmm-agent/rd/chat?session_id=${encodeURIComponent(sid)}&since=0`, { headers: rmmHeaders() });
         if (Array.isArray(r.messages)) renderRdChat(r.messages);
       } catch (e) { showToast(e.message, "err"); }
     };
@@ -4354,7 +4354,7 @@
     const openRdWs = (targetSid) => {
       try {
         const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
-        const ws = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/rd/ws?session_id=${encodeURIComponent(targetSid)}`);
+        const ws = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/rd/ws?session_id=${encodeURIComponent(targetSid)}&role=${encodeURIComponent(_rmmActiveGroupId || "ugrp_admins")}`);
         rdWs = ws;
         let msgChain = Promise.resolve();
         ws.onopen = () => {

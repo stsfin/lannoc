@@ -650,16 +650,31 @@ def rotate_due_laps_passwords(
 
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
 
+def _own_findings(req: Any, report: dict[str, Any]) -> dict[str, Any]:
+    """The report about the endpoints of the customers the caller's role is limited to."""
+    from lannoc_rmm_endpoint_tools import scoped_agent_ids
+    ids = scoped_agent_ids(req)
+    if ids is None:
+        return report
+    rows = [f for f in report.get("findings") or [] if f.get("agent_id") in ids]
+    counts = {sev: sum(1 for f in rows if f.get("severity") == sev) for sev in report.get("severity_counts") or {}}
+    return {**report, "findings": rows, "total_findings": len(rows), "severity_counts": counts,
+            "affected_endpoints": len({f["agent_id"] for f in rows}), "endpoints_scanned": len(ids)}
+
+
 def route_cve_report(req: Any) -> None:
-    req.send(200, get_cve_scan_report(req.data_dir))
+    req.send(200, _own_findings(req, get_cve_scan_report(req.data_dir)))
 
 
 def route_cve_scan(req: Any) -> None:
-    req.send(200, scan_fleet_cves(req.data_dir))
+    req.send(200, _own_findings(req, scan_fleet_cves(req.data_dir)))
 
 
 def route_cve_patch(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
     body = req.body()
+    if not allowed(req, "rmm_updates", [body.get("agent_id")]):
+        return
     req.send_result(patch_vulnerable_app(
         req.data_dir,
         str(body.get("agent_id") or ""),
@@ -669,15 +684,24 @@ def route_cve_patch(req: Any) -> None:
 
 
 def route_laps_state(req: Any) -> None:
-    req.send(200, get_laps_state(req.data_dir))
+    from lannoc_rmm_endpoint_tools import visible
+    res = get_laps_state(req.data_dir)
+    req.send(200, {**res, "endpoints": visible(req, res["endpoints"])})
 
 
 def route_laps_policy(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
+    from lannoc_rmm_scope_gate import own_customers_only
+    if not allowed(req, "rmm_agent_admin") or not own_customers_only(req, ""):
+        return
     req.send(200, save_laps_policy(req.data_dir, req.body(), actor=req.actor()))
 
 
 def route_laps_rotate(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
     body = req.body()
+    if not allowed(req, "rmm_agent_admin", [body.get("agent_id")]):
+        return
     ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to rotate LAPS credentials.", "stepUpRequired")
     if not ok:
         return
@@ -690,7 +714,10 @@ def route_laps_rotate(req: Any) -> None:
 
 
 def route_laps_reveal(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
     body = req.body()
+    if not allowed(req, "rmm_agent_admin", [body.get("agent_id")]):
+        return
     ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to reveal escrowed LAPS passwords.", "stepUpRequired")
     if not ok:
         return

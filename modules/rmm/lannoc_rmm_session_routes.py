@@ -5,8 +5,8 @@ terminal (start, output by long-poll or WebSocket, input, stop, installing Pytho
 (start, requests, status, stop), each with the agent's side (sync, signalling, chat). The session state lives in
 lannoc_rmm_agent.py (Remote Desktop, terminal) and lannoc_file_relay.py (file manager).
 
-Operator routes need a signed-in caller (serve_map checks that before the router) and find their session by the random
-session id that starting it returned. Agent routes authenticate the agent's Bearer token here, and the core checks that
+Operator routes need a signed-in caller (serve_map checks that before the router), whose role could have started the
+session: the session id alone is not enough, because the audit log and the session log show it. Agent routes authenticate the agent's Bearer token here, and the core checks that
 the session belongs to that agent.
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ from typing import Any
 
 import lannoc_file_relay
 import lannoc_rmm_agent as _rmm
+from lannoc_rmm_scope_gate import session_allowed
 
 _AGENT_REFUSED = {"ok": False, "error": "Invalid or revoked agent token"}
 _SYNC_REFUSED = {"ok": False, "error": "Invalid agent Bearer token", "stop": True}
@@ -102,9 +103,23 @@ def _ws_refused(req: Any) -> bool:
     return False
 
 
+def _rd_ok(req: Any, sid: str) -> bool:
+    return session_allowed(req, _rmm._RD_SESSIONS.get(sid), "rmm_remote_desktop")
+
+
+def _pty_ok(req: Any, sid: str) -> bool:
+    return session_allowed(req, _rmm._PTY_SESSIONS.get(sid), "rmm_scripting")
+
+
+def _fs_ok(req: Any, sid: str) -> bool:
+    return session_allowed(req, lannoc_file_relay._SESS.get(sid), "rmm_scripting")
+
+
 # --- Remote Desktop: operator ------------------------------------------------------------------------------------
 
 def _route_rd_ws(req: Any) -> None:
+    if not _rd_ok(req, _sid(req)):
+        return
     if _ws_refused(req):
         return
     sid = _sid(req)
@@ -130,6 +145,8 @@ def _route_rd_ws(req: Any) -> None:
 
 
 def _route_rd_poll(req: Any) -> None:
+    if not _rd_ok(req, _sid(req)):
+        return
     try:
         since = int(req.query("since_frame", "-1") or -1)
         clip = int(req.query("since_clip", "-1") or -1)
@@ -149,21 +166,29 @@ def _route_rd_webrtc_config_save(req: Any) -> None:
 
 
 def _route_rd_rtc_poll(req: Any) -> None:
+    if not _rd_ok(req, _sid(req)):
+        return
     res = _rmm.rd_rtc_poll(req.data_dir, _sid(req), "operator", since_ice=_since_ice(req))
     req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_rd_rtc_signal(req: Any) -> None:
+    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+        return
     body = req.body()
     req.send_result(_rmm.rd_rtc_signal(req.data_dir, str(body.get("session_id") or ""), "operator", body))
 
 
 def _route_rd_chat(req: Any) -> None:
+    if not _rd_ok(req, _sid(req)):
+        return
     res = _rmm.rd_get_chat(_sid(req), since_seq=int(req.query("since", "0") or 0))
     req.send(200 if res.get("ok") else 404, res)
 
 
 def _route_rd_chat_send(req: Any) -> None:
+    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+        return
     body = req.body()
     req.send_result(_rmm.rd_send_chat(req.data_dir, str(body.get("session_id") or ""), "tech",
                                       str(body.get("author") or req.actor() or "Technician"), str(body.get("text") or "")))
@@ -185,11 +210,15 @@ def _route_rd_start(req: Any) -> None:
 
 
 def _route_rd_input(req: Any) -> None:
+    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+        return
     body = req.body()
     req.send_result(_rmm.rd_operator_input(str(body.get("session_id") or ""), body))
 
 
 def _route_rd_stop(req: Any) -> None:
+    if not _rd_ok(req, str(req.body().get("session_id") or "")):
+        return
     req.send(200, _rmm.stop_rd_session(req.data_dir, str(req.body().get("session_id") or ""), actor=req.actor()))
 
 
@@ -244,6 +273,8 @@ def _route_rd_agent_chat_send(req: Any) -> None:
 # --- web terminal ---------------------------------------------------------------------------------------------
 
 def _route_pty_ws(req: Any) -> None:
+    if not _pty_ok(req, _sid(req)):
+        return
     if _ws_refused(req):
         return
     sid = _sid(req)
@@ -266,6 +297,8 @@ def _route_pty_ws(req: Any) -> None:
 
 
 def _route_pty_poll(req: Any) -> None:
+    if not _pty_ok(req, _sid(req)):
+        return
     try:
         since = int(req.query("since_seq", "0") or 0)
     except ValueError:
@@ -298,11 +331,15 @@ def _route_pty_install_python(req: Any) -> None:
 
 
 def _route_pty_input(req: Any) -> None:
+    if not _pty_ok(req, str(req.body().get("session_id") or "")):
+        return
     body = req.body()
     req.send_result(_rmm.pty_operator_input(str(body.get("session_id") or ""), str(body.get("data") or ""), body.get("resize")))
 
 
 def _route_pty_stop(req: Any) -> None:
+    if not _pty_ok(req, str(req.body().get("session_id") or "")):
+        return
     req.send(200, _rmm.stop_pty_session(req.data_dir, str(req.body().get("session_id") or "")))
 
 
@@ -323,6 +360,8 @@ def _sync_route(fn: Any) -> Any:
 # --- file manager ---------------------------------------------------------------------------------------------
 
 def _route_fs_status(req: Any) -> None:
+    if not _fs_ok(req, str(req.query("session_id"))):
+        return
     req.send(200, lannoc_file_relay.session_info(str(req.query("session_id"))))
 
 
@@ -336,11 +375,15 @@ def _route_fs_start(req: Any) -> None:
 
 
 def _route_fs_request(req: Any) -> None:
+    if not _fs_ok(req, str(req.body().get("session_id") or "")):
+        return
     body = req.body()
     req.send(200, lannoc_file_relay.request(str(body.get("session_id") or ""), str(body.get("op") or ""), body))
 
 
 def _route_fs_stop(req: Any) -> None:
+    if not _fs_ok(req, str(req.body().get("session_id") or "")):
+        return
     req.send(200, lannoc_file_relay.stop_session(str(req.body().get("session_id") or "")))
 
 

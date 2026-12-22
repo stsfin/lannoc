@@ -38,15 +38,6 @@ class TestRmmServices(unittest.TestCase):
                     "signing_key": "1" * 64,
                 },
             },
-            "groups": {
-                "grp_srv": {
-                    "id": "grp_srv",
-                    "name": "All Servers",
-                    "agent_ids": ["agt_win1", "agt_lin1"],
-                    "watched_services": [],
-                    "ignored_services": [],
-                }
-            },
             "commands": {},
             "audit": [],
         }
@@ -63,6 +54,8 @@ class TestRmmServices(unittest.TestCase):
                 rmm_svc.validate_service_name(bad)
 
     def test_watchlist_save_and_group_inheritance(self):
+        # Groups are made with the page's own function: a made-up shape hid that no real group could have a watchlist.
+        self.assertTrue(rmm.save_asset_group(self.data_dir, {"id": "grp_srv", "name": "All Servers", "role_filter": "server"})["ok"])
         r1 = rmm_svc.save_service_watchlist(self.data_dir, "group", "grp_srv", ["W32Time", "nginx.service"], ["PrintNotify"], actor="tester")
         self.assertTrue(r1["ok"])
         r2 = rmm_svc.save_service_watchlist(self.data_dir, "agent", "agt_win1", "Spooler\nDNS", "Fax", actor="tester")
@@ -71,6 +64,16 @@ class TestRmmServices(unittest.TestCase):
         self.assertIn("W32Time", r2["effective_watched"])
         self.assertIn("PrintNotify", r2["effective_ignored"])
         self.assertIn("Fax", r2["effective_ignored"])
+        self.assertFalse(rmm_svc.save_service_watchlist(self.data_dir, "group", "grp_none", ["X"], [])["ok"])
+
+    def test_a_group_keeps_its_watchlist_and_can_be_saved_after_its_file_paths_were_reset(self):
+        rmm.save_asset_group(self.data_dir, {"id": "grp_srv", "name": "Servers", "os_filter": "windows"})
+        rmm_svc.save_service_watchlist(self.data_dir, "group", "grp_srv", ["W32Time"], [])
+        rmm.save_fim_paths(self.data_dir, group_id="grp_srv", paths=[])
+        self.assertTrue(rmm.save_asset_group(self.data_dir, {"id": "grp_srv", "name": "Renamed", "os_filter": "windows"})["ok"])
+        st = rmm._load_state(self.data_dir)
+        self.assertIn("W32Time", rmm_svc.get_effective_service_watchlist(st, "agt_win1")["effective_watched"])
+        self.assertNotIn("W32Time", rmm_svc.get_effective_service_watchlist(st, "agt_lin1")["effective_watched"])
 
     def test_ingest_inventory_and_flow_trigger(self):
         rmm_svc.save_service_watchlist(self.data_dir, "agent", "agt_win1", ["Spooler", "W32Time"], ["Fax"])

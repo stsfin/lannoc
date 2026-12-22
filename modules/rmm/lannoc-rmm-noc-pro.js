@@ -166,8 +166,10 @@
     }));
     box.querySelector("#v285-run")?.addEventListener("click", async () => {
       const tgts = (box.querySelector("#v285-tgts").value || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const headers = await window.LanMapCore.stepUpHeaders(box.querySelector("#v285-run").textContent);
+      if (!headers) return;
       try {
-        await api("/api/v56/noc/quick-jobs/create", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v285-name").value, target_agent_ids: tgts, shell: box.querySelector("#v285-sh").value, script: box.querySelector("#v285-scr").value, queue_offline: true }) });
+        await api("/api/v56/noc/quick-jobs/create", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ name: box.querySelector("#v285-name").value, target_agent_ids: tgts, shell: box.querySelector("#v285-sh").value, script: box.querySelector("#v285-scr").value, queue_offline: true }) });
         toast(t("v83QuickJobLaunched", "Quick Job launched."));
         renderNocProTab(box);
       } catch (e) { toast(e.message, "err"); }

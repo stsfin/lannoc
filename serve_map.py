@@ -2032,6 +2032,19 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "ops/containers": "rmm_scripting",
     _RMM + "ops/account-action": "rmm_agent_admin",
     _RMM + "ops/logs/explain": "rmm_view",
+    # Scripts, rules and rollouts that later run on endpoints: a view-only role could change them.
+    _RMM + "scripts/save": "rmm_scripting",
+    _RMM + "scripts/delete": "rmm_scripting",
+    _RMM + "onboarding/save": "rmm_agent_admin",
+    _RMM + "onboarding/delete": "rmm_agent_admin",
+    _RMM + "log-alerts/save": "rmm_scripting",
+    _RMM + "log-alerts/delete": "rmm_scripting",
+    _RMM + "topology-links/confirm": "rmm_agent_admin",
+    _RMM + "patch-rings/save": "rmm_update_scheduler",
+    _RMM + "patch-rings/delete": "rmm_update_scheduler",
+    _RMM + "patch-rings/evaluate": "rmm_update_scheduler",
+    _RMM + "patch-rings/promote": "rmm_update_scheduler",
+    _RMM + "patch-rings/halt": "rmm_update_scheduler",
     _RMM + "schedules/save": "scheduled_scripts",
     _RMM + "schedules/delete": "scheduled_scripts",
     _RMM + "schedules/run-now": "scheduled_scripts",
@@ -5865,10 +5878,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             except Exception:
                 pre = None
             if isinstance(pre, dict):
-                ids = [pre.get("agent_id"), pre.get("agentId")] + list(pre.get("agent_ids") or [] if isinstance(pre.get("agent_ids"), list) else [])
-                why = self._rmm_agent_scope_refusal([i for i in ids if isinstance(i, str)])
-                if why:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
+                import lannoc_rmm_scope_gate
+                refused = lannoc_rmm_scope_gate.post_refusal(DATA_DIR, self._rmm_group(), path, pre)
+                if refused:
+                    self._send_json(HTTPStatus.FORBIDDEN, refused)
                     return
 
         guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]

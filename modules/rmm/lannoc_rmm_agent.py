@@ -395,7 +395,7 @@ def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
             if not t.get("token_id"):  # created before tokens had ids
                 t["token_id"] = "enr_" + secrets.token_hex(5)
                 changed = True
-            out.append({k: t.get(k) for k in ("token_id", "label", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
+            out.append({k: t.get(k) for k in ("token_id", "label", "customer_id", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
                        | {"expires_in_sec": int(float(t.get("expires_at", 0)) - now), "unlimited": bool(t.get("unlimited")), "multi_use": bool(t.get("multi_use"))})
         if changed:
             _save_state(data_dir, st)
@@ -2916,7 +2916,9 @@ def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "customer_id": str(body.get("customer_id") or "").strip()[:64],
             "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
             "agent_ids": [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()],
-            "fim_paths": [str(p).strip()[:260] for p in (body.get("fim_paths") if "fim_paths" in body else (existing_grp.get("fim_paths") if existing_grp else [])) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20],
+            "fim_paths": [str(p).strip()[:260] for p in ((body if "fim_paths" in body else existing_grp or {}).get("fim_paths") or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20],
+            # Set in the Services window, not in the group form: keep them.
+            **{k: existing_grp[k] for k in ("watched_services", "ignored_services") if existing_grp and k in existing_grp},
             "updated_at": _now_iso(),
         }
         groups[:] = [g for g in groups if g.get("id") != gid]

@@ -296,20 +296,38 @@ def get_effective_policy_for_agent(data_dir: Path, agent_id: str, customer_id: s
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def route_policies_list(req: Any) -> None:
-    req.send(200, list_policies(req.data_dir))
+    from lannoc_rmm_endpoint_tools import scoped_agent_ids
+    res, ids = list_policies(req.data_dir), scoped_agent_ids(req)
+    if ids is not None:
+        res["agent_assignments"] = {a: f for a, f in res["agent_assignments"].items() if a in ids}
+    req.send(200, res)
+
+
+def _may_edit_folders(req: Any) -> bool:
+    """Folders apply to every customer's endpoints: a role limited to some of them cannot change these."""
+    from lannoc_rmm_endpoint_tools import allowed
+    from lannoc_rmm_scope_gate import own_customers_only
+    return allowed(req, "rmm_agent_admin") and own_customers_only(req, "")
 
 
 def route_policies_save(req: Any) -> None:
+    if not _may_edit_folders(req):
+        return
     req.send_result(save_policy_folder(req.data_dir, req.body(allow_empty=False)))
 
 
 def route_policies_delete(req: Any) -> None:
+    if not _may_edit_folders(req):
+        return
     body = req.body(allow_empty=False)
     req.send_result(delete_policy_folder(req.data_dir, str(body.get("id") or "")), fail_status=404)
 
 
 def route_policies_assign(req: Any) -> None:
+    from lannoc_rmm_endpoint_tools import allowed
     body = req.body(allow_empty=False)
+    if not allowed(req, "rmm_agent_admin", [body.get("agent_id")]):
+        return
     req.send_result(assign_agent_policy(req.data_dir, str(body.get("agent_id") or ""), str(body.get("folder_id") or "")))
 
 

@@ -383,37 +383,78 @@ def get_psa_summary(data_dir: Path) -> dict[str, Any]:
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+def _may(req: Any, *customers: Any) -> bool:
+    from lannoc_rmm_scope_gate import own_customers_only
+    return own_customers_only(req, *customers)
+
+
+def _may_target(req: Any, scope: Any, target_id: Any) -> bool:
+    """Custom fields hang on a customer or on an endpoint."""
+    if str(scope or "") == "customer":
+        return _may(req, target_id)
+    from lannoc_rmm_agent import rmm_scope_refusal
+    why = rmm_scope_refusal(req.data_dir, req.group(), [str(target_id or "")])
+    if why:
+        req.send(403, {"ok": False, "error_key": "epErrScope", "error": why})
+    return not why
+
+
+def _customer_of(data_dir: Path, rows: str, rid: str, default: Any) -> Any:
+    """The customer a contract (by id) or an alert ticket (by alert key) already belongs to, else default."""
+    with _LOCK:
+        have = _load(data_dir).get(rows) or []
+    row = have.get(rid) if isinstance(have, dict) else next((r for r in have if r.get("id") == rid), None)
+    return row.get("customer_id") if row else default
+
+
 def route_psa_summary(req: Any) -> None:
-    req.send(200, get_psa_summary(req.data_dir))
+    from lannoc_rmm_scope_gate import own_rows
+    res = get_psa_summary(req.data_dir)
+    for key in ("time_entries", "contracts", "invoices", "dedup_open_tickets"):
+        res[key] = own_rows(req, res[key])
+    res["sla_breached_count"] = sum(1 for t in res["dedup_open_tickets"] if t.get("sla_breached"))
+    req.send(200, res)
 
 
 def route_psa_custom_fields(req: Any) -> None:
     sc = req.query("scope", "asset").strip()
     tid = req.query("target_id", "").strip()
+    if not _may_target(req, sc, tid):
+        return
     req.send(200, get_custom_field_values(req.data_dir, sc, tid, redact_secrets=True))
 
 
 def route_psa_time(req: Any) -> None:
-    req.send_result(log_time_entry(req.data_dir, req.body(allow_empty=False), actor=req.actor()))
+    body = req.body(allow_empty=False)
+    if _may(req, body.get("customer_id")):
+        req.send_result(log_time_entry(req.data_dir, body, actor=req.actor()))
 
 
 def route_psa_contracts_save(req: Any) -> None:
-    req.send_result(save_contract(req.data_dir, req.body(allow_empty=False)))
+    body = req.body(allow_empty=False)
+    cid = body.get("customer_id")
+    if _may(req, cid, _customer_of(req.data_dir, "contracts", str(body.get("id") or "").strip()[:48], cid)):
+        req.send_result(save_contract(req.data_dir, body))
 
 
 def route_psa_invoices_generate(req: Any) -> None:
     from lannoc_rmm_agent import list_rmm_agents
     body = req.body(allow_empty=False)
+    if not _may(req, body.get("customer_id")):
+        return
     ags = list_rmm_agents(req.data_dir).get("agents") or []
     req.send_result(generate_invoice(req.data_dir, str(body.get("customer_id") or ""), ags))
 
 
 def route_psa_custom_fields_def(req: Any) -> None:
-    req.send_result(save_custom_field_def(req.data_dir, req.body(allow_empty=False)))
+    if _may(req, ""):
+        req.send_result(save_custom_field_def(req.data_dir, req.body(allow_empty=False)))
 
 
 def route_psa_custom_fields_set(req: Any) -> None:
     body = req.body(allow_empty=False)
+    if not _may_target(req, body.get("scope") or "asset", body.get("target_id")):
+        return
     req.send_result(
         set_custom_field_values(
             req.data_dir,
@@ -426,6 +467,9 @@ def route_psa_custom_fields_set(req: Any) -> None:
 
 def route_psa_alerts_dedup(req: Any) -> None:
     body = req.body(allow_empty=False)
+    cid = body.get("customer_id")
+    if not _may(req, cid, _customer_of(req.data_dir, "dedup_tickets", str(body.get("alert_key") or "").strip()[:120], cid)):
+        return
     req.send_result(
         ingest_alert_dedup(
             req.data_dir,
@@ -440,6 +484,8 @@ def route_psa_alerts_dedup(req: Any) -> None:
 
 def route_psa_alerts_autoclose(req: Any) -> None:
     body = req.body(allow_empty=False)
+    if not _may(req, *[c for c in [_customer_of(req.data_dir, "dedup_tickets", str(body.get("alert_key") or "").strip()[:120], None)] if c is not None]):
+        return
     req.send(
         200,
         resolve_alert_autoclose(

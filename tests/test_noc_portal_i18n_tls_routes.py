@@ -37,6 +37,9 @@ class FakeHttp:
     def _rmm_actor(self, step_up=None):
         return "synthetic-tech"
 
+    def _rmm_group(self, requested=None):
+        return "ugrp_admins"
+
 
 class Batch19RouteTests(unittest.TestCase):
     def setUp(self):
@@ -56,6 +59,7 @@ class Batch19RouteTests(unittest.TestCase):
         self.tls.http_port = 18080
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "tls_manager": lambda: self.tls,
+            "step_up_available": lambda: False,
         })
         for mod in (lannoc_noc_pro, lannoc_reg_portal, lannoc_i18n_overrides, lannoc_tls):
             self.router.add(mod)
