@@ -21,6 +21,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Setting the Admin Password Took the Admin's Rights Away**: Saving a new password in the *Add / Update User* form without ticking the groups removed them. What is not sent now stays as it was.
 - **Riser Links Accepted Anything**: A riser could point to a device that is not on the map, and empty fields became "Floor 1", "Floor 2" and "10 Gbps". The floor now comes from the device, or the card asks for it.
 - **Password Managers Could Hang a Request**: A locked Bitwarden or 1Password command waited for a password on a terminal nobody sees.
+- **PowerShell over SSH on Windows Servers**: Scripts longer than about 3,000 characters failed with "The command line is too long", errors came back as XML, scripts that start with `param` got broken letters, and the exit code of a program was always 1. Found and checked on a real Windows Server 2025.
+- **Shutdown Sequences on Windows Servers**: The step needs bash, which Windows does not have, so it always failed. Z9 now runs the command in PowerShell there.
 - **Serbian in One Alphabet**: 620 lines of the Serbian language pack were in Cyrillic while the rest is in Latin letters.
 
 ## [5.26.2] — 2026-12-22

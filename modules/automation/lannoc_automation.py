@@ -904,11 +904,34 @@ def _run_script(cmd: list[str], stdin: bytes | None, timeout: int) -> "subproces
         raise KeyedError("errScriptTimeout", f"No result within {timeout} seconds, so Z9 stopped waiting.", {"sec": timeout}) from None
 
 
-def _powershell_encoded(script: str) -> str:
-    """For -EncodedCommand. The first line keeps progress bars out of the error output and the characters right."""
-    if not re.match(r"\s*(param\b|using\b|\[CmdletBinding|#requires)", script, re.I):  # these must stay first
-        script = "$ProgressPreference='SilentlyContinue'; try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}\n" + script
-    return base64.b64encode(script.encode("utf-16le")).decode("ascii")
+# Reads the script as base64 from standard input: a command line on Windows ends at 8191 characters. The end that is
+# added gives the exit code of the last program; it is left out where it does not fit (begin / process / end blocks).
+_POWERSHELL_START = """
+$ProgressPreference = 'SilentlyContinue'
+try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch {}
+$z9s = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((@($input) -join '')))
+try { $z9b = [ScriptBlock]::Create($z9s + "`nif (-not `$?) { if (`$LASTEXITCODE) { exit `$LASTEXITCODE }; exit 1 }") } catch { $z9b = [ScriptBlock]::Create($z9s) }
+. $z9b
+"""
+
+
+def _powershell_run(script: str) -> tuple[list[str], bytes]:
+    """(arguments for PowerShell, what goes to its standard input)"""
+    start = base64.b64encode(_POWERSHELL_START.encode("utf-16le")).decode("ascii")
+    return (["-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", start],
+            base64.encodebytes(script.encode("utf-8")))
+
+
+def _powershell_errors(raw: bytes) -> bytes:
+    """Windows PowerShell writes its errors as XML when nobody sits at the screen: only their text is kept."""
+    text = (raw or b"").decode("utf-8", errors="replace")
+    if "#< CLIXML" not in text:
+        return raw or b""
+
+    def plain(m: "re.Match[str]") -> str:
+        said = "".join(re.findall(r'<S S="(?:Error|Warning)">(.*?)</S>', m.group(0), re.S))
+        return re.sub(r"_x([0-9A-Fa-f]{4})_", lambda c: chr(int(c.group(1), 16)), _html.unescape(said))
+    return re.sub(r"#< CLIXML\s*<Objs.*?</Objs>", plain, text, flags=re.S).encode("utf-8", errors="replace")
 
 
 def _tail(raw: bytes, limit: int) -> str:
@@ -937,12 +960,13 @@ def run_remote_script(
         ps_bin = shutil.which("pwsh") or shutil.which("powershell")
         if not ps_bin:
             raise RuntimeError("PowerShell (powershell / pwsh) is not installed on this host")
-        cp = _run_script([ps_bin, "-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", _powershell_encoded(script_text)], None, timeout)
+        args, stdin_data = _powershell_run(script_text)
+        cp = _run_script([ps_bin, *args], stdin_data, timeout)
         return {
             "ok": cp.returncode == 0,
             "exitCode": cp.returncode,
             "stdout": _tail(cp.stdout, 12000),
-            "stderr": _tail(cp.stderr, 6000),
+            "stderr": _tail(_powershell_errors(cp.stderr), 6000),
             "durationMs": int((time.monotonic() - t0) * 1000),
             "mode": mode,
             "host": "localhost",
@@ -975,8 +999,8 @@ def run_remote_script(
 
     target = f"{safe_user}@{safe_host}"
     if mode == "powershell_ssh":
-        cmd += [target, f"powershell -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand {_powershell_encoded(script_text)}"]
-        stdin_data = None
+        args, stdin_data = _powershell_run(script_text)
+        cmd += [target, " ".join(["powershell", *args])]
     else:
         cmd += [target, "bash -s"]
         stdin_data = (script_text.replace("\r\n", "\n") + "\n").encode("utf-8")
@@ -986,7 +1010,7 @@ def run_remote_script(
         "ok": cp.returncode == 0,
         "exitCode": cp.returncode,
         "stdout": _tail(cp.stdout, 12000),
-        "stderr": _tail(cp.stderr, 6000),
+        "stderr": _tail(_powershell_errors(cp.stderr), 6000),
         "durationMs": int((time.monotonic() - t0) * 1000),
         "mode": mode,
         "host": safe_host,
