@@ -51,7 +51,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertEqual(rec["status"], "dispatched")
         self.assertEqual(rec["dispatched_count"], 2)
         self.assertEqual(len(dispatched), 2)
-        self.assertIn("winget install --id '7zip.7zip'", dispatched[0]["script"])
+        self.assertIn("$wg install --id '7zip.7zip'", dispatched[0]["script"])
         self.assertEqual(dispatched[0]["shell"], "powershell")
         self.assertIn("apt-get install -y 'p7zip-full'", dispatched[1]["script"])
         self.assertEqual(dispatched[1]["shell"], "bash")

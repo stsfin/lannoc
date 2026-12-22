@@ -54,6 +54,9 @@
     return String(raw || "");
   };
 
+  // Module switches (Settings > Modules); a part of a module that is switched off is not shown.
+  const modOn = (k) => !k || (window.Z9_ENABLED_MODULES || {})[k] !== false;
+  const TAB_MODULE = { rings: "patching", tls: "ops_radars", containers: "ops_radars", wan: "ops_radars" };
   let _opsTab = "maint"; // maint | rings | tls | containers
 
   // ── 25.9 Maintenance Windows & Alert Silencing ─────────────────────────────
@@ -472,6 +475,7 @@
 
   function mountOps25Hub(container) {
     if (!container) return;
+    if (!modOn(TAB_MODULE[_opsTab])) _opsTab = "maint";
     container.innerHTML = `
       <div class="settings-card" style="margin:0;gap:12px">
         <div style="display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:8px">
@@ -484,6 +488,7 @@
         </div>
         <div id="v25-ops-body"></div>
       </div>`;
+    container.querySelectorAll("[data-o25]").forEach((b) => b.classList.toggle("hidden", !modOn(TAB_MODULE[b.dataset.o25])));
     container.querySelectorAll("[data-o25]").forEach((b) => b.addEventListener("click", () => {
       _opsTab = b.dataset.o25;
       mountOps25Hub(container);

@@ -48,7 +48,7 @@ ENDPOINT_FLOW_BLOCKS: list[dict[str, Any]] = [
         "icon": "hard-drive",
         "label": "Check Disk Free %",
         "description": "Checks endpoint free disk space and routes to OK or FAIL if below threshold.",
-        "default_cfg": {"drive": "C:", "min_free_pct": 15, "os": "auto"},
+        "default_cfg": {"agentId": "", "drive": "C:", "min_free_pct": 15},
         "ps_template": "$d=Get-PSDrive -Name '{drive_letter}' -EA SilentlyContinue; $pct=[math]::Round(($d.Free/($d.Used+$d.Free))*100,1); Write-Output \"FREE_PCT=$pct\"; if($pct -lt {min_free_pct}){{exit 1}}",
         "sh_template": "PCT=$(df -P / | awk 'NR==2{{gsub(/%/,\"\",$5); print 100-$5}}'); echo \"FREE_PCT=$PCT\"; [ \"$PCT\" -ge {min_free_pct} ]",
     },
@@ -57,8 +57,8 @@ ENDPOINT_FLOW_BLOCKS: list[dict[str, Any]] = [
         "category": "endpoint_automation",
         "icon": "trash",
         "label": "Clear Temp & Cache",
-        "description": "Safely cleans OS temp folders and old update caches without touching user documents.",
-        "default_cfg": {"older_than_days": 7, "include_windows_update": False},
+        "description": "Deletes files older than the given days from the system temp folders.",
+        "default_cfg": {"agentId": "", "older_than_days": 7},
         "ps_template": "$lim=(Get-Date).AddDays(-{older_than_days}); Get-ChildItem $env:TEMP,'C:\\Windows\\Temp' -Recurse -Force -EA SilentlyContinue | Where-Object {{!$_.PSIsContainer -and $_.LastWriteTime -lt $lim}} | Remove-Item -Force -EA SilentlyContinue; Write-Output 'TEMP_CLEARED'",
         "sh_template": "find /tmp -type f -mtime +{older_than_days} -delete 2>/dev/null; echo 'TEMP_CLEARED'",
     },
@@ -68,7 +68,7 @@ ENDPOINT_FLOW_BLOCKS: list[dict[str, Any]] = [
         "icon": "refresh-cw",
         "label": "Restart OS Service",
         "description": "Restarts a Windows Service or Linux systemd unit and verifies it is active.",
-        "default_cfg": {"service_name": "Spooler", "wait_seconds": 5},
+        "default_cfg": {"agentId": "", "service_name": "Spooler", "wait_seconds": 5},
         "ps_template": "Restart-Service -Name '{service_name}' -Force -EA Stop; Start-Sleep -Seconds {wait_seconds}; $s=(Get-Service -Name '{service_name}').Status; Write-Output \"SERVICE_STATUS=$s\"; if($s -ne 'Running'){{exit 1}}",
         "sh_template": "systemctl restart '{service_name}' && sleep {wait_seconds} && systemctl is-active --quiet '{service_name}' && echo 'SERVICE_STATUS=Running'",
     },
@@ -86,7 +86,7 @@ ENDPOINT_FLOW_BLOCKS: list[dict[str, Any]] = [
         "icon": "ticket",
         "label": "Open Remediation Ticket",
         "description": "Opens a PSA ticket automatically if automated remediation fails or needs technician follow-up.",
-        "default_cfg": {"subject": "Auto-Remediation Escalation", "priority": "high", "assign_group": "Tech"},
+        "default_cfg": {"subject": "Auto-Remediation Escalation", "priority": "high"},
     },
 ]
 
@@ -162,18 +162,25 @@ def simulate_endpoint_chain(blocks: list[dict[str, Any]], context: dict[str, Any
 # ─────────────────────────────────────────────────────────────────────────────
 
 COMSTORE_CATALOG: list[dict[str, Any]] = [
-    {"id": "app-7zip", "kind": "app", "name": "7-Zip", "version": "24.09", "os": ["windows", "linux"], "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip", "category": "Utilities", "verified": True},
-    {"id": "app-chrome", "kind": "app", "name": "Google Chrome Enterprise", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome", "category": "Browsers", "verified": True},
-    {"id": "app-firefox-esr", "kind": "app", "name": "Mozilla Firefox ESR", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Mozilla.Firefox.ESR", "apt": "firefox-esr", "brew": "firefox", "category": "Browsers", "verified": True},
+    {"id": "app-7zip", "kind": "app", "name": "7-Zip", "version": "latest", "os": ["windows", "linux"], "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip", "category": "Utilities", "verified": True},
+    {"id": "app-chrome", "kind": "app", "name": "Google Chrome Enterprise", "version": "latest", "os": ["windows", "macos"], "winget": "Google.Chrome", "brew": "google-chrome", "category": "Browsers", "verified": True},
+    {"id": "app-firefox-esr", "kind": "app", "name": "Mozilla Firefox ESR", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Mozilla.Firefox.ESR", "apt": "firefox-esr", "brew": "firefox@esr", "category": "Browsers", "verified": True},
     {"id": "app-notepadpp", "kind": "app", "name": "Notepad++", "version": "latest", "os": ["windows"], "winget": "Notepad++.Notepad++", "category": "Utilities", "verified": True},
     {"id": "app-vlc", "kind": "app", "name": "VLC Media Player", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "VideoLAN.VLC", "apt": "vlc", "brew": "vlc", "category": "Media", "verified": True},
     {"id": "app-adobe-reader", "kind": "app", "name": "Adobe Acrobat Reader DC", "version": "latest", "os": ["windows", "macos"], "winget": "Adobe.Acrobat.Reader.64-bit", "brew": "adobe-acrobat-reader", "category": "Productivity", "verified": True},
-    {"id": "app-tailscale", "kind": "app", "name": "Tailscale VPN", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "tailscale.tailscale", "apt": "tailscale", "brew": "tailscale", "category": "Networking", "verified": True},
+    {"id": "app-tailscale", "kind": "app", "name": "Tailscale VPN", "version": "latest", "os": ["windows", "macos"], "winget": "tailscale.tailscale", "brew": "tailscale", "category": "Networking", "verified": True},
     {"id": "app-git", "kind": "app", "name": "Git", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Git.Git", "apt": "git", "brew": "git", "category": "Developer", "verified": True},
     {"id": "cmp-disk-clean", "kind": "component", "name": "Disk Cleanup & WinSxS Trim", "version": "2.1", "os": ["windows"], "category": "Maintenance", "verified": True, "script": "Dism.exe /online /Cleanup-Image /StartComponentCleanup; Write-Output 'CLEAN_OK'"},
-    {"id": "cmp-dns-reset", "kind": "component", "name": "Flush DNS & Reset Winsock", "version": "1.4", "os": ["windows", "macos", "linux"], "category": "Networking", "verified": True, "script": "ipconfig /flushdns"},
+    {"id": "cmp-dns-reset", "kind": "component", "name": "Flush DNS Cache", "version": "1.4", "os": ["windows", "macos", "linux"], "category": "Networking", "verified": True, "script": {
+        "windows": "ipconfig /flushdns",
+        "macos": "dscacheutil -flushcache; killall -HUP mDNSResponder; echo 'DNS_FLUSHED'",
+        "linux": "resolvectl flush-caches 2>/dev/null || systemd-resolve --flush-caches 2>/dev/null || { echo 'No DNS cache service (systemd-resolved) on this system' >&2; exit 1; }; echo 'DNS_FLUSHED'",
+    }},
     {"id": "cmp-spooler-heal", "kind": "component", "name": "Print Spooler Auto-Heal", "version": "1.2", "os": ["windows"], "category": "Remediation", "verified": True, "script": "Stop-Service Spooler -Force; Remove-Item C:\\Windows\\System32\\spool\\PRINTERS\\* -Force -EA SilentlyContinue; Start-Service Spooler"},
-    {"id": "mon-pending-reboot", "kind": "monitor", "name": "Pending Reboot Detector", "version": "1.5", "os": ["windows", "linux"], "category": "Monitoring", "verified": True, "script": "Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'"},
+    {"id": "mon-pending-reboot", "kind": "monitor", "name": "Pending Reboot Detector", "version": "1.5", "os": ["windows", "linux"], "category": "Monitoring", "verified": True, "script": {
+        "windows": "if ((Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending') -or (Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired')) { 'REBOOT_PENDING' } else { 'NO_REBOOT_PENDING' }",
+        "linux": "if [ -f /var/run/reboot-required ] || { command -v needs-restarting >/dev/null 2>&1 && ! needs-restarting -r >/dev/null 2>&1; }; then echo REBOOT_PENDING; else echo NO_REBOOT_PENDING; fi",
+    }},
 ]
 
 
@@ -211,38 +218,36 @@ def upsert_comstore_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any
 
 
 def build_comstore_install_script(item: dict[str, Any], target_os: str = "windows") -> tuple[str, str]:
-    """Build (shell, script) for installing a ComStore app or running a component/monitor."""
-    os_low = str(target_os or "windows").strip().lower()
-    is_win = os_low.startswith("win")
-    is_mac = "darwin" in os_low or "mac" in os_low
-    kind = str(item.get("kind") or "app").lower()
-    if kind in ("component", "monitor"):
-        scr = str(item.get("script") or "").strip()
-        if not scr:
-            raise ValueError(f"ComStore item {item.get('id')} has no script")
-        return ("powershell" if is_win else "bash"), scr
+    """(shell, script) that installs a ComStore app or runs a component/monitor; ValueError if it does not fit the OS."""
+    from lannoc_rmm_agent import WINGET_RESOLVE_PS, brew_as_owner_sh, os_kind
+    kind = os_kind(target_os) or "windows"
+    if kind not in (item.get("os") or []):
+        raise ValueError(f"{item.get('name')} is not available for {kind}")
+    shell = "powershell" if kind == "windows" else "bash"
+    if str(item.get("kind") or "app").lower() in ("component", "monitor"):
+        scr = item.get("script") or ""
+        scr = str(scr.get(kind) or "") if isinstance(scr, dict) else str(scr)
+        if not scr.strip():
+            raise ValueError(f"ComStore item {item.get('id')} has no script for {kind}")
+        return shell, scr.strip()
 
-    if is_win:
-        pkg = str(item.get("winget") or "").strip()
-        if not pkg:
-            raise ValueError(f"{item.get('name')} has no winget package ID")
-        pkg_safe = pkg.replace("'", "").replace(";", "").replace("&", "")
-        scr = (
-            f"winget install --id '{pkg_safe}' --exact --silent "
-            "--accept-package-agreements --accept-source-agreements"
-        )
-        return "powershell", scr
-    if is_mac:
-        pkg = str(item.get("brew") or "").strip()
-        if not pkg:
-            raise ValueError(f"{item.get('name')} has no Homebrew package ID")
-        pkg_safe = pkg.replace("'", "").replace(";", "").replace("&", "")
-        return "bash", f"brew install '{pkg_safe}' || brew upgrade '{pkg_safe}'"
-    pkg = str(item.get("apt") or "").strip()
+    field, manager = {"windows": ("winget", "winget"), "macos": ("brew", "Homebrew"), "linux": ("apt", "apt")}[kind]
+    pkg = str(item.get(field) or "").replace("'", "").replace(";", "").replace("&", "").strip()
     if not pkg:
-        raise ValueError(f"{item.get('name')} has no apt package ID")
-    pkg_safe = pkg.replace("'", "").replace(";", "").replace("&", "")
-    return "bash", f"DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install -y '{pkg_safe}'"
+        raise ValueError(f"{item.get('name')} has no {manager} package ID")
+    if kind == "windows":
+        return shell, (
+            f"{WINGET_RESOLVE_PS}\n"
+            "if (-not $wg) { [Console]::Error.WriteLine('winget is not available on this endpoint'); exit 1 }\n"
+            f"& $wg install --id '{pkg}' --exact --silent --accept-package-agreements --accept-source-agreements\n"
+            "exit $LASTEXITCODE"
+        )
+    if kind == "macos":
+        return shell, brew_as_owner_sh(f"install '{pkg}'")
+    return shell, (
+        "command -v apt-get >/dev/null 2>&1 || { echo 'apt is not available on this endpoint' >&2; exit 1; }\n"
+        f"export DEBIAN_FRONTEND=noninteractive\napt-get update -qq\napt-get install -y '{pkg}'"
+    )
 
 
 def record_comstore_deployment(
@@ -280,7 +285,8 @@ def record_comstore_deployment(
         errors: dict[str, str] = {}
         for aid in targets:
             ag = agent_map.get(aid)
-            if not ag or dispatch_fn is None:
+            if not ag or ag.get("revoked") or dispatch_fn is None:
+                errors[aid] = "Unknown or removed endpoint"
                 continue
             try:
                 shell, script = build_comstore_install_script(item, str(ag.get("os") or "windows"))
@@ -303,7 +309,7 @@ def record_comstore_deployment(
             except Exception as exc:
                 errors[aid] = str(exc)
 
-        status = "dispatched" if command_ids else ("failed" if errors and not command_ids else "queued")
+        status = "dispatched" if command_ids else "failed"
         p = Path(data_dir) / "comstore_v29.json"
         st = _load_json(p, {"policies": [], "deployments": []})
         rec = {

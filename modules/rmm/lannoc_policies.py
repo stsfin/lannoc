@@ -186,17 +186,28 @@ def resolve_folder_policy(folders: list[dict[str, Any]], folder_id: str) -> dict
     }
 
 
-def list_policies(data_dir: Path) -> dict[str, Any]:
+def _folder_for_agent(st: dict[str, Any], agent_id: str, customer_id: str) -> str:
+    """The folder that applies to an endpoint: its own, else the first one given to its customer."""
+    fid = str(st["agent_assignments"].get(agent_id) or "").strip()
+    if not fid and customer_id:
+        fid = next((str(f.get("id") or "") for f in st["folders"] if str(f.get("customer_id") or "").strip() == customer_id), "")
+    return fid
+
+
+def list_policies(data_dir: Path, agents: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Folders with their inherited settings. member_count covers the given endpoints (without them: assignments only)."""
     with _LOCK:
         st = _load(data_dir)
     folders = st["folders"]
     assigns = st["agent_assignments"]
+    members = list(assigns.values()) if agents is None else [
+        _folder_for_agent(st, str(a.get("agent_id") or ""), str(a.get("customer_id") or "")) for a in agents if not a.get("revoked")]
     out = []
     for f in folders:
         fid = str(f.get("id") or "")
         res = resolve_folder_policy(folders, fid)
         rec = dict(f)
-        rec["member_count"] = sum(1 for v in assigns.values() if v == fid)
+        rec["member_count"] = members.count(fid)
         rec["chain"] = res["chain"]
         rec["effective"] = res["effective"]
         rec["provenance"] = res["provenance"]
@@ -284,11 +295,7 @@ def assign_agent_policy(data_dir: Path, agent_id: str, folder_id: str) -> dict[s
 def get_effective_policy_for_agent(data_dir: Path, agent_id: str, customer_id: str = "") -> dict[str, Any]:
     with _LOCK:
         st = _load(data_dir)
-    fid = str(st["agent_assignments"].get(agent_id) or "").strip()
-    if not fid and customer_id:
-        match = next((f for f in st["folders"] if str(f.get("customer_id") or "").strip() == customer_id), None)
-        if match:
-            fid = str(match.get("id") or "")
+    fid = _folder_for_agent(st, agent_id, customer_id)
     if not fid:
         return {"ok": True, "folder_id": "", "chain": [], "effective": copy.deepcopy(_DEFAULT_EFFECTIVE), "provenance": {}}
     return resolve_folder_policy(st["folders"], fid)
@@ -296,8 +303,9 @@ def get_effective_policy_for_agent(data_dir: Path, agent_id: str, customer_id: s
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def route_policies_list(req: Any) -> None:
-    from lannoc_rmm_endpoint_tools import scoped_agent_ids
-    res, ids = list_policies(req.data_dir), scoped_agent_ids(req)
+    from lannoc_rmm_agent import list_rmm_agents
+    from lannoc_rmm_endpoint_tools import scoped_agent_ids, visible
+    res, ids = list_policies(req.data_dir, visible(req, list_rmm_agents(req.data_dir).get("agents") or [])), scoped_agent_ids(req)
     if ids is not None:
         res["agent_assignments"] = {a: f for a, f in res["agent_assignments"].items() if a in ids}
     req.send(200, res)

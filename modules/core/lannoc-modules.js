@@ -37,6 +37,7 @@
       ["tab-stats", "stats"],
       ["tab-audit", "audit"],
       ["tab-flows", "flows"],
+      ["tab-rmm", "rmm"],
     ];
     for (const [id, key] of mapTab) {
       const el = document.getElementById(id);

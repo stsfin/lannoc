@@ -1256,6 +1256,9 @@ def execute_flow(
         branch = "ok"
         detail = ""
         extra: dict[str, Any] = {}
+        is_action = ntype.startswith(("act_", "rmm_")) and ntype != "rmm_branch"
+        if is_action:
+            ctx.pop("prev.exit_code", None)
 
         if ntype.startswith("trigger_"):
             tgt = str(cfg.get("target") or "").strip()
@@ -1559,7 +1562,7 @@ def execute_flow(
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Webhook error: {exc}"
-        elif ntype == "act_ticket":
+        elif ntype in ("act_ticket", "rmm_open_ticket"):
             subj = _rv(cfg.get("subject") or node.get("label") or "Z9 Control Center Flow Incident")
             desc = _rv(cfg.get("description") or ctx.get("prev.output") or "")
             prio = str(cfg.get("priority") or "high")
@@ -1686,6 +1689,8 @@ def execute_flow(
                         key_id=str(cfg.get("keyId") or ""),
                     )
                     branch = "ok" if res.get("ok") else "fail"
+                    if res.get("exitCode") is not None:
+                        ctx["prev.exit_code"] = str(res["exitCode"])
                     out_snip = (res.get("stdout") or res.get("stderr") or "").strip().splitlines()
                     detail = f"Exit {res.get('exitCode')} ({res.get('durationMs')}ms): {(out_snip[0] if out_snip else 'done')[:120]}"
                 except Exception as exc:
@@ -1734,6 +1739,13 @@ def execute_flow(
                 except Exception as exc:
                     branch = "fail"
                     detail = f"RMM check error: {exc}"
+        elif ntype.startswith("rmm_"):
+            import lannoc_flow_endpoint_blocks as _ep_blocks
+            try:
+                branch, detail = _ep_blocks.run(data_dir, ntype, cfg, ctx, dry_run)
+            except Exception as exc:
+                branch = "fail"
+                detail = f"Endpoint block error: {exc}"
         elif ntype == "act_rmm_script":
             aid = str(cfg.get("agentId") or "").strip()
             shell = str(cfg.get("shell") or "bash").strip()
@@ -1840,6 +1852,8 @@ def execute_flow(
             detail = f"Unknown block type '{ntype}': nothing was done"
 
         ctx["prev.output"] = detail
+        if is_action:  # what "exit_code" in a condition reads: the step's own code, else 0 for success and 1 for failure
+            ctx.setdefault("prev.exit_code", "0" if branch == "ok" else "1")
         step_rec = {
             "ts": ts,
             "nodeId": nid,
@@ -2413,7 +2427,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             if bad:
                 hits.append(ag)
         first = hits[0] if hits else {}
-        ctx = {"node.label": str(first.get("hostname") or ""), "node.ip": str(first.get("ip") or first.get("lan_ip") or "")}
+        ctx = {"agent.id": str(first.get("agent_id") or ""), "node.label": str(first.get("hostname") or ""), "node.ip": str(first.get("ip") or first.get("lan_ip") or "")}
         what = f"{cond}{': ' + svc if svc and cond == 'service_down' else ''}"
         return (f"RMM {what} on {first.get('hostname')}", ctx) if _edge(key, bool(hits), commit) else ("", {})
     if nt == "trigger_win_event":
@@ -2435,7 +2449,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             return "", {}
         e0 = new[0]
         return (f"Event {e0.get('event_id')} on {e0.get('hostname')}", {"node.label": str(e0.get("hostname") or ""),
-                "prev.output": f"[{e0.get('log')}] Event {e0.get('event_id')} ({e0.get('source')}): {e0.get('message')}"})
+                "agent.id": str(e0.get("agent_id") or ""), "prev.output": f"[{e0.get('log')}] Event {e0.get('event_id')} ({e0.get('source')}): {e0.get('message')}"})
     return "", {}
 
 

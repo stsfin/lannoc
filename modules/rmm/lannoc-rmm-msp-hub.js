@@ -23,10 +23,14 @@
     const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
     if (!r.ok || j.ok === false) {
       const msg = j.error_key ? tf(j.error_key, j.error || `HTTP ${r.status}`, j.error_params || {}) : (j.error || `HTTP ${r.status}`);
-      throw new Error(msg);
+      throw Object.assign(new Error(msg), { key: j.error_key || "" });
     }
     return j;
   };
+
+  // Module switches (Settings > Modules); a part of a module that is switched off is not shown.
+  const modOn = (k) => !k || (window.Z9_ENABLED_MODULES || {})[k] !== false;
+  const TAB_MODULE = { psa: "psa_billing", portal: "portal", integrations: "integrations" };
 
   let _p27Tab = "policies"; // policies | psa | portal | fields | integrations
 
@@ -36,6 +40,8 @@
     let data;
     try { data = await api("/api/v56/policies"); } catch (e) { box.innerHTML = `<div class="hint" style="color:var(--danger,#ef4444)">${esc(e.message)}</div>`; return; }
     const folders = data.folders || [];
+    const customers = (await api("/api/v56/rmm-agent/customers", { headers: hdrs() }).catch(() => ({}))).customers || [];
+    const custName = (id) => customers.find((c) => c.id === id)?.name || id;
     box.innerHTML = `
       <div style="margin-bottom:10px"><strong>${esc(t("v271PolTitle", "Hierarchical Policy Folders & Inheritance Engine"))}</strong>
         <div class="hint" style="margin-top:4px;font-size:11px">${esc(t("v85PolAppliedHint", "Watched and ignored services apply to the endpoints in a folder. Alert thresholds, patch schedule and tray name are saved only for now."))}</div></div>
@@ -44,6 +50,10 @@
         <select id="v271-parent">
           <option value="">${esc(t("v271RootOpt", "— Root / Base Policy —"))}</option>
           ${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}
+        </select>
+        <select id="v271-cust">
+          <option value="">${esc(t("v75Customer", "Customer"))}: —</option>
+          ${customers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
         </select>
         <input id="v271-svcs" type="text" placeholder="${esc(t("v271SvcsPh", "Watched services (comma-sep)"))}" />
         <input id="v271-disk" type="number" placeholder="${esc(t("v83DiskPctPh", "Disk % (e.g. 90)"))}" min="50" max="99" />
@@ -57,6 +67,7 @@
               <div>
                 <strong>${esc(f.name)}</strong>
                 <span class="badge" style="font-size:10px;margin-left:6px">${Number(f.member_count || 0)} ${esc(t("v271Endpoints", "endpoints"))}</span>
+                ${f.customer_id ? `<span class="hint" style="margin-left:6px;font-size:11px">${esc(t("v75Customer", "Customer"))}: ${esc(custName(f.customer_id))}</span>` : ""}
                 <span class="hint" style="margin-left:6px;font-size:11px">${(f.chain || []).map((c) => esc(c.name)).join(" → ")}</span>
               </div>
               <button type="button" class="btn xs v271-del" data-id="${esc(f.id)}">✕</button>
@@ -79,7 +90,7 @@
         if (brand) overrides.tray_brand_name = brand;
         await api("/api/v56/policies/save", {
           method: "POST", headers: hdrs(),
-          body: JSON.stringify({ name: box.querySelector("#v271-name").value, parent_id: box.querySelector("#v271-parent").value, overrides }),
+          body: JSON.stringify({ name: box.querySelector("#v271-name").value, parent_id: box.querySelector("#v271-parent").value, customer_id: box.querySelector("#v271-cust").value, overrides }),
         });
         toast(t("v271SavedToast", "Policy folder saved."));
         renderPolicies(box);
@@ -146,7 +157,13 @@
       const cid = (box.querySelector("#v272-cid").value || "").trim() || (contracts[0] && contracts[0].customer_id) || "";
       if (!cid) { toast(t("v85EnterCustomerId", "Enter a Customer ID first."), "err"); return; }
       try {
-        const res = await api("/api/v56/psa/invoices/generate", { method: "POST", headers: hdrs(), body: JSON.stringify({ customer_id: cid }) });
+        const make = (again) => api("/api/v56/psa/invoices/generate", { method: "POST", headers: hdrs(), body: JSON.stringify({ customer_id: cid, again }) });
+        let res;
+        try { res = await make(false); } catch (e) {
+          if (e.key !== "v88ErrAlreadyInvoiced") throw e;
+          if (!window.confirm(e.message)) return;
+          res = await make(true);
+        }
         toast(tf("v83InvoiceCreated", "Invoice {id} ({total} {cur}) created.", { id: res.invoice.id, total: res.invoice.subtotal, cur: res.invoice.currency }));
         renderPsa(box);
       } catch (e) { toast(e.message, "err"); }
@@ -325,6 +342,7 @@
 
   function mountPhase27Hub(container) {
     if (!container) return;
+    if (!modOn(TAB_MODULE[_p27Tab])) _p27Tab = "policies";
     container.innerHTML = `
       <div class="settings-card" style="margin:0;gap:12px">
         <div style="display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:8px">
@@ -337,6 +355,7 @@
         </div>
         <div id="v27-hub-body"></div>
       </div>`;
+    container.querySelectorAll("[data-p27]").forEach((b) => b.classList.toggle("hidden", !modOn(TAB_MODULE[b.dataset.p27])));
     container.querySelectorAll("[data-p27]").forEach((b) => b.addEventListener("click", () => { _p27Tab = b.dataset.p27; mountPhase27Hub(container); }));
     const body = container.querySelector("#v27-hub-body");
     if (_p27Tab === "policies") renderPolicies(body);

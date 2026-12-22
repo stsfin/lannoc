@@ -337,6 +337,7 @@ def reorder_patch_policies(data_dir: Path, ordered_ids: list[str]) -> dict[str, 
 
 def evaluate_patch_item(data_dir: Path, patch_item: dict[str, Any]) -> dict[str, Any]:
     """Evaluate a pending update against enabled enterprise patch approval policies (first match wins)."""
+    from lannoc_rmm_agent import os_kind
     st = get_patch_enterprise_state(data_dir)
     kb = str(patch_item.get("kb") or patch_item.get("id") or "").upper().strip()
     cat = str(patch_item.get("category") or "other").lower().strip()
@@ -347,7 +348,7 @@ def evaluate_patch_item(data_dir: Path, patch_item: dict[str, Any]) -> dict[str,
         if not pol.get("enabled"):
             continue
         os_f = str(pol.get("os_filter") or "all").lower()
-        if os_f != "all" and os_f not in os_name:
+        if os_f != "all" and os_kind(os_f) != os_kind(os_name):
             continue
         if kb and kb in (pol.get("kb_exclude") or []):
             return {"decision": "decline", "policy_id": pol["id"], "policy_name": pol["name"], "reason": f"kb_excluded:{kb}"}
@@ -420,6 +421,16 @@ def get_config_compliance_state(data_dir: Path) -> dict[str, Any]:
         return st
 
 
+def public_config_compliance_state(data_dir: Path) -> dict[str, Any]:
+    """The rules and findings without device configs: those hold password hashes and SNMP communities."""
+    st = get_config_compliance_state(data_dir)
+    st["rules"] = [{**{k: v for k, v in r.items() if k != "golden_baselines"}, "baseline_count": len(r.get("golden_baselines") or {})}
+                   for r in st["rules"]]
+    st["drift_alerts"] = [{**a, "drifts": [{k: v for k, v in d.items() if k != "diff_preview"} for d in a.get("drifts") or []]}
+                          for a in st["drift_alerts"]]
+    return st
+
+
 def upsert_compliance_rule(data_dir: Path, rule: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         st = get_config_compliance_state(data_dir)
@@ -467,8 +478,12 @@ def evaluate_config_compliance(
     device_type: str,
     config_text: str,
     set_as_golden: bool = False,
+    golden_text: str | None = None,
 ) -> dict[str, Any]:
-    """Check running-config against all matching compliance rules & golden baseline."""
+    """Check running-config against all matching compliance rules & golden baseline.
+
+    golden_text: the baseline kept in the config backup store ("" = the device has none, so nothing to compare).
+    None keeps the baseline in the rule itself: the first config seen, or the one sent with set_as_golden."""
     with _LOCK:
         st = get_config_compliance_state(data_dir)
         now = int(time.time())
@@ -500,11 +515,11 @@ def evaluate_config_compliance(
                     pass
 
             baselines = rule.setdefault("golden_baselines", {})
-            if set_as_golden or device_id not in baselines:
+            if golden_text is None and (set_as_golden or device_id not in baselines):
                 baselines[device_id] = text
             else:
-                golden = str(baselines.get(device_id) or "")
-                if golden != text:
+                golden = str(baselines.get(device_id) or "") if golden_text is None else golden_text
+                if golden and golden != text:
                     diff_lines = list(
                         difflib.unified_diff(
                             golden.splitlines(),
@@ -553,20 +568,70 @@ def evaluate_config_compliance(
 # 29.5 Executive Health Scorecards, Patch Compliance % & SLA Uptime Reports
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _grade_for_score(score: float) -> str:
-    if score >= 95:
-        return "A+"
-    if score >= 90:
-        return "A"
-    if score >= 85:
-        return "B+"
-    if score >= 80:
-        return "B"
-    if score >= 70:
-        return "C"
-    if score >= 60:
-        return "D"
+def _grade_for_score(score: float | None) -> str:
+    if score is None:
+        return "—"
+    for limit, grade in ((95, "A+"), (90, "A"), (85, "B+"), (80, "B"), (70, "C"), (60, "D")):
+        if score >= limit:
+            return grade
     return "F"
+
+
+def _pending_updates(a: dict[str, Any]) -> int | None:
+    """Open updates of an endpoint, or None while it has not reported an update scan."""
+    tel = a.get("telemetry") if isinstance(a.get("telemetry"), dict) else {}
+    if tel.get("updates_scanned_at") or tel.get("available_updates") or tel.get("pending_updates"):
+        return int(tel.get("pending_updates") or 0)
+    pend = a.get("pending_updates")
+    if isinstance(pend, list):
+        return len(pend)
+    return int(pend) if pend is not None else None
+
+
+def _disk_encrypted(a: dict[str, Any]) -> bool | None:
+    """Whether the system disk is encrypted, or None while the endpoint has not said."""
+    tel = a.get("telemetry") if isinstance(a.get("telemetry"), dict) else {}
+    if isinstance(tel.get("bitlocker_active"), bool):
+        return tel["bitlocker_active"]
+    status = str((((a.get("inventory") or {}).get("encryption") or {}).get("status")) or "").strip().lower()
+    if status in ("on", "encrypted", "1"):
+        return True
+    if status in ("off", "unencrypted", "0"):
+        return False
+    return bool(a["bitlocker_enabled"]) if a.get("bitlocker_enabled") is not None else None
+
+
+def _hardware_reasons(a: dict[str, Any]) -> list[str] | None:
+    """What is wrong with the hardware (empty = nothing), or None while the endpoint has reported none of it."""
+    tel = a.get("telemetry") if isinstance(a.get("telemetry"), dict) else {}
+    health = (a.get("inventory") or {}).get("hardware_health") or {}
+    fill = [float(d["used_pct"]) for d in tel.get("disks") or [] if isinstance(d, dict) and d.get("used_pct") is not None]
+    if a.get("disk_pct") is not None:
+        fill.append(float(a["disk_pct"]))
+    smart = [str(d.get("health") or "") for d in health.get("disks") or [] if isinstance(d, dict) and d.get("health")]
+    age = float(a.get("hardware_age_years") or 0)
+    if not fill and not smart and not age:
+        return None
+    out = []
+    if fill and max(fill) >= 88:
+        out.append(f"Disk {max(fill):.0f}% full")
+    if any(re.search(r"unhealthy|warning|degraded|fail|pred|bad|error", h, re.I) for h in smart):
+        out.append("Disk health warning")
+    if age >= 4.0:
+        out.append(f"Hardware age {age:.1f}y")
+    return out
+
+
+def _share(values: list[bool | None]) -> float | None:
+    """Percentage of True among the known values; None when nothing is known."""
+    known = [v for v in values if v is not None]
+    return round(100.0 * sum(known) / len(known), 1) if known else None
+
+
+def _weighted(parts: list[tuple[float, float | None]]) -> float | None:
+    """Weighted average over the parts that are known."""
+    known = [(w, v) for w, v in parts if v is not None]
+    return round(sum(w * v for w, v in known) / sum(w for w, _ in known), 1) if known else None
 
 
 def _epoch_seconds(value: Any) -> float:
@@ -594,7 +659,9 @@ def compute_executive_scorecard(
     site: str = "",
     incidents: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Compute Executive Health Scorecard (Patch %, SLA Uptime %, Encryption %, Lifecycle)."""
+    """Executive Health Scorecard: updates, online now, encryption and hardware, from what the endpoints report.
+
+    A value nobody has reported is None and left out of the score, never counted as good or bad."""
     now = int(time.time())
     scoped = []
     for a in (agents or []):
@@ -606,65 +673,27 @@ def compute_executive_scorecard(
             continue
         scoped.append(a)
 
-    total = len(scoped)
-    if total == 0:
+    def measure(rows: list[dict[str, Any]]) -> dict[str, float | None]:
+        online = []
+        for x in rows:
+            seen = _epoch_seconds(x.get("last_seen_ts")) or _epoch_seconds(x.get("last_seen"))
+            online.append(bool(x.get("online")) or (seen > 0 and (now - seen) < 600))
+        pend = [_pending_updates(x) for x in rows]
+        hw = [_hardware_reasons(x) for x in rows]
         return {
-            "generated_at": now,
-            "customer_id": customer_id or "all",
-            "site": site or "all",
-            "total_endpoints": 0,
-            "online_endpoints": 0,
-            "patch_compliance_pct": 100.0,
-            "sla_uptime_pct": 100.0,
-            "encryption_pct": 100.0,
-            "hardware_health_pct": 100.0,
-            "composite_score": 100.0,
-            "grade": "A+",
-            "lifecycle_flags": [],
-            "customer_breakdown": [],
+            "online_n": sum(online),
+            "online": _share(online),
+            "patch": _share([None if p is None else p == 0 for p in pend]),
+            "enc": _share([_disk_encrypted(x) for x in rows]),
+            "hw": _share([None if r is None else not r for r in hw]),
         }
 
-    online = 0
-    patched = 0
-    encrypted = 0
-    healthy_hw = 0
+    by_cust: dict[str, list[dict[str, Any]]] = {}
     lifecycle_flags: list[dict[str, Any]] = []
-    by_cust: dict[str, dict[str, int]] = {}
-
     for a in scoped:
         cid = str(a.get("customer_id") or a.get("customer") or "Unassigned")
-        bucket = by_cust.setdefault(cid, {"total": 0, "online": 0, "patched": 0, "encrypted": 0})
-        bucket["total"] += 1
-
-        last_seen = _epoch_seconds(a.get("last_seen_ts")) or _epoch_seconds(a.get("last_seen"))
-        is_online = bool(a.get("online")) or (last_seen > 0 and (now - last_seen) < 600)
-        if is_online:
-            online += 1
-            bucket["online"] += 1
-
-        pend = a.get("pending_updates")
-        pend_count = len(pend) if isinstance(pend, list) else int(pend or a.get("updates_pending") or 0)
-        if pend_count == 0:
-            patched += 1
-            bucket["patched"] += 1
-
-        enc = a.get("encryption") or a.get("disk_encryption") or {}
-        is_enc = bool(enc.get("enabled") or enc.get("bitlocker") or enc.get("filevault") or enc.get("luks") or a.get("bitlocker_enabled"))
-        if is_enc:
-            encrypted += 1
-            bucket["encrypted"] += 1
-
-        # Hardware lifecycle risk checks: high disk (>88%), low battery health (<65%), or aging > 4y
-        disk_pct = float(a.get("disk_pct") or a.get("disk_percent") or 0)
-        age_years = float(a.get("hardware_age_years") or 0)
-        bat_health = a.get("battery_health_pct")
-        reasons = []
-        if disk_pct >= 88:
-            reasons.append(f"Disk {disk_pct:.0f}% full")
-        if age_years >= 4.0:
-            reasons.append(f"Hardware age {age_years:.1f}y")
-        if bat_health is not None and float(bat_health) < 65:
-            reasons.append(f"Battery health {float(bat_health):.0f}%")
+        by_cust.setdefault(cid, []).append(a)
+        reasons = _hardware_reasons(a)
         if reasons:
             lifecycle_flags.append({
                 "agent_id": a.get("id") or a.get("agent_id") or "",
@@ -672,32 +701,22 @@ def compute_executive_scorecard(
                 "customer": cid,
                 "reasons": reasons,
             })
-        else:
-            healthy_hw += 1
 
-    patch_pct = round(100.0 * patched / total, 1)
-    online_pct = round(100.0 * online / total, 1)
-    enc_pct = round(100.0 * encrypted / total, 1)
-    hw_pct = round(100.0 * healthy_hw / total, 1)
-
-    # Factor open high/critical incidents gently into SLA uptime
+    m = measure(scoped)
+    # Factor open high/critical incidents gently into the online share.
     open_crit = len([i for i in (incidents or []) if str(i.get("severity") or "").lower() in ("critical", "high") and not i.get("resolved")])
-    sla_uptime = round(max(0.0, min(100.0, online_pct - min(10.0, open_crit * 0.5))), 2)
-
-    composite = round(0.35 * patch_pct + 0.30 * sla_uptime + 0.20 * enc_pct + 0.15 * hw_pct, 1)
+    uptime = None if m["online"] is None else round(max(0.0, m["online"] - min(10.0, open_crit * 0.5)), 2)
+    composite = _weighted([(0.35, m["patch"]), (0.30, uptime), (0.20, m["enc"]), (0.15, m["hw"])])
     breakdown = []
-    for cid, b in sorted(by_cust.items()):
-        t = max(1, b["total"])
-        p = round(100.0 * b["patched"] / t, 1)
-        u = round(100.0 * b["online"] / t, 1)
-        e = round(100.0 * b["encrypted"] / t, 1)
-        sc = round(0.4 * p + 0.35 * u + 0.25 * e, 1)
+    for cid, rows in sorted(by_cust.items()):
+        c = measure(rows)
+        sc = _weighted([(0.4, c["patch"]), (0.35, c["online"]), (0.25, c["enc"])])
         breakdown.append({
             "customer": cid,
-            "endpoints": b["total"],
-            "online_pct": u,
-            "patch_pct": p,
-            "encryption_pct": e,
+            "endpoints": len(rows),
+            "online_pct": c["online"],
+            "patch_pct": c["patch"],
+            "encryption_pct": c["enc"],
             "score": sc,
             "grade": _grade_for_score(sc),
         })
@@ -706,12 +725,12 @@ def compute_executive_scorecard(
         "generated_at": now,
         "customer_id": customer_id or "all",
         "site": site or "all",
-        "total_endpoints": total,
-        "online_endpoints": online,
-        "patch_compliance_pct": patch_pct,
-        "sla_uptime_pct": sla_uptime,
-        "encryption_pct": enc_pct,
-        "hardware_health_pct": hw_pct,
+        "total_endpoints": len(scoped),
+        "online_endpoints": m["online_n"],
+        "patch_compliance_pct": m["patch"],
+        "sla_uptime_pct": uptime,
+        "encryption_pct": m["enc"],
+        "hardware_health_pct": m["hw"],
         "composite_score": composite,
         "grade": _grade_for_score(composite),
         "lifecycle_flags": lifecycle_flags[:50],
@@ -731,10 +750,13 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
             attrs += f" data-i18n-p='{html.escape(json.dumps(params, ensure_ascii=False), quote=True)}'"
         return f"<span{attrs}>{html.escape(text)}</span>"
 
+    def pct(v: Any) -> str:
+        return "—" if v is None else f"{v}%"
+
     rows = "".join(
         f"<tr><td>{html.escape(str(b['customer']))}</td><td>{b['endpoints']}</td>"
-        f"<td>{b['online_pct']}%</td><td>{b['patch_pct']}%</td>"
-        f"<td>{b['encryption_pct']}%</td><td><b>{html.escape(str(b['grade']))}</b> ({b['score']})</td></tr>"
+        f"<td>{pct(b['online_pct'])}</td><td>{pct(b['patch_pct'])}</td>"
+        f"<td>{pct(b['encryption_pct'])}</td><td><b>{html.escape(str(b['grade']))}</b> ({'—' if b['score'] is None else b['score']})</td></tr>"
         for b in sc.get("customer_breakdown", [])
     )
     grade = str(sc.get("grade", ""))
@@ -765,11 +787,11 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
         "</head><body>"
         f"<h1>Z9 Control Center — {tx('v83ScTitle', 'Executive Health Scorecard (Grade {grade})', {'grade': grade})}</h1>"
         f"<div class='kpis'>"
-        f"<div class='kpi'><div>{tx('v83ScComposite', 'Composite')}</div><h2>{sc['composite_score']}/100</h2></div>"
-        f"<div class='kpi'><div>{tx('v83ScPatch', 'Patch Compliance')}</div><h2>{sc['patch_compliance_pct']}%</h2></div>"
-        f"<div class='kpi'><div>{tx('v83ScSla', 'SLA Uptime')}</div><h2>{sc['sla_uptime_pct']}%</h2></div>"
-        f"<div class='kpi'><div>{tx('v83ScEncryption', 'Encryption')}</div><h2>{sc['encryption_pct']}%</h2></div>"
-        f"<div class='kpi'><div>{tx('v83ScHardware', 'Hardware Health')}</div><h2>{sc['hardware_health_pct']}%</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScComposite', 'Composite')}</div><h2>{'—' if sc['composite_score'] is None else str(sc['composite_score']) + '/100'}</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScPatch', 'Patch Compliance')}</div><h2>{pct(sc['patch_compliance_pct'])}</h2></div>"
+        f"<div class='kpi'><div>{tx('v47MobOnline', 'Online')}</div><h2>{pct(sc['sla_uptime_pct'])}</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScEncryption', 'Encryption')}</div><h2>{pct(sc['encryption_pct'])}</h2></div>"
+        f"<div class='kpi'><div>{tx('v83ScHardware', 'Hardware Health')}</div><h2>{pct(sc['hardware_health_pct'])}</h2></div>"
         f"</div>"
         f"<table><thead><tr><th>{tx('v75Customer', 'Customer')}</th><th>{tx('v83ScEndpoints', 'Endpoints')}</th>"
         f"<th>{tx('v47MobOnline', 'Online')}</th><th>{tx('v83ScPatched', 'Patched')}</th>"
@@ -802,28 +824,33 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
     if not due_rules:
         return {"ok": True, "checked": 0, "drift_count": 0, "results": []}
 
-    # Collect config snapshots from golden_baselines + optional config_backups/*.cfg|*.txt
-    targets: dict[str, tuple[str, str, str]] = {}
-    for r in due_rules:
-        for dev_id, cfg_txt in (r.get("golden_baselines") or {}).items():
-            if cfg_txt:
-                targets[str(dev_id)] = (str(dev_id), (r.get("device_types") or ["switch"])[0], str(cfg_txt))
+    # The newest saved config of every device in the config backup store, and loose files put in config_backups/ by hand.
+    import lannoc_config_backup as _store
+    targets: dict[str, tuple[str, str, str, str | None]] = {}
+    for dev in _store.list_devices(data_dir):
+        did = dev["deviceId"]
+        snaps = _store.list_snapshots(data_dir, did)
+        text = _store.read_snapshot(data_dir, did, snaps[0]["id"]) if snaps else None
+        if text:
+            base = _store.read_snapshot(data_dir, did, dev["baseline"]) if dev["baseline"] else ""
+            targets[did] = (dev["label"], "switch", text, base or "")
     backup_dir = Path(data_dir) / "config_backups"
     if backup_dir.is_dir():
         for fp in sorted(backup_dir.iterdir()):
             if fp.is_file() and fp.suffix.lower() in (".cfg", ".txt", ".conf") and fp.stat().st_size <= 512_000:
                 try:
-                    targets[fp.stem] = (fp.stem, "switch", fp.read_text(encoding="utf-8", errors="replace"))
+                    targets.setdefault(fp.stem, (fp.stem, "switch", fp.read_text(encoding="utf-8", errors="replace"), None))
                 except Exception:
                     pass
 
     results: list[dict[str, Any]] = []
-    drift_count = 0
-    for dev_id, (dev_name, dev_type, cfg_txt) in targets.items():
-        res = evaluate_config_compliance(data_dir, dev_id, dev_name, dev_type, cfg_txt, set_as_golden=False)
+    bad_names: list[str] = []
+    for dev_id, (dev_name, dev_type, cfg_txt, base) in targets.items():
+        res = evaluate_config_compliance(data_dir, dev_id, dev_name, dev_type, cfg_txt, golden_text=base)
         results.append(res)
-        if res.get("drift_detected") or not res.get("compliant", True):
-            drift_count += 1
+        if not res.get("compliant", True):
+            bad_names.append(dev_name)
+    drift_count = len(bad_names)
 
     with _LOCK:
         st2 = get_config_compliance_state(data_dir)
@@ -840,7 +867,7 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
                 data_dir,
                 "z9-compliance-scheduler",
                 "config_compliance.drift",
-                f"{drift_count}/{len(results)} device(s) non-compliant",
+                f"{drift_count}/{len(results)}: {', '.join(bad_names)}",
                 outcome="warn",
             )
         except Exception:
@@ -985,7 +1012,7 @@ def route_v82_overview(req: Any) -> None:
         "ok": True,
         "tenancy": tenancy,
         "patch_enterprise": get_patch_enterprise_state(req.data_dir),
-        "config_compliance": get_config_compliance_state(req.data_dir),
+        "config_compliance": public_config_compliance_state(req.data_dir),
         "scorecard": compute_executive_scorecard(ags),
         "comstore": comstore,
         "compliance_audit": None if scope is not None else _csc.query_compliance_audit(req.data_dir, limit=25),
