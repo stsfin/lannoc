@@ -46,6 +46,8 @@ class UnifiConsole:
                 with self._opener.open(req, timeout=self._timeout):
                     return prefix
             except urllib.error.HTTPError as exc:  # an older controller does not know the first address
+                if exc.code == 499:  # UniFi OS: the password is right, and it now waits for the code
+                    raise KeyedError("unifiErrMfa", "This UniFi account uses two-factor sign-in. Use an API key made on the console, or a local admin without it.") from None
                 refused = refused or exc.code in (401, 403) or (exc.code == 400 and path == "/api/login")
                 if path == "/api/login" and not refused:
                     raise

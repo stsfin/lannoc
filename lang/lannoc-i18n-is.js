@@ -6688,6 +6688,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Sláðu inn leyndarmál API-lykilsins.",
   "lldpNoAnswer": "Ekkert af {n} nettækjum svaraði yfir SNMP. Kveiktu á SNMP í þeim og athugaðu community í stillingum.",
   "unifiErrKey": "UniFi hafnaði API-lyklinum. Búðu lykilinn til á stjórnstöðinni sjálfri, ekki á unifi.ui.com.",
+  "unifiErrMfa": "Þessi UniFi-reikningur notar tveggja þrepa innskráningu. Notaðu API-lykil sem búinn er til á stjórnstöðinni, eða staðbundinn stjórnanda án hennar.",
   "lldpNotOnMap": "Ekki enn á kortinu, svo ekki er hægt að teikna tengingu: {list}",
   "rmmAlertsErr": "Ekki tókst að lesa viðvaranirnar: {error}",
   "rmmAlertsN": "Virkar viðvaranir: {n}",

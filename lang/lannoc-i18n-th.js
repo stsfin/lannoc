@@ -6680,6 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "ป้อนรหัสลับของโทเค็น API",
   "lldpNoAnswer": "อุปกรณ์เครือข่ายทั้ง {n} เครื่องไม่มีเครื่องใดตอบผ่าน SNMP เปิด SNMP ในอุปกรณ์และตรวจสอบ community ในการตั้งค่า",
   "unifiErrKey": "UniFi ปฏิเสธคีย์ API โปรดสร้างคีย์บนคอนโซลเอง ไม่ใช่ที่ unifi.ui.com",
+  "unifiErrMfa": "บัญชี UniFi นี้ใช้การเข้าสู่ระบบสองขั้นตอน โปรดใช้คีย์ API ที่สร้างบนคอนโซล หรือผู้ดูแลภายในเครื่องที่ไม่ได้ใช้การเข้าสู่ระบบแบบนี้",
   "lldpNotOnMap": "ยังไม่อยู่บนแผนที่ จึงวาดลิงก์ไม่ได้: {list}",
   "rmmAlertsErr": "อ่านการแจ้งเตือนไม่ได้: {error}",
   "rmmAlertsN": "การแจ้งเตือนที่ใช้งานอยู่: {n}",

@@ -7020,6 +7020,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Podaj sekret tokenu API.",
   "lldpNoAnswer": "Żadne z urządzeń sieciowych ({n}) nie odpowiedziało przez SNMP. Włącz w nich SNMP i sprawdź community w Ustawieniach.",
   "unifiErrKey": "UniFi odrzucił klucz API. Utwórz klucz w samej konsoli, nie na unifi.ui.com.",
+  "unifiErrMfa": "To konto UniFi używa logowania dwuskładnikowego. Użyj klucza API utworzonego w konsoli albo lokalnego administratora bez niego.",
   "lldpNotOnMap": "Jeszcze nie ma na mapie, więc nie można narysować połączenia: {list}",
   "rmmAlertsErr": "Nie udało się odczytać alertów: {error}",
   "rmmAlertsN": "Aktywne alerty: {n}",

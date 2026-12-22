@@ -6680,6 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Unesite tajnu API tokena.",
   "lldpNoAnswer": "Nijedan od mrežnih uređaja ({n}) nije odgovorio preko SNMP-a. Uključite SNMP na njima i proverite community u Podešavanjima.",
   "unifiErrKey": "UniFi je odbio API ključ. Napravite ključ na samoj konzoli, ne na unifi.ui.com.",
+  "unifiErrMfa": "Ovaj UniFi nalog koristi dvostepenu prijavu. Koristite API ključ napravljen na konzoli ili lokalnog administratora bez nje.",
   "lldpNotOnMap": "Još nije na mapi, pa veza ne može da se nacrta: {list}",
   "rmmAlertsErr": "Upozorenja nije moguće pročitati: {error}",
   "rmmAlertsN": "Aktivna upozorenja: {n}",

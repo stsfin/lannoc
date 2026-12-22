@@ -7007,6 +7007,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Sisestage API-loa saladus.",
   "lldpNoAnswer": "Ükski {n} võrguseadmest ei vastanud SNMP kaudu. Lülitage neis SNMP sisse ja kontrollige seadetes community väärtust.",
   "unifiErrKey": "UniFi lükkas API-võtme tagasi. Loo võti konsoolis endas, mitte aadressil unifi.ui.com.",
+  "unifiErrMfa": "See UniFi konto kasutab kaheastmelist sisselogimist. Kasuta konsoolis loodud API-võtit või kohalikku administraatorit ilma selleta.",
   "lldpNotOnMap": "Pole veel kaardil, seega ei saa ühendust joonistada: {list}",
   "rmmAlertsErr": "Hoiatusi ei saanud lugeda: {error}",
   "rmmAlertsN": "Aktiivseid hoiatusi: {n}",

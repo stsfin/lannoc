@@ -6685,6 +6685,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "API 토큰의 시크릿을 입력하세요.",
   "lldpNoAnswer": "네트워크 장치 {n}대 중 SNMP로 응답한 장치가 없습니다. 장치에서 SNMP를 켜고 설정에서 community를 확인하세요.",
   "unifiErrKey": "UniFi가 API 키를 거부했습니다. unifi.ui.com이 아니라 콘솔 자체에서 키를 만드세요.",
+  "unifiErrMfa": "이 UniFi 계정은 2단계 로그인을 사용합니다. 콘솔에서 만든 API 키나 2단계 로그인이 없는 로컬 관리자를 사용하세요.",
   "lldpNotOnMap": "아직 맵에 없어 링크를 그릴 수 없습니다: {list}",
   "rmmAlertsErr": "알림을 읽을 수 없습니다: {error}",
   "rmmAlertsN": "활성 알림: {n}",

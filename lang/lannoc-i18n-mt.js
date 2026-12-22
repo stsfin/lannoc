@@ -6680,6 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Daħħal is-sigriet tat-token tal-API.",
   "lldpNoAnswer": "L-ebda wieħed mill-{n} apparati tan-netwerk ma wieġeb permezz ta' SNMP. Ixgħel SNMP fihom u ċċekkja l-community fis-Settings.",
   "unifiErrKey": "UniFi irrifjuta ċ-ċavetta API. Oħloq iċ-ċavetta fuq il-console stess, mhux fuq unifi.ui.com.",
+  "unifiErrMfa": "Dan il-kont UniFi juża dħul b’żewġ fatturi. Uża ċavetta API maħluqa fuq il-console, jew amministratur lokali mingħajru.",
   "lldpNotOnMap": "Għadu mhux fuq il-mappa, għalhekk ma tistax titpinġa konnessjoni: {list}",
   "rmmAlertsErr": "It-twissijiet ma setgħux jinqraw: {error}",
   "rmmAlertsN": "Twissijiet attivi: {n}",

@@ -24,7 +24,7 @@ PIN = "flow-test-pin-1"
 class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_rmmflow_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_rmmflow_", ignore_cleanup_errors=True)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
         cls.sm = serve_map

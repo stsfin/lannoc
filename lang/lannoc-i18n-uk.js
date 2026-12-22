@@ -6681,6 +6681,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Введіть секрет API-токена.",
   "lldpNoAnswer": "Жоден із мережевих пристроїв ({n}) не відповів через SNMP. Увімкніть на них SNMP і перевірте community в налаштуваннях.",
   "unifiErrKey": "UniFi відхилив ключ API. Створіть ключ на самій консолі, а не на unifi.ui.com.",
+  "unifiErrMfa": "Цей обліковий запис UniFi використовує двофакторний вхід. Використайте ключ API, створений на консолі, або локального адміністратора без нього.",
   "lldpNotOnMap": "Ще немає на карті, тому з’єднання не можна намалювати: {list}",
   "rmmAlertsErr": "Не вдалося прочитати сповіщення: {error}",
   "rmmAlertsN": "Активні сповіщення: {n}",

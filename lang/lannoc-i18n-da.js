@@ -6714,6 +6714,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Angiv API-tokenets hemmelighed.",
   "lldpNoAnswer": "Ingen af de {n} netværksenheder svarede over SNMP. Slå SNMP til på dem, og kontrollér community i Indstillinger.",
   "unifiErrKey": "UniFi afviste API-nøglen. Opret nøglen på selve konsollen, ikke på unifi.ui.com.",
+  "unifiErrMfa": "Denne UniFi-konto bruger totrinslogin. Brug en API-nøgle oprettet på konsollen, eller en lokal administrator uden det.",
   "lldpNotOnMap": "Ikke på kortet endnu, så der kan ikke tegnes et link: {list}",
   "rmmAlertsErr": "Alarmerne kunne ikke læses: {error}",
   "rmmAlertsN": "Aktive alarmer: {n}",

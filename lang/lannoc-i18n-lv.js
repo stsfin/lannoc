@@ -7007,6 +7007,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Ievadiet API pilnvaras noslēpumu.",
   "lldpNoAnswer": "Neviena no tīkla ierīcēm ({n}) neatbildēja, izmantojot SNMP. Ieslēdziet tajās SNMP un pārbaudiet community iestatījumos.",
   "unifiErrKey": "UniFi noraidīja API atslēgu. Izveidojiet atslēgu pašā konsolē, nevis vietnē unifi.ui.com.",
+  "unifiErrMfa": "Šis UniFi konts izmanto divpakāpju pieteikšanos. Izmantojiet konsolē izveidotu API atslēgu vai lokālu administratoru bez tās.",
   "lldpNotOnMap": "Vēl nav kartē, tāpēc savienojumu nevar uzzīmēt: {list}",
   "rmmAlertsErr": "Brīdinājumus neizdevās nolasīt: {error}",
   "rmmAlertsN": "Aktīvie brīdinājumi: {n}",

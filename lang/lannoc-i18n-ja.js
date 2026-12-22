@@ -6680,6 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "API トークンのシークレットを入力してください。",
   "lldpNoAnswer": "{n} 台のネットワーク機器はいずれも SNMP で応答しませんでした。機器の SNMP を有効にし、設定のコミュニティを確認してください。",
   "unifiErrKey": "UniFi が API キーを拒否しました。unifi.ui.com ではなく、コンソール本体でキーを作成してください。",
+  "unifiErrMfa": "この UniFi アカウントは二段階認証を使用しています。コンソールで作成した API キーか、二段階認証なしのローカル管理者を使ってください。",
   "lldpNotOnMap": "まだマップにないため、リンクを描けません: {list}",
   "rmmAlertsErr": "アラートを読み取れませんでした: {error}",
   "rmmAlertsN": "アクティブなアラート: {n}",

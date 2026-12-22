@@ -6681,6 +6681,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Anna API-tunnuksen salaisuus.",
   "lldpNoAnswer": "Yksikään {n} verkkolaitteesta ei vastannut SNMP:llä. Ota SNMP käyttöön laitteissa ja tarkista community-tunnus asetuksista.",
   "unifiErrKey": "UniFi hylkäsi API-avaimen. Luo avain suoraan konsolissa, ei osoitteessa unifi.ui.com.",
+  "unifiErrMfa": "Tämä UniFi-tili käyttää kaksivaiheista kirjautumista. Käytä konsolissa luotua API-avainta tai paikallista ylläpitäjää, jolla sitä ei ole.",
   "lldpNotOnMap": "Ei vielä kartalla, joten linkkiä ei voi piirtää: {list}",
   "rmmAlertsErr": "Hälytyksiä ei voitu lukea: {error}",
   "rmmAlertsN": "Aktiivisia hälytyksiä: {n}",

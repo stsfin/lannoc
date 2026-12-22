@@ -7010,6 +7010,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Saisissez le secret du jeton API.",
   "lldpNoAnswer": "Aucun des {n} équipements réseau n'a répondu en SNMP. Activez SNMP sur ces équipements et vérifiez la communauté dans les paramètres.",
   "unifiErrKey": "UniFi a refusé la clé API. Créez la clé sur la console elle-même, pas sur unifi.ui.com.",
+  "unifiErrMfa": "Ce compte UniFi utilise la double authentification. Utilisez une clé API créée sur la console, ou un administrateur local sans double authentification.",
   "lldpNotOnMap": "Pas encore sur la carte, aucun lien ne peut donc être tracé : {list}",
   "rmmAlertsErr": "Les alertes n'ont pas pu être lues : {error}",
   "rmmAlertsN": "Alertes actives : {n}",

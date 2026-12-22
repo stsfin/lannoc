@@ -6680,6 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "API टोकन का सीक्रेट दर्ज करें।",
   "lldpNoAnswer": "{n} नेटवर्क डिवाइस में से किसी ने भी SNMP पर उत्तर नहीं दिया। उनमें SNMP चालू करें और सेटिंग्स में community जाँचें।",
   "unifiErrKey": "UniFi ने API कुंजी अस्वीकार कर दी। कुंजी कंसोल पर ही बनाएँ, unifi.ui.com पर नहीं।",
+  "unifiErrMfa": "यह UniFi खाता दो-चरणीय साइन-इन का उपयोग करता है। कंसोल पर बनाई गई API कुंजी या इसके बिना वाला स्थानीय एडमिन उपयोग करें।",
   "lldpNotOnMap": "अभी मैप पर नहीं है, इसलिए लिंक नहीं बनाया जा सकता: {list}",
   "rmmAlertsErr": "अलर्ट पढ़े नहीं जा सके: {error}",
   "rmmAlertsN": "सक्रिय अलर्ट: {n}",

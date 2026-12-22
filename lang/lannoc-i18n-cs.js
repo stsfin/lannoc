@@ -7016,6 +7016,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Zadejte tajný klíč API tokenu.",
   "lldpNoAnswer": "Žádné ze síťových zařízení ({n}) neodpovědělo přes SNMP. Zapněte v nich SNMP a zkontrolujte community v Nastavení.",
   "unifiErrKey": "UniFi odmítlo klíč API. Vytvořte klíč přímo v konzoli, ne na unifi.ui.com.",
+  "unifiErrMfa": "Tento účet UniFi používá dvoufázové přihlášení. Použijte klíč API vytvořený v konzoli, nebo místního správce bez něj.",
   "lldpNotOnMap": "Zatím není na mapě, takže spojení nelze nakreslit: {list}",
   "rmmAlertsErr": "Výstrahy se nepodařilo načíst: {error}",
   "rmmAlertsN": "Aktivní výstrahy: {n}",

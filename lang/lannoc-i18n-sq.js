@@ -6680,6 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Shkruani sekretin e tokenit API.",
   "lldpNoAnswer": "Asnjë nga {n} pajisjet e rrjetit nuk u përgjigj me SNMP. Aktivizoni SNMP në to dhe kontrolloni community te Cilësimet.",
   "unifiErrKey": "UniFi e refuzoi çelësin API. Krijojeni çelësin në vetë konsolën, jo në unifi.ui.com.",
+  "unifiErrMfa": "Kjo llogari UniFi përdor hyrje me dy faktorë. Përdorni një çelës API të krijuar në konsolë, ose një administrator lokal pa të.",
   "lldpNotOnMap": "Ende jo në hartë, prandaj lidhja nuk mund të vizatohet: {list}",
   "rmmAlertsErr": "Alarmet nuk u lexuan dot: {error}",
   "rmmAlertsN": "Alarme aktive: {n}",

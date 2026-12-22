@@ -7010,6 +7010,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Ange API-tokenens hemlighet.",
   "lldpNoAnswer": "Ingen av de {n} nätverksenheterna svarade via SNMP. Slå på SNMP i dem och kontrollera community i Inställningar.",
   "unifiErrKey": "UniFi avvisade API-nyckeln. Skapa nyckeln i själva konsolen, inte på unifi.ui.com.",
+  "unifiErrMfa": "Det här UniFi-kontot använder tvåstegsinloggning. Använd en API-nyckel skapad i konsolen, eller en lokal administratör utan den.",
   "lldpNotOnMap": "Finns inte på kartan än, så ingen länk kan ritas: {list}",
   "rmmAlertsErr": "Larmen kunde inte läsas: {error}",
   "rmmAlertsN": "Aktiva larm: {n}",

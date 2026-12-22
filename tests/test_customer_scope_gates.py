@@ -125,7 +125,10 @@ class CustomerScopeGateTests(FleetCase):
             if not (name in ("customers/save", "customers/delete") or name.startswith("user-groups")):  # these need another permission too
                 self.assertTrue(b"ErrScope" in raw or REFUSED in raw, (name, body, raw[:160]))
         after = self.rmm._load_state(self.d)
-        self.assertEqual({k: after.get(k) for k in keep}, keep)
+        # the server looks for a new agent release in the background, and may write what it found in the meantime
+        found = ("target_version", "last_checked_at", "binaries")
+        kept, now = ({k: {f: x for f, x in v.items() if f not in found} if k == "auto_update" else v for k, v in ((k, st.get(k)) for k in keep)} for st in (keep, after))
+        self.assertEqual(now, kept)
 
     def test_its_own_customer_still_works(self) -> None:
         self.two_of_each()

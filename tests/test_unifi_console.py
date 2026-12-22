@@ -46,6 +46,8 @@ class Console(BaseHTTPRequestHandler):
         self.server.seen.append((self.path, None))
         if self.path != "/api/auth/login":
             return self.answer(404, {})
+        if body["username"] == "mfa":
+            return self.answer(499, {})
         good = body == {"username": "admin", "password": "syn-pw"}
         self.answer(200 if good else 401, {}, "TOKEN=syn; Path=/" if good else "")
 
@@ -98,6 +100,12 @@ class UnifiTests(unittest.TestCase):
             with self.assertRaises(KeyedError) as e:
                 self.read(self.saved(**args))
             self.assertEqual(e.exception.key, key)
+
+    def test_account_with_two_factor_sign_in(self):
+        with self.assertRaises(KeyedError) as e:
+            self.read(self.saved(user="mfa", password="syn-pw"))
+        self.assertEqual(e.exception.key, "unifiErrMfa", "not a wrong password")
+        self.assertEqual([p for p, _ in self.srv.seen], ["/api/auth/login"], "no second try, which would count as a failed sign-in")
 
     def test_key_does_not_follow_a_redirect(self):
         other = self.console()

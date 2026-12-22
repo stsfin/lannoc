@@ -5890,6 +5890,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Enter the secret of the API token.",
   "lldpNoAnswer": "None of the {n} network devices answered over SNMP. Turn SNMP on in them and check the community in Settings.",
   "unifiErrKey": "UniFi refused the API key. Make the key on the console itself, not on unifi.ui.com.",
+  "unifiErrMfa": "This UniFi account uses two-factor sign-in. Use an API key made on the console, or a local admin without it.",
   "lldpNotOnMap": "Not on the map yet, so no link can be drawn: {list}",
   "rmmAlertsErr": "The alerts could not be read: {error}",
   "rmmAlertsN": "Active alerts: {n}",

@@ -6676,6 +6676,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Introduza o segredo do token API.",
   "lldpNoAnswer": "Nenhum dos {n} dispositivos de rede respondeu por SNMP. Ative o SNMP neles e verifique a comunidade nas Definições.",
   "unifiErrKey": "O UniFi recusou a chave API. Crie a chave na própria consola, não em unifi.ui.com.",
+  "unifiErrMfa": "Esta conta UniFi usa autenticação de dois fatores. Use uma chave API criada na consola ou um administrador local sem ela.",
   "lldpNotOnMap": "Ainda não está no mapa, por isso não é possível desenhar a ligação: {list}",
   "rmmAlertsErr": "Não foi possível ler os alertas: {error}",
   "rmmAlertsN": "Alertas ativos: {n}",

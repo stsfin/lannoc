@@ -7010,6 +7010,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Įveskite API prieigos rakto paslaptį.",
   "lldpNoAnswer": "Nė vienas tinklo įrenginys ({n}) neatsakė per SNMP. Įjunkite juose SNMP ir nustatymuose patikrinkite „community“.",
   "unifiErrKey": "UniFi atmetė API raktą. Sukurkite raktą pačioje konsolėje, ne unifi.ui.com.",
+  "unifiErrMfa": "Ši UniFi paskyra naudoja dviejų veiksnių prisijungimą. Naudokite konsolėje sukurtą API raktą arba vietinį administratorių be jo.",
   "lldpNotOnMap": "Dar nėra žemėlapyje, todėl ryšio nubrėžti negalima: {list}",
   "rmmAlertsErr": "Nepavyko nuskaityti įspėjimų: {error}",
   "rmmAlertsN": "Aktyvūs įspėjimai: {n}",

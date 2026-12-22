@@ -6706,6 +6706,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Въведете тайната на API токена.",
   "lldpNoAnswer": "Нито едно от мрежовите устройства ({n}) не отговори по SNMP. Включете SNMP в тях и проверете community в Настройки.",
   "unifiErrKey": "UniFi отхвърли API ключа. Създайте ключа в самата конзола, а не в unifi.ui.com.",
+  "unifiErrMfa": "Този UniFi акаунт използва двуфакторен вход. Използвайте API ключ, създаден в конзолата, или локален администратор без него.",
   "lldpNotOnMap": "Още не е на картата, затова връзката не може да се начертае: {list}",
   "rmmAlertsErr": "Предупрежденията не можаха да се прочетат: {error}",
   "rmmAlertsN": "Активни предупреждения: {n}",

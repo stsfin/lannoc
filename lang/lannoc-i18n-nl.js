@@ -6689,6 +6689,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Voer het geheim van het API-token in.",
   "lldpNoAnswer": "Geen van de {n} netwerkapparaten antwoordde via SNMP. Zet SNMP daarop aan en controleer de community in Instellingen.",
   "unifiErrKey": "UniFi heeft de API-sleutel geweigerd. Maak de sleutel op de console zelf, niet op unifi.ui.com.",
+  "unifiErrMfa": "Dit UniFi-account gebruikt tweestapsaanmelding. Gebruik een API-sleutel die op de console is gemaakt, of een lokale beheerder zonder tweestapsaanmelding.",
   "lldpNotOnMap": "Nog niet op de kaart, dus er kan geen verbinding worden getekend: {list}",
   "rmmAlertsErr": "De meldingen konden niet worden gelezen: {error}",
   "rmmAlertsN": "Actieve meldingen: {n}",
