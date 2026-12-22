@@ -187,6 +187,8 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         for r in self.sm.ROUTER.routes():
             if r.prefix:
                 continue
+            if r.path == "/topology-data.js":
+                continue  # answers with an empty map: test_map_and_settings_routes
             if r.method == "GET" and r.path in self.sm.LOGIN_GATE_EXEMPT_GET_PATHS:
                 exempt_seen.append(f"{r.method} {r.path}")
                 continue
@@ -202,9 +204,9 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         # token, the RMM agent and Tech Companion installers, the support request from the endpoint's tray icon, and
         # the Google Drive and report mailbox sign-in callbacks, which need a one-time state this server handed out, and
         # the setup wizard's status, asked before anyone can sign in, and the enrollment of a probe, which needs a one-time token);
-        # a new one must be added here
+        # the ping, and the check of a guest share link; a new one must be added here
         _R = "/api/v56/rmm-agent/"
-        self.assertEqual(sorted(exempt_seen), sorted(["GET /api/v52/probe/script", "GET /api/v56/portal/view",
+        self.assertEqual(sorted(exempt_seen), sorted(["GET /api/ping", "GET /api/noc/guest/check", "GET /api/v52/probe/script", "GET /api/v56/portal/view",
                                                       "GET /api/cloud-backup/oauth-callback", "GET /api/reports/oauth-callback", "GET /api/onboarding/status",
                                                       "POST /api/v52/probe/register",
                                                       "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/rtc/agent-signal",

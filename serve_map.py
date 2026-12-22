@@ -147,10 +147,8 @@ from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
     diff_golden_baseline,
-    format_prometheus_metrics,
     run_isp_speedtest,
     fetch_speedtest_tracker,
-    test_integration_connection,
 )
 from report_mailer import (
     build_pdf_report,
@@ -222,7 +220,6 @@ from lannoc_core_features import (
 )
 from lannoc_core_features import (
     NetFlowCollector,
-    check_github_update,
 )
 from lannoc_core_features import (
     record_topology_changes,
@@ -285,7 +282,6 @@ from business_mode import (
     logout_session as bm_logout_session,
     migrate_json_to_pg as bm_migrate_json_to_pg,
     pg_load_topology,
-    pg_save_topology,
     revoke_session_prefix as bm_revoke_session_prefix,
     save_business_config,
     save_user_prefs as bm_save_user_prefs,
@@ -352,12 +348,6 @@ from lannoc_ops_features import (
     get_status_page_config,
     render_status_page_html,
     save_status_page_config,
-)
-from lannoc_self_update import (
-    check_latest_release,
-    get_update_config,
-    perform_self_update,
-    save_update_config,
 )
 from lannoc_ops_features import (
     add_maintenance_window,
@@ -813,9 +803,6 @@ def _detect_build_meta() -> tuple[str, str]:
 
 
 APP_BUILD_BRANCH, APP_BUILD_SHA = _detect_build_meta()
-_presence_lock = threading.Lock()
-_presence_clients: dict[str, dict[str, Any]] = {}
-_bm_last_update_event: dict[str, Any] = {"pgVersion": 0, "updatedBy": "", "ts": 0.0}
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -933,6 +920,13 @@ import lannoc_demo_replay as _lannoc_demo_replay_mod  # noqa: E402
 import lannoc_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
 import lannoc_sites as _lannoc_sites_mod  # noqa: E402
 import lannoc_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
+import lannoc_ping as _lannoc_ping_mod  # noqa: E402
+import lannoc_settings_routes as _lannoc_settings_routes_mod  # noqa: E402
+import lannoc_self_update as _lannoc_self_update_mod  # noqa: E402
+import lannoc_live_presence as _lannoc_live_presence_mod  # noqa: E402
+import lannoc_map_routes as _lannoc_map_routes_mod  # noqa: E402
+import lannoc_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
+import lannoc_ops as _lannoc_ops_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
@@ -1108,6 +1102,13 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_device_runbook_mod,
     _lannoc_sites_mod,
     _lannoc_dashboard_profiles_mod,
+    _lannoc_ping_mod,
+    _lannoc_settings_routes_mod,
+    _lannoc_self_update_mod,
+    _lannoc_live_presence_mod,
+    _lannoc_map_routes_mod,
+    _lannoc_wan_latency_mod,
+    _lannoc_ops_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
     _ilo_client_mod,
@@ -1161,6 +1162,8 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "log": lambda: log,
         "caller": lambda: _caller,
         "app_version": lambda: APP_VERSION,
+        "build": lambda: (APP_BUILD_BRANCH, APP_BUILD_SHA),
+        "shown_settings": lambda: _get_sanitized_settings,
         "images": lambda: _images,
         "setup_tools": lambda: {
             "detect_networks": detect_local_networks, "blank_topology": _build_blank_topology, "infer_category": _infer_category_and_icon,
@@ -5684,65 +5687,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if ROUTER.dispatch(self, "GET", path, qs):
             return
 
-        if path == "/api/ping":
-            caps = [
-                "quick-scan",
-                "save-topology",
-                "wol",
-                "new-devices",
-                "settings",
-                "history",
-                "backups",
-                "service-check",
-                "alerts",
-                "mac-lookup",
-                "diagnostics",
-                "wan-latency",
-                "node-metrics",
-                "images",
-                "auth",
-                "dirigera",
-            ]
-            if _asus and _asus.is_configured:
-                caps.append("asus-sync")
-                if _lannoc_asus_sync_mod.router_type(_read_settings_file()) == "asus":
-                    caps.append("asus-live")
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "service": "lanmap",
-                "version": APP_VERSION,
-                "buildBranch": APP_BUILD_BRANCH,
-                "buildSha": APP_BUILD_SHA,
-                "platform": sys.platform,
-                "capabilities": caps,
-                "asusConfigured": bool(_asus and _asus.is_configured),
-                "dirigeraConfigured": bool(_dirigera.is_configured),
-                "newMacCount": len(_last_new_macs),
-            })
-            return
-
-        if path == "/api/settings":
-            self._send_json(HTTPStatus.OK, _get_sanitized_settings())
-            return
-
         if path == "/api/auth/status":
             self._handle_auth_status()
-            return
-
-        if path == "/api/wan-latency":
-            self._handle_wan_latency()
-            return
-
-        if path == "/metrics":
-            topo = load_topology()
-            txt = format_prometheus_metrics(topo, _wan_latency.snapshot())
-            self._send_bytes(HTTPStatus.OK, "text/plain; version=0.0.4; charset=utf-8", txt.encode("utf-8"))
-            return
-
-        if path == "/api/v25/update-check":
-            qs = parse_qs(urlparse(self.path).query)
-            force = str((qs.get("force") or [""])[0]).lower() in ("1", "true", "yes")
-            self._send_json(HTTPStatus.OK, check_github_update(APP_VERSION, force=force))
             return
 
         if path == "/api/v35/oidc/config":
@@ -5825,25 +5771,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             })
             return
 
-        if path == "/api/v39/update/check":
-            try:
-                force = str((qs.get("force") or ["0"])[0]).lower() in ("1", "true", "yes")
-                with _settings_lock:
-                    saved = _read_settings_file()
-                self._send_json(HTTPStatus.OK, check_latest_release(APP_VERSION, APP_DIR, saved, force=force))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "currentVersion": APP_VERSION, "updateAvailable": False, "error": str(exc)})
-            return
-
-        if path == "/api/v39/update/config":
-            with _settings_lock:
-                saved = _read_settings_file()
-            cfg = get_update_config(saved)
-            if not self._report_admin_ok():
-                cfg["webhookUrl"] = ""  # whoever knows the address can start an update
-            self._send_json(HTTPStatus.OK, {"ok": True, "config": cfg})
-            return
-
         if path == "/mobile" or path == "/mobile/":
             mp = APP_DIR / "mobile.html"
             if mp.is_file():
@@ -5870,82 +5797,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if handle_v59_v60_get(self, path, qs, DATA_DIR, load_topology):
-            return
-
-        if path == "/api/v35/presence":
-            cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
-            tab = str((qs.get("tab") or "map")[0]).strip()[:32]
-            with _settings_lock:
-                saved = _read_settings_file()
-            usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
-            now = time.time()
-            with _presence_lock:
-                if cid:
-                    _presence_clients[cid] = {
-                        "username": (usr or {}).get("username") or "guest",
-                        "displayName": (usr or {}).get("displayName") or "Guest",
-                        "tab": tab,
-                        "lastSeen": now,
-                    }
-                stale = [k for k, v in _presence_clients.items() if now - v["lastSeen"] > 45]
-                for k in stale:
-                    _presence_clients.pop(k, None)
-                users_online = list(_presence_clients.values())
-            self._send_json(HTTPStatus.OK, {"ok": True, "count": len(users_online), "users": users_online, "lastUpdate": _bm_last_update_event})
-            return
-
-        if path == "/api/v35/events":
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/event-stream")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "close")  # the end of the stream; the browser connects again
-            self.end_headers()
-            try:
-                first = dict(_bm_last_update_event)  # what was saved between two connections
-                last_ts = first.get("ts", 0.0)
-                self.wfile.write(f"event: topology_updated\ndata: {json.dumps(first)}\n\n".encode("utf-8"))
-                self.wfile.flush()
-                for _ in range(18):
-                    time.sleep(2.5)
-                    cur_ev = dict(_bm_last_update_event)
-                    if cur_ev.get("ts", 0.0) > last_ts:
-                        last_ts = cur_ev["ts"]
-                        msg = f"event: topology_updated\ndata: {json.dumps(cur_ev)}\n\n"
-                    else:
-                        msg = f"event: ping\ndata: {json.dumps({'ts': time.time()})}\n\n"
-                    self.wfile.write(msg.encode("utf-8"))
-                    self.wfile.flush()
-            except Exception:
-                pass
-            return
-
-        if path == "/api/topology":
-            try:
-                self._send_json(HTTPStatus.OK, load_topology())
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/noc/guest/check":
-            qs = parse_qs(urlparse(self.path).query)
-            tok = (qs.get("guest") or [self.headers.get("X-Guest-Token") or ""])[0]
-            self._send_json(HTTPStatus.OK, {"ok": True, "readOnly": is_valid_guest_token(DATA_DIR, tok)})
-            return
-
-        if path == "/topology-data.js":
-            try:
-                topo = load_topology()
-                js = ("window.TOPOLOGY_DATA = " + json.dumps(topo, indent=2, ensure_ascii=False) + ";\n").encode("utf-8")
-                self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8", js)
-            except Exception as exc:
-                self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/plain; charset=utf-8", str(exc).encode("utf-8"))
-            return
-
-        if path == "/topology.json":
-            try:
-                self._send_json(HTTPStatus.OK, load_topology())
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
 
         rel = "network-map.html" if path in ("/", "") else path.lstrip("/")
@@ -6004,7 +5855,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         self.close_connection = True
 
     def _do_post_impl(self) -> None:
-        global _last_new_macs
         path = urlparse(self.path).path
 
         # Browsers send Origin on cross-site POSTs. "Simple" POSTs (form or text/plain) skip CORS
@@ -6200,31 +6050,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v39/update/config":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                with _settings_lock:
-                    cur = _read_settings_file()
-                    pub = save_update_config(cur, body)
-                    _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/v39/update/apply":
-            try:
-                self._read_json_body(allow_empty=True)
-                with _settings_lock:
-                    cur = _read_settings_file()
-                def _safety_bak() -> None:
-                    _backups.create_backup(load_topology(), label=f"pre-self-update-{APP_VERSION}")
-                res = perform_self_update(cur, APP_DIR, APP_VERSION, backup_fn=_safety_bak)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), **({"error_key": exc.error_key} if hasattr(exc, "error_key") else {})})
-            return
-
         # Remote file manager (lannoc_file_relay): same rules as the web terminal.
         # --- Phase 19.1 Checkmk REST API v1 Endpoints ---
         def _read_settings_locked() -> dict[str, Any]:
@@ -6279,134 +6104,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/quick-scan":
-            self._handle_quick_scan()
-            return
-
-        if path == "/api/integrations/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                kind = str(body.get("kind") or "").strip().lower()
-                raw_int = _get_raw_integrations_settings()
-                if kind == "prusa":
-                    host = str(body.get("host") or raw_int.get("prusaHost") or "").strip()
-                    key = str(body.get("apiKey") or raw_int.get("prusaApiKey") or "").strip()
-                elif kind == "truenas":
-                    host = str(body.get("host") or raw_int.get("truenasHost") or "").strip()
-                    key = str(body.get("apiKey") or raw_int.get("truenasApiKey") or "").strip()
-                elif kind == "windows":
-                    host = str(body.get("host") or raw_int.get("windowsHost") or "").strip()
-                    key = str(body.get("apiKey") or raw_int.get("windowsPass") or "").strip()
-                    wport = int(body.get("port") or raw_int.get("windowsPort") or 22)
-                    wuser = str(body.get("user") or raw_int.get("windowsUser") or "").strip()
-                    first_host = re.split(r"[,;\s]+", host)[0] if host else ""
-                    self._send_json(HTTPStatus.OK, test_integration_connection(kind, first_host, key, port=wport, user=wuser))
-                    return
-                else:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid integration kind"})
-                    return
-                self._send_json(HTTPStatus.OK, test_integration_connection(kind, host, key))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/settings":
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length) if length > 0 else b"{}"
-                body = json.loads(raw.decode("utf-8"))
-                if not isinstance(body, dict):
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid settings JSON"})
-                    return
-                res = update_runtime_settings(body)
-                self._send_json(HTTPStatus.OK, res)
-            except ValueError as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            except Exception as exc:
-                log(f"Settings update error: {exc}")
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/save-topology":
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length)
-                topo = json.loads(raw.decode("utf-8"))
-                if (not isinstance(topo, dict) or not isinstance(topo.setdefault("meta", {}), dict)
-                        or not all(isinstance(topo.get(k), list) and all(isinstance(x, dict) for x in topo[k]) for k in ("nodes", "links"))):
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid topology JSON"})
-                    return
-                with _scan_lock:
-                    meta = topo["meta"]
-                    try:
-                        on_server = int((load_topology().get("meta") or {}).get("version") or 0)
-                    except Exception:
-                        on_server = 0
-                    # Other browsers load the map when its version goes up, so it never goes back.
-                    meta["version"] = max(int(meta.get("version") or 1), on_server) + 1
-                    with _settings_lock:
-                        _bm_saved = _read_settings_file()
-                    if (_bm_saved.get("businessMode") or {}).get("enabled"):
-                        _bm_user = bm_get_session_user(_bm_saved, self.headers.get("X-LanMap-Token"))
-                        try:
-                            new_pg_v = pg_save_topology(
-                                _bm_saved,
-                                topo,
-                                expected_version=meta.get("pgVersion"),
-                                username=(_bm_user or {}).get("username", "admin"),
-                                user_id=(_bm_user or {}).get("id"),
-                            )
-                            if new_pg_v is not None:
-                                meta["pgVersion"] = new_pg_v
-                                _bm_last_update_event["pgVersion"] = new_pg_v
-                                _bm_last_update_event["updatedBy"] = (_bm_user or {}).get("username", "admin")
-                                _bm_last_update_event["ts"] = time.time()
-                        except RuntimeError as ce:
-                            if str(ce).startswith("CONFLICT:"):
-                                self._send_json(HTTPStatus.CONFLICT, {"ok": False, "conflict": True, "error": str(ce)})
-                                return
-                            raise
-                    save_topology(topo)
-                    try:
-                        _backups.create_backup(topo, label="save")
-                    except Exception as exc:  # the map itself is saved
-                        log(f"Backup after saving the map failed: {exc}")
-                    known_macs: set[str] = set()
-                    for n in topo.get("nodes", []):
-                        for m in get_node_mac_list(n):
-                            known_macs.add(m)
-                    _last_new_macs = [d for d in _last_new_macs if d.get("mac") not in known_macs]
-                log(f"Saved topology v{meta['version']} ({len(topo['nodes'])} nodes, {len(topo['links'])} links)")
-                self._send_json(HTTPStatus.OK, {
-                    "ok": True,
-                    "version": meta["version"],
-                    **({"pgVersion": meta["pgVersion"]} if meta.get("pgVersion") else {}),  # expected with the next save
-                    "savedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-                })
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
-
-    def _handle_quick_scan(self) -> None:
-        try:
-            res = run_quick_scan()
-            self._send_json(HTTPStatus.OK, res)
-        except Exception as exc:
-            log(f"Quick scan error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_wan_latency(self) -> None:
-        try:
-            qs = parse_qs(urlparse(self.path).query)
-            refresh_raw = (qs.get("refresh") or [""])[0].strip().lower()
-            refresh = refresh_raw in ("1", "true", "yes", "on")
-            res = _wan_latency.get_status(refresh=refresh)
-            self._send_json(HTTPStatus.OK, res)
-        except Exception as exc:
-            log(f"WAN latency error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
     def _handle_auth_status(self) -> None:
         sec = _get_raw_security_settings()

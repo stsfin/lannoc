@@ -110,9 +110,9 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     def test_event_stream_ends_and_names_the_current_version(self) -> None:
         real = time.sleep
-        for mod in [self.sm, *[m for n, m in list(sys.modules.items()) if n.startswith("lannoc_") and hasattr(m, "_route_events_stream")]]:
-            self.patch(mod, "time", types.SimpleNamespace(**{**{k: getattr(time, k) for k in dir(time) if not k.startswith("_")}, "sleep": lambda s: real(0.01)}))
-        self.patch(self.sm, "_bm_last_update_event", {"pgVersion": 5, "updatedBy": "syn", "ts": 1.0})
+        import lannoc_live_presence as live
+        self.patch(live, "time", types.SimpleNamespace(**{**{k: getattr(time, k) for k in dir(time) if not k.startswith("_")}, "sleep": lambda s: real(0.01)}))
+        self.patch(live, "_LAST_SAVE", {"pgVersion": 5, "updatedBy": "syn", "ts": 1.0})
         req = urllib.request.Request(self.base + "/api/v35/events", headers={"X-LanMap-Token": self.token})
         with REAL_URLOPEN(req, timeout=4) as r:
             self.assertEqual(r.headers["Content-Type"], "text/event-stream")

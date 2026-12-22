@@ -709,3 +709,38 @@ def build_digest_summary(topo: dict[str, Any], wan_lat: dict[str, Any] | None = 
     if expiring_ssl:
         lines.append("Expiring SSL: " + ", ".join(expiring_ssl))
     return " | ".join(lines)
+
+
+# ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
+def _route_metrics(req: Any) -> None:
+    txt = format_prometheus_metrics(req.topology(), req.service("wan_latency").snapshot())
+    req.send_bytes(200, "text/plain; version=0.0.4; charset=utf-8", txt.encode("utf-8"))
+
+
+def _route_integration_test(req: Any) -> None:
+    """Tries the typed values; what was left out comes from the saved settings."""
+    try:
+        body = req.body(allow_empty=True)
+        kind = str(body.get("kind") or "").strip().lower()
+        secret = {"prusa": "prusaApiKey", "truenas": "truenasApiKey", "windows": "windowsPass"}.get(kind)
+        if not secret:
+            req.send(400, {"ok": False, "error": "Invalid integration kind"})
+            return
+        saved = req.service("raw_integrations")
+        host = str(body.get("host") or saved.get(f"{kind}Host") or "").strip()
+        key = str(body.get("apiKey") or saved.get(secret) or "").strip()
+        if kind == "windows":
+            port = int(body.get("port") or saved.get("windowsPort") or 22)
+            user = str(body.get("user") or saved.get("windowsUser") or "").strip()
+            first_host = re.split(r"[,;\s]+", host)[0] if host else ""
+            req.send(200, test_integration_connection(kind, first_host, key, port=port, user=user))
+        else:
+            req.send(200, test_integration_connection(kind, host, key))
+    except Exception as exc:
+        req.send(200, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET", "/metrics", _route_metrics, None),
+    ("POST", "/api/integrations/test", _route_integration_test, None),
+]

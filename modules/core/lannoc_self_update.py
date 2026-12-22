@@ -287,3 +287,54 @@ def _run_self_update(
             return {"ok": True, "mode": "webhook", "restarting": True, "status": resp.status}
 
     raise RuntimeError("Automatic self-update is unavailable for this installation method; download the latest release from GitHub.")
+
+
+# ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
+def _forced(req: Any) -> bool:
+    return req.query("force").lower() in ("1", "true", "yes")
+
+
+def _route_whats_new(req: Any) -> None:
+    import lannoc_core_features
+    req.send(200, lannoc_core_features.check_github_update(req.service("app_version"), force=_forced(req)))
+
+
+def _route_check(req: Any) -> None:
+    version = req.service("app_version")
+    try:
+        req.send(200, check_latest_release(version, req.service("app_dir"), req.settings(), force=_forced(req)))
+    except Exception as exc:
+        req.send(200, {"ok": False, "currentVersion": version, "updateAvailable": False, "error": str(exc)})
+
+
+def _route_config(req: Any) -> None:
+    cfg = get_update_config(req.settings())
+    if not req.http._report_admin_ok():
+        cfg["webhookUrl"] = ""  # whoever knows the address can start an update
+    req.send(200, {"ok": True, "config": cfg})
+
+
+def _route_config_save(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_update_config(cur, body))})
+
+
+def _route_apply(req: Any) -> None:
+    version = req.service("app_version")
+
+    def backup() -> None:
+        req.service("backups").create_backup(req.topology(), label=f"pre-self-update-{version}")
+    try:
+        req.body(allow_empty=True)
+        req.send(200, perform_self_update(req.settings(), req.service("app_dir"), version, backup_fn=backup))
+    except SafetyBackupError as exc:
+        req.send(400, {"ok": False, "error": str(exc), "error_key": exc.error_key})
+
+
+ROUTES = [
+    ("GET", "/api/v25/update-check", _route_whats_new, None),
+    ("GET", "/api/v39/update/check", _route_check, None),
+    ("GET", "/api/v39/update/config", _route_config, None),
+    ("POST", "/api/v39/update/config", _route_config_save, None),
+    ("POST", "/api/v39/update/apply", _route_apply, None),
+]
