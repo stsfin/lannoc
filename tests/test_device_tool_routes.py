@@ -17,7 +17,7 @@ A, B = "02:00:00:00:00:0A", "02:00:00:00:00:0B"
 
 class DeviceToolRouteTests(LiveServerCase):
     def setUp(self) -> None:
-        self.sm.save_topology({"meta": {"version": 1, "subnet": "192.0.2.0/24"}, "links": [], "nodes": [
+        self.save_map({"meta": {"version": 1, "subnet": "192.0.2.0/24"}, "links": [], "nodes": [
             {"id": "sw1", "label": "Switch A", "category": "switch", "ips": ["192.0.2.10"], "mac": A, "macs": [A]},
             {"id": "sw2", "label": "Switch B", "category": "switch", "ips": ["192.0.2.11"], "mac": B, "macs": [B], "ports": [22, 4242]}]})
         self.said: list = []
@@ -124,7 +124,7 @@ class DeviceToolRouteTests(LiveServerCase):
         # a link drawn by hand the other way round is confirmed, with the ports on the right ends
         topo = self.sm.load_topology()
         topo["links"] = [{"id": "l1", "from": "sw2", "to": "sw1", "type": "ethernet"}]
-        self.sm.save_topology(topo)
+        self.save_map(topo)
         self.assertEqual(self.call("POST", "/api/lldp/discover", {})[1]["linksConfirmed"], 1)
         link = self.sm.load_topology()["links"][0]
         self.assertEqual((link["srcPort"], link["dstPort"], link["confirmed"]), (3, 7, True))

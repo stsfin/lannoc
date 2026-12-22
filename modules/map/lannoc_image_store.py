@@ -193,3 +193,69 @@ class ImageStore:
                 target.unlink()
                 return True
             return False
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router.
+
+def _body(req: Any) -> dict[str, Any] | None:
+    """The JSON body, or None after answering 400 to one that is no object."""
+    body = req.http._read_json_body(allow_empty=False)
+    if isinstance(body, dict):
+        return body
+    req.send(400, {"ok": False, "error": "Invalid JSON body"})
+    return None
+
+
+def _route_get(req: Any) -> None:
+    try:
+        data, content_type = req.service("images").read_image(urllib.parse.unquote(req.path[len("/api/images/"):]))
+        # Uploaded SVGs are only regex-sanitized (bypassable, e.g. "<svg/onload=...>"), and they
+        # are served from the app's own origin. A sandboxing CSP stops any script in an image
+        # from running even when the image URL is opened directly; <img> rendering is unaffected.
+        req.http._send_bytes(200, content_type, data, {
+            "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+            "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "same-origin",
+        })
+    except ImageValidationError as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+    except FileNotFoundError as exc:
+        req.send(404, {"ok": False, "error": str(exc)})
+    except Exception as exc:
+        req.service("log")(f"Get image error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_upload(req: Any) -> None:
+    try:
+        body = _body(req)
+        if body is None:
+            return
+        res = req.service("images").save_data_url(body.get("dataUrl"), prefix=body.get("prefix", "device"))
+        req.service("log")(f"Uploaded image {res['filename']} ({res['sizeBytes']} bytes)")
+        req.send(200, res)
+    except ValueError as exc:  # ImageValidationError and a malformed JSON body too
+        req.send(400, {"ok": False, "error": str(exc)})
+    except Exception as exc:
+        req.service("log")(f"Image upload error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+def _route_delete(req: Any) -> None:
+    try:
+        body = _body(req)
+        if body is not None:
+            req.send(200, {"ok": True, "deleted": req.service("images").delete_image(body.get("filename"))})
+    except ValueError as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+    except Exception as exc:
+        req.service("log")(f"Image delete error: {exc}")
+        req.send(500, {"ok": False, "error": str(exc)})
+
+
+ROUTES = [
+    ("GET", "/api/images/*", _route_get, None),
+    ("POST", "/api/images", _route_upload, None),
+    ("POST", "/api/images/delete", _route_delete, None),
+]

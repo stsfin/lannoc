@@ -142,16 +142,15 @@ from ha_client import (
 )
 
 from lannoc_auth import AuthManager
+from lannoc_common import read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
-    ImageValidationError,
     WanLatencyMonitor,
     build_openapi_spec,
     diff_golden_baseline,
     fetch_vpn_peers,
     format_prometheus_metrics,
     run_isp_speedtest,
-    save_golden_baseline,
     fetch_speedtest_tracker,
     test_integration_connection,
 )
@@ -232,11 +231,8 @@ from lannoc_core_features import (
 )
 from lannoc_core_features import (
     compute_health_score,
-    export_config_bundle,
-    merge_bundle_settings,
     get_device_history,
     record_topology_changes,
-    validate_and_extract_bundle,
 )
 from lannoc_core_features import (
     close_resolved_incidents,
@@ -955,6 +951,10 @@ import lannoc_metrics_probes as _lannoc_metrics_probes_mod  # noqa: E402
 import cert_domain_tracker as _cert_domain_tracker_mod  # noqa: E402
 import lannoc_lldp as _lannoc_lldp_mod  # noqa: E402
 import lannoc_power_actions as _lannoc_power_actions_mod  # noqa: E402
+import lannoc_bundle_routes as _lannoc_bundle_routes_mod  # noqa: E402
+import lannoc_onboarding_routes as _lannoc_onboarding_routes_mod  # noqa: E402
+import lannoc_image_store as _lannoc_image_store_mod  # noqa: E402
+import lannoc_baseline_routes as _lannoc_baseline_routes_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
@@ -1120,6 +1120,10 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _cert_domain_tracker_mod,
     _lannoc_lldp_mod,
     _lannoc_power_actions_mod,
+    _lannoc_bundle_routes_mod,
+    _lannoc_onboarding_routes_mod,
+    _lannoc_image_store_mod,
+    _lannoc_baseline_routes_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
     _ilo_client_mod,
@@ -1171,6 +1175,12 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
+        "app_version": lambda: APP_VERSION,
+        "images": lambda: _images,
+        "setup_tools": lambda: {
+            "detect_networks": detect_local_networks, "blank_topology": _build_blank_topology, "infer_category": _infer_category_and_icon,
+            "quick_scan": run_quick_scan, "enrich_later": _background_enrich_after_onboarding, "room_names": ONBOARDING_ROOM_NAMES, "demo_path": DEMO_TOPOLOGY_PATH,
+        },
         "mac_lookup": lambda: _mac_lookup,
         "node_macs": lambda: get_node_mac_list,
         "network_clients": lambda: _network_clients(),
@@ -2647,15 +2657,14 @@ def load_topology() -> dict[str, Any]:
     except Exception:
         pass
     ensure_topology_file()
-    with TOPOLOGY_PATH.open("r", encoding="utf-8-sig") as f:
-        return json.load(f)
+    return json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
 
 
 def save_topology(topo: dict[str, Any]) -> None:
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
         if TOPOLOGY_PATH.is_file():
-            prev_topo = json.loads(TOPOLOGY_PATH.read_text(encoding="utf-8"))
+            prev_topo = json.loads(read_text_file(TOPOLOGY_PATH))
             if isinstance(prev_topo, dict):
                 record_topology_changes(DATA_DIR, prev_topo, topo)
     except Exception:
@@ -2665,7 +2674,7 @@ def save_topology(topo: dict[str, Any]) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(topo, f, indent=2, ensure_ascii=False)
             f.write("\n")
-        os.replace(tmp_name, TOPOLOGY_PATH)
+        replace_file(tmp_name, TOPOLOGY_PATH)
     except Exception:
         if os.path.exists(tmp_name):
             os.unlink(tmp_name)
@@ -2918,7 +2927,7 @@ def _read_settings_file() -> dict[str, Any]:
     if not SETTINGS_PATH.exists():
         return {}
     try:
-        raw = json.loads(SETTINGS_PATH.read_text(encoding="utf-8-sig"))
+        raw = json.loads(read_text_file(SETTINGS_PATH, "utf-8-sig"))
         return raw if isinstance(raw, dict) else {}
     except Exception as exc:
         log(f"Warning: could not read settings file {SETTINGS_PATH}: {exc}")
@@ -2936,7 +2945,7 @@ def _write_settings_file(obj: dict[str, Any]) -> None:
     try:
         if os.name == "posix":
             os.chmod(tmp_name, 0o600)
-        os.replace(tmp_name, SETTINGS_PATH)
+        replace_file(tmp_name, SETTINGS_PATH)
         if os.name == "posix":
             os.chmod(SETTINGS_PATH, 0o600)
     except Exception:
@@ -5726,36 +5735,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if ROUTER.dispatch(self, "GET", path, qs):
             return
 
-        if path == "/api/onboarding/status":
-            saved = _read_settings_file()
-            ui_prefs = saved.get("uiPreferences") if isinstance(saved.get("uiPreferences"), dict) else {}
-            xff = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-            hint_ips = [
-                self.headers.get("Host") or "",
-                xff,
-                self.headers.get("X-Real-IP") or "",
-                self.client_address[0] if getattr(self, "client_address", None) else "",
-            ]
-            det_nets = detect_local_networks(hint_ips=hint_ips)
-            det_sub, det_gw = det_nets[0]
-            try:
-                node_count = len((load_topology().get("nodes") or []))
-            except Exception:
-                node_count = 0
-            needs_ob = (not bool(saved.get("onboardingComplete"))) and (node_count <= 2)
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "needsOnboarding": needs_ob,
-                "detectedSubnet": det_sub,
-                "detectedGateway": det_gw,
-                "detectedSubnets": [{"subnet": s, "gateway": g} for s, g in det_nets],
-                "hasDemo": DEMO_TOPOLOGY_PATH.is_file(),
-                "isWindowsStandalone": False,
-                "lang": str(ui_prefs.get("lang") or "en"),
-                "theme": str(ui_prefs.get("theme") or "dark"),
-            })
-            return
-
         if path == "/api/ping":
             caps = [
                 "quick-scan",
@@ -5803,10 +5782,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/wan-latency":
             self._handle_wan_latency()
-            return
-
-        if path.startswith("/api/images/"):
-            self._handle_get_image(path)
             return
 
         if path == "/api/history":
@@ -5861,13 +5836,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "items": inv})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/export-bundle":
-            if _is_pin_enabled() and not _auth.is_valid_token(self.headers.get("X-LanMap-Token")):
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Admin PIN required"})
-                return
-            self._handle_export_bundle()
             return
 
         if path == "/api/new-devices":
@@ -5956,21 +5924,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             qs = parse_qs(urlparse(self.path).query)
             nid = str((qs.get("nodeId") or [""])[0]).strip()
             self._send_json(HTTPStatus.OK, get_device_history(DATA_DIR, nid, _history.get_payload()))
-            return
-
-        if path == "/api/v26/bundle/export":
-            qs = parse_qs(urlparse(self.path).query)
-            inc_sec = str((qs.get("secrets") or [""])[0]).lower() in ("1", "true", "yes")
-            if not self._report_admin_ok():  # hosts, users and the like: not for read-only users and guests
-                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin PIN or API Key required"})
-                return
-            if inc_sec and not self._post_session_ok():
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "locked": True, "error": "Admin authentication required to export secrets"})
-                return
-            topo = load_topology()
-            with _settings_lock:
-                saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, export_config_bundle(APP_VERSION, topo, saved, DATA_DIR, include_secrets=inc_sec))
             return
 
         if path == "/api/v28/dns-blocker":
@@ -6435,29 +6388,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v26/bundle/import":
-            try:
-                body = self._read_json_body(allow_empty=False) or {}
-                topo, settings_obj, racks, wol = validate_and_extract_bundle(body)
-                if topo is not None:
-                    with _scan_lock:
-                        _backup_before_replacing("a bundle import")
-                        save_topology(topo)
-                if settings_obj is not None:
-                    with _settings_lock:
-                        cur = _read_settings_file()
-                        merge_bundle_settings(cur, settings_obj)
-                        _write_settings_file(cur)
-                        _apply_runtime_settings_locked(cur)
-                if racks is not None:
-                    (DATA_DIR / "racks.json").write_text(json.dumps(racks, indent=2), encoding="utf-8")
-                if wol is not None:
-                    (DATA_DIR / "wol-automation.json").write_text(json.dumps(wol, indent=2), encoding="utf-8")
-                self._send_json(HTTPStatus.OK, {"ok": True, "restoredTopology": topo is not None, "restoredSettings": settings_obj is not None})
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/v28/dns-blocker/config":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -6806,187 +6736,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/onboarding/reset":
-            try:
-                self._read_json_body(allow_empty=True)
-                xff = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-                hint_ips = [
-                    self.headers.get("Host") or "",
-                    xff,
-                    self.headers.get("X-Real-IP") or "",
-                    self.client_address[0] if getattr(self, "client_address", None) else "",
-                ]
-                det_sub, det_gw = detect_local_network(hint_ips=hint_ips)
-                with _settings_lock:
-                    _write_settings_file({})
-                    _apply_runtime_settings_locked({})
-                with _scan_lock:
-                    _last_new_macs = []
-                    _backup_before_replacing("the factory reset")
-                    blank_topo = _build_blank_topology(subnet_str=det_sub, gw_ip=det_gw, room_name="Network")
-                    blank_topo.setdefault("meta", {})["version"] = 1
-                    save_topology(blank_topo)
-                log("Factory reset completed via Settings -> Reset & Setup Wizard")
-                self._send_json(HTTPStatus.OK, {"ok": True, "needsOnboarding": True})
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/onboarding/complete":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                action = str(body.get("action") or "blank").strip().lower()
-                lang = str(body.get("lang") or "").strip().lower()
-                theme = str(body.get("theme") or "").strip().lower()
-
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    saved["onboardingComplete"] = True
-                    ui_prefs = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
-                    if lang in ("en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja"):
-                        ui_prefs["lang"] = lang
-                    if theme in ("charcoal", "dark", "navy", "slate", "paper", "light"):
-                        ui_prefs["theme"] = "charcoal" if theme == "dark" else theme
-                    saved["uiPreferences"] = ui_prefs
-                    _write_settings_file(saved)
-
-                if action == "demo":
-                    demo_path = DEMO_TOPOLOGY_PATH
-                    if not demo_path.is_file():
-                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "modules/demo/demo-topology.json not found"})
-                        return
-                    demo_topo = json.loads(demo_path.read_text(encoding="utf-8-sig"))
-                    with _scan_lock:
-                        try:
-                            prev_ver = int((load_topology().get("meta") or {}).get("version") or 1)
-                        except Exception:
-                            prev_ver = 1
-                        demo_topo.setdefault("meta", {})["version"] = max(2, prev_ver + 1)
-                        _backup_before_replacing("the setup wizard")
-                        save_topology(demo_topo)
-                    self._send_json(HTTPStatus.OK, {"ok": True, "action": "demo"})
-                    return
-
-                if action in ("scan", "blank"):
-                    custom_subnet = str(body.get("subnet") or "").strip()
-                    custom_gw = str(body.get("gateway") or "").strip()
-                    sub_norm: str | None = None
-                    gw_norm: str | None = None
-                    if custom_subnet:
-                        try:
-                            net = ipaddress.IPv4Network(custom_subnet, strict=False)
-                            sub_norm = str(net)
-                            gw_norm = custom_gw or str(ipaddress.IPv4Address(int(net.network_address) + 1))
-                        except ValueError:
-                            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid subnet CIDR (e.g. 192.168.0.0/24)"})
-                            return
-                    else:
-                        xff = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-                        hint_ips = [
-                            self.headers.get("Host") or "",
-                            xff,
-                            self.headers.get("X-Real-IP") or "",
-                            self.client_address[0] if getattr(self, "client_address", None) else "",
-                        ]
-                        sub_norm, auto_gw = detect_local_network(hint_ips=hint_ips)
-                        gw_norm = custom_gw or auto_gw
-                    with _scan_lock:
-                        try:
-                            prev_ver = int((load_topology().get("meta") or {}).get("version") or 1)
-                        except Exception:
-                            prev_ver = 1
-                        room_name = str(body.get("roomName") or "").strip() or ONBOARDING_ROOM_NAMES.get(lang, "Network")
-                        blank_topo = _build_blank_topology(subnet_str=sub_norm, gw_ip=gw_norm, room_name=room_name)
-                        blank_topo.setdefault("meta", {})["version"] = max(2, prev_ver + 1)
-                        _backup_before_replacing("the setup wizard")
-                        save_topology(blank_topo)
-                    scan_res = None
-                    if action == "scan":
-                        mac_lookup_opt = bool(body.get("macLookup"))
-                        if mac_lookup_opt:
-                            with _settings_lock:
-                                saved_ml = _read_settings_file()
-                                ml_cfg = dict(saved_ml.get("macLookup") or {}) if isinstance(saved_ml.get("macLookup"), dict) else {}
-                                ml_cfg["enabled"] = True
-                                ml_cfg["autoEnrich"] = True
-                                saved_ml["macLookup"] = ml_cfg
-                                _write_settings_file(saved_ml)
-                                _apply_runtime_settings_locked(saved_ml)
-                        scan_res = run_quick_scan(skip_mac_lookup=not mac_lookup_opt, subnet_override=sub_norm)
-                        discovered = list((scan_res or {}).get("newMacs") or [])
-                        if discovered:
-                            with _scan_lock:
-                                cur_topo = load_topology()
-                                nodes = cur_topo.setdefault("nodes", [])
-                                links = cur_topo.setdefault("links", [])
-                                existing_ips = {
-                                    str(ip_v)
-                                    for nd in nodes
-                                    for ip_v in (list(nd.get("ips") or []) + ([nd.get("ip")] if nd.get("ip") else []))
-                                    if ip_v
-                                }
-                                existing_ids = {str(nd.get("id") or "") for nd in nodes}
-                                cols = 6
-                                added_idx = 0
-                                for item in discovered:
-                                    item_ips = [str(x) for x in (item.get("ips") or []) if x]
-                                    if any(ip_v in existing_ips for ip_v in item_ips):
-                                        continue
-                                    mac_val = str(item.get("mac") or "").strip()
-                                    host_val = str(item.get("hostname") or "").strip()
-                                    vend_val = str(item.get("vendor") or "").strip()
-                                    label = host_val or (f"{vend_val} ({item_ips[0]})" if vend_val and item_ips else (item_ips[0] if item_ips else mac_val or "Device"))
-                                    nid_base = re.sub(r"[^a-zA-Z0-9_-]+", "-", (host_val or (item_ips[0] if item_ips else mac_val or "dev"))).strip("-").lower() or "dev"
-                                    nid = f"dev-{nid_base}"
-                                    suffix = 2
-                                    while nid in existing_ids:
-                                        nid = f"dev-{nid_base}-{suffix}"
-                                        suffix += 1
-                                    existing_ids.add(nid)
-                                    for ip_v in item_ips:
-                                        existing_ips.add(ip_v)
-                                    col = added_idx % cols
-                                    row = added_idx // cols
-                                    nx = 160 + col * 175
-                                    ny = 380 + row * 120
-                                    added_idx += 1
-                                    inf_cat, inf_icon = _infer_category_and_icon(vend_val, host_val)
-                                    new_node: dict[str, Any] = {
-                                        "id": nid,
-                                        "label": label,
-                                        "ips": item_ips,
-                                        "category": inf_cat,
-                                        "room": room_name,
-                                        "icon": inf_icon,
-                                        "x": nx,
-                                        "y": ny,
-                                        "online": True,
-                                        "pingMs": item.get("pingMs"),
-                                        "lastSeen": item.get("seenAt") or "",
-                                    }
-                                    if mac_val:
-                                        new_node["mac"] = mac_val
-                                        new_node["macs"] = [mac_val]
-                                    if vend_val:
-                                        new_node["vendor"] = vend_val
-                                    if item.get("macInfo") is not None:
-                                        new_node["macInfo"] = item["macInfo"]
-                                    nodes.append(new_node)
-                                    links.append({"id": f"link-router-{nid}", "from": "router-1", "to": nid, "type": "lan"})
-                                cur_topo.setdefault("meta", {})["version"] = int((cur_topo.get("meta") or {}).get("version") or 1) + 1
-                                save_topology(cur_topo)
-                                _last_new_macs.clear()
-                                if isinstance(scan_res, dict):
-                                    scan_res["newMacs"] = []
-                        threading.Thread(target=_background_enrich_after_onboarding, daemon=True).start()
-                    self._send_json(HTTPStatus.OK, {"ok": True, "action": action, "scan": scan_res})
-                    return
-
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid onboarding action"})
-            except Exception as exc:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/auth/setup":
             self._handle_auth_setup()
             return
@@ -7080,34 +6829,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/images":
-            self._handle_upload_image()
-            return
-
-        if path == "/api/images/delete":
-            self._handle_delete_image()
-            return
-
         if path == "/api/quick-scan":
             self._handle_quick_scan()
-            return
-
-        if path == "/api/import-bundle":
-            self._handle_import_bundle()
-            return
-
-        if path == "/api/baseline":
-            try:
-                body = self._read_json_body(allow_empty=True)
-                action = str(body.get("action") or "diff").strip().lower() if isinstance(body, dict) else "diff"
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                topo = load_topology()
-                if action == "save":
-                    self._send_json(HTTPStatus.OK, save_golden_baseline(base_path, topo))
-                else:
-                    self._send_json(HTTPStatus.OK, diff_golden_baseline(base_path, topo))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/integrations/test":
@@ -7223,55 +6946,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, res)
         except Exception as exc:
             log(f"WAN latency error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_get_image(self, path: str) -> None:
-        try:
-            raw_name = unquote(path[len("/api/images/"):])
-            data, content_type = _images.read_image(raw_name)
-            # Uploaded SVGs are only regex-sanitized (bypassable, e.g. "<svg/onload=...>"), and they
-            # are served from the app's own origin. A sandboxing CSP stops any script in an image
-            # from running even when the image URL is opened directly; <img> rendering is unaffected.
-            self._send_bytes(HTTPStatus.OK, content_type, data, {
-                "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
-                "X-Content-Type-Options": "nosniff",
-                "Cross-Origin-Resource-Policy": "same-origin",
-            })
-        except ImageValidationError as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except FileNotFoundError as exc:
-            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Get image error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_upload_image(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=False)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            res = _images.save_data_url(body.get("dataUrl"), prefix=body.get("prefix", "device"))
-            log(f"Uploaded image {res['filename']} ({res['sizeBytes']} bytes)")
-            self._send_json(HTTPStatus.OK, res)
-        except (ImageValidationError, ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Image upload error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_delete_image(self) -> None:
-        try:
-            body = self._read_json_body(allow_empty=False)
-            if not isinstance(body, dict):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
-                return
-            deleted = _images.delete_image(body.get("filename"))
-            self._send_json(HTTPStatus.OK, {"ok": True, "deleted": deleted})
-        except (ImageValidationError, ValueError, json.JSONDecodeError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-        except Exception as exc:
-            log(f"Image delete error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
 
     def _handle_auth_status(self) -> None:
@@ -7468,89 +7142,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             log(f"Auth set-pin error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_export_bundle(self) -> None:
-        try:
-            buf = io.BytesIO()
-            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                topo = load_topology()
-                zf.writestr("topology.json", json.dumps(topo, indent=2, ensure_ascii=False))
-                if (DATA_DIR / "mac-cache.json").is_file():
-                    zf.write(DATA_DIR / "mac-cache.json", "mac-cache.json")
-                if (DATA_DIR / "history.json").is_file():
-                    zf.write(DATA_DIR / "history.json", "history.json")
-                img_dir = DATA_DIR / "images"
-                if img_dir.is_dir():
-                    for p in img_dir.iterdir():
-                        if p.is_file() and re.match(r"^[a-zA-Z0-9._-]+$", p.name):
-                            zf.write(p, f"images/{p.name}")
-                ver = int((topo.get("meta") or {}).get("version") or 1)
-                zf.writestr("manifest.json", json.dumps({
-                    "exportedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-                    "version": ver,
-                    "format": "lanmap-bundle-v1",
-                }, indent=2))
-            data_bytes = buf.getvalue()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/zip")
-            self.send_header("Content-Disposition", f'attachment; filename="lanmap-bundle-v{ver}.zip"')
-            self.send_header("Content-Length", str(len(data_bytes)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(data_bytes)
-        except Exception as exc:
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_import_bundle(self) -> None:
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length <= 0 or length > 25 * 1024 * 1024:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid bundle size (max 25 MB)"})
-                return
-            raw = self.rfile.read(length)
-            restored_images = 0
-            with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
-                if "topology.json" not in zf.namelist():
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Bundle missing topology.json"})
-                    return
-                new_topo = json.loads(zf.read("topology.json").decode("utf-8"))
-                if not isinstance(new_topo, dict) or not isinstance(new_topo.get("nodes"), list):
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid topology.json in bundle"})
-                    return
-                with _scan_lock:
-                    _backup_before_replacing("a bundle import")
-                    meta = new_topo.setdefault("meta", {})
-                    meta["version"] = int(meta.get("version") or 1) + 1
-                    save_topology(new_topo)
-                img_dir = DATA_DIR / "images"
-                img_dir.mkdir(parents=True, exist_ok=True)
-                for info in zf.infolist():
-                    if info.is_dir():
-                        continue
-                    name = info.filename.replace("\\", "/")
-                    if name.startswith("images/") and "/" not in name[7:] and re.match(r"^[a-zA-Z0-9._-]+$", name[7:]):
-                        if info.file_size <= 5 * 1024 * 1024:
-                            (img_dir / name[7:]).write_bytes(zf.read(info.filename))
-                            restored_images += 1
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "version": int(meta["version"]),
-                "restoredImages": restored_images,
-                "topology": new_topo,
-            })
-        except zipfile.BadZipFile:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid ZIP archive"})
-        except Exception as exc:
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-
-def _backup_before_replacing(what: str) -> None:
-    """Backs up the map that something is about to replace (call under _scan_lock)."""
-    try:
-        _backups.create_backup(load_topology(), label="pre-replace")
-    except Exception as exc:
-        log(f"Backup before {what} failed: {exc}")
-
 
 def _background_enrich_after_onboarding() -> None:
     """Enrich unmapped MACs and topology vendors asynchronously after onboarding completes."""

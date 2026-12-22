@@ -15,6 +15,14 @@ from lannoc_backup import BackupValidationError
 from lannoc_backup_offsite import load_offsite_config, save_offsite_config, sync_backup_offsite
 
 
+def backup_before_replacing(req: Any, what: str) -> None:
+    """Backs up the map that something is about to replace (call under the scan lock)."""
+    try:
+        req.service("backups").create_backup(req.topology(), label="pre-replace")
+    except Exception as exc:
+        req.service("log")(f"Backup before {what} failed: {exc}")
+
+
 def _route_list(req: Any) -> None:
     req.send(200, {"ok": True, "backups": req.service("backups").list_backups()})
 

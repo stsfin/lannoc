@@ -18,7 +18,7 @@ LIVE = {"cpuPct": 7, "memPct": 40, "wanRxMbps": 12.5, "wanTxMbps": 3.5}
 
 class RouterClientRouteTests(LiveServerCase):
     def setUp(self) -> None:
-        self.sm.save_topology({"meta": {"version": 1}, "links": [], "nodes": [
+        self.save_map({"meta": {"version": 1}, "links": [], "nodes": [
             {"id": "gw", "label": "Synthetic router", "category": "router", "ips": ["192.0.2.1"], "macs": []},
             {"id": "pc", "label": "Synthetic laptop", "category": "pc", "ips": ["192.0.2.5"], "mac": "02:00:00:00:00:05", "macs": ["02:00:00:00:00:05"], "online": False}]})
         self.sm._update_settings_under_lock(lambda cur: (cur.pop("asus", None), cur.pop("nokia", None)))
@@ -191,7 +191,7 @@ class RouterClientRouteTests(LiveServerCase):
         topo = self.sm.load_topology()
         for node in topo["nodes"]:
             node["online"] = False
-        self.sm.save_topology(topo)
+        self.save_map(topo)
         with mock.patch.object(self.sm, "get_local_host_entries", lambda net: {}), mock.patch.object(self.sm, "ping_one", lambda ip: (ip, None)), \
                 mock.patch.object(self.sm, "check_internet_connectivity", lambda: (True, 5)), mock.patch.object(self.sm, "read_linux_arp", lambda net: {}), \
                 mock.patch.object(self.sm, "run_os_discovery_tools", lambda net: {}):

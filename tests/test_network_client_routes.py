@@ -23,7 +23,7 @@ SNAP = {
 
 class NetworkClientRouteTests(LiveServerCase):
     def setUp(self) -> None:
-        self.sm.save_topology({"meta": {"version": 1}, "links": [], "nodes": [
+        self.save_map({"meta": {"version": 1}, "links": [], "nodes": [
             {"id": "gw", "label": "Synthetic modem", "category": "router", "ips": ["192.0.2.1"]},
             {"id": "srv", "label": "Synthetic server", "category": "server", "ips": ["192.0.2.10"]},
             {"id": "sw1", "label": "Synthetic switch", "category": "switch", "ips": ["192.0.2.20"]},

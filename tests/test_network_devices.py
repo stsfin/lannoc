@@ -26,7 +26,7 @@ class NetworkDeviceTests(LiveServerCase):
         import lannoc_network_devices as nd
         self.nd = nd
         nd._status.clear()
-        self.sm.save_topology({"meta": {"version": 1}, "links": [], "nodes": [
+        self.save_map({"meta": {"version": 1}, "links": [], "nodes": [
             {"id": "sw", "label": "Synthetic switch", "category": "switch", "ips": ["192.0.2.5"]}, {"id": "modem", "label": "Synthetic modem", "category": "router", "ips": ["192.0.2.4"]},
             {"id": "pc", "label": "Synthetic PC", "category": "pc", "ips": ["192.0.2.50"], "mac": "02:00:00:00:00:50", "macs": ["02:00:00:00:00:50"], "online": False}]})
         self.settings({})

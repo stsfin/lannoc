@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -49,6 +50,11 @@ class LiveServerCase(unittest.TestCase):
         for k, v in swap.items():
             setattr(serve_map, k, v)
         serve_map._backups.backups_dir = cls.d / "backups"
+        cls._old_images = serve_map._images.images_dir
+        serve_map._images.images_dir = cls.d / "images"
+        # The MAC lookup at startup asks the internet, and saves the map while a test does.
+        cls._enrich = mock.patch.object(serve_map, "_startup_mac_enrich", lambda: None)
+        cls._enrich.start()
         cls.server = serve_map.create_http_server("127.0.0.1", 0)
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
@@ -60,13 +66,20 @@ class LiveServerCase(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls) -> None:
+        cls._enrich.stop()
         cls.server.shutdown()
         cls.server.server_close()
         for k, v in cls._old.items():
             setattr(cls.sm, k, v)
         cls.sm._backups.backups_dir = cls._old_backups
+        cls.sm._images.images_dir = cls._old_images
         cls.sm.load_runtime_settings()
         cls._tmp.cleanup()
+
+    def save_map(self, topo: dict) -> None:
+        """Saves the map as the server does: under the scan lock, so no background job writes an older copy over it."""
+        with self.sm._scan_lock:
+            self.sm.save_topology(topo)
 
     def raw(self, method: str, path: str, body: object = None, token: bool = True, headers: dict[str, str] | None = None):
         """(status, body bytes, headers)"""

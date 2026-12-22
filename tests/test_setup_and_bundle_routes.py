@@ -21,7 +21,7 @@ def topo(label: str = "Synthetic") -> dict:
 
 class Base(LiveServerCase):
     def setUp(self) -> None:
-        self.sm.save_topology(topo())
+        self.save_map(topo())
         for f in (self.d / "backups").glob("*.json"):
             f.unlink()
 
@@ -103,7 +103,7 @@ class BundleTests(Base):
             self.assertEqual(json.loads(zf.read("topology.json"))["nodes"][0]["label"], "Synthetic")
             self.assertEqual(zf.read("images/" + name), PNG)
         self.call("POST", "/api/images/delete", {"filename": name})
-        self.sm.save_topology(topo("Changed"))
+        self.save_map(topo("Changed"))
         st, res, _ = self.raw("POST", "/api/import-bundle", raw, headers={"Content-Type": "application/zip"})
         self.assertEqual((st, json.loads(res)["restoredImages"], self.labels(), self.backed_up()), (200, 1, ["Synthetic"], ["Changed"]))
         self.assertEqual(self.raw("GET", "/api/images/" + name)[1], PNG)
@@ -135,7 +135,7 @@ class PictureAndBaselineTests(Base):
         self.assertEqual(self.call("POST", "/api/baseline", {"action": "save"})[0], 200)
         changed = topo()
         changed["nodes"].append({"id": "n2", "label": "New", "category": "pc", "ips": []})
-        self.sm.save_topology(changed)
+        self.save_map(changed)
         self.assertEqual([n["id"] for n in self.call("POST", "/api/baseline", {})[1]["addedNodes"]], ["n2"])
 
 

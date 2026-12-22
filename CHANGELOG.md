@@ -33,6 +33,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Checking Domains and Certificates Froze the Server**: Z9 asked every tracked domain and server while it held the settings lock, so all other requests waited, for a minute or more when some did not answer. The check no longer holds it, and changes made to the list during a check are kept.
 - **Importing a Bundle Without Secrets Emptied Device Passwords**: The import kept the saved password of a single device, but not those in a list, such as switches, Windows hosts and the new device list. Saved secrets now stay wherever the bundle has none.
 - **Setup Wizard and Factory Reset Without a Backup**: Both replaced the map without keeping the old one. It is backed up first now, and can be restored from *Topology Backups*.
+- **Saves Could Fail on Windows While Something Read the Same File**: Windows does not replace a file that is open, so saving the map or the settings failed now and then with "Access is denied", and a read at that moment could see the settings as empty. Both now wait a moment and try again.
 
 ## [5.24.1] — 2026-12-21
 
