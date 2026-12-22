@@ -40,6 +40,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Site Agent Added Devices Twice**: A remote site agent added a device again when the map knew it by another of its addresses, and its report could be lost, or undo a scan that ran at the same time.
 - **Waking a Device by API Failed With Two Network Ports**: `/api/v1/devices/<id>/wol` used both MAC addresses as one and answered with an error. It wakes the device on each of them.
 - **Probe Reports Undid Each Other**: Changes to the probe list made at the same moment, such as two reports or a revoked probe, could overwrite each other.
+- **Incident Replay Clip Never Showed an Outage**: The clip always said that no outage was recorded, whatever had happened. It shows the latest events of the chosen hours now, under the name Z9 Control Center.
+- **Device History Had Empty Rows**: Events such as a device going offline were listed without any text.
+- **Enterprise Demo Replaced the Map Without a Backup**: Loading the enterprise demo backs up the current map first and waits for a running scan.
+- **DNS Blocker Could Not Be Switched Off**: Choosing *None* had no effect when the blocker had been set up in the older Pi-hole / AdGuard card.
+- **False "Public IP Changed"**: A failed IPv6 lookup was recorded as a changed public address.
+- **Ansible Inventory Left Out Devices**: With three devices of the same name and the same last number in their address, one was missing.
 
 ## [5.24.1] — 2026-12-21
 

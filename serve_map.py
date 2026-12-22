@@ -6048,8 +6048,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             except Exception:
                 hours = 6
             topo = load_topology()
-            hist = _history.read_events() if hasattr(_history, "read_events") else []
-            res = generate_replay_clip_svg(topo, hist, hours=hours)
+            res = generate_replay_clip_svg(topo, _history.get_payload().get("events") or [], hours=hours)
             self._send_json(HTTPStatus.OK, res)
             return
 
@@ -6348,6 +6347,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if sec or prov == "none":
                         cur["dnsBlockerSecret"] = sec[:256]
                     dg_old = cur.get("dnsGuard") if isinstance(cur.get("dnsGuard"), dict) else {}
+                    if prov == "none" and dg_old:
+                        cur["dnsGuard"] = {**dg_old, "enabled": False}  # or the older card would switch it on again
                     if prov != "none" and not cur.get("dnsBlockerSecret") and dg_old.get("token"):
                         # Carry the token over from the old Pi-hole / AdGuard card (merged into this one).
                         tok = str(dg_old["token"])
@@ -6536,7 +6537,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "nodes": demo["nodes"],
                     "links": demo["links"],
                 }
-                save_topology(topo_payload)
+                with _scan_lock:
+                    try:
+                        _backups.create_backup(load_topology(), label="pre-replace")
+                    except Exception as exc:
+                        log(f"Backup before the enterprise demo failed: {exc}")
+                    save_topology(topo_payload)
                 with _settings_lock:
                     cur = _read_settings_file()
                     cur["multiWan"] = demo["multiWan"]

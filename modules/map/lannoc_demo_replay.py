@@ -54,7 +54,7 @@ def _write_json(path: Path, obj: Any) -> None:
 
 
 def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, Any]], hours: int = 6) -> Dict[str, Any]:
-    """Generate a lightweight, zero-dependency animated SVG incident timeline clip for email/webhook reports."""
+    """An animated SVG of the map with the outages and recoveries of the last hours. events: newest first, as in the history."""
     hours = max(1, min(24, int(hours or 6)))
     nodes = [n for n in (topology.get("nodes") or []) if isinstance(n, dict)]
     links = [l for l in (topology.get("links") or []) if isinstance(l, dict)]
@@ -78,7 +78,7 @@ def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, An
                 "kind": str(ev.get("kind") or "event"),
                 "detail": str(ev.get("detail") or ""),
             })
-    recent_events = recent_events[-12:]
+    recent_events = recent_events[:12][::-1]  # the latest 12, oldest first
 
     W, H = 840, 420
     # Normalize node positions to fit [40..800] x [64..320]
@@ -102,7 +102,7 @@ def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, An
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
         '<rect width="100%" height="100%" fill="#0b101b" rx="12"/>',
         '<rect x="0" y="0" width="100%" height="44" fill="#111827"/>',
-        f'<text x="16" y="27" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="14" font-weight="700">LAN NOC — Incident Replay Clip ({hours}h)</text>',
+        f'<text x="16" y="27" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Z9 Control Center — Incident Replay Clip ({hours}h)</text>',
         f'<text x="{W - 16}" y="27" text-anchor="end" fill="#94a3b8" font-family="monospace" font-size="12">{html.escape(_now_iso_wan())}</text>',
     ]
 

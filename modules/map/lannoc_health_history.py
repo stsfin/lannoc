@@ -189,7 +189,7 @@ def get_device_history(data_dir: Path, node_id: str, history_payload: dict[str, 
                 "ts": str(ev.get("ts") or ev.get("time") or ""),
                 "field": str(ev.get("kind") or "event"),
                 "from": "",
-                "to": str(ev.get("message") or ""),
+                "to": " · ".join(str(x) for x in (ev.get("label"), ev.get("detail")) if x) or str(ev.get("message") or ""),
             })
 
     entries.sort(key=lambda e: str(e.get("ts") or ""), reverse=True)
