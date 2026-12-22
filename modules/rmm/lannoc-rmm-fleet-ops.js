@@ -10,7 +10,12 @@
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   const scopeLabel = (s) => ({ all: t("v259ScopeAll", "All Endpoints"), customer: t("v259ScopeCust", "Customer"), site: t("v259ScopeSite", "Site"), group: t("v259ScopeGroup", "Asset Group"), agent: t("v259ScopeAgent", "Endpoint ID"), device: t("v259ScopeDevice", "Map device (IP / ID / CIDR)") }[s] || s);
-  const recLabel = (s) => ({ weekly: t("v259RecWeekly", "Weekly"), daily: t("v259RecDaily", "Daily"), monthly: t("v259RecMonthly", "Monthly"), once: t("v259RecOnce", "One-off (UTC ISO)") }[s] || s);
+  const recLabel = (s) => ({ weekly: t("v259RecWeekly", "Weekly"), daily: t("v259RecDaily", "Daily"), monthly: t("v259RecMonthly", "Monthly"), once: t("v259RecOnce", "One-off") }[s] || s);
+  // 0 = Monday, as the server counts; 2024-01-01 was a Monday.
+  const dayName = (d) => {
+    const lang = (window.LanMapI18n && typeof window.LanMapI18n.getLang === "function" && window.LanMapI18n.getLang()) || document.documentElement.lang || undefined;
+    try { return new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + Number(d)))); } catch (_) { return String(d); }
+  };
   const rolloutLabel = (s) => ({ soaking: t("v83RollSoaking", "Soaking"), pilot_running: t("v83RollPilot", "Pilot running"), promoted: t("v83RollPromoted", "Promoted"), halted: t("v83RollHalted", "Halted") }[s] || s);
   const sevLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), urgent: t("v83SevUrgent", "urgent"), critical: t("v83SevCritical", "critical"), expired: t("v83SevExpired", "expired"), error: t("v83SevError", "error"), pending: t("v83SevPending", "pending") }[s] || s);
   // The shared toast lives on LanMapUI (window.showToast does not exist, so messages were dropped).
@@ -74,14 +79,17 @@
           <option value="agent">${esc(t("v259ScopeAgent", "Endpoint ID"))}</option>
           <option value="device">${esc(t("v259ScopeDevice", "Map device (IP / ID / CIDR)"))}</option>
         </select>
-        <input id="v259-scope-id" type="text" placeholder="${esc(t("v259ScopeIdPh", "Scope ID (optional)"))}" />
+        <span id="v259-scope-wrap" hidden><input id="v259-scope-id" type="text" list="v259-scope-list" placeholder="ID" style="width:100%" /><datalist id="v259-scope-list"></datalist></span>
         <select id="v259-rec">
           <option value="weekly">${esc(t("v259RecWeekly", "Weekly"))}</option>
           <option value="daily">${esc(t("v259RecDaily", "Daily"))}</option>
           <option value="monthly">${esc(t("v259RecMonthly", "Monthly"))}</option>
-          <option value="once">${esc(t("v259RecOnce", "One-off (UTC ISO)"))}</option>
+          <option value="once">${esc(t("v259RecOnce", "One-off"))}</option>
         </select>
-        <input id="v259-time" type="text" value="02:00" placeholder="HH:MM (UTC)" />
+        <span id="v259-days" style="display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1">${[0, 1, 2, 3, 4, 5, 6].map((d) => `<label style="display:inline-flex;gap:3px;align-items:center"><input type="checkbox" value="${d}" ${d === 6 ? "checked" : ""} />${esc(dayName(d))}</label>`).join("")}</span>
+        <input id="v259-dom" type="number" value="1" min="1" max="31" title="1–31" hidden />
+        <input id="v259-time" type="text" value="02:00" placeholder="HH:MM (UTC)" title="HH:MM (UTC)" />
+        <input id="v259-start" type="datetime-local" hidden />
         <input id="v259-dur" type="number" value="120" min="5" max="10080" placeholder="${esc(t("v83DurationMinPh", "Duration (min)"))}" />
         <input id="v259-banner" type="text" placeholder="${esc(t("v259BannerPh", "Status page banner message"))}" />
         <button type="button" class="btn xs primary" id="v259-add">${esc(t("v259AddBtn", "+ Add Maintenance Window"))}</button>
@@ -93,31 +101,64 @@
             ${rows.length ? rows.map((w) => `<tr>
               <td><strong>${esc(w.name)}</strong>${w.banner_message ? `<div class="hint" style="margin:0;font-size:11px">${esc(w.banner_message)}</div>` : ""}</td>
               <td>${esc(scopeLabel(w.scope_type))}${w.scope_id ? `: <code>${esc(w.scope_id)}</code>` : ""}</td>
-              <td>${w.recurrence === "once" ? `${esc(w.start_iso)} → ${esc(w.end_iso)}` : `${esc(recLabel(w.recurrence))} @ ${esc(w.start_time)} ${esc(w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC")} (${esc(tf("v83MinutesShort", "{n} min", { n: Number(w.duration_min) }))})`}</td>
+              <td>${w.recurrence === "once" ? `${esc(w.start_iso)} → ${esc(w.end_iso)}` : `${esc(recLabel(w.recurrence))}${w.recurrence === "weekly" ? ` (${esc((w.weekdays || []).map(dayName).join(", "))})` : (w.recurrence === "monthly" ? ` (${Number(w.day_of_month || 1)}.)` : "")} @ ${esc(w.start_time)} ${esc(w.time_zone === "local" ? t("v259LocalTime", "local time") : "UTC")} (${esc(tf("v83MinutesShort", "{n} min", { n: Number(w.duration_min) }))})`}</td>
               <td><span class="v24-pill ${w.active_now ? "warn" : "ok"}" style="font-size:10.5px">${w.active_now ? esc(t("v259ActiveBadge", "Silencing Alerts")) : esc(t("v259ScheduledBadge", "Scheduled"))}</span></td>
               <td><button type="button" class="btn xs v259-del" data-id="${esc(w.id)}">✕</button></td>
             </tr>`).join("") : `<tr><td colspan="5" class="hint">${esc(t("v259Empty", "No maintenance windows configured yet."))}</td></tr>`}
           </tbody>
         </table>
       </div>`;
+    const scopeSel = box.querySelector("#v259-scope");
+    const recSel = box.querySelector("#v259-rec");
+    const showFields = () => {
+      const rec = recSel.value;
+      box.querySelector("#v259-days").style.display = rec === "weekly" ? "flex" : "none";
+      box.querySelector("#v259-dom").hidden = rec !== "monthly";
+      box.querySelector("#v259-time").hidden = rec === "once";
+      box.querySelector("#v259-start").hidden = rec !== "once";
+    };
+    recSel.addEventListener("change", showFields);
+    showFields();
+    const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+    box.querySelector("#v259-start").value = nowLocal.toISOString().slice(0, 16);
+    // The names behind the IDs, so nobody has to know an ID by heart.
+    scopeSel.addEventListener("change", async () => {
+      const st = scopeSel.value;
+      box.querySelector("#v259-scope-wrap").hidden = st === "all";
+      box.querySelector("#v259-scope-id").value = "";
+      const list = box.querySelector("#v259-scope-list");
+      list.innerHTML = "";
+      let opts = [];
+      try {
+        if (st === "customer") opts = ((await api("/api/v56/rmm-agent/customers", { headers: hdrs() })).customers || []).map((c) => [c.id, c.name]);
+        else if (st === "group") opts = ((await api("/api/v56/rmm-agent/groups", { headers: hdrs() })).groups || []).map((g) => [g.id, g.name]);
+        else if (st === "agent" || st === "site") {
+          const ags = (await api("/api/v56/rmm-agent/list", { headers: hdrs() })).agents || [];
+          opts = st === "agent" ? ags.map((a) => [a.agent_id, a.hostname]) : [...new Set(ags.map((a) => a.site).filter(Boolean))].map((x) => [x, x]);
+        }
+      } catch (_) { /* the ID can still be typed */ }
+      if (scopeSel.value === st) list.innerHTML = opts.map(([id, name]) => `<option value="${esc(id)}">${esc(name || id)}</option>`).join("");
+    });
     box.querySelector("#v259-add")?.addEventListener("click", async () => {
       try {
         const rec = box.querySelector("#v259-rec").value;
-        const now = new Date();
         const payload = {
           name: box.querySelector("#v259-name").value,
           scope_type: box.querySelector("#v259-scope").value,
           scope_id: box.querySelector("#v259-scope-id").value,
           recurrence: rec,
           start_time: box.querySelector("#v259-time").value || "02:00",
+          weekdays: [...box.querySelectorAll("#v259-days input:checked")].map((x) => Number(x.value)),
+          day_of_month: Number(box.querySelector("#v259-dom").value || 1),
           duration_min: Number(box.querySelector("#v259-dur").value || 120),
           banner_message: box.querySelector("#v259-banner").value,
           mute_alerts: true,
           show_status_banner: true,
         };
         if (rec === "once") {
-          payload.start_iso = now.toISOString();
-          payload.end_iso = new Date(now.getTime() + payload.duration_min * 60000).toISOString();
+          const from = new Date(box.querySelector("#v259-start").value || Date.now());
+          payload.start_iso = from.toISOString();
+          payload.end_iso = new Date(from.getTime() + payload.duration_min * 60000).toISOString();
         }
         await api("/api/v56/maintenance-windows/save", { method: "POST", headers: hdrs(), body: JSON.stringify(payload) });
         toast(t("v259SavedToast", "Maintenance window saved."));
@@ -140,7 +181,7 @@
     try { data = await api("/api/v56/rmm-agent/patch-rings"); } catch (e) { box.innerHTML = `<div class="hint" style="color:var(--danger,#ef4444)">${esc(e.message)}</div>`; return; }
     const rows = data.rollouts || [];
     box.innerHTML = `
-      <div style="margin-bottom:10px"><strong>${esc(t("v2510RingsTitle", "Canary / Patch-Ring Rollouts (Pilot → Production)"))}</strong></div>
+      <div style="margin-bottom:10px"><strong>${esc(t("v2510RingsTitle", "Canary / Patch-Ring Rollouts (Pilot → Production)"))}</strong><div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("v83NotActiveYet", "Saved only: nothing uses this setting yet."))}</div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-bottom:10px;font-size:12px">
         <input id="v2510-name" type="text" placeholder="${esc(t("v2510NamePh", "Rollout name (e.g. Monthly Win Patches)"))}" />
         <input id="v2510-pilot" type="text" placeholder="${esc(t("v2510PilotPh", "Pilot Group ID"))}" />

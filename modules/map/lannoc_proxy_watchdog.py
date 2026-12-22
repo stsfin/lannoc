@@ -31,6 +31,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from lannoc_cert_info import days_left, decode_certificate
+
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
@@ -207,18 +209,9 @@ def _probe_tls_days(hostname: str, port: int = 443, timeout: float = 3.0) -> Opt
         ctx.verify_mode = ssl.CERT_NONE
         with socket.create_connection((hostname, port), timeout=timeout) as sock:
             with ctx.wrap_socket(sock, server_hostname=hostname) as ssock:
-                cert = ssock.getpeercert()
-                if not cert:
-                    return None
-                not_after = cert.get("notAfter")
-                if not_after:
-                    exp = datetime.datetime.strptime(not_after, "%b %d %H:%M:%S %Y %Z").replace(
-                        tzinfo=datetime.timezone.utc
-                    )
-                    return int((exp - datetime.datetime.now(datetime.timezone.utc)).total_seconds() // 86400)
+                return days_left(decode_certificate(ssock.getpeercert(binary_form=True)))
     except Exception:
         return None
-    return None
 
 
 def probe_proxy_routes(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
@@ -233,9 +226,7 @@ def probe_proxy_routes(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
         r["lastCheck"] = now
         if r.get("tls"):
             host = str(r.get("hostname") or "").split("://")[-1].split("/")[0].split(":")[0]
-            days = _probe_tls_days(host, 443, timeout=2.5)
-            if days is not None:
-                r["tlsDaysLeft"] = days
+            r["tlsDaysLeft"] = _probe_tls_days(host, 443, timeout=2.5)
     _write_json(_proxy_file(data_dir), routes)
     return list_proxy_routes(data_dir, topology_path)
 

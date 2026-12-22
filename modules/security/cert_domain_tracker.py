@@ -11,6 +11,8 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+from lannoc_cert_info import decode_certificate
+
 
 DOMAIN_RE = re.compile(r"^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}$")
 
@@ -113,20 +115,7 @@ def check_ssl_cert(host: str, port: int = 443, timeout: float = 4.0) -> dict[str
             with socket.create_connection((h, p), timeout=timeout) as sock:
                 with ctx2.wrap_socket(sock, server_hostname=h) as ssock:
                     der = ssock.getpeercert(binary_form=True)
-                    cert = {}
-                    if der and hasattr(ssl, "_ssl") and hasattr(ssl._ssl, "_test_decode_cert"):
-                        import tempfile, os
-                        pem = ssl.DER_cert_to_PEM_cert(der)
-                        with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False) as tf:
-                            tf.write(pem)
-                            tpath = tf.name
-                        try:
-                            cert = ssl._ssl._test_decode_cert(tpath) or {}
-                        finally:
-                            try:
-                                os.unlink(tpath)
-                            except OSError:
-                                pass
+                    cert = decode_certificate(der)
         except Exception as exc:
             return {"ok": False, "type": "ssl", "target": h, "port": p, "error": str(exc)}
     except Exception as exc:

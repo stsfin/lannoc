@@ -17,7 +17,19 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Installer Links Could Carry Commands**: The agent install scripts took the server address, token and certificate PIN from the link without checking them, before sign-in. A crafted link to your own server could put commands into a script that runs as administrator. Such links are refused now.
 - **Uninstall PIN Hash**: The hash of the Windows uninstall PIN was sent to every console user, and was in the install script that anyone on the network can open. A short PIN is quickly guessed from it. It now stays on the server, except for an install script with a valid enrollment token.
 
+### Added & Changed
+- **Maintenance Window Form**: You can pick the weekdays, the day of the month and the start of a one-off window. Before, every weekly window ran on Sundays and a one-off window always started at once. Customers, sites, groups and endpoints come from a list instead of an ID typed by hand.
+- **CVE Radar Says What It Checks**: It uses a built-in list of 17 well-known vulnerabilities, not every CVE, and the tab says so. Packages of a Linux distribution are listed but not counted, because distributions put fixes into old version numbers.
+
 ### Fixed
+- **Expired and Self-Signed Certificates Had No Date**: The TLS radar, the reverse proxy list, the service checks and the certificate watch showed no expiry date for a certificate that nobody vouches for, so an expired one was never called expired. The TLS radar also checks its targets at the same time now, not one after another.
+- **Maintenance Windows Did Not Hold Back Endpoint Tickets**: A window for a customer, site, group or endpoint had no effect on RMM alerts. Now the alert still shows, but its ticket waits, and opens after the window if the alert is still there. Critical alerts and support requests open a ticket at once.
+- **Long Maintenance Windows Ended Early**: A weekly or monthly window longer than a day stopped muting after one to two days. A monthly window on day 31 skipped the shorter months; it runs on their last day now.
+- **Maintenance Window Without an ID Covered Everything**: A window for a customer, site, group or endpoint could be saved without saying which one, and then applied to all endpoints. It is refused now, and one saved earlier covers nobody.
+- **Wrong Findings in the CVE Radar**: Three entries named the wrong program (7-Zip, FileZilla and Tailscale), *Logitech Options* was taken for Git and *Chrome Remote Desktop* for Chrome, and patched older versions of Git, Python, Node.js, Firefox ESR and OpenSSL were reported as open.
+- **Patch App in the CVE Radar**: On Windows it could not find `winget`, and on macOS it ran Homebrew as root, which Homebrew refuses. It uses the same script as the scheduled app updates now.
+- **LAPS Account Names**: Letters such as *ä* were removed from the account name, so the built-in administrator of a Finnish Windows (*Järjestelmänvalvoja*) could not be managed.
+- **Patch Rings Say They Do Nothing Yet**: A rollout only changes a status and sends no updates. The tab says so now, the web page no longer promises it, and it is on the roadmap.
 - **DNS Check Cut Off Other Connections**: Running the DHCP and DNS check once set a 1 second limit on every connection of the server until the next restart, so slow uploads and slow devices failed. The check now answers within about 5 seconds and touches nothing else. A device without a DNS name shows a dash instead of *OK*.
 - **Error Messages**: When something went wrong in the server, the page could show Python's own words. It now says that the server log has the details, in your language, and the log really has them.
 - **Service Watchlist for a Group**: Saving one always answered *Unknown Asset Group*. It works now, and editing the group keeps it.

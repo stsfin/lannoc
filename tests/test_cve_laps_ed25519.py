@@ -219,7 +219,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         ]
         rep = p30.scan_fleet_cves(self.data_dir, agents=agents)
         self.assertTrue(rep["ok"])
-        self.assertEqual(rep["affected_endpoints"], 2)
+        self.assertEqual(rep["affected_endpoints"], 1)  # a distribution package may already hold the fix
         cves = {f["cve"] for f in rep["findings"]}
         self.assertIn("CVE-2024-11477", cves)
         self.assertIn("CVE-2024-7971", cves)
@@ -236,7 +236,8 @@ class Phase30Wave1Tests(unittest.TestCase):
             dispatch_fn=lambda dd, aid, scr, **kw: (sent.append((aid, scr)), {"ok": True, "command": {"cmd_id": "p1"}})[1],
         )
         self.assertTrue(res["ok"])
-        self.assertIn("winget upgrade --id '7zip.7zip'", sent[0][1])
+        self.assertIn("'7zip.7zip'", sent[0][1])
+        self.assertIn("upgrade --id $id --exact", sent[0][1])
 
     # ── 30.5 Zero-Trust Built-In LAPS ────────────────────────────────────────
     def test_305_laps_rotate_encrypt_redaction_reveal_and_audit(self) -> None:

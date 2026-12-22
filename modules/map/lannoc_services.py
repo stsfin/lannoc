@@ -20,6 +20,8 @@ import ssl
 import time
 from typing import Any
 
+from lannoc_cert_info import days_left, decode_certificate
+
 from lannoc_alerts import (  # noqa: F401
     ALERT_KIND_TO_FLAG,
     ALERT_PROVIDERS,
@@ -166,6 +168,9 @@ def _probe_single_service(
                 conn = http.client.HTTPSConnection(ip, port, timeout=timeout_sec, context=ctx)
             else:
                 conn = http.client.HTTPConnection(ip, port, timeout=timeout_sec)
+            if proto == "https":  # before the request: the socket is gone once the answer closes the connection
+                conn.connect()
+                cert_days_left = days_left(decode_certificate(conn.sock.getpeercert(binary_form=True)))
             conn.request(
                 "GET",
                 "/",
@@ -175,14 +180,6 @@ def _probe_single_service(
             status_code = int(resp.status)
             latency_ms = max(1, int(round((time.monotonic() - t0) * 1000)))
             ok = status_code < 500
-            if proto == "https" and getattr(conn, "sock", None) is not None:
-                try:
-                    cert = conn.sock.getpeercert()
-                    if isinstance(cert, dict) and cert.get("notAfter"):
-                        exp_ts = ssl.cert_time_to_seconds(cert["notAfter"])
-                        cert_days_left = int((exp_ts - time.time()) // 86400)
-                except Exception:
-                    pass
         except (OSError, TimeoutError, http.client.HTTPException, ssl.SSLError, ValueError):
             ok = False
         finally:

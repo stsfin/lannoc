@@ -796,6 +796,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             )
         except Exception:
             pass
+        _release_held_tickets(data_dir, ag)
         emit_rmm_event("telemetry", {"agent_id": agent_id, "hostname": ag.get("hostname", ""), "cpu_pct": ag["telemetry"].get("cpu_pct"), "mem_pct": ag["telemetry"].get("mem_pct")})
         if isinstance(body.get("features"), list):
             ag["features"] = [str(x)[:40] for x in body["features"][:32]]
@@ -1354,9 +1355,37 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     )
 
 
+def asset_group_ids_of(state: dict[str, Any], agent_id: str) -> list[str]:
+    """The asset groups an endpoint is in. Groups hold their members; the endpoint itself does not know them."""
+    return [str(g.get("id")) for g in state.get("asset_groups") or [] if agent_id in resolve_group_agent_ids(state, g)]
+
+
+def _in_maintenance(data_dir: Path, ag: dict[str, Any]) -> bool:
+    import lannoc_maintenance as _mw
+    if not _mw.get_active_windows(data_dir):
+        return False
+    groups = asset_group_ids_of(_load_state_ro(data_dir), str(ag.get("agent_id") or ""))
+    return _mw.is_endpoint_in_maintenance(data_dir, {**ag, "group_ids": groups}) is not None
+
+
+def _release_held_tickets(data_dir: Path, ag: dict[str, Any]) -> None:
+    """Opens the tickets a maintenance window held back, for the alerts that are still there once it is over."""
+    held = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("ticket_held")]
+    if not held or _in_maintenance(data_dir, ag):
+        return
+    for a in held:
+        a.pop("ticket_held", None)
+        _psa_alert_ticket(data_dir, ag, str(a.get("title") or ""), str(a.get("severity") or "warn"), a)
+
+
 def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: str, alert: dict[str, Any] | None = None) -> None:
-    """Endpoint alerts open or group into a PSA ticket (27.6); a PSA failure never blocks the alert itself."""
+    """Endpoint alerts open or group into a PSA ticket (27.6); a PSA failure never blocks the alert itself.
+    A maintenance window that mutes alerts holds the ticket back (see _release_held_tickets), but not for critical alerts
+    or a user asking for help."""
     try:
+        if isinstance(alert, dict) and severity != "critical" and not str(alert.get("id") or "").startswith("sup_") and _in_maintenance(data_dir, ag):
+            alert["ticket_held"] = True
+            return
         import lannoc_psa_ext as _psa
         i18n = {k: alert[k] for k in ("title_key", "title_params") if isinstance(alert, dict) and k in alert}
         _psa.endpoint_alert_ticket(data_dir, str(ag.get("agent_id") or ""), title, severity, str(ag.get("customer_id") or ""), i18n)
@@ -1396,7 +1425,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             alerts[:] = [a for a in alerts if a.get("title") != title]
             alerts.insert(0, rec)
             del alerts[30:]
-            _psa_alert_ticket(data_dir, ag, title, rec["severity"])
+            _psa_alert_ticket(data_dir, ag, title, rec["severity"], rec)
         elif action == "clear_alert":
             title = str(body.get("title") or "").strip()
             aid_clr = str(body.get("alert_id") or "").strip()
@@ -3397,8 +3426,9 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
         cust = str(ag.get("customer_id") or "")
         # Maintenance windows from the one store (modules/rmm/lannoc_maintenance.py) that cover this agent.
         import lannoc_maintenance as _mw
+        in_groups = asset_group_ids_of(st, agent_id)
         for w in _mw.list_windows(data_dir).get("windows") or []:
-            if not w.get("enabled", True) or not _mw._window_matches_agent(w, {**ag, "customer_id": cust}):
+            if not w.get("enabled", True) or not _mw._window_matches_agent(w, {**ag, "customer_id": cust, "group_ids": in_groups}):
                 continue
             nxt = _mw.next_start(w, horizon_days=7)
             if nxt is None:

@@ -31,6 +31,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from lannoc_cert_info import days_left as cert_days_left, decode_certificate
+
 # ── 1. SSL/TLS Certificate & Domain Watchtower ───────────────────────────────
 
 def _inspect_tls(host: str, port: int = 443, timeout: float = 3.5) -> dict[str, Any]:
@@ -40,21 +42,9 @@ def _inspect_tls(host: str, port: int = 443, timeout: float = 3.5) -> dict[str, 
     try:
         with socket.create_connection((host, port), timeout=timeout) as sock:
             with ctx.wrap_socket(sock, server_hostname=host) as ssock:
-                cert = ssock.getpeercert(binary_form=False) or {}
-                if not cert:
-                    # Retry with CERT_REQUIRED to get parsed dict when valid CA
-                    ctx2 = ssl.create_default_context()
-                    with socket.create_connection((host, port), timeout=timeout) as s2:
-                        with ctx2.wrap_socket(s2, server_hostname=host) as ss2:
-                            cert = ss2.getpeercert() or {}
+                cert = decode_certificate(ssock.getpeercert(binary_form=True))
                 not_after = cert.get("notAfter") or ""
-                days_left = None
-                if not_after:
-                    try:
-                        exp = datetime.datetime.strptime(not_after, "%b %d %H:%M:%S %Y %Z")
-                        days_left = (exp - datetime.datetime.utcnow()).days
-                    except Exception:
-                        pass
+                days_left = cert_days_left(cert)
                 issuer = ""
                 for rdn in cert.get("issuer") or ():
                     for k, v in rdn:
