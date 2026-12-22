@@ -4,7 +4,31 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Safer Google Drive Backups (v5.26.1)
+## Latest: Features That Do What They Say (v5.26.2)
+
+### Security
+- **Customer limits, passwords and tokens**: a role limited to some customers stays inside them, and saved passwords, tokens and webhook addresses are no longer sent to users who only read.
+- **Live sessions, Quick Jobs, ComStore and LAPS** check the role, its customers and a confirmation.
+
+### Automation
+- **Flows** can be turned off one by one, wait for an approval that answers both ways, and name the block that failed. A trigger during the cooldown is not lost.
+- **Device locks** are respected by the power buttons, flows and self-healing.
+- **Syslog and trap rules** open a ticket or run a flow.
+
+### Monitoring
+- **Internet lines, watchdogs and linked sites** are checked by themselves. **Rack sensors** and **canary traps** send alerts.
+- **Alert Routing** sends real alerts to Slack, Teams, ntfy, Gotify or Discord.
+- **LLDP / CDP** asks the switches over SNMP which devices are behind their ports.
+
+### Backups
+- The **3-2-1 check** counts only backups that were really made, and the **restore drill** opens the files a restore needs.
+
+### Lists and comparisons, not more
+- **NetBox, Snipe-IT and Atlassian JSM Assets** are compared with the map; nothing is written there. **Quarantine** and **client networks** are lists.
+
+---
+
+## Safer Google Drive Backups (v5.26.1)
 
 - **Google Drive backups** are packed in a private folder on the server, and a manual upload can run at the same time as a scheduled one.
 - **Flows and schedules** use the saved AI settings right after a restart, also on a server started without `DATA_DIR`.

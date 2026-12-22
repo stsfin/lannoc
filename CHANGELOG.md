@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.26.2] — 2026-12-22
+
 ### Security
 - **Customer Limits Could Be Bypassed**: The check that keeps an RMM role to its own customers only looked at requests marked as JSON, but the routes accept any type. A technician limited to some customers could act on other customers' endpoints by sending the same request as plain text, as far as the other permissions of the role allowed.
 - **Any Signed-In User Could Install ComStore Apps**: The *ComStore* tab of the Enterprise NOC card sends install commands to endpoints, and the server asked for no role and no confirmation. It now needs *Updates*, keeps to the role's customers and asks for the Admin PIN, a passkey or single sign-on.
