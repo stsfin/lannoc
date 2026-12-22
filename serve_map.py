@@ -6147,10 +6147,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_export_bundle()
             return
 
-        if path == "/api/asus-sync":
-            self._handle_asus_sync()
-            return
-
         if path == "/api/new-devices":
             self._send_json(HTTPStatus.OK, {"ok": True, "newMacs": _last_new_macs})
             return
@@ -6541,10 +6537,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, load_topology())
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/quick-scan":
-            self._handle_quick_scan()
             return
 
         if path == "/api/noc/guest/check":

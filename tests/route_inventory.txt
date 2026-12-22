@@ -6,7 +6,6 @@ GET /api/alerts/history
 GET /api/asus-live
 GET /api/asus-status
 GET /api/asus-stream
-GET /api/asus-sync
 GET /api/auth/status
 GET /api/backups
 GET /api/backups/download
@@ -42,7 +41,6 @@ GET /api/noc/vendor-configs
 GET /api/noc/vendor-live
 GET /api/onboarding/status
 GET /api/ping
-GET /api/quick-scan
 GET /api/reports/download
 GET /api/reports/oauth-callback
 GET /api/reports/oauth-url

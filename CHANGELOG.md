@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Scans and Router Syncs by a Plain Link**: *Check now* and the router sync also answered GET (`/api/quick-scan`, `/api/asus-sync`), and the check for write rights covers only POST. So a signed-in user with read rights could start them, and with *Require login* off any web page opened on the network could. They answer only POST now; scripts that used GET need to switch to POST with an API key.
+
 ### Fixed
 - **Faster RMM Tab Loading**: Added an `mtime`/size-keyed in-memory read cache for `rmm_agents.json` (`_load_state_ro`) and `rmm_policies.json` (`lannoc_policies._load`), wrote `rmm_agents.json` in compact JSON, and split the RMM tab's initial load in `lannoc-rmm-console.js` into a fast 4-request core fetch (with stale-while-revalidate on repeat opens) while loading the 9 secondary sub-tab lists in the background.
 - **Remote Desktop Privacy Toasts Blurred Behind Modal**: Raised `#v55-toast-wrap` from `z-index: 9998` to `10060` (above the `10020` blurred modal backdrop) and mounted it onto `document.fullscreenElement || document.body` so Privacy Curtain and RD toasts remain crisp in both windowed and fullscreen sessions.
