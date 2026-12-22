@@ -286,6 +286,21 @@ def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[st
     }
 
 
+def build_port_map(containers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The ports open to the network on every host, and who has them. Two names on one port cannot run at the same time."""
+    ports: dict[tuple[str, int, str], list[str]] = {}
+    for c in containers:
+        host = str(c.get("host") or "local")
+        host = host.rsplit(":", 1)[0] if re.fullmatch(r"[^:]+:\d+", host) else host
+        for p in c.get("ports") or []:
+            m = re.fullmatch(r"(\d+)->\d*/(\w+)", str(p))
+            if m:
+                names = ports.setdefault((host, int(m.group(1)), m.group(2)), [])
+                if c.get("name") not in names:
+                    names.append(c.get("name"))
+    return [{"host": h, "port": p, "proto": proto, "names": names} for (h, p, proto), names in sorted(ports.items())]
+
+
 # ── Routes (/api/v24/containers: Docker, Kubernetes and TrueNAS apps) ──
 
 def _route_containers(req: Any) -> None:
@@ -318,6 +333,7 @@ def _route_containers(req: Any) -> None:
         "docker": docker_res,
         "kubernetes": k8s_res,
         "truenas": tn_res,
+        "portMap": build_port_map((docker_res.get("containers") or []) + (tn_res.get("apps") or [])),
     })
 
 

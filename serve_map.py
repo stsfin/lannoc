@@ -142,7 +142,7 @@ from ha_client import (
 )
 
 from lannoc_auth import AuthManager
-from lannoc_common import main_ip_follows, read_text_file, replace_file
+from lannoc_common import main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -378,18 +378,14 @@ from lannoc_automation import (
 from lannoc_visibility import (
     add_incident_entry,
     approve_arp_baseline,
-    build_docker_port_map,
     check_arp_dhcp_guard,
     diff_timetravel_snapshot,
     ignore_discovery_item,
     list_discovery_inbox,
     list_runbooks_and_incidents,
-    list_speed_history,
     list_timetravel_snapshots,
     resolve_incident_entry,
-    run_speedtest_now,
     save_device_runbook,
-    save_ssl_watch_targets,
     scan_ssl_watchtower,
     trace_visual_path,
 )
@@ -1613,7 +1609,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v41/boot-seq/run",
     "/api/v41/power-cost/rate",
     "/api/v41/power/cost",
-    "/api/v42/ssl/targets",
     "/api/v42/arp-guard/approve",
     "/api/v42/speedtest/run",
     "/api/v42/path-trace",
@@ -2749,20 +2744,6 @@ def ip_sort_key(ip: str) -> tuple[int, ...]:
         return tuple(int(p) for p in ip.split("."))
     except ValueError:
         return (999, 999, 999, 999)
-
-
-def get_node_mac_list(node: dict[str, Any]) -> list[str]:
-    found: list[str] = []
-    for m in node.get("macs") or []:
-        nm = normalize_mac(m)
-        if nm and nm not in found:
-            found.append(nm)
-    mac_str = node.get("mac") or ""
-    for part in re.split(r"[/,;\s]+", mac_str):
-        nm = normalize_mac(part)
-        if nm and nm not in found:
-            found.append(nm)
-    return found
 
 
 def ensure_topology_file() -> None:
@@ -6545,10 +6526,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
-                sub = str((topo.get("meta") or {}).get("subnet") or SUBNET_OVERRIDE or "192.168.0.0/24")
-                fired = evaluate_due_wol_schedules(DATA_DIR, topo, send_wol, sub)
-                for f in fired:
-                    log(f"Scheduled WoL fired: {f.get('name')} ({f.get('sent')} packets)")
+                try:
+                    sub = str(SUBNET_OVERRIDE or (topo.get("meta") or {}).get("subnet") or "192.168.0.0/24")
+                    for f in evaluate_due_wol_schedules(DATA_DIR, topo, send_wol, sub):
+                        log(f"Scheduled Wake-on-LAN {f.get('name')}: {f.get('sent')} device(s)" + (f", not sent to {', '.join(f['failed'])}" if f.get("failed") else ""))
+                except Exception as wol_exc:
+                    log(f"Wake-on-LAN schedule error: {wol_exc}")
                 def _run_sched_flow(fid: str) -> dict[str, Any]:
                     with _settings_lock:
                         cur = _read_settings_file()

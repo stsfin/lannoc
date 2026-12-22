@@ -188,7 +188,7 @@
     const totalW = (rackCabinets[activeCabIdx]?.slots || []).reduce((acc, s) => acc + (Number(s.watts) || 0), 0);
     bar.innerHTML = `
       <div class="v24-rack-subtabs-group">
-        <button type="button" class="v24-rack-subtab${rackSubTab === "ports" ? " active" : ""}" data-rack-tab="ports">🔌 ${esc(t("v27RackSubPorts", "Switch Port Elevation"))}</button>
+        <button type="button" class="v24-rack-subtab${rackSubTab === "ports" ? " active" : ""}" data-rack-tab="ports">${window.LanMapIcons?.svgIcon?.("ethernetPort", 14) || ""} ${esc(t("v27RackSubPorts", "Switch Port Elevation"))}</button>
         <button type="button" class="v24-rack-subtab${rackSubTab === "designer" ? " active" : ""}" data-rack-tab="designer">📐 ${esc(t("v27RackSubDesigner", "Rack Designer & Power"))}</button>
         <button type="button" class="v24-rack-subtab${rackSubTab === "both" ? " active" : ""}" data-rack-tab="both">🧩 ${esc(t("v27RackSubBoth", "Show Both"))}</button>
       </div>
@@ -253,6 +253,9 @@
     const yearlyCost = monthlyCost * 12;
 
     // v5.2 Dual-PSU & UPS A/B Power Bus Redundancy calculations
+    const per = (unit) => {  // the browser knows the word in every language
+      try { return esc(new Intl.DisplayNames(window.LanMapI18n?.getLang?.() || document.documentElement.lang || "en", { type: "dateTimeField", style: "narrow" }).of(unit)); } catch (_) { return unit; }
+    };
     let busAW = 0, busBW = 0, dualCnt = 0, spofCnt = 0, downCnt = 0;
     allSlots.forEach((s) => {
       const w = Number(s.watts) || 0;
@@ -278,8 +281,10 @@
 
     const usedU = new Set();
     allSlots.forEach((s) => {
-      for (let u = s.startU; u < s.startU + s.heightU; u++) usedU.add(`${s.side || "front"}:${u}`);
+      for (let u = s.startU; u < s.startU + s.heightU; u++) usedU.add(u);
     });
+    let freeU = 1;
+    while (freeU < cab.totalU && usedU.has(freeU)) freeU++;
 
     const buildRackFrameHtml = (sideName) => {
       const sideSlots = allSlots.filter((s) => (s.side || "front") === sideName);
@@ -318,7 +323,7 @@
               : `flex:1;min-width:0;background:${esc(s.color || "#1e3a8a")}`;
             return `<div class="v24-rack-slot" draggable="true" data-drag-slot="${esc(s.id)}" style="${slotStyle}">
               <div class="v24-rack-slot-main">
-                <span class="v24-rack-led ${ledCls}" title="${linked ? (linked.online ? "Online" : "Offline") : "Custom"}"></span>
+                <span class="v24-rack-led ${ledCls}" title="${linked ? esc(linked.online ? t("onlineWord", "online") : t("offlineWord", "offline")) : ""}"></span>
                 ${labelHtml}
                 <small style="opacity:0.82;white-space:nowrap">(${metaTxt})</small>
                 ${simTag}
@@ -330,9 +335,9 @@
             </div>`;
           }).join("");
           rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" data-drop-side="${sideName}" style="min-height:${maxH * 32}px">
-            <div class="v24-rack-u-num" data-pick-u="${u}" data-pick-side="${sideName}" style="cursor:pointer" title="Click U${u} to add another device into U${u}">U${u}</div>
+            <div class="v24-rack-u-num" data-pick-u="${u}" data-pick-side="${sideName}" style="cursor:pointer" title="${esc(t("v27RackClickEmptyU", "Click to select U slot"))}">U${u}</div>
             <div style="display:flex;gap:3px;align-items:stretch;min-width:0;padding:0 2px">${slotsHtml}</div>
-            <div class="v24-rack-rail-r" data-pick-u="${u}" data-pick-side="${sideName}" style="cursor:pointer" title="Add device to U${u}">+</div>
+            <div class="v24-rack-rail-r" data-pick-u="${u}" data-pick-side="${sideName}" style="cursor:pointer" title="${esc(t("v27RackClickEmptyU", "Click to select U slot"))}">+</div>
           </div>`;
         } else if (!list.length) {
           rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" data-drop-side="${sideName}">
@@ -395,16 +400,16 @@
         </div>
         <div class="v24-power-stat">
           <span class="lbl">📊 ${esc(t("v27PowerMonthlyKwh", "Monthly Energy"))}</span>
-          <span class="val">${monthlyKwh.toFixed(1)} kWh/mo</span>
+          <span class="val">${monthlyKwh.toFixed(1)} kWh</span>
         </div>
         <div class="v24-power-stat">
           <span class="lbl">💶 ${esc(t("v27PowerEstCost", "Est. Electricity Cost"))}</span>
-          <span class="val">${esc(cur)}${monthlyCost.toFixed(2)}/mo <small style="color:var(--muted);font-weight:500">(${esc(cur)}${yearlyCost.toFixed(0)}/yr)</small></span>
+          <span class="val">${esc(cur)}${monthlyCost.toFixed(2)}/${per("month")} <small style="color:var(--muted);font-weight:500">(${esc(cur)}${yearlyCost.toFixed(0)}/${per("year")})</small></span>
         </div>
         <div class="v24-power-stat">
           <span class="lbl">🏷 ${esc(t("v27PowerRateLbl", "Electricity Rate"))} (${esc(cur)}/kWh)</span>
           <div style="display:flex;gap:4px;align-items:center">
-            <input id="v24-rack-kwh" type="number" min="0" max="5" step="0.01" value="${kwhPrice}" style="width:74px" />
+            <input id="v24-rack-kwh" type="number" min="0" step="0.01" value="${kwhPrice}" style="width:74px" />
             <span class="hint" style="font-size:11px">${usedU.size}/${cab.totalU}U</span>
           </div>
         </div>
@@ -434,10 +439,10 @@
           ${nodes.map((n) => `<option value="${esc(n.id)}">${n.online ? "🟢" : "🔴"} ${esc(n.label || n.id)}</option>`).join("")}
         </select>
         <input id="v24-slot-label" type="text" placeholder="${esc(t("v24RackLabelPh", "Device label"))}" style="width:140px" />
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v24StartU", "Start U"))}"><span style="font-weight:600">U</span><input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="1" style="width:52px" /></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v24StartU", "Start U"))}"><span style="font-weight:600">U</span><input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="${freeU}" style="width:52px" /></label>
         <select id="v24-slot-h" class="btn xs"><option value="1">1U</option><option value="2">2U</option><option value="3">3U</option><option value="4">4U</option></select>
         <select id="v24-slot-side" class="btn xs"><option value="front">${esc(t("v24FrontOpt", "Front"))}</option><option value="rear">${esc(t("v24RearOpt", "Rear"))}</option></select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v53PowerDrawTip", "Power draw (Watts)"))}"><span style="font-weight:600">${esc(t("v53PowerLbl", "Power"))}</span><input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="15" style="width:58px" /><span style="font-weight:600">W</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v53PowerDrawTip", "Power draw (Watts)"))}"><span style="font-weight:600">${esc(t("v53PowerLbl", "Power"))}</span><input id="v24-slot-w" type="number" min="0" step="1" placeholder="15" style="width:58px" /><span style="font-weight:600">W</span></label>
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v52DualPsuTip", "Dual Power Supply (PDU-A + PDU-B failover)"))}"><span style="font-weight:600">${esc(t("v53FeedLbl", "Power Feed"))}:</span>
           <select id="v24-slot-feed" class="btn xs">
             <option value="pdu-a">${esc(t("v53FeedA", "Single — PDU-A (UPS 1)"))}</option>
@@ -445,7 +450,7 @@
             <option value="dual">${esc(t("v53FeedDual", "Dual-PSU — A+B (Redundant)"))}</option>
           </select>
         </label>
-        <input id="v24-slot-color" type="color" value="#1e40af" title="Color" style="width:30px;height:26px;padding:1px;cursor:pointer" />
+        <input id="v24-slot-color" type="color" value="#1e40af" style="width:30px;height:26px;padding:1px;cursor:pointer" />
         <button type="button" class="btn xs primary" id="v24-slot-add">＋ ${esc(t("v24AddSlotBtn", "Mount"))}</button>
       </div>
       <div class="hint" style="margin-bottom:6px">💡 ${esc(t("v27RackDragHint", "Drag mounted devices between U-slots to reposition, click any empty U to prefill, or click a device name to jump to it on the Map."))}</div>
@@ -670,8 +675,8 @@
         renderRackSubTabs();
         const m2 = host.querySelector("#v24-rack-msg");
         if (m2) m2.textContent = matched > 0
-          ? `⚡ Synced live Watts for ${matched} rack unit(s) from ${j.sensors.length} HA sensor(s). Click Save to persist.`
-          : `⚡ Found ${j.sensors.length} HA power sensor(s) (${j.sensors.slice(0, 4).map((x) => `${x.name}: ${x.watts}W`).join(", ")}). Name a rack unit to match a sensor for auto-sync.`;
+          ? `⚡ ${window.LanMapCore.serverText("rackHaSynced", "Power taken from Home Assistant for {n} of {total} devices. Press Save to keep it.", { n: matched, total: (cab.slots || []).length })}`
+          : `⚡ ${window.LanMapCore.serverText("rackHaNoMatch", "None of the {n} power sensors in Home Assistant has the name of a device in this rack: {names}", { n: j.sensors.length, names: j.sensors.slice(0, 4).map((x) => x.name).join(", ") })}`;
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
       }
@@ -724,15 +729,22 @@
       startU: freeU,
       heightU: 1,
       side: "front",
-      watts: 15,
+      watts: 0,  // unknown until the user or Home Assistant gives it
       color: colors[cab.slots.length % colors.length],
     });
     const host = document.getElementById("v24-rack-designer");
     if (host) renderRackDesigner(host);
     renderRackSubTabs();
     // "✓ In Rack" was only true until the next reload unless Save was pressed in the designer
-    fetch("/api/v24/racks", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ cabinets: rackCabinets }) })
-      .then((r) => r.json()).then((j) => { if (j?.ok && Array.isArray(j.cabinets)) rackCabinets = j.cabinets; }).catch(() => {});
+    window.LanMapCore.fetchJson("/api/v24/racks", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ cabinets: rackCabinets }) })
+      .then((j) => { if (Array.isArray(j.cabinets)) rackCabinets = j.cabinets; })
+      .catch((e) => {
+        cab.slots = cab.slots.filter((s) => s.nodeId !== nodeId);
+        if (host) renderRackDesigner(host);
+        renderRackSubTabs();
+        window.LanMapRack?.render?.();
+        window.LanMapCore.toast(e.message, "err");
+      });
     return true;
   }
 
@@ -793,7 +805,7 @@
           </div>
           <div class="v24-row">
             <input id="v24-wol-sname" type="text" placeholder="${esc(t("v24WolSchedPh", "Schedule name"))}" style="width:140px" />
-            <input id="v24-wol-smac" type="text" placeholder="AA:BB:CC:DD:EE:FF" style="width:145px" />
+            <input id="v24-wol-smac" type="text" placeholder="AA:BB:CC:DD:EE:FF" list="v24-wol-groups" style="width:145px" /><datalist id="v24-wol-groups"></datalist>
             <input id="v24-wol-stime" type="time" value="02:00" />
             <button type="button" class="btn xs primary" id="v24-wol-add-sched">＋ ${esc(t("v24AddSchedBtn", "Add Schedule"))}</button>
           </div>
@@ -1055,6 +1067,7 @@
       const r = await fetch("/api/v24/containers");
       const j = await r.json();
       lastContainersPayload = j;
+      window.dispatchEvent(new CustomEvent("lanmap:containers", { detail: j }));
       const urlInp = document.getElementById("v24-docker-urls");
       if (urlInp && !urlInp.value && j.config?.dockerUrl) urlInp.value = j.config.dockerUrl;
       const k8sUrlInp = document.getElementById("v24-k8s-url");
@@ -1083,6 +1096,10 @@
   }
 
   function renderWolPanel(body) {
+    const groupName = (id) => (wolState.groups || []).find((g) => g.id === id)?.name || id;
+    const list = document.getElementById("v24-wol-groups");
+    if (list) list.innerHTML = (wolState.groups || []).map((g) => `<option value="${esc(g.name)}"></option>`).join("");
+    const lastRun = (s) => (s.lastRunAt ? ` · ${s.lastSent ? "✓" : "⚠"} ${esc(window.LanMapCore.serverText("wolLastRun", "Last run: {date}", { date: window.LanMapI18n?.formatDateTime?.(s.lastRunAt) || s.lastRunAt }))}${s.lastSent ? "" : ` (${esc(t("v24WolFailed", "WoL failed"))})`}` : "");
     const gHtml = (wolState.groups || []).map((g) => `
       <div class="v24-row" style="justify-content:space-between;padding:4px 8px;border:1px solid rgba(148,163,184,0.16);border-radius:8px">
         <span><b>${esc(g.name)}</b> <small>(${(g.macs || []).length} MAC)</small></span>
@@ -1093,27 +1110,29 @@
       </div>`).join("");
     const sHtml = (wolState.schedules || []).map((s) => `
       <div class="v24-row" style="justify-content:space-between;padding:4px 8px;border:1px solid rgba(148,163,184,0.16);border-radius:8px">
-        <span>🕒 <b>${esc(s.timeHHMM)}</b> · ${esc(s.name)} <small>(${esc(s.mac || s.groupId)})</small></span>
+        <span>🕒 <b>${esc(s.timeHHMM)}</b> · ${esc(s.name)} <small>(${esc(s.mac || groupName(s.groupId))})${lastRun(s)}</small></span>
         <button type="button" class="btn xs" data-del-sid="${esc(s.id)}">✕</button>
       </div>`).join("");
     body.innerHTML = (gHtml + sHtml) || `<div class="hint">${esc(t("v24NoWolItems", "No power groups or WoL schedules configured yet."))}</div>`;
     body.querySelectorAll("[data-wake-gid]").forEach((b) => b.addEventListener("click", async () => {
-      const r = await fetch("/api/v24/wol-automation/wake-group", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ groupId: b.dataset.wakeGid }) });
-      const j = await r.json().catch(() => ({}));
-      window.LanMapApp?.flashBanner?.(j.ok ? `⚡ ${t("v24WolSent", "WoL sent")} (${j.sent})` : `⚠ ${trMsg(j.error || t("v24WolFailed", "WoL failed"))}`, 3000);
+      try {
+        const j = await window.LanMapCore.fetchJson("/api/v24/wol-automation/wake-group", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ groupId: b.dataset.wakeGid }) });
+        window.LanMapCore.toast(`${t("v24WolSent", "WoL sent")} (${j.sent})${(j.failed || []).length ? ` · ${t("v24WolFailed", "WoL failed")}: ${j.failed.join(", ")}` : ""}`, (j.failed || []).length ? "err" : "ok");
+      } catch (e) { window.LanMapCore.toast(e.message, "err"); }
     }));
     body.querySelectorAll("[data-del-gid]").forEach((b) => b.addEventListener("click", async () => {
-      wolState.groups = wolState.groups.filter((g) => g.id !== b.dataset.delGid);
-      await saveWolState();
+      await saveWolState({ ...wolState, groups: wolState.groups.filter((g) => g.id !== b.dataset.delGid) });
     }));
     body.querySelectorAll("[data-del-sid]").forEach((b) => b.addEventListener("click", async () => {
-      wolState.schedules = wolState.schedules.filter((s) => s.id !== b.dataset.delSid);
-      await saveWolState();
+      await saveWolState({ ...wolState, schedules: wolState.schedules.filter((s) => s.id !== b.dataset.delSid) });
     }));
   }
 
-  async function saveWolState() {
-    await fetch("/api/v24/wol-automation", { method: "POST", headers: adminHeaders(), body: JSON.stringify(wolState) });
+  async function saveWolState(next) {
+    try {
+      const j = await window.LanMapCore.fetchJson("/api/v24/wol-automation", { method: "POST", headers: adminHeaders(), body: JSON.stringify(next) });
+      wolState = { groups: j.groups || [], schedules: j.schedules || [] };
+    } catch (e) { window.LanMapCore.toast(e.message, "err"); }
     renderWolPanel(document.getElementById("v24-wol-body"));
   }
 
@@ -1121,17 +1140,17 @@
     const name = (document.getElementById("v24-wol-gname")?.value || "").trim();
     const macs = (document.getElementById("v24-wol-gmacs")?.value || "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
     if (!name || !macs.length) return;
-    wolState.groups.push({ id: `grp-${Date.now()}`, name, macs, nodeIds: [] });
-    await saveWolState();
+    await saveWolState({ ...wolState, groups: [...wolState.groups, { id: `grp-${Date.now()}`, name, macs, nodeIds: [] }] });
   }
 
   async function addWolSchedule() {
-    const name = (document.getElementById("v24-wol-sname")?.value || "").trim() || "Wake Job";
-    const mac = (document.getElementById("v24-wol-smac")?.value || "").trim().toUpperCase();
+    const target = (document.getElementById("v24-wol-smac")?.value || "").trim();  // a MAC address, or the name of a group
+    const groupId = wolState.groups.find((g) => g.name === target)?.id || "";
+    const mac = groupId ? "" : target;
+    const name = (document.getElementById("v24-wol-sname")?.value || "").trim() || target;
     const timeHHMM = document.getElementById("v24-wol-stime")?.value || "02:00";
-    if (!mac) return;
-    wolState.schedules.push({ id: `sch-${Date.now()}`, name, mac, timeHHMM, days: [0, 1, 2, 3, 4, 5, 6], enabled: true, lastRunDate: "" });
-    await saveWolState();
+    if (!target) return;
+    await saveWolState({ ...wolState, schedules: [...wolState.schedules, { id: `sch-${Date.now()}`, name, mac, groupId, timeHHMM, days: [0, 1, 2, 3, 4, 5, 6], enabled: true }] });
   }
 
   async function runIperfPanel(e) {

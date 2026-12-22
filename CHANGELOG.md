@@ -16,9 +16,18 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Accounts Can Be Edited**: The *Users & Security Groups* card has an edit button and a switch for turning an account off. The last account that can manage users and settings cannot be deleted, turned off or lose its groups.
 - **Browser Alerts While Z9 Is Open**: *Enable Browser Alerts* never showed anything. Open Z9 pages now show new alerts as browser notifications (this needs HTTPS). Alerts with Z9 closed are on the roadmap, and the texts no longer promise them.
 - **Alerts for Critical Devices and Taken Addresses**: The switches for *critical device offline* and *rogue ARP / MAC* did nothing. A scan now adds an alert when a critical device goes offline, and when an unknown device answers at the address of the router, the firewall or a critical device.
+- **Wake-on-LAN Schedules**: A schedule can wake a whole group: enter the group's name instead of a MAC address. The card shows when each schedule last ran, and refuses a wrong MAC address or time.
+- **Discovered Devices Inbox**: Ignored devices are counted and can be brought back.
 - **Removed Webhooks Can Come Back**: A flow whose webhook was removed can get a new one, with a new secret.
 
 ### Fixed
+- **Path Tracer Never Found a Path**: *Visual Path & Hop Tracer* looked for the links of the map under a wrong name, so every pair of devices was "not connected". An outside trace says which command is missing instead of showing nothing.
+- **ARP Guard Said "Clean" Without Looking**: On Linux and in Docker the address table could not be read, and the card showed a green tick. It is read now, and an empty table is shown as not checked. Devices with two MAC addresses no longer cause false alarms. The card is now called *ARP Spoof Guard*, because it never looked at DHCP.
+- **Docker Port Map Was Always Empty**: It waited for containers on the map, and nothing puts them there. It now shows the containers and TrueNAS apps of the *Docker & Kubernetes* card, and warns only about the same port on the same host.
+- **Wake-on-LAN Schedules Could Be Skipped**: A schedule ran only if the server looked during that exact minute. It now has ten minutes. One broken entry also stopped the RMM schedules, log scans and canary checks that come after it. Devices with two MAC addresses are woken, and "WoL sent (0)" is now an error.
+- **Compliance Pack Checked Other People's Websites**: Without own targets it reported the certificates of github.com and cloudflare.com as evidence. It now uses the certificates tracked on the *Domains & SSL* card, and the ARP check no longer passes when nothing could be read.
+- **Rack Designer**: A kWh price above 10 was cut to 10, which is wrong in yen or forints. Quickly added devices got a made-up 15 W, and showed as mounted even if saving failed. A port without a link type said "(undefined)".
+- **Runbooks and Inbox Buttons Failed Silently**: They now say why when something cannot be saved.
 - **Test Buttons Stuck on "Testing…"**: If the page translated itself during a test, a settings button kept "Testing…" as its name for good.
 - **Old Main Address After a Move**: A device from an import that only sets one address kept its old address as the main one after a scan found it at a new address, so Z9 went on using the old one.
 - **Values on the Wrong Device**: *Node Metrics* could put the values of the 3D printer or the NAS on another device, because it also went by the last digits of an address. They now go to the device with the address in the settings, or to the only one with Prusa or TrueNAS in its name.

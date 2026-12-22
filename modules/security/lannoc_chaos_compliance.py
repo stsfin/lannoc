@@ -188,7 +188,7 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
     nis2_checks = [
         ("Asset Inventory Maintained", len(nodes) > 0, f"{len(nodes)} devices ({online_cnt} online)"),
         ("3-2-1 Backup Readiness", backup.get("score", 0) >= 60, f"Grade {backup.get('grade')} ({backup.get('score')}%)"),
-        ("ARP / Rogue DHCP Baseline Guard", len(arp_rep.get("alerts") or []) == 0, f"{len(arp_rep.get('alerts') or [])} alerts"),
+        ("ARP Baseline Guard", bool(arp_rep["liveArpCount"]) and not arp_rep["alerts"], f"{len(arp_rep['alerts'])} alerts" if arp_rep["liveArpCount"] else "Not checked: the address table of the server is empty"),
         ("TLS Certificate Watchtower", bool(tls_res) and not tls_bad, f"{len(tls_res)} endpoints tracked, {len(tls_bad)} expiring within 7 days or unreachable" if tls_res else "No TLS endpoints tracked"),
         ("Config Drift Baseline Clean", drift.get("driftedCount", 0) == 0, f"{drift.get('driftedCount', 0)} drifted devices"),
         ("Incident Response Log & Runbooks", len(runbooks.get("runbooks") or {}) > 0, f"{len(runbooks.get('incidents') or [])} incidents, {len(runbooks.get('runbooks') or {})} runbooks"),
@@ -239,7 +239,7 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
         zf.writestr("backup-audit.json", json.dumps(backup, indent=2).encode("utf-8"))
         zf.writestr("incidents-and-runbooks.json", json.dumps(runbooks, indent=2).encode("utf-8"))
         zf.writestr("config-drift.json", json.dumps(drift, indent=2).encode("utf-8"))
-    return buf.getvalue(), f"LAN-NOC-Compliance-Pack-{today}.zip"
+    return buf.getvalue(), f"Z9-Compliance-Pack-{today}.zip"
 
 
 # ── 3. Public IPv4/IPv6 ASN, Peering & DNSBL Monitor ─────────────────────────

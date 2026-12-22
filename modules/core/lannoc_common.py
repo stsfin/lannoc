@@ -240,6 +240,23 @@ def node_ips(node: Any) -> list[str]:
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
 
 
+def clean_mac(raw: Any) -> str:
+    """AA:BB:CC:DD:EE:FF from any usual way to write it, or "" when it is no device's address."""
+    s = str(raw or "").strip().upper()
+    if not re.fullmatch(r"[0-9A-F]{2}([:-]?[0-9A-F]{2}){5}|[0-9A-F]{4}(\.[0-9A-F]{4}){2}", s):
+        return ""
+    h = re.sub(r"[^0-9A-F]", "", s)
+    return "" if h in ("0" * 12, "F" * 12) else ":".join(h[i:i + 2] for i in range(0, 12, 2))
+
+
+def node_macs(node: Any) -> list[str]:
+    """Every MAC address of a map device. "macs" is the list; "mac" may hold several, as "A / B"."""
+    if not isinstance(node, dict):
+        return []
+    more = node.get("macs") if isinstance(node.get("macs"), list) else []
+    return list(dict.fromkeys(m for m in map(clean_mac, [*more, *re.split(r"[/,;\s]+", str(node.get("mac") or ""))]) if m))
+
+
 def main_ip_follows(topo: dict[str, Any]) -> None:
     """A scan and the editor change "ips" only. A main address ("ip") that is no longer among them becomes the first of its kind
     (IPv4 or IPv6) there; with none of its kind it stays."""

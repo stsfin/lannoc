@@ -138,11 +138,9 @@ GET /api/v41/power/cost
 GET /api/v41/scripts
 GET /api/v41/ssh-keys
 GET /api/v42/arp-guard
-GET /api/v42/docker-map
 GET /api/v42/inbox
 GET /api/v42/runbooks
 GET /api/v42/speedtest
-GET /api/v42/ssl
 GET /api/v42/timetravel
 GET /api/v43/flow-webhooks
 GET /api/v43/push/config
@@ -585,7 +583,6 @@ POST /api/v42/incidents/resolve
 POST /api/v42/path-trace
 POST /api/v42/runbooks/save
 POST /api/v42/speedtest/run
-POST /api/v42/ssl/targets
 POST /api/v43/flow-webhooks/delete
 POST /api/v43/flow-webhooks/rotate
 POST /api/v43/flow-webhooks/toggle
