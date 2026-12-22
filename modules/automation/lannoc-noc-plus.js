@@ -359,14 +359,14 @@
     ];
 
     const nodes = getNodes().slice(0, 200).map((n) => ({
-      label: `${n.label || n.id} (${n.ip || n.mac || n.category || ""})`,
+      label: `${n.label || n.id} (${window.LanMapCore.nodeIp(n) || n.mac || n.category || ""})`,
       sub: `${n.online ? "🟢" : "🔴"} ${n.room || n.category || ""}`,
-      search: `${n.label || ""} ${n.ip || ""} ${n.mac || ""} ${n.room || ""} ${n.vlan || ""}`.toLowerCase(),
+      search: `${n.label || ""} ${window.LanMapCore.nodeIp(n)} ${n.mac || ""} ${n.room || ""} ${n.vlan || ""}`.toLowerCase(),
       run: () => {
         if (typeof window.selectNodeById === "function") window.selectNodeById(n.id);
         else {
           const s = document.getElementById("search-input");
-          if (s) { s.value = n.ip || n.label || ""; s.dispatchEvent(new Event("input", { bubbles: true })); }
+          if (s) { s.value = window.LanMapCore.nodeIp(n) || n.label || ""; s.dispatchEvent(new Event("input", { bubbles: true })); }
         }
       },
     }));

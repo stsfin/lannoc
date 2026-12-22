@@ -21,6 +21,8 @@ from typing import Any, Callable
 
 from lannoc_cert_info import decode_certificate
 
+from lannoc_common import first_node_ip
+
 _LOCK = threading.RLock()
 _HOST_RE = re.compile(r"^[A-Za-z0-9._:-]{1,253}$")
 _TLS_PORTS_DEFAULT = (443, 636, 8006, 8443, 9443)
@@ -194,10 +196,10 @@ def discover_topology_targets(data_dir: Path) -> list[dict[str, Any]]:
     for n in (topo.get("nodes") or []):
         if not isinstance(n, dict):
             continue
-        ip = str(n.get("ip") or "").strip()
+        ip = first_node_ip(n)
         label = str(n.get("label") or n.get("name") or ip or "Host")[:64]
-        ports = n.get("open_ports") or n.get("ports") or []
-        if isinstance(ports, list) and ip and _HOST_RE.match(ip):
+        ports = [p for k in ("open_ports", "ports", "services") if isinstance(n.get(k), list) for p in n[k]]
+        if ip and _HOST_RE.match(ip):
             for p in ports:
                 try:
                     pi = int(p.get("port") if isinstance(p, dict) else p)

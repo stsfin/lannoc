@@ -212,6 +212,31 @@ def first_node_ip(node: dict[str, Any]) -> str:
     return ""
 
 
+def node_ips(node: Any) -> list[str]:
+    """Every address of a map device, the main one first. The map keeps them in "ips"; a few imports only set "ip"."""
+    if not isinstance(node, dict):
+        return []
+    more = node.get("ips") if isinstance(node.get("ips"), list) else []
+    return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
+
+
+def url_without_secrets(url: Any) -> str:
+    """An address to show: without the user, password and query, which may hold a token."""
+    s = str(url or "").strip()
+    try:
+        u = urllib.parse.urlsplit(s)
+        host = u.netloc.rsplit("@", 1)[-1]
+        return urllib.parse.urlunsplit((u.scheme, host, u.path, "…" if u.query else "", ""))
+    except ValueError:
+        return ""
+
+
+def kept_url(new: Any, old: Any) -> str:
+    """The address to store: sending back the shown form of the saved one keeps the saved one."""
+    n = str(new or "").strip()
+    return str(old) if old and n == url_without_secrets(old) else n
+
+
 def is_node_online(node: dict[str, Any]) -> bool:
     if not isinstance(node, dict):
         return False

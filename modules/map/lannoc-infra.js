@@ -4912,8 +4912,29 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok || j?.ok === false) {
+      const err = new Error((j?.error_key && t(j.error_key, j.error)) || j?.error || j?.message || `HTTP ${r.status}`);
+      err.key = j?.error_key;
+      throw err;
+    }
     return j || {};
+  }
+
+  const tf = (k, fb, vars) => Object.entries(vars).reduce((s, [n, v]) => s.replaceAll(`{${n}}`, String(v ?? "")), t(k, fb));
+  function say(card, text) {
+    let el = card.querySelector(".v46-say");
+    if (!el) { el = document.createElement("div"); el.className = "hint v46-say"; el.style.marginTop = "5px"; card.appendChild(el); }
+    el.textContent = text;
+  }
+
+  // A card's data. Switched off: the card goes away (null). Any other failure is shown on the card, not as an empty list.
+  async function load(card, url, empty) {
+    try { return await fetchJson(url); }
+    catch (e) {
+      if (e.key === "moduleDisabled") { card.remove(); return null; }
+      setTimeout(() => say(card, "❌ " + trMsg(e.message)), 0);
+      return empty;
+    }
   }
 
   function openModal(id, titleHtml, bodyHtml, maxW = "760px") {
@@ -5187,7 +5208,8 @@
       grid.appendChild(card);
     }
     let data = { routes: [], total: 0, dangling: 0 };
-    try { data = await fetchJson("/api/v45/proxy-routes"); } catch (_) {}
+    data = await load(card, "/api/v45/proxy-routes", data);
+    if (!data) return;
     const rows = (data.routes || []).map((r) => {
       const badge = r.dangling
         ? `<span class="badge" style="background:rgba(239,68,68,.18);color:#f87171">⚠ ${esc(t("v45Dangling", "Dangling"))}</span>`
@@ -5288,7 +5310,8 @@
       grid.appendChild(card);
     }
     let data = { watchdogs: [] };
-    try { data = await fetchJson("/api/v45/watchdogs"); } catch (_) {}
+    data = await load(card, "/api/v45/watchdogs", data);
+    if (!data) return;
     const rows = (data.watchdogs || []).map((w) => {
       const spark = (w.history || []).slice(-12).map((h) =>
         `<span title="${h.ms}ms (${h.status})" style="display:inline-block;width:5px;height:${Math.max(4, Math.min(18, Math.round((h.ms || 10) / 25)))}px;border-radius:2px;background:${h.ok ? "#22c55e" : "#ef4444"}"></span>`
@@ -5315,13 +5338,14 @@
         <button type="button" class="btn xs" id="v45-wd-run">▶ ${esc(t("v45RunChecksBtn", "Run Checks"))}</button>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v45-wd-name" type="text" placeholder="Home Assistant / Grafana" style="flex:1;min-width:120px" />
+        <input id="v45-wd-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:120px" />
         <input id="v45-wd-url" type="text" placeholder="http://192.168.0.50:8123/api/" style="flex:1.4;min-width:160px" />
-        <input id="v45-wd-status" type="number" value="200" style="width:62px" title="Expected HTTP Status" />
+        <input id="v45-wd-status" type="number" value="200" style="width:62px" title="HTTP" />
         <input id="v45-wd-kw" type="text" placeholder="${esc(t("v45WdKwPh", "Keyword (opt)"))}" style="width:110px" />
         <input id="v45-wd-json" type="text" placeholder="json.key=ok" style="width:105px" />
         <button type="button" class="btn xs primary" id="v45-wd-add">＋</button>
       </div>
+      <p class="hint" style="margin:0 0 6px">${esc(t("v45WdAuto", "Checked every 5 minutes. Two failures in a row open a ticket and send an alert."))}</p>
       <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto">${rows || `<div class="hint">${esc(t("v45WatchdogEmpty", "No synthetic HTTP/JSON watchdogs configured yet."))}</div>`}</div>
       <div id="v45-wd-msg" class="hint" style="margin-top:5px"></div>
     `;
@@ -5366,12 +5390,14 @@
       grid.appendChild(card);
     }
     let data = { vlans: [], rules: [], warnings: [] };
-    try { data = await fetchJson("/api/v45/fw-matrix"); } catch (_) {}
+    data = await load(card, "/api/v45/fw-matrix", data);
+    if (!data) return;
     const vlans = data.vlans || [];
     const rules = data.rules || [];
     const ruleMap = new Map();
     rules.forEach((r) => ruleMap.set(`${r.srcVlan}|||${r.dstVlan}`, r));
 
+    const actName = (a) => (a === "allow" ? t("v45FwAllow", "Allow") : (a === "limited" ? t("v45FwLimited", "Limited") : t("v56RmmUpdBlockBtn", "Block")));
     const headerCells = vlans.map((v) => `<th style="padding:5px;border:1px solid var(--border);font-size:11px">${esc(v)}</th>`).join("");
     const matrixRows = vlans.map((src) => {
       const cells = vlans.map((dst) => {
@@ -5379,45 +5405,41 @@
         const r = ruleMap.get(`${src}|||${dst}`) || ruleMap.get(`ANY|||${dst}`) || ruleMap.get(`${src}|||ANY`) || ruleMap.get("ANY|||ANY");
         if (!r) return `<td style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;color:var(--muted)">·</td>`;
         const col = r.action === "allow" ? "rgba(34,197,94,.22);color:#4ade80" : (r.action === "limited" ? "rgba(245,158,11,.22);color:#fbbf24" : "rgba(239,68,68,.20);color:#f87171");
-        return `<td title="${esc(r.ports || "")} ${esc(r.note || "")}" style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;font-weight:700;background:${col}">${esc(r.action.toUpperCase())}${r.ports && r.ports !== "ANY" && r.ports !== "ALL" ? `<div style="font-weight:400;font-size:9.5px">${esc(r.ports)}</div>` : ""}</td>`;
+        return `<td title="${esc(r.ports || "")} ${esc(r.note || "")}" style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;font-weight:700;background:${col}">${esc(actName(r.action))}${r.ports && r.ports !== "ANY" && r.ports !== "ALL" ? `<div style="font-weight:400;font-size:9.5px">${esc(r.ports)}</div>` : ""}</td>`;
       }).join("");
       return `<tr><th style="padding:5px;border:1px solid var(--border);text-align:left;font-size:11px">${esc(src)}</th>${cells}</tr>`;
     }).join("");
 
     const warnHtml = (data.warnings || []).length
-      ? `<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:11.5px">⚠️ ${(data.warnings || []).map(esc).join(" · ")}</div>`
+      ? `<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:11.5px">⚠️ ${(data.warnings || []).map((w) => esc(tf("v45FwWarn", "Risky rule: {src} → {dst}", w))).join(" · ")}</div>`
       : "";
     const ruleList = rules.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px">
-        <span><b>${esc(r.srcVlan)}</b> → <b>${esc(r.dstVlan)}</b> · <span class="badge">${esc(r.action.toUpperCase())}</span> ${esc(r.ports || "")} <span class="hint">${esc(r.note || "")}</span></span>
+        <span><b>${esc(r.srcVlan)}</b> → <b>${esc(r.dstVlan)}</b> · <span class="badge">${esc(actName(r.action))}</span> ${esc(r.ports || "")} <span class="hint">${esc(r.note || "")}</span></span>
         <button type="button" class="btn xs danger v45-fw-del" data-id="${esc(r.id)}">✕</button>
       </div>`).join("");
 
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🧱 ${esc(t("v45FwMatrixTitle", "Firewall Rule & VLAN Matrix"))}</h3>
-        <button type="button" class="btn xs" id="v45-fw-seed">⚡ ${esc(t("v45FwSeedBtn", "Auto-Seed VLANs"))}</button>
       </div>
+      <p class="hint" style="margin:0 0 6px">${esc(t("v45FwOwn", "These are your own notes. Z9 does not read the rules from the firewall."))}</p>
       ${warnHtml}
-      <div style="overflow:auto;margin-bottom:8px">
+      ${vlans.length ? `<div style="overflow:auto;margin-bottom:8px">
         <table style="width:100%;border-collapse:collapse"><thead><tr><th style="padding:5px;border:1px solid var(--border);font-size:10.5px;color:var(--muted)">SRC ↓ / DST →</th>${headerCells}</tr></thead><tbody>${matrixRows}</tbody></table>
-      </div>
+      </div>` : ""}
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v45-fw-src" type="text" placeholder="Source VLAN / ANY" style="flex:1;min-width:110px" />
-        <input id="v45-fw-dst" type="text" placeholder="Dest VLAN / ANY" style="flex:1;min-width:110px" />
-        <select id="v45-fw-act" class="btn xs"><option value="allow">ALLOW</option><option value="limited">LIMITED</option><option value="block">BLOCK</option></select>
+        <input id="v45-fw-src" type="text" placeholder="SRC VLAN / ANY" style="flex:1;min-width:110px" />
+        <input id="v45-fw-dst" type="text" placeholder="DST VLAN / ANY" style="flex:1;min-width:110px" />
+        <select id="v45-fw-act" class="btn xs">${["allow", "limited", "block"].map((a) => `<option value="${a}">${esc(actName(a))}</option>`).join("")}</select>
         <input id="v45-fw-ports" type="text" placeholder="TCP 443 / ANY" style="width:110px" />
         <button type="button" class="btn xs primary" id="v45-fw-add">＋</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto">${ruleList || `<div class="hint">${esc(t("v45FwEmpty", "No inter-VLAN rules defined yet. Click Auto-Seed VLANs or add a rule above."))}</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto">${ruleList || `<div class="hint">${esc(t("v45FwEmpty", "No rules between VLANs noted yet. Add one above."))}</div>`}</div>
       <div id="v45-fw-msg" class="hint" style="margin-top:4px"></div>
     `;
 
     const msg = card.querySelector("#v45-fw-msg");
-    card.querySelector("#v45-fw-seed")?.addEventListener("click", async () => {
-      try { await fetchJson("/api/v45/fw-matrix/seed", { method: "POST", headers: adminHeaders(), body: "{}" }); mountFwMatrixCard(); }
-      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
-    });
     card.querySelector("#v45-fw-add")?.addEventListener("click", async () => {
       try {
         const res = await fetchJson("/api/v45/fw-matrix", {
@@ -5452,7 +5474,8 @@
       grid.appendChild(card);
     }
     let data = { entries: [] };
-    try { data = await fetchJson("/api/v45/cable-book"); } catch (_) {}
+    data = await load(card, "/api/v45/cable-book", data);
+    if (!data) return;
     const rows = (data.entries || []).map((e) => `
       <tr>
         <td style="padding:5px;border-bottom:1px solid var(--border)"><b>${esc(e.wallJack)}</b> <span class="hint">${esc(e.room)}</span></td>
@@ -5468,10 +5491,10 @@
         <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</a>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v45-cb-jack" type="text" placeholder="Wall Jack (LR-01)" style="width:110px" />
+        <input id="v45-cb-jack" type="text" placeholder="${esc(t("v47WallJackLbl", "Wall Jack"))}" style="width:110px" />
         <input id="v45-cb-room" type="text" placeholder="${esc(t("v47RoomLbl", "Room"))}" style="width:90px" />
         <input id="v45-cb-pp" type="text" placeholder="PP-01 / P04" style="width:100px" />
-        <input id="v45-cb-sw" type="text" placeholder="Switch / Gi1/0/4" style="flex:1;min-width:120px" />
+        <input id="v45-cb-sw" type="text" placeholder="${esc(t("v47SwitchPortLbl", "Switch Port"))} (SW1/4)" style="flex:1;min-width:120px" />
         <input id="v45-cb-dev" type="text" placeholder="${esc(t("v47DeviceLbl", "Device"))}" style="width:110px" />
         <select id="v45-cb-type" class="btn xs"><option>Cat6A</option><option>Cat6</option><option>SFP+ DAC</option><option>OM4 Fiber</option></select>
         <button type="button" class="btn xs primary" id="v45-cb-add">＋</button>
@@ -5513,6 +5536,7 @@
   }
 
   // ── 6. Smart Power-Off / Graceful Shutdown Sequencer (Settings Automation) ─
+  let _sdPoll = 0;
   async function mountShutdownSeqCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
@@ -5524,18 +5548,35 @@
       card.dataset.v26Cat = "automation";
       grid.appendChild(card);
     }
-    let data = { sequences: [] };
-    try { data = await fetchJson("/api/v45/shutdown-seqs"); } catch (_) {}
+    const data = await load(card, "/api/v45/shutdown-seqs", { sequences: [] });
+    if (!data) return;
+    const keys = (await fetchJson("/api/v41/ssh-keys").catch(() => ({}))).keys || [];
+    const fmtTs = (ts) => window.LanMapI18n?.formatTs?.(ts, { seconds: true }) ?? String(ts || "").replace("T", " ").slice(0, 19);
+    const steps = (list) => (list || []).map((s) => `${s.status === "error" ? "✕" : (s.status === "ok" ? "✓" : "•")} #${s.step} ${s.label}: ${s.detail}`).join("\n");
+    const lastRun = (s) => {
+      const r = s.lastRun;
+      if (!r) return "";
+      return `<pre class="hint" style="margin:4px 0 0;white-space:pre-wrap;font-size:11px">${esc(`${s.running ? `⏳ ${t("v40MaintRunning", "running")} · ` : ""}${fmtTs(r.startedAt)}${r.reason === "ups" ? " · UPS" : ""}\n${steps(r.steps)}`)}</pre>`;
+    };
+    const upsLine = (s) => {
+      if (!s.autoRun) return "";
+      const u = s.ups || {};
+      return `<div class="hint" style="font-size:11px">🔌 ${esc(s.upsHost)} · ${u.error ? `❌ ${esc(trMsg(u.error))}` : esc(u.checkedAt ? `${u.status} ${u.chargePct == null ? "" : `${u.chargePct}%`} · ${fmtTs(u.checkedAt)}` : "—")}</div>`;
+    };
     const rows = (data.sequences || []).map((s) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
-        <div><b>🔋 ${esc(s.name)}</b> <span class="badge">&lt; ${esc(s.upsThresholdPct)}% UPS</span>
-          <div class="hint" style="font-size:11px">${(s.steps || []).map((x) => esc(`${x.label} (${x.method})`)).join(" → ")}</div>
+      <div style="padding:7px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="min-width:0"><b>🔋 ${esc(s.name)}</b> ${s.autoRun ? `<span class="badge">UPS ≤ ${esc(s.upsThresholdPct)}%</span>` : ""}
+            <div class="hint" style="font-size:11px">${(s.steps || []).map((x) => esc(x.method === "webhook" ? `${x.label} (webhook)` : `${x.user}@${x.host}`)).join(" → ")}</div>
+            ${upsLine(s)}
+          </div>
+          <div style="display:flex;gap:5px">
+            <button type="button" class="btn xs v45-sd-dry" data-id="${esc(s.id)}">🧪 ${esc(t("v45DryRunBtn", "Dry-Run"))}</button>
+            <button type="button" class="btn xs danger v45-sd-live" data-id="${esc(s.id)}" data-name="${esc(s.name)}" ${s.running ? "disabled" : ""}>⏻</button>
+            <button type="button" class="btn xs danger v45-sd-del" data-id="${esc(s.id)}">✕</button>
+          </div>
         </div>
-        <div style="display:flex;gap:5px">
-          <button type="button" class="btn xs v45-sd-dry" data-id="${esc(s.id)}">🧪 ${esc(t("v45DryRunBtn", "Dry-Run"))}</button>
-          <button type="button" class="btn xs danger v45-sd-live" data-id="${esc(s.id)}" data-name="${esc(s.name)}">⏻</button>
-          <button type="button" class="btn xs danger v45-sd-del" data-id="${esc(s.id)}">✕</button>
-        </div>
+        ${lastRun(s)}
       </div>`).join("");
 
     card.innerHTML = `
@@ -5544,48 +5585,50 @@
       </div>
       <p class="hint">${esc(t("v45ShutdownHint", "Order dependency power-off steps (e.g. Proxmox VMs → TrueNAS → Core Switches) for UPS low-battery events. Test safely with Dry-Run before executing live."))}</p>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v45-sd-name" type="text" placeholder="UPS Critical Shutdown" style="flex:1;min-width:150px" />
-        <input id="v45-sd-pct" type="number" min="5" max="90" value="20" style="width:68px" title="UPS Threshold %" />
-        <input id="v45-sd-hosts" type="text" placeholder="192.168.0.10, 192.168.0.20 (ordered hosts)" style="flex:1.5;min-width:190px" />
+        <input id="v45-sd-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:150px" />
+        <input id="v45-sd-hosts" type="text" placeholder="192.168.0.10, 192.168.0.20" style="flex:1.5;min-width:190px" />
+        <input id="v45-sd-user" type="text" value="root" title="${esc(t("v41CfgUser", "User"))}" aria-label="${esc(t("v41CfgUser", "User"))}" style="width:90px" />
+        <select id="v45-sd-key" class="btn xs"><option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}">${esc(k.name || k.id)}</option>`).join("")}</select>
+      </div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap;align-items:center">
+        <label class="chk" style="margin:0"><input type="checkbox" id="v45-sd-auto" /> <span>${esc(t("v45SdAuto", "Start by itself when the UPS is on battery and at or below"))}</span></label>
+        <input id="v45-sd-pct" type="number" min="5" max="90" value="20" style="width:62px" aria-label="UPS %" /> %
+        <input id="v45-sd-ups" type="text" placeholder="${esc(t("v45SdUpsHost", "IP address of the UPS server (NUT)"))}" style="flex:1;min-width:190px" />
         <button type="button" class="btn xs primary" id="v45-sd-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v45ShutdownEmpty", "No graceful shutdown playbooks saved yet."))}</div>`}</div>
       <pre id="v45-sd-out" class="hint" style="margin-top:6px;white-space:pre-wrap;font-size:11px"></pre>
     `;
+    clearTimeout(_sdPoll);
+    if ((data.sequences || []).some((s) => s.running)) _sdPoll = setTimeout(mountShutdownSeqCard, 2000);
 
     const out = card.querySelector("#v45-sd-out");
+    const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
+    const oops = (e) => { if (out) out.textContent = "❌ " + trMsg(e.message); };
+    const val = (id) => (card.querySelector(id)?.value || "").trim();
     card.querySelector("#v45-sd-add")?.addEventListener("click", async () => {
       try {
-        const hosts = (card.querySelector("#v45-sd-hosts")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
-        const steps = hosts.map((h, i) => ({ label: h, method: "ssh", host: h, delaySec: i === 0 ? 0 : 10, command: "sudo shutdown -h now" }));
-        const res = await fetchJson("/api/v45/shutdown-seqs", {
-          method: "POST", headers: adminHeaders(),
-          body: JSON.stringify({
-            name: card.querySelector("#v45-sd-name")?.value?.trim(),
-            upsThresholdPct: Number(card.querySelector("#v45-sd-pct")?.value || 20),
-            steps,
-          }),
+        const hosts = val("#v45-sd-hosts").split(",").map((s) => s.trim()).filter(Boolean);
+        await post("/api/v45/shutdown-seqs", {
+          name: val("#v45-sd-name"),
+          autoRun: !!card.querySelector("#v45-sd-auto")?.checked,
+          upsHost: val("#v45-sd-ups"),
+          upsThresholdPct: Number(val("#v45-sd-pct") || 20),
+          steps: hosts.map((h, i) => ({ label: h, method: "ssh", host: h, user: val("#v45-sd-user") || "root", keyId: val("#v45-sd-key"), delaySec: i === 0 ? 0 : 10, command: "sudo shutdown -h now" })),
         });
-        if (!res.ok) throw new Error(res.error);
         mountShutdownSeqCard();
-      } catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+      } catch (e) { oops(e); }
     });
     card.querySelectorAll(".v45-sd-dry").forEach((b) => b.addEventListener("click", async () => {
-      try {
-        const res = await fetchJson("/api/v45/shutdown-seqs/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, dryRun: true }) });
-        if (out) out.textContent = (res.steps || []).map((s) => `#${s.step} [${s.status}] ${s.detail}`).join("\n");
-      } catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+      try { const res = await post("/api/v45/shutdown-seqs/run", { id: b.dataset.id, dryRun: true }); if (out) out.textContent = steps(res.steps); } catch (e) { oops(e); }
     }));
     card.querySelectorAll(".v45-sd-live").forEach((b) => b.addEventListener("click", async () => {
-      if (!confirm(`Execute LIVE shutdown sequence "${b.dataset.name}"?`)) return;
-      try {
-        const res = await fetchJson("/api/v45/shutdown-seqs/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, dryRun: false }) });
-        if (out) out.textContent = (res.steps || []).map((s) => `#${s.step} [${s.status}] ${s.label}: ${s.detail}`).join("\n");
-      } catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+      const ask = tf("v45SdConfirm", "Run the shutdown sequence \"{name}\" now? Its devices will be switched off.", { name: b.dataset.name });
+      if (!(window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask) : window.confirm(ask))) return;
+      try { await post("/api/v45/shutdown-seqs/run", { id: b.dataset.id, dryRun: false }); mountShutdownSeqCard(); } catch (e) { oops(e); }
     }));
     card.querySelectorAll(".v45-sd-del").forEach((b) => b.addEventListener("click", async () => {
-      try { await fetchJson("/api/v45/shutdown-seqs/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountShutdownSeqCard(); }
-      catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+      try { await post("/api/v45/shutdown-seqs/delete", { id: b.dataset.id }); mountShutdownSeqCard(); } catch (e) { oops(e); }
     }));
   }
 

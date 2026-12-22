@@ -439,7 +439,6 @@ from lannoc_visibility import (
     save_proxy_route,
     save_shutdown_seq,
     save_watchdog,
-    seed_fw_matrix,
 )
 from lannoc_visibility import (
     auto_discover_cameras,
@@ -826,6 +825,7 @@ import lannoc_comstore_scale as _comstore_scale  # noqa: E402
 import lannoc_canary_cve as _canary_cve  # noqa: E402
 import lannoc_fed_cam_smart as _fed_cam_smart  # noqa: E402
 import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
+import lannoc_shutdown_seq as _shutdown_seq  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
 import lannoc_netflow_switch as _netflow_switch  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
@@ -1072,6 +1072,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _canary_cve,
     _fed_cam_smart,
     _proxy_watchdog,
+    _shutdown_seq,
     _visibility_mod,
     _netflow_switch,
     _netflow_feature,
@@ -1646,7 +1647,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/ai/models",
     "/api/v45/fw-matrix",
     "/api/v45/fw-matrix/delete",
-    "/api/v45/fw-matrix/seed",
     "/api/v46/canary/config",
     "/api/v46/canary/clear",
     "/api/v46/federation/sites",
@@ -6606,6 +6606,17 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
             log(f"SNMP trap receiver: {_tr.get('error')}")
     except Exception as exc_tr:
         log(f"SNMP trap receiver autostart failed: {exc_tr}")
+    try:  # canary port trap: open it again if it was armed before the restart
+        _can = _canary_cve.autostart_canary(DATA_DIR, Path(TOPOLOGY_PATH), _alerts.notify)
+        if _can.get("running"):
+            log(f"Canary port trap listening on TCP {', '.join(map(str, _can['boundPorts']))}")
+        if _can.get("failedPorts"):
+            log(f"Canary port trap could not open TCP {', '.join(map(str, _can['failedPorts']))}")
+    except Exception as exc_can:
+        log(f"Canary port trap autostart failed: {exc_can}")
+    _proxy_watchdog.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
+    _fed_cam_smart.start_federation_polling(DATA_DIR, _stop_event, log)
+    _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log)

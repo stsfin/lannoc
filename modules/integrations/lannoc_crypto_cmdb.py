@@ -31,6 +31,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from lannoc_common import first_node_ip
+
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
@@ -203,10 +205,10 @@ def run_crypto_audit(saved: dict[str, Any], topology: dict[str, Any], custom_tar
             tls_hosts.append((host, port))
 
     for n in (topology or {}).get("nodes") or []:
-        ip = str(n.get("ip") or "").strip()
+        ip = first_node_ip(n)
         if not ip:
             continue
-        ports = n.get("ports") or n.get("openPorts") or []
+        ports = [*(n.get("ports") or n.get("openPorts") or []), *(n.get("services") or [])]
         port_nums = {int(p.get("port") if isinstance(p, dict) else p) for p in ports if str(p.get("port") if isinstance(p, dict) else p).isdigit()}
         if 443 in port_nums and f"{ip}:443" not in seen_tls and len(tls_hosts) < 12:
             seen_tls.add(f"{ip}:443")

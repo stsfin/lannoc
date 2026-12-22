@@ -26,6 +26,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_common import first_node_ip, node_ips
+
 
 # ============================================================================
 # Z9 Control Center v4.3 — Phase 3 Resilience, Secrets, Multi-Floor Risers & Mobile Quick-Actions
@@ -2321,7 +2323,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
     if nt == "trigger_offline":
         if not tgt:
             return "", {}
-        node = next((n for n in (topology.get("nodes") or []) if tgt in (str(n.get("ip") or ""), str(n.get("id") or ""), str(n.get("label") or ""))), None)
+        node = next((n for n in (topology.get("nodes") or []) if tgt in (*node_ips(n), str(n.get("id") or ""), str(n.get("label") or ""))), None)
         off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
         since = _TRIG_STATE["offlineSince"].get(key)
         if off and since is None and commit:
@@ -2330,7 +2332,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             _TRIG_STATE["offlineSince"].pop(key, None)
         need = max(0.0, float(nc.get("offlineMin") or 0)) * 60.0
         long_enough = off and since is not None and (time.time() - since) >= need
-        ctx = {"node.ip": str((node or {}).get("ip") or tgt), "node.label": str((node or {}).get("label") or tgt)}
+        ctx = {"node.ip": first_node_ip(node or {}) or tgt, "node.label": str((node or {}).get("label") or tgt)}
         return (f"{ctx['node.label']} offline for {int(need // 60)}+ min", ctx) if _edge(key, long_enough, commit) else ("", {})
     if nt == "trigger_latency":
         if not tgt:
@@ -3567,7 +3569,7 @@ def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], da
     lang = _ai_effective_lang(saved, lang)
     nodes = (topology or {}).get("nodes") or []
     online = sum(1 for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online")
-    offline = [str(n.get("label") or n.get("ip") or n.get("id")) for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
+    offline = [str(n.get("label") or first_node_ip(n) or n.get("id")) for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
     watts = 0.0
     try:
         from lannoc_automation import build_power_cost_summary
@@ -3603,10 +3605,10 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
     lang = _ai_effective_lang(saved, str(body.get("lang") or "").strip()[:8])
 
     nodes = (topology or {}).get("nodes") or []
-    edges = (topology or {}).get("edges") or []
+    edges = (topology or {}).get("links") or []
     node_map = {str(n.get("id")): n for n in nodes}
-    matched = next((n for n in nodes if device.lower() in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), str(n.get("ip") or "").lower())), None)
-    dev_ip = str((matched or {}).get("ip") or "-")
+    matched = next((n for n in nodes if device.lower() in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), *node_ips(n))), None)
+    dev_ip = first_node_ip(matched or {}) or "-"
     dev_lbl = str((matched or {}).get("label") or device)
 
     adj: dict[str, list[str]] = {}
@@ -3615,7 +3617,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
         if a and b:
             adj.setdefault(a, []).append(b)
             adj.setdefault(b, []).append(a)
-    blast = [f"{node_map[nb].get('label') or nb} ({node_map[nb].get('ip') or '-'})" for nb in (adj.get(str((matched or {}).get("id") or ""), [])[:10]) if nb in node_map]
+    blast = [f"{node_map[nb].get('label') or nb} ({first_node_ip(node_map[nb]) or '-'})" for nb in (adj.get(str((matched or {}).get("id") or ""), [])[:10]) if nb in node_map]
     sla_pct = round((duration_min / (30.0 * 24.0 * 60.0)) * 100.0, 4)
 
     sys_p = (
@@ -3735,12 +3737,12 @@ def ai_fuzzy_match_import(saved: dict[str, Any], topology: dict[str, Any], raw_t
         reason = "No match (new device)"
         for n in nodes:
             score = 0.0
-            n_ip = str(n.get("ip") or "").strip()
+            n_ips = node_ips(n)
             n_mac = str(n.get("mac") or "").strip().lower()
             n_lbl = str(n.get("label") or n.get("id") or "").strip()
             if r_mac and n_mac and r_mac == n_mac:
                 score, rsn = 1.0, "Exact MAC match"
-            elif r_ip and n_ip and r_ip == n_ip:
+            elif r_ip and r_ip in n_ips:
                 score, rsn = 0.96, "Exact IP match"
             elif r_name and n_lbl:
                 ratio = difflib.SequenceMatcher(None, r_name.lower(), n_lbl.lower()).ratio()
@@ -3759,7 +3761,7 @@ def ai_fuzzy_match_import(saved: dict[str, Any], topology: dict[str, Any], raw_t
             "imported": mapped,
             "matchedNodeId": str(best_node.get("id") or "") if best_node else "",
             "matchedLabel": str(best_node.get("label") or "") if best_node else "",
-            "matchedIp": str(best_node.get("ip") or "") if best_node else "",
+            "matchedIp": first_node_ip(best_node) if best_node else "",
             "confidencePct": int(round(best_score * 100)),
             "reason": reason,
         })

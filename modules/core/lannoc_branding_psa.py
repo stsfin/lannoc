@@ -26,6 +26,8 @@ from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from lannoc_common import first_node_ip
+
 def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
     if not s:
@@ -665,7 +667,7 @@ def sync_itglue(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path,
     for n in nodes:
         nid = str(n.get("id") or "")
         label = str(n.get("label") or nid or "Device")
-        ip = str(n.get("ip") or "")
+        ip = first_node_ip(n)
         mac = str(n.get("mac") or "")
         asset = assets.get(nid) if isinstance(assets, dict) else {}
         serial = str((asset or {}).get("serial") or n.get("serial") or "")

@@ -29,7 +29,9 @@ import uuid
 import zipfile
 from collections import deque
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
+
+from lannoc_common import first_node_ip, node_ips
 
 
 def _now_iso() -> str:
@@ -126,8 +128,6 @@ def _discover_vlans(topology_path: Path, rules: List[Dict[str, Any]]) -> List[st
             v = str(r.get(k) or "").strip()
             if v and v.upper() != "ANY":
                 vlans.add(v)
-    if not vlans:
-        vlans = {"LAN (VLAN 1)", "IoT (VLAN 20)", "Guest (VLAN 30)", "Servers (VLAN 10)"}
     return sorted(vlans)
 
 
@@ -143,9 +143,9 @@ def get_fw_matrix(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
         act = str(r.get("action") or "").lower()
         ports = str(r.get("ports") or "ANY").upper()
         if act == "allow" and (src == "ANY" or dst == "ANY") and ports in ("", "ANY", "*"):
-            warnings.append(f"Overly permissive rule: {r.get('srcVlan')} → {r.get('dstVlan')} ALLOW ANY")
+            warnings.append({"src": r.get("srcVlan"), "dst": r.get("dstVlan")})
         elif act == "allow" and "GUEST" in src and ("LAN" in dst or "SERVER" in dst or "MGMT" in dst):
-            warnings.append(f"Risky rule: Guest VLAN allowed into {r.get('dstVlan')}")
+            warnings.append({"src": r.get("srcVlan"), "dst": r.get("dstVlan")})
     return {"ok": True, "vlans": vlans, "rules": rules, "warnings": warnings}
 
 
@@ -186,23 +186,6 @@ def delete_fw_rule(data_dir: Path, rule_id: str) -> Dict[str, Any]:
     return {"ok": True, "deleted": before - len(rules)}
 
 
-def seed_fw_matrix(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
-    rules = _read_json(_fw_file(data_dir), [])
-    if not isinstance(rules, list):
-        rules = []
-    if not rules:
-        vlans = _discover_vlans(topology_path, [])
-        seed = [
-            {"id": "fw-seed-1", "srcVlan": vlans[0], "dstVlan": vlans[-1], "action": "allow", "ports": "ANY", "source": "auto", "note": "Admin/LAN to Servers"},
-            {"id": "fw-seed-2", "srcVlan": "IoT (VLAN 20)", "dstVlan": vlans[0], "action": "block", "ports": "ALL", "source": "auto", "note": "Isolate IoT from LAN"},
-            {"id": "fw-seed-3", "srcVlan": "IoT (VLAN 20)", "dstVlan": "Servers (VLAN 10)", "action": "limited", "ports": "TCP 8123, 1883", "source": "auto", "note": "Home Assistant & MQTT only"},
-            {"id": "fw-seed-4", "srcVlan": "Guest (VLAN 30)", "dstVlan": vlans[0], "action": "block", "ports": "ALL", "source": "auto", "note": "Guest isolation"},
-        ]
-        _write_json(_fw_file(data_dir), seed)
-    return get_fw_matrix(data_dir, topology_path)
-
-
-
 # =============================================================================
 # 1. Canary / Honeypot Port Trap (Intrusion Tripwire)
 # =============================================================================
@@ -211,6 +194,11 @@ _canary_lock = threading.Lock()
 _canary_sockets: List[socket.socket] = []
 _canary_running = False
 _canary_bound_ports: List[int] = []
+_canary_failed_ports: List[int] = []
+_BIND_HOST = "0.0.0.0"  # a trap has to be reachable from the network
+_TICKET_EVERY_SEC = 60.0  # a port scanner touches the trap many times a second
+_last_ticket: Dict[str, float] = {}
+_notify: Optional[Callable[..., Any]] = None  # AlertDispatcher.notify(kind, node_id, label, detail, ts)
 
 
 def _canary_cfg_file(data_dir: Path) -> Path:
@@ -222,15 +210,15 @@ def _canary_hits_file(data_dir: Path) -> Path:
 
 
 def _record_canary_hit(data_dir: Path, topology_path: Path, src_ip: str, port: int) -> None:
-    nodes = _load_nodes(topology_path)
-    match = next((n for n in nodes if str(n.get("ip") or "").strip() == src_ip), None)
+    match = next((n for n in _load_nodes(topology_path) if src_ip in node_ips(n)), None)
+    label = str((match or {}).get("label") or (match or {}).get("name") or src_ip)
     hit = {
         "id": f"hit-{uuid.uuid4().hex[:8]}",
         "ts": _now_iso(),
         "sourceIp": src_ip,
         "port": int(port),
         "nodeId": match.get("id", "") if match else "",
-        "nodeLabel": (match.get("label") or match.get("name") or src_ip) if match else src_ip,
+        "nodeLabel": label,
         "mac": match.get("mac", "") if match else "",
     }
     with _canary_lock:
@@ -239,6 +227,25 @@ def _record_canary_hit(data_dir: Path, topology_path: Path, src_ip: str, port: i
             hits = []
         hits.insert(0, hit)
         _write_json(_canary_hits_file(data_dir), hits[:200])
+        tell = time.monotonic() - _last_ticket.get(src_ip, -_TICKET_EVERY_SEC) >= _TICKET_EVERY_SEC
+        if tell:
+            _last_ticket[src_ip] = time.monotonic()
+    if tell:
+        _tell(data_dir, hit)
+
+
+def _tell(data_dir: Path, hit: Dict[str, Any]) -> None:
+    """One ticket per source, and an alert through the map's alert channel (which has its own cooldown)."""
+    who = hit["nodeLabel"] if hit["nodeLabel"] == hit["sourceIp"] else f"{hit['nodeLabel']} ({hit['sourceIp']})"
+    text = f"Canary port {hit['port']} was opened from {who}"
+    try:
+        from lannoc_psa_ext import ingest_alert_dedup
+        ingest_alert_dedup(data_dir, f"canary:{hit['sourceIp']}", text, "critical",
+                           i18n={"title_key": "v46TkCanary", "title_params": {"name": who, "port": hit["port"]}})
+    except Exception as exc:
+        print(f"[canary] ticket failed: {exc}", flush=True)
+    if _notify:
+        _notify("canary_hit", hit["nodeId"], hit["nodeLabel"], text, hit["ts"])
 
 
 def _canary_accept_loop(sock: socket.socket, port: int, data_dir: Path, topology_path: Path) -> None:
@@ -269,6 +276,10 @@ def stop_canary_listeners() -> None:
     with _canary_lock:
         for s in _canary_sockets:
             try:
+                s.shutdown(socket.SHUT_RDWR)  # on Linux, close() alone leaves the waiting accept() listening
+            except OSError:
+                pass
+            try:
                 s.close()
             except Exception:
                 pass
@@ -278,18 +289,18 @@ def stop_canary_listeners() -> None:
 
 
 def start_canary_listeners(data_dir: Path, topology_path: Path, ports: List[int]) -> List[int]:
-    global _canary_running, _canary_bound_ports
+    global _canary_running, _canary_bound_ports, _canary_failed_ports
     stop_canary_listeners()
     bound: List[int] = []
+    failed: List[int] = []
     with _canary_lock:
         for p in ports[:8]:
+            pi = int(p)
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             try:
-                pi = int(p)
-                if pi < 1024 or pi > 65535:
-                    continue
-                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-                s.bind(("0.0.0.0", pi))
+                # On Windows, SO_REUSEADDR would take a port that another program is using.
+                s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
+                s.bind((_BIND_HOST, pi))
                 s.listen(8)
                 _canary_sockets.append(s)
                 bound.append(pi)
@@ -299,9 +310,11 @@ def start_canary_listeners(data_dir: Path, topology_path: Path, ports: List[int]
                     daemon=True,
                 )
                 th.start()
-            except Exception:
-                continue
+            except OSError:
+                s.close()
+                failed.append(pi)
         _canary_bound_ports = bound
+        _canary_failed_ports = failed
         _canary_running = bool(bound)
     return bound
 
@@ -317,6 +330,7 @@ def get_canary_status(data_dir: Path) -> Dict[str, Any]:
         "running": _canary_running,
         "ports": cfg.get("ports", [2323, 4450, 6379]),
         "boundPorts": list(_canary_bound_ports),
+        "failedPorts": list(_canary_failed_ports) if cfg.get("enabled") else [],
         "hits": hits[:50],
         "hitCount": len(hits),
     }
@@ -326,15 +340,26 @@ def configure_canary(data_dir: Path, topology_path: Path, payload: Dict[str, Any
     enabled = bool(payload.get("enabled", False))
     raw_ports = payload.get("ports", [2323, 4450, 6379])
     if isinstance(raw_ports, str):
-        ports = [int(x.strip()) for x in raw_ports.split(",") if x.strip().isdigit()]
-    else:
-        ports = [int(x) for x in (raw_ports or []) if str(x).isdigit()]
-    ports = [p for p in ports if 1024 <= p <= 65535][:8] or [2323, 4450]
+        raw_ports = [x for x in raw_ports.replace(";", ",").split(",") if x.strip()]
+    ports = list(dict.fromkeys(int(x) if str(x).strip().isdigit() else 0 for x in (raw_ports or [])))
+    if enabled and (not 1 <= len(ports) <= 8 or not all(1024 <= p <= 65535 for p in ports)):
+        return {"ok": False, "error_key": "v46CanaryBadPorts", "error": "Enter 1 to 8 ports between 1024 and 65535."}
+    ports = [p for p in ports if 1024 <= p <= 65535][:8]
     _write_json(_canary_cfg_file(data_dir), {"enabled": enabled, "ports": ports})
     if enabled:
         start_canary_listeners(data_dir, topology_path, ports)
     else:
         stop_canary_listeners()
+    return get_canary_status(data_dir)
+
+
+def autostart_canary(data_dir: Path, topology_path: Path, notify: Optional[Callable[..., Any]] = None) -> Dict[str, Any]:
+    """At server start: open the trap again if it was armed, and connect it to the alerts."""
+    global _notify
+    _notify = notify
+    cfg = _read_json(_canary_cfg_file(data_dir), {})
+    if cfg.get("enabled") and cfg.get("ports"):
+        start_canary_listeners(data_dir, topology_path, cfg["ports"])
     return get_canary_status(data_dir)
 
 
@@ -347,107 +372,80 @@ def clear_canary_hits(data_dir: Path) -> Dict[str, Any]:
 # 2. Firmware & CVE Vulnerability Radar (Offline NVD / Model Matcher)
 # =============================================================================
 
-_OFFLINE_CVE_DB = [
-    {
-        "cve": "CVE-2024-3080", "vendor": "asus", "severity": "CRITICAL",
-        "title": "ASUS Router Authentication Bypass (AiCloud / WebUI)",
-        "advice": "Update ASUSWRT firmware to latest 2024/2025 release and disable WAN AiCloud.",
-        "url": "https://www.asus.com/content/asus-product-security-advisory/",
-    },
-    {
-        "cve": "CVE-2023-32154", "vendor": "mikrotik", "severity": "HIGH",
-        "title": "MikroTik RouterOS Privilege Escalation / SMB Buffer Overflow",
-        "advice": "Upgrade RouterOS to >= 7.14 LTS and restrict Winbox/API to management VLAN.",
-        "url": "https://mikrotik.com/download/changelogs",
-    },
-    {
-        "cve": "CVE-2024-6387", "vendor": "openssh", "port": 22, "severity": "HIGH",
-        "title": "OpenSSH regreSSHion (glibc race condition in sshd)",
-        "advice": "Ensure OpenSSH >= 9.8p1 on exposed Linux/Proxmox/TrueNAS hosts.",
-        "url": "https://www.openssh.com/security.html",
-    },
-    {
-        "cve": "CVE-2024-38077", "vendor": "windows", "port": 3389, "severity": "CRITICAL",
-        "title": "Windows Remote Desktop Licensing / RDP Exposure Advisory",
-        "advice": "Apply latest Windows Cumulative Updates and require VPN/NLA for RDP.",
-        "url": "https://msrc.microsoft.com/update-guide",
-    },
-    {
-        "cve": "CVE-2024-21591", "vendor": "zyxel", "severity": "HIGH",
-        "title": "Zyxel Firewall/AP Firmware Command Injection Advisory",
-        "advice": "Verify latest Zyxel Nebula / ZLD firmware is installed.",
-        "url": "https://www.zyxel.com/global/en/support/security-advisories",
-    },
-    {
-        "cve": "CVE-2023-42793", "vendor": "truenas", "severity": "MEDIUM",
-        "title": "TrueNAS SCALE / Middleware Periodic Security Hardening",
-        "advice": "Keep TrueNAS SCALE on latest Dragonfish/ElectricEel train and enable 2FA.",
-        "url": "https://www.truenas.com/docs/scale/scaletutorials/",
-    },
-    {
-        "cve": "CVE-2024-27198", "vendor": "aruba", "severity": "HIGH",
-        "title": "HPE Aruba Networking Switch/AP Firmware Advisory",
-        "advice": "Check ArubaOS-Switch / AOS-CX firmware against HPE security bulletins.",
-        "url": "https://networkingsupport.hpe.com/",
-    },
-    {
-        "cve": "CVE-2024-42024", "vendor": "unifi", "severity": "MEDIUM",
-        "title": "Ubiquiti UniFi Network Application & AP Firmware Update",
-        "advice": "Update UniFi OS & Network App to current Official channel.",
-        "url": "https://community.ui.com/releases",
-    },
-    {
-        "cve": "CVE-2024-22430", "vendor": "hp", "severity": "HIGH",
-        "title": "HPE iLO 4/5/6 Out-of-Band Management Firmware Advisory",
-        "advice": "Keep iLO on isolated management VLAN and update to latest SPP firmware.",
-        "url": "https://support.hpe.com/",
-    },
-    {
-        "cve": "CVE-2024-24919", "vendor": "proxmox", "severity": "MEDIUM",
-        "title": "Proxmox VE / QEMU Hypervisor Security Patch Check",
-        "advice": "Run apt update && apt dist-upgrade on PVE nodes and verify cluster quorum.",
-        "url": "https://pve.proxmox.com/wiki/Roadmap",
-    },
+# Numbers, products, versions and severity as the CVE registry (cve.org) and NVD give them, checked 2026-12-22.
+# match: words that must stand in the device's name, vendor, model, type or system (any of them); port: or this open port;
+# types: only these map categories; without: words that rule it out; fixed: versions from here on are not affected.
+_ROUTERS = ("router", "gateway", "firewall", "ap", "mesh", "modem")
+_OFFLINE_CVE_DB: List[Dict[str, Any]] = [
+    {"cve": "CVE-2024-3080", "severity": "CRITICAL", "match": ("asus",), "types": _ROUTERS,
+     "product": "ASUS ZenWiFi XT8, RT-AX88U, RT-AX58U, RT-AX57, RT-AC86U, RT-AC68U", "versions": "≤ 3.0.0.4.388_24609 (XT8), ≤ 3.0.0.4.388_24198 (RT-AX88U)"},
+    {"cve": "CVE-2023-30799", "severity": "CRITICAL", "match": ("mikrotik", "routeros"), "without": ("swos",), "fixed": (6, 49, 7),
+     "product": "MikroTik RouterOS", "versions": "< 6.49.7"},
+    {"cve": "CVE-2024-6387", "severity": "HIGH", "match": ("openssh",), "port": 22, "without": ("mikrotik", "windows"),
+     "product": "OpenSSH (Linux, glibc)", "versions": "8.5p1 – 9.7p1"},
+    {"cve": "CVE-2024-38077", "severity": "CRITICAL", "match": ("windows server",),
+     "product": "Windows Server (Remote Desktop Licensing)", "versions": "2019 < 17763.6054, 2022 < 20348.2582"},
+    {"cve": "CVE-2023-28771", "severity": "CRITICAL", "match": ("zyxel",), "types": ("router", "gateway", "firewall"),
+     "product": "Zyxel ZyWALL/USG, USG FLEX, ATP, VPN", "versions": "4.60 – 5.35"},
+    {"cve": "CVE-2024-7261", "severity": "CRITICAL", "match": ("zyxel",), "types": ("ap", "mesh"),
+     "product": "Zyxel NWA, WAC, WAX, WBE", "versions": "≤ 6.70, ≤ 7.00"},
+    {"cve": "CVE-2024-11944", "severity": "HIGH", "match": ("truenas",), "without": ("scale",),
+     "product": "TrueNAS CORE", "versions": "13.3-RELEASE"},
+    {"cve": "CVE-2024-42505", "severity": "CRITICAL", "match": ("aruba",), "types": ("ap", "mesh"),
+     "product": "HPE Aruba AOS", "versions": "8.10 ≤ 8.10.0.13, 8.12 ≤ 8.12.0.1, 10.4 ≤ 10.4.1.13, 10.6 ≤ 10.6.0.2"},
+    {"cve": "CVE-2024-42028", "severity": "HIGH", "match": ("unifi network", "unifi controller", "unifi server"),
+     "product": "UniFi Network Application", "versions": "≤ 8.4.62"},
+    {"cve": "CVE-2017-12542", "severity": "CRITICAL", "match": ("ilo", "ilo4"), "without": ("ilo 5", "ilo5", "ilo 6", "ilo6"),
+     "product": "HPE iLO 4", "versions": "< 2.53"},
+    {"cve": "CVE-2024-21545", "severity": "HIGH", "match": ("proxmox", "pve"),
+     "product": "Proxmox VE", "versions": "7 < 7.4-19, 8 < 8.2.7"},
 ]
 
 
+def _has_word(hay: str, words: Any) -> bool:
+    return any(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z])", hay) for w in words)
+
+
+def _advisory_applies(adv: Dict[str, Any], hay: str, category: str, ports: set, firmware: str) -> bool:
+    if not (_has_word(hay, adv["match"]) or adv.get("port") in ports):
+        return False
+    if adv.get("types") and category not in adv["types"]:
+        return False
+    if _has_word(hay, adv.get("without", ())):
+        return False
+    have = re.search(r"\d+(?:\.\d+)+", firmware)
+    if adv.get("fixed") and have and tuple(int(x) for x in have.group(0).split(".")) >= adv["fixed"]:
+        return False  # the map knows the version, and it has the fix
+    return True
+
+
 def scan_cve_radar(topology_path: Path) -> Dict[str, Any]:
+    """Advisories worth checking for the kinds of device on the map; a match does not mean the device is vulnerable."""
     nodes = _load_nodes(topology_path)
     findings: List[Dict[str, Any]] = []
     for n in nodes:
-        hay = " ".join([
-            str(n.get("label") or ""),
-            str(n.get("vendor") or ""),
-            str(n.get("model") or ""),
-            str(n.get("category") or ""),
-            str(n.get("os") or ""),
-        ]).lower()
-        open_ports = {int(s.get("port")) for s in (n.get("services") or []) if str(s.get("port") or "").isdigit()}
+        category = str(n.get("category") or "").lower()
+        hay = " ".join(str(n.get(k) or "") for k in ("label", "vendor", "model", "category", "os")).lower()
+        firmware = str(n.get("firmware") or n.get("fwVersion") or n.get("swVersion") or n.get("osVersion") or "")
+        ports = {int(s["port"]) for s in (n.get("services") or []) if isinstance(s, dict) and str(s.get("port") or "").isdigit()}
         for adv in _OFFLINE_CVE_DB:
-            matched = adv["vendor"] in hay
-            if not matched and adv.get("port") and adv["port"] in open_ports:
-                matched = True
-            if matched:
+            if _advisory_applies(adv, hay, category, ports, firmware):
+                ip = first_node_ip(n)
                 findings.append({
                     "nodeId": n.get("id", ""),
-                    "nodeLabel": n.get("label") or n.get("name") or n.get("ip") or "Device",
-                    "ip": n.get("ip") or "",
-                    "cve": adv["cve"],
-                    "severity": adv["severity"],
-                    "title": adv["title"],
-                    "advice": adv["advice"],
-                    "url": adv["url"],
+                    "nodeLabel": n.get("label") or n.get("name") or ip or n.get("id") or "",
+                    "ip": ip,
+                    **{k: adv[k] for k in ("cve", "severity", "product", "versions")},
+                    "url": f"https://www.cve.org/CVERecord?id={adv['cve']}",
                 })
-    sev_order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
-    findings.sort(key=lambda x: (sev_order.get(x["severity"], 9), x["nodeLabel"]))
-    crit = sum(1 for f in findings if f["severity"] == "CRITICAL")
-    high = sum(1 for f in findings if f["severity"] == "HIGH")
+    findings.sort(key=lambda x: (x["severity"] != "CRITICAL", x["nodeLabel"]))
     return {
         "ok": True,
         "findings": findings[:80],
         "total": len(findings),
-        "critical": crit,
-        "high": high,
+        "critical": sum(1 for f in findings if f["severity"] == "CRITICAL"),
+        "high": sum(1 for f in findings if f["severity"] == "HIGH"),
+        "listed": len(_OFFLINE_CVE_DB),
         "scannedNodes": len(nodes),
         "checkedAt": _now_iso(),
     }
@@ -483,16 +481,10 @@ def route_v45_fw_delete(req: Any) -> None:
     req.send(200, delete_fw_rule(req.data_dir, str(req.body().get("id") or "")))
 
 
-def route_v45_fw_seed(req: Any) -> None:
-    req.body(allow_empty=True)
-    req.send(200, seed_fw_matrix(req.data_dir, req.topology_path()))
-
-
 ROUTES = [
     ("GET", "/api/v45/fw-matrix", route_v45_fw_get, "audit"),
     ("POST", "/api/v45/fw-matrix", route_v45_fw_save, "audit"),
     ("POST", "/api/v45/fw-matrix/delete", route_v45_fw_delete, "audit"),
-    ("POST", "/api/v45/fw-matrix/seed", route_v45_fw_seed, "audit"),
     ("GET", "/api/v46/canary", route_v46_canary_get, "audit"),
     ("GET", "/api/v46/cve-radar", route_v46_cve_radar_get, "audit"),
     ("POST", "/api/v46/canary/config", route_v46_canary_config, "audit"),

@@ -31,6 +31,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from lannoc_common import node_ips
+
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
@@ -434,7 +436,7 @@ def get_presence_dashboard(saved: dict[str, Any], topology: dict[str, Any], data
     if not isinstance(members, list):
         members = []
     nodes = (topology or {}).get("nodes") or []
-    online_ips = {str(n.get("ip") or "").strip().lower() for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online"}
+    online_ips = {ip.lower() for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online" for ip in node_ips(n)}
     online_macs = {str(n.get("mac") or "").strip().lower() for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online"}
 
     st = _load_presence_state(data_dir)

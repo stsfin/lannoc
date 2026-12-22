@@ -18,6 +18,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Device Configurations in the Enterprise NOC Answer**: The data behind that card held whole baseline configurations of switches and routers, with password hashes and SNMP communities, for every signed-in user. It now only says how many there are.
 - **Custom Fields Need Scripting**: The value of a custom field becomes part of every script that uses it, so a role without *Scripting* could put commands into someone else's script. It could also turn a secret field into plain text and read it. Both need *Scripting* now.
 - **Uninstall PIN Hash**: The hash of the Windows uninstall PIN was sent to every console user, and was in the install script that anyone on the network can open. A short PIN is quickly guessed from it. It now stays on the server, except for an install script with a valid enrollment token.
+- **Passwords and Tokens in Addresses**: The lists of cameras, watchdogs, linked sites and shutdown webhooks sent the full address to every signed-in user, with a camera password or a token in it. They show the address without them now. A camera picture can no longer be an SVG or a web page, which could have run code in Z9.
+- **Linked Sites Check the Certificate**: The API key of another Z9 server was sent without checking who answers. The certificate is checked now. A linked site with a self-signed certificate shows as offline after the update until you turn *Check the TLS certificate* off for it.
 
 ### Added & Changed
 - **Maintenance Window Form**: You can pick the weekdays, the day of the month and the start of a one-off window. Before, every weekly window ran on Sundays and a one-off window always started at once. Customers, sites, groups and endpoints come from a list instead of an ID typed by hand.
@@ -25,6 +27,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Contract Periods on Invoices**: Quarterly and yearly contracts are billed for three and twelve months, and each currency gets its own invoice.
 - **Module Switches Hide More**: Switching off *RMM Agents*, *Remote Desktop*, *Patching*, *Ops Radars*, *PSA & Invoicing*, *Customer Portal* or *M365 & EDR* now hides the tab or button. Before, those seven did nothing. The switches hide the parts on the page; they are not an access limit.
 - **CVE Radar Says What It Checks**: It uses a built-in list of 17 well-known vulnerabilities, not every CVE, and the tab says so. Packages of a Linux distribution are listed but not counted, because distributions put fixes into old version numbers.
+- **Shutdown Sequences**: You can choose the user and the SSH key, see each step while it runs, and let a sequence start by itself when a UPS (NUT) is on battery and at or below a limit. This is off until you turn it on.
+- **Watchdogs and Linked Sites Run by Themselves**: Both are checked every five minutes. Before, only the button did it. Two failures of a watchdog in a row open a ticket and send an alert, and the ticket closes when it answers again.
+- **Canary Trap Alerts**: A hit opens a ticket and sends an alert, and names the device. The trap opens again after a restart, and says which ports another program is using.
+- **SMART Disks from the Agents**: The card shows the disks that RMM agents report, next to those you add by hand.
 
 ### Fixed
 - **Expired and Self-Signed Certificates Had No Date**: The TLS radar, the reverse proxy list, the service checks and the certificate watch showed no expiry date for a certificate that nobody vouches for, so an expired one was never called expired. The TLS radar also checks its targets at the same time now, not one after another.
@@ -47,6 +53,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Service Watchlist for a Group**: Saving one always answered *Unknown Asset Group*. It works now, and editing the group keeps it.
 - **Group Could Not Be Saved After Resetting Its File Paths**: Saving failed with an error once the watched file paths of the group had been reset.
 - **Tenancy Tab Says It Does Nothing Yet**: *Strict Tenant Isolation* and the co-managed scopes are saved, but nothing uses them. The tab says so now. Roles under *RMM > User Groups* are what limits a technician to customers.
+- **Live Shutdown Never Ran**: Every step of a shutdown sequence failed, and the answer still said that all was well. Only the dry run worked.
+- **Devices Named by IP Were Not Found**: The *Device Offline* trigger of flows, self-healing rules, presence, the certificate and crypto checks, the ARP baseline, address conflicts and the DNS check did not find a map device by its IP address, so they did nothing. If you have such flows or rules, they start to work after this update.
+- **Local AI Got the Oldest Events**: The assistant was given the oldest events as the newest ones, and no IP addresses.
+- **Wrong Findings in the Firmware and CVE Radar**: A printer room was taken for a server module, a Zyxel switch for a Juniper firewall, and six entries belonged to other products. The list has 11 checked entries, leaves out a device whose known version has the fix, and says that a match is only a reason to check.
+- **Made-Up Values Removed**: The SMART card filled in a temperature, a wear and *ONLINE*, the PoE planner showed a temperature nobody had measured, and the firewall matrix showed four VLANs on an empty map. *Auto-Seed VLANs* is gone, because it wrote wrong rules. Disks and rules saved earlier are kept: check them, and delete what is not yours.
+- **Empty Cards on the Stats Tab**: Camera discovery never found a camera, the bandwidth list ignored NetFlow data, and a device with several IPv6 addresses showed them as one text. Cameras that ask for a password work with `http://user:password@address`.
+- **Errors Were Hidden**: The cards of the Audit and Stats tabs did nothing when saving failed. They show the reason now, and more of their texts are translated. Printed cable labels come in all 31 languages.
+- **Post-Mortem Timeline**: The timeline was invented. It lists the recorded events of the device now, and the neighbours on the map.
 
 ## [5.26.1] — 2026-12-22
 

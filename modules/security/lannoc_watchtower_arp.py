@@ -33,6 +33,8 @@ from typing import Any, Dict, List, Optional
 
 from lannoc_cert_info import days_left as cert_days_left, decode_certificate
 
+from lannoc_common import first_node_ip, node_ips
+
 # ── 1. SSL/TLS Certificate & Domain Watchtower ───────────────────────────────
 
 def _inspect_tls(host: str, port: int = 443, timeout: float = 3.5) -> dict[str, Any]:
@@ -106,10 +108,8 @@ def check_arp_dhcp_guard(saved: dict[str, Any], topology: dict[str, Any]) -> dic
     baseline: dict[str, str] = dict((saved or {}).get("v42ArpBaseline") or {})
     if not baseline:
         for n in (topology or {}).get("nodes") or []:
-            ip = str(n.get("ip") or "").strip()
             mac = str(n.get("mac") or "").strip().replace("-", ":").upper()
-            if ip and mac:
-                baseline[ip] = mac
+            baseline.update({ip: mac for ip in node_ips(n) if mac})
 
     live = _read_arp_table()
     alerts: list[dict[str, Any]] = []
@@ -133,10 +133,8 @@ def check_arp_dhcp_guard(saved: dict[str, Any], topology: dict[str, Any]) -> dic
 def approve_arp_baseline(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
     base: dict[str, str] = {}
     for n in (topology or {}).get("nodes") or []:
-        ip = str(n.get("ip") or "").strip()
         mac = str(n.get("mac") or "").strip().replace("-", ":").upper()
-        if ip and mac:
-            base[ip] = mac
+        base.update({ip: mac for ip in node_ips(n) if mac})
     for row in _read_arp_table():
         if row["mac"] not in ("FF:FF:FF:FF:FF:FF", "00:00:00:00:00:00"):
             base[row["ip"]] = row["mac"]
@@ -205,7 +203,7 @@ def build_docker_port_map(topology: dict[str, Any]) -> dict[str, Any]:
             status = str(n.get("status") or "online")
             for p in ports:
                 port_owners.setdefault(str(p), []).append(cname)
-            containers.append({"id": n.get("id"), "name": cname, "network": net, "status": status, "ports": ports, "ip": n.get("ip") or ""})
+            containers.append({"id": n.get("id"), "name": cname, "network": net, "status": status, "ports": ports, "ip": first_node_ip(n)})
 
     collisions = [{"port": p, "containers": cs} for p, cs in port_owners.items() if len(cs) > 1]
     return {"ok": True, "containers": containers[:60], "collisions": collisions}
@@ -269,14 +267,14 @@ def trace_visual_path(topology: dict[str, Any], from_id: str, to_id: str, extern
             if nxt not in seen:
                 seen.add(nxt)
                 q.append(path + [nxt])
-    hops = [{"id": nid, "label": str(nodes[nid].get("label") or nid), "ip": str(nodes[nid].get("ip") or "")} for nid in found]
+    hops = [{"id": nid, "label": str(nodes[nid].get("label") or nid), "ip": first_node_ip(nodes[nid])} for nid in found]
     return {"ok": True, "mode": "topology", "reachable": bool(found), "hops": hops}
 
 
 # ── 7. Discovered Devices Inbox ──────────────────────────────────────────────
 
 def list_discovery_inbox(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
-    known_ips = {str(n.get("ip") or "").strip() for n in ((topology or {}).get("nodes") or []) if n.get("ip")}
+    known_ips = {ip for n in ((topology or {}).get("nodes") or []) for ip in node_ips(n)}
     known_macs = {str(n.get("mac") or "").strip().replace("-", ":").upper() for n in ((topology or {}).get("nodes") or []) if n.get("mac")}
     ignored = set((saved or {}).get("v42IgnoredDiscovery") or [])
     items = []

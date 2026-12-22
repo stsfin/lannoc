@@ -147,11 +147,48 @@ Some features have no fitting switch yet (cameras, SMART disks, Ollama copilot, 
 After step 3, most routes live in feature `ROUTES`. Move the rest area by area (settings, scans, topology, auth stay in `core`). Done when `do_GET` and `do_POST` are only static files, auth and the router, and the route inventory test still matches step 0.
 
 Completed batches (each verified with the full test suite and the route inventory, committed on `dev`):
-- **Batch 1 (`0a8647a`)**: 15 routes — `lannoc_cve_laps`, `lannoc_tls_radar`, `lannoc_maintenance`
-- **Batch 2 (`b464dec`)**: 21 routes — `lannoc_policies`, `lannoc_psa_ext`, `lannoc_modules`, `lannoc_patch_rings`
-- **Batch 3 (`ffe22bd`)**: 24 routes (`/api/v82/*`) — `lannoc_enterprise_ops`, `lannoc_comstore_scale`
-- **Batch 4 (`8d32898`)**: 28 routes (`/api/v46/*`) — `lannoc_canary_cve`, `lannoc_fed_cam_smart`
-- **Batch 5 (`220cce6`)**: 25 routes (`/api/v45/*`) — `lannoc_proxy_watchdog`, `lannoc_canary_cve`, `lannoc_visibility`
+- **Batch 1 (`0a8647a`)**: 15 routes.
+  - *CVE radar* `/api/v86/cve/*` (report, scan, patch an app) — `modules/security/lannoc_cve_laps.py`. Compares the programs an endpoint reports with a built-in list of vulnerabilities, and updates an app with winget, Homebrew or the package manager of the system.
+  - *LAPS* `/api/v86/laps/*` (state, policy, rotate, reveal) — same module. Gives the local administrator of each endpoint its own password, changes it on a schedule and shows it after a confirmation.
+  - *TLS radar* (targets, scan) — `modules/security/lannoc_tls_radar.py`. Reads certificates from map devices and from addresses you add, and warns before they expire.
+  - *Maintenance windows* `/api/v56/maintenance-windows` (list, active, save, delete) — `modules/rmm/lannoc_maintenance.py`. One-off, weekly and monthly times when alerts stay quiet. It is the one store behind all three maintenance cards.
+  - Tests: `test_cert_info`, `test_maintenance_endpoints`, `test_cve_matching`.
+- **Batch 2 (`b464dec`)**: 21 routes.
+  - *Policy folders* `/api/v56/policies` (list, save, delete, assign) — `modules/rmm/lannoc_policies.py`. Folders of settings that a customer or endpoint inherits. Only the watched and ignored services have an effect so far.
+  - *PSA* `/api/v56/psa/*` (summary, custom fields, time, contracts, invoices, alert tickets) — `modules/rmm/lannoc_psa_ext.py`. Billing data, extra fields per endpoint for use in scripts, and one ticket per repeated alert that closes itself.
+  - *Module switches* `/api/v56/modules` — `modules/core/lannoc_modules.py`. Turns features on and off, one by one or with a profile. The router asks it before it runs a route.
+  - *Patch rings* `/api/v56/rmm-agent/patch-rings/*` (list, save, delete, evaluate, promote, halt) — `modules/rmm/lannoc_patch_rings.py`. Rollouts with a pilot group. They only change a status and send no updates yet.
+  - Tests: `test_invoice_periods`, `test_msp_hub`.
+- **Batch 3 (`ffe22bd`)**: 24 routes, `/api/v82/*`.
+  - *Enterprise operations* — `modules/rmm/lannoc_enterprise_ops.py`: overview, executive scorecard, patch policies (order, evaluate, install by themselves), rules for saved switch and router configurations, and a compliance log whose entries are chained with hashes so that a change shows.
+  - *Flow blocks for endpoints* (list, test) — same module: disk space check, clear temp files, restart a service, branch, open a ticket.
+  - *ComStore* — `modules/rmm/lannoc_comstore_scale.py`: ready-made scripts and apps to send to endpoints.
+  - Saved but without effect, and labelled so on the page: tenant scopes, session recording, patch cache, scale settings.
+  - Tests: `test_executive_scorecard`, `test_flow_endpoint_blocks`, `test_comstore_scripts`.
+- **Batch 4 (`8d32898`)**: 28 routes, `/api/v46/*`.
+  - In `modules/security/lannoc_canary_cve.py` (*Audit* tab):
+    - *Canary port trap* (status, settings, clear): opens unused TCP ports. Nobody has a reason to connect to them, so a connection is recorded, opens a ticket and sends an alert.
+    - *Firmware and CVE radar*: compares map devices with a built-in list of vulnerabilities by the kind of device, not by a scan.
+  - In `modules/map/lannoc_fed_cam_smart.py` (*Stats* tab, the change log in *Audit*):
+    - *Federation* (sites, delete, poll): asks other Z9 servers for their version and device counts.
+    - *Cameras* (list, picture, save, delete, discover): still pictures from the snapshot address of a camera. It plays no video.
+    - *SMART disks* (list, save, delete): disks reported by RMM agents, and disks added by hand.
+    - *Bandwidth top devices*: who used the most in the last five minutes, from the NetFlow collector.
+    - *IPv6* (get, save): the prefix of the provider, your /64 plan and the IPv6 addresses on the map.
+    - *Change log* (list, save, delete): planned and done changes, with a fingerprint of the map at that time.
+    - *Ping matrix* (list, save, delete, run): response time and loss to addresses you choose.
+    - *PoE budget* (get, save): adds up the PoE classes of the devices you plan on a switch. It measures nothing.
+  - Tests: `test_canary_cve`, `test_services_and_sites`, `test_change_log_and_postmortem`.
+- **Batch 5 (`220cce6`)**: 25 routes, `/api/v45/*`.
+  - In `modules/map/lannoc_proxy_watchdog.py`:
+    - *Reverse proxy routes* (list, save, delete, check, import from NPM, Traefik and Caddy): which host name leads to which device, with a certificate check and a warning when the device is gone.
+    - *Watchdogs* (list, save, delete, run): asks a web address every five minutes and compares the status, a keyword or a JSON value.
+    - *Cable book* (list, save, delete, printable labels): which wall jack goes to which patch panel and switch port.
+  - *Firewall and VLAN matrix* (get, save, delete) — `modules/security/lannoc_canary_cve.py`: your own notes on which network may reach which. It does not read the firewall.
+  - *Shutdown sequences* (list, save, delete, run) — `modules/automation/lannoc_shutdown_seq.py` (in `lannoc_visibility.py` until the audit): switches hosts off in order over SSH or a webhook, by hand or when a UPS runs low.
+  - *Local AI* (settings, models, chat) — `modules/map/lannoc_visibility.py`: questions to an Ollama or OpenAI-compatible server, with the map and the newest events as context.
+  - The audit removed the route `/api/v45/fw-matrix/seed`: it wrote made-up rules.
+  - Tests: `test_shutdown_seq`, `test_services_and_sites`, `test_canary_cve`, `test_node_addresses`.
 - **Batch 6 (`0fc3514`)**: 35 routes (`/api/v52/*` telemetry, `/api/v53/*`) — `lannoc_netflow_switch`, `lannoc_rack_env_power`, `lannoc_isp_multiwan`, `lannoc_cloud_backup`, `lannoc_plugins_warroom`
 - **Batch 7 (`aa458b3`)**: 19 authenticated `/api/v57/*` routes — `lannoc_msp_ops`, `lannoc_ha_reports` (public `/api/v57/status-pages/<slug>` and `/api/v57/tickets/webhook-inbound` stay in `serve_map.py`)
 - **Batch 8 (`57b7827`)**: 31 routes (`/api/v48/*`, `/api/v49/*`) — `lannoc_branding_psa`, `lannoc_wifi_presence_spot`, `lannoc_crypto_cmdb`, `lannoc_visibility` (+ `req.update_settings()`)
@@ -216,6 +253,8 @@ Audit progress:
 - **Router and gates**: read, and every route compared with the gate lists. Fixed: the customer check of `/api/v56/rmm-agent/*` depended on the Content-Type (88 routes), `/api/v82` had 13 POST routes without a gate and an install route without a role, and eight lists and exports ignored the customers of the role. `tests/test_customer_scope_gates.py` guards all of it. RMM requests that name a session, rule, command, group, schedule, run or token are looked up in `lannoc_rmm_scope_gate.py`, which runs before the router; Quick Jobs, LAPS, CVE patches, policies, billing and portal links check their role and customers themselves. No GET route writes to the data folder when it is asked without parameters. Unexpected errors go to the server log and the caller gets `errServerLog` or `errNotANumber` instead of Python's text. The router and gate part is done. 164 places in 72 modules still catch errors themselves and pass the text on: look at them in each module's batch and use `lannoc_router.error_answer()` where the text can be Python's own.
 - **Batch 1 (certificates, maintenance windows, CVE scan, LAPS) and patch rings**: read and tested with made-up data. Five checkers could not read a certificate that is self-signed or expired; they share `modules/core/lannoc_cert_info.py` now. Maintenance windows ended early, a group window matched nobody, and none of them held back endpoint tickets. The CVE list had three wrong entries and matched programs by a part of their name. LAPS works; it only refused account names with letters outside A–Z. Patch rings send nothing: the tab says so, and building them is on the roadmap. Tests: `test_cert_info`, `test_maintenance_endpoints`, `test_cve_matching`.
 - **Batches 2 and 3 (policies, PSA, module switches, enterprise operations, ComStore)**: read, tested with made-up data and tried on the page. The scorecard read fields no agent sends, five flow blocks had no code behind them, ComStore ran Windows commands on Linux and macOS, invoices could bill a month twice, the configuration rules never saw a backup, and seven module switches hid nothing. Custom fields in scripts, patch policies with *Evaluate Now* and the hash chain of the compliance log work. Saved only, and labelled so on the page: tenancy, session recording, patch cache, lazy loading, PostgreSQL, M365 and EDR. Tests: `test_executive_scorecard`, `test_flow_endpoint_blocks`, `test_comstore_scripts`, `test_invoice_periods`.
+- **Batches 4 and 5 (Audit and Stats cards, shutdown sequences, local AI)**: read, tested with made-up data and tried on the page. Of the 16 features, 3 worked as described (cable book, change log, ping matrix) and 13 only in part. A live shutdown never ran: it called a function that does not exist, and the answer still said "ok". Watchdogs and linked sites were only asked when someone pressed the button, the canary trap stayed closed after a restart, camera discovery and the traffic list were always empty, and the CVE list named devices by a part of their name. SMART, PoE and the firewall matrix showed made-up values. All fixed. No real SSH shutdown, UPS or camera has been tried. Tests: `test_canary_cve`, `test_shutdown_seq`, `test_services_and_sites`.
+- **Addresses of map devices, everywhere**: maps keep addresses in `ips`, but many places read only `ip`, so what looked a device up by address did not find it: the *Device Offline* trigger of flows, self-healing rules, presence, TLS and crypto checks, ARP baseline, rogue devices, DNS check. Use `first_node_ip()` and `node_ips()` from `lannoc_common.py`, and `LanMapCore.nodeIp()` on the page. Test: `test_node_addresses`.
 - For the automation batches: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait. For `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
 - `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
 

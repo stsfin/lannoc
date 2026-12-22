@@ -1288,7 +1288,7 @@ volumes:
 
   // ── Quick Remote Console Sub-View (Bash SSH + PowerShell) ─────────────────
   function renderQuickConsole(host) {
-    const topoNodes = (window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || []).filter((n) => n.ip);
+    const topoNodes = (window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || []).map((n) => ({ ...n, ip: window.LanMapCore.nodeIp(n) })).filter((n) => n.ip);
     host.innerHTML = `
       <div class="settings-card" style="max-width:1180px;margin:0 auto">
         <div class="settings-card-head">
@@ -2624,7 +2624,7 @@ volumes:
         const q = (srchInp?.value || "").trim().toLowerCase();
         const sorted = [...nodes].sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
         listEl.innerHTML = sorted
-          .filter((n) => !q || `${n.label || ""} ${n.ip || ""} ${n.type || ""}`.toLowerCase().includes(q))
+          .filter((n) => !q || `${n.label || ""} ${window.LanMapCore.nodeIp(n)} ${n.type || ""}`.toLowerCase().includes(q))
           .map((n) => {
             const up = n.online !== false && String(n.status || "").toLowerCase() !== "offline";
             const ck = checkedMap.get(n.id) !== false ? "checked" : "";
@@ -2860,7 +2860,7 @@ volumes:
       const downCount = arr.length - upCount;
       const chips = arr.map((n) => {
         const up = n.online !== false && String(n.status || "").toLowerCase() !== "offline";
-        return `<span class="v50-iso-chip ${up ? "up" : "down"}" title="${esc(n.ip || n.id || "")}">${up ? "●" : "✕"} ${esc(n.label || n.id)}</span>`;
+        return `<span class="v50-iso-chip ${up ? "up" : "down"}" title="${esc(window.LanMapCore.nodeIp(n) || n.id || "")}">${up ? "●" : "✕"} ${esc(n.label || n.id)}</span>`;
       }).join("");
       return `
         <div class="v50-iso-slab ${downCount > 0 ? "has-offline" : ""}">

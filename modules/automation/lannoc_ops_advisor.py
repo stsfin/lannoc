@@ -32,6 +32,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import node_ips
+
 # Z9 Control Center v4.0 — Smart Network Health Advisor, Attack Surface Grader,
 #   Visual CIDR/VLAN Planner, Executive NOC Report, Planned Maintenance Windows,
 #   UPS/Power Outage Simulator, Split-DNS Diagnostics Studio,
@@ -481,7 +483,7 @@ def due_self_heal_rules(saved: dict[str, Any], topology: dict[str, Any]) -> list
         if not r.get("enabled", True) or not rid:
             continue
         tgt = str(r.get("target") or "").strip().lower()
-        node = next((n for n in nodes if tgt in (str(n.get("ip") or "").lower(), str(n.get("id") or "").lower(), str(n.get("label") or "").lower())), None)
+        node = next((n for n in nodes if tgt in (*node_ips(n), str(n.get("id") or "").lower(), str(n.get("label") or "").lower())), None)
         off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
         if not off:
             _SELF_HEAL_OFFLINE_SINCE.pop(rid, None)

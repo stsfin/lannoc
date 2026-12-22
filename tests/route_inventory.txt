@@ -603,7 +603,6 @@ POST /api/v45/cable-book
 POST /api/v45/cable-book/delete
 POST /api/v45/fw-matrix
 POST /api/v45/fw-matrix/delete
-POST /api/v45/fw-matrix/seed
 POST /api/v45/proxy-routes
 POST /api/v45/proxy-routes/delete
 POST /api/v45/proxy-routes/import
