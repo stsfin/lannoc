@@ -915,6 +915,16 @@ import lannoc_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
 import lannoc_ops as _lannoc_ops_mod  # noqa: E402
 import lannoc_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
 import lannoc_sso_totp as _lannoc_sso_totp_mod  # noqa: E402
+import lannoc_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
+import lannoc_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
+import lannoc_rmm_config_editor as _lannoc_rmm_config_editor_mod  # noqa: E402
+import lannoc_rmm_app_catalog as _lannoc_rmm_app_catalog_mod  # noqa: E402
+import lannoc_rmm_usb_guard as _lannoc_rmm_usb_guard_mod  # noqa: E402
+import lannoc_rmm_filevault as _lannoc_rmm_filevault_mod  # noqa: E402
+import lannoc_dnsbl_audit as _lannoc_dnsbl_audit_mod  # noqa: E402
+import lannoc_dhcp_arp_guard as _lannoc_dhcp_arp_guard_mod  # noqa: E402
+import lannoc_snmp_trap_receiver as _lannoc_snmp_trap_receiver_mod  # noqa: E402
+import lannoc_port_vlan_audit as _lannoc_port_vlan_audit_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
@@ -1115,6 +1125,16 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_ops_mod,
     _lannoc_admin_pin_routes_mod,
     _lannoc_sso_totp_mod,
+    _lannoc_rmm_probe_mode_mod,
+    _lannoc_rmm_remote_files_mod,
+    _lannoc_rmm_config_editor_mod,
+    _lannoc_rmm_app_catalog_mod,
+    _lannoc_rmm_usb_guard_mod,
+    _lannoc_rmm_filevault_mod,
+    _lannoc_dnsbl_audit_mod,
+    _lannoc_dhcp_arp_guard_mod,
+    _lannoc_snmp_trap_receiver_mod,
+    _lannoc_port_vlan_audit_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
     _ilo_client_mod,

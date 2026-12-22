@@ -858,11 +858,9 @@ POST /api/v57/tickets/psa-config
 POST /api/v57/tickets/update
 POST /api/v57/tickets/webhook-inbound
 POST /api/v57/ui-visibility
-POST /api/v59/*
 POST /api/v59/agent-probe/ingest
 POST /api/v59/agent-probe/toggle
 POST /api/v59/agent/role
-POST /api/v59/checkmk/*
 POST /api/v59/checkmk/acknowledge
 POST /api/v59/checkmk/config
 POST /api/v59/checkmk/downtime
