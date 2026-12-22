@@ -3995,6 +3995,10 @@
     };
     byId("btn-swos-sync")?.addEventListener("click", () => runSwosSync(false));
 
+    // " · 2 error(s): First: timed out; …" when some of the devices did not answer
+    const syncErrSuffix = (res) => (res.errors?.length
+      ? ` · ${res.errors.length} ${window.LanMapI18n?.t?.("ui.snmpErrorsSuffix", "error(s)") || "error(s)"}: ${res.errors.slice(0, 3).join("; ")}` : "");
+
     // ==================== MikroTik RouterOS ====================
     const showRosMsg = (kind, txt) => {
       const el = byId("set-ros-msg");
@@ -4122,7 +4126,7 @@
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showRosMsg("ok", `Synced ${res.synced || 0} RouterOS device(s)${impTxt}.`);
+        showRosMsg("ok", `Synced ${res.synced || 0} RouterOS device(s)${impTxt}${syncErrSuffix(res)}.`);
         appendUnmatchedImportPrompt("set-ros-msg", res, () => runRosSync(true));
       } catch (err) { showRosMsg("err", err.message || String(err)); }
     };
@@ -4369,7 +4373,7 @@
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showArubaMsg("ok", `Synced ${res.synced || 0} Aruba switch(es)${impTxt}.`);
+        showArubaMsg("ok", `Synced ${res.synced || 0} Aruba switch(es)${impTxt}${syncErrSuffix(res)}.`);
         appendUnmatchedImportPrompt("set-aruba-msg", res, () => runArubaSync(true));
       } catch (err) { showArubaMsg("err", err.message || String(err)); }
     };

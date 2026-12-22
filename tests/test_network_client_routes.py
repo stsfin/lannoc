@@ -160,6 +160,13 @@ class NetworkClientRouteTests(LiveServerCase):
                 self.assertEqual((st, res["synced"], res["errors"]), (200, 1, ["Second: Synthetic timeout"]), res)
                 self.assertIs(getattr(self.sm, f"_last_{key}_status")["connected"], True)
                 self.assertEqual(self.call("POST", f"/api/{path}/sync", {id_field: "nope"})[0], 400)
+                # none answers: not a success, the reason is given and the map is left alone
+                v = self.version()
+                st, res = self.call("POST", f"/api/{path}/sync", {id_field: "two"})
+                self.assertEqual((st, res), (400, {"ok": False, "error": "Second: Synthetic timeout"}))
+                self.assertEqual(self.version(), v)
+                last = getattr(self.sm, f"_last_{key}_status")
+                self.assertEqual((last["connected"], last["lastError"]), (False, "Second: Synthetic timeout"))
                 self.fail.clear()
 
     def test_swos_single_switch_from_the_environment(self) -> None:
@@ -196,6 +203,9 @@ class NetworkClientRouteTests(LiveServerCase):
             self.assertEqual(self.call("POST", "/api/snmp/sync", {"nodeId": "sw1"})[1]["polled"], 1)
             self.assertEqual([h for h, _ in asked], ["192.0.2.20"])
             self.assertEqual(self.sm._last_snmp_status["polledDevices"], 1)
+            v = self.version()
+            self.assertEqual(self.call("POST", "/api/snmp/sync", {"nodeId": "ar1"}), (400, {"ok": False, "error": "Synthetic Aruba: Synthetic SNMP timeout"}))
+            self.assertEqual((self.version(), self.sm._last_snmp_status["lastError"]), (v, "Synthetic Aruba: Synthetic SNMP timeout"))
             self.assertEqual(self.call("POST", "/api/snmp/test", ["x"]), (400, {"ok": False, "error": "Invalid JSON body"}))
 
 

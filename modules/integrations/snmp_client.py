@@ -20,7 +20,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from lannoc_client_sync import client_state, form
+from lannoc_client_sync import NoneAnswered, client_state, form
 
 # Standard MIB-II / IF-MIB OIDs
 OID_SYS_DESCR = "1.3.6.1.2.1.1.1.0"
@@ -622,10 +622,12 @@ def _route_sync(req: Any) -> None:
                     polled += 1
                 except Exception as exc:
                     errors.append(f"{n.get('label') or n.get('id')}: {exc}")
+            if errors and not polled:  # nothing answered: say so and leave the map as it is
+                raise NoneAnswered(errors)
             meta = topo.setdefault("meta", {})
             meta["version"] = int(meta.get("version") or 1) + 1
             req.service("save_topology")(topo)
-            last.update({"enabled": cfg.enabled, "lastSyncAt": now_iso, "lastError": errors[0] if errors and polled == 0 else None, "polledDevices": polled})
+            last.update({"enabled": cfg.enabled, "lastSyncAt": now_iso, "lastError": None, "polledDevices": polled})
         req.send(200, {"ok": True, "polled": polled, "errors": errors, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "topology": topo})
     except Exception as exc:
         last["lastError"] = str(exc)

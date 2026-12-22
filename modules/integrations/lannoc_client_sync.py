@@ -14,6 +14,13 @@ import time
 from typing import Any, Callable
 
 
+class NoneAnswered(RuntimeError):
+    """None of the devices of a sync answered; the text is their errors."""
+
+    def __init__(self, errors: list[str]) -> None:
+        super().__init__("; ".join(errors[:3]) + (f" (+{len(errors) - 3})" if len(errors) > 3 else ""))
+
+
 def client_state(req: Any, name: str) -> dict[str, Any]:
     return req.service("network_clients")[name]
 
@@ -116,14 +123,14 @@ def sync_list(req: Any, name: str, id_field: str, fetch: Callable[[Any, dict[str
                     last_snap = snap
                 except Exception as exc:
                     errors.append(f"{d.get('name') or d['host']}: {exc}")
+            if not synced:  # nothing answered: say so and leave the map as it is
+                raise NoneAnswered(errors)
             version = _bump_and_save(req, topo)
-            if on_synced and last_snap:
-                last.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None})
+            last.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None})
+            if on_synced:
                 on_synced(last, last_snap)
-            elif on_synced:
-                last.update({"connected": False, "lastError": errors[0]})
             else:
-                last.update({"configured": True, "connected": synced > 0, "lastSyncAt": now_iso, "lastError": errors[0] if not synced else None, "syncedCount": synced})
+                last["syncedCount"] = synced
         req.send(200, {"ok": True, "synced": synced, **total, "unmatchedSample": sample[:6], "errors": errors,
                        "durationMs": int((time.monotonic() - t0) * 1000), "version": version, "snapshot": last_snap, "topology": topo})
     except Exception as exc:

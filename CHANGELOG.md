@@ -19,6 +19,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **A Failed Scheduled Report Went Quiet**: When the mail server refused the password or the connection, or did not answer, the scheduled network report waited a whole day or week for its next try, and the card showed no error. It now tries again after an hour and shows the reason, and so does *Send now*.
 - **Connecting a Report Mailbox Froze the Server**: Z9 waited for Google or Microsoft, up to 12 seconds, while it held the settings lock, so every other request that reads settings waited too. The mailbox sign-in also accepts only sign-ins that were started for a mailbox.
 - **A Wrong Report Schedule Broke the Card**: The API saved any value as the report schedule or SMTP port, and one that was not a number made the *Automated Reports & Email* card fail from then on. Such values are refused, and a card that already has one opens again.
+- **A Switch That Did Not Answer Showed "Synced"**: Syncing a MikroTik RouterOS, SwOS or HP Aruba switch that was off or had the wrong password showed a green *Synced* message, because the server answered "ok" and the page left out the errors. A sync where nothing answers now fails with the reason and does not touch the map, SNMP included, and *Sync all* lists the devices that did not answer.
 
 ## [5.24.1] — 2026-12-21
 
