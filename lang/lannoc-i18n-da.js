@@ -6388,5 +6388,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Brugergruppen '{group}' er ikke tildelt denne kunde.",
   "rmmErrMacRdAgentOutdated": "Fjernskrivebord på en Mac kræver den native Z9 Control Center-agent v5.13.1 eller nyere. Opdater agenten først.",
   "rmmErrAppNotRemovable": "Denne app kan ikke fjernes fra Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Identificer vært (LED-blink) virker kun på Linux-endepunkter, f.eks. en Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Identificer vært (LED-blink) virker kun på Linux-endepunkter, f.eks. en Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Kryptering er slået til, men der er ikke angivet en adgangssætning. Angiv en, eller slå kryptering fra.",
+  "gdriveAutoLastOk": "Seneste planlagte Google Drive-backup: {when}",
+  "gdriveAutoLastFail": "Den seneste planlagte Google Drive-backup mislykkedes: {error}"
 });

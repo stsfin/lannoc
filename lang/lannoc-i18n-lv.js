@@ -6681,5 +6681,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Lietotāju grupa '{group}' nav piešķirta šim klientam.",
   "rmmErrMacRdAgentOutdated": "Attālajai darbvirsmai Mac datorā nepieciešams vietējais Z9 Control Center aģents v5.13.1 vai jaunāks. Vispirms atjauniniet aģentu.",
   "rmmErrAppNotRemovable": "Šo lietotni nevar noņemt no Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Resursdatora identificēšana (LED mirgošana) darbojas tikai Linux galapunktos, piemēram, Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Resursdatora identificēšana (LED mirgošana) darbojas tikai Linux galapunktos, piemēram, Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Šifrēšana ir ieslēgta, bet paroles frāze nav iestatīta. Iestatiet to vai izslēdziet šifrēšanu.",
+  "gdriveAutoLastOk": "Pēdējā ieplānotā Google Drive dublējumkopija: {when}",
+  "gdriveAutoLastFail": "Pēdējā ieplānotā Google Drive dublēšana neizdevās: {error}"
 });

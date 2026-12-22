@@ -6684,5 +6684,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Die Benutzergruppe '{group}' ist diesem Kunden nicht zugeordnet.",
   "rmmErrMacRdAgentOutdated": "Remotedesktop auf einem Mac erfordert den nativen Z9 Control Center-Agenten v5.13.1 oder neuer. Aktualisieren Sie zuerst den Agenten.",
   "rmmErrAppNotRemovable": "Diese App kann nicht über Z9 Control Center entfernt werden.",
-  "rmmErrIdentifyLinuxOnly": "Host identifizieren (LED-Blinken) funktioniert nur auf Linux-Endpunkten, etwa einem Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Host identifizieren (LED-Blinken) funktioniert nur auf Linux-Endpunkten, etwa einem Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Verschlüsselung ist aktiviert, aber es ist keine Passphrase festgelegt. Legen Sie eine fest oder schalten Sie die Verschlüsselung aus.",
+  "gdriveAutoLastOk": "Letztes geplantes Google-Drive-Backup: {when}",
+  "gdriveAutoLastFail": "Das letzte geplante Google-Drive-Backup ist fehlgeschlagen: {error}"
 });

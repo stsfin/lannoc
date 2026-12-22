@@ -6350,5 +6350,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Uporabniška skupina »{group}« ni dodeljena tej stranki.",
   "rmmErrMacRdAgentOutdated": "Oddaljeno namizje na Macu zahteva izvornega agenta Z9 Control Center v5.13.1 ali novejšega. Najprej posodobite agenta.",
   "rmmErrAppNotRemovable": "Te aplikacije ni mogoče odstraniti iz Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Prepoznavanje gostitelja (utripanje LED) deluje samo na končnih točkah z Linuxom, na primer na Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Prepoznavanje gostitelja (utripanje LED) deluje samo na končnih točkah z Linuxom, na primer na Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Šifriranje je vklopljeno, vendar geslo ni nastavljeno. Nastavite geslo ali izklopite šifriranje.",
+  "gdriveAutoLastOk": "Zadnja načrtovana varnostna kopija v Google Drive: {when}",
+  "gdriveAutoLastFail": "Zadnja načrtovana varnostna kopija v Google Drive ni uspela: {error}"
 });

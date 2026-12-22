@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.parse
@@ -87,6 +88,9 @@ class BackupRouteTests(unittest.TestCase):
         for p in (self.d / "backups").glob("*.json"):
             p.unlink()
         self.sm.save_topology(topo("Synthetic original"))
+        for f in ("backup_offsite.json", "gdrive_auto_backup.json"):
+            (self.d / f).unlink(missing_ok=True)
+        self.sm._update_settings_under_lock(lambda cur: cur.pop("googleDrive", None))
 
     def raw(self, method: str, path: str, data: bytes | None = None, token: bool = True, ctype: str = "application/json"):
         headers = {"Content-Type": ctype}
@@ -171,7 +175,7 @@ class BackupRouteTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/backups/offsite-config", {"target_type": "floppy"})[0], 400)
 
     def test_offsite_without_a_folder_is_refused(self) -> None:
-        self.call("POST", "/api/backups/offsite-config", {"target_type": "local_folder", "local_path": ""})
+        self.call("POST", "/api/backups/offsite-config", {"target_type": "local_folder", "local_path": "", "encrypt": False})
         here = Path.cwd()
         before = set(here.glob("lannoc-backup-*"))
         st, res = self.call("POST", "/api/backups/offsite-sync", {})
@@ -181,7 +185,86 @@ class BackupRouteTests(unittest.TestCase):
         self.assertEqual((st, res.get("ok"), written), (400, False, set()), res)
         self.assertIn("local_path is required", res["error"])
 
+    def test_offsite_never_falls_back_to_plain_text(self) -> None:
+        dest = self.d / "offsite-plain"
+        cfg = {"enabled": True, "target_type": "local_folder", "local_path": str(dest), "encrypt": True, "passphrase": "__KEEP__"}
+        st, res = self.call("POST", "/api/backups/offsite-config", cfg)
+        self.assertEqual((st, res["error_key"]), (400, "offsiteErrPassphraseRequired"))
+        # an install that saved this before: the sync refuses, writes nothing and says why on the card
+        (self.d / "backup_offsite.json").write_text(json.dumps({**cfg, "passphrase": ""}), encoding="utf-8")
+        st, res = self.call("POST", "/api/backups/offsite-sync", {})
+        self.assertEqual((st, res["error_key"], dest.exists()), (400, "offsiteErrPassphraseRequired", False), res)
+        shown = self.call("GET", "/api/backups/offsite-config")[1]["config"]
+        self.assertEqual((shown["last_sync_ok"], shown["last_sync_error_key"]), (False, "offsiteErrPassphraseRequired"))
+        # turning Encrypt off is a choice, and works
+        self.assertEqual(self.call("POST", "/api/backups/offsite-config", {**cfg, "encrypt": False})[0], 200)
+        st, res = self.call("POST", "/api/backups/offsite-sync", {})
+        self.assertEqual((st, res["encrypted"], (dest / res["file"]).is_file()), (200, False, True), res)
+
+    def test_offsite_settings_saved_during_an_upload_survive_it(self) -> None:
+        self.call("POST", "/api/backups/offsite-config", {"enabled": True, "target_type": "webdav", "webdav_url": "https://dav.example.com/old",
+                                                          "encrypt": True, "passphrase": "syn-old"})
+        for fails in (False, True):
+            with self.subTest(upload_fails=fails):
+                def upload(req, *a, **k):
+                    # someone saves the card while the upload runs
+                    lannoc_backup_offsite.save_offsite_config(self.d, {"webdav_url": "https://dav.example.com/new", "passphrase": "syn-new", "keep_count": 7})
+                    if fails:
+                        raise OSError("Synthetic upload failure")
+                    return FakeResponse(b"")
+                with mock.patch.object(lannoc_backup_offsite.urllib.request, "urlopen", upload):
+                    res = lannoc_backup_offsite.sync_backup_offsite(self.d, topo("x"), force=True)
+                cur = lannoc_backup_offsite.load_offsite_config(self.d, redact=False)
+                self.assertEqual((res["ok"], cur["last_sync_ok"]), (not fails, not fails))
+                self.assertEqual((cur["webdav_url"], cur["passphrase"], cur["keep_count"]), ("https://dav.example.com/new", "syn-new", 7))
+                self.assertEqual(cur["last_sync_error"], "Synthetic upload failure" if fails else "")
+
     # --- Google Drive ---------------------------------------------------------------------------------------------
+    def run_scheduled(self) -> None:
+        self.sm._maybe_run_cloud_auto_backup()
+        self.assertTrue(self.sm._cloud_auto_backup_lock.acquire(timeout=20), "the scheduled upload did not finish")
+        self.sm._cloud_auto_backup_lock.release()
+
+    def test_cloud_auto_uploads_on_schedule(self) -> None:
+        google = FakeGoogle()
+        uploads = lambda: sum("/upload/" in url for url, _ in google.requests)
+        state = self.d / "gdrive_auto_backup.json"
+        self.sm.update_runtime_settings({"googleDrive": {"accessToken": "syn-access", "clientId": "", "refreshToken": ""}, "cloudAutoBackupHours": 0})
+        self.addCleanup(self.sm.update_runtime_settings, {"cloudAutoBackupHours": 0})
+        with mock.patch.object(urllib.request, "urlopen", google):
+            self.run_scheduled()
+            self.assertEqual((uploads(), state.exists()), (0, False))  # Off: nothing goes out
+            self.assertEqual(self.call("POST", "/api/settings", {"cloudAutoBackupHours": 24})[0], 200)
+            self.run_scheduled()
+            self.assertEqual(uploads(), 1)
+            last = self.call("GET", "/api/settings")[1]["cloudAutoBackupLast"]
+            self.assertEqual((last["ok"], last["error"], last["file"][:13]), (True, "", "Lannoc-cloud-"))
+            self.run_scheduled()
+            self.assertEqual(uploads(), 1)  # not due again yet
+            st = json.loads(state.read_text(encoding="utf-8"))
+            state.write_text(json.dumps({**st, "okTs": time.time() - 25 * 3600, "tryTs": time.time() - 25 * 3600}), encoding="utf-8")
+            self.run_scheduled()
+            self.assertEqual(uploads(), 2)  # a day later
+        # a failure is remembered for the card and retried after an hour, not every minute
+        st = json.loads(state.read_text(encoding="utf-8"))
+        state.write_text(json.dumps({**st, "okTs": time.time() - 25 * 3600, "tryTs": 0}), encoding="utf-8")
+        calls = []
+
+        def down(data_dir, cfg):
+            calls.append(1)
+            return {"ok": False, "error": "Synthetic Drive outage"}
+        import lannoc_gdrive_backup as gd
+        with mock.patch.object(gd, "cloud_backup_gdrive", down):
+            self.run_scheduled()
+            self.run_scheduled()
+            self.assertEqual(len(calls), 1)
+            last = self.call("GET", "/api/settings")[1]["cloudAutoBackupLast"]
+            self.assertEqual((last["ok"], last["error"]), (False, "Synthetic Drive outage"))
+            saved = self.sm._read_settings_file()
+            self.assertFalse(gd.auto_backup_due(self.d, saved, time.time() + 1800))
+            self.assertTrue(gd.auto_backup_due(self.d, saved, time.time() + 3700))
+            self.assertTrue(gd.auto_backup_due(self.d, saved, 1000.0))  # the clock was ahead when it last ran
+
     def test_google_drive_sign_in_test_and_upload(self) -> None:
         google = FakeGoogle()
         with mock.patch.object(urllib.request, "urlopen", google):

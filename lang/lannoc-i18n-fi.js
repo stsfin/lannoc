@@ -6353,5 +6353,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Käyttäjäryhmää '{group}' ei ole liitetty tähän asiakkaaseen.",
   "rmmErrMacRdAgentOutdated": "Etätyöpöytä Macilla vaatii natiivin Z9 Control Center -agentin v5.13.1 tai uudemman. Päivitä agentti ensin.",
   "rmmErrAppNotRemovable": "Tätä sovellusta ei voi poistaa Z9 Control Centeristä.",
-  "rmmErrIdentifyLinuxOnly": "Tunnista laite (LED-vilkutus) toimii vain Linux-päätelaitteissa, kuten Raspberry Pi:ssä."
+  "rmmErrIdentifyLinuxOnly": "Tunnista laite (LED-vilkutus) toimii vain Linux-päätelaitteissa, kuten Raspberry Pi:ssä.",
+  "offsiteErrPassphraseRequired": "Salaus on päällä, mutta salalausetta ei ole asetettu. Aseta salalause tai poista salaus käytöstä.",
+  "gdriveAutoLastOk": "Viimeisin ajastettu Google Drive -varmuuskopio: {when}",
+  "gdriveAutoLastFail": "Viimeisin ajastettu Google Drive -varmuuskopiointi epäonnistui: {error}"
 });

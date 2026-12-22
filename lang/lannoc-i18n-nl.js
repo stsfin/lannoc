@@ -6361,5 +6361,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Gebruikersgroep '{group}' is niet aan deze klant toegewezen.",
   "rmmErrMacRdAgentOutdated": "Extern bureaublad op een Mac vereist de native Z9 Control Center-agent v5.13.1 of nieuwer. Werk de agent eerst bij.",
   "rmmErrAppNotRemovable": "Deze app kan niet worden verwijderd uit Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Host identificeren (LED-knipperen) werkt alleen op Linux-endpoints, zoals een Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Host identificeren (LED-knipperen) werkt alleen op Linux-endpoints, zoals een Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Versleuteling staat aan, maar er is geen wachtwoordzin ingesteld. Stel er een in of zet versleuteling uit.",
+  "gdriveAutoLastOk": "Laatste geplande Google Drive-back-up: {when}",
+  "gdriveAutoLastFail": "De laatste geplande Google Drive-back-up is mislukt: {error}"
 });

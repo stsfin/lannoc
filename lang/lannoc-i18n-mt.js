@@ -6352,5 +6352,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Il-grupp ta' utenti '{group}' mhuwiex assenjat lil dan il-klijent.",
   "rmmErrMacRdAgentOutdated": "Remote Desktop fuq Mac jeħtieġ l-aġent nattiv ta' Z9 Control Center v5.13.1 jew aktar ġdid. L-ewwel aġġorna l-aġent.",
   "rmmErrAppNotRemovable": "Din l-app ma tistax titneħħa minn Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Identifika l-Host (teptip tal-LED) jaħdem biss fuq endpoints Linux, bħal Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Identifika l-Host (teptip tal-LED) jaħdem biss fuq endpoints Linux, bħal Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Il-kriptaġġ huwa mixgħul, iżda ma hemm l-ebda passphrase. Issettja waħda jew itfi l-kriptaġġ.",
+  "gdriveAutoLastOk": "L-aħħar backup skedat fuq Google Drive: {when}",
+  "gdriveAutoLastFail": "L-aħħar backup skedat fuq Google Drive falla: {error}"
 });

@@ -6350,5 +6350,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "A(z) '{group}' felhasználói csoport nincs ehhez az ügyfélhez rendelve.",
   "rmmErrMacRdAgentOutdated": "A Mac gépen futó távoli asztalhoz a natív Z9 Control Center ügynök v5.13.1-es vagy újabb verziója kell. Először frissítse az ügynököt.",
   "rmmErrAppNotRemovable": "Ez az alkalmazás nem távolítható el a Z9 Control Centerből.",
-  "rmmErrIdentifyLinuxOnly": "A gazdagép azonosítása (LED-villogtatás) csak Linuxos végpontokon működik, például Raspberry Pi-n."
+  "rmmErrIdentifyLinuxOnly": "A gazdagép azonosítása (LED-villogtatás) csak Linuxos végpontokon működik, például Raspberry Pi-n.",
+  "offsiteErrPassphraseRequired": "A titkosítás be van kapcsolva, de nincs megadva jelmondat. Adjon meg egyet, vagy kapcsolja ki a titkosítást.",
+  "gdriveAutoLastOk": "Legutóbbi ütemezett Google Drive-mentés: {when}",
+  "gdriveAutoLastFail": "A legutóbbi ütemezett Google Drive-mentés sikertelen: {error}"
 });

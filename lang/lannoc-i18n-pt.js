@@ -6348,5 +6348,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "O grupo de usuários '{group}' não está atribuído a este cliente.",
   "rmmErrMacRdAgentOutdated": "A Área de Trabalho Remota em um Mac requer o agente nativo do Z9 Control Center v5.13.1 ou mais recente. Atualize o agente primeiro.",
   "rmmErrAppNotRemovable": "Este aplicativo não pode ser removido pelo Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Identificar host (piscar de LED) funciona apenas em endpoints Linux, como um Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Identificar host (piscar de LED) funciona apenas em endpoints Linux, como um Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "A encriptação está ativada, mas não há nenhuma frase-passe definida. Defina uma ou desative a encriptação.",
+  "gdriveAutoLastOk": "Última cópia agendada no Google Drive: {when}",
+  "gdriveAutoLastFail": "A última cópia agendada no Google Drive falhou: {error}"
 });

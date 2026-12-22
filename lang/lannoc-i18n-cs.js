@@ -6690,5 +6690,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Uživatelská skupina „{group}“ není přiřazena k tomuto zákazníkovi.",
   "rmmErrMacRdAgentOutdated": "Vzdálená plocha na Macu vyžaduje nativního agenta Z9 Control Center v5.13.1 nebo novějšího. Nejprve agenta aktualizujte.",
   "rmmErrAppNotRemovable": "Tuto aplikaci nelze odebrat ze Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Identifikace hostitele (blikání LED) funguje jen na koncových zařízeních s Linuxem, například Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Identifikace hostitele (blikání LED) funguje jen na koncových zařízeních s Linuxem, například Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Šifrování je zapnuté, ale není nastavena přístupová fráze. Nastavte ji, nebo šifrování vypněte.",
+  "gdriveAutoLastOk": "Poslední plánovaná záloha na Google Drive: {when}",
+  "gdriveAutoLastFail": "Poslední plánovaná záloha na Google Drive selhala: {error}"
 });

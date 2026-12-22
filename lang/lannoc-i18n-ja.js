@@ -6352,5 +6352,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "ユーザーグループ「{group}」はこの顧客に割り当てられていません。",
   "rmmErrMacRdAgentOutdated": "Mac のリモートデスクトップには、ネイティブの Z9 Control Center エージェント v5.13.1 以降が必要です。先にエージェントを更新してください。",
   "rmmErrAppNotRemovable": "このアプリは Z9 Control Center から削除できません。",
-  "rmmErrIdentifyLinuxOnly": "ホストの識別 (LED 点滅) は Raspberry Pi などの Linux エンドポイントでのみ動作します。"
+  "rmmErrIdentifyLinuxOnly": "ホストの識別 (LED 点滅) は Raspberry Pi などの Linux エンドポイントでのみ動作します。",
+  "offsiteErrPassphraseRequired": "暗号化がオンですが、パスフレーズが設定されていません。パスフレーズを設定するか、暗号化をオフにしてください。",
+  "gdriveAutoLastOk": "前回のスケジュール済み Google Drive バックアップ: {when}",
+  "gdriveAutoLastFail": "前回のスケジュール済み Google Drive バックアップに失敗しました: {error}"
 });

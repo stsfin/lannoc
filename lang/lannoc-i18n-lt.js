@@ -6684,5 +6684,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Naudotojų grupė „{group}“ nepriskirta šiam klientui.",
   "rmmErrMacRdAgentOutdated": "Nuotoliniam darbalaukiui Mac kompiuteryje reikia vietinio Z9 Control Center agento v5.13.1 ar naujesnio. Pirmiausia atnaujinkite agentą.",
   "rmmErrAppNotRemovable": "Šios programos negalima pašalinti per Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Pagrindinio kompiuterio identifikavimas (LED mirksėjimas) veikia tik Linux įrenginiuose, pvz., Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Pagrindinio kompiuterio identifikavimas (LED mirksėjimas) veikia tik Linux įrenginiuose, pvz., Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Šifravimas įjungtas, bet slaptafrazė nenustatyta. Nustatykite slaptafrazę arba išjunkite šifravimą.",
+  "gdriveAutoLastOk": "Paskutinė suplanuota „Google Drive“ atsarginė kopija: {when}",
+  "gdriveAutoLastFail": "Paskutinė suplanuota „Google Drive“ atsarginė kopija nepavyko: {error}"
 });

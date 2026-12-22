@@ -13,12 +13,16 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
 from html import escape
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
+
+from lannoc_common import read_json, write_json
 
 
 def _gdrive_get_access_token(cfg: dict[str, Any]) -> str:
@@ -183,6 +187,55 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
                 os.remove(zip_path)
         except Exception:
             pass
+
+
+# ── Scheduled upload ("Cloud Auto" on the Topology Backups card) ─────────────
+_AUTO_RETRY_SEC = 3600  # after a failed upload
+
+
+def _auto_state_path(data_dir: Path) -> Path:
+    return data_dir / "gdrive_auto_backup.json"
+
+
+def auto_backup_status(data_dir: Path) -> dict[str, Any] | None:
+    """The last scheduled upload for the backup card ({at, ok, file, error}), or None before the first one."""
+    st = read_json(_auto_state_path(data_dir), {})
+    if not isinstance(st, dict) or not st.get("at"):
+        return None
+    return {"at": str(st["at"]), "ok": bool(st.get("ok")), "file": str(st.get("file") or ""), "error": str(st.get("error") or "")}
+
+
+def auto_backup_due(data_dir: Path, settings: dict[str, Any], now: float | None = None) -> bool:
+    """True when Cloud Auto is on and its last good upload is older than the interval (after a failure: hourly)."""
+    try:
+        hours = int(settings.get("cloudAutoBackupHours") or 0)
+    except (TypeError, ValueError):
+        return False
+    if hours not in (24, 168):
+        return False
+    now = time.time() if now is None else now
+    st = read_json(_auto_state_path(data_dir), {})
+    st = st if isinstance(st, dict) else {}
+    # "0 <=": a time in the future (the clock was wrong) must not hold backups back
+    if 0 <= now - float(st.get("okTs") or 0) < hours * 3600:
+        return False
+    return not (0 <= now - float(st.get("tryTs") or 0) < _AUTO_RETRY_SEC)
+
+
+def run_auto_backup(data_dir: Path, upload_dir: Path, settings: dict[str, Any], log: Callable[[str], None]) -> dict[str, Any]:
+    """Uploads the scheduled backup and remembers how it went."""
+    cfg = settings.get("googleDrive")
+    res = cloud_backup_gdrive(str(upload_dir), dict(cfg) if isinstance(cfg, dict) else {})
+    ok, now = bool(res.get("ok")), time.time()
+    st = read_json(_auto_state_path(data_dir), {})
+    st = st if isinstance(st, dict) else {}
+    st.update({"tryTs": now, "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "ok": ok,
+               "file": str(res.get("fileName") or ""), "error": "" if ok else str(res.get("error") or "")[:300]})
+    if ok:
+        st["okTs"] = now
+    write_json(_auto_state_path(data_dir), st)
+    log(f"Scheduled Google Drive backup uploaded {st['file']}" if ok else f"Scheduled Google Drive backup failed: {st['error']}")
+    return res
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────

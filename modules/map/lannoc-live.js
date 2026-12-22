@@ -2365,6 +2365,9 @@
     }).join("");
   }
 
+  // A refusal of the offsite backup in the screen's language
+  const offsiteErr = (key, text) => (key && window.LanMapI18n?.t?.(key, text)) || text || "";
+
   async function loadOffsiteBackupConfig() {
     if (!byId("v78-offsite-type")) return;
     try {
@@ -2389,7 +2392,7 @@
       const stEl = byId("v78-offsite-status");
       if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? "Error" : "Enabled") : "Off";
       const lastEl = byId("v78-offsite-last");
-      if (lastEl) lastEl.textContent = c.last_sync_at ? `Last sync: ${c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${c.last_sync_error}` : ""}` : "";
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `Last sync: ${c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${offsiteErr(c.last_sync_error_key, c.last_sync_error)}` : ""}` : "";
       toggleOffsiteTargetFields();
     } catch (_) {}
   }
@@ -2429,7 +2432,7 @@
         body: JSON.stringify(body),
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
       showBoxMsg("v78-offsite-msg", "ok", "✓ Offsite backup settings saved.");
       loadOffsiteBackupConfig();
     } catch (err) {
@@ -2444,8 +2447,8 @@
     try {
       const resp = await fetch(apiUrl("/api/backups/offsite-sync"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      showBoxMsg("v78-offsite-msg", "ok", `✓ Synced ${res.filename || "backup"} (${res.bytes || 0} B).`);
+      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
+      showBoxMsg("v78-offsite-msg", "ok", `✓ Synced ${res.file || "backup"} (${res.bytes || 0} B).`);
       loadOffsiteBackupConfig();
     } catch (err) {
       showBoxMsg("v78-offsite-msg", "err", err.message);

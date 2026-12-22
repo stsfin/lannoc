@@ -19,9 +19,18 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import read_json, write_json
+
 _OFFSITE_LOCK = threading.Lock()
 _MAGIC = b"LNOCBK1\n"
 _SECRET_FIELDS = ("passphrase", "webdav_password", "s3_secret_key")
+
+
+_PASSPHRASE_REQUIRED = {
+    "ok": False,
+    "error": "Encrypt is on, but no passphrase is set. Set a passphrase or turn Encrypt off.",
+    "error_key": "offsiteErrPassphraseRequired",
+}
 
 
 def _cfg_path(data_dir: Path) -> Path:
@@ -48,6 +57,7 @@ def _default_cfg() -> dict[str, Any]:
         "last_sync_at": "",
         "last_sync_ok": None,
         "last_sync_error": "",
+        "last_sync_error_key": "",
         "last_file": "",
     }
 
@@ -100,8 +110,9 @@ def save_offsite_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
                 val = str(body.get(sf) or "")
                 if val != "__KEEP__":
                     cur[sf] = val[:256]
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(cur, indent=2), encoding="utf-8")
+        if cur["enabled"] and cur["encrypt"] and not cur["passphrase"]:
+            return dict(_PASSPHRASE_REQUIRED)
+        write_json(p, cur)  # atomic and readable by the owner only: it holds the passphrase and passwords
     return {"ok": True, "config": load_offsite_config(data_dir, redact=True)}
 
 
@@ -202,16 +213,33 @@ def _s3_put_object(cfg: dict[str, Any], key: str, payload: bytes) -> None:
             raise RuntimeError(f"S3 PUT failed: HTTP {resp.status}")
 
 
+def _save_sync_status(data_dir: Path, ok: bool, error: str = "", error_key: str = "", file: str = "") -> None:
+    """Writes only how the sync went, into the settings as they are now: an upload can take a minute, and settings
+    saved meanwhile must survive it."""
+    with _OFFSITE_LOCK:
+        cur = read_json(_cfg_path(data_dir), {})
+        cur = cur if isinstance(cur, dict) else {}
+        cur["last_sync_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        cur["last_sync_ok"] = ok
+        cur["last_sync_error"] = error
+        cur["last_sync_error_key"] = error_key
+        if file:
+            cur["last_file"] = file
+        write_json(_cfg_path(data_dir), cur)
+
+
 def sync_backup_offsite(data_dir: Path, topology: dict[str, Any], force: bool = False) -> dict[str, Any]:
     """Create encrypted archive and push to the configured offsite target with retention pruning."""
     cfg = load_offsite_config(data_dir, redact=False)
     if not cfg.get("enabled") and not force:
         return {"ok": True, "skipped": True}
     passphrase = str(cfg.get("passphrase") or "") if cfg.get("encrypt") else ""
+    if cfg.get("encrypt") and not passphrase:  # never fall back to plain text: the archive holds the settings
+        _save_sync_status(data_dir, False, _PASSPHRASE_REQUIRED["error"], _PASSPHRASE_REQUIRED["error_key"])
+        return dict(_PASSPHRASE_REQUIRED)
     fname, blob = build_snapshot_archive(data_dir, topology, passphrase=passphrase)
     tt = str(cfg.get("target_type") or "local_folder")
     keep = max(1, int(cfg.get("keep_count") or 14))
-    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
     try:
         if tt == "local_folder":
             local_path = str(cfg.get("local_path") or "").strip()
@@ -247,17 +275,8 @@ def sync_backup_offsite(data_dir: Path, topology: dict[str, Any], force: bool = 
             _s3_put_object(cfg, key, blob)
         else:
             raise ValueError(f"Unknown target_type '{tt}'")
-        cfg["last_sync_at"] = now_iso
-        cfg["last_sync_ok"] = True
-        cfg["last_sync_error"] = ""
-        cfg["last_file"] = fname
-        with _OFFSITE_LOCK:
-            _cfg_path(data_dir).write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        _save_sync_status(data_dir, True, file=fname)
         return {"ok": True, "file": fname, "bytes": len(blob), "encrypted": bool(passphrase), "target_type": tt}
     except Exception as exc:
-        cfg["last_sync_at"] = now_iso
-        cfg["last_sync_ok"] = False
-        cfg["last_sync_error"] = str(exc)[:300]
-        with _OFFSITE_LOCK:
-            _cfg_path(data_dir).write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        _save_sync_status(data_dir, False, str(exc)[:300])
         return {"ok": False, "error": str(exc)[:300]}

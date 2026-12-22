@@ -6353,5 +6353,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Групу користувачів «{group}» не призначено цьому клієнту.",
   "rmmErrMacRdAgentOutdated": "Віддалений робочий стіл на Mac потребує нативного агента Z9 Control Center v5.13.1 або новішого. Спершу оновіть агента.",
   "rmmErrAppNotRemovable": "Цю програму не можна видалити із Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Ідентифікація хоста (блимання LED) працює лише на пристроях з Linux, наприклад Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Ідентифікація хоста (блимання LED) працює лише на пристроях з Linux, наприклад Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Шифрування увімкнено, але парольну фразу не задано. Задайте її або вимкніть шифрування.",
+  "gdriveAutoLastOk": "Остання запланована резервна копія на Google Drive: {when}",
+  "gdriveAutoLastFail": "Остання запланована резервна копія на Google Drive не вдалася: {error}"
 });

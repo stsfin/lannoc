@@ -6380,5 +6380,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Потребителската група „{group}“ не е присвоена на този клиент.",
   "rmmErrMacRdAgentOutdated": "Отдалеченият работен плот на Mac изисква родния агент на Z9 Control Center v5.13.1 или по-нов. Първо обновете агента.",
   "rmmErrAppNotRemovable": "Това приложение не може да бъде премахнато от Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Идентифициране на хоста (мигане на LED) работи само на Linux устройства, например Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Идентифициране на хоста (мигане на LED) работи само на Linux устройства, например Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Шифроването е включено, но няма зададена парола. Задайте парола или изключете шифроването.",
+  "gdriveAutoLastOk": "Последно планирано архивиране в Google Drive: {when}",
+  "gdriveAutoLastFail": "Последното планирано архивиране в Google Drive е неуспешно: {error}"
 });

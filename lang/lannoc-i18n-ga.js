@@ -6352,5 +6352,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Níl an grúpa úsáideoirí '{group}' sannta don chustaiméir seo.",
   "rmmErrMacRdAgentOutdated": "Teastaíonn gníomhaire dúchais Z9 Control Center v5.13.1 nó níos nuaí don Deasc Chianda ar Mac. Nuashonraigh an gníomhaire ar dtús.",
   "rmmErrAppNotRemovable": "Ní féidir an aip seo a bhaint as Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Ní oibríonn Aithin an tÓstach (LED ag caochadh) ach ar chríochphointí Linux, mar shampla Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Ní oibríonn Aithin an tÓstach (LED ag caochadh) ach ar chríochphointí Linux, mar shampla Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Tá criptiú ar siúl, ach níl aon phasfhrása socraithe. Socraigh pasfhrása nó múch an criptiú.",
+  "gdriveAutoLastOk": "An cúltaca sceidealta is déanaí ar Google Drive: {when}",
+  "gdriveAutoLastFail": "Theip ar an gcúltaca sceidealta is déanaí ar Google Drive: {error}"
 });

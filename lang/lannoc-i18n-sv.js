@@ -6684,5 +6684,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Användargruppen '{group}' är inte tilldelad den här kunden.",
   "rmmErrMacRdAgentOutdated": "Fjärrskrivbord på en Mac kräver den inbyggda Z9 Control Center-agenten v5.13.1 eller senare. Uppdatera agenten först.",
   "rmmErrAppNotRemovable": "Den här appen kan inte tas bort från Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Identifiera värd (LED-blinkning) fungerar bara på Linux-slutpunkter, till exempel en Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Identifiera värd (LED-blinkning) fungerar bara på Linux-slutpunkter, till exempel en Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Kryptering är på, men ingen lösenfras är angiven. Ange en lösenfras eller stäng av krypteringen.",
+  "gdriveAutoLastOk": "Senaste schemalagda Google Drive-säkerhetskopia: {when}",
+  "gdriveAutoLastFail": "Den senaste schemalagda Google Drive-säkerhetskopian misslyckades: {error}"
 });

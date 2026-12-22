@@ -3367,6 +3367,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
         "autoBackupHours": auto_backup_hours,
         "maxBackups": int(getattr(_backups, "max_keep", 10)),
         "cloudAutoBackupHours": int(_read_settings_file().get("cloudAutoBackupHours") or 0),
+        "cloudAutoBackupLast": _lannoc_gdrive_backup_mod.auto_backup_status(DATA_DIR),
         "dnsBlockerProvider": str(_read_settings_file().get("dnsBlockerProvider") or "none"),
         "dnsBlockerUrl": str(_read_settings_file().get("dnsBlockerUrl") or ""),
         "dnsBlockerUser": str(_read_settings_file().get("dnsBlockerUser") or ""),
@@ -9427,9 +9428,39 @@ def _maybe_run_auto_backup() -> None:
             log(f"Scheduled auto-backup ({hours}h) created {created['name']}")
             try:
                 from lannoc_backup_offsite import sync_backup_offsite
-                sync_backup_offsite(DATA_DIR, topo, force=False)
+                off = sync_backup_offsite(DATA_DIR, topo, force=False)
+                if not off.get("ok"):
+                    log(f"Offsite backup sync failed: {off.get('error')}")
             except Exception as exc:
                 log(f"Offsite backup sync error: {exc}")
+
+
+_cloud_auto_backup_lock = threading.Lock()
+
+
+def _maybe_run_cloud_auto_backup() -> None:
+    """Starts the scheduled Google Drive upload when it is due, in its own thread: an upload can take a minute."""
+    if not _cloud_auto_backup_lock.acquire(blocking=False):
+        return  # one is still running
+    started = False
+    try:
+        saved = _read_settings_under_lock()
+        if not _lannoc_gdrive_backup_mod.auto_backup_due(DATA_DIR, saved):
+            return
+
+        def _run() -> None:
+            try:
+                _lannoc_gdrive_backup_mod.run_auto_backup(DATA_DIR, Path(TOPOLOGY_PATH).parent, saved, log)
+            except Exception as exc:
+                log(f"Scheduled Google Drive backup error: {exc}")
+            finally:
+                _cloud_auto_backup_lock.release()
+
+        threading.Thread(target=_run, name="lannoc-gdrive-auto-backup", daemon=True).start()
+        started = True
+    finally:
+        if not started:
+            _cloud_auto_backup_lock.release()
 
 
 _last_sched_report_ts: float = 0.0
@@ -9710,6 +9741,10 @@ def background_ops_monitor() -> None:
             _maybe_run_scheduled_report()
         except Exception as exc:
             log(f"Scheduled auto-backup check failed: {exc}")
+        try:
+            _maybe_run_cloud_auto_backup()
+        except Exception as exc:
+            log(f"Scheduled Google Drive backup check failed: {exc}")
 
         if _ops_wake_event.wait(timeout=60.0):
             _ops_wake_event.clear()

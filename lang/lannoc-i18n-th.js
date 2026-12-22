@@ -6352,5 +6352,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "กลุ่มผู้ใช้ '{group}' ไม่ได้ถูกกำหนดให้กับลูกค้ารายนี้",
   "rmmErrMacRdAgentOutdated": "เดสก์ท็อประยะไกลบน Mac ต้องใช้เอเจนต์ Z9 Control Center แบบเนทีฟ v5.13.1 ขึ้นไป โปรดอัปเดตเอเจนต์ก่อน",
   "rmmErrAppNotRemovable": "ไม่สามารถลบแอปนี้ผ่าน Z9 Control Center ได้",
-  "rmmErrIdentifyLinuxOnly": "ระบุโฮสต์ (กะพริบไฟ LED) ใช้ได้เฉพาะกับอุปกรณ์ปลายทาง Linux เช่น Raspberry Pi"
+  "rmmErrIdentifyLinuxOnly": "ระบุโฮสต์ (กะพริบไฟ LED) ใช้ได้เฉพาะกับอุปกรณ์ปลายทาง Linux เช่น Raspberry Pi",
+  "offsiteErrPassphraseRequired": "เปิดการเข้ารหัสไว้ แต่ยังไม่ได้ตั้งวลีรหัสผ่าน โปรดตั้งวลีรหัสผ่านหรือปิดการเข้ารหัส",
+  "gdriveAutoLastOk": "การสำรองข้อมูลตามกำหนดเวลาไปยัง Google Drive ล่าสุด: {when}",
+  "gdriveAutoLastFail": "การสำรองข้อมูลตามกำหนดเวลาไปยัง Google Drive ล่าสุดล้มเหลว: {error}"
 });

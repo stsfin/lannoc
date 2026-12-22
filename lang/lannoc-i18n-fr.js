@@ -6684,5 +6684,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "rmmErrNotCustomer": "Le groupe d'utilisateurs « {group} » n'est pas affecté à ce client.",
   "rmmErrMacRdAgentOutdated": "Le Bureau à distance sur Mac nécessite l'agent natif Z9 Control Center v5.13.1 ou plus récent. Mettez d'abord l'agent à jour.",
   "rmmErrAppNotRemovable": "Cette application ne peut pas être supprimée depuis Z9 Control Center.",
-  "rmmErrIdentifyLinuxOnly": "Identifier l'hôte (clignotement des LED) ne fonctionne que sur les terminaux Linux, comme un Raspberry Pi."
+  "rmmErrIdentifyLinuxOnly": "Identifier l'hôte (clignotement des LED) ne fonctionne que sur les terminaux Linux, comme un Raspberry Pi.",
+  "offsiteErrPassphraseRequired": "Le chiffrement est activé, mais aucune phrase secrète n'est définie. Définissez-en une ou désactivez le chiffrement.",
+  "gdriveAutoLastOk": "Dernière sauvegarde planifiée sur Google Drive : {when}",
+  "gdriveAutoLastFail": "La dernière sauvegarde planifiée sur Google Drive a échoué : {error}"
 });
