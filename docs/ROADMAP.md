@@ -50,6 +50,11 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Support requests need the agent's token**: the route behind the tray icon's *Request Remote Support* (`/api/v56/rmm-agent/support-request`) has no authentication, so anyone who can reach the server can raise a support alert on any endpoint they name by agent id or host name. It can be used to spam alerts, but it cannot run anything. The fix needs the agent to send its token with the request, which means an agent update.
 - **Close the event live stream after each batch**: `/api/v56/rmm-agent/events?stream=1` keeps the connection open after it has sent its batch of events. Nothing in the UI uses it (the console uses the plain JSON search), but a client reading it waits until its own timeout.
 
+## Hardware page
+
+- **The remaining device cards into the Network devices list**: *exists*: one list for routers, gateways, firewalls, Sagemcom, RouterOS, SwOS and Aruba switches (`modules/integrations/lannoc_network_devices.py`). *To do*: Nokia, Zyxel Nebula, the local Zyxel card and Aruba Central, which still have their own cards on the Hardware page, and then remove the old hidden cards from `network-map.html`.
+- **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
+
 ## Packaging
 
 - **Transition RMM agent release binaries to `z9-agent-*`**: *exists*: `fetch_github_agent_release()` in `modules/rmm/lannoc_rmm_agent.py`, the 1-line installers, and `.github/workflows/rust-agent-release.yml` look only for `lannoc-agent-*` assets and `lannoc-agent-SHA256SUMS.txt`. *To do*: teach the updater and installers to accept both `z9-agent-*` / `z9-agent-SHA256SUMS.txt` and `lannoc-agent-*` / `lannoc-agent-SHA256SUMS.txt` (preferring `z9-agent-*` when present), then switch the release workflow to publish `z9-agent-*` executables without breaking existing agents.

@@ -109,6 +109,21 @@ class NetworkDeviceTests(LiveServerCase):
         self.assertFalse(self.sm._asus.is_configured)
         self.assertEqual(self.call("POST", L + "/delete", {"id": "asus:main"})[0], 404)
 
+    def test_devices_from_environment_variables_are_kept(self) -> None:
+        env = {"ASUS_HOST": "192.0.2.60", "ASUS_USER": "admin", "ASUS_PASS": "syn-env", "LANMAP_SWOS_ENABLED": "true",
+               "LANMAP_SWOS_HOST": "192.0.2.61", "LANMAP_SWOS_PASSWORD": "syn-env2"}
+        with mock.patch.dict("os.environ", env):
+            self.settings({})
+            self.assertEqual(sorted((r["type"], r["host"], r["enabled"]) for r in self.rows().values()), [("asus", "192.0.2.60", True), ("swos", "192.0.2.61", True)])
+            self.add(type="unifi", host="192.0.2.62", user="u", password="syn-u")
+            self.assertEqual(sorted((r["type"], r["host"], r["hasPassword"]) for r in self.rows().values()),
+                             [("asus", "192.0.2.60", True), ("swos", "192.0.2.61", True), ("unifi", "192.0.2.62", True)])
+            self.assertEqual((self.sm._asus.cfg.host, self.sm._asus.cfg.password), ("192.0.2.60", "syn-env"))
+            for rid in list(self.rows()):
+                rid = next(iter(self.rows()))
+                self.assertEqual(self.call("POST", L + "/delete", {"id": rid})[0], 200)
+            self.assertEqual(self.rows(), {})  # removed means removed, also when the variable is still there
+
     def test_switching_one_on_does_not_wake_the_others(self) -> None:
         off = copy.deepcopy(OLD["routeros"])
         off["enabled"] = False
@@ -133,6 +148,8 @@ class NetworkDeviceTests(LiveServerCase):
                     {"type": "asus", "host": "192.0.2.1", "port": "x"}, {"type": "asus", "host": "192.0.2.1", "port": 70000}):
             st, res = self.call("POST", L + "/save", bad)
             self.assertEqual((st, res["ok"]), (400, False), bad)
+            if bad["type"] != "fax":
+                self.assertEqual(res["error_key"], "hwErrPort" if "port" in bad else "hwErrHost")
         self.assertEqual(self.rows(), {})
         rid = self.add(type="routeros", host="http://192.0.2.9:8080/", user="", password="syn-x")
         r = self.rows()[rid]

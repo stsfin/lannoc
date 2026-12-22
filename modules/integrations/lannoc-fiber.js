@@ -311,7 +311,7 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v35-zyxel-local-card";
-      card.dataset.v26Cat = "switches";
+      card.dataset.v26Cat = "network";
       const neb = document.getElementById("settings-nebula-card");
       if (neb && neb.parentNode === grid) {
         grid.insertBefore(card, neb.nextSibling);

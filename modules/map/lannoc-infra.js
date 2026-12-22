@@ -1209,10 +1209,10 @@
     const nokiaCard = document.createElement("div");
     nokiaCard.id = "settings-nokia-card";
     nokiaCard.className = "settings-card";
-    nokiaCard.dataset.settingsCat = "switches";
+    nokiaCard.dataset.settingsCat = "network";
     let curCat = "hub";
     try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
-    if (curCat !== "all" && curCat !== "switches") nokiaCard.classList.add("hidden");
+    if (curCat !== "all" && curCat !== "network") nokiaCard.classList.add("hidden");
     nokiaCard.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
@@ -4494,7 +4494,7 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v39-diff-card";
-      card.dataset.v26Cat = "switches";
+      card.dataset.v26Cat = "network";
       ensureCardVisibility(card);
       grid.appendChild(card);
     }
@@ -6369,10 +6369,9 @@
     appearance: ["v26CatAppearance", "Appearance & Map", [["v90HelpSetAppearance1", "Language, clock and date format, theme, floor plans, custom device icons, and merging or splitting duplicate devices."], ["v90HelpSetAppearance2", "Default Home View picks the page that opens first, for example the map or the MSP dashboard."]]],
     customization: ["v82CatCustom", "Customization & Modules", [["v85HelpSetCustom1", "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean."], ["v85HelpSetCustom2", "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides."]]],
     discovery: ["v26CatDiscovery", "Discovery & Networks", [["v90HelpSetDiscovery1", "How often Z9 Control Center scans, which subnets and VLANs it scans, and the MAC vendor lookup."], ["v90HelpSetDiscovery2", "The setup wizard and the factory reset are here too."]]],
-    network: ["v26CatNetwork", "Routers & Modems", [["v90HelpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["v90HelpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
+    network: ["v26CatNetwork", "Hardware", [["v90HelpSetRouters1", "Connect your router or modem (ASUSWRT, UniFi, Omada, Fritz!Box, OPNsense, MikroTik RouterOS, Sagemcom) to read connected clients, DHCP leases and WAN status."], ["v90HelpSetSwitches1", "Read ports, VLANs and neighbours from managed switches and access points (Nokia, MikroTik SwOS, HPE Aruba, Zyxel Nebula), or from any switch over SNMP v1/v2c."], ["v90HelpSetRouters2", "Most connections need an address and an account or API key: use Test, then Save."]]],
     dns: ["v34CatDns", "DNS & Ad-Blocking", [["v90HelpSetDns1", "Connect Pi-hole or AdGuard Home to see DNS queries, the block rate and the top clients."]]],
     telemetry: ["v34CatTelemetry", "Telemetry & Metrics", [["v90HelpSetTelemetry1", "Prometheus and Grafana export, custom SNMP OIDs, Speedtest Tracker, the WAN monitor and the wallboard presets."]]],
-    switches: ["v26CatSwitches", "Switches & Wi-Fi APs", [["v90HelpSetSwitches1", "Read ports, VLANs and neighbours from managed switches and access points (Nokia, MikroTik SwOS, HPE Aruba, Zyxel Nebula), or from any switch over SNMP v1/v2c."]]],
     servers: ["v26CatServers", "Servers, NAS & Homelab", [["v90HelpSetServers1", "TrueNAS, HP iLO (Redfish), Windows Server metrics and PrusaLink 3D printers."]]],
     cloud: ["v33CatCloud", "Cloud & Hybrid", [["v90HelpSetCloud1", "Microsoft Azure, Amazon AWS and Cloudflare: bring cloud networks, VPNs and machines onto the map."]]],
     rmm: ["v33CatRmm", "MSP & RMM", [["v90HelpSetRmm1", "Settings for the built-in RMM, such as agent updates and patch policies, and connections to Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro and Datto."], ["v90HelpSetRmm2", "Rules for each endpoint (remote access, drives, location) are on the endpoint's own Settings tab in RMM."]]],

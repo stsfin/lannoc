@@ -3293,6 +3293,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/rmm/lannoc-rmm.js"></script>
 <script src="modules/integrations/lannoc-azure.js"></script>
 <script src="modules/integrations/lannoc-fiber.js"></script>
+<script src="modules/integrations/lannoc-network-devices.js"></script>
 <script src="modules/core/lannoc-business.js"></script>
 <script src="modules/integrations/lannoc-gcp.js"></script>
 <script src="modules/map/lannoc-infra.js"></script>
@@ -6365,6 +6366,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }
   }
 
+  // The device list saved something: the toolbar, the live figures and the badges follow
+  window.addEventListener("lanmap:network-devices-changed", () => { loadSettingsFromServer({ preserveMsg: true }); });
+
   async function loadSettingsFromServer(opts = {}) {
     if (!opts.preserveMsg) {
       showSettingsMsg("set-asus-msg", "", "");
@@ -6654,23 +6658,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const resp = await fetch(`${apiBase()}/api/asus-sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 400 && res.configured === false) {
-        showBanner("");
-        const errMsg = res.error || "ASUS router credentials are not configured yet.";
-        const needsDocker = /linux|docker/i.test(errMsg);
-        if (!fromSettings) {
-          switchTab("settings", { skipLoad: true });
-          await loadSettingsFromServer();
-        }
-        showSettingsMsg(
-          "set-asus-msg",
-          "info",
-          needsDocker
-            ? errMsg
-            : `${errMsg} Enter your router IP, admin username, and password below, then click 💾 Save Settings.`
-        );
-        if (!needsDocker) {
-          document.getElementById("set-asus-host")?.focus();
-        }
+        flashBanner(res.error || t("ui.asusNotConfigured", "ASUS router not configured"), 6500);
+        switchTab("settings");
+        setTimeout(() => window._openSettingsCategory?.("network"), 120);
         return;
       }
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
@@ -7483,10 +7473,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "appearance", icon: "🎨", titleKey: "v26CatAppearance", titleFb: "Appearance & Map", descKey: "v26CatAppearanceDesc", descFb: "Language (31 languages), grid columns, clock & date format, themes, floorplans, custom icons, and duplicate merge/unmerge." },
       { id: "customization", icon: "🧩", titleKey: "v82CatCustom", titleFb: "Customization & Modules", descKey: "v82CatCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
       { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
-      { id: "network",    icon: "🌐", titleKey: "v26CatNetwork",    titleFb: "Routers & Modems", descKey: "v26CatNetworkDesc", descFb: "ASUSWRT / UniFi / Omada / Fritz!Box / OPNsense, MikroTik RouterOS, Sagemcom, and Fiber ONTs & Cellular." },
+      { id: "network",    get icon() { return window.LanMapIcons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
       { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (v5/v6) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
       { id: "telemetry",  icon: "📊", titleKey: "v34CatTelemetry",  titleFb: "Telemetry & Metrics", descKey: "v34CatTelemetryDesc", descFb: "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard." },
-      { id: "switches",   icon: "🔌", titleKey: "v26CatSwitches",   titleFb: "Switches & Wi-Fi APs", descKey: "v26CatSwitchesDesc", descFb: "Nokia NSP / SR Linux, MikroTik SwOS, HPE ArubaOS-Switch, HPE Aruba Central, and Zyxel Nebula + EE3110/EE4600." },
       { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
       { id: "cloud",      icon: "☁️", titleKey: "v33CatCloud",      titleFb: "Cloud & Hybrid", descKey: "v33CatCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
       { id: "rmm",        icon: "🏢", titleKey: "v33CatRmm",        titleFb: "MSP & RMM", descKey: "v33CatRmmDesc", descFb: "Built-in Z9 Control Center RMM, Microsoft Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro MSP, Datto RMM, patch policies & auto-patching." },
@@ -7498,8 +7487,17 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "business",   icon: "🏢", titleKey: "v34CatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "v34CatBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
       { id: "about",      icon: "ℹ️", titleKey: "v33CatAbout",      titleFb: "About & Updates", descKey: "v33CatAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About Z9 Control Center." },
     ];
+    // Their devices are rows of the "Network devices" card now. The old cards stay in the page, unseen, because other
+    // scripts still read and fill their fields.
+    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-sagemcom-card", "settings-routeros-card", "settings-swos-card", "settings-aruba-card",
+      "settings-v38-fw-card", "settings-v32-fiber-card"]);
     const classifyCard = (c) => {
+      const cat = categoryOf(c);
+      return cat === "switches" ? "network" : cat; // Routers & Modems and Switches & Wi-Fi APs are one page, Hardware
+    };
+    const categoryOf = (c) => {
       const id = c.id || "";
+      if (RETIRED_CARDS.has(id)) return "retired";
       if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v39-updater-card") return "about";
       if (c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat) return c.dataset.v26Cat || c.dataset.settingsCat || c.dataset.cat;
       if (id === "settings-v29-profiles-card" || id === "settings-v37-totp-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
@@ -7598,10 +7596,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     let settingsSearchQuery = "";
 
     const renderSettingsHub = (cat = activeSettingsCat) => {
+      if (cat === "switches") cat = "network"; // links to the page it became part of
       activeSettingsCat = cat;
       try { localStorage.setItem(SETTINGS_SUBTAB_KEY, cat); } catch {}
       const allCards = [...document.querySelectorAll("#settings-view .settings-card")];
-      allCards.forEach(c => { if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c); });
+      allCards.forEach(c => { if (!c.dataset.settingsCat || c.dataset.settingsCat === "switches") c.dataset.settingsCat = classifyCard(c); });
       const counts = {};
       for (const c of allCards) {
         const k = c.dataset.settingsCat || "appearance";
@@ -7611,14 +7610,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const q = settingsSearchQuery.trim().toLowerCase();
       if (q) {
         allCards.forEach(c => {
-          const hay = (c.textContent || "").toLowerCase();
+          const hay = `${c.textContent || ""} ${c.dataset.searchWords || ""}`.toLowerCase();
           c.style.display = "";
-          c.classList.toggle("hidden", !hay.includes(q));
+          c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || !hay.includes(q));
         });
       } else {
         allCards.forEach(c => {
           c.style.display = "";
-          c.classList.toggle("hidden", cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat));
+          c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat));
         });
       }
 
@@ -7638,6 +7637,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         </div>
       `;
 
+      const introHtml = (cat === "network" && !q && activeMeta) ? `<p class="hint" style="margin:0">${escapeHtml(tt(activeMeta.descKey, activeMeta.descFb))}</p>` : "";
       const bubblesHtml = (cat === "hub" && !q) ? `
         <div class="v26-hub-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;width:100%">
           ${SETTINGS_CATS.map(c => `
@@ -7654,7 +7654,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       sjBar.style.display = "flex";
       sjBar.style.flexDirection = "column";
-      sjBar.innerHTML = topBar + bubblesHtml;
+      sjBar.innerHTML = topBar + introHtml + bubblesHtml;
 
       sjBar.querySelector("#v26-set-back")?.addEventListener("click", () => {
         settingsSearchQuery = "";
@@ -7695,9 +7695,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
               if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c);
               const q = settingsSearchQuery.trim().toLowerCase();
               const cat = activeSettingsCat;
-              c.classList.toggle("hidden", q
+              c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || (q
                 ? !(c.textContent || "").toLowerCase().includes(q)
-                : (cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat)));
+                : (cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat))));
               added = true;
             }
           }

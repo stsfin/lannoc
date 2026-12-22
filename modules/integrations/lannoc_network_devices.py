@@ -57,6 +57,14 @@ _SECTIONS = {"asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagem
 _FIREWALLS = ("openwrt", "pfsense", "vyos", "opnsense")
 _FIELDS = ("name", "host", "port", "https", "verifySsl", "user", "password")
 
+class DeviceError(ValueError):
+    """Something in the form is wrong; error_key names the translated message."""
+
+    def __init__(self, message: str, error_key: str) -> None:
+        super().__init__(message)
+        self.error_key = error_key
+
+
 _status: dict[str, dict[str, Any]] = {}  # row id -> how the last test or sync went
 _status_lock = threading.Lock()
 
@@ -153,8 +161,32 @@ def devices(settings: dict[str, Any], runtime: dict[str, Any] | None = None) -> 
     rows = [r for r in (_home_row(settings, h, runtime) for h in _SECTIONS) if r]
     for home, key in _LISTS.items():
         sec = _section(settings, home)
+        if home == "swos" and key not in sec:
+            env = _env_switch(runtime)
+            sec = {"enabled": True, key: [env]} if env else sec
         rows += [_row(f"{home}:{d.get('id')}", home, d, bool(sec.get("enabled"))) for d in sec.get(key) or [] if isinstance(d, dict) and d.get("host")]
     return rows + _extras(settings)
+
+
+def _env_switch(runtime: dict[str, Any] | None) -> dict[str, Any] | None:
+    client = (runtime or {}).get("swos")
+    if not client or not client.cfg.enabled or not client.is_configured:
+        return None
+    c = client.cfg
+    return {"id": "swos-1", "name": "", "host": c.host, "port": c.port, "user": c.user, "password": c.password}
+
+
+def _adopt_env(settings: dict[str, Any], runtime: dict[str, Any]) -> None:
+    """Before a change: saves the devices that only the environment variables know, so that the change does not lose them."""
+    for home in ("asus", "sagemcom"):
+        if "host" not in _section(settings, _SECTIONS[home]):
+            row = _home_row(settings, home, runtime)
+            if row:
+                _put_home(settings, home, row)
+    if "switches" not in _section(settings, "swos"):
+        env = _env_switch(runtime)
+        if env:
+            settings["swos"] = {"autoSyncOnScan": True, **_section(settings, "swos"), "enabled": True, "switches": [env]}
 
 
 def _remove(settings: dict[str, Any], rid: str) -> None:
@@ -236,7 +268,7 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         if u.port:
             body = {**body, "port": u.port}
     if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,252})|[0-9A-Fa-f:]{2,45}", host):
-        raise ValueError("Enter the device's host name or IP address.")
+        raise DeviceError("Enter the device's host name or IP address.", "hwErrHost")
     row["host"] = host
     if body.get("port") not in (None, ""):
         try:
@@ -244,7 +276,7 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         except (TypeError, ValueError):
             p = 0
         if not 1 <= p <= 65535:
-            raise ValueError("The port must be a number from 1 to 65535.")
+            raise DeviceError("The port must be a number from 1 to 65535.", "hwErrPort")
         row["port"] = p
     if body.get("clearPassword") is True:
         row["password"] = ""
@@ -366,7 +398,8 @@ def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt
 # --- routes -----------------------------------------------------------------------------------------------------------
 
 def _runtime(req: Any) -> dict[str, Any]:
-    return {"asus": req.service("home_router")["client"], "sagemcom": req.service("network_clients")["sagemcom"]["client"]}
+    clients = req.service("network_clients")
+    return {"asus": req.service("home_router")["client"], "sagemcom": clients["sagemcom"]["client"], "swos": clients["swos"]["client"]}
 
 
 def _home_status(req: Any, row: dict[str, Any]) -> dict[str, Any]:
@@ -397,6 +430,15 @@ def _find(req: Any, rid: str) -> dict[str, Any] | None:
     return next((r for r in devices(req.settings(), _runtime(req)) if r["id"] == rid), None)
 
 
+def _typed(req: Any, body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any] | None:
+    """_clean(), or None after answering what is wrong with the form."""
+    try:
+        return _clean(body, old)
+    except DeviceError as exc:
+        req.send(400, {"ok": False, "error": str(exc), "error_key": exc.error_key})
+        return None
+
+
 def _route_list(req: Any) -> None:
     req.send(200, public(req))
 
@@ -408,10 +450,14 @@ def _route_save(req: Any) -> None:
     if rid and not old:
         req.send(404, {"ok": False, "error": "This device is no longer in the list."})
         return
-    row = _clean(body, old)
+    row = _typed(req, body, old)
+    if row is None:
+        return
     new_id: list[str] = []
+    runtime = _runtime(req)
 
     def _mut(settings: dict[str, Any]) -> None:
+        _adopt_env(settings, runtime)
         if old:
             _remove(settings, rid)
         new_id.append(_place(settings, row))
@@ -430,7 +476,10 @@ def _route_delete(req: Any) -> None:
         req.send(404, {"ok": False, "error": "This device is no longer in the list."})
         return
 
+    runtime = _runtime(req)
+
     def _mut(settings: dict[str, Any]) -> None:
+        _adopt_env(settings, runtime)
         _remove(settings, rid)
         _fill_homes(settings)
 
@@ -443,7 +492,9 @@ def _route_delete(req: Any) -> None:
 def _route_test(req: Any) -> None:
     body = req.body()
     rid = str(body.get("id") or "")
-    row = _clean(body, _find(req, rid) if rid else None)
+    row = _typed(req, body, _find(req, rid) if rid else None)
+    if row is None:
+        return
     res = _read(row)
     req.send(200, {"ok": True, "summary": _summary(row, res)})
 
