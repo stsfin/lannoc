@@ -8289,7 +8289,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (urlInp) {
       urlInp.value = "";
-      urlInp.placeholder = `${location.protocol === "https:" ? "https" : "http"}://<lan-noc-host>/metrics`;
+      urlInp.placeholder = `${location.protocol === "https:" ? "https" : "http"}://<z9-host>/metrics`;
     }
     document.getElementById("btn-copy-prom-url")?.addEventListener("click", async () => {
       const origin = (location.origin && location.origin !== "null") ? location.origin : "http://127.0.0.1:8765";
@@ -8307,13 +8307,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const scheme = location.protocol === "https:" ? "https" : "http";
       const yml = [
         "scrape_configs:",
-        "  - job_name: 'lan-noc'",
+        "  - job_name: 'z9'",
         `    scheme: ${scheme}`,
         "    scrape_interval: 30s",
         "    metrics_path: '/metrics'",
-        "    # If Admin PIN is enabled, uncomment and paste your Static API Key:",
-        "    # authorization:",
-        "    #   credentials: '<YOUR_LANMAP_API_KEY>'",
+        "    authorization:",
+        "      credentials: '<YOUR_Z9_API_KEY>'",
+        ...(scheme === "https" ? ["    # Only for a self-signed certificate:", "    # tls_config:", "    #   insecure_skip_verify: true"] : []),
         "    static_configs:",
         `      - targets: ['${host}']`
       ].join("\n");
@@ -8360,7 +8360,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             id: 4, type: "stat", title: "TrueNAS Pool Health (1=Healthy)",
             gridPos: { x: 0, y: 5, w: 8, h: 5 },
             targets: [
-              { expr: "lanmap_truenas_pool_healthy", legendFormat: "{{pool}}" }
+              { expr: "lanmap_truenas_pool_healthy", legendFormat: "{{nas}} · {{pool}}" }
             ]
           }
         ]
@@ -8368,10 +8368,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const blob = new Blob([JSON.stringify(dashboard, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "lan-noc-grafana-dashboard.json";
+      a.download = "z9-grafana-dashboard.json";
       a.click();
       URL.revokeObjectURL(a.href);
-      showMsg(true, t("ui.grafanaDownloaded", "✓ Downloaded lan-noc-grafana-dashboard.json."));
+      showMsg(true, t("ui.grafanaDownloaded", "✓ Downloaded z9-grafana-dashboard.json."));
     });
   })();
   render();
