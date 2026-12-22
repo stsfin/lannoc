@@ -1690,7 +1690,7 @@ volumes:
  * 1. Inbound Webhook & Event Trigger Bus for Visual Flows (Automation tab)
  * 2. External Secrets Bridge (Env / HashiCorp Vault / Bitwarden / 1Password — Settings > Security)
  * 3. Multi-Floor / Multi-Building Riser Links (Map Tools modal + Map Riser Portal bar)
- * 4. PWA Mobile Quick-Actions & Web Push Alerts (Settings > Alerts + /mobile launcher)
+ * 4. Mobile page & browser alerts (Settings > Alerts + /mobile launcher)
  */
 (() => {
   "use strict";
@@ -1739,6 +1739,9 @@ volumes:
     return m;
   }
 
+  const core = () => window.LanMapCore;
+  const guard = (fn) => async (ev) => { try { await fn(ev); } catch (e) { core().toast(e.message, "err"); } };
+
   function copyText(txt, btn) {
     navigator.clipboard?.writeText(txt).then(() => {
       if (!btn) return;
@@ -1778,7 +1781,7 @@ volumes:
     let card = ensureCard();
     if (!card) return;
     try {
-      const d = await fetchJson("/api/v43/flow-webhooks");
+      const d = await fetchJson("/api/v43/flow-webhooks", { headers: adminHeaders() });
       if (seq !== _whRenderSeq) return;
       card = ensureCard();
       if (!card) return;
@@ -1793,7 +1796,7 @@ volumes:
                 <b style="font-size:12.5px">⚡ ${esc(w.flowName)}</b>
                 <span class="badge" style="color:${w.webhookEnabled ? "#22c55e" : "#94a3b8"};border-color:${w.webhookEnabled ? "#22c55e" : "var(--border)"}">${w.webhookEnabled ? esc(t("v43WhActive", "Active")) : esc(t("v43WhPaused", "Paused"))}</span>
               </div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <div style="display:${w.secret ? "flex" : "none"};gap:5px;flex-wrap:wrap">
                 <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("v43WhCopyUrl", "Copy URL"))}</button>
                 <button type="button" class="btn xs v43-wh-copy-curl" data-val="${esc(curlCmd)}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("terminal", 13, false) : ""}${esc(t("v43WhCopyCurl", "Copy cURL"))}</button>
                 <button type="button" class="btn xs v43-wh-test" data-fid="${esc(w.flowId)}" data-sec="${esc(w.secret)}">▶ ${esc(t("v43WhTest", "Test"))}</button>
@@ -1803,15 +1806,18 @@ volumes:
               </div>
             </div>
             <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all">
-              POST ${esc(fullUrl)} · <span style="color:var(--accent)">X-Webhook-Secret:</span> ${esc(w.secret.slice(0, 8))}••••••••
+              POST ${esc(fullUrl)} · <span style="color:var(--accent)">X-Webhook-Secret:</span> ${esc((w.secret || "").slice(0, 8))}••••••••
             </div>
           </div>`;
       }).join("") || `<div class="hint">${esc(t("v43WhEmpty", "Create a Visual Flow above to generate its inbound webhook trigger URL."))}</div>`;
 
+      const removed = (d.removed || []).map((w) => `
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px"><span class="hint">${esc(w.flowName)}</span>
+          <button type="button" class="btn xs v43-wh-toggle" data-fid="${esc(w.flowId)}" data-en="1">＋ ${esc(t("v43WhRestore", "Create webhook"))}</button></div>`).join("");
       const logRows = (d.log || []).slice(0, 6).map((l) => `
         <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
           <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("v45DryRunBtn", "Dry-Run"))}</span>` : ""}</span>
-          <span class="hint">${l.steps} steps · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
+          <span class="hint">${esc(core().serverText("v43WhSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
         </div>`).join("");
 
       card.innerHTML = `
@@ -1820,25 +1826,25 @@ volumes:
           <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
         </div>
         <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v43WhSub", "Trigger Z9 Control Center Visual Flows automatically from Home Assistant, UPS NUT, Grafana Alerts, Zabbix, or Uptime Kuma using per-flow secret tokens."))}</div>
-        ${rows}
+        ${removed && !(d.webhooks || []).length ? "" : rows}${removed}
         <div id="v43-wh-msg" class="hint" style="font-size:11.5px;margin:4px 0"></div>
         ${logRows ? `<div style="margin-top:8px"><div class="hint" style="font-weight:700;margin-bottom:4px">📜 ${esc(t("v43WhRecent", "Recent Inbound Triggers"))}</div>${logRows}</div>` : ""}
       `;
       card.querySelector("#v43-wh-ref")?.addEventListener("click", renderFlowWebhooksCard);
       card.querySelectorAll(".v43-wh-copy-url,.v43-wh-copy-curl").forEach((b) => b.addEventListener("click", () => copyText(b.dataset.val, b)));
-      card.querySelectorAll(".v43-wh-rotate").forEach((b) => b.addEventListener("click", async () => {
+      card.querySelectorAll(".v43-wh-rotate").forEach((b) => b.addEventListener("click", guard(async () => {
         await fetchJson("/api/v43/flow-webhooks/rotate", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
-      }));
-      card.querySelectorAll(".v43-wh-toggle").forEach((b) => b.addEventListener("click", async () => {
+      })));
+      card.querySelectorAll(".v43-wh-toggle").forEach((b) => b.addEventListener("click", guard(async () => {
         await fetchJson("/api/v43/flow-webhooks/toggle", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ flowId: b.dataset.fid, enabled: b.dataset.en === "1" }) });
         renderFlowWebhooksCard();
-      }));
-      card.querySelectorAll(".v43-wh-del").forEach((b) => b.addEventListener("click", async () => {
-        if (!window.confirm(t("v43WhDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"))) return;
+      })));
+      card.querySelectorAll(".v43-wh-del").forEach((b) => b.addEventListener("click", guard(async () => {
+        if (!(await window.LanMapUI.confirm(t("v43WhDelConfirm", "Remove this inbound webhook trigger? (The Visual Flow itself is kept.)"), { danger: true }))) return;
         await fetchJson("/api/v43/flow-webhooks/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ flowId: b.dataset.fid }) });
         renderFlowWebhooksCard();
-      }));
+      })));
       card.querySelectorAll(".v43-wh-test").forEach((b) => b.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-wh-msg");
         try {
@@ -1847,8 +1853,9 @@ volumes:
             headers: { "Content-Type": "application/json", "X-Webhook-Secret": b.dataset.sec },
             body: JSON.stringify({ source: "ui-test", event: "dry-run-test", dryRun: true }),
           });
-          if (msg) msg.textContent = `✓ ${r.flowName}: ${(r.trace || []).length} steps traced`;
-          renderFlowWebhooksCard();
+          await renderFlowWebhooksCard();  // draws the message line again too
+          const line = document.getElementById("v43-wh-msg");
+          if (line) line.textContent = `✓ ${r.flowName}: ${core().serverText("v43WhSteps", "Steps: {n}", { n: (r.trace || []).length })}`;
         } catch (e) {
           if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`;
         }
@@ -1862,7 +1869,7 @@ volumes:
           <h3>🪝 ${esc(t("v43WhTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
           <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
         </div>
-        <div class="hint" style="font-size:11.5px;color:var(--danger-text,#f87171)">⚠ ${esc(trMsg(err?.message || "Failed to load flow webhooks"))}</div>
+        <div class="hint" style="font-size:11.5px;color:var(--danger-text,#f87171)">⚠ ${esc(trMsg(err?.message || ""))}</div>
       `;
       card.querySelector("#v43-wh-ref")?.addEventListener("click", renderFlowWebhooksCard);
     }
@@ -1891,7 +1898,7 @@ volumes:
       grid.appendChild(card);
     }
     try {
-      const d = await fetchJson("/api/v43/secrets/config");
+      const d = await fetchJson("/api/v43/secrets/config", { headers: adminHeaders() });
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>🔐 ${esc(t("v43SecTitle", "External Secrets Bridge"))}</h2>
@@ -1899,14 +1906,14 @@ volumes:
         </div>
         <div class="hint" style="margin-bottom:8px">${esc(t("v43SecSub", "Reference secrets dynamically via ${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, or ${OP:op://vault/item/field} so plaintext tokens never sit in settings.json."))}</div>
         <div style="display:grid;gap:8px;font-size:12px">
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-env" ${d.envEnabled ? "checked" : ""} /> <b>ENV</b> <input id="v43-sec-prefix" type="text" value="${esc(d.envPrefix || "LANNOC_")}" placeholder="LANNOC_" style="width:120px;padding:3px 6px;font-size:11.5px" /> <span class="hint">${(d.matchingEnvVars || []).length} ${esc(t("v43SecVarsFound", "vars"))}</span></label>
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-vault" ${d.vaultEnabled ? "checked" : ""} /> <b>HashiCorp Vault</b> ${d.hasVaultToken ? `<span class="badge" style="color:#22c55e;border-color:#22c55e">Token OK</span>` : ""}</label>
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-env" ${d.envEnabled ? "checked" : ""} /> <b>ENV</b> <input id="v43-sec-prefix" type="text" value="${esc(d.envPrefix ?? "LANNOC_")}" placeholder="LANNOC_" style="width:120px;padding:3px 6px;font-size:11.5px" /> <span class="hint">${(d.matchingEnvVars || []).length} ${esc(t("v43SecVarsFound", "vars"))}</span></label>
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v43-sec-vault" ${d.vaultEnabled ? "checked" : ""} /> <b>HashiCorp Vault</b> ${d.hasVaultToken ? `<span class="badge" style="color:#22c55e;border-color:#22c55e">${esc(t("v61Saved", "Saved"))}</span>` : ""}</label>
           <div style="display:grid;grid-template-columns:1fr 90px 100px;gap:6px">
             <input id="v43-sec-vurl" type="text" value="${esc(d.vaultUrl || "")}" placeholder="https://vault.lan:8200" style="padding:4px 7px;font-size:11.5px" />
             <input id="v43-sec-vmount" type="text" value="${esc(d.vaultMount || "secret")}" placeholder="secret" style="padding:4px 7px;font-size:11.5px" />
             <input id="v43-sec-vns" type="text" value="${esc(d.vaultNamespace || "")}" placeholder="namespace" style="padding:4px 7px;font-size:11.5px" />
           </div>
-          <input id="v43-sec-vtok" type="password" placeholder="${d.hasVaultToken ? "•••••••• (saved — leave blank to keep)" : "hvs.•••••••• (Vault Token or VAULT_TOKEN env)"}" style="padding:4px 7px;font-size:11.5px" />
+          <input id="v43-sec-vtok" type="password" placeholder="${d.hasVaultToken ? "•••••••• · " + esc(t("v43SecTokSavedPh", "saved, leave empty to keep it")) : "hvs.•••••••• / VAULT_TOKEN"}" style="padding:4px 7px;font-size:11.5px" />
           <div style="display:flex;gap:14px;flex-wrap:wrap">
             <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v43-sec-bw" ${d.bwEnabled ? "checked" : ""} /> Bitwarden CLI (<code>bw</code>: ${d.bwCliAvailable ? "✓" : "–"})</label>
             <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v43-sec-op" ${d.opEnabled ? "checked" : ""} /> 1Password CLI (<code>op</code>: ${d.opCliAvailable ? "✓" : "–"})</label>
@@ -1945,7 +1952,8 @@ volumes:
         const ref = card.querySelector("#v43-sec-test-in")?.value?.trim() || "";
         try {
           const r = await fetchJson("/api/v43/secrets/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ref }) });
-          if (msg) msg.textContent = r.ok ? `✓ [${r.provider}] ${r.masked} (${r.length} chars)` : `⚠ [${r.provider}] ${r.error}`;
+          if (msg) msg.textContent = r.ok ? `✓ [${r.provider}] ${core().serverText("v43SecTestOk", "{masked} (characters: {n})", { masked: r.masked, n: r.length })}`
+            : `⚠ ${r.error_key ? core().serverText(r.error_key, r.error, r.error_params || {}) : trMsg(r.error)}`;
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });
     } catch (_) {}
@@ -1989,7 +1997,7 @@ volumes:
       }
       strip.innerHTML = risers.slice(0, 6).map((r) => `
         <button type="button" class="btn xs v43-riser-jump" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}" title="${esc(r.medium)} ${esc(r.speed)}" style="background:var(--panel);border-color:var(--accent)">
-          🏢 ${esc(r.fromFloor)} → ${esc(r.toFloor)}: <b>${esc(r.toLabel)}</b> ↗
+          🏢 ${esc(r.fromFloor || r.fromLabel)} → ${esc(r.toFloor || "")}: <b>${esc(r.toLabel)}</b> ↗
         </button>`).join("");
       strip.querySelectorAll(".v43-riser-jump").forEach((b) => {
         b.addEventListener("click", () => jumpToFloorNode(b.dataset.floor, b.dataset.nid));
@@ -2008,8 +2016,8 @@ volumes:
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--surface,var(--panel-2))">
             <div style="font-size:12px">
               <b>${esc(r.label || `${r.fromFloor} ↔ ${r.toFloor}`)}</b>
-              ${r.auto ? `<span class="badge">Auto</span>` : ""}
-              <div class="hint" style="font-size:11px">${esc(r.fromLabel)} (${esc(r.fromFloor)}) ⇄ ${esc(r.toLabel)} (${esc(r.toFloor)}) · ${esc(r.medium)} ${esc(r.speed)}</div>
+              ${r.auto ? `<span class="badge">${esc(t("autoWord", "Auto"))}</span>` : ""}
+              <div class="hint" style="font-size:11px">${esc(r.fromLabel)} (${esc(r.fromFloor || "–")}) ⇄ ${esc(r.toLabel)} (${esc(r.toFloor || "–")}) · ${esc(r.medium)} ${esc(r.speed)}</div>
             </div>
             <div style="display:flex;gap:5px">
               <button type="button" class="btn xs v43-r-go" data-floor="${esc(r.fromFloor)}" data-nid="${esc(r.fromNodeId)}">↗ ${esc(r.fromFloor)}</button>
@@ -2025,9 +2033,9 @@ volumes:
             <select id="v43-r-to" style="padding:5px">${nodeOpts}</select>
             <input id="v43-r-ff" type="text" placeholder="${esc(t("v43RiserFromFl", "From Floor / Building (e.g. Floor 1)"))}" style="padding:5px" />
             <input id="v43-r-tf" type="text" placeholder="${esc(t("v43RiserToFl", "To Floor / Building (e.g. Floor 2)"))}" style="padding:5px" />
-            <input id="v43-r-med" type="text" value="10G SFP+ Fiber" placeholder="Medium" style="padding:5px" />
+            <input id="v43-r-med" type="text" placeholder="10G SFP+ Fiber" style="padding:5px" />
             <div style="display:flex;gap:6px">
-              <input id="v43-r-spd" type="text" value="10 Gbps" placeholder="Speed" style="flex:1;padding:5px" />
+              <input id="v43-r-spd" type="text" placeholder="10 Gbps" style="flex:1;padding:5px" />
               <button type="button" class="btn xs primary" id="v43-r-add">＋ ${esc(t("v43RiserAdd", "Add Riser"))}</button>
             </div>
           </div>
@@ -2043,21 +2051,21 @@ volumes:
               body: JSON.stringify({
                 fromNodeId: body.querySelector("#v43-r-from")?.value,
                 toNodeId: body.querySelector("#v43-r-to")?.value,
-                fromFloor: body.querySelector("#v43-r-ff")?.value || "Floor 1",
-                toFloor: body.querySelector("#v43-r-tf")?.value || "Floor 2",
-                medium: body.querySelector("#v43-r-med")?.value || "10G SFP+ Fiber",
-                speed: body.querySelector("#v43-r-spd")?.value || "10 Gbps",
+                fromFloor: body.querySelector("#v43-r-ff")?.value || "",
+                toFloor: body.querySelector("#v43-r-tf")?.value || "",
+                medium: body.querySelector("#v43-r-med")?.value || "",
+                speed: body.querySelector("#v43-r-spd")?.value || "",
               }),
             });
             refresh();
             renderMapRiserStrip();
           } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
         });
-        body.querySelectorAll(".v43-r-del").forEach((b) => b.addEventListener("click", async () => {
+        body.querySelectorAll(".v43-r-del").forEach((b) => b.addEventListener("click", guard(async () => {
           await fetchJson("/api/v43/risers/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
           refresh();
           renderMapRiserStrip();
-        }));
+        })));
         body.querySelectorAll(".v43-r-go").forEach((b) => b.addEventListener("click", () => {
           m.remove();
           jumpToFloorNode(b.dataset.floor, b.dataset.nid);
@@ -2067,7 +2075,36 @@ volumes:
     refresh();
   }
 
-  // ── 4. PWA Mobile Quick-Actions & Web Push Card (Settings > Alerts/Backups)
+  // ── 4. Mobile page and browser alerts (Settings > Alerts/Backups)
+  // The text of an alert, in the user's language: {titleKey, messageKey, params} next to the English text.
+  function alertText(ev) {
+    const say = (key, english) => (key ? core().serverText(key, english, ev.params || {}) : english || "");
+    return { title: say(ev.titleKey, ev.title), message: say(ev.messageKey, ev.message) };
+  }
+
+  // Browser alerts work while a Z9 page is open: the page looks for new alerts and shows them.
+  const ALERTS_ON = "z9_browser_alerts", ALERTS_SEEN = "z9_browser_alerts_seen";
+  let alertTimer = null;
+  async function showNewAlerts() {
+    if (!("Notification" in window) || Notification.permission !== "granted" || localStorage.getItem(ALERTS_ON) !== "1") return;
+    try {
+      const inbox = (await fetchJson("/api/v43/push/config", { headers: adminHeaders() })).inbox || [];
+      const seen = localStorage.getItem(ALERTS_SEEN);
+      if (inbox.length) localStorage.setItem(ALERTS_SEEN, inbox[0].id);
+      if (seen === null) return;  // the first look: what is there already is not new
+      const at = inbox.findIndex((ev) => ev.id === seen);
+      inbox.slice(0, at < 0 ? 5 : at).reverse().forEach((ev) => {
+        const txt = alertText(ev);
+        new Notification(txt.title, { body: txt.message, tag: ev.id, icon: "/svg/z9-logo.svg" });
+      });
+    } catch (_) {}
+  }
+  function watchAlerts() {
+    if (alertTimer) return;
+    alertTimer = setInterval(showNewAlerts, 30000);
+    showNewAlerts();
+  }
+
   async function renderPushCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
@@ -2086,10 +2123,10 @@ volumes:
       const mobileUrl = `${window.location.origin}/mobile`;
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2>📱 ${esc(t("v43PushTitle", "PWA Mobile Quick-Actions & Web Push"))}</h2>
+          <h2>📱 ${esc(t("v43PushTitle", "Mobile page & browser alerts"))}</h2>
           <a href="/mobile" target="_blank" rel="noopener" class="btn xs">📱 ${esc(t("v43OpenMobile", "Open /mobile"))} ↗</a>
         </div>
-        <div class="hint" style="margin-bottom:8px">${esc(t("v43PushSub", "Install Z9 Control Center on your phone home screen for 1-tap WoL, Smart Plugs, Flows & instant browser push alerts."))}</div>
+        <div class="hint" style="margin-bottom:8px">${esc(t("v43PushSub", "Add the mobile page to your phone's home screen: Wake-on-LAN, flows and alerts. Browser alerts appear while a Z9 page is open."))}</div>
         <div style="display:grid;gap:7px;font-size:12px">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <code style="font-size:11px;padding:3px 7px;border-radius:6px;background:var(--surface,var(--panel-2))">${esc(mobileUrl)}</code>
@@ -2124,23 +2161,22 @@ volumes:
       });
       card.querySelector("#v43-p-perm")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
-        if (!("Notification" in window)) { if (msg) msg.textContent = "Browser notifications not supported"; return; }
+        if (!("Notification" in window)) { if (msg) msg.textContent = t("v43NoNotif", "This browser cannot show notifications here. They need an HTTPS address."); return; }
         const perm = await Notification.requestPermission();
         if (perm === "granted") {
-          await fetchJson("/api/v43/push/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "desktop").slice(0, 48) }, ua: navigator.userAgent }) }).catch(() => {});
-          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser push alerts enabled");
+          localStorage.setItem(ALERTS_ON, "1");
+          watchAlerts();
+          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open");
         } else if (msg) {
-          msg.textContent = `Permission: ${perm}`;
+          msg.textContent = t("v43NotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");
         }
       });
       card.querySelector("#v43-p-test")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
         try {
-          const r = await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "Z9 Control Center Alert", message: "Web Push & Mobile Quick-Actions test OK!" }) });
-          if (window.Notification && Notification.permission === "granted") {
-            try { new Notification(r.event.title, { body: r.event.message }); } catch (_) {}
-          }
-          if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test push alert recorded");
+          await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }) });
+          showNewAlerts();
+          if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test alert sent");
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });
     } catch (_) {}
@@ -2214,6 +2250,7 @@ volumes:
   function boot() {
     updateDevVersionBadge();
     setTimeout(refreshAll, 500);
+    watchAlerts();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderSecretsCard(); renderPushCard(); mountUnifiedReportCenter(); }, 120));
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(renderMapRiserStrip, 120));
   }

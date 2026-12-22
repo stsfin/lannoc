@@ -14,6 +14,7 @@ import time
 import unicodedata
 from typing import Any, Callable
 
+from lannoc_common import KeyedError
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
 from mysql_client import MySQLWireClient
@@ -83,11 +84,10 @@ def _verify_password(password: str, stored: str) -> bool:
 def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
     bm = (saved or {}).get("businessMode") or {}
     dsn = str(bm.get("dsn") or "")
-    masked = ""
-    if dsn:
-        # Mask password in postgresql://user:pass@host/db
-        import re
-        masked = re.sub(r"(://[^:/@]+:)([^@]+)(@)", r"\1••••••\3", dsn)
+    # The password can hold an @, and can also stand after the ?
+    masked = re.sub(r"(://[^:/@]*:)(.+)(@)", r"\1••••••\3", dsn.partition("?")[0])
+    if "?" in dsn:
+        masked += "?" + re.sub(r"(?i)((?:^|&)[^=&]*(?:pass|pwd)[^=&]*=)[^&]*", r"\1••••••", dsn.partition("?")[2])
     return {
         "enabled": bool(bm.get("enabled", False)),
         "hasDsn": bool(dsn),
@@ -115,8 +115,30 @@ def save_business_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[st
 def _get_dsn(saved: dict[str, Any], override_dsn: str = "") -> str:
     dsn = (override_dsn or "").strip() or str(((saved or {}).get("businessMode") or {}).get("dsn") or "").strip()
     if not dsn:
-        raise ValueError("PostgreSQL connection URL is not configured")
+        raise KeyedError("bmErrNoDb", "Enter the address of the database first.")
     return dsn
+
+
+def _administrators(pg: PGWireClient) -> set[int]:
+    """The accounts that are on and may manage both users and settings."""
+    perms: dict[int, set[str]] = {}
+    for r in pg.query("SELECT u.id, u.is_active, g.permissions FROM lanmap_users u "
+                      "JOIN lanmap_user_groups ug ON ug.user_id = u.id JOIN lanmap_security_groups g ON g.id = ug.group_id;"):
+        if r["is_active"]:
+            perms.setdefault(int(r["id"]), set()).update(map(str, r.get("permissions") or []))
+    return {uid for uid, have in perms.items() if {"users:manage", "settings:write"} <= have}
+
+
+def check_ready(dsn: str) -> None:
+    """Business Mode asks everyone to sign in, so it is only turned on when someone can. Raises otherwise."""
+    with open_db_client(dsn) as pg:
+        try:
+            ready = bool(_administrators(pg))
+        except Exception:  # no tables
+            ready = False
+    if not ready:
+        raise KeyedError("bmErrNotReady", "This database has no Z9 tables or administrator yet. Create them with the button below, "
+                                          "then turn Business Mode on.")
 
 
 def test_pg_connection(dsn: str) -> dict[str, Any]:
@@ -276,6 +298,60 @@ def pg_load_topology(saved: dict[str, Any]) -> tuple[dict[str, Any], int] | None
     return None
 
 
+class MapConflict(RuntimeError):
+    """The map in the database is newer than the one to save."""
+
+    def refusal(self) -> dict[str, Any]:
+        return {"ok": False, "conflict": True, "error_key": "bmErrConflict",
+                "error": "Someone else saved the map at the same time. Load the page again and repeat the change."}
+
+
+_KEEP_REVISIONS = 200
+
+
+def _add_revision(pg: PGWireClient, version: int, topo: dict[str, Any], username: str) -> None:
+    pg.query(
+        f"INSERT INTO lanmap_topology_revisions (version, data, updated_by) "
+        f"VALUES ({version}, {sql_lit(topo)}, {sql_lit(username)}) ON CONFLICT (version) DO NOTHING;"
+    )
+    if version > _KEEP_REVISIONS:  # each one is a whole map
+        pg.query(f"DELETE FROM lanmap_topology_revisions WHERE version <= {version - _KEEP_REVISIONS};")
+
+
+def pg_store_server_map(saved: dict[str, Any], topo: dict[str, Any]) -> tuple[int, bool] | None:
+    """Keeps a map that the server itself changed (scans, device syncs, restores). None: it is not kept in a database.
+
+    A map loaded from the database is written over the same version, so open editors can still save. A map without a
+    version from the database (a backup, an import) becomes a new one. Returns (version, is it a new one)."""
+    bm = (saved or {}).get("businessMode") or {}
+    if not bm.get("enabled") or not bm.get("dsn"):
+        return None
+    loaded = (topo.get("meta") or {}).get("pgVersion")
+    with open_db_client(bm["dsn"]) as pg:
+        try:
+            rows = pg.query("SELECT version FROM lanmap_topology_state WHERE id = 1;")
+        except Exception:
+            return None  # no tables yet: load_topology() reads the file too
+        cur = int(rows[0]["version"]) if rows else 0
+        if not loaded:
+            new = cur + 1
+            if rows:
+                done = pg.query(f"UPDATE lanmap_topology_state SET version = {new}, data = {sql_lit(topo)}, updated_by = 'system', "
+                                f"updated_at = NOW() WHERE id = 1 AND version = {cur} RETURNING version;")
+                if not done:
+                    raise MapConflict("CONFLICT: the map was saved at the same time")
+            else:
+                pg.query(f"INSERT INTO lanmap_topology_state (id, version, data, updated_by) VALUES (1, {new}, {sql_lit(topo)}, 'system');")
+            _add_revision(pg, new, topo, "system")
+            log_audit(pg, None, "system", "topology.replace", "topology", {"version": new, "nodes": len(topo.get("nodes") or [])})
+            return new, True
+        done = pg.query(f"UPDATE lanmap_topology_state SET data = {sql_lit(topo)}, updated_at = NOW() "
+                        f"WHERE id = 1 AND version = {int(loaded)} RETURNING version;")
+        if not done:
+            raise MapConflict(f"CONFLICT: the map has version {cur}, this change was made to version {loaded}")
+        return cur, False
+
+
 def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_version: int | None = None, username: str = "system", user_id: int | None = None) -> int | None:
     bm = (saved or {}).get("businessMode") or {}
     if not bm.get("enabled") or not bm.get("dsn"):
@@ -288,18 +364,15 @@ def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_ve
         else:
             cur_ver = int(rows[0]["version"])
             if expected_version is not None and int(expected_version) != cur_ver:
-                raise RuntimeError(f"CONFLICT: Topology was updated by another user (your version={expected_version}, server version={cur_ver})")
+                raise MapConflict(f"CONFLICT: Topology was updated by another user (your version={expected_version}, server version={cur_ver})")
             new_ver = cur_ver + 1
             upd = pg.query(
                 f"UPDATE lanmap_topology_state SET version = {new_ver}, data = {sql_lit(topo)}, "
                 f"updated_by = {sql_lit(username)}, updated_at = NOW() WHERE id = 1 AND version = {cur_ver} RETURNING version;"
             )
             if not upd:
-                raise RuntimeError(f"CONFLICT: Concurrent topology update detected (expected version={cur_ver})")
-        pg.query(
-            f"INSERT INTO lanmap_topology_revisions (version, data, updated_by) "
-            f"VALUES ({new_ver}, {sql_lit(topo)}, {sql_lit(username)}) ON CONFLICT (version) DO NOTHING;"
-        )
+                raise MapConflict(f"CONFLICT: Concurrent topology update detected (expected version={cur_ver})")
+        _add_revision(pg, new_ver, topo, username)
         log_audit(pg, user_id, username, "topology.save", "topology", {"version": new_ver, "nodes": len(topo.get("nodes") or [])})
         return new_ver
 
@@ -335,7 +408,7 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
         usr = rows[0]
         if usr["username"] == "admin" and p == "admin":
             log_audit(pg, int(usr["id"]), u, "auth.login_refused_default_password", ip_addr, {})
-            raise ValueError(DEFAULT_ADMIN_PW_REFUSED)
+            raise SignInError(DEFAULT_ADMIN_PW_REFUSED, "v34ErrDefaultPwRefused")
         if not usr["is_active"]:
             raise SignInError("This account is disabled.", "signInErrDisabled")
         if second_factor:
@@ -344,6 +417,7 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
             except ValueError:
                 log_audit(pg, int(usr["id"]), usr["username"], "auth.login_refused_2fa", ip_addr, {})
                 raise
+        pg.query("DELETE FROM lanmap_sessions WHERE expires_at <= NOW();")
         tok = "lmb_" + secrets.token_urlsafe(32)
         tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
         pg.query(
@@ -419,31 +493,55 @@ def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
                 "adminHasDefaultPassword": old_default}
 
 
-def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+def _gone() -> KeyedError:
+    return KeyedError("bmErrNoUser", "This account or group no longer exists. Load the page again.")
+
+
+def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin", keep_token: str = "") -> dict[str, Any]:
+    """Adds an account, or changes the one with this name; what the body leaves out stays as it was. A new password or an
+    account turned off ends the sessions of that account, except keep_token (the caller's own)."""
     dsn = _get_dsn(saved)
     uname = str(body.get("username") or "").strip()
-    dname = str(body.get("displayName") or uname).strip()
+    dname = str(body.get("displayName") or "").strip()
     pw = str(body.get("password") or "")
-    active = bool(body.get("isActive", True))
-    group_ids = [int(g) for g in (body.get("groupIds") or [])]
+    group_ids = sorted({int(g) for g in (body.get("groupIds") or [])})
     if not uname:
-        raise ValueError("Username is required")
+        raise KeyedError("bmErrNeedName", "Enter a username.")
     if uname == "admin" and pw == "admin":
-        raise ValueError(ADMIN_PW_NOT_ALLOWED)
+        raise KeyedError("v34ErrAdminPwNotAllowed", ADMIN_PW_NOT_ALLOWED)
     with open_db_client(dsn) as pg:
-        existing = pg.query(f"SELECT id FROM lanmap_users WHERE username = {sql_lit(uname)};")
-        if existing:
-            uid = int(existing[0]["id"])
-            sets = [f"display_name = {sql_lit(dname)}", f"is_active = {sql_lit(active)}"]
+        users = pg.query("SELECT id, username, is_active FROM lanmap_users;")
+        old = next((u for u in users if u["username"] == uname), None)
+        active = bool(body.get("isActive", old["is_active"] if old else True))
+        perms = {int(g["id"]): set(map(str, g.get("permissions") or [])) for g in pg.query("SELECT id, permissions FROM lanmap_security_groups;")}
+        if not set(group_ids) <= set(perms):
+            raise _gone()
+        if old:
+            uid = int(old["id"])
+            admins = _administrators(pg)
+            have = set().union(*(perms[g] for g in group_ids)) if group_ids else set()
+            stays = active and ("groupIds" not in body or {"users:manage", "settings:write"} <= have)
+            if admins == {uid} and not stays:
+                raise KeyedError("bmErrLastAdmin", "Nobody could manage users and settings after this. "
+                                                   "Make someone else an administrator first.")
+            sets = [f"is_active = {sql_lit(active)}"]
+            if dname:
+                sets.append(f"display_name = {sql_lit(dname)}")
             if pw:
                 sets.append(f"password_hash = {sql_lit(_hash_password(pw))}")
             pg.query(f"UPDATE lanmap_users SET {', '.join(sets)} WHERE id = {uid};")
+            if pw or not active:
+                keep = hashlib.sha256(str(keep_token or "").encode("utf-8")).hexdigest()
+                pg.query(f"DELETE FROM lanmap_sessions WHERE user_id = {uid} AND token_hash <> {sql_lit(keep)};")
         else:
+            twin = next((u["username"] for u in users if account_key(u["username"]) == account_key(uname)), None)
+            if twin:  # some databases, and the limit on wrong passwords, take the two for one account
+                raise KeyedError("bmErrNameTaken", f"There is already an account with almost the same name: {twin}.", {"name": twin})
             if not pw:
-                raise ValueError("Password is required for new users")
+                raise KeyedError("bmErrNeedPw", "A new account needs a password.")
             rows = pg.query(
                 f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active) "
-                f"VALUES ({sql_lit(uname)}, {sql_lit(dname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}) RETURNING id;"
+                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}) RETURNING id;"
             )
             uid = int(rows[0]["id"])
         if "groupIds" in body:
@@ -457,8 +555,17 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
 def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
     dsn = _get_dsn(saved)
     with open_db_client(dsn) as pg:
-        pg.query(f"DELETE FROM lanmap_users WHERE id = {int(uid)} AND username <> 'admin';")
-        log_audit(pg, None, actor, "user.delete", str(uid), {})
+        rows = pg.query(f"SELECT username FROM lanmap_users WHERE id = {int(uid)};")
+        if not rows:
+            raise _gone()
+        name = str(rows[0]["username"])
+        if name == "admin":
+            raise KeyedError("bmErrAdminDelete", "The built-in admin account cannot be deleted. You can turn it off instead.")
+        if _administrators(pg) == {int(uid)}:
+            raise KeyedError("bmErrLastAdmin", "Nobody could manage users and settings after this. "
+                                               "Make someone else an administrator first.")
+        pg.query(f"DELETE FROM lanmap_users WHERE id = {int(uid)};")
+        log_audit(pg, None, actor, "user.delete", name, {"id": int(uid)})
 
 
 def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
@@ -603,8 +710,21 @@ def _actor(req: Any, saved: dict[str, Any]) -> str:
     return str((get_session_user(saved, req.headers.get("X-LanMap-Token")) or {}).get("username", "admin"))
 
 
+def _allowed(req: Any, permission: str) -> bool:
+    """An administrator, or a signed-in user with this permission. For the GETs: the gate in serve_map only checks POSTs."""
+    usr = get_session_user(req.settings(), req.headers.get("X-LanMap-Token")) or {}
+    return req.is_admin() or permission in (usr.get("permissions") or [])
+
+
+def _refuse(req: Any) -> None:
+    req.send(403, {"ok": False, "error_key": "bmErrNoRights", "error": "Your account may not see this."})
+
+
 def _route_config_get(req: Any) -> None:
-    req.send(200, {"ok": True, "config": get_business_public_config(req.settings())})
+    cfg = get_business_public_config(req.settings())
+    if not req.is_admin():
+        cfg["dsnMasked"] = ""  # the server's address and user name
+    req.send(200, {"ok": True, "config": cfg})
 
 
 def _route_me(req: Any) -> None:
@@ -620,17 +740,25 @@ def _route_me(req: Any) -> None:
 
 
 def _route_users_get(req: Any) -> None:
+    if not _allowed(req, "users:manage"):
+        _refuse(req)
+        return
     try:
         req.send(200, list_users_and_groups(req.settings()))
     except Exception as exc:  # these GETs always answered 400 on errors, not 500
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)})
 
 
 def _route_sessions_get(req: Any) -> None:
+    manage, audit = _allowed(req, "users:manage"), _allowed(req, "audit:read")
+    if not (manage or audit):
+        _refuse(req)
+        return
     try:
-        req.send(200, list_sessions_and_audit(req.settings()))
+        res = list_sessions_and_audit(req.settings())
+        req.send(200, {**res, "sessions": res["sessions"] if manage else [], "audit": res["audit"] if audit else []})
     except Exception as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)})
 
 
 def _route_prefs_get(req: Any) -> None:
@@ -644,13 +772,16 @@ def _route_prefs_get(req: Any) -> None:
 
 def _route_config_post(req: Any) -> None:
     body = req.body(allow_empty=False)
+    old = req.settings().get("businessMode") or {}
+    dsn = str(body.get("dsn") or old.get("dsn") or "").strip()
+    if body.get("enabled", old.get("enabled")) and (not old.get("enabled") or dsn != old.get("dsn")):
+        check_ready(_get_dsn({}, dsn))
     req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_business_config(cur, body))})
 
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)
-    dsn = str(body.get("dsn") or (req.settings().get("businessMode") or {}).get("dsn") or "").strip()
-    req.send(200, test_pg_connection(dsn))
+    req.send(200, test_pg_connection(_get_dsn(req.settings(), str(body.get("dsn") or ""))))
 
 
 def _route_migrate(req: Any) -> None:
@@ -662,7 +793,7 @@ def _route_migrate(req: Any) -> None:
 def _route_users_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    req.send(200, upsert_user(cur, body, actor=_actor(req, cur)))
+    req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-LanMap-Token") or "")))
 
 
 def _route_users_delete(req: Any) -> None:

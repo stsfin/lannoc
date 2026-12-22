@@ -6935,8 +6935,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         flashBanner("🔒 Admin PIN required to save topology", 3500);
         return;
       }
-      if (!resp.ok) throw new Error(res.error || ("HTTP " + resp.status));
-      if (!res.ok) throw new Error(res.error || "Save failed");
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       data.meta = Object.assign({}, data.meta || {}, { version: res.version }, res.pgVersion ? { pgVersion: res.pgVersion } : {});
       window.LanMapSavedPgVersion = res.pgVersion || 0;  // our own save: no reload for it (lannoc-security.js)
       setDirty(false);

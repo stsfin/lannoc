@@ -50,7 +50,7 @@ def _save(req: Any, topo: dict[str, Any]) -> None:
         # Other browsers load the map when its version goes up, so it never goes back.
         meta["version"] = max(int(meta.get("version") or 1), on_server) + 1
         _save_to_database(req, topo)
-        req.service("save_topology")(topo)
+        req.service("save_topology")(topo, in_database=True)
         try:
             req.service("backups").create_backup(topo, label="save")
         except Exception as exc:  # the map itself is saved
@@ -76,7 +76,7 @@ def _route_save(req: Any) -> None:
         })
     except Exception as exc:
         if isinstance(exc, RuntimeError) and str(exc).startswith("CONFLICT:"):
-            req.send(409, {"ok": False, "conflict": True, "error": str(exc)})
+            req.send(409, exc.refusal() if hasattr(exc, "refusal") else {"ok": False, "conflict": True, "error": str(exc)})
         else:
             req.send(500, {"ok": False, "error": str(exc)})
 

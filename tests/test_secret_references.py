@@ -47,9 +47,9 @@ class SecretReferenceTests(unittest.TestCase):
 
     def test_unresolvable_reference_is_kept_and_logged_without_values(self):
         cases = {
-            "${ENV:LANNOC_MISSING}": "is not set",
-            "${ENV:OTHER_TEST_TOKEN}": "allowed prefix",  # the prefix rule from Settings holds
-            "${VAULT:lan/router#password}": "disabled",
+            "${ENV:LANNOC_MISSING}": "no environment variable LANNOC_MISSING",
+            "${ENV:OTHER_TEST_TOKEN}": "must start with LANNOC_",  # the prefix rule from Settings holds
+            "${VAULT:lan/router#password}": "not turned on",
         }
         for ref, reason in cases.items():
             with self.subTest(ref):

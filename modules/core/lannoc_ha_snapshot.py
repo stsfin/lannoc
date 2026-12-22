@@ -59,6 +59,7 @@ def _load_into(req: Any, files: dict[str, Any]) -> list[str]:
             topo = files["topology.json"]
             now, new = ((t.get("meta") or {}).get("version") or 1 for t in (req.topology(), topo))
             topo["meta"] = {**(topo.get("meta") or {}), "version": max(int(now), int(new)) + 1}  # open browsers see that it changed
+            topo["meta"].pop("pgVersion", None)
             req.service("save_topology")(topo)
     if "rmm_agents.json" in files:
         with rmm._STATE_LOCK:

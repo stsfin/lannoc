@@ -495,6 +495,7 @@ def _route_git_backup_restore(req: Any) -> None:
         req.service("backups").create_snapshot(req.topology(), reason=f"pre-git-restore-{sha[:8]}")
     except Exception:
         pass
+    (old_topo.get("meta") or {}).pop("pgVersion", None)
     req.service("save_topology")(old_topo)
     req.send(200, {"ok": True, "sha": sha, "nodes": len(old_topo.get("nodes") or [])})
 

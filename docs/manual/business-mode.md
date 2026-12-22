@@ -1,0 +1,39 @@
+# Business Mode
+
+Business Mode gives each person their own account and keeps the map in an SQL database. It is for teams: one person at home does not need it.
+
+## Turn it on
+
+The order matters. Z9 refuses to turn Business Mode on before someone can sign in.
+
+1. Open *Settings → Business Mode* and choose the database: PostgreSQL, MySQL / MariaDB, SQL Server, or the bundled SQLite. SQLite needs no server, but works only on one machine.
+2. Type the address of the database and press **Test**. The bundled SQLite needs neither.
+3. Press **Init Schema & Migrate**. Z9 makes its tables, copies the map and shows the password of the account `admin`. The password is shown only once.
+4. Tick **Enable Business Mode** and press **Save**.
+5. Sign in as `admin` and set your own password in *Users & Security Groups*.
+
+## Accounts
+
+- The pencil opens an account in the form. An empty password field keeps the old password.
+- Groups decide what an account may do. Tick at least one.
+- A new password, or turning an account off, signs it out on every other device.
+- At least one active account must be able to manage users and settings, so Z9 refuses to delete the last one, turn it off or take its groups away.
+
+## The map
+
+- If someone else saved the map after you opened it, Z9 does not overwrite their work. It asks you to load the page again.
+- Scans and device syncs do not get in the way of people who are editing. If someone saves the map during a scan, that scan's changes are dropped, and the next scan makes them again.
+- A restored backup replaces the map for everyone.
+- If the database does not answer, Z9 uses the map file on the server.
+
+## Where the data is
+
+Accounts, groups, sessions, the audit log and the map are in the database, so back up the database too. The bundled SQLite is the file `business.db` in the data folder. The address of the database is in `settings.json` under `businessMode`.
+
+## Who sees what
+
+| | Needs |
+|---|---|
+| Accounts and sessions | *Manage users*, or an administrator |
+| Audit log | *Read the audit log*, or an administrator |
+| Address of the database | an administrator |

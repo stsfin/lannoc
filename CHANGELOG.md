@@ -4,6 +4,25 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Accounts, Sessions and Secrets Were Open to Read-Only Users**: In Business Mode every signed-in user could read the list of accounts, the sessions with their addresses, the audit log and the masked database address. The webhook card gave them the secrets that start flows, and the *External Secrets Bridge* the names of environment variables. These now need the matching permission or an administrator.
+- **Part of the Database Password Was Shown**: The masked database address showed part of a password that contains `@`, and all of one written after the `?`.
+- **A New Password Left Old Sessions Signed In**: Changing a password or turning an account off now signs that account out everywhere else.
+
+### Added & Changed
+- **Business Mode Turns On Only When Someone Can Sign In**: Turning it on before *Init Schema & Migrate* locked everyone out of a server without an Admin PIN. The card now says what to do first.
+- **Accounts Can Be Edited**: The *Users & Security Groups* card has an edit button and a switch for turning an account off. The last account that can manage users and settings cannot be deleted, turned off or lose its groups.
+- **Browser Alerts While Z9 Is Open**: *Enable Browser Alerts* never showed anything. Open Z9 pages now show new alerts as browser notifications (this needs HTTPS). Alerts with Z9 closed are on the roadmap, and the texts no longer promise them.
+- **Alerts for Critical Devices and Taken Addresses**: The switches for *critical device offline* and *rogue ARP / MAC* did nothing. A scan now adds an alert when a critical device goes offline, and when an unknown device answers at the address of the router, the firewall or a critical device.
+- **Removed Webhooks Can Come Back**: A flow whose webhook was removed can get a new one, with a new secret.
+
+### Fixed
+- **Business Mode Lost Changes Made by the Server**: Scans, device syncs, imports and restores were saved to the file only, while the map was read from the database. Restoring a backup changed nothing, and the online status never moved. The database now gets them too, without blocking people who are editing the map.
+- **Setting the Admin Password Took the Admin's Rights Away**: Saving a new password in the *Add / Update User* form without ticking the groups removed them. What is not sent now stays as it was.
+- **Riser Links Accepted Anything**: A riser could point to a device that is not on the map, and empty fields became "Floor 1", "Floor 2" and "10 Gbps". The floor now comes from the device, or the card asks for it.
+- **Password Managers Could Hang a Request**: A locked Bitwarden or 1Password command waited for a password on a terminal nobody sees.
+- **Serbian in One Alphabet**: 620 lines of the Serbian language pack were in Cyrillic while the rest is in Latin letters.
+
 ## [5.26.2] — 2026-12-22
 
 ### Security

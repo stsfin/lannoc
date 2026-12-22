@@ -278,7 +278,9 @@ from business_mode import (
     list_sessions_and_audit as bm_list_sessions_and_audit,
     list_users_and_groups as bm_list_users_and_groups,
     migrate_json_to_pg as bm_migrate_json_to_pg,
+    MapConflict,
     pg_load_topology,
+    pg_store_server_map,
     revoke_session_prefix as bm_revoke_session_prefix,
     save_business_config,
     save_user_prefs as bm_save_user_prefs,
@@ -2097,6 +2099,15 @@ STATIC_ASSET_ALLOWLIST = frozenset({
 } | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
+def _page_alert(kind: str, label: str, **params: Any) -> None:
+    """An alert for the mobile page and the browser alerts, if the *Mobile page* card asks for this kind."""
+    try:
+        if _automation_secrets.wants_page_alert(_read_settings_under_lock(), kind):
+            _update_settings_under_lock(lambda cur: _automation_secrets.add_page_alert(cur, kind, label, params))
+    except Exception as exc:
+        log(f"Page alert not saved: {exc}")
+
+
 def _default_alert_settings() -> dict[str, Any]:
     return {
         "enabled": False,
@@ -2222,7 +2233,6 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/ping",
     "/api/auth/status",
     "/api/onboarding/status",
-    "/api/v34/business/status",
     "/api/v35/oidc/config",
     "/api/v35/oidc/login",
     "/api/v35/oidc/callback",
@@ -2775,7 +2785,15 @@ def load_topology() -> dict[str, Any]:
     return json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
 
 
-def save_topology(topo: dict[str, Any]) -> None:
+def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
+    """Saves the map. In Business Mode the database holds it, so it goes there first (unless in_database: it did already);
+    that raises MapConflict when someone saved a newer one."""
+    if not in_database:
+        kept = pg_store_server_map(_read_settings_under_lock(), topo)
+        if kept:
+            topo.setdefault("meta", {})["pgVersion"] = kept[0]
+            if kept[1]:
+                _lannoc_live_presence_mod.map_saved(kept[0], "Z9")
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
         if TOPOLOGY_PATH.is_file():
@@ -2812,6 +2830,17 @@ def save_topology(topo: dict[str, Any]) -> None:
         maybe_schedule_auto_push(_load_st, _save_st, topo, DATA_DIR, settings_updater=_update_settings_under_lock)
     except Exception:
         pass
+
+
+def _save_scanned_map(topo: dict[str, Any]) -> None:
+    """save_topology() for background work, which goes on when the database does not take the map."""
+    try:
+        save_topology(topo)
+    except MapConflict as exc:
+        log(f"The map was edited during the scan, so the scan's changes to it are dropped: {exc}")
+    except Exception as exc:
+        log(f"The database did not take the map, saving it to the file only: {exc}")
+        save_topology(topo, in_database=True)
 
 
 def get_local_host_entries(network: ipaddress.IPv4Network) -> dict[str, dict[str, Any]]:
@@ -5151,6 +5180,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
+                            _page_alert("critical_offline", label)
             elif is_mesh_child_node(node):
                 cur_on = node.get("online")
                 if cur_on is True:
@@ -5165,6 +5195,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         _history.add_event("offline", nid, label, "Unreachable (Mesh/DIRIGERA)", now_iso, persist=False)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+                            _page_alert("critical_offline", label)
             elif nid in seen_ids:
                 node["online"] = True
                 online_count += 1
@@ -5183,6 +5214,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     _history.add_event("offline", nid, label, "Device went offline", now_iso, persist=False)
                     if node.get("critical") is True:
                         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+                        _page_alert("critical_offline", label)
 
         for item in new_macs:
             mac = item.get("mac") or ""
@@ -5192,6 +5224,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             vendor = item.get("vendor") or "Unknown"
             ip_text = ", ".join(item.get("ips") or [])
             if mac not in prev_new_macs_set:
+                taken = _automation_secrets.important_device_at(topo, item.get("ips") or [])
+                if taken:
+                    _page_alert("rogue_arp", taken["label"], ip=taken["ip"], mac=mac)
                 _history.add_event("new_mac", mac, item_label, f"{mac} · {vendor}", now_iso, persist=False)
             _alerts.notify("new_mac", mac, item_label, f"Unknown MAC {mac} ({vendor}, IP {ip_text or 'n/a'})", now_iso)
 
@@ -5234,7 +5269,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         meta = topo.setdefault("meta", {})
         meta["scannedAt"] = now_iso
         meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
+        _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
             try:
@@ -6001,7 +6036,7 @@ def _background_enrich_after_onboarding() -> None:
             if changed:
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
-                save_topology(topo)
+                _save_scanned_map(topo)
         _startup_mac_enrich()
     except Exception as exc:
         log(f"Post-onboarding MAC enrichment skipped: {exc}")
@@ -6020,7 +6055,7 @@ def _startup_mac_enrich() -> None:
             topo = load_topology()
             res = _mac_lookup.enrich_topology(topo, only_missing=True, stop_event=_stop_event)
             if res.get("enriched", 0) > 0:
-                save_topology(topo)
+                _save_scanned_map(topo)
                 log(
                     f"Startup MAC enrichment done: {res['enriched']} enriched "
                     f"({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)"
@@ -6320,6 +6355,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
                     _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
                     if node.get("critical") is True:
                         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
+                        _page_alert("critical_offline", label)
 
         if any_went_down:
             _alerts.notify("wan_down", "wan", "WAN Uplink", "Internet connection lost", now_iso)
@@ -6327,7 +6363,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         _history.flush()
         meta = topo.setdefault("meta", {})
         meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
+        _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
             try:
