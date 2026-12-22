@@ -1,90 +1,75 @@
-"""The post-mortem of a war room incident as a Markdown or HTML file."""
+"""The post-mortem of a war room incident as a Markdown file, or as a page to print.
+
+It is about the open incident, else the one that was resolved last, with the notes pinned while it was open. The war room
+itself is in lannoc_plugins_warroom.py.
+"""
 from __future__ import annotations
 
-import html as html_lib
+import html
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as utc_now_iso, read_json as load_json_file
+from lannoc_common import now_iso
+from lannoc_plugins_warroom import get_warroom_state
+
+_STYLE = ("body{font-family:system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 18px;color:#0f172a;line-height:1.55}"
+          "h1{border-bottom:2px solid #2563eb;padding-bottom:8px}.meta{background:#f1f5f9;padding:12px 16px;border-radius:8px;margin:14px 0}"
+          "footer{font-size:12px;color:#64748b}@media print{button{display:none}}")
 
 
-def build_warroom_postmortem(data_dir: Path, fmt: str = "md") -> tuple[str, str]:
-    wr = load_json_file(data_dir / "v53_war_room.json", {})
-    if not isinstance(wr, dict):
-        wr = {}
-    inc = wr.get("incident") if isinstance(wr.get("incident"), dict) and wr.get("active") else None
-    if not inc:
-        hist = wr.get("history") if isinstance(wr.get("history"), list) else []
-        inc = hist[-1] if hist and isinstance(hist[-1], dict) else {
-            "title": "No Active or Resolved War Room Incident",
-            "owner": "Admin",
-            "openedAt": utc_now_iso(),
-            "resolvedAt": "",
-        }
-    locks = wr.get("locks") if isinstance(wr.get("locks"), dict) else {}
-    notes = wr.get("notes") if isinstance(wr.get("notes"), list) else []
+def _time(value: Any) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
 
-    title = str(inc.get("title") or "Network Incident")
-    owner = str(inc.get("owner") or "Admin")
-    opened = str(inc.get("openedAt") or "")
-    resolved = str(inc.get("resolvedAt") or "In Progress")
 
+def _during(notes: list[dict[str, Any]], incident: dict[str, Any]) -> list[dict[str, Any]]:
+    """The notes pinned while the incident was open, oldest first."""
+    start, end = _time(incident.get("startedAt")), _time(incident.get("resolvedAt"))
+    rows = [(_time(n.get("ts")), n) for n in notes if isinstance(n, dict)]
+    return [n for ts, n in sorted(((ts, n) for ts, n in rows if ts), key=lambda x: x[0]) if (not start or ts >= start) and (not end or ts <= end)]
+
+
+def build_warroom_postmortem(data_dir: Path, fmt: str = "md") -> tuple[str, str] | None:
+    """(text, content type), or None when there has been no incident."""
+    room = get_warroom_state(data_dir)
+    history = [h for h in room["history"] if isinstance(h, dict)]  # newest first
+    inc = room["incident"] if room["active"] and isinstance(room["incident"], dict) else history[0] if history else None
+    if inc is None:
+        return None
+    is_open = not inc.get("resolvedAt")
+    title = str(inc.get("title") or "Incident")
+    facts = [("Owner", inc.get("owner")), ("Severity", inc.get("severity")), ("Opened", inc.get("startedAt")),
+             ("Resolved", "still open" if is_open else inc.get("resolvedAt")), ("Resolved by", inc.get("resolvedBy"))]
+    facts = [(k, str(v)) for k, v in facts if v]
+    # Resolving an incident releases its locks, so only an open one has any.
+    locks = [f"{lk.get('nodeLabel') or lk.get('nodeId')}: {lk.get('action')} ({lk.get('owner')})" for lk in room["locks"]] if is_open else []
+    notes = [f"{n.get('ts')} · {n.get('nodeLabel') or n.get('nodeId') or 'General'} · {n.get('author')}: {n.get('text')}" for n in _during(room["notes"], inc)]
+    parts = ([("Device locks", locks or ["None"])] if is_open else []) + [("Notes", notes or ["None"])]
     if fmt.lower() == "html":
-        lock_rows = "".join(
-            f"<li><strong>{html_lib.escape(str(k))}</strong> — {html_lib.escape(str((v or {}).get('action', 'Lock')))} by {html_lib.escape(str((v or {}).get('owner', '')))}</li>"
-            for k, v in locks.items()
-        ) or "<li>None recorded</li>"
-        note_rows = "".join(
-            f"<li><code>{html_lib.escape(str(n.get('nodeId', 'general')))}</code> ({html_lib.escape(str(n.get('author', 'Admin')))}): {html_lib.escape(str(n.get('text', '')))}</li>"
-            for n in notes if isinstance(n, dict)
-        ) or "<li>No pinned notes</li>"
-        page = (
-            "<!doctype html><html><head><meta charset='utf-8'><title>Incident Post-Mortem — "
-            + html_lib.escape(title)
-            + "</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 18px;color:#0f172a;line-height:1.55}"
-            "h1{border-bottom:2px solid #2563eb;padding-bottom:8px}.meta{background:#f1f5f9;padding:12px 16px;border-radius:8px;margin:14px 0}"
-            "@media print{.no-print{display:none}}</style></head><body>"
-            f"<button class='no-print' onclick='window.print()' style='float:right;padding:6px 12px'>Print / Save PDF</button>"
-            f"<h1>LAN NOC Incident Post-Mortem: {html_lib.escape(title)}</h1>"
-            f"<div class='meta'><strong>Owner:</strong> {html_lib.escape(owner)} &nbsp;|&nbsp; "
-            f"<strong>Opened:</strong> {html_lib.escape(opened)} &nbsp;|&nbsp; "
-            f"<strong>Resolved:</strong> {html_lib.escape(resolved)}</div>"
-            f"<h2>Device Action Collision Locks</h2><ul>{lock_rows}</ul>"
-            f"<h2>Pinned Map-Node Timeline Notes</h2><ul>{note_rows}</ul>"
-            f"<p style='font-size:12px;color:#64748b'>Generated by LAN NOC at {html_lib.escape(utc_now_iso())}</p>"
-            "</body></html>"
-        )
+        e = html.escape
+        body = "".join(f"<h2>{e(head)}</h2><ul>{''.join(f'<li>{e(x)}</li>' for x in rows)}</ul>" for head, rows in parts)
+        page = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><style>{_STYLE}</style></head><body>'
+                f'<button type="button" onclick="window.print()" style="float:right;padding:6px 12px">Print / Save PDF</button>'
+                f'<h1>Incident post-mortem: {e(title)}</h1><div class="meta">{"<br>".join(f"<strong>{e(k)}:</strong> {e(v)}" for k, v in facts)}</div>'
+                f"{body}<footer>Z9 Control Center · {e(now_iso())}</footer></body></html>")
         return page, "text/html; charset=utf-8"
-
-    md_lines = [
-        f"# LAN NOC Incident Post-Mortem: {title}",
-        "",
-        f"- **Incident Owner:** {owner}",
-        f"- **Opened At:** {opened}",
-        f"- **Resolved At:** {resolved}",
-        f"- **Report Generated:** {utc_now_iso()}",
-        "",
-        "## Device Action Collision Locks",
-    ]
-    if locks:
-        for k, v in locks.items():
-            md_lines.append(f"- `{k}` — {(v or {}).get('action', 'Lock')} (by {(v or {}).get('owner', 'Admin')})")
-    else:
-        md_lines.append("- None recorded")
-    md_lines.extend(["", "## Pinned Map-Node War Room Notes"])
-    if notes:
-        for n in notes:
-            if isinstance(n, dict):
-                md_lines.append(f"- **[{n.get('nodeId', 'general')}]** ({n.get('author', 'Admin')} @ {n.get('ts', '')}): {n.get('text', '')}")
-    else:
-        md_lines.append("- No pinned notes")
-    return "\n".join(md_lines) + "\n", "text/markdown; charset=utf-8"
+    lines = [f"# Incident post-mortem: {title}", "", *(f"- **{k}:** {v}" for k, v in facts)]
+    for head, rows in parts:
+        lines += ["", f"## {head}", "", *(f"- {x}" for x in rows)]
+    return "\n".join([*lines, "", f"Z9 Control Center · {now_iso()}"]) + "\n", "text/markdown; charset=utf-8"
 
 
 def _route_postmortem(req: Any) -> None:
     fmt = req.query("format", "md")
-    text, ctype = build_warroom_postmortem(req.data_dir, fmt=fmt)
-    req.send_bytes(200, ctype, text.encode("utf-8"), {} if fmt.lower() == "html" else {"Content-Disposition": 'attachment; filename="lannoc-incident-postmortem.md"'})
+    report = build_warroom_postmortem(req.data_dir, fmt=fmt)
+    if report is None:
+        req.send(404, {"ok": False, "error_key": "v63ErrNoIncident", "error": "There has been no war room incident yet."})
+        return
+    text, ctype = report
+    req.send_bytes(200, ctype, text.encode("utf-8"), {} if fmt.lower() == "html" else {"Content-Disposition": 'attachment; filename="z9-incident-postmortem.md"'})
 
 
 ROUTES = [

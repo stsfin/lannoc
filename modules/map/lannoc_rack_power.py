@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import read_json as load_json_file
+from lannoc_common import NumberError, number_between, read_json as load_json_file
 
 
 def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float = 230.0, circuit_amps: float = 16.0) -> dict[str, Any]:
@@ -101,8 +101,13 @@ def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float
 
 
 def _route_power(req: Any) -> None:
-    req.send(200, compute_rack_thermal_power(req.data_dir, rack_id=req.query("rack_id"), voltage=float(req.query("voltage", "230") or 230),
-                                             circuit_amps=float(req.query("circuit_amps", "16") or 16)))
+    try:
+        volts = number_between("voltage", req.query("voltage", "230"), 1, 1000)
+        amps = number_between("circuit_amps", req.query("circuit_amps", "16"), 0.1, 1000)
+    except NumberError as exc:
+        req.send(400, exc.refusal())
+        return
+    req.send(200, compute_rack_thermal_power(req.data_dir, rack_id=req.query("rack_id"), voltage=volts, circuit_amps=amps))
 
 
 ROUTES = [

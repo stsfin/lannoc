@@ -33,6 +33,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **API reference page in the manual**: a page under `docs/manual/` listing every `/api/...` route with its method, what it does, who may call it (sign-in, Admin PIN, Business Mode permission, or its own token such as webhooks and probes) and the module that owns it. Generate the list from each module's `ROUTES` (see [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)) plus a short description per route, and add a test that fails when a route has no description. Start once Step 4 of the split is done, so the paths stop moving.
 - **Each module brings its own help (?)**: the context-aware help is one central table today. Split it so that every module registers its own topic (planned in [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)). Topics to write then:
   - *Private CA*: the cloud backup does not include the root key, so copy `private_ca/root.key.pem` from the data folder to a safe place yourself. Without it a restored server has no CA, and a new root has to be installed on every computer. Also: revoking a certificate only marks it in the list, and devices accept it until it expires. Update both notes once the revocation list and the root key backup (under *security*) exist.
+- **A page for saved boards**: *exists*: boards with a name and the order of their widgets (Settings → Appearance). *To do*: a page that shows a board with live widgets, one of them as the start page, and a link for sharing one read-only.
+- **Two servers kept in step**: *exists*: agents try the standby servers in turn, and a copy of the map, endpoints, tickets and golden templates can be taken on one server and loaded on the other by hand. *To do*: do it on a schedule over HTTPS, encrypted because the copy holds the command keys, and show on both servers how old the last copy is.
 
 ## iot: energy and smart-home hubs
 
@@ -48,6 +50,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it.
 - **Proxmox in Settings**: *exists*: the flow block that starts and stops a VM or container. *To do*: it needs the host and an API token, and no settings card asks for them, so the block can't work yet.
 - **Alerts over the Mobile Push card**: *exists*: ntfy and Gotify settings with a test message. *To do*: nothing else is sent there; alerts use Alert Routing. Make it one setting, or remove the card.
+- **One alert for an outage, not twenty**: *exists*: the card *Outage Cause & Flapping Devices* shows which offline device is the cause, what is cut off behind it, and what keeps going up and down. *To do*: hold back the alerts of the devices behind it and name them in the alert of the cause, send one alert for a flapping device, and pass an alert on when nobody takes it. Never hold one back without showing it.
+- **What idle machines cost**: *exists*: a list of idle and switched-off Proxmox machines and idle servers. *To do*: an amount per month, from prices entered per host or from measured power, never from a fixed guess.
 
 ## security: detection and hardening
 
@@ -61,6 +65,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Watch for unknown DHCP servers**: the check exists and can raise an alert, but nothing tells it which DHCP servers answer on the network, so it never finds one. Listen for DHCP offers, or ask for them on a schedule.
 - **Blocklist check on a schedule**: *alert when listed* is saved, but the check runs only by hand and sends no alert.
 - **Encrypt FileVault recovery keys**: they are stored as plain text in the data folder, and no agent sends them yet; they only arrive through the API.
+- **Decoy ports on servers and probes**: *exists*: the canary ports on the Z9 server itself, and a route for hits that other tools report. *To do*: let an agent or a probe open decoy ports, with a warning about ports in use, and report who knocked.
 
 ## rmm: remote support
 
@@ -78,6 +83,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Runbook secrets**: *exists*: a runbook can hold a secret. *To do*: it is stored unencrypted and cannot be shown again in the page. Encrypt it, and show it after a Step-Up.
 - **MDM connectors**: *exists*: *Sync Now* for Microsoft Intune and Workspace ONE, tested only against made-up answers. *To do*: sync on a schedule, sign in to Workspace ONE with OAuth (it takes a pasted token, which expires), and ask for the token again when the server address changes.
 - **Customer portal page**: *exists*: `/api/v60/portal/*` without a page of its own, next to the older `/api/v56/portal/*`. *To do*: merge the two.
+- **Fix more with golden templates**: *exists*: *Fix now* blocks USB storage and installs updates. *To do*: start a service that must run, switch on disk encryption (with the recovery key stored first), and check on a schedule with an alert.
 
 ## Hardware page
 

@@ -107,6 +107,9 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Web Terminal** for Linux and macOS is a real terminal: colours, full-screen programs (`top`, `htop`, `nano`, `vim`, `tmux`), scrollback and copy and paste. Macs without python3 get an *Install python3 on this Mac* button.
 - **Process panel** in Remote Desktop and the Web Terminal, closed by default: Task Manager on Windows, a `top`-style view on Linux and macOS, sortable and filterable, with *End task* and an auto-refresh checkbox.
 - **File manager** (*Files* on the endpoint page, in Remote Desktop and in the Web Terminal): copy files both ways between this computer and the endpoint's drives and folders.
+- **Golden endpoint templates** (Audit): how endpoints should be set up (disk encryption, USB storage, waiting updates, services that must run), which ones differ, and a fix for USB storage and updates.
+- **Merge duplicate endpoints**: combine a re-enrolled endpoint with its old record or link it to a map device, with undo.
+- **Copy for a standby server**: the map, endpoints, tickets and golden templates as one file, taken and loaded by hand by an administrator.
 - **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent; screens are not recorded).
 - **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN (since v5.22.0 also with a passkey or YubiKey).
 

@@ -1,82 +1,84 @@
-"""Customer contracts (SLA target, renewal date) and the wider MSP summary."""
+"""Customer contracts (SLA target, renewal date) and the wider MSP summary: renewals, open tickets and the patch level."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import threading
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as utc_now_iso, read_json as load_json_file, write_json as atomic_write_json
-from lannoc_golden_templates import _read_rmm_agents
+from lannoc_common import NumberError, now_iso, number_between, read_json, write_json
+from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_tickets, is_open
+
+_LOCK = threading.Lock()
+_SOON_DAYS = 60
 
 
 def _contracts_path(data_dir: Path) -> Path:
     return data_dir / "msp_contracts.json"
 
 
+def _contracts(data_dir: Path, scope: list[str] | None = None) -> dict[str, dict[str, Any]]:
+    store = read_json(_contracts_path(data_dir), {})
+    rows = store.get("contracts") if isinstance(store, dict) else None
+    return {c: r for c, r in rows.items() if isinstance(r, dict) and (scope is None or c in scope)} if isinstance(rows, dict) else {}
+
+
+def _day(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(value or "").strip()[:10])
+    except ValueError:
+        return None
+
+
 def save_msp_customer_contract(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(payload, dict):
-        return {"ok": False, "error": "Invalid contract payload"}
-    cid = str(payload.get("customer_id") or "").strip()
-    if not cid:
-        return {"ok": False, "error": "customer_id is required"}
-    store = load_json_file(_contracts_path(data_dir), {"contracts": {}})
-    cmap = store.get("contracts") if isinstance(store, dict) and isinstance(store.get("contracts"), dict) else {}
-    rec = {
-        "customer_id": cid,
-        "sla_target_pct": round(min(100.0, max(90.0, float(payload.get("sla_target_pct") or 99.9))), 2),
-        "renewal_date": str(payload.get("renewal_date") or "").strip(),
-        "server_rate_override": payload.get("server_rate_override"),
-        "workstation_rate_override": payload.get("workstation_rate_override"),
-        "updated_at": utc_now_iso(),
-    }
-    cmap[cid] = rec
-    atomic_write_json(_contracts_path(data_dir), {"contracts": cmap})
+    cid, renewal = str(payload.get("customer_id") or "").strip(), str(payload.get("renewal_date") or "").strip()
+    if not any(str(c.get("id") or "") == cid for c in fleet_customers(data_dir)):
+        return {"ok": False, "error_key": "v63ErrCustomer", "error": "Pick a customer."}
+    if renewal and _day(renewal) is None:
+        return {"ok": False, "error_key": "v63ErrDate", "error": "Write the date as 2026-12-31."}
+    try:
+        sla = round(number_between("sla_target_pct", payload.get("sla_target_pct", 99.9), 90, 100), 3)
+    except NumberError as exc:
+        return exc.refusal()
+    rec = {"customer_id": cid, "sla_target_pct": sla, "renewal_date": _day(renewal).isoformat() if renewal else "", "updated_at": now_iso()}
+    with _LOCK:
+        write_json(_contracts_path(data_dir), {"contracts": {**_contracts(data_dir), cid: rec}})
     return {"ok": True, "contract": rec}
 
 
-def get_msp_expanded_summary(data_dir: Path) -> dict[str, Any]:
-    store = load_json_file(_contracts_path(data_dir), {"contracts": {}})
-    cmap = store.get("contracts") if isinstance(store, dict) and isinstance(store.get("contracts"), dict) else {}
-    agents = _read_rmm_agents(data_dir)
-    tickets_raw = load_json_file(data_dir / "tickets.json", [])
-    tickets = tickets_raw if isinstance(tickets_raw, list) else (tickets_raw.get("tickets", []) if isinstance(tickets_raw, dict) else [])
-    open_tickets = [t for t in tickets if isinstance(t, dict) and str(t.get("status") or "open").lower() not in ("closed", "resolved")]
-    # Compute 7-point compliance sparkline (using current compliance + gentle historical baseline)
-    total_a = len(agents)
-    patched = sum(1 for a in agents if not (a.get("pending_updates") or []))
-    cur_pct = round((patched / total_a) * 100, 1) if total_a else 100.0
-    sparkline = [round(max(0.0, min(100.0, cur_pct - (6 - i) * 1.5)), 1) for i in range(7)]
-    # Check renewals within 60 days
-    now_dt = datetime.now(timezone.utc)
-    renewals_soon = []
-    for cid, c in cmap.items():
-        rdate = str(c.get("renewal_date") or "").strip()
-        if rdate:
-            try:
-                dt = datetime.fromisoformat(rdate.replace("Z", "+00:00"))
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                days_left = (dt - now_dt).days
-                if days_left <= 60:
-                    renewals_soon.append({"customer_id": cid, "renewal_date": rdate, "days_left": days_left})
-            except ValueError:
-                pass
+def get_msp_expanded_summary(data_dir: Path, scope: list[str] | None = None) -> dict[str, Any]:
+    """current_compliance_pct: endpoints without a waiting update, of those that have reported their updates. None: none has."""
+    contracts = _contracts(data_dir, scope)
+    names = {str(c.get("id") or ""): str(c.get("name") or "") for c in fleet_customers(data_dir, scope)}
+    today = datetime.now(timezone.utc).date()
+    renewals = sorted(({"customer_id": cid, "customer_name": names.get(cid, cid), "renewal_date": day.isoformat(), "days_left": (day - today).days}
+                       for cid, c in contracts.items() if (day := _day(c.get("renewal_date")))), key=lambda r: r["days_left"])
+    agents = fleet_agents(data_dir, scope)
+    known = [a for a in agents if a["updates_known"]]
+    waiting = [t for t in fleet_tickets(data_dir, scope) if is_open(t)]
     return {
         "ok": True,
-        "contracts": cmap,
-        "renewals_soon": renewals_soon,
-        "open_tickets_queue": open_tickets[:12],
-        "compliance_sparkline": sparkline,
-        "current_compliance_pct": cur_pct,
+        "contracts": contracts,
+        "renewals_soon": [r for r in renewals if 0 <= r["days_left"] <= _SOON_DAYS],
+        "renewals_overdue": [r for r in renewals if r["days_left"] < 0],
+        "open_ticket_count": len(waiting),
+        "open_tickets_queue": waiting[:12],
+        "current_compliance_pct": round(sum(1 for a in known if not a["pending_updates"]) / len(known) * 100, 1) if known else None,
+        "endpoints_known": len(known),
+        "endpoints_total": len(agents),
     }
 
 
 def _route_expanded(req: Any) -> None:
-    req.send(200, get_msp_expanded_summary(req.data_dir))
+    req.send(200, get_msp_expanded_summary(req.data_dir, customer_scope(req)))
 
 
 def _route_contract(req: Any) -> None:
-    req.send_result(save_msp_customer_contract(req.data_dir, req.body()))
+    body, scope = req.body(), customer_scope(req)
+    if scope is not None and str(body.get("customer_id") or "").strip() not in scope:
+        req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+        return
+    req.send_result(save_msp_customer_contract(req.data_dir, body))
 
 
 ROUTES = [

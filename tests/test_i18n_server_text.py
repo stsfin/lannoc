@@ -158,6 +158,18 @@ class SharedFetchTests(unittest.TestCase):
         self.assertEqual(makers, ["lannoc-core.js"])
         self.assertIn("error_key", (mods / "core" / "lannoc-core.js").read_text(encoding="utf-8"))
 
+    def test_nothing_replaces_what_core_exports(self) -> None:
+        """The app shell also replaced t() with a copy that left {n} in the text instead of the number."""
+        import re
+        from pathlib import Path
+        mods = Path(__file__).resolve().parents[1] / "modules"
+        core = re.search(r"window\.LanMapCore = \{([^}]*)\}", (mods / "core" / "lannoc-core.js").read_text(encoding="utf-8"))[1]
+        exports = set(re.findall(r"\w+", core))
+        self.assertIn("t", exports)
+        for f in mods.rglob("*.js"):
+            for added in re.findall(r"Object\.assign\(window\.LanMapCore[^{]*(?:\{\}, )?\{([^}]*)\}", f.read_text(encoding="utf-8")):
+                self.assertFalse(exports & set(re.findall(r"\w+", added)), f.name)
+
 
 if __name__ == "__main__":
     unittest.main()

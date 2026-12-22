@@ -308,7 +308,6 @@ from lannoc_endpoint_merge import (  # noqa: F401
 )
 from lannoc_golden_templates import (  # noqa: F401
     _golden_path,
-    _read_rmm_agents,
     delete_golden_template,
     evaluate_golden_drift,
     list_golden_templates,
@@ -316,7 +315,6 @@ from lannoc_golden_templates import (  # noqa: F401
     save_golden_template,
 )
 from lannoc_ha_snapshot import (  # noqa: F401
-    apply_ha_sync_snapshot,
     export_ha_sync_snapshot,
     get_ha_db_health,
 )
@@ -330,7 +328,6 @@ from lannoc_honeypot_sensors import (  # noqa: F401
     save_honeypot_config,
 )
 from lannoc_idle_resources import (  # noqa: F401
-    _read_data_json,
     scan_finops_idle_resources,
 )
 from lannoc_mesh_overlay import (  # noqa: F401

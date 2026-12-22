@@ -14,9 +14,8 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const { t, esc, fetchJson } = window.LanMapCore;
   const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
@@ -27,11 +26,8 @@
     return h;
   }
 
-  const { fetchJson } = window.LanMapCore;
-
-  // Expose shared core helpers for consolidation across modules
-  // Merge, don't replace: lannoc-core.js also exports toast, safeHttpUrl, copyText, ensureSettingsCard, …
-  window.LanMapCore = Object.assign(window.LanMapCore || {}, { t, trMsg, esc, adminHeaders });
+  // Add, never replace: what lannoc-core.js already exports stays as it is.
+  Object.assign(window.LanMapCore, { trMsg, adminHeaders });
 
   let _toolsSub = "utilities";
   let _guestCfg = null;
@@ -1164,6 +1160,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         hideMspView();
         window.LanMapRmmConsole?.openCustomer(c.dataset.cid === "default" ? "" : c.dataset.cid);
       }));
+      window.dispatchEvent(new Event("lanmap:msp-rendered"));  // other modules add their sections
     } catch (err) {
       view.innerHTML = `<div class="hint" style="padding:20px;color:#ef4444">${esc(err.message)}</div>`;
     }

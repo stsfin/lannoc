@@ -78,6 +78,33 @@
     }
   }
 
+  // authHeaders plus the RMM role picked in the console: the server decides what that role may see and do.
+  function rmmHeaders(extra = {}) {
+    let role = "ugrp_admins";
+    try { role = localStorage.getItem("lanmap_rmm_ugrp_v1") || role; } catch (_) {}
+    return authHeaders({ "X-LanMap-Rmm-Group": role, ...extra });
+  }
+
+  // For what needs a fresh confirmation (Admin PIN, passkey or SSO, asked once every few minutes). null: the user cancelled.
+  async function stepUpHeaders(label) {
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    const tok = window.getRmmStepUpToken?.() || "";
+    return rmmHeaders(tok ? { "X-LanMap-StepUp-Token": tok } : {});
+  }
+
+  const postJson = (url, body, headers) => fetchJson(url, { method: "POST", headers: headers || rmmHeaders(), body: JSON.stringify(body) });
+
+  function saveFile(name, blob) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // Runs fn each time a main tab is opened, after the tab has drawn itself.
+  const onTabOpen = (tabId, fn) => document.getElementById(tabId)?.addEventListener("click", () => setTimeout(fn, 180));
+
   function ensureSettingsCard(id, cat) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return null;
@@ -130,5 +157,5 @@
     return ok;
   }
 
-  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, fetchJson, ensureSettingsCard, nodeIp, copyText };
+  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText };
 })();

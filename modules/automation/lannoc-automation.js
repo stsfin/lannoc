@@ -3459,8 +3459,8 @@ volumes:
                <button type="button" class="btn xs primary" id="v53-wr-resolve" style="display:inline-flex;align-items:center;gap:4px">${ico("check", 12)} ${esc(t("v53WrResolveBtn", "Resolve Incident"))}</button>`
             : `<input id="v53-wr-title" type="text" placeholder="${esc(t("v53WrTitlePh", "Outage title (e.g. Core Switch Down)"))}" style="width:210px" />
                <button type="button" class="btn xs danger" id="v53-wr-open" style="display:inline-flex;align-items:center;gap:4px">${ico("alert", 12)} ${esc(t("v53WrOpenBtn", "Open War Room"))}</button>`}
-          <a class="btn xs" href="/api/v63/warroom/postmortem?format=md" download="lannoc-incident-postmortem.md" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Export Incident Post-Mortem Markdown">${ico("fileText", 12)} MD</a>
-          <a class="btn xs" href="/api/v63/warroom/postmortem?format=html" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Open Printable Incident Post-Mortem PDF">${ico("printer", 12)} Print-PDF</a>
+          ${d.active || (d.history || []).length ? `<button type="button" class="btn xs" data-wr-report="md" title="${esc(t("v41BlkPostmortem", "Post-Mortem Report"))}" style="display:inline-flex;align-items:center;gap:4px">${ico("fileText", 12)} Markdown</button>
+          <button type="button" class="btn xs" data-wr-report="html" title="${esc(t("v41BlkPostmortem", "Post-Mortem Report"))}" style="display:inline-flex;align-items:center;gap:4px">${ico("printer", 12)} ${esc(t("v61BillPrint", "Print / PDF"))}</button>` : ""}
         </div>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v53WrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."))}</p>
@@ -3526,6 +3526,19 @@ volumes:
       if (!txt) return;
       await fetchJson("/api/v53/warroom/note", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ nodeId: sel?.value, nodeLabel: opt?.dataset?.lbl || sel?.value, author: getActor(), text: txt }) });
       await refreshWarRoomCard(card);
+    });
+    card.querySelectorAll("[data-wr-report]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const fmt = b.dataset.wrReport;
+        const page = fmt === "html" ? window.open("", "_blank") : null;  // before the wait, or the browser blocks it
+        try {
+          const r = await fetch(`/api/v63/warroom/postmortem?format=${fmt}`, { headers: adminHeaders() });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          const blob = await r.blob();
+          if (page) page.location = URL.createObjectURL(blob);
+          else window.LanMapCore.saveFile("z9-incident-postmortem.md", blob);
+        } catch (e) { page?.close(); if (msg) msg.textContent = e.message; }
+      });
     });
     card.querySelectorAll("[data-wr-delnote]").forEach((b) => {
       b.addEventListener("click", async () => {

@@ -1,11 +1,20 @@
-"""Which offline device is the cause, and which devices behind it are only cut off."""
+"""Which offline device is the cause, which devices behind it are only cut off, and which keep going up and down.
+
+It only shows this: alerts are sent as before, nothing is muted or passed on to somebody else (docs/ROADMAP.md).
+A device is cut off when no way from the router reaches it without passing a device that is offline. The direction in which
+somebody drew a line on the map says nothing. Ups and downs are counted in the outage log (lannoc_incidents.py).
+"""
 from __future__ import annotations
 
+import time
+from collections import deque
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as utc_now_iso, read_json as load_json_file, write_json as atomic_write_json
-from lannoc_idle_resources import _read_data_json
+from lannoc_common import NumberError, now_iso, number_between, read_json, to_float, write_json
+from lannoc_msp_fleet_data import map_nodes
+
+_LIMITS = {"flapping_threshold": (4, 2, 100), "flapping_window_min": (15, 1, 1440)}  # default, lowest, highest
 
 
 def _corr_path(data_dir: Path) -> Path:
@@ -13,106 +22,92 @@ def _corr_path(data_dir: Path) -> Path:
 
 
 def get_alert_correlation_config(data_dir: Path) -> dict[str, Any]:
-    cfg = load_json_file(_corr_path(data_dir), {})
-    if not isinstance(cfg, dict):
-        cfg = {}
-    return {
-        "ok": True,
-        "config": {
-            "enabled": bool(cfg.get("enabled", True)),
-            "flapping_threshold": int(cfg.get("flapping_threshold", 4)),
-            "flapping_window_min": int(cfg.get("flapping_window_min", 15)),
-            "escalation_chain": cfg.get("escalation_chain") or [
-                {"tier": 1, "delay_min": 0, "channel": "Slack / ntfy"},
-                {"tier": 2, "delay_min": 15, "channel": "Email / Teams"},
-                {"tier": 3, "delay_min": 30, "channel": "On-Call Webhook"},
-            ],
-        },
-    }
-
-
-def save_alert_correlation_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(payload, dict):
-        return {"ok": False, "error": "Invalid config"}
-    cfg = {
-        "enabled": bool(payload.get("enabled", True)),
-        "flapping_threshold": max(2, int(payload.get("flapping_threshold") or 4)),
-        "flapping_window_min": max(1, int(payload.get("flapping_window_min") or 15)),
-        "escalation_chain": payload.get("escalation_chain") if isinstance(payload.get("escalation_chain"), list) else get_alert_correlation_config(data_dir)["config"]["escalation_chain"],
-        "updated_at": utc_now_iso(),
-    }
-    atomic_write_json(_corr_path(data_dir), cfg)
+    raw = read_json(_corr_path(data_dir), {})
+    cfg = {}
+    for key, (default, low, high) in _LIMITS.items():
+        num = to_float(raw.get(key)) if isinstance(raw, dict) else None
+        cfg[key] = int(num) if num is not None and low <= num <= high else default
     return {"ok": True, "config": cfg}
 
 
-def evaluate_alert_correlation(data_dir: Path, alerts: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def save_alert_correlation_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     cfg = get_alert_correlation_config(data_dir)["config"]
-    data = _read_data_json(data_dir)
-    nodes = {str(n.get("id")): n for n in (data.get("nodes") or []) if isinstance(n, dict) and n.get("id")}
-    # Build parent map from links and parentId
-    parent_of: dict[str, str] = {}
-    for nid, n in nodes.items():
-        if n.get("parentId"):
-            parent_of[nid] = str(n.get("parentId"))
-    for lk in (data.get("links") or []):
-        if not isinstance(lk, dict):
-            continue
-        src = str(lk.get("from") or lk.get("source") or "")
-        dst = str(lk.get("to") or lk.get("target") or "")
-        if src and dst and dst not in parent_of:
-            parent_of[dst] = src
+    try:
+        for key, (_default, low, high) in _LIMITS.items():
+            if key in payload:
+                cfg[key] = int(number_between(key, payload[key], low, high))
+    except NumberError as exc:
+        return exc.refusal()
+    write_json(_corr_path(data_dir), {**cfg, "updated_at": now_iso()})
+    return {"ok": True, "config": cfg}
 
-    raw_alerts = alerts if isinstance(alerts, list) else []
-    if not raw_alerts:
-        # Derive active offline alerts from topology nodes
-        for nid, n in nodes.items():
-            if str(n.get("status") or "").lower() == "offline":
-                raw_alerts.append({"node_id": nid, "label": n.get("label") or nid, "severity": "critical", "transitions": int((n.get("meta") or {}).get("state_flaps") or 1)})
 
-    alert_node_ids = {str(a.get("node_id") or "") for a in raw_alerts if a.get("node_id")}
-    root_groups: dict[str, dict[str, Any]] = {}
-    flapping_suppressed = []
-    standalone = []
-    flap_lim = int(cfg["flapping_threshold"])
+def _transitions(data_dir: Path, window_min: int) -> dict[str, int]:
+    """How often each device went up or down within the window."""
+    raw = read_json(data_dir / "node_state_events.json", {})
+    since, out = time.time() - window_min * 60, {}
+    for ev in (raw.get("events") if isinstance(raw, dict) else None) or []:
+        if isinstance(ev, dict) and (to_float(ev.get("ts")) or 0) >= since:
+            nid = str(ev.get("nodeId") or "")
+            out[nid] = out.get(nid, 0) + 1
+    return out
 
-    for a in raw_alerts:
-        nid = str(a.get("node_id") or "")
-        transitions = int(a.get("transitions") or 0)
-        if transitions >= flap_lim:
-            flapping_suppressed.append({**a, "suppressed_reason": f"Flapping ({transitions} transitions >= {flap_lim})"})
-            continue
-        # Walk up ancestors to find highest alerting parent
-        cur = nid
-        root = nid
-        visited = {cur}
-        while cur in parent_of and parent_of[cur] not in visited:
-            p = parent_of[cur]
-            visited.add(p)
-            if p in alert_node_ids:
-                root = p
-            cur = p
-        if root and root != nid:
-            grp = root_groups.setdefault(root, {
-                "root_node_id": root,
-                "root_label": str((nodes.get(root) or {}).get("label") or root),
-                "muted_downstream": [],
-            })
-            grp["muted_downstream"].append({"node_id": nid, "label": str(a.get("label") or nid)})
-        else:
-            standalone.append(a)
 
-    muted_total = sum(len(g["muted_downstream"]) for g in root_groups.values())
-    return {
-        "ok": True,
-        "input_alert_count": len(raw_alerts),
-        "root_alert_count": len(standalone),
-        "muted_downstream_count": muted_total,
-        "flapping_suppressed_count": len(flapping_suppressed),
-        "groups": list(root_groups.values()),
-        "flapping_suppressed": flapping_suppressed,
-        "root_alerts": standalone,
-        "escalation_chain": cfg["escalation_chain"],
-    }
+def _causes(topology: dict[str, Any] | None, down: set[str]) -> dict[str, str]:
+    """For each device that is down and cut off: the offline device it sits behind."""
+    nodes = {str(n.get("id")): n for n in map_nodes(topology) if n.get("id")}
+    near: dict[str, set[str]] = {nid: set() for nid in nodes}
+    has_parent = set()
+    links = [(lk.get("from") or lk.get("source"), lk.get("to") or lk.get("target")) for lk in (topology or {}).get("links") or [] if isinstance(lk, dict)]
+    for a, b in ((str(x), str(y)) for x, y in links):
+        if a in near and b in near and a != b:
+            near[a].add(b)
+            near[b].add(a)
+            has_parent.add(b)
+    start = next((nid for cat in ("router", "modem", "wan") for nid, n in nodes.items() if n.get("category") == cat), None)
+    starts = [start] if start else [nid for nid in nodes if nid not in has_parent]
+    reached, first = set(), [s for s in starts if s in down]  # first: offline, but the way to it works
+    todo = deque(s for s in starts if s not in down)
+    reached.update(todo)
+    while todo:
+        for nid in sorted(near[todo.popleft()] - reached):
+            reached.add(nid)
+            (first if nid in down else todo).append(nid)
+    cause = {nid: nid for nid in first}
+    todo = deque(first)
+    while todo:
+        cur = todo.popleft()
+        for nid in sorted(near[cur]):
+            if nid not in cause and nid not in reached:
+                cause[nid] = cause[cur]
+                todo.append(nid)
+    return {nid: root for nid, root in cause.items() if nid in down and root != nid}
+
+
+def evaluate_alert_correlation(data_dir: Path, topology: dict[str, Any] | None = None, alerts: list[Any] | None = None) -> dict[str, Any]:
+    """alerts: [{node_id, transitions}] to look at instead of what is offline on the map now."""
+    cfg = get_alert_correlation_config(data_dir)["config"]
+    nodes = {str(n.get("id")): n for n in map_nodes(topology) if n.get("id")}
+    counted = _transitions(data_dir, cfg["flapping_window_min"])
+    if alerts is None:
+        down = {nid for nid, n in nodes.items() if n.get("online") is False}
+    else:
+        given = [a for a in alerts if isinstance(a, dict) and str(a.get("node_id") or "").strip()]
+        down = {str(a["node_id"]) for a in given}
+        counted = {str(a["node_id"]): int(to_float(a["transitions"]) or 0) for a in given if "transitions" in a} | {
+            nid: n for nid, n in counted.items() if nid in down and not any("transitions" in a and str(a["node_id"]) == nid for a in given)}
+
+    def row(nid: str) -> dict[str, Any]:
+        return {"node_id": nid, "label": str((nodes.get(nid) or {}).get("label") or nid)}
+    cause = _causes(topology, down)
+    groups: dict[str, dict[str, Any]] = {}
+    for nid in sorted(cause):
+        root = cause[nid]
+        groups.setdefault(root, {"root_node_id": root, "root_label": row(root)["label"], "downstream": []})["downstream"].append(row(nid))
+    flapping = [{**row(nid), "transitions": n} for nid, n in sorted(counted.items(), key=lambda x: -x[1]) if n >= cfg["flapping_threshold"] and (nid in nodes or nid in down)]
+    roots = [row(nid) for nid in sorted(down) if nid not in cause]
+    return {"ok": True, "offline_count": len(down), "root_alert_count": len(roots), "grouped_count": len(cause), "root_alerts": roots,
+            "groups": list(groups.values()), "flapping": flapping, "config": cfg}
 
 
 def _route_config_get(req: Any) -> None:
@@ -124,12 +119,12 @@ def _route_config_save(req: Any) -> None:
 
 
 def _route_evaluate(req: Any) -> None:
-    req.send(200, evaluate_alert_correlation(req.data_dir))
+    req.send(200, evaluate_alert_correlation(req.data_dir, req.topology()))
 
 
 def _route_evaluate_given(req: Any) -> None:
-    body = req.body()
-    req.send(200, evaluate_alert_correlation(req.data_dir, alerts=body.get("alerts") if isinstance(body.get("alerts"), list) else None))
+    alerts = req.body().get("alerts")
+    req.send(200, evaluate_alert_correlation(req.data_dir, req.topology(), alerts=alerts if isinstance(alerts, list) else None))
 
 
 ROUTES = [

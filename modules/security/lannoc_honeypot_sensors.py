@@ -1,13 +1,21 @@
-"""Decoy ports on servers and probes: their settings, and the hits that are reported."""
+"""Decoy ports on servers and probes: their settings, and hits that something else reports through the API.
+
+The agents and probes cannot open decoy ports yet (docs/ROADMAP.md): "listening" is always False. The trap that works today is
+the canary on this server, in lannoc_canary_cve.py.
+"""
 from __future__ import annotations
 
+import ipaddress
+import re
 import secrets
+import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as utc_now_iso, read_json as load_json_file, write_json as atomic_write_json
-from lannoc_golden_templates import _read_rmm_agents
-from lannoc_idle_resources import _read_data_json
+from lannoc_common import NumberError, now_iso, number_between, read_json, write_json
+from lannoc_msp_fleet_data import fleet_agents, map_nodes
+
+_LOCK = threading.Lock()
 
 
 def _honeypot_cfg_path(data_dir: Path) -> Path:
@@ -19,101 +27,93 @@ def _honeypot_events_path(data_dir: Path) -> Path:
 
 
 DEFAULT_HONEYPOT_DECOYS = [
-    {"port": 2222, "service": "Fake SSH Trap", "enabled": True},
-    {"port": 2323, "service": "Fake Telnet Trap", "enabled": True},
-    {"port": 4450, "service": "Fake SMB Canary", "enabled": False},
-    {"port": 3390, "service": "Fake RDP Canary", "enabled": False},
-    {"port": 8088, "service": "Fake Router/NAS Admin Login", "enabled": True},
+    {"port": 2222, "service": "SSH", "enabled": True},
+    {"port": 2323, "service": "Telnet", "enabled": True},
+    {"port": 4450, "service": "SMB", "enabled": False},
+    {"port": 3390, "service": "RDP", "enabled": False},
+    {"port": 8088, "service": "HTTP", "enabled": True},
 ]
 
 
+def _refuse(key: str, error: str, **params: str) -> dict[str, Any]:
+    return {"ok": False, "error_key": key, "error": error, **({"error_params": params} if params else {})}
+
+
 def get_honeypot_config(data_dir: Path) -> dict[str, Any]:
-    cfg = load_json_file(_honeypot_cfg_path(data_dir), {})
-    if not isinstance(cfg, dict):
-        cfg = {}
-    return {
-        "ok": True,
-        "config": {
-            "enabled": bool(cfg.get("enabled", False)),
-            "sensor_ids": cfg.get("sensor_ids") if isinstance(cfg.get("sensor_ids"), list) else [],
-            "decoys": cfg.get("decoys") if isinstance(cfg.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS,
-            "auto_isolate_approval": bool(cfg.get("auto_isolate_approval", True)),
-        },
-    }
+    raw = read_json(_honeypot_cfg_path(data_dir), {})
+    cfg = raw if isinstance(raw, dict) else {}
+    return {"ok": True, "listening": False, "config": {
+        "enabled": cfg.get("enabled") is True,
+        "acknowledged_risks": cfg.get("acknowledged_risks") is True,
+        "sensor_ids": cfg.get("sensor_ids") if isinstance(cfg.get("sensor_ids"), list) else [],
+        "decoys": cfg.get("decoys") if isinstance(cfg.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS,
+    }}
 
 
 def save_honeypot_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(payload, dict):
-        return {"ok": False, "error": "Invalid honeypot config"}
-    enabled = bool(payload.get("enabled", False))
-    ack = bool(payload.get("acknowledged_risks", False))
+    from lannoc_probe_netbrain import list_probes
+    enabled, ack = payload.get("enabled") is True, payload.get("acknowledged_risks") is True
     if enabled and not ack:
-        return {"ok": False, "error": "Admin must explicitly acknowledge honeypot warnings & caveats before enabling."}
-    sensor_ids = [str(x).strip() for x in (payload.get("sensor_ids") or []) if str(x).strip()]
-    # Strictly block workstations — only Server RMM Agents (device_role == "server") and dedicated Remote Probes are allowed
-    agents_by_id = {str(a.get("agent_id") or ""): a for a in _read_rmm_agents(data_dir)}
-    for sid in sensor_ids:
-        ag = agents_by_id.get(sid)
-        if ag and str(ag.get("device_role") or "workstation").lower() != "server":
-            return {"ok": False, "error": f"Honeypot decoys are strictly limited to Servers & dedicated Probes (blocked on workstation '{sid}')."}
-    decoys = payload.get("decoys") if isinstance(payload.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS
-    cfg = {
-        "enabled": enabled,
-        "acknowledged_risks": ack,
-        "servers_and_probes_only": True,
-        "sensor_ids": sensor_ids,
-        "decoys": decoys[:12],
-        "auto_isolate_approval": bool(payload.get("auto_isolate_approval", True)),
-        "updated_at": utc_now_iso(),
-    }
-    atomic_write_json(_honeypot_cfg_path(data_dir), cfg)
-    return {"ok": True, "config": cfg}
+        return _refuse("v63ErrHpAck", "Confirm the warnings first.")
+    raw_ids = payload.get("sensor_ids")
+    sensors = [str(x).strip() for x in raw_ids if str(x).strip()][:200] if isinstance(raw_ids, list) else []
+    good = {a["agent_id"] for a in fleet_agents(data_dir) if str(a.get("device_role") or "").lower() == "server"}
+    good |= {str(p.get("id") or "") for p in list_probes(data_dir).get("probes") or []}
+    for sid in sensors:
+        if sid not in good:
+            return _refuse("v63ErrHpSensor", f"{sid} cannot be a sensor: only servers and probes can.", id=sid)
+    decoys = []
+    raw_decoys = payload["decoys"] if isinstance(payload.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS
+    try:
+        for d in raw_decoys[:12]:
+            d = d if isinstance(d, dict) else {}
+            port = int(number_between("port", d.get("port"), 1, 65535))
+            decoys.append({"port": port, "service": str(d.get("service") or port).strip()[:60], "enabled": d.get("enabled") is True})
+    except NumberError as exc:
+        return exc.refusal()
+    cfg = {"enabled": enabled, "acknowledged_risks": ack, "sensor_ids": sensors, "decoys": decoys, "updated_at": now_iso()}
+    with _LOCK:
+        write_json(_honeypot_cfg_path(data_dir), cfg)
+    return {"ok": True, "listening": False, "config": cfg}
 
 
-def record_honeypot_hit(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(payload, dict):
-        return {"ok": False, "error": "Invalid honeypot hit payload"}
-    src_ip = str(payload.get("src_ip") or "").strip()
-    if not src_ip:
-        return {"ok": False, "error": "src_ip is required"}
-    src_mac = str(payload.get("src_mac") or "").strip().upper()
-    dst_port = int(payload.get("dst_port") or 2222)
-    service = str(payload.get("service") or f"Canary :{dst_port}").strip()
-    sensor_id = str(payload.get("sensor_id") or "probe").strip()
+def _mac(value: Any) -> str:
+    return re.sub(r"[^0-9A-F]", "", str(value or "").upper())
 
-    # Correlate against topology nodes
-    data = _read_data_json(data_dir)
-    matched_node = None
-    for n in (data.get("nodes") or []):
-        if not isinstance(n, dict):
-            continue
-        if str(n.get("ip") or "").strip() == src_ip or (src_mac and str(n.get("mac") or "").strip().upper() == src_mac):
-            matched_node = {"id": n.get("id"), "label": n.get("label") or n.get("name") or src_ip}
-            break
 
+def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[str, Any] | None = None) -> dict[str, Any]:
+    raw_ip = str(payload.get("src_ip") or "").strip()[:60]
+    try:
+        src = str(ipaddress.ip_address(raw_ip))
+        port = int(number_between("dst_port", payload.get("dst_port", 2222), 1, 65535))
+    except NumberError as exc:
+        return exc.refusal()
+    except ValueError:
+        return _refuse("v63ErrAddress", f"This is not an IP address: {raw_ip}", ip=raw_ip)
+    mac = _mac(payload.get("src_mac"))
+    mac = mac if len(mac) == 12 else ""
+    node = next((n for n in map_nodes(topology)
+                 if src in [n.get("ip"), *(n.get("ips") if isinstance(n.get("ips"), list) else [])] or (mac and _mac(n.get("mac")) == mac)), None)
     ev = {
         "event_id": f"hp_{secrets.token_hex(5)}",
-        "ts": utc_now_iso(),
+        "ts": now_iso(),
         "severity": "critical",
-        "sensor_id": sensor_id,
-        "src_ip": src_ip,
-        "src_mac": src_mac,
-        "dst_port": dst_port,
-        "service": service,
-        "matched_node": matched_node,
-        "detail": f"Lateral-movement canary hit on {service} (:{dst_port}) from {src_ip}",
+        "sensor_id": str(payload.get("sensor_id") or "").strip()[:80],
+        "src_ip": src,
+        "src_mac": ":".join(mac[i:i + 2] for i in range(0, 12, 2)) if mac else "",
+        "dst_port": port,
+        "service": str(payload.get("service") or "").strip()[:60],
+        "matched_node": {"id": node.get("id"), "label": str(node.get("label") or src)} if node else None,
     }
-    store = load_json_file(_honeypot_events_path(data_dir), {"events": []})
-    events = [e for e in (store.get("events", []) if isinstance(store, dict) else []) if isinstance(e, dict)]
-    events.insert(0, ev)
-    events = events[:200]
-    atomic_write_json(_honeypot_events_path(data_dir), {"events": events})
+    with _LOCK:
+        write_json(_honeypot_events_path(data_dir), {"events": [ev, *list_honeypot_events(data_dir)["events"]][:200]})
     return {"ok": True, "event": ev}
 
 
 def list_honeypot_events(data_dir: Path) -> dict[str, Any]:
-    store = load_json_file(_honeypot_events_path(data_dir), {"events": []})
-    events = [e for e in (store.get("events", []) if isinstance(store, dict) else []) if isinstance(e, dict)]
+    store = read_json(_honeypot_events_path(data_dir), {})
+    rows = store.get("events") if isinstance(store, dict) else None
+    events = [e for e in rows if isinstance(e, dict)] if isinstance(rows, list) else []
     return {"ok": True, "count": len(events), "events": events}
 
 
@@ -130,7 +130,7 @@ def _route_events(req: Any) -> None:
 
 
 def _route_alert(req: Any) -> None:
-    req.send_result(record_honeypot_hit(req.data_dir, req.body()))
+    req.send_result(record_honeypot_hit(req.data_dir, req.body(), req.topology()))
 
 
 ROUTES = [

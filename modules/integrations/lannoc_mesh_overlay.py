@@ -1,98 +1,95 @@
-"""Mesh peers (WireGuard, Tailscale) noted down by hand, and map devices with a Tailscale address."""
+"""A list of mesh peers (WireGuard, Tailscale) that you write down yourself, next to the map devices with a Tailscale address.
+
+"online" is what the map knows about the device; a peer that is linked to no device has None: nothing measures it here. The
+peers and tunnels this server really has are in lannoc_vpn_peers.py (the WireGuard & Tailscale VPN Overlay card in Stats).
+"""
 from __future__ import annotations
 
 import ipaddress
 import secrets
+import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as utc_now_iso, read_json as load_json_file, write_json as atomic_write_json
-from lannoc_idle_resources import _read_data_json
+from lannoc_common import now_iso, read_json, write_json
+from lannoc_msp_fleet_data import map_nodes
+
+_LOCK = threading.Lock()
+_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
 
 def _mesh_path(data_dir: Path) -> Path:
     return data_dir / "mesh_overlay.json"
 
 
-def get_mesh_overlay(data_dir: Path) -> dict[str, Any]:
-    store = load_json_file(_mesh_path(data_dir), {"peers": []})
-    manual_peers = [p for p in (store.get("peers", []) if isinstance(store, dict) else []) if isinstance(p, dict)]
-    data = _read_data_json(data_dir)
-    nodes = data.get("nodes") if isinstance(data.get("nodes"), list) else []
-    discovered = []
-    ts_net = ipaddress.ip_network("100.64.0.0/10")
+def _load(data_dir: Path) -> list[dict[str, Any]]:
+    raw = read_json(_mesh_path(data_dir), {})
+    rows = raw.get("peers") if isinstance(raw, dict) else None
+    return [p for p in rows if isinstance(p, dict)] if isinstance(rows, list) else []
+
+
+def _ip(value: Any) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    try:
+        return ipaddress.ip_address(str(value or "").strip())
+    except ValueError:
+        return None
+
+
+def _online(node: dict[str, Any] | None) -> bool | None:
+    return node["online"] if node and isinstance(node.get("online"), bool) else None
+
+
+def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None) -> dict[str, Any]:
+    nodes = map_nodes(topology)
+    by_id = {str(n.get("id")): n for n in nodes}
+    peers = [{**{k: v for k, v in p.items() if k != "status"}, "online": _online(by_id.get(str(p.get("node_id") or ""))), "auto": False} for p in _load(data_dir)]
     for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        ip_str = str(n.get("ip") or "").strip()
-        meta = n.get("meta") if isinstance(n.get("meta"), dict) else {}
-        is_ts = False
-        try:
-            if ip_str and ipaddress.ip_address(ip_str) in ts_net:
-                is_ts = True
-        except ValueError:
-            pass
-        if is_ts or meta.get("tailscale_ip") or meta.get("wireguard_pubkey"):
-            discovered.append({
-                "id": f"auto_{n.get('id')}",
-                "node_id": str(n.get("id") or ""),
-                "label": str(n.get("label") or n.get("name") or ip_str),
-                "mesh_type": "tailscale" if (is_ts or meta.get("tailscale_ip")) else "wireguard",
-                "mesh_ip": str(meta.get("tailscale_ip") or meta.get("wireguard_ip") or ip_str),
-                "endpoint": str(meta.get("wireguard_endpoint") or ""),
-                "status": str(n.get("status") or "online"),
-                "auto": True,
-            })
-    all_peers = manual_peers + discovered
-    tunnels = []
-    if len(all_peers) >= 2:
-        hub = all_peers[0]
-        for p in all_peers[1:]:
-            tunnels.append({
-                "from": hub.get("node_id") or hub.get("id"),
-                "to": p.get("node_id") or p.get("id"),
-                "mesh_type": p.get("mesh_type", "wireguard"),
-                "encrypted": True,
-            })
-    return {"ok": True, "peers": all_peers, "tunnels": tunnels, "peer_count": len(all_peers)}
+        addresses = [n.get("ip"), *(n.get("ips") if isinstance(n.get("ips"), list) else [])]
+        tail = next((ip for ip in map(_ip, addresses) if ip is not None and ip.version == 4 and ip in _TAILSCALE), None)
+        if tail:
+            peers.append({"id": f"auto_{n.get('id')}", "node_id": str(n.get("id") or ""), "label": str(n.get("label") or tail), "mesh_type": "tailscale",
+                          "mesh_ip": str(tail), "online": _online(n), "auto": True})
+    return {"ok": True, "peers": peers, "peer_count": len(peers)}
 
 
 def save_mesh_peer(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(payload, dict):
-        return {"ok": False, "error": "Invalid peer payload"}
-    label = str(payload.get("label") or "").strip()
-    mesh_ip = str(payload.get("mesh_ip") or "").strip()
-    if not label or not mesh_ip:
-        return {"ok": False, "error": "label and mesh_ip are required"}
-    store = load_json_file(_mesh_path(data_dir), {"peers": []})
-    peers = [p for p in (store.get("peers", []) if isinstance(store, dict) else []) if isinstance(p, dict)]
-    pid = str(payload.get("id") or "").strip() or f"mesh_{secrets.token_hex(4)}"
-    peer = {
-        "id": pid,
-        "node_id": str(payload.get("node_id") or "").strip(),
-        "label": label,
-        "mesh_type": "tailscale" if str(payload.get("mesh_type") or "").lower() == "tailscale" else "wireguard",
-        "mesh_ip": mesh_ip,
-        "endpoint": str(payload.get("endpoint") or "").strip(),
-        "public_key": str(payload.get("public_key") or "").strip(),
-        "status": "online",
-        "updated_at": utc_now_iso(),
-    }
-    peers = [p for p in peers if p.get("id") != pid]
-    peers.append(peer)
-    atomic_write_json(_mesh_path(data_dir), {"peers": peers})
+    label, ip = str(payload.get("label") or "").strip()[:80], _ip(payload.get("mesh_ip"))
+    if not label:
+        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+    if ip is None:
+        raw = str(payload.get("mesh_ip") or "")[:60]
+        return {"ok": False, "error_key": "v63ErrAddress", "error": f"This is not an IP address: {raw}", "error_params": {"ip": raw}}
+    pid = str(payload.get("id") or "").strip()
+    with _LOCK:
+        rows = _load(data_dir)
+        if pid and not any(p.get("id") == pid for p in rows):
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Peer not found"}
+        peer = {
+            "id": pid or f"mesh_{secrets.token_hex(4)}",
+            "node_id": str(payload.get("node_id") or "").strip(),
+            "label": label,
+            "mesh_type": "tailscale" if str(payload.get("mesh_type") or "").lower() == "tailscale" else "wireguard",
+            "mesh_ip": str(ip),
+            "endpoint": str(payload.get("endpoint") or "").strip()[:120],
+            "public_key": str(payload.get("public_key") or "").strip()[:64],
+            "updated_at": now_iso(),
+        }
+        write_json(_mesh_path(data_dir), {"peers": [p for p in rows if p.get("id") != pid] + [peer]})
     return {"ok": True, "peer": peer}
 
 
 def delete_mesh_peer(data_dir: Path, peer_id: str) -> dict[str, Any]:
-    store = load_json_file(_mesh_path(data_dir), {"peers": []})
-    peers = [p for p in (store.get("peers", []) if isinstance(store, dict) else []) if isinstance(p, dict) and p.get("id") != peer_id]
-    atomic_write_json(_mesh_path(data_dir), {"peers": peers})
+    with _LOCK:
+        rows = _load(data_dir)
+        left = [p for p in rows if p.get("id") != peer_id]
+        if len(left) == len(rows):
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Peer not found"}
+        write_json(_mesh_path(data_dir), {"peers": left})
     return {"ok": True, "deleted": peer_id}
 
 
 def _route_overlay(req: Any) -> None:
-    req.send(200, get_mesh_overlay(req.data_dir))
+    req.send(200, get_mesh_overlay(req.data_dir, req.topology()))
 
 
 def _route_save(req: Any) -> None:

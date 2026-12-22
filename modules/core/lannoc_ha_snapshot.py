@@ -1,65 +1,83 @@
-"""A copy of the map, the endpoints and the tickets for a standby server."""
+"""A copy of the map, the endpoints, the tickets and the golden templates for a standby server.
+
+It is a copy at one moment: nothing keeps two servers in step. It holds the keys that sign commands to the endpoints, so
+taking or loading one needs an administrator whose role sees every customer, and a fresh confirmation.
+"""
 from __future__ import annotations
 
-import hashlib
-import json
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as utc_now_iso, read_json as load_json_file, write_json as atomic_write_json
+from lannoc_airgap_bundle import _checksum
+from lannoc_backup_routes import backup_before_replacing
+from lannoc_common import append_audit, now_iso, read_json, write_json
+from lannoc_msp_fleet_data import customer_scope
+from lannoc_rmm_endpoint_tools import confirmed_actor
+
+# File -> (the field that has to be in it, its type). The tickets of the ticket desk are in v57_enterprise.json.
+_FILES: dict[str, tuple[str, type]] = {
+    "topology.json": ("nodes", list),
+    "rmm_agents.json": ("agents", dict),
+    "v57_enterprise.json": ("tickets", list),
+    "golden_templates.json": ("templates", list),
+}
 
 
 def get_ha_db_health(data_dir: Path) -> dict[str, Any]:
-    settings = load_json_file(data_dir / "settings.json", {})
-    if not isinstance(settings, dict):
-        settings = {}
-    biz = settings.get("business_mode") if isinstance(settings.get("business_mode"), dict) else {}
-    backend = str(biz.get("db_backend") or settings.get("db_backend") or "json").lower()
-    is_sql = backend in ("postgresql", "postgres", "mysql", "mssql") and bool(biz.get("enabled", True))
-    return {
-        "ok": True,
-        "backend": backend,
-        "realtime_sync_ready": is_sql,
-        "recommended_topology": "External / Streaming-Replicated PostgreSQL on dedicated DB host (or shared /data NFS/Longhorn PVC)",
-        "snapshot_sync_available": True,
-    }
+    """Endpoints and tickets are always files in the data folder. A Business Mode database shares only the map and the users."""
+    return {"ok": True, "backend": "files", "realtime_sync_ready": False, "snapshot_sync_available": True}
 
 
 def export_ha_sync_snapshot(data_dir: Path) -> dict[str, Any]:
-    files = {}
-    for fname in ("topology.json", "data.json", "rmm_agents.json", "tickets.json", "golden_templates.json"):
-        p = data_dir / fname
-        if p.is_file():
-            try:
-                files[fname] = json.loads(p.read_text(encoding="utf-8"))
-            except Exception:
-                pass
-    payload_str = json.dumps(files, sort_keys=True, ensure_ascii=False)
-    digest = hashlib.sha256(payload_str.encode("utf-8")).hexdigest()
-    return {
-        "ok": True,
-        "generated_at": utc_now_iso(),
-        "sha256": digest,
-        "file_count": len(files),
-        "files": files,
-    }
+    found = {name: read_json(data_dir / name, None) for name in _FILES}
+    files = {name: data for name, data in found.items() if isinstance(data, dict)}
+    return {"ok": True, "generated_at": now_iso(), "sha256": _checksum(files), "file_count": len(files), "files": files}
 
 
-def apply_ha_sync_snapshot(data_dir: Path, snapshot: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(snapshot, dict) or not isinstance(snapshot.get("files"), dict):
-        return {"ok": False, "error": "Invalid HA snapshot payload"}
-    files = snapshot["files"]
-    expected = str(snapshot.get("sha256") or "").strip().lower()
-    actual = hashlib.sha256(json.dumps(files, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
-    if expected and expected != actual:
-        return {"ok": False, "error": f"SHA-256 mismatch: expected {expected[:12]}, got {actual[:12]}"}
-    allowed = {"topology.json", "data.json", "rmm_agents.json", "tickets.json", "golden_templates.json"}
-    applied = []
-    for fname, content in files.items():
-        if fname in allowed:
-            atomic_write_json(data_dir / fname, content)
-            applied.append(fname)
-    return {"ok": True, "applied_files": applied, "sha256": actual, "applied_at": utc_now_iso()}
+def check_ha_sync_snapshot(snapshot: Any) -> dict[str, Any] | None:
+    """Why this copy cannot be loaded, or None."""
+    files = snapshot.get("files") if isinstance(snapshot, dict) else None
+    if not isinstance(files, dict) or not files or not snapshot.get("sha256"):
+        return {"ok": False, "error_key": "v63ErrHaFile", "error": "This is no copy from a Z9 server."}
+    if str(snapshot["sha256"]).strip().lower() != _checksum(files):
+        return {"ok": False, "error_key": "v63ErrHaSum", "error": "The checksum does not match: the copy is damaged or was changed."}
+    for name, data in files.items():
+        field, kind = _FILES.get(name, ("", dict))
+        if not field or not isinstance(data, dict) or not isinstance(data.get(field), kind):
+            return {"ok": False, "error_key": "v63ErrHaFile", "error": "This is no copy from a Z9 server."}
+    return None
+
+
+def _load_into(req: Any, files: dict[str, Any]) -> list[str]:
+    """Each file is replaced under the lock of the feature that writes it."""
+    import lannoc_golden_templates as golden
+    import lannoc_msp_ops as desk
+    import lannoc_rmm_agent as rmm
+    if "topology.json" in files:
+        with req.service("scan_lock"):
+            backup_before_replacing(req, "a standby copy")
+            topo = files["topology.json"]
+            now, new = ((t.get("meta") or {}).get("version") or 1 for t in (req.topology(), topo))
+            topo["meta"] = {**(topo.get("meta") or {}), "version": max(int(now), int(new)) + 1}  # open browsers see that it changed
+            req.service("save_topology")(topo)
+    if "rmm_agents.json" in files:
+        with rmm._STATE_LOCK:
+            rmm._save_state(req.data_dir, files["rmm_agents.json"])
+    if "v57_enterprise.json" in files:
+        with desk._STATE_LOCK:
+            desk._save_state(req.data_dir, files["v57_enterprise.json"])
+    if "golden_templates.json" in files:
+        with golden._LOCK:
+            write_json(golden._golden_path(req.data_dir), files["golden_templates.json"])
+    return [name for name in _FILES if name in files]
+
+
+def _administrator(req: Any, body: dict[str, Any]) -> str:
+    """Who is acting, or "" after answering 403."""
+    if customer_scope(req) is not None or not req.http._report_admin_ok():
+        req.send(403, {"ok": False, "error_key": "v63ErrHaAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
+        return ""
+    return confirmed_actor(req, body)
 
 
 def _route_health(req: Any) -> None:
@@ -67,11 +85,24 @@ def _route_health(req: Any) -> None:
 
 
 def _route_export(req: Any) -> None:
-    req.send(200, export_ha_sync_snapshot(req.data_dir))
+    actor = _administrator(req, {})
+    if actor:
+        append_audit(req.data_dir, "ha_snapshot_exported", actor=actor)
+        req.send(200, export_ha_sync_snapshot(req.data_dir))
 
 
 def _route_apply(req: Any) -> None:
-    req.send_result(apply_ha_sync_snapshot(req.data_dir, req.body()))
+    body = req.body()
+    actor = _administrator(req, body)
+    if not actor:
+        return
+    refused = check_ha_sync_snapshot(body)
+    if refused:
+        req.send(400, refused)
+        return
+    applied = _load_into(req, body["files"])
+    append_audit(req.data_dir, "ha_snapshot_loaded", actor=actor, detail=", ".join(applied))
+    req.send(200, {"ok": True, "applied_files": applied, "applied_at": now_iso()})
 
 
 ROUTES = [

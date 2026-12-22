@@ -6239,8 +6239,8 @@
       ${mainSectionHtml}
     `;
 
-    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.());
-    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapV63?.openRmmMergeModal?.());
+    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapSessionLog?.open());
+    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapEndpointMerge?.open());
 
     // Phase 22.5: Suggested RMM <-> LAN Map auto-links banner
     const autoSlot = view.querySelector("#v78-rmm-autolink-slot");
@@ -7202,7 +7202,7 @@
           const r = await fetchJson("/api/v63/rmm/ai-script", {
             method: "POST",
             headers: rmmHeaders(),
-            body: JSON.stringify({ prompt: pr, os: sel.os || "linux", mode: "draft" }),
+            body: JSON.stringify({ prompt: pr, os: sel.os || "linux", mode: "draft", lang: window.LanMapI18n?.getLang?.() || "en" }),
           });
           const scrEl = view.querySelector("#v56-rmm-d-script");
           if (scrEl && r.script) scrEl.value = r.script;
@@ -7223,7 +7223,7 @@
           const r = await fetchJson("/api/v63/rmm/ai-script", {
             method: "POST",
             headers: rmmHeaders(),
-            body: JSON.stringify({ existing_script: scr, os: sel.os || "linux", mode: "explain" }),
+            body: JSON.stringify({ existing_script: scr, os: sel.os || "linux", mode: "explain", lang: window.LanMapI18n?.getLang?.() || "en" }),
           });
           if (outEl) outEl.textContent = r.explanation || "";
         } catch (e) {
@@ -7378,7 +7378,7 @@
       // Stay on the page the operator was looking at when the view refreshes.
       renderCmdHistory(_rmmHistPage.agentId === sel.agent_id ? _rmmHistPage.page : 1);
 
-      view.querySelector("#v68-rmm-log")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.({ agentId: sel.agent_id }));
+      view.querySelector("#v68-rmm-log")?.addEventListener("click", () => window.LanMapSessionLog?.open({ agentId: sel.agent_id }));
       view.querySelector("#v68-rmm-reboot")?.addEventListener("click", async () => {
         const ok = await uiConfirm(t("v68RebootConfirm", "Restart {h}? The computer restarts 60 seconds after the agent receives the command; unsaved work of anyone signed in there is lost.").replace("{h}", sel.hostname || sel.agent_id));
         if (!ok) return;

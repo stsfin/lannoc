@@ -37,7 +37,7 @@ class LiveServerCase(unittest.TestCase):
     def setUpClass(cls) -> None:
         if cls is LiveServerCase:
             raise unittest.SkipTest("base class")
-        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_live_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_live_", ignore_cleanup_errors=True)  # Windows may still hold a file
         cls.d = Path(cls._tmp.name)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map

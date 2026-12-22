@@ -142,6 +142,19 @@ def get_agent_heartbeat_history(data_dir: Path, agent_id: str, limit: int = 120)
             conn.close()
 
 
+def average_cpu(data_dir: Path, since_ts: float) -> dict[str, dict[str, float]]:
+    """Per endpoint: the average CPU load of its check-ins since then, and how many hours those check-ins span."""
+    with _DB_LOCK:
+        conn = _connect(data_dir)
+        try:
+            rows = conn.execute(
+                "SELECT agent_id, AVG(cpu_pct) AS cpu, MIN(ts) AS first, MAX(ts) AS last FROM rmm_heartbeats "
+                "WHERE ts >= ? AND cpu_pct IS NOT NULL GROUP BY agent_id", (float(since_ts),)).fetchall()
+        finally:
+            conn.close()
+    return {r["agent_id"]: {"cpu_pct": round(r["cpu"], 1), "hours": round((r["last"] - r["first"]) / 3600, 1)} for r in rows}
+
+
 def get_db_stats(data_dir: Path) -> dict[str, Any]:
     with _DB_LOCK:
         conn = _connect(data_dir)

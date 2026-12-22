@@ -991,16 +991,18 @@
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby Z9 Control Center server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
         <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
-          <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared Business Mode SQL database (external / streaming-replicated PostgreSQL on a dedicated server is recommended so the DB isn't a single point of failure) or shared /data storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically."))}
+          <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "This card only tells the agents which server to try next. Nothing keeps two servers in step: a Business Mode database shares the map and the users, but not the endpoints or the tickets. To bring a standby server up to date, download a copy here and load it there. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
         </div>
         <div style="display:grid;gap:6px;margin-bottom:8px">
-          <input id="p17-ha-primary" placeholder="Primary URL (e.g. https://noc-primary.example.com)">
-          <input id="p17-ha-standby" placeholder="Standby URLs (comma-separated, e.g. https://noc-dr.example.com)">
+          <input id="p17-ha-primary" placeholder="${esc(t("haPrimaryPh", "Primary server"))}: https://noc-primary.example.com">
+          <input id="p17-ha-standby" placeholder="${esc(t("haStandbyPh", "Standby servers, separated by commas"))}: https://noc-dr.example.com">
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button type="button" class="btn primary sm" id="p17-ha-save">${esc(t("ui.save", "Save"))}</button>
           <button type="button" class="btn sm" id="p17-ha-probe">${esc(t("ui.p17HaProbe", "Probe HA Peers"))}</button>
-          <a class="btn sm" href="/api/v63/ha/sync-snapshot" download="lannoc-ha-snapshot.json" style="text-decoration:none">${esc(t("ui.p17HaExportSnap", "Export /data Snapshot"))}</a>
+          <button type="button" class="btn sm" id="p17-ha-copy">${esc(t("p17HaExportSnap", "Download a copy"))}</button>
+          <button type="button" class="btn sm" id="p17-ha-load">${esc(t("haLoad", "Load a copy"))}</button>
+          <input type="file" id="p17-ha-file" accept=".json,application/json" hidden>
           <span id="p17-ha-status" class="hint"></span>
         </div>`;
       grid.appendChild(card);
@@ -1020,10 +1022,39 @@
       });
       document.getElementById("p17-ha-probe").addEventListener("click", async () => {
         const st = document.getElementById("p17-ha-status");
-        st.textContent = "Probing...";
+        st.textContent = "…";
         const res = await apiPost("/api/v57/ha/probe", {});
         const peers = res.peers || {};
-        st.textContent = Object.keys(peers).map((u) => `${u}: ${peers[u].online ? "ONLINE (" + peers[u].latency_ms + "ms)" : "OFFLINE"}`).join(" | ") || "No peers configured";
+        st.textContent = Object.keys(peers).map((u) => `${u}: ${peers[u].online ? `${t("v56OnlineLbl", "Online")} (${peers[u].latency_ms} ms)` : t("v56OfflineLbl", "Offline")}`).join(" | ") || t("v74DcMdmNone", "None");
+      });
+      // The copy holds everything, also the keys that sign commands: an administrator confirms both ways (lannoc_ha_snapshot.py).
+      const core = window.LanMapCore;
+      const status = (msg) => { document.getElementById("p17-ha-status").textContent = msg; };
+      document.getElementById("p17-ha-copy").addEventListener("click", async (ev) => {
+        try {
+          const headers = await core.stepUpHeaders(ev.target.textContent);
+          if (!headers) return;
+          const copy = await core.fetchJson("/api/v63/ha/sync-snapshot", { headers });
+          core.saveFile(`z9-standby-copy-${copy.generated_at.slice(0, 10)}.json`, new Blob([JSON.stringify(copy)], { type: "application/json" }));
+        } catch (e) { status(e.message); }
+      });
+      document.getElementById("p17-ha-load").addEventListener("click", () => document.getElementById("p17-ha-file").click());
+      document.getElementById("p17-ha-file").addEventListener("change", async (ev) => {
+        const file = ev.target.files?.[0];
+        ev.target.value = "";
+        if (!file) return;
+        const label = t("haLoad", "Load a copy");
+        try {
+          let copy = null;
+          try { copy = JSON.parse(await file.text()); } catch (_) {}
+          if (!copy?.files) throw new Error(t("v63ErrHaFile", "This is no copy from a Z9 server."));
+          const when = window.LanMapI18n?.formatTs?.(copy.generated_at) ?? copy.generated_at;
+          if (!(await window.LanMapUI.confirm(core.t("haLoadQ", "Replace the map, endpoints, tickets and golden templates of this server with the copy from {date}?", { date: when }), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
+          const headers = await core.stepUpHeaders(label);
+          if (!headers) return;
+          await core.postJson("/api/v63/ha/sync-snapshot", copy, headers);
+          window.location.reload();
+        } catch (e) { status(e.message); }
       });
     }
 
