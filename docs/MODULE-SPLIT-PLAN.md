@@ -202,6 +202,8 @@ The `/api/*` chain in `serve_map.py` is empty: what remains there are the gates,
 
 **After the last batch: audit of all batches.** Go through the earlier commits once more for what was missed: routes that a read-only user, a guest or a plain link can reach (GET routes that change something or show secrets above all), secrets in answers and exports, network calls while a lock is held, settings or fields lost in a move, answers that say "ok" after a failure, and behaviour that changed without a test. Batches 1–24 come first: from Batch 25 on, tests ran against the old code before each move.
 
+**After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
+
 ### Step 5 — Split the UI
 First pilot: **context-aware help (?)**. Today the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines). Move it to `modules/core/lannoc-help.js` (a shared service like the shell and i18n, so no folder of its own and no module switch) and let each feature register its own topic, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. Then a switched-off or not-yet-loaded module's help disappears from the modal and the guide search, and a new feature brings its own help. Translation keys stay as they are.
 
