@@ -937,6 +937,13 @@ import lannoc_ask_network as _lannoc_ask_network_mod  # noqa: E402
 import lannoc_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
 import lannoc_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
 import lannoc_mdm_connectors as _lannoc_mdm_connectors_mod  # noqa: E402
+import lannoc_omni_search as _lannoc_omni_search_mod  # noqa: E402
+import lannoc_home_view as _lannoc_home_view_mod  # noqa: E402
+import lannoc_msp_dashboard as _lannoc_msp_dashboard_mod  # noqa: E402
+import lannoc_msp_billing as _lannoc_msp_billing_mod  # noqa: E402
+import lannoc_flow_integrations as _lannoc_flow_integrations_mod  # noqa: E402
+import lannoc_power_schedule as _lannoc_power_schedule_mod  # noqa: E402
+import lannoc_airgap_bundle as _lannoc_airgap_bundle_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
 import swos_client as _swos_client_mod  # noqa: E402
@@ -1158,6 +1165,13 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_mobile_push_mod,
     _lannoc_packet_storm_mod,
     _lannoc_mdm_connectors_mod,
+    _lannoc_omni_search_mod,
+    _lannoc_home_view_mod,
+    _lannoc_msp_dashboard_mod,
+    _lannoc_msp_billing_mod,
+    _lannoc_flow_integrations_mod,
+    _lannoc_power_schedule_mod,
+    _lannoc_airgap_bundle_mod,
     _snmp_client_mod,
     _ilo_client_mod,
     _swos_client_mod,

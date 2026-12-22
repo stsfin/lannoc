@@ -1,6 +1,6 @@
-"""Z9 Control Center Modular HTTP Sub-Router for /api/v61/* to /api/v63/*.
+"""Z9 Control Center Modular HTTP Sub-Router for /api/v62/* and /api/v63/*.
 
-Keeps serve_map.py lean by delegating the v61 to v63 GET and POST endpoints
+Keeps serve_map.py lean by delegating the v62 and v63 GET and POST endpoints
 to this self-contained router. Returns True if the path was handled, else False.
 """
 from __future__ import annotations
@@ -12,24 +12,6 @@ from typing import Any, Callable
 
 from lannoc_rmm_agent import check_rmm_permission, rmm_permission_error
 
-from lannoc_msp import (
-    delete_green_energy_schedule,
-    export_airgap_audit_bundle,
-    export_msp_billing_csv,
-    get_home_view_config,
-    get_integrations_status,
-    get_msp_billing_rates,
-    get_msp_billing_summary,
-    get_msp_dashboard_summary,
-    import_airgap_audit_bundle,
-    list_green_energy_schedules,
-    list_imported_airgap_sites,
-    omni_search,
-    run_green_energy_schedule,
-    save_green_energy_schedule,
-    save_home_view_config,
-    save_msp_billing_rates,
-)
 from lannoc_telemetry import (
     calculate_subnet_cidr,
     export_dns_zone,
@@ -92,48 +74,6 @@ def handle_v59_v60_get(
     data_dir: Path,
     load_topology: Callable[[], dict[str, Any]],
 ) -> bool:
-    # --- Phase 20 (v61) GET Routes ---
-    if path == "/api/v61/omni-search":
-        q = str((qs.get("q") or [""])[0])
-        lim = int((qs.get("limit") or ["8"])[0] or 8)
-        handler._send_json(HTTPStatus.OK, omni_search(data_dir, load_topology(), q, limit_per_group=max(1, min(25, lim))))
-        return True
-    if path == "/api/v61/msp-dashboard":
-        handler._send_json(HTTPStatus.OK, get_msp_dashboard_summary(data_dir, load_topology()))
-        return True
-    if path == "/api/v61/home-view":
-        handler._send_json(HTTPStatus.OK, {"ok": True, **get_home_view_config(data_dir)})
-        return True
-    if path == "/api/v61/integrations/status":
-        handler._send_json(HTTPStatus.OK, get_integrations_status(data_dir, load_topology()))
-        return True
-    if path == "/api/v61/msp-billing/summary":
-        month = str((qs.get("month") or [""])[0])
-        handler._send_json(HTTPStatus.OK, get_msp_billing_summary(data_dir, load_topology(), month=month))
-        return True
-    if path == "/api/v61/msp-billing/rates":
-        handler._send_json(HTTPStatus.OK, {"ok": True, **get_msp_billing_rates(data_dir)})
-        return True
-    if path == "/api/v61/msp-billing/export.csv":
-        month = str((qs.get("month") or [""])[0])
-        raw_csv = export_msp_billing_csv(data_dir, load_topology(), month=month).encode("utf-8")
-        handler.send_response(HTTPStatus.OK)
-        handler.send_header("Content-Type", "text/csv; charset=utf-8")
-        handler.send_header("Content-Disposition", f'attachment; filename="lannoc-msp-billing-{month or "current"}.csv"')
-        handler.send_header("Content-Length", str(len(raw_csv)))
-        handler.end_headers()
-        handler.wfile.write(raw_csv)
-        return True
-    if path == "/api/v61/green-energy/schedules":
-        handler._send_json(HTTPStatus.OK, list_green_energy_schedules(data_dir))
-        return True
-    if path == "/api/v61/airgap/sites":
-        handler._send_json(HTTPStatus.OK, list_imported_airgap_sites(data_dir))
-        return True
-    if path == "/api/v61/airgap/export-audit":
-        tag = str((qs.get("site_tag") or ["airgap-site"])[0])
-        handler._send_json(HTTPStatus.OK, export_airgap_audit_bundle(data_dir, load_topology(), site_tag=tag))
-        return True
     # --- Phase 20 (v62) GET Routes ---
     if path == "/api/v62/pcap/list":
         handler._send_json(HTTPStatus.OK, list_pcap_captures(data_dir))
@@ -253,7 +193,7 @@ def handle_v59_v60_post(
     load_topology: Callable[[], dict[str, Any]],
     read_settings_fn: Callable[[], dict[str, Any]],
 ) -> bool:
-    if not (path.startswith("/api/v61/") or path.startswith("/api/v62/") or path.startswith("/api/v63/")):
+    if not (path.startswith("/api/v62/") or path.startswith("/api/v63/")):
         return False
     try:
         body = handler._read_json_body(allow_empty=False) or {}
@@ -282,19 +222,7 @@ def handle_v59_v60_post(
                         handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
                         return True
 
-        if path == "/api/v61/home-view":
-            res = save_home_view_config(data_dir, body)
-        elif path == "/api/v61/msp-billing/rates":
-            res = save_msp_billing_rates(data_dir, body)
-        elif path == "/api/v61/green-energy/save":
-            res = save_green_energy_schedule(data_dir, body)
-        elif path == "/api/v61/green-energy/delete":
-            res = delete_green_energy_schedule(data_dir, str(body.get("id") or ""))
-        elif path == "/api/v61/green-energy/run":
-            res = run_green_energy_schedule(data_dir, str(body.get("id") or ""), action=str(body.get("action") or "wake"), dry_run=bool(body.get("dry_run", True)))
-        elif path == "/api/v61/airgap/import-audit":
-            res = import_airgap_audit_bundle(data_dir, body)
-        elif path == "/api/v62/pcap/start":
+        if path == "/api/v62/pcap/start":
             res = start_pcap_capture(
                 data_dir,
                 str(body.get("agent_id") or ""),
