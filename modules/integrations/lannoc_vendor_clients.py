@@ -26,6 +26,21 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from typing import Any
 
+from lannoc_common import KeyedError, number_between
+
+
+def _refused() -> dict[str, Any]:
+    return {"ok": False, "error_key": "vndErrLogin", "error": "The device refused the sign-in. Check the user name and the password."}
+
+
+def _nothing() -> dict[str, Any]:
+    return {"ok": False, "error_key": "vndErrNoData", "error": "The device answered, but not with this brand's data. Check the brand and the address."}
+
+
+def _with_port(host: str, port: int, usual: int = 80) -> str:
+    """host:port, unless it is the usual port or the address names one already."""
+    return host if not port or port == usual or re.search(r":\d+$", host) else f"{host}:{port}"
+
 
 def _ssl_ctx(verify: bool = False) -> ssl.SSLContext:
     ctx = ssl.create_default_context()
@@ -147,8 +162,8 @@ def probe_tplink_archer_c6u(host: str, password: str = "") -> dict[str, Any]:
         # Check web login page / model info
         req = urllib.request.Request(f"{base}/cgi-bin/luci/;stok=/login?form=auth", method="GET")
         with urllib.request.urlopen(req, timeout=5, context=_ssl_ctx()) as resp:
-            txt = resp.read().decode("utf-8", errors="replace")[:2000]
-        return {"ok": True, "protocol": "tplink-archer-c6u", "host": host_s, "reachable": True, "preview": txt[:300]}
+            resp.read(2000)
+        return {"ok": True, "protocol": "tplink-archer-c6u", "host": host_s, "reachable": True, "onlyReachable": True}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -158,7 +173,7 @@ def probe_tplink_archer_c6u(host: str, password: str = "") -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 def probe_homekit_hap(host: str, port: int = 51827) -> dict[str, Any]:
     """Probe a HomeKit Accessory Protocol (HAP) IP accessory/bridge endpoint (/accessories).
-    Note: Apple's HMHomeManager API is iOS/macOS-only; LAN NOC probes HAP over IP directly.
+    Note: Apple's HMHomeManager API is iOS/macOS-only; Z9 probes HAP over IP directly.
     """
     host_s = str(host or "").strip()
     if not host_s:
@@ -167,8 +182,9 @@ def probe_homekit_hap(host: str, port: int = 51827) -> dict[str, Any]:
         try:
             req = urllib.request.Request(f"http://{host_s}:{p}/accessories", method="GET")
             with urllib.request.urlopen(req, timeout=2.5) as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
-                return {"ok": True, "protocol": "homekit-hap", "host": host_s, "port": p, "raw": json.loads(raw)}
+                raw = json.loads(resp.read().decode("utf-8", errors="replace"))
+            if isinstance(raw, dict) and "accessories" in raw:  # any other JSON is some other web server
+                return {"ok": True, "protocol": "homekit-hap", "host": host_s, "port": p, "raw": raw}
         except urllib.error.HTTPError as he:
             # HAP returns 401/470 when pairing is required — confirms live HAP endpoint!
             if he.code in (401, 470):
@@ -213,8 +229,16 @@ def probe_netgear_soap(host: str, username: str = "admin", password: str = "", p
 
     try:
         from xml.sax.saxutils import escape as _xml_esc
-        _soap_call("ParentalControl", "Authenticate", f"<NewPassword>{_xml_esc(str(password or ''))}</NewPassword><NewUsername>{_xml_esc(str(username or 'admin'))}</NewUsername>")
+        signed_in = _soap_call("ParentalControl", "Authenticate", f"<NewPassword>{_xml_esc(str(password or ''))}</NewPassword><NewUsername>{_xml_esc(str(username or 'admin'))}</NewUsername>")
+        code = re.search(r"<ResponseCode>\s*(\d+)", signed_in)
+        if code and int(code.group(1)):
+            return _refused()
         info_xml = _soap_call("DeviceInfo", "GetInfo", "")
+        code = re.search(r"<ResponseCode>\s*(\d+)", info_xml)
+        if code and int(code.group(1)):
+            return _refused() if code.group(1) == "401" else _nothing()
+        if "GetInfoResponse" not in info_xml and "ModelName" not in info_xml:
+            return _nothing()
         att_xml = ""
         try:
             att_xml = _soap_call("DeviceInfo", "GetAttachDevice", "")
@@ -258,8 +282,14 @@ def probe_linksys_jnap(host: str, password: str = "", username: str = "admin") -
 
     try:
         info = _jnap("http://linksys.com/jnap/core/GetDeviceInfo")
+        if info.get("result") == "_ErrorUnauthorized":
+            return _refused()
+        if info.get("result") != "OK":
+            return _nothing()
         devices = _jnap("http://linksys.com/jnap/devicelist/GetDevices3") if password else {}
         wan = _jnap("http://linksys.com/jnap/router/GetWANStatus3") if password else {}
+        if "_ErrorUnauthorized" in (devices.get("result"), wan.get("result")):
+            return _refused()
         return {
             "ok": True,
             "protocol": "linksys-jnap",
@@ -345,7 +375,12 @@ def probe_zte_goform(host: str, password: str = "", port: int = 80) -> dict[str,
             form = urllib.parse.urlencode({"isTest": "false", "goformId": "LOGIN", "password": pw_enc}).encode("utf-8")
             lreq = urllib.request.Request(f"{base}/goform/goform_set_cmd_process", data=form, headers=headers, method="POST")
             with opener.open(lreq, timeout=5) as lresp:
-                _ = lresp.read()
+                try:
+                    result = str(json.loads(lresp.read().decode("utf-8", errors="replace")).get("result"))
+                except (ValueError, AttributeError):
+                    result = ""
+            if result not in ("0", "4"):  # 0: signed in, 4: signed in already
+                return _refused()
 
         fields = (
             "modem_main_state,network_type,signalbar,rssi,rsrp,rsrq,sinr,lte_rsrp,lte_rsrq,"
@@ -353,6 +388,8 @@ def probe_zte_goform(host: str, password: str = "", port: int = 80) -> dict[str,
             "monthly_tx_bytes,station_list,battery_vol_percent,battery_charging,sms_unread_num"
         )
         data = _get_cmds(fields)
+        if not isinstance(data, dict) or not any(str(v or "").strip() for v in data.values()):
+            return _nothing()
         return {"ok": True, "protocol": "zte-goform", "host": host_s, "data": data}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
@@ -403,6 +440,9 @@ def probe_huawei_router(host: str, username: str = "", password: str = "") -> di
             )
             try:
                 with opener.open(lreq, timeout=5) as lr:
+                    said = lr.read(4000).decode("utf-8", errors="replace")
+                    if "<error>" in said and "108003" not in said:  # 108003: signed in already
+                        return _refused()
                     new_tok = lr.headers.get("__RequestVerificationToken") or lr.headers.get("__RequestVerificationTokenone")
                     if new_tok:
                         hdrs["__RequestVerificationToken"] = new_tok.split("#")[0]
@@ -427,6 +467,8 @@ def probe_huawei_router(host: str, username: str = "", password: str = "") -> di
             except Exception:
                 pass
 
+        if not any(out.get(k) for k in ("status", "signal", "info")):
+            return _nothing()
         sig = out.get("signal") or {}
         st_d = out.get("status") or {}
         inf = out.get("info") or {}
@@ -460,26 +502,28 @@ def dispatch_vendor_probe(body: dict[str, Any]) -> dict[str, Any]:
     user = str(body.get("username") or "").strip()
     pw = str(body.get("password") or "").strip()
     tok = str(body.get("apiToken") or body.get("token") or "").strip()
-    port = int(body.get("port") or 0)
+    port = int(number_between("port", body.get("port") or 0, 0, 65535))
+    if not host and vendor != "tplink_cloud":
+        return KeyedError("hwErrHost", "Enter the device's host name or IP address.").refusal()
 
     if vendor == "tplink_smarthome":
         return probe_tplink_smarthome(host, port or 9999)
     if vendor == "tplink_cloud":
         return probe_tplink_cloud(user, pw)
     if vendor == "tplink_c6u":
-        return probe_tplink_archer_c6u(host, pw)
+        return probe_tplink_archer_c6u(_with_port(host, port), pw)
     if vendor == "homekit_hap":
         return probe_homekit_hap(host, port or 51827)
     if vendor == "netgear_soap":
         return probe_netgear_soap(host, user or "admin", pw, port or 5000)
     if vendor == "linksys_jnap":
-        return probe_linksys_jnap(host, pw, user or "admin")
+        return probe_linksys_jnap(_with_port(host, port), pw, user or "admin")
     if vendor == "fortinet":
         return probe_fortinet_api(host, tok or pw, port or 443)
     if vendor == "zte_goform":
         return probe_zte_goform(host, pw, port or 80)
     if vendor == "huawei":
-        return probe_huawei_router(host, user, pw)
+        return probe_huawei_router(_with_port(host, port), user, pw)
     return {"ok": False, "error": f"Unknown vendor: {vendor}"}
 
 

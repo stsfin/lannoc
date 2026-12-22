@@ -4,6 +4,28 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **TrueNAS API Key Sent Unencrypted**: When the secure connection to TrueNAS failed, the storage pool card tried again over plain HTTP and sent the API key readable. It no longer does. If your TrueNAS was ever unreachable over HTTPS, make a new API key in it.
+- **Saved Passwords Could Go to Another Address**: Changing the address of a saved vendor integration, or the VPN mesh service, kept the old password and sent it to the new address. The password must now be entered again.
+- **SNMP Trap Log Showed the Community**: The community of a trap, which is a password, was part of the logged message. Traps are now read properly: the log shows what happened (*linkDown*, *coldStart* and so on) and the values that came with it, without the community.
+
+### Added & Changed
+- **Saved Integrations Are Really Polled**: *Save for Auto-Poll* only polled when you pressed the button. Z9 now asks the saved devices every 15 minutes, and the Proxmox of your settings too, so the search for idle machines has fresh data.
+- **Map Search in Plain Words**: *Natural-Language Map Filter* found devices but never marked them on the map. It now dims all others until you press *Show All*. It finds devices by any of their IP or MAC addresses, "all switches" and "all ups", and says when no device has everything you asked for.
+- **AI Switches in Settings Work**: The switches for the AI text in executive reports and for the AI step in flows did nothing. Both are followed now. The third switch, which never had a function, is gone.
+- **Map Notes**: Each note is saved by itself, so two people no longer overwrite each other's notes. Users who may edit the map can add them. The 101st note is refused; before, Z9 said it was saved and dropped it.
+- **Port Changes**: The card also shows devices whose ports have all closed, devices that left the map and new ones.
+
+### Fixed
+- **Incident Report Made Things Up**: Without an AI the report said that the connection was "restored and verified" and had an invented timeline. It now holds what Z9 recorded about the device in the last 24 hours, and marks the parts for you to fill in. The AI is told not to invent anything. The *CVE and configuration explainer* says that it needs the AI instead of giving a ready-made text.
+- **Import Matcher**: Lists separated by semicolons, as a Finnish or German Excel saves them, were read as one column. "Description" was taken for an IP address and "Snmp" for a serial number, and MAC addresses with dashes never matched.
+- **Firmware Check Said OK Without Checking**: Every reported version got a green *ok*. The card now says that a version is not on its short list of old ones, and the list knows more old systems.
+- **Address Conflicts Between Devices With the Same Name** were not shown, nor MAC addresses written in different ways.
+- **Netgear, Linksys, ZTE and Huawei Said OK With a Wrong Password**. They now say that the sign-in was refused, or that the device does not answer like that brand.
+- **Cable Tracer** shows the switch ports of the links, and says when the map has no path to a router.
+- **Digest Preview** never found the speed tests. It reads the same history as the Stats card.
+- The cards of this group are translated in all 31 languages.
+
 ## [5.27.0] — 2026-12-22
 
 ### Security

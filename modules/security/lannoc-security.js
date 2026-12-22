@@ -160,7 +160,7 @@
           <h2>${VPN_SVG} ${esc(t("v35VpnTitle", "Tailscale / Headscale / NetBird VPN Mesh"))}</h2>
           <span class="badge ${vpnActive ? "ok" : ""}" id="v35-vpn-badge">${esc(vpnActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v35-vpn-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v35-vpn-save">${window.LanMapCore.ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v35VpnHint", "Monitor live VPN mesh peers, exit nodes, and key-expiry dates on the Stats dashboard and add remote peers to your Topology Map."))}</p>
       <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v35-vpn-en" ${v.enabled ? "checked" : ""} /><span>${esc(t("v35VpnEnable", "Enable Live VPN Mesh Integration"))}</span></label>
@@ -170,10 +170,10 @@
           <option value="headscale" ${v.provider === "headscale" ? "selected" : ""}>Headscale</option>
           <option value="netbird" ${v.provider === "netbird" ? "selected" : ""}>NetBird</option>
         </select>
-        <input id="v35-vpn-url" type="text" placeholder="Headscale / NetBird URL (if self-hosted)" value="${esc(v.baseUrl || "")}" style="flex:1;min-width:170px" />
+        <input id="v35-vpn-url" type="text" placeholder="${esc(t("vpnUrlPh", "Address of your own Headscale or NetBird server"))}" value="${esc(v.baseUrl || "")}" style="flex:1;min-width:170px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v35-vpn-tn" type="text" placeholder="Tailnet (- for default)" value="${esc(v.tailnet || "-")}" style="width:130px" />
+        <input id="v35-vpn-tn" type="text" placeholder="Tailnet" value="${esc(v.tailnet || "-")}" style="width:130px" />
         <input id="v35-vpn-tok" type="password" placeholder="${esc(v.hasToken ? t("v31AzureSecretSavedPh", "API Token (saved)") : t("v33CfTokPh", "API Bearer Token"))}" style="flex:1;min-width:170px" />
       </div>
       <div class="hint" id="v35-vpn-msg" style="margin-top:6px"></div>
@@ -222,7 +222,7 @@
     let html = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h2 style="margin:0;display:flex;align-items:center;gap:6px">${VPN_SVG} ${esc(t("v35VpnCardTitle", "VPN Mesh Peers"))} <span class="badge">${esc(data.provider || "")}</span> <span class="badge ok">${data.onlineCount || 0}/${data.total || 0}</span></h2>
-        <button type="button" class="btn xs" id="v35-vpn-refresh">🔄</button>
+        <button type="button" class="btn xs" id="v35-vpn-refresh" title="${esc(t("v24RefreshBtn", "Refresh"))}">${window.LanMapCore.ico("refresh", 12)}</button>
       </div>
     `;
     if (data.error) {
@@ -231,8 +231,8 @@
       html += `<div style="display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto">`;
       for (const p of peers.slice(0, 20)) {
         html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
-          <span><b>${esc(p.name)}</b> <span class="hint">${esc(p.ip)} ${p.os ? "· " + esc(p.os) : ""}${p.exitNode ? " · 🚪 Exit" : ""}</span></span>
-          <span style="color:${p.online ? "#34d399" : "#94a3b8"};font-weight:700">● ${p.online ? "Online" : "Offline"}</span>
+          <span><b>${esc(p.name)}</b> <span class="hint">${esc(p.ip)} ${p.os ? "· " + esc(p.os) : ""}${p.exitNode ? " · " + esc(t("vpnExitNode", "exit node")) : ""}</span></span>
+          <span style="color:${p.online ? "#34d399" : "#94a3b8"};font-weight:700">● ${esc(p.online ? t("onlineLower", "online") : t("offlineLower", "offline"))}</span>
         </div>`;
       }
       html += `</div>`;
@@ -255,10 +255,10 @@
     }
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>📈 ${esc(t("v35DigestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
-        <button type="button" class="btn xs primary" id="v35-dig-btn">🔍 ${esc(t("v35DigestBtn", "Preview Digest"))}</button>
+        <h2>${window.LanMapCore.ico("barChart", 16)} ${esc(t("v35DigestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
+        <button type="button" class="btn xs primary" id="v35-dig-btn">${esc(t("v35DigestBtn", "Preview Digest"))}</button>
       </div>
-      <p class="hint">${esc(t("v35DigestHint", "Preview latest ISP speedtest stats, Fiber ONT optical Rx/Tx levels, and recent Business Mode Audit Log entries included in reports."))}</p>
+      <p class="hint">${esc(t("v35DigestHint", "The latest speed test, the light level of the fibre terminal and the newest audit log entries of Business Mode in one place."))}</p>
       <div id="v35-dig-out" class="hint" style="font-size:11.5px"></div>
     `;
     card.querySelector("#v35-dig-btn")?.addEventListener("click", async () => {
@@ -267,10 +267,11 @@
       try {
         const d = await fetchJson("/api/v35/digest-preview");
         const parts = [];
-        if (d.latestSpeedtest) parts.push(`⚡ Speedtest: ↓${d.latestSpeedtest.downMbps || "?"} / ↑${d.latestSpeedtest.upMbps || "?"} Mbps`);
-        if (d.fiberOnt && d.fiberOnt.ok) parts.push(`🌐 Fiber: ${d.fiberOnt.ponState || "OK"} (Rx ${d.fiberOnt.rxDbm ?? "—"} dBm)`);
-        if (Array.isArray(d.recentAudit)) parts.push(`🛡️ Audit entries: ${d.recentAudit.length}`);
-        if (out) out.innerHTML = parts.map((x) => `<div>${esc(x)}</div>`).join("") || "No speedtest, fiber, or audit data yet.";
+        const say = window.LanMapCore.serverText;
+        if (d.latestSpeedtest) parts.push(say("digSpeed", "Speed test {ts}: {down} Mbps down, {ping} ms", { ts: d.latestSpeedtest.ts, down: d.latestSpeedtest.downMbps, ping: d.latestSpeedtest.pingMs }));
+        if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.ponState || "OK", rx: d.fiberOnt.rxDbm ?? "—" }));
+        if (Array.isArray(d.recentAudit) && d.recentAudit.length) parts.push(say("digAudit", "Audit log entries: {n}", { n: d.recentAudit.length }));
+        if (out) out.innerHTML = parts.map((x) => `<div>${esc(x)}</div>`).join("") || esc(t("digNone", "There is no speed test, fibre or audit log data yet."));
       } catch (e) {
         if (out) out.textContent = "❌ " + trMsg(e.message);
       }

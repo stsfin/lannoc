@@ -853,6 +853,7 @@ import lannoc_net_audit as _net_audit_mod  # noqa: E402
 import lannoc_device_poll as _device_poll_mod  # noqa: E402
 import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
 import lannoc_syslog_traps as _syslog_traps_mod  # noqa: E402
+from lannoc_device_poll import poll_if_due as poll_vendors_if_due  # noqa: E402
 import checkmk_client as _checkmk_client_routes_mod  # noqa: E402
 import azure_client as _azure_client_routes_mod  # noqa: E402
 import fiber_ont_client as _fiber_ont_client_routes_mod  # noqa: E402
@@ -1435,7 +1436,7 @@ _last_ha_status: dict[str, Any] = {
 # A Business Mode user needs "devices:power" for these, not "settings:write".
 DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle", "/api/v37/quick-action"})
 # And "map:write" for these, as for saving the map: they change nothing else.
-MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply"})
+MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
@@ -6598,6 +6599,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                             poll_rack_env_sensors(DATA_DIR, cur_env, _alerts.notify)
                     except Exception as exc_env:
                         log(f"Rack sensor poll failed: {exc_env}")
+                try:
+                    poll_vendors_if_due(DATA_DIR, _saved_settings())
+                except Exception as exc_vnd:
+                    log(f"Saved integrations poll failed: {exc_vnd}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
                 global _nokia_sros_last_poll
                 try:

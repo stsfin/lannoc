@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import first_node_ip, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 # ---------------------------------------------------------------------------
 # 1. WireGuard & Tailscale VPN Overlay
@@ -306,7 +306,7 @@ def _extract_node_ports(topology: dict[str, Any]) -> dict[str, dict[str, Any]]:
         if ports:
             out[nid] = {
                 "label": str(n.get("label") or nid),
-                "ip": str((n.get("ips") or [n.get("ip") or ""])[0] or ""),
+                "ip": first_node_ip(n),
                 "ports": sorted(ports),
             }
     return out
@@ -318,7 +318,7 @@ def save_port_baseline(data_dir: Path, topology: dict[str, Any]) -> dict[str, An
         "devices": _extract_node_ports(topology),
     }
     with _port_lock:
-        _port_baseline_file(data_dir).write_text(json.dumps(snap, indent=2), encoding="utf-8")
+        _write_json(_port_baseline_file(data_dir), snap)
     return snap
 
 
@@ -344,7 +344,9 @@ def compute_port_diff(data_dir: Path, topology: dict[str, Any]) -> dict[str, Any
 
     base_devs = baseline["devices"]
     changes: list[dict[str, Any]] = []
-    for nid, cur in current.items():
+    on_map = {str(n.get("id") or "") for n in topology.get("nodes") or [] if isinstance(n, dict)}
+    for nid in [*current, *(k for k in base_devs if k not in current)]:  # the latter: every port closed, or no longer on the map
+        cur = current.get(nid) or {**base_devs[nid], "ports": []}
         cur_set = set(cur["ports"])
         prev_set = set((base_devs.get(nid) or {}).get("ports") or [])
         added = sorted(cur_set - prev_set)
@@ -352,8 +354,9 @@ def compute_port_diff(data_dir: Path, topology: dict[str, Any]) -> dict[str, Any
         if added or removed:
             changes.append({
                 "nodeId": nid,
-                "label": cur["label"],
-                "ip": cur["ip"],
+                "label": cur.get("label") or nid,
+                "ip": cur.get("ip") or "",
+                "state": "new" if nid not in base_devs else "" if nid in on_map else "gone",
                 "addedPorts": added,
                 "removedPorts": removed,
             })

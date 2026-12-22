@@ -653,7 +653,7 @@
         const r = await fetch("/api/v29/ha-power-sensors");
         const j = await r.json();
         if (!j.ok || !Array.isArray(j.sensors) || !j.sensors.length) {
-          if (msg) msg.textContent = `⚠ ${trMsg(j.error || "No Home Assistant power sensors found")}`;
+          if (msg) msg.textContent = `⚠ ${j.error ? trMsg(j.error) : t("rackHaNone", "Home Assistant has no power sensors.")}`;
           return;
         }
         let matched = 0;
@@ -2875,8 +2875,8 @@
     card.className = "v24-card hidden";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>💽 ${esc(t("v29ZfsTitle", "TrueNAS Storage Pools & ZFS Health"))}</h3>
-        <button type="button" class="btn xs" id="v29-zfs-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <h3>${window.LanMapCore.ico("hardDrive", 16)} ${esc(t("v29ZfsTitle", "TrueNAS Storage Pools & ZFS Health"))}</h3>
+        <button type="button" class="btn xs" id="v29-zfs-refresh">${window.LanMapCore.ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
       </div>
       <div id="v29-zfs-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
     `;
@@ -2949,10 +2949,10 @@
     card.className = "v24-card";
     card.innerHTML = `
       <div class="v24-head">
-        <h3>🔎 ${esc(t("v29PortDiffTitle", "Port-Change & New-Service Diff"))}</h3>
+        <h3>${window.LanMapCore.ico("search", 16)} ${esc(t("v29PortDiffTitle", "Port-Change & New-Service Diff"))}</h3>
         <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs primary" id="v29-port-save">📌 ${esc(t("v29PortSaveBase", "Save Baseline"))}</button>
-          <button type="button" class="btn xs" id="v29-port-refresh">🔄</button>
+          <button type="button" class="btn xs primary" id="v29-port-save">${window.LanMapCore.ico("pin", 12)} ${esc(t("v29PortSaveBase", "Save Baseline"))}</button>
+          <button type="button" class="btn xs" id="v29-port-refresh" title="${esc(t("v24RefreshBtn", "Refresh"))}">${window.LanMapCore.ico("refresh", 12)}</button>
         </div>
       </div>
       <div id="v29-portdiff-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
@@ -2975,7 +2975,7 @@
     try {
       const j = await fetchJson("/api/v29/port-baseline");
       if (!j.hasBaseline) {
-        body.innerHTML = `<div class="hint">${esc(t("v29PortNoBase", "No port baseline saved yet. Click 📌 Save Baseline to track newly opened or closed ports across your LAN."))} (${j.trackedDevices || 0} devices)</div>`;
+        body.innerHTML = `<div class="hint">${esc(t("v29PortNoBase", "No port baseline saved yet. Press Save Baseline to track newly opened or closed ports across your LAN."))} ${esc(window.LanMapCore.serverText("portTracked", "Devices with known ports: {n}", { n: j.trackedDevices || 0 }))}</div>`;
         return;
       }
       const changes = j.changes || [];
@@ -2986,7 +2986,7 @@
       body.innerHTML = changes.map((c) => {
         const add = (c.addedPorts || []).map((p) => `<span class="v24-pill warn">+${p}</span>`).join(" ");
         const rem = (c.removedPorts || []).map((p) => `<span class="v24-pill" style="opacity:0.7">-${p}</span>`).join(" ");
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(148,163,184,0.14);font-size:12px"><span><b>${esc(c.label)}</b> <small class="hint">${esc(c.ip)}</small></span><div>${add} ${rem}</div></div>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(148,163,184,0.14);font-size:12px"><span><b>${esc(c.label)}</b> <small class="hint">${esc(c.ip)}${c.state === "new" ? ` · ${esc(t("portNew", "new since the baseline"))}` : c.state === "gone" ? ` · ${esc(t("portGone", "no longer on the map"))}` : ""}</small></span><div>${add} ${rem}</div></div>`;
       }).join("");
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -3031,16 +3031,20 @@
     } catch (_) {}
   }
 
-  async function persistAnnotations() {
+  // Sends one note only, so that notes somebody else added in the meantime stay.
+  async function sendNote(change) {
     try {
-      const j = await fetchJson("/api/v29/annotations", {
-        method: "POST",
-        headers: adminHeaders(),
-        body: JSON.stringify({ annotations }),
-      });
-      if (j.ok && Array.isArray(j.annotations)) annotations = j.annotations;
-    } catch (_) {}
+      const j = await window.LanMapCore.postJson("/api/v29/annotations", change, adminHeaders());
+      if (Array.isArray(j.annotations)) annotations = j.annotations;
+      renderAnnotationsOnMap();
+    } catch (err) {
+      const text = err.data ? err.message : window.LanMapCore.serverText("noteNotSaved", "The note was not saved: {error}", { error: trMsg(err.message || err) });
+      window.LanMapCore.toast(text, "error");
+      loadAnnotations();
+    }
   }
+
+  const askNote = (key, english, now) => window.LanMapUI.prompt(t(key, english), now, { title: t("v29AddNoteBtn", "Add Map Note / Wall Jack") });
 
   function renderAnnotationsOnMap() {
     const layer = document.getElementById("nodes-layer");
@@ -3075,15 +3079,12 @@
       g.appendChild(txt);
 
       // Drag to reposition, double-click to edit/delete
-      g.addEventListener("dblclick", (e) => {
+      g.addEventListener("dblclick", async (e) => {
         e.stopPropagation();
         if (document.body.classList.contains("readonly-mode")) return;
-        const next = prompt(t("v29AnnEditPrompt", "Edit note text (leave empty to delete):"), ann.text);
-        if (next === null) return;
-        if (!next.trim()) annotations = annotations.filter((a) => a.id !== ann.id);
-        else ann.text = next.trim();
-        renderAnnotationsOnMap();
-        persistAnnotations();
+        const next = await askNote("v29AnnEditPrompt", "Edit note text (leave empty to delete):", ann.text);
+        if (next === null || next === undefined) return;
+        sendNote(next.trim() ? { put: { ...ann, text: next.trim() } } : { remove: ann.id });
       });
       g.addEventListener("mousedown", (e) => {
         if (e.button !== 0 || document.body.classList.contains("readonly-mode")) return;
@@ -3102,7 +3103,7 @@
         const onUp = () => {
           window.removeEventListener("mousemove", onMove);
           window.removeEventListener("mouseup", onUp);
-          if (moved) persistAnnotations();
+          if (moved) sendNote({ put: ann });
         };
         window.addEventListener("mousemove", onMove);
         window.addEventListener("mouseup", onUp);
@@ -3121,13 +3122,12 @@
         b.type = "button";
         b.id = "btn-v29-add-note";
         b.className = "btn admin-only";
-        b.addEventListener("click", () => {
-          const text = prompt(t("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):"));
+        b.addEventListener("click", async () => {
+          const text = await askNote("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):", "");
           if (!text || !text.trim()) return;
           const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
-          annotations.push({ id: `ann-${Date.now()}`, x: 180, y: 120, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" });
-          renderAnnotationsOnMap();
-          persistAnnotations();
+          const at = 120 + (annotations.length % 10) * 40;  // not on top of the one before it
+          sendNote({ put: { id: `ann-${Date.now()}`, x: 180, y: at, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" } });
         });
         addSwBtn.parentElement?.appendChild(b);
       }

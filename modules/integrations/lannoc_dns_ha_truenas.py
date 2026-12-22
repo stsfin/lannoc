@@ -273,20 +273,16 @@ def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeou
     if not isinstance(raw_pools, list):
         base = host if host.startswith(("http://", "https://")) else f"https://{host}"
         base = base.rstrip("/")
-        ctx = ssl._create_unverified_context()
-        for scheme_base in (base, base.replace("https://", "http://") if base.startswith("https://") else base):
-            try:
-                req = urllib.request.Request(
-                    f"{scheme_base}/api/v2.0/pool",
-                    headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-                )
-                with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-                    parsed = json.loads(resp.read().decode("utf-8", errors="replace"))
-                    if isinstance(parsed, list):
-                        raw_pools = parsed
-                        break
-            except Exception as exc:
-                err_msg = str(exc)
+        # Never http:// on its own: the key would cross the network readable, and TrueNAS cancels a key it gets that way.
+        try:
+            req = urllib.request.Request(
+                f"{base}/api/v2.0/pool",
+                headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context()) as resp:
+                raw_pools = json.loads(resp.read().decode("utf-8", errors="replace"))
+        except Exception as exc:
+            err_msg = str(exc)
 
     if not isinstance(raw_pools, list):
         return {"ok": False, "configured": True, "host": host, "pools": [], "error": err_msg or "Unable to query TrueNAS pools"}

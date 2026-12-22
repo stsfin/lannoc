@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import number_between, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 from lannoc_proxmox import fetch_proxmox_resources
 from lannoc_vendor_clients import dispatch_vendor_probe
 
@@ -68,12 +68,14 @@ def save_vendor_configs(data_dir: Path, incoming: list[dict[str, Any]]) -> list[
             continue
         vid = str(r.get("id") or secrets.token_hex(4))
         prev = existing.get(vid, {})
+        if any(str(prev.get(k) or "").strip().lower() != str(r.get(k) or "").strip().lower() for k in ("vendor", "host")):
+            prev = {}  # the saved password belongs to the old address: it is not sent to another one
         entry = {
             "id": vid,
             "name": str(r.get("name") or r.get("vendor") or "Integration").strip(),
             "vendor": str(r.get("vendor") or "").strip().lower(),
             "host": str(r.get("host") or "").strip(),
-            "port": int(r.get("port") or 0),
+            "port": int(number_between("port", r.get("port") or 0, 0, 65535)),
             "username": str(r.get("username") or "").strip(),
             "tokenId": str(r.get("tokenId") or "").strip(),
             "enabled": bool(r.get("enabled", True)),
@@ -86,37 +88,55 @@ def save_vendor_configs(data_dir: Path, incoming: list[dict[str, Any]]) -> list[
     return get_vendor_configs(data_dir, include_secrets=False)
 
 
-def poll_all_vendor_configs(data_dir: Path) -> dict[str, Any]:
-    configs = get_vendor_configs(data_dir, include_secrets=True)
-    results: dict[str, Any] = {}
-    for cfg in configs:
-        if not cfg.get("enabled", True):
-            continue
-        vid = cfg["id"]
-        vendor = cfg.get("vendor", "")
-        try:
-            if vendor == "proxmox":
-                res = fetch_proxmox_resources(
-                    cfg.get("host", ""),
-                    cfg.get("tokenId", ""),
-                    cfg.get("tokenSecret", ""),
-                    cfg.get("port") or 8006,
-                )
-            else:
-                res = dispatch_vendor_probe(cfg)
-            results[vid] = {
-                "id": vid,
-                "name": cfg.get("name", vendor),
-                "vendor": vendor,
-                "host": cfg.get("host", ""),
-                "polledAt": _now_iso(),
-                **res,
-            }
-        except Exception as exc:
-            results[vid] = {"id": vid, "name": cfg.get("name", vendor), "vendor": vendor, "ok": False, "error": str(exc)}
-    payload = {"updatedAt": _now_iso(), "items": list(results.values())}
-    _write_json(data_dir / "vendor_live.json", payload)
+POLL_EVERY_SEC = 900
+_poll_lock = threading.Lock()
+_last_poll = 0.0
+
+
+def _poll_one(cfg: dict[str, Any]) -> dict[str, Any]:
+    vendor = cfg.get("vendor", "")
+    row = {"id": cfg["id"], "name": cfg.get("name", vendor), "vendor": vendor, "host": cfg.get("host", ""), "polledAt": _now_iso()}
+    try:
+        if vendor == "proxmox":
+            res = fetch_proxmox_resources(cfg.get("host", ""), cfg.get("tokenId", ""), cfg.get("tokenSecret", ""),
+                                          cfg.get("port") or 8006, bool(cfg.get("verifyTls")))
+        else:
+            res = dispatch_vendor_probe(cfg)
+        return {**row, **res}
+    except Exception as exc:
+        return {**row, "ok": False, "error": str(exc)}
+
+
+def _to_poll(data_dir: Path, saved: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The saved integrations, and the Proxmox connection of Settings unless the same host is among them."""
+    rows = [c for c in get_vendor_configs(data_dir, include_secrets=True) if isinstance(c, dict) and c.get("id") and c.get("enabled", True)]
+    pve = (saved or {}).get("proxmox")
+    if isinstance(pve, dict) and pve.get("host") and pve.get("tokenSecret") and not any(c.get("vendor") == "proxmox" and c.get("host") == pve["host"] for c in rows):
+        rows.append({**pve, "id": "settings-proxmox", "name": "Proxmox VE", "vendor": "proxmox", "verifyTls": pve.get("verifyTls", True)})
+    return rows
+
+
+def poll_all_vendor_configs(data_dir: Path, saved: dict[str, Any] | None = None) -> dict[str, Any]:
+    global _last_poll
+    with _poll_lock:  # the button and the timer never run side by side
+        _last_poll = time.time()
+        rows = _to_poll(data_dir, saved)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8, thread_name_prefix="vendor-poll") as pool:
+            items = list(pool.map(_poll_one, rows))
+        payload = {"updatedAt": _now_iso(), "items": items}
+        _write_json(data_dir / "vendor_live.json", payload)
     return {"ok": True, **payload}
+
+
+def poll_if_due(data_dir: Path, saved: dict[str, Any]) -> threading.Thread | None:
+    """Called often: polls every 15 minutes, in its own thread so that a device that does not answer holds nothing up."""
+    global _last_poll
+    if time.time() - _last_poll < POLL_EVERY_SEC or not _to_poll(data_dir, saved):
+        return None
+    _last_poll = time.time()
+    th = threading.Thread(target=poll_all_vendor_configs, args=(data_dir, saved), daemon=True, name="vendor-poll")
+    th.start()
+    return th
 
 
 def get_vendor_live_state(data_dir: Path) -> dict[str, Any]:
@@ -140,7 +160,7 @@ def _route_vendor_live(req: Any) -> None:
 
 
 def _route_vendor_poll(req: Any) -> None:
-    req.send(200, poll_all_vendor_configs(req.data_dir))
+    req.send(200, poll_all_vendor_configs(req.data_dir, req.settings()))
 
 
 ROUTES = [

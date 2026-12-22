@@ -2319,27 +2319,11 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const { t, esc, ico, authHeaders: adminHeaders, fetchJson, serverText, saveFile } = window.LanMapCore;
   const curLang = () => (window.LanMapI18n?.getLang?.() || "en");
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1")) || sessionStorage.getItem("lanmap_admin_token");
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
+  // Who wrote a text: the model's name, or that no model did.
+  const writtenBy = (source) => (String(source || "").startsWith("fallback") ? "" : serverText("aiWrittenBy", "Written by {model}. Check it before you pass it on.", { model: source }));
 
   function ensureCard(gridId, cardId) {
     const grid = document.getElementById(gridId);
@@ -2365,41 +2349,38 @@
     card.dataset.v26Cat = "ai";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>🧠 ${esc(t("v51AiOptsTitle", "Deeper Local AI Features (Opt-In)"))}</h3>
-        <span class="badge" id="v51-ai-badge">Local Ollama</span>
+        <h3>${ico("brain", 16)} ${esc(t("v51AiOptsTitle", "Deeper Local AI Features (Opt-In)"))}</h3>
+        <span class="badge" id="v51-ai-badge"></span>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v51AiOptsDesc", "100% optional, local-only AI capabilities using your configured Ollama / OpenAI-compatible server for Flows, Executive Reports, Incident Write-Ups, and Fuzzy Import Matching."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v51AiOptsDesc", "Optional. Flows, executive reports and incident reports can use the AI server you set up above."))}</p>
       <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:12px">
-        <label class="chk"><input type="checkbox" id="v51-opt-inc" /><span>${esc(t("v51OptInc", "Auto-offer AI Incident Write-Ups & Client-Ready Reports"))}</span></label>
         <label class="chk"><input type="checkbox" id="v51-opt-exec" checked /><span>${esc(t("v51OptExec", "Include AI Narrative in Executive NOC Reports"))}</span></label>
         <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("v51OptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button type="button" class="btn xs primary" id="v51-opt-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v51-opt-save">${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
         <span class="hint" id="v51-opt-st" style="font-size:11px"></span>
       </div>
     `;
     grid.appendChild(card);
 
     fetchJson("/api/v51/ai/options").then((c) => {
-      card.querySelector("#v51-opt-inc").checked = !!c.autoDraftIncidents;
       card.querySelector("#v51-opt-exec").checked = c.includeInExecReports !== false;
       card.querySelector("#v51-opt-flow").checked = c.enableFlowTriage !== false;
       const b = card.querySelector("#v51-ai-badge");
-      if (b) b.textContent = c.aiConfigured ? `✓ ${c.model}` : t("v51AiFallback", "Heuristic Fallback");
+      if (b) b.textContent = c.aiConfigured ? `✓ ${c.model}` : t("notConfiguredLabel", "Not Configured");
     }).catch(() => {});
 
     card.querySelector("#v51-opt-save")?.addEventListener("click", async () => {
-      await fetchJson("/api/v51/ai/options", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({
-          autoDraftIncidents: card.querySelector("#v51-opt-inc").checked,
+      const st = card.querySelector("#v51-opt-st");
+      try {
+        await post("/api/v51/ai/options", {
           includeInExecReports: card.querySelector("#v51-opt-exec").checked,
           enableFlowTriage: card.querySelector("#v51-opt-flow").checked,
           defaultLang: curLang(),
-        }),
-      });
-      card.querySelector("#v51-opt-st").textContent = t("v48SavedOk", "Saved ✓");
+        });
+        st.textContent = t("v48SavedOk", "Saved ✓");
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
   }
 
@@ -2411,19 +2392,19 @@
     let lastReport = null;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🧠 ${esc(t("v51IncTitle", "AI Incident Write-Up & Report Author"))}</h3>
-        <button type="button" class="btn xs primary" id="v51-inc-draft">✨ ${esc(t("v51IncDraftBtn", "Draft Incident Report"))}</button>
+        <h3>${ico("fileText", 16)} ${esc(t("v51IncTitle", "AI Incident Write-Up & Report Author"))}</h3>
+        <button type="button" class="btn xs primary" id="v51-inc-draft">${esc(t("v51IncDraftBtn", "Draft Incident Report"))}</button>
       </div>
       <div style="display:grid;grid-template-columns:1.3fr 1fr 72px;gap:6px;margin-bottom:6px">
         <input id="v51-inc-t" type="text" placeholder="${esc(t("v51IncTitlePh", "Incident title (e.g. Core Switch Outage)"))}" style="font-size:11.5px" />
         <input id="v51-inc-dev" type="text" placeholder="${esc(t("v49PmNodePh", "Device / IP"))}" style="font-size:11.5px" />
-        <input id="v51-inc-dur" type="number" min="1" value="15" style="font-size:11.5px" title="Duration (min)" />
+        <input id="v51-inc-dur" type="number" min="1" value="15" style="font-size:11.5px" title="${esc(t("v83MinutesPh", "Minutes"))}" />
       </div>
       <textarea id="v51-inc-notes" rows="2" placeholder="${esc(t("v51IncNotesPh", "Optional operator notes, symptoms, or root-cause clues…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
       <div id="v51-inc-actions" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-        <button type="button" class="btn xs" id="v51-inc-md">⬇ MD</button>
-        <button type="button" class="btn xs" id="v51-inc-pdf">🖨️ PDF</button>
-        <button type="button" class="btn xs primary" id="v51-inc-tk">🎫 ${esc(t("v51IncPushTk", "Push to Ticket"))}</button>
+        <button type="button" class="btn xs" id="v51-inc-md">${ico("download", 12)} MD</button>
+        <button type="button" class="btn xs" id="v51-inc-pdf">${ico("printer", 12)} PDF</button>
+        <button type="button" class="btn xs primary" id="v51-inc-tk">${esc(t("v51IncPushTk", "Push to Ticket"))}</button>
         <span class="hint" id="v51-inc-src" style="font-size:10.5px;margin-left:auto"></span>
       </div>
       <pre id="v51-inc-out" style="display:none;max-height:200px;overflow:auto;white-space:pre-wrap;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2));margin:0"></pre>
@@ -2432,29 +2413,24 @@
       const out = card.querySelector("#v51-inc-out");
       const acts = card.querySelector("#v51-inc-actions");
       out.style.display = "block";
-      out.textContent = "Drafting incident report…";
+      out.textContent = t("loadingWord", "Loading...");
+      acts.style.display = "none";
       try {
-        lastReport = await fetchJson("/api/v51/ai/incident-report", {
-          method: "POST", headers: adminHeaders(),
-          body: JSON.stringify({
-            title: card.querySelector("#v51-inc-t").value || "Network Incident Report",
-            device: card.querySelector("#v51-inc-dev").value || "Core Gateway",
-            durationMin: Number(card.querySelector("#v51-inc-dur").value || 15),
-            notes: card.querySelector("#v51-inc-notes").value || "",
-            lang: curLang(),
-          }),
+        lastReport = await post("/api/v51/ai/incident-report", {
+          title: card.querySelector("#v51-inc-t").value.trim(),
+          device: card.querySelector("#v51-inc-dev").value.trim(),
+          durationMin: card.querySelector("#v51-inc-dur").value || 15,
+          notes: card.querySelector("#v51-inc-notes").value || "",
+          lang: curLang(),
         });
         out.textContent = lastReport.markdown || "";
         acts.style.display = "flex";
-        card.querySelector("#v51-inc-src").textContent = `${lastReport.source} · SLA -${lastReport.slaImpactPct}%`;
-      } catch (e) { out.textContent = `✕ ${e.message}`; }
+        card.querySelector("#v51-inc-src").textContent = `${writtenBy(lastReport.source) || t("aiNoModel", "Written without AI, from what Z9 recorded. Fill in the rest.")}`;
+      } catch (e) { lastReport = null; out.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v51-inc-md")?.addEventListener("click", () => {
       if (!lastReport) return;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([lastReport.markdown || ""], { type: "text/markdown;charset=utf-8" }));
-      a.download = `${lastReport.id || "incident-report"}.md`;
-      a.click();
+      saveFile(`${lastReport.id || "incident-report"}.md`, new Blob([lastReport.markdown || ""], { type: "text/markdown;charset=utf-8" }));
     });
     card.querySelector("#v51-inc-pdf")?.addEventListener("click", () => {
       if (!lastReport) return;
@@ -2463,11 +2439,11 @@
     });
     card.querySelector("#v51-inc-tk")?.addEventListener("click", async () => {
       if (!lastReport) return;
-      const r = await fetchJson("/api/v48/ticketing/create", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({ subject: lastReport.title, description: lastReport.markdown, nodeIp: lastReport.ip, source: "ai_incident" }),
-      });
-      card.querySelector("#v51-inc-src").textContent = `🎫 ${r.ticket?.id || "Created"} ✓`;
+      const src = card.querySelector("#v51-inc-src");
+      try {
+        const r = await post("/api/v48/ticketing/create", { subject: lastReport.title, description: lastReport.markdown, nodeIp: lastReport.ip, source: "ai_incident" });
+        src.textContent = serverText("aiTicketMade", "Ticket {id} created", { id: r.ticket?.id || "" });
+      } catch (e) { src.textContent = `✕ ${e.message}`; }
     });
   }
 
@@ -2478,10 +2454,10 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🛡️ ${esc(t("v51ExpTitle", "AI Config-Drift & CVE Explainer"))}</h3>
+        <h3>${ico("shield", 16)} ${esc(t("v51ExpTitle", "AI Config-Drift & CVE Explainer"))}</h3>
         <div style="display:flex;gap:4px">
-          <select id="v51-exp-kind" style="font-size:11px;padding:2px 5px"><option value="diff">Config Diff</option><option value="cve">CVE / Advisory</option></select>
-          <button type="button" class="btn xs primary" id="v51-exp-go">🧠 ${esc(t("v51ExpBtn", "Explain & Draft Fix"))}</button>
+          <select id="v51-exp-kind" style="font-size:11px;padding:2px 5px"><option value="diff">${esc(t("aiKindDiff", "Configuration change"))}</option><option value="cve">CVE</option></select>
+          <button type="button" class="btn xs primary" id="v51-exp-go">${esc(t("v51ExpBtn", "Explain & Draft Fix"))}</button>
         </div>
       </div>
       <textarea id="v51-exp-in" rows="2" placeholder="${esc(t("v51ExpPh", "Paste a router/switch config diff or CVE advisory…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
@@ -2490,13 +2466,10 @@
     card.querySelector("#v51-exp-go")?.addEventListener("click", async () => {
       const out = card.querySelector("#v51-exp-out");
       out.style.display = "block";
-      out.textContent = "Analyzing…";
+      out.textContent = t("loadingWord", "Loading...");
       try {
-        const r = await fetchJson("/api/v51/ai/explain", {
-          method: "POST", headers: adminHeaders(),
-          body: JSON.stringify({ kind: card.querySelector("#v51-exp-kind").value, content: card.querySelector("#v51-exp-in").value, lang: curLang() }),
-        });
-        out.textContent = r.explanation || "";
+        const r = await post("/api/v51/ai/explain", { kind: card.querySelector("#v51-exp-kind").value, content: card.querySelector("#v51-exp-in").value, lang: curLang() });
+        out.textContent = `${r.explanation || ""}\n\n${writtenBy(r.source)}`;
       } catch (e) { out.textContent = `✕ ${e.message}`; }
     });
   }
@@ -2508,17 +2481,21 @@
     if (!card) return;
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>📊 ${esc(t("v51ExecTitle", "AI Executive NOC Narrative"))}</h3>
-        <button type="button" class="btn xs primary" id="v51-exec-go">✨ ${esc(t("v51ExecBtn", "Generate Summary"))}</button>
+        <h3>${ico("barChart", 16)} ${esc(t("v51ExecTitle", "AI Executive NOC Narrative"))}</h3>
+        <button type="button" class="btn xs primary" id="v51-exec-go">${esc(t("v51ExecBtn", "Generate Summary"))}</button>
       </div>
-      <div id="v51-exec-out" class="hint" style="font-size:11.5px;white-space:pre-wrap">${esc(t("v51ExecHint", "Generate a concise executive health, risk, and action summary in your active UI language using Local Ollama."))}</div>
+      <div id="v51-exec-out" class="hint" style="font-size:11.5px;white-space:pre-wrap">${esc(t("v51ExecHint", "A short summary of the state of the network in your language. The local AI writes it when it is set up; without it you get the plain numbers."))}</div>
     `;
     card.querySelector("#v51-exec-go")?.addEventListener("click", async () => {
       const out = card.querySelector("#v51-exec-out");
-      out.textContent = "Generating executive narrative…";
+      out.textContent = t("loadingWord", "Loading...");
       try {
-        const r = await fetchJson("/api/v51/ai/exec-summary", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ lang: curLang() }) });
-        out.textContent = r.narrative || "";
+        const r = await post("/api/v51/ai/exec-summary", { lang: curLang() });
+        const c = r.counts || {};
+        const plain = [serverText("aiExecCounts", "Devices: {total}. Online: {online}. Offline: {offline}. Not checked: {unknown}.", c)];
+        if (c.offlineNames?.length) plain.push(serverText("aiExecDown", "Offline now: {names}", { names: c.offlineNames.join(", ") }));
+        if (c.watts > 0) plain.push(serverText("aiExecPower", "Power use of the racks: {watts} W", c));
+        out.textContent = writtenBy(r.source) ? `${r.narrative}\n\n${writtenBy(r.source)}` : plain.join("\n");
       } catch (e) { out.textContent = `✕ ${e.message}`; }
     });
   }
@@ -2533,13 +2510,13 @@
     bd.innerHTML = `
       <div class="modal-card" style="width:min(820px,95vw);max-height:88vh;display:flex;flex-direction:column">
         <div class="modal-head">
-          <h3>🔀 ${esc(t("v51FuzzyTitle", "AI-Assisted Import Mapper & Fuzzy CMDB Matcher"))}</h3>
+          <h3>${ico("shuffle", 16)} ${esc(t("v51FuzzyTitle", "Match a List Against the Map"))}</h3>
           <button type="button" class="btn xs" id="v51-fz-x">✕</button>
         </div>
         <div style="padding:14px;overflow:auto;display:flex;flex-direction:column;gap:8px">
-          <div class="hint" style="font-size:11.5px">${esc(t("v51FuzzyHint", "Paste CSV or JSON rows (e.g. from IT Glue, NetBox, Snipe-IT, or spreadsheets) to auto-map columns and fuzzy-match against live Z9 Control Center devices."))}</div>
-          <textarea id="v51-fz-in" rows="5" placeholder="Host,IPAddr,SerialNo&#10;Core-SW1,192.168.0.2,SN12345" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11.5px"></textarea>
-          <button type="button" class="btn xs primary" id="v51-fz-run" style="align-self:flex-start">🧠 ${esc(t("v51FuzzyRun", "Map & Match Devices"))}</button>
+          <div class="hint" style="font-size:11.5px">${esc(t("v51FuzzyHint", "Paste rows as CSV or JSON, for example from IT Glue, NetBox, Snipe-IT or a spreadsheet. Z9 finds out what each column holds and which device on the map each row is. Nothing is changed."))}</div>
+          <textarea id="v51-fz-in" rows="5" placeholder="Host,IPAddr,SerialNo&#10;Core-SW1,192.0.2.2,SN12345" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11.5px"></textarea>
+          <button type="button" class="btn xs primary" id="v51-fz-run" style="align-self:flex-start">${esc(t("v51FuzzyRun", "Map & Match Devices"))}</button>
           <div id="v51-fz-out" style="font-size:11.5px"></div>
         </div>
       </div>
@@ -2549,22 +2526,40 @@
     bd.addEventListener("click", (e) => { if (e.target === bd) bd.remove(); });
     bd.querySelector("#v51-fz-run")?.addEventListener("click", async () => {
       const out = bd.querySelector("#v51-fz-out");
-      out.textContent = "Matching…";
+      out.textContent = t("loadingWord", "Loading...");
       try {
-        const r = await fetchJson("/api/v51/ai/fuzzy-match", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ rawText: bd.querySelector("#v51-fz-in").value }) });
-        const cmap = Object.entries(r.columnMap || {}).map(([k, v]) => `<code>${esc(k)}</code> → <b>${esc(v)}</b>`).join(" · ");
+        const r = await post("/api/v51/ai/fuzzy-match", { rawText: bd.querySelector("#v51-fz-in").value });
+        const kinds = { mac: "MAC", ip: "IP", serial: t("v75Serial", "Serial number"), vendor: t("v77Manufacturer", "Manufacturer"), room: t("roomWord", "Room"), name: t("colName", "Name") };
+        const by = { mac: "MAC", ip: "IP", name: t("fzByName", "similar name") };
+        const cmap = Object.entries(r.columnMap || {}).map(([k, v]) => `<code>${esc(k)}</code> → <b>${esc(kinds[v] || v)}</b>`).join(" · ");
         const rows = (r.matches || []).map((m) => `
           <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
-            <span><b>${esc(m.imported.name || m.imported.ip || "Row")}</b> <span class="hint">${esc(m.imported.ip || "")}</span></span>
-            <span>${m.matchedNodeId ? `→ <b>${esc(m.matchedLabel)}</b> <span class="badge" style="color:#22c55e">${m.confidencePct}%</span>` : `<span class="badge">New</span>`} <span class="hint">${esc(m.reason)}</span></span>
+            <span><b>${esc(m.imported.name || m.imported.ip || m.imported.mac || "—")}</b> <span class="hint">${esc(m.imported.name ? m.imported.ip || "" : "")}</span></span>
+            <span>${m.matchedNodeId ? `→ <b>${esc(m.matchedLabel)}</b> <span class="badge" style="color:#22c55e">${m.confidencePct}%</span>` : `<span class="badge">${esc(t("fzNotOnMap", "Not on the map"))}</span>`} <span class="hint">${esc(by[m.matchedBy] || "")}</span></span>
           </div>
         `).join("");
-        out.innerHTML = `<div style="margin-bottom:6px">Columns: ${cmap || "default"}</div>${rows}`;
+        const more = r.total > r.rowCount ? `<div class="hint">${esc(serverText("shownOf", "{n} of {total} shown", { n: r.rowCount, total: r.total }))}</div>` : "";
+        out.innerHTML = `<div style="margin-bottom:6px">${cmap || esc(t("fzErrRows", "Z9 could not read the rows. Paste CSV with a header row, or a JSON list of objects."))}</div>${rows}${more}`;
       } catch (e) { out.textContent = `✕ ${e.message}`; }
     });
   }
 
   // ── 6. Natural-Language Map Filter & Search Modal ────────────────────────
+
+  // Dims every other device until the user presses the button at the bottom of the map.
+  function showOnMap(ids, text) {
+    document.getElementById("nlq-clear")?.remove();
+    window.LanMapApp?.highlight?.(ids);
+    if (!ids) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "nlq-clear";
+    b.className = "btn primary";
+    b.style.cssText = "position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:900";
+    b.textContent = `${text} · ${t("v26ShowAllBtn", "Show All")}`;
+    b.addEventListener("click", () => showOnMap(null));
+    document.body.appendChild(b);
+  }
 
   function openNlMapQueryModal() {
     document.getElementById("v51-nlq-modal")?.remove();
@@ -2574,12 +2569,12 @@
     bd.innerHTML = `
       <div class="modal-card" style="width:min(640px,94vw)">
         <div class="modal-head">
-          <h3>🔍 ${esc(t("v51NlqTitle", "Natural-Language Map Filter"))}</h3>
+          <h3>${ico("search", 16)} ${esc(t("v51NlqTitle", "Natural-Language Map Filter"))}</h3>
           <button type="button" class="btn xs" id="v51-nlq-x">✕</button>
         </div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:8px">
           <input id="v51-nlq-in" type="text" placeholder="${esc(t("v51NlqPh", "e.g. Show offline devices, Highlight VLAN 20, Find all switches…"))}" style="width:100%;box-sizing:border-box" />
-          <button type="button" class="btn xs primary" id="v51-nlq-go" style="align-self:flex-start">🧠 ${esc(t("v51NlqBtn", "Query & Highlight on Map"))}</button>
+          <button type="button" class="btn xs primary" id="v51-nlq-go" style="align-self:flex-start">${esc(t("v51NlqBtn", "Query & Highlight on Map"))}</button>
           <div id="v51-nlq-out" class="hint" style="font-size:12px"></div>
         </div>
       </div>
@@ -2589,16 +2584,14 @@
     bd.addEventListener("click", (e) => { if (e.target === bd) bd.remove(); });
     bd.querySelector("#v51-nlq-go")?.addEventListener("click", async () => {
       const out = bd.querySelector("#v51-nlq-out");
-      out.textContent = "Querying topology…";
+      out.textContent = t("loadingWord", "Loading...");
       try {
-        const r = await fetchJson("/api/v51/ai/map-query", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ query: bd.querySelector("#v51-nlq-in").value }) });
-        out.innerHTML = `<b>${esc(r.summary)}</b><br/>${(r.matchedIds || []).slice(0, 15).map((id) => `<span class="badge" style="margin:2px">${esc(id)}</span>`).join("")}`;
-        if ((r.matchedIds || []).length) {
+        const r = await post("/api/v51/ai/map-query", { query: bd.querySelector("#v51-nlq-in").value });
+        const head = r.count ? serverText(r.partly ? "nlqPartly" : "nlqFound", r.partly ? "No device has everything you asked for. {n} of {total} have a part of it." : "{n} of {total} devices found", { n: r.count, total: r.total }) : t("v69MobNoDev", "No matching devices.");
+        out.innerHTML = `<b>${esc(head)}</b>${r.summary ? `<br/>${esc(r.summary)}` : ""}<br/>${(r.labels || []).map((x) => `<span class="badge" style="margin:2px">${esc(x)}</span>`).join("")}`;
+        if (r.count) {
           document.getElementById("tab-map")?.click();
-          const set = new Set(r.matchedIds);
-          document.querySelectorAll("[data-node-id]").forEach((el) => {
-            el.style.opacity = set.has(el.getAttribute("data-node-id")) ? "1" : "0.22";
-          });
+          showOnMap(r.matchedIds, head);
         }
       } catch (e) { out.textContent = `✕ ${e.message}`; }
     });

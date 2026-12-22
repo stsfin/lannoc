@@ -4183,7 +4183,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }
   }
 
+  let highlightIds = null;  // set by the map search: only these devices match
+
   function matchesFilter(node) {
+    if (highlightIds && !highlightIds.has(node.id)) return false;
     if (siteFilter !== "all" && String(node.site || "").trim() !== siteFilter) return false;
     if (roomFilter !== "all" && !roomMatches(node.room, roomFilter)) return false;
     if (floorFilter !== "all" && getNodeFloorKey(node) !== floorFilter) return false;
@@ -4501,7 +4504,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const multiIds = window.LanMapMedia?.getSelectedIds?.() || null;
     const isolatedIds = getIsolatedVisibleIds();
     const matchingIds = new Set(data.nodes.filter(matchesFilter).map(n => n.id));
-    const filtering = !isolatedIds && (searchTerm !== "" || roomFilter !== "all" || catFilter !== "all" || statusFilter !== "all");
+    const filtering = !isolatedIds && (highlightIds !== null || searchTerm !== "" || roomFilter !== "all" || catFilter !== "all" || statusFilter !== "all");
 
     const zigbeeNodes = data.nodes.filter(n => getNodeProtocolKind(n) === "zigbee");
     const matterNodes = data.nodes.filter(n => getNodeProtocolKind(n) === "matter");
@@ -6064,7 +6067,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (!showZigbeeInline && isZigbeeChildNode(n)) return false;
       return true;
     });
-    const filtering = !isolatedIds && (searchTerm !== "" || siteFilter !== "all" || roomFilter !== "all" || floorFilter !== "all" || catFilter !== "all" || statusFilter !== "all");
+    const filtering = !isolatedIds && (highlightIds !== null || searchTerm !== "" || siteFilter !== "all" || roomFilter !== "all" || floorFilter !== "all" || catFilter !== "all" || statusFilter !== "all");
     const filteredVisible = filtering ? baseVisible.filter(matchesFilter) : baseVisible;
     const targetNodes = filteredVisible.length ? filteredVisible : (baseVisible.length ? baseVisible : data.nodes);
     const { w: cw, h: ch } = getCardSize();
@@ -8151,6 +8154,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (typeof next.y === "number") view.y = next.y;
       if (typeof next.scale === "number") view.scale = next.scale;
     },
+    highlight: (ids) => { highlightIds = ids && ids.length ? new Set(ids) : null; render(); },
     getSelected: () => selected,
     setSelected: (sel) => {
       selected = sel || null;

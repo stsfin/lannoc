@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import node_ips, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import list_full, node_ips, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 _hist_lock = threading.Lock()
 
@@ -204,7 +204,8 @@ def get_device_history(data_dir: Path, node_id: str, history_payload: dict[str, 
 
 
 
-_ann_lock = threading.Lock()
+_ann_lock = threading.RLock()
+MAX_NOTES = 100
 
 
 def _ann_file(data_dir: Path) -> Path:
@@ -233,9 +234,8 @@ def save_annotations(data_dir: Path, items: list[dict[str, Any]]) -> list[dict[s
         if not text:
             continue
         try:
-            x = int(round(float(it.get("x") or 100)))
-            y = int(round(float(it.get("y") or 100)))
-        except (TypeError, ValueError):
+            x, y = (100 if it.get(k) in (None, "") else int(round(float(it[k]))) for k in ("x", "y"))
+        except (TypeError, ValueError, OverflowError):
             x, y = 100, 100
         kind = str(it.get("kind") or "note").lower()
         if kind not in ("note", "jack", "warning"):
@@ -248,9 +248,21 @@ def save_annotations(data_dir: Path, items: list[dict[str, Any]]) -> list[dict[s
             "kind": kind,
             "color": str(it.get("color") or "#f59e0b")[:24],
         })
+    if len(clean) > MAX_NOTES:
+        raise list_full(MAX_NOTES)
     with _ann_lock:
-        _ann_file(data_dir).write_text(json.dumps(clean[:100], indent=2), encoding="utf-8")
+        _write_json(_ann_file(data_dir), clean)
     return clean
+
+
+def change_annotation(data_dir: Path, put: Any = None, remove: Any = None) -> list[dict[str, Any]]:
+    """Adds, changes or removes one note. The others stay as they are, also those somebody else just added."""
+    gone = str((put or {}).get("id") if isinstance(put, dict) else remove or "")
+    with _ann_lock:
+        rows = load_annotations(data_dir)
+        at = next((i for i, a in enumerate(rows) if gone and a.get("id") == gone), len(rows))
+        rows[at:at + 1] = [put] if isinstance(put, dict) else []
+        return save_annotations(data_dir, rows)
 
 
 # ---------------------------------------------------------------------------
@@ -265,7 +277,11 @@ def _route_annotations_get(req: Any) -> None:
 
 def _route_annotations_post(req: Any) -> None:
     body = req.body(allow_empty=False)
-    req.send(200, {"ok": True, "annotations": save_annotations(req.data_dir, body.get("annotations") or [])})
+    if "put" in body or "remove" in body:
+        rows = change_annotation(req.data_dir, body.get("put"), body.get("remove"))
+    else:
+        rows = save_annotations(req.data_dir, body.get("annotations") or [])
+    req.send(200, {"ok": True, "annotations": rows})
 
 
 def _route_health_score(req: Any) -> None:
