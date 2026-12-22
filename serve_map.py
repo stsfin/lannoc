@@ -5713,7 +5713,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     saved = _read_settings_file()
                 host_hdr = self.headers.get("Host") or f"127.0.0.1:{PORT}"
-                proto = "https" if (self.headers.get("X-Forwarded-Proto") == "https") else "http"
+                proto = "https" if (self.headers.get("X-Forwarded-Proto") == "https" or isinstance(self.connection, ssl.SSLSocket)) else "http"
                 redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
                 url = build_oidc_authorize_url(saved, redir)
                 state = parse_qs(urlparse(url).query)["state"][0]

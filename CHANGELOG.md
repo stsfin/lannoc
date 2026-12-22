@@ -63,6 +63,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Speedtest Tracker Asked an Address Nobody Entered**: With no host saved, the card showed and tested a made-up address. The field is empty now, and *Test* asks for a host.
 - **Only Settings Administrators Could Turn On 2FA**: Every Business Mode user can now protect their own account.
 - **Network Engineers Were Locked Out of the Map Editor**: The page treated users with *map:write* as read-only, and users without any right as administrators, although the server refused what they tried.
+- **Single Sign-On Failed With Built-In HTTPS**: Without a reverse proxy, Z9 gave the provider an `http://` return address although it was opened with HTTPS.
 - **A Slow Database Stopped the Whole Server**: In Business Mode, Z9 held the settings lock while it asked the database who is signed in.
 - **Sign-In Errors Only in English**: Wrong password, disabled account and the 2FA messages are now in all 31 languages. A database failure no longer shows the database server's address on the sign-in page.
 - **A Missing or Wrong 2FA Code Was Logged as a Sign-In**: The audit log now says that it was refused.

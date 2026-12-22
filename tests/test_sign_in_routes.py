@@ -6,6 +6,8 @@ import base64
 import http.client
 import json
 import re
+import socket
+import ssl
 import threading
 import time
 import unittest
@@ -240,6 +242,14 @@ class SignInRouteTests(LiveServerCase):
         self.provider({"preferred_username": "mallory"})
         state, _ = self.start()
         self.assertEqual(self.get(f"/api/v35/oidc/callback?code=c&state={state}")[0], 400)
+
+    def test_return_address_with_built_in_https(self) -> None:
+        self.provider({})
+        self.patch(ssl, "SSLSocket", socket.socket)  # as if this connection were HTTPS
+        _, _, hdr = self.get("/api/v35/oidc/login")
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(hdr["Location"]).query)
+        self.assertTrue(q["redirect_uri"][0].startswith("https://127.0.0.1"), q["redirect_uri"])
+        self.assertIn("Secure", hdr["Set-Cookie"])
 
     def test_own_certificate_authority_can_be_allowed(self) -> None:
         asked = self.provider({}, verifySsl=False)
