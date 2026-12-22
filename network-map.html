@@ -3327,6 +3327,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/iot/lannoc-dirigera.js"></script>
 <script src="modules/iot/lannoc-hue.js"></script>
 <script src="modules/iot/lannoc-ha.js"></script>
+<script src="modules/iot/lannoc-prusa.js"></script>
 <script src="modules/map/lannoc-rack.js"></script>
 <script src="modules/map/lannoc-merge.js"></script>
 <script src="modules/map/lannoc-flyby.js"></script>
@@ -5907,6 +5908,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapMedia?.bindInspectorPhoto?.(inspBody, node);
       window.LanMapMerge?.bindInspectorMerged?.(inspBody, node);
       window.LanMapPro?.bindInspectorPro?.(inspBody, node);
+      window.LanMapPrusa?.bindInspector?.(inspBody, node);
       window.LanMapV28?.bindInspectorRmm?.(inspBody, node);
     } else if (selected.kind === "link") {
       const link = getLink(selected.id);

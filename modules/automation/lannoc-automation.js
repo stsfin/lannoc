@@ -3071,181 +3071,6 @@ volumes:
     document.getElementById("v50-iso-slide")?.remove();
   }
 
-  // ── 10. Conditional PrusaLink 3D Printer Stats Card (only when active) ───
-
-  function fmtSec(sec) {
-    const s = Math.max(0, Math.round(Number(sec || 0)));
-    if (!s) return "—";
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-    return h ? `${h}h ${m}m` : `${m}m`;
-  }
-
-  async function mountPrusaStatsCard() {
-    let d = null;
-    try { d = await fetchJson("/api/v50/prusa/status"); } catch (_) { return; }
-    const existing = document.getElementById("v50-prusa-stats-card");
-    if (!d || !d.active) {
-      if (existing) existing.remove();
-      return;
-    }
-    const card = ensureCard("stats-grid", "v50-prusa-stats-card");
-    if (!card) return;
-    const pr = (d.details && d.details.printer) || d.details || {};
-    const jSt = (d.details && d.details.job) || {};
-    const jInfo = d.jobInfo || {};
-    const hasJob = Boolean(jInfo.fileName || jInfo.progress != null || jSt.progress != null);
-    const state = d.ok ? String(pr.state || jInfo.state || "ONLINE") : "OFFLINE";
-    const stCol = state === "PRINTING" ? "#38bdf8" : (d.ok ? "#22c55e" : "#ef4444");
-    const noz = pr.temp_nozzle != null ? `${Math.round(pr.temp_nozzle)}° / ${Math.round(pr.target_nozzle || 0)}°C` : "—";
-    const bed = pr.temp_bed != null ? `${Math.round(pr.temp_bed)}° / ${Math.round(pr.target_bed || 0)}°C` : "—";
-    const spd = pr.speed != null ? `${pr.speed}% / ${pr.flow ?? 100}%` : "—";
-    const zVal = pr.axis_z != null ? `${Number(pr.axis_z).toFixed(1)} mm` : "—";
-    const rawProg = jInfo.progress != null ? jInfo.progress : jSt.progress;
-    const prog = rawProg != null ? Math.max(0, Math.min(100, Number(rawProg))) : null;
-    const remSec = jInfo.timeRemaining != null ? jInfo.timeRemaining : jSt.time_remaining;
-    const elapSec = jInfo.timePrinting != null ? jInfo.timePrinting : jSt.time_printing;
-    const etaStr = remSec ? new Date(Date.now() + Number(remSec) * 1000).toTimeString().slice(0, 5) : "—";
-    const jobId = jInfo.id != null ? jInfo.id : jSt.id;
-    const isPaused = state.toUpperCase() === "PAUSED";
-    const isPrinting = state.toUpperCase() === "PRINTING";
-    const sizeStr = jInfo.fileSize ? (jInfo.fileSize > 1048576 ? `${(jInfo.fileSize / 1048576).toFixed(1)} MB` : `${Math.round(jInfo.fileSize / 1024)} KB`) : "";
-    card.innerHTML = `
-      <div class="settings-card-head" style="margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:6px;min-width:0">
-          <h3>🖨️ ${esc(t("v50PrusaTitle", "PrusaLink 3D Printer"))}</h3>
-          <span class="badge" style="color:${stCol};border-color:${stCol};font-weight:700">${esc(state)}</span>
-        </div>
-        <div style="display:flex;gap:4px">
-          ${d.ok ? `<button type="button" class="btn xs" id="v50-prusa-files-btn">📂 ${esc(t("v50PrusaFilesBtn", "Files"))}</button>` : ""}
-          ${d.url ? `<a class="btn xs" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.host)}">↗</a>` : ""}
-          <button type="button" class="btn xs" id="v50-prusa-ref">↻</button>
-        </div>
-      </div>
-      ${d.ok ? `
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaNozzle", "Nozzle"))}</div><b>${esc(noz)}</b></div>
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaBed", "Bed"))}</div><b>${esc(bed)}</b></div>
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaSpeed", "Speed/Flow"))}</div><b>${esc(spd)}</b></div>
-          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">Z</div><b>${esc(zVal)}</b></div>
-        </div>
-        ${hasJob ? `
-          ${jInfo.fileName ? `<div style="font-size:12px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(jInfo.fileName)}">📄 ${esc(jInfo.fileName)} ${sizeStr ? `<span class="hint">(${esc(sizeStr)})</span>` : ""}</div>` : ""}
-          <div style="margin-bottom:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
-            <span><b>${prog != null ? prog.toFixed(1) + "%" : "—"}</b> ${esc(t("v50PrusaProgress", "Print Progress"))}</span>
-            <span class="hint">⏳ ${esc(t("v50PrusaElapsed", "Elapsed"))}: ${esc(fmtSec(elapSec))} · ⏱ ${esc(fmtSec(remSec))} ${esc(t("v50PrusaLeft", "left"))} · ${esc(t("v50PrusaEta", "ETA"))} ${esc(etaStr)}</span>
-          </div>
-          ${prog != null ? `<div style="height:8px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${prog}%;background:#38bdf8;transition:width .3s"></div></div>` : ""}
-          ${jobId != null ? `
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-              ${isPrinting ? `<button type="button" class="btn xs v50-pr-act" data-act="pause" title="${esc(t("v50PrusaPauseTip", "Pause running job (can be resumed later)"))}">⏸ ${esc(t("v50PrusaPause", "Pause"))}</button>` : ""}
-              ${isPaused ? `<button type="button" class="btn xs primary v50-pr-act" data-act="resume" title="${esc(t("v50PrusaResumeTip", "Resume paused job"))}">▶ ${esc(t("v50PrusaResume", "Resume"))}</button>` : ""}
-              <button type="button" class="btn xs v50-pr-act" data-act="stop" style="border-color:#ef4444;color:#ef4444" title="${esc(t("v50PrusaStopTip", "Stop job permanently (cannot be resumed)"))}">⏹ ${esc(t("v50PrusaStop", "Stop"))}</button>
-              <span class="hint" id="v50-pr-msg" style="font-size:11px"></span>
-            </div>
-          ` : ""}
-        ` : `<div class="hint" style="font-size:11.5px">${esc(d.host)} · ${esc(t("v50PrusaIdle", "No active print job."))}</div>`}
-        <div id="v50-prusa-files-drawer" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"></div>
-      ` : `<div class="hint" style="color:#ef4444;font-size:11.5px">✕ ${esc(d.error || "")}</div>`}
-    `;
-    card.querySelector("#v50-prusa-ref")?.addEventListener("click", mountPrusaStatsCard);
-    card.querySelector("#v50-prusa-files-btn")?.addEventListener("click", () => {
-      const dr = card.querySelector("#v50-prusa-files-drawer");
-      if (!dr) return;
-      if (dr.style.display === "block") { dr.style.display = "none"; return; }
-      dr.style.display = "block";
-      let curStorage = "usb";
-      let curPath = "";
-      const renderDrawer = async () => {
-        dr.innerHTML = `<div class="hint" style="font-size:11px">${esc(t("v24Loading", "Loading…"))}</div>`;
-        const stRes = await fetchJson("/api/v50/prusa/storage").catch((e) => ({ error: e.message }));
-        const storages = stRes.storage_list || [];
-        if (storages.length && !storages.some((s) => (s.path || "").replace(/^\/+|\/+$/g, "") === curStorage)) {
-          curStorage = (storages[0].path || "usb").replace(/^\/+|\/+$/g, "") || "usb";
-        }
-        const fRes = await fetchJson(`/api/v50/prusa/files?storage=${encodeURIComponent(curStorage)}&path=${encodeURIComponent(curPath)}`).catch((e) => ({ error: e.message }));
-        const items = fRes.children || [];
-        const fmtB = (b) => b > 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round((b || 0) / 1024)} KB`);
-        dr.innerHTML = `
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
-            <select id="v50-pr-stor" style="padding:2px 6px;font-size:11px">
-              ${(storages.length ? storages : [{ path: "/usb", name: "USB" }]).map((s) => {
-                const sid = (s.path || "usb").replace(/^\/+|\/+$/g, "") || "usb";
-                const freeTxt = s.free_space != null ? ` (${core().t("v50PrusaFree", "{size} free", { size: fmtB(s.free_space) })})` : "";
-                return `<option value="${esc(sid)}" ${sid === curStorage ? "selected" : ""}>💾 ${esc(s.name || sid)}${esc(freeTxt)}</option>`;
-              }).join("")}
-            </select>
-            ${curPath ? `<button type="button" class="btn xs" id="v50-pr-up">⬆ ..</button>` : ""}
-            <label class="btn xs primary" style="cursor:pointer;margin-left:auto">📤 ${esc(t("v50PrusaUploadBtn", "Upload G-Code"))}<input id="v50-pr-upfile" type="file" accept=".gcode,.bgcode,.gco" style="display:none" /></label>
-            <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v50-pr-pau" /> ${esc(t("v50PrusaPrintAfter", "Auto-print"))}</label>
-          </div>
-          <div id="v50-pr-upmsg" class="hint" style="font-size:11px;margin-bottom:4px">${curPath ? `/${esc(curStorage)}/${esc(curPath)}` : `/${esc(curStorage)}/`}</div>
-          <div style="max-height:160px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:11.5px">
-            ${items.length ? items.map((it) => {
-              const isDir = String(it.type || "").toUpperCase() === "FOLDER";
-              const name = it.display_name || it.name || "";
-              const fullP = curPath ? `${curPath}/${it.name}` : it.name;
-              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border)">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${isDir ? "📁" : "📄"} ${isDir ? `<a href="#" class="v50-pr-dir" data-p="${esc(fullP)}" style="color:var(--accent)">${esc(name)}</a>` : esc(name)} ${it.size ? `<span class="hint">(${fmtB(it.size)})</span>` : ""}</span>
-                ${!isDir ? `<button type="button" class="btn xs v50-pr-print" data-p="${esc(fullP)}">▶</button>` : ""}
-              </div>`;
-            }).join("") : `<div class="hint">${esc(fRes.error ? core().serverText(fRes.error_key, fRes.error, fRes.error_params) : t("v50PrusaNoFiles", "No files in this folder."))}</div>`}
-          </div>
-        `;
-        dr.querySelector("#v50-pr-stor")?.addEventListener("change", (e) => { curStorage = e.target.value; curPath = ""; renderDrawer(); });
-        dr.querySelector("#v50-pr-up")?.addEventListener("click", () => { curPath = curPath.split("/").slice(0, -1).join("/"); renderDrawer(); });
-        dr.querySelectorAll(".v50-pr-dir").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); curPath = a.dataset.p; renderDrawer(); }));
-        dr.querySelectorAll(".v50-pr-print").forEach((b) => onClick(b, async () => {
-          if (!(await ask(core().t("v50PrusaAskStart", "Start printing {name}?", { name: b.dataset.p })))) return;
-          await fetchJson("/api/v50/prusa/start-print", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ storage: curStorage, path: b.dataset.p }) });
-          setTimeout(mountPrusaStatsCard, 700);
-        }));
-        dr.querySelector("#v50-pr-upfile")?.addEventListener("change", (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const upmsg = dr.querySelector("#v50-pr-upmsg");
-          const maxMb = 11;  // the server takes 16 MB, and a file grows by a third on the way
-          if (file.size > maxMb * 1048576) {
-            if (upmsg) upmsg.textContent = `✕ ${core().t("v50PrusaTooBig", "The file is too large: {max} MB at most.", { max: maxMb })}`;
-            return;
-          }
-          if (upmsg) upmsg.textContent = `⏳ ${file.name}`;
-          const fr = new FileReader();
-          fr.onload = async () => {
-            try {
-              const b64 = String(fr.result || "").split(",")[1] || "";
-              const targetPath = curPath ? `${curPath}/${file.name}` : file.name;
-              await fetchJson("/api/v50/prusa/upload", {
-                method: "POST", headers: adminHeaders(),
-                body: JSON.stringify({ storage: curStorage, path: targetPath, contentBase64: b64, printAfterUpload: Boolean(dr.querySelector("#v50-pr-pau")?.checked) }),
-              });
-              core().toast(`✓ ${file.name}`, "ok");
-              renderDrawer();
-            } catch (err) {
-              if (upmsg) upmsg.textContent = `✕ ${err.message}`;
-            }
-          };
-          fr.readAsDataURL(file);
-        });
-      };
-      renderDrawer();
-    });
-    card.querySelectorAll(".v50-pr-act").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const act = btn.dataset.act;
-        if (act === "stop" && !window.confirm(t("v50PrusaStopConfirm", "Stop this print job permanently? It cannot be resumed."))) return;
-        const msg = card.querySelector("#v50-pr-msg");
-        if (msg) msg.textContent = "…";
-        try {
-          await fetchJson("/api/v50/prusa/job-action", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: act, jobId }) });
-          if (msg) msg.textContent = "✓";
-          setTimeout(mountPrusaStatsCard, 600);
-        } catch (err) {
-          if (msg) msg.textContent = `✕ ${err.message}`;
-        }
-      });
-    });
-  }
-
   function boot() {
     mountSchedulerCard();
     mountJsmAssetsCard();
@@ -3255,8 +3080,6 @@ volumes:
     mountSyslogRulesCard();
     mountDrDrillCard();
     mountTcoCard();
-    mountPrusaStatsCard();
-    setTimeout(mountPrusaStatsCard, 1200);
     document.getElementById("tab-audit")?.addEventListener("click", () => {
       mountQuarantineCard();
       mountSyslogRulesCard();
@@ -3264,11 +3087,6 @@ volumes:
     });
     document.getElementById("tab-stats")?.addEventListener("click", () => {
       mountTcoCard();
-      mountPrusaStatsCard();
-      setTimeout(mountPrusaStatsCard, 450);
-    });
-    document.querySelectorAll(".btn-save-integ-alias").forEach((b) => {
-      b.addEventListener("click", () => setTimeout(mountPrusaStatsCard, 800));
     });
   }
 
@@ -3279,8 +3097,7 @@ volumes:
     openIsometricModal,
     openIsometricSlide,
     closeIsometricSlide,
-    refreshPrusa: mountPrusaStatsCard,
-    refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); mountPrusaStatsCard(); },
+    refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); },
   };
 })();;
 

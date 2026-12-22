@@ -10,6 +10,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **A New Password Left Old Sessions Signed In**: Changing a password or turning an account off now signs that account out everywhere else.
 
 ### Added & Changed
+- **3D Printer on the Map**: Hovering over the PrusaLink printer shows its state, temperatures and print progress, and the side panel shows the same card as the Stats tab, with the files, upload, pause and stop. The values renew every 15 seconds while they are in sight.
 - **Business Mode Turns On Only When Someone Can Sign In**: Turning it on before *Init Schema & Migrate* locked everyone out of a server without an Admin PIN. The card now says what to do first.
 - **Accounts Can Be Edited**: The *Users & Security Groups* card has an edit button and a switch for turning an account off. The last account that can manage users and settings cannot be deleted, turned off or lose its groups.
 - **Browser Alerts While Z9 Is Open**: *Enable Browser Alerts* never showed anything. Open Z9 pages now show new alerts as browser notifications (this needs HTTPS). Alerts with Z9 closed are on the roadmap, and the texts no longer promise them.
@@ -17,6 +18,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Removed Webhooks Can Come Back**: A flow whose webhook was removed can get a new one, with a new secret.
 
 ### Fixed
+- **Test Buttons Stuck on "Testing…"**: If the page translated itself during a test, a settings button kept "Testing…" as its name for good.
+- **Values on the Wrong Device**: *Node Metrics* could put the values of the 3D printer or the NAS on another device, because it also went by the last digits of an address. They now go to the device with the address in the settings, or to the only one with Prusa or TrueNAS in its name.
 - **Business Mode Lost Changes Made by the Server**: Scans, device syncs, imports and restores were saved to the file only, while the map was read from the database. Restoring a backup changed nothing, and the online status never moved. The database now gets them too, without blocking people who are editing the map.
 - **Setting the Admin Password Took the Admin's Rights Away**: Saving a new password in the *Add / Update User* form without ticking the groups removed them. What is not sent now stays as it was.
 - **Riser Links Accepted Anything**: A riser could point to a device that is not on the map, and empty fields became "Floor 1", "Floor 2" and "10 Gbps". The floor now comes from the device, or the card asks for it.

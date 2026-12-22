@@ -78,7 +78,6 @@ from lannoc_metrics_probes import (  # noqa: F401
     PROM_LINE_RE,
     OpsNodeNotFoundError,
     _parse_prom_labels,
-    _pick_target_node_id,
     _probe_node_exporter,
     _probe_prusalink,
     _probe_truenas,

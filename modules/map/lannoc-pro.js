@@ -1448,6 +1448,7 @@
     if (!node) return false;
     const ports = new Set((node.ports || []).map(Number));
     if (ports.has(9100)) return true;
+    if (window.LanMapPrusa?.isPrinter?.(node)) return false;  // it has its own box, with live values
     if (node.metrics && typeof node.metrics === "object") return true;
 
     const ips = new Set((node.ips || []).map(x => String(x).trim().toLowerCase()));
@@ -1455,9 +1456,7 @@
     const truenasHost = extractHostname(lastSettings?.integrations?.truenasHost);
     if (prusaHost && ips.has(prusaHost)) return true;
     if (truenasHost && ips.has(truenasHost)) return true;
-    if (node.id === "iot-183" || /prusa/i.test(`${node.label || ""} ${node.vendor || ""}`)) return true;
-    if (node.id === "srv-nas" || /^nas-/i.test(node.id || "") || /truenas/i.test(`${node.label || ""} ${node.vendor || ""}`)) return true;
-    return false;
+    return /truenas/i.test(`${node.label || ""} ${node.vendor || ""}`);
   }
 
   function applyTopologyMetrics(srvTopo) {
@@ -2661,7 +2660,7 @@
       const apiKey = (byId(kind === "prusa" ? "set-prusa-key" : (kind === "truenas" ? "set-truenas-key" : "set-win-pass"))?.value || "").trim();
       const port = kind === "windows" ? (parseInt(byId("set-win-port")?.value || "22", 10) || 22) : undefined;
       const user = kind === "windows" ? (byId("set-win-user")?.value || "").trim() : undefined;
-      const prev = triggerBtn ? triggerBtn.textContent : "";
+      const prev = triggerBtn ? [...triggerBtn.childNodes] : [];
       if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = t("ui.testingBtn", "⏳ Testing…"); }
       showBoxMsg(msgId, "", "");
       try {
@@ -2682,7 +2681,7 @@
       } finally {
         if (triggerBtn && triggerBtn.isConnected) {
           triggerBtn.disabled = false;
-          triggerBtn.textContent = prev;
+          triggerBtn.replaceChildren(...prev);
         }
       }
     }
