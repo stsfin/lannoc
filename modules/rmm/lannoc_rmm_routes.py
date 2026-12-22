@@ -10,7 +10,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_rmm_agent import check_rmm_permission
+from lannoc_rmm_agent import check_rmm_permission, rmm_permission_error
 
 from lannoc_rmm_features import (
     apply_usb_policy,
@@ -169,10 +169,12 @@ def handle_v59_v60_get(
     if path == "/api/v59/probe-guide":
         handler._send_json(HTTPStatus.OK, get_probe_vs_agent_guide())
         return True
-    if path in ("/api/v59/probe-discoveries", "/api/v59/config-snapshots", "/api/v59/usb/policy", "/api/v59/macos/posture"):
+    if path in ("/api/v59/probe-discoveries", "/api/v59/config-snapshots", "/api/v59/usb/policy", "/api/v59/macos/posture", "/api/v59/software-catalog"):
         gid = handler._rmm_group() if hasattr(handler, "_rmm_group") else "ugrp_admins"
-        if not check_rmm_permission(data_dir, gid, "rmm_view"):
-            handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "RMM view permission required"})
+        # check_rmm_permission answers (allowed, why not): the pair itself is always true.
+        allowed, why_not = check_rmm_permission(data_dir, gid, "rmm_view")
+        if not allowed:
+            handler._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(why_not))
             return True
         aid_chk = str((qs.get("agent_id") or [""])[0]).strip()
         if aid_chk and hasattr(handler, "_rmm_agent_scope_refusal"):
@@ -438,6 +440,8 @@ def handle_v59_v60_post(
         # Enforce RMM RBAC & customer-scope isolation on v59 Deep Control & v63 RMM merge routes
         _v59_perm_map = {
             "/api/v59/agent-probe/toggle": "rmm_agent_admin",
+            "/api/v59/agent-probe/ingest": "rmm_agent_admin",
+            "/api/v59/usb/event": "rmm_agent_admin",
             "/api/v59/files/list": "rmm_remote_exec",
             "/api/v59/files/download": "rmm_remote_exec",
             "/api/v59/files/upload": "rmm_remote_exec",
@@ -455,8 +459,9 @@ def handle_v59_v60_post(
         }
         if path in _v59_perm_map:
             gid = handler._rmm_group() if hasattr(handler, "_rmm_group") else "ugrp_admins"
-            if not check_rmm_permission(data_dir, gid, _v59_perm_map[path]):
-                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"RMM permission '{_v59_perm_map[path]}' required"})
+            allowed, why_not = check_rmm_permission(data_dir, gid, _v59_perm_map[path])
+            if not allowed:
+                handler._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(why_not))
                 return True
             if hasattr(handler, "_rmm_agent_scope_refusal"):
                 target_ids = [
