@@ -16,6 +16,7 @@ Supports:
 from __future__ import annotations
 
 import base64
+import datetime
 import json
 import re
 import ssl
@@ -24,7 +25,8 @@ from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
 
 @dataclass
@@ -960,3 +962,166 @@ def apply_nokia_snapshot(
         "unmatchedSample": unmatched_sample,
         "elementCount": int(snap.get("elementCount") or 0),
     }
+
+
+# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# Sign-in and the admin check of the POST routes run in serve_map before the router. serve_map's background worker polls
+# SR OS services on its own schedule, with config_from() and record_sros() from here.
+
+def _port(val: Any, default: int) -> int:
+    try:
+        p = int(val)
+        return p if 1 <= p <= 65535 else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _saved(settings: dict[str, Any]) -> dict[str, Any]:
+    nc = settings.get("nokia")
+    return dict(nc) if isinstance(nc, dict) else {}
+
+
+def config_from(nc: dict[str, Any], body: dict[str, Any] | None = None) -> NokiaConfig:
+    """The client configuration from the saved settings, with what is typed in the form over them."""
+    body = body or {}
+    mode = str(body.get("mode") or nc.get("mode") or "nsp").strip().lower()
+    return NokiaConfig(
+        enabled=True,
+        mode=mode,
+        host=str(body.get("host") or nc.get("host") or "").strip(),
+        port=_port(body.get("port") or nc.get("port"), 161 if mode == "sros" else 443),
+        https=(body.get("https") if "https" in body else nc.get("https", True)) is not False,
+        verify_ssl=bool(body.get("verifySsl", nc.get("verifySsl", False))),
+        username=str(body.get("username") or nc.get("username") or "").strip(),
+        password=str(body.get("password") or nc.get("password") or "").strip(),
+        bearer_token=str(body.get("bearerToken") or nc.get("bearerToken") or "").strip(),
+        community=str(body.get("community") or nc.get("community") or "").strip(),
+        snmp_version=str(body.get("snmpVersion") or nc.get("snmpVersion") or "v2c").strip().lower(),
+        timetra=(body.get("timetra") if "timetra" in body else nc.get("timetra", True)) is not False,
+    )
+
+
+def record_sros(data_dir: Path, settings: dict[str, Any], polls: list[dict[str, Any]], log: Callable[[str], None]) -> int:
+    """Store SR OS service polls, alert on state changes. Returns the number of changes."""
+    from lannoc_site_alerts import send_routed_alert
+    from nokia_sros_mib import record_poll
+    events: list[dict[str, Any]] = []
+    for d in polls:
+        if not isinstance(d, dict) or d.get("error") or not d.get("host"):
+            continue
+        events += record_poll(data_dir, str(d["host"]), str(d.get("name") or d["host"]), d)
+    if events and _saved(settings).get("alertOnChange", True) is not False:
+        bad = [e for e in events if e.get("severity") == "critical"]
+        title = f"Nokia SR OS: {len(bad)} down, {len(events) - len(bad)} other change(s)" if bad else f"Nokia SR OS: {len(events)} change(s)"
+        lines = [e["summary"] for e in (bad + [e for e in events if e not in bad])[:25]]
+        if len(events) > 25:
+            lines.append(f"… and {len(events) - 25} more")
+        try:
+            send_routed_alert(settings, title, "\n".join(lines), severity="critical" if bad else "info")
+        except Exception as exc:
+            log(f"Nokia SR OS alert failed: {exc}")
+    return len(events)
+
+
+def _route_config(req: Any) -> None:
+    nc = _saved(req.settings())
+    req.send(200, {
+        "ok": True,
+        "config": {
+            "enabled": bool(nc.get("enabled")),
+            "mode": str(nc.get("mode") or "nsp"),
+            "host": str(nc.get("host") or ""),
+            "port": int(nc.get("port") or 443),
+            "https": nc.get("https") is not False,
+            "verifySsl": bool(nc.get("verifySsl")),
+            "username": str(nc.get("username") or ""),
+            "hasPassword": bool(nc.get("password")),
+            "hasToken": bool(nc.get("bearerToken")),
+            "hasCommunity": bool(nc.get("community")),
+            "snmpVersion": str(nc.get("snmpVersion") or "v2c"),
+            "timetra": nc.get("timetra", True) is not False,
+            "pollMin": int(nc.get("pollMin", 5) if nc.get("pollMin") is not None else 5),
+            "alertOnChange": nc.get("alertOnChange", True) is not False,
+        },
+    })
+
+
+def _route_services(req: Any) -> None:
+    from nokia_sros_mib import load_state
+    st = load_state(req.data_dir)
+    req.send(200, {"ok": True, "hosts": st.get("hosts") or {}, "events": list(reversed((st.get("events") or [])[-100:]))})
+
+
+def _route_save(req: Any) -> None:
+    body = req.body(allow_empty=True)
+
+    def _mut(settings: dict[str, Any]) -> None:
+        nc = _saved(settings)
+        nc["enabled"] = bool(body.get("enabled", True))
+        nc["mode"] = str(body.get("mode") or nc.get("mode") or "nsp").strip().lower()
+        nc["host"] = str(body.get("host") or "").strip()
+        nc["port"] = _port(body.get("port"), 161 if nc["mode"] == "sros" else 443)
+        nc["https"] = body.get("https") is not False
+        nc["verifySsl"] = bool(body.get("verifySsl"))
+        nc["username"] = str(body.get("username") or "").strip()
+        for k in ("password", "bearerToken", "community"):  # empty keeps the saved one
+            if str(body.get(k) or "").strip():
+                nc[k] = str(body[k]).strip()
+        if str(body.get("snmpVersion") or "").strip().lower() in ("v1", "v2c"):
+            nc["snmpVersion"] = str(body["snmpVersion"]).strip().lower()
+        if "pollMin" in body:
+            try:
+                nc["pollMin"] = max(0, min(60, int(body.get("pollMin") or 0)))
+            except (TypeError, ValueError):
+                pass
+        for k in ("timetra", "alertOnChange"):
+            if k in body:
+                nc[k] = body.get(k) is not False
+        settings["nokia"] = nc
+
+    req.update_settings(_mut)
+    req.send(200, {"ok": True})
+
+
+def _route_test(req: Any) -> None:
+    req.send(200, NokiaSwitchClient(config_from(_saved(req.settings()), req.body(allow_empty=True))).test_connection())
+
+
+def _route_sync(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    settings = req.settings()
+    client = NokiaSwitchClient(config_from(_saved(settings), body))
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with req.service("scan_lock"):
+        snap = client.fetch_snapshot()
+        topo = req.topology()
+        res = apply_nokia_snapshot(topo, snap, now_iso, import_unmatched=bool(body.get("importUnmatched")))
+        meta = topo.setdefault("meta", {})
+        meta["version"] = int(meta.get("version") or 1) + 1
+        req.service("save_topology")(topo)
+    changes = 0
+    polls = [el.pop("sros") for el in (snap.get("elements") or []) if isinstance(el, dict) and isinstance(el.get("sros"), dict)]
+    if polls:
+        changes = record_sros(req.data_dir, settings, polls, req.service("log"))
+        for el in snap.get("elements") or []:  # keep the reply small: counts only
+            cnt = next((d.get("counts") for d in polls if d.get("host") == el.get("ip")), None)
+            if cnt:
+                el["srosCounts"] = cnt
+    req.send(200, {
+        "ok": True,
+        "version": meta["version"],
+        "snapshot": snap,
+        **{k: res.get(k, 0) for k in ("matched", "imported", "unmatched", "linksCreated", "devicesAttached", "neighborsImported", "hostsImported", "unknownMacs")},
+        "unmatchedSample": res.get("unmatchedSample") or [],
+        "srosChanges": changes,
+        "topology": topo,
+    })
+
+
+ROUTES = [
+    ("GET", "/api/v24/nokia", _route_config, None),
+    ("GET", "/api/v24/nokia/services", _route_services, None),
+    ("POST", "/api/v24/nokia/save", _route_save, None),
+    ("POST", "/api/v24/nokia/test", _route_test, None),
+    ("POST", "/api/v24/nokia/sync", _route_sync, None),
+]

@@ -154,7 +154,6 @@ from lannoc_ops import (
     diff_golden_baseline,
     discover_ssdp_services,
     fetch_alt_router_test,
-    fetch_alt_router_sync,
     fetch_dns_guard_stats,
     fetch_docker_containers,
     fetch_nut_ups,
@@ -228,7 +227,6 @@ from lannoc_core_features import (
     stop_syslog_trap_listeners,
     trace_node_path,
 )
-from nokia_client import NokiaConfig, NokiaSwitchClient, apply_nokia_snapshot
 from lannoc_core_features import (
     build_expiry_calendar,
     evaluate_due_wol_schedules,
@@ -377,7 +375,6 @@ from lannoc_ops_features import (
     list_remote_agents,
     run_ping_matrix,
     save_alert_routing_config,
-    send_routed_alert,
 )
 from lannoc_ops_features import (
     apply_discovered_links,
@@ -965,6 +962,8 @@ import lannoc_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
 import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
 import lannoc_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
 import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
+import lannoc_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
+import nokia_client as _nokia_client_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
@@ -1120,6 +1119,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_gdrive_backup_mod,
     _lannoc_report_mail_routes_mod,
     _lannoc_alert_routes_mod,
+    _lannoc_asus_sync_mod,
+    _nokia_client_mod,
     _sagemcom_client_mod,
     _snmp_client_mod,
     _ilo_client_mod,
@@ -1172,6 +1173,11 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
         "network_clients": lambda: _network_clients(),
+        "home_router": lambda: {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
+        "new_macs": lambda: (lambda: _last_new_macs, _set_new_macs),
+        "alert_settings": lambda: _get_raw_alert_settings(),
+        "live_poll_seconds": lambda: _live_poll_seconds,
+        "stop_event": lambda: _stop_event,
         "history": lambda: _history,
         "alerts": lambda: _alerts,
         "wan_latency": lambda: _wan_latency,
@@ -1227,47 +1233,6 @@ _rack_env_last_poll: float = 0.0
 _nokia_sros_last_poll: float = 0.0
 
 
-def _nokia_cfg_from(nc: dict[str, Any], body: dict[str, Any] | None = None) -> "NokiaConfig":
-    body = body or {}
-    mode = str(body.get("mode") or nc.get("mode") or "nsp").strip().lower()
-    return NokiaConfig(
-        enabled=True,
-        mode=mode,
-        host=str(body.get("host") or nc.get("host") or "").strip(),
-        port=_parse_port(body.get("port") or nc.get("port"), 161 if mode == "sros" else 443),
-        https=(body.get("https") if "https" in body else nc.get("https", True)) is not False,
-        verify_ssl=bool(body.get("verifySsl", nc.get("verifySsl", False))),
-        username=str(body.get("username") or nc.get("username") or "").strip(),
-        password=str(body.get("password") or nc.get("password") or "").strip(),
-        bearer_token=str(body.get("bearerToken") or nc.get("bearerToken") or "").strip(),
-        community=str(body.get("community") or nc.get("community") or "").strip(),
-        snmp_version=str(body.get("snmpVersion") or nc.get("snmpVersion") or "v2c").strip().lower(),
-        timetra=(body.get("timetra") if "timetra" in body else nc.get("timetra", True)) is not False,
-    )
-
-
-def _nokia_record_sros(saved: dict[str, Any], polls: list[dict[str, Any]]) -> int:
-    """Store SR OS service polls, alert on state changes. Returns the number of changes."""
-    from nokia_sros_mib import record_poll
-    events: list[dict[str, Any]] = []
-    for d in polls:
-        if not isinstance(d, dict) or d.get("error") or not d.get("host"):
-            continue
-        events += record_poll(DATA_DIR, str(d["host"]), str(d.get("name") or d["host"]), d)
-    nc = saved.get("nokia") if isinstance(saved.get("nokia"), dict) else {}
-    if events and nc.get("alertOnChange", True) is not False:
-        bad = [e for e in events if e.get("severity") == "critical"]
-        title = f"Nokia SR OS: {len(bad)} down, {len(events) - len(bad)} other change(s)" if bad else f"Nokia SR OS: {len(events)} change(s)"
-        lines = [e["summary"] for e in (bad + [e for e in events if e not in bad])[:25]]
-        if len(events) > 25:
-            lines.append(f"… and {len(events) - 25} more")
-        try:
-            send_routed_alert(saved, title, "\n".join(lines), severity="critical" if bad else "info")
-        except Exception as exc:
-            log(f"Nokia SR OS alert failed: {exc}")
-    return len(events)
-_live_cache_lock = threading.Lock()
-_live_fetch_lock = threading.Lock()
 _stop_event = threading.Event()
 _scan_wake_event = threading.Event()
 _ops_wake_event = threading.Event()
@@ -1276,8 +1241,6 @@ _live_poll_seconds: int = 3
 _auto_backup_hours: int = 0
 _wan_monitor_enabled: bool = True
 _last_auto_backup_ts: float = 0.0
-_live_cache_ts: float = 0.0
-_live_cache_payload: dict[str, Any] | None = None
 _last_new_macs: list[dict[str, Any]] = []
 _asus = AsusClient(AsusConfig.from_env()) if AsusClient and AsusConfig else None
 _last_asus_status: dict[str, Any] = {
@@ -2980,7 +2943,6 @@ def _write_settings_file(obj: dict[str, Any]) -> None:
 def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
     global _asus, _scan_interval, _live_poll_seconds, _auto_backup_hours, _wan_monitor_enabled
     global _alert_settings, _maclookup_settings, _integrations_settings, _security_settings
-    global _live_cache_ts, _live_cache_payload
     scan_val = saved.get("scanIntervalSeconds")
     if scan_val is not None:
         try:
@@ -3088,9 +3050,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         "requireLogin": bool(raw_sec.get("requireLogin", True)),
     }
 
-    with _live_cache_lock:
-        _live_cache_ts = 0.0
-        _live_cache_payload = None
+    _lannoc_asus_sync_mod.forget_live()
 
     if AsusConfig and AsusClient:
         env_cfg = AsusConfig.from_env()
@@ -4415,72 +4375,6 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
     return _get_sanitized_settings()
 
 
-def _get_asus_live_payload() -> dict[str, Any]:
-    global _live_cache_ts, _live_cache_payload
-    if not _asus or not _asus.is_configured:
-        return {
-            "ok": False,
-            "configured": False,
-            "platform": sys.platform,
-            "error": "ASUS router not configured",
-        }
-
-    now_mono = time.monotonic()
-    with _live_cache_lock:
-        if _live_cache_payload is not None and (now_mono - _live_cache_ts) < 1.5:
-            return _live_cache_payload
-
-    with _live_fetch_lock:
-        now_mono = time.monotonic()
-        with _live_cache_lock:
-            if _live_cache_payload is not None and (now_mono - _live_cache_ts) < 1.5:
-                return _live_cache_payload
-
-        if not _asus or not _asus.is_configured:
-            return {
-                "ok": False,
-                "configured": False,
-                "platform": sys.platform,
-                "error": "ASUS router not configured",
-            }
-        try:
-            live = _asus.fetch_live_stats()
-            _last_asus_status["connected"] = True
-            _last_asus_status["lastError"] = None
-            _history.record_telemetry(live)
-            payload = {
-                "ok": True,
-                "configured": True,
-                "live": live,
-                "history": _history.get_telemetry(),
-            }
-            with _live_cache_lock:
-                _live_cache_ts = time.monotonic()
-                _live_cache_payload = payload
-            return payload
-        except Exception as exc:
-            _last_asus_status.update({"connected": False, "lastError": str(exc)})
-            return {
-                "ok": False,
-                "configured": True,
-                "platform": sys.platform,
-                "error": str(exc),
-            }
-
-
-def _get_asus_status() -> dict[str, Any]:
-    return {
-        "ok": True,
-        "configured": bool(_asus and _asus.is_configured),
-        "host": _asus.cfg.host if _asus else "",
-        "autoRoam": bool(_asus and _asus.cfg.auto_roam),
-        "connected": bool(_last_asus_status.get("connected")),
-        "lastSyncAt": _last_asus_status.get("lastSyncAt"),
-        "lastError": _last_asus_status.get("lastError"),
-        "router": _last_asus_status.get("router"),
-    }
-
-
 def _record_dirigera_success(snap: dict[str, Any], now_iso: str) -> None:
     hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
     _last_dirigera_status.update({
@@ -4778,185 +4672,6 @@ def apply_asus_snapshot(
         "newMacs": asus_new_macs,
         "router": snap.get("router"),
     }
-
-
-def run_asus_sync() -> dict[str, Any]:
-    """Run a standalone live sync against the configured router (ASUSWRT or alternative adapters)."""
-    global _last_new_macs
-    rt = str((_read_settings_file().get("asus") or {}).get("routerType") or "asus").strip().lower()
-    if rt in ("unifi", "opnsense", "pfsense", "omada", "fritzbox"):
-        _asus_cfg = _asus.cfg if _asus else AsusConfig.from_env()
-        if not _asus_cfg.host:
-            return {"ok": False, "configured": False, "error": f"{rt} router host/IP is not configured"}
-        with _scan_lock:
-            topo = load_topology()
-            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-            res = fetch_alt_router_sync(
-                rt,
-                _asus_cfg.host,
-                _asus_cfg.port,
-                _asus_cfg.https,
-                _asus_cfg.verify_ssl,
-                _asus_cfg.user,
-                _asus_cfg.password,
-            )
-            if not res.get("ok"):
-                return res
-            by_mac = {}
-            by_ip = {}
-            for n in topo.get("nodes", []):
-                if not isinstance(n, dict):
-                    continue
-                for m in [n.get("mac"), *(n.get("macs") or [])]:
-                    nm = normalize_mac(m or "")
-                    if nm:
-                        by_mac[nm] = n
-                for ip in (n.get("ips") or []):
-                    if ip:
-                        by_ip[str(ip).strip()] = n
-            matched = 0
-            for c in (res.get("clients") or []):
-                cmac = normalize_mac(c.get("mac") or "")
-                cip = str(c.get("ip") or "").strip()
-                node = by_mac.get(cmac) or (by_ip.get(cip) if cip else None)
-                if not node:
-                    continue
-                matched += 1
-                node["online"] = True
-                node["lastSeen"] = now_iso
-                if c.get("rssi") is not None:
-                    node["rssi"] = c["rssi"]
-                if c.get("hostname") and not node.get("dhcpHostname"):
-                    node["dhcpHostname"] = c["hostname"]
-                if cip and cip not in (node.get("ips") or []):
-                    node.setdefault("ips", []).append(cip)
-            for l in (res.get("leases") or []):
-                lmac = normalize_mac(l.get("mac") or "")
-                lip = str(l.get("ip") or "").strip()
-                node = by_mac.get(lmac) or (by_ip.get(lip) if lip else None)
-                if node:
-                    node["dhcpStatic"] = bool(l.get("static"))
-                    if l.get("hostname") and not node.get("dhcpHostname"):
-                        node["dhcpHostname"] = l["hostname"]
-            wan = res.get("wan") or {}
-            if wan:
-                for n in topo.get("nodes", []):
-                    if isinstance(n, dict) and n.get("category") == "router":
-                        if wan.get("rxMbps") is not None:
-                            n["wanRxMbps"] = wan["rxMbps"]
-                        if wan.get("txMbps") is not None:
-                            n["wanTxMbps"] = wan["txMbps"]
-                        break
-            meta = topo.setdefault("meta", {})
-            meta["scannedAt"] = now_iso
-            meta["version"] = int(meta.get("version") or 1) + 1
-            save_topology(topo)
-            return {
-                "ok": True,
-                "routerType": rt,
-                "matched": matched,
-                "clientCount": len(res.get("clients") or []),
-                "apCount": len(res.get("aps") or []),
-                "leasesCount": len(res.get("leases") or []),
-            }
-
-    if not _asus or not _asus.is_configured:
-        return {
-            "ok": False,
-            "configured": False,
-            "error": "ASUS router not configured (set ASUS_HOST, ASUS_USER, ASUS_PASS in .env)",
-        }
-
-    with _scan_lock:
-        t0 = time.monotonic()
-        topo = load_topology()
-        prev_status = {
-            str(n["id"]): n.get("online")
-            for n in topo.get("nodes", [])
-            if isinstance(n, dict) and n.get("id") and isinstance(n.get("online"), bool)
-        }
-        prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
-        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        try:
-            snap = _asus.fetch_snapshot()
-        except Exception as exc:
-            _last_asus_status.update({"connected": False, "lastError": str(exc)})
-            raise
-
-        seen_ids: set[str] = set()
-        asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
-
-        for n in topo.get("nodes", []):
-            if not isinstance(n, dict) or not n.get("id"):
-                continue
-            nid = str(n["id"])
-            if nid in seen_ids and prev_status.get(nid) is False:
-                _history.add_event("online", nid, n.get("label", nid), "Online (ASUS sync)", now_iso, persist=False)
-
-        online_count = sum(1 for n in topo.get("nodes", []) if n.get("online") is True)
-        offline_count = sum(1 for n in topo.get("nodes", []) if n.get("online") is False)
-
-        meta = topo.setdefault("meta", {})
-        meta["scannedAt"] = now_iso
-        meta["version"] = int(meta.get("version") or 1) + 1
-        save_topology(topo)
-
-        if _get_raw_alert_settings().get("onBaselineDrift"):
-            try:
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                if os.path.exists(base_path):
-                    diff = diff_golden_baseline(base_path, topo)
-                    miss_n = len(diff.get("missingNodes") or [])
-                    add_n = len(diff.get("addedNodes") or [])
-                    miss_l = len(diff.get("missingLinks") or [])
-                    if miss_n or add_n or miss_l:
-                        _alerts.notify(
-                            "baseline_drift",
-                            "baseline",
-                            "Golden Baseline Drift",
-                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
-                            now_iso,
-                        )
-            except Exception:
-                pass
-
-        if asus_res["newMacs"]:
-            existing_by_mac = {d["mac"]: d for d in _last_new_macs if d.get("mac")}
-            for item in asus_res["newMacs"]:
-                mac = item.get("mac") or ""
-                if mac:
-                    existing_by_mac[mac] = item
-                    label = item.get("hostname") or mac
-                    vendor = item.get("vendor") or "Unknown"
-                    ip_text = ", ".join(item.get("ips") or [])
-                    if mac not in prev_new_macs_set:
-                        _history.add_event("new_mac", mac, label, f"{mac} · {vendor}", now_iso, persist=False)
-                    _alerts.notify("new_mac", mac, label, f"Unknown MAC {mac} ({vendor}, IP {ip_text or 'n/a'})", now_iso)
-            _last_new_macs = list(existing_by_mac.values())
-
-        _history.flush()
-
-        duration_ms = int((time.monotonic() - t0) * 1000)
-        log(
-            f"ASUS sync v{meta['version']} done in {duration_ms}ms: "
-            f"{asus_res['matchedClients']} matched, {len(asus_res['roamed'])} roamed, "
-            f"{len(asus_res['newMacs'])} new MAC(s)"
-        )
-        return {
-            "ok": True,
-            "configured": True,
-            "syncedAt": now_iso,
-            "durationMs": duration_ms,
-            "version": meta["version"],
-            "online": online_count,
-            "offline": offline_count,
-            "matchedClients": asus_res["matchedClients"],
-            "roamed": asus_res["roamed"],
-            "ipChanges": asus_res["ipChanges"],
-            "newMacs": _last_new_macs,
-            "router": asus_res["router"],
-            "topology": topo,
-        }
 
 
 def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = None) -> dict[str, Any]:
@@ -6068,18 +5783,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_mac_lookup()
             return
 
-        if path == "/api/asus-status":
-            self._send_json(HTTPStatus.OK, _get_asus_status())
-            return
-
-        if path == "/api/asus-live":
-            self._send_json(HTTPStatus.OK, _get_asus_live_payload())
-            return
-
-        if path == "/api/asus-stream":
-            self._handle_asus_stream()
-            return
-
         if path == "/api/history":
             self._send_json(HTTPStatus.OK, _history.get_payload())
             return
@@ -6206,36 +5909,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device not found: {dev_id}"})
                 return
             self._send_json(HTTPStatus.OK, {"ok": True, "device": node})
-            return
-
-        if path == "/api/v24/nokia":
-            saved = _read_settings_file()
-            nc = saved.get("nokia") if isinstance(saved.get("nokia"), dict) else {}
-            self._send_json(HTTPStatus.OK, {
-                "ok": True,
-                "config": {
-                    "enabled": bool(nc.get("enabled")),
-                    "mode": str(nc.get("mode") or "nsp"),
-                    "host": str(nc.get("host") or ""),
-                    "port": int(nc.get("port") or 443),
-                    "https": nc.get("https") is not False,
-                    "verifySsl": bool(nc.get("verifySsl")),
-                    "username": str(nc.get("username") or ""),
-                    "hasPassword": bool(nc.get("password")),
-                    "hasToken": bool(nc.get("bearerToken")),
-                    "hasCommunity": bool(nc.get("community")),
-                    "snmpVersion": str(nc.get("snmpVersion") or "v2c"),
-                    "timetra": nc.get("timetra", True) is not False,
-                    "pollMin": int(nc.get("pollMin", 5) if nc.get("pollMin") is not None else 5),
-                    "alertOnChange": nc.get("alertOnChange", True) is not False,
-                },
-            })
-            return
-
-        if path == "/api/v24/nokia/services":
-            from nokia_sros_mib import load_state
-            st = load_state(DATA_DIR)
-            self._send_json(HTTPStatus.OK, {"ok": True, "hosts": st.get("hosts") or {}, "events": list(reversed((st.get("events") or [])[-100:]))})
             return
 
         if path == "/api/v25/vlan-audit":
@@ -6695,82 +6368,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         return
 
         if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):
-            return
-
-        if path in ("/api/v24/nokia/save", "/api/v24/nokia/test", "/api/v24/nokia/sync"):
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                with _settings_lock:
-                    saved = _read_settings_file()
-                    cur_nc = dict(saved.get("nokia") or {}) if isinstance(saved.get("nokia"), dict) else {}
-                    if path == "/api/v24/nokia/save":
-                        cur_nc["enabled"] = bool(body.get("enabled", True))
-                        cur_nc["mode"] = str(body.get("mode") or cur_nc.get("mode") or "nsp").strip().lower()
-                        cur_nc["host"] = str(body.get("host") or "").strip()
-                        cur_nc["port"] = _parse_port(body.get("port"), 161 if cur_nc["mode"] == "sros" else 443)
-                        cur_nc["https"] = body.get("https") is not False
-                        cur_nc["verifySsl"] = bool(body.get("verifySsl"))
-                        cur_nc["username"] = str(body.get("username") or "").strip()
-                        if str(body.get("password") or "").strip():
-                            cur_nc["password"] = str(body["password"]).strip()
-                        if str(body.get("bearerToken") or "").strip():
-                            cur_nc["bearerToken"] = str(body["bearerToken"]).strip()
-                        if str(body.get("community") or "").strip():
-                            cur_nc["community"] = str(body["community"]).strip()
-                        if str(body.get("snmpVersion") or "").strip().lower() in ("v1", "v2c"):
-                            cur_nc["snmpVersion"] = str(body["snmpVersion"]).strip().lower()
-                        if "timetra" in body:
-                            cur_nc["timetra"] = body.get("timetra") is not False
-                        if "pollMin" in body:
-                            try:
-                                cur_nc["pollMin"] = max(0, min(60, int(body.get("pollMin") or 0)))
-                            except (TypeError, ValueError):
-                                pass
-                        if "alertOnChange" in body:
-                            cur_nc["alertOnChange"] = body.get("alertOnChange") is not False
-                        saved["nokia"] = cur_nc
-                        _write_settings_file(saved)
-                        self._send_json(HTTPStatus.OK, {"ok": True})
-                        return
-                cfg = _nokia_cfg_from(cur_nc, body if isinstance(body, dict) else {})
-                client = NokiaSwitchClient(cfg)
-                if path.endswith("/test"):
-                    self._send_json(HTTPStatus.OK, client.test_connection())
-                    return
-                import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                with _scan_lock:
-                    snap = client.fetch_snapshot()
-                    topo = load_topology()
-                    ar = apply_nokia_snapshot(topo, snap, now_iso, import_unmatched=import_unmatched)
-                    meta = topo.setdefault("meta", {})
-                    meta["version"] = int(meta.get("version") or 1) + 1
-                    save_topology(topo)
-                sros_polls = [el.pop("sros") for el in (snap.get("elements") or []) if isinstance(el, dict) and isinstance(el.get("sros"), dict)]
-                if sros_polls:
-                    ar["sroschanges"] = _nokia_record_sros(saved, sros_polls)
-                    for el in snap.get("elements") or []:  # keep the reply small: counts only
-                        cnt = next((d.get("counts") for d in sros_polls if d.get("host") == el.get("ip")), None)
-                        if cnt:
-                            el["srosCounts"] = cnt
-                self._send_json(HTTPStatus.OK, {
-                    "ok": True,
-                    "version": meta["version"],
-                    "snapshot": snap,
-                    "matched": ar.get("matched", 0),
-                    "imported": ar.get("imported", 0),
-                    "unmatched": ar.get("unmatched", 0),
-                    "unmatchedSample": ar.get("unmatchedSample") or [],
-                    "linksCreated": ar.get("linksCreated", 0),
-                    "devicesAttached": ar.get("devicesAttached", 0),
-                    "neighborsImported": ar.get("neighborsImported", 0),
-                    "hostsImported": ar.get("hostsImported", 0),
-                    "unknownMacs": ar.get("unknownMacs", 0),
-                    "srosChanges": ar.get("sroschanges", 0),
-                    "topology": topo,
-                })
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/v25/vpn/config":
@@ -7514,10 +7111,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_quick_scan()
             return
 
-        if path == "/api/asus-sync":
-            self._handle_asus_sync()
-            return
-
         if path == "/api/service-check":
             self._handle_service_check()
             return
@@ -7655,41 +7248,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/asus-test":
-            try:
-                if not _asus or not AsusConfig:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "ASUS client module is unavailable"})
-                    return
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length) if length > 0 else b"{}"
-                body = json.loads(raw.decode("utf-8")) if raw.strip() else {}
-                inc = body.get("asus") if isinstance(body, dict) and isinstance(body.get("asus"), dict) else (
-                    body if isinstance(body, dict) else {}
-                )
-                cur_cfg = _asus.cfg
-                https = bool(inc["https"]) if "https" in inc else cur_cfg.https
-                port = _parse_port(inc["port"], 8443 if https else 80) if "port" in inc else cur_cfg.port
-                pw = "" if inc.get("clearPassword") is True else (
-                    str(inc["password"])
-                    if ("password" in inc and inc["password"] is not None and str(inc["password"]) != "")
-                    else cur_cfg.password
-                )
-                test_cfg = AsusConfig(
-                    host=str(inc["host"] or "").strip() if "host" in inc else cur_cfg.host,
-                    https=https,
-                    port=port,
-                    verify_ssl=bool(inc["verifySsl"]) if "verifySsl" in inc else cur_cfg.verify_ssl,
-                    user=(str(inc["user"] or "").strip() or "admin") if "user" in inc else cur_cfg.user,
-                    password=pw,
-                    timeout_sec=cur_cfg.timeout_sec,
-                    auto_roam=bool(inc["autoRoam"]) if "autoRoam" in inc else cur_cfg.auto_roam,
-                )
-                res = _asus.test_connection(test_cfg)
-                self._send_json(HTTPStatus.OK, res)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/save-topology":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -7783,42 +7341,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             log(f"Quick scan error: {exc}")
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
-
-    def _handle_asus_sync(self) -> None:
-        try:
-            res = run_asus_sync()
-            status = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
-            self._send_json(status, res)
-        except Exception as exc:
-            log(f"ASUS sync error: {exc}")
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "configured": True, "error": str(exc)})
-
-    def _handle_asus_stream(self) -> None:
-        self.close_connection = True
-        try:
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/event-stream")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "keep-alive")
-            self.send_header("X-Accel-Buffering", "no")
-            self._send_cors_headers()
-            self.end_headers()
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
-            return
-
-        while not _stop_event.is_set():
-            payload = _get_asus_live_payload()
-            msg = f"event: stats\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
-            try:
-                self.wfile.write(msg)
-                self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError, ValueError):
-                break
-
-            with _settings_lock:
-                poll_sec = _live_poll_seconds
-            if _stop_event.wait(timeout=max(2, min(30, poll_sec))):
-                break
 
     def _handle_service_check(self) -> None:
         try:
@@ -8674,6 +8196,11 @@ def _take_oauth_state(kind: str, state: str) -> tuple[str, str, float] | None:
     return rec if rec and rec[2] >= time.time() else None
 
 
+def _set_new_macs(items: list[dict[str, Any]]) -> None:
+    global _last_new_macs
+    _last_new_macs = items
+
+
 def _forget_new_macs_on_map(topo: dict[str, Any]) -> None:
     """Drops devices that are on this map from the "new devices" list (call under _scan_lock)."""
     global _last_new_macs
@@ -9111,8 +8638,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                             and nk.get("timetra", True) is not False and every > 0
                             and time.time() - _nokia_sros_last_poll >= every):
                         _nokia_sros_last_poll = time.time()
-                        polls = NokiaSwitchClient(_nokia_cfg_from(nk)).fetch_sros_services()
-                        changed = _nokia_record_sros(cur_nk, polls)
+                        polls = _nokia_client_mod.NokiaSwitchClient(_nokia_client_mod.config_from(nk)).fetch_sros_services()
+                        changed = _nokia_client_mod.record_sros(DATA_DIR, cur_nk, polls, log)
                         if changed:
                             log(f"Nokia SR OS poll: {changed} state change(s)")
                 except Exception as exc_nk:
