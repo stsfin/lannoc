@@ -1,9 +1,8 @@
 """Lists every HTTP route the server answers, for tests/test_route_inventory.py.
 
-Routes come from three places:
+Routes come from two places:
   - the legacy if-chain in serve_map.py: `path == "..."`, `path in ("...", ...)` and `path.startswith("...")`
     inside do_GET (GET) and _do_post_impl (POST);
-  - the sub-routers in modules/rmm/lannoc_rmm_routes.py (handle_*_get / handle_*_post);
   - the ROUTES tables of features moved to the router (modules/core/lannoc_router.py).
 
 Each route is written as "GET /api/x" or "POST /api/x", and a prefix route as "GET /api/x/*".
@@ -19,7 +18,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT = Path(__file__).resolve().parent / "route_inventory.txt"
-SUBROUTERS = (ROOT / "modules" / "rmm" / "lannoc_rmm_routes.py",)
 # Function name -> HTTP method, for the legacy chain in serve_map.py.
 LEGACY_FUNCS = {"do_GET": "GET", "_do_post_impl": "POST"}
 
@@ -49,19 +47,12 @@ def _routes_in(fn: ast.AST, method: str) -> set[str]:
 
 
 def legacy_routes() -> set[str]:
-    """Routes still matched by hand in serve_map.py and the sub-routers."""
+    """Routes still matched by hand in serve_map.py."""
     out: set[str] = set()
     tree = ast.parse((ROOT / "serve_map.py").read_text(encoding="utf-8"))
     for n in ast.walk(tree):
         if isinstance(n, ast.FunctionDef) and n.name in LEGACY_FUNCS:
             out |= _routes_in(n, LEGACY_FUNCS[n.name])
-    for f in SUBROUTERS:
-        for n in ast.parse(f.read_text(encoding="utf-8")).body:
-            if isinstance(n, ast.FunctionDef) and n.name.startswith("handle_"):
-                if n.name.endswith("_get"):
-                    out |= _routes_in(n, "GET")
-                elif n.name.endswith("_post"):
-                    out |= _routes_in(n, "POST")
     return out
 
 

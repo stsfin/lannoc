@@ -23,8 +23,19 @@ Split into dedicated single-feature modules:
 - modules/automation/lannoc_mobile_push.py
 - modules/security/lannoc_packet_storm.py
 - modules/integrations/lannoc_mdm_connectors.py
-- modules/rmm/lannoc_fleet_intel.py
-- modules/rmm/lannoc_ha_honeypot_ai.py
+- modules/rmm/lannoc_session_replays.py
+- modules/rmm/lannoc_golden_templates.py
+- modules/integrations/lannoc_idle_resources.py
+- modules/map/lannoc_rack_power.py
+- modules/integrations/lannoc_mesh_overlay.py
+- modules/core/lannoc_custom_dashboards.py
+- modules/automation/lannoc_alert_correlation.py
+- modules/rmm/lannoc_endpoint_merge.py
+- modules/rmm/lannoc_msp_contracts.py
+- modules/core/lannoc_ha_snapshot.py
+- modules/security/lannoc_honeypot_sensors.py
+- modules/automation/lannoc_warroom_report.py
+- modules/rmm/lannoc_rmm_ai_script.py
 """
 from __future__ import annotations
 
@@ -276,54 +287,76 @@ from lannoc_time_travel import (  # noqa: F401
     list_topology_snapshots,
     save_topology_snapshot,
 )
-from lannoc_fleet_intel import (  # noqa: F401
-    DEFAULT_WIDGET_CATALOG,
+from lannoc_alert_correlation import (  # noqa: F401
     _corr_path,
-    _dashboards_path,
-    _golden_path,
-    _merges_path,
-    _mesh_path,
-    _read_data_json,
-    _read_rmm_agents,
-    _replays_path,
-    compute_rack_thermal_power,
-    delete_custom_dashboard,
-    delete_golden_template,
-    delete_mesh_peer,
     evaluate_alert_correlation,
-    evaluate_golden_drift,
     get_alert_correlation_config,
-    get_mesh_overlay,
-    get_session_replay,
-    list_custom_dashboards,
-    list_golden_templates,
-    list_rmm_merges,
-    list_session_replays,
-    merge_rmm_or_device_records,
-    record_session_replay_event,
-    remediate_golden_drift,
     save_alert_correlation_config,
+)
+from lannoc_custom_dashboards import (  # noqa: F401
+    DEFAULT_WIDGET_CATALOG,
+    _dashboards_path,
+    delete_custom_dashboard,
+    list_custom_dashboards,
     save_custom_dashboard,
-    save_golden_template,
-    save_mesh_peer,
-    scan_finops_idle_resources,
+)
+from lannoc_endpoint_merge import (  # noqa: F401
+    _merges_path,
+    list_rmm_merges,
+    merge_rmm_or_device_records,
     unmerge_rmm_record,
 )
-from lannoc_ha_honeypot_ai import (  # noqa: F401
-    DEFAULT_HONEYPOT_DECOYS,
-    _contracts_path,
-    _honeypot_cfg_path,
-    _honeypot_events_path,
-    _strip_code_fences,
+from lannoc_golden_templates import (  # noqa: F401
+    _golden_path,
+    _read_rmm_agents,
+    delete_golden_template,
+    evaluate_golden_drift,
+    list_golden_templates,
+    remediate_golden_drift,
+    save_golden_template,
+)
+from lannoc_ha_snapshot import (  # noqa: F401
     apply_ha_sync_snapshot,
-    build_warroom_postmortem,
-    draft_or_explain_rmm_script,
     export_ha_sync_snapshot,
     get_ha_db_health,
+)
+from lannoc_honeypot_sensors import (  # noqa: F401
+    DEFAULT_HONEYPOT_DECOYS,
+    _honeypot_cfg_path,
+    _honeypot_events_path,
     get_honeypot_config,
-    get_msp_expanded_summary,
     list_honeypot_events,
     record_honeypot_hit,
     save_honeypot_config,
+)
+from lannoc_idle_resources import (  # noqa: F401
+    _read_data_json,
+    scan_finops_idle_resources,
+)
+from lannoc_mesh_overlay import (  # noqa: F401
+    _mesh_path,
+    delete_mesh_peer,
+    get_mesh_overlay,
+    save_mesh_peer,
+)
+from lannoc_msp_contracts import (  # noqa: F401
+    _contracts_path,
+    get_msp_expanded_summary,
     save_msp_customer_contract,
+)
+from lannoc_rack_power import (  # noqa: F401
+    compute_rack_thermal_power,
+)
+from lannoc_rmm_ai_script import (  # noqa: F401
+    _strip_code_fences,
+    draft_or_explain_rmm_script,
+)
+from lannoc_session_replays import (  # noqa: F401
+    _replays_path,
+    get_session_replay,
+    list_session_replays,
+    record_session_replay_event,
+)
+from lannoc_warroom_report import (  # noqa: F401
+    build_warroom_postmortem,
 )

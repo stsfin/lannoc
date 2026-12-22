@@ -918,7 +918,6 @@ POST /api/v62/ca/issue
 POST /api/v62/ca/revoke
 POST /api/v62/pcap/start
 POST /api/v62/wan-trace/run
-POST /api/v63/*
 POST /api/v63/alert-correlation/config
 POST /api/v63/alert-correlation/evaluate
 POST /api/v63/dashboards/delete

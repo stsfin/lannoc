@@ -227,10 +227,34 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [ ] `modules/core/lannoc_tls.py`
 - [ ] `modules/automation/lannoc_noc_features.py`
 
+**After that audit, a task of its own: do any of these 13 files still need splitting?** (Asked for by Jonne.) Decide it file by file once the file has been read whole, and write the result here, so the splits can be planned as separate batches:
+
+- A file that only re-exports stays as it is, or goes away once nothing imports from it any more.
+- A file that still holds several features is split into one module per feature, by the rules in [MODULE-LAYOUT.md](MODULE-LAYOUT.md). List each new module with what moves into it.
+- A split moves code only. What the audit finds is fixed in its own commit, before or after the move.
+
+Size on 2026-12-22, before the audit:
+
+| File | Lines | Functions and classes of its own | Split? |
+| --- | ---: | ---: | --- |
+| `modules/rmm/lannoc_rmm_agent.py` | 8,108 | 201 | to decide |
+| `modules/rmm/lannoc_rmm_features.py` | 329 | 8 | to decide |
+| `modules/rmm/lannoc_msp.py` | 222 | 2 | to decide |
+| `modules/automation/lannoc_automation.py` | 4,322 | 171 | to decide |
+| `modules/map/lannoc_visibility.py` | 820 | 37 | to decide |
+| `modules/core/lannoc_core_features.py` | 396 | 11 | to decide |
+| `modules/automation/lannoc_ops_features.py` | 215 | 3 | to decide |
+| `modules/automation/lannoc_ops.py` | 746 | 17 | to decide |
+| `modules/map/lannoc_telemetry.py` | 89 | 0 | to decide |
+| `modules/map/lannoc_services.py` | 452 | 5 | to decide |
+| `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | to decide |
+| `modules/core/lannoc_tls.py` | 1,424 | 44 | to decide |
+| `modules/automation/lannoc_noc_features.py` | 175 | 3 | to decide |
+
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
 ### Step 5 — Split the UI
-First pilot: **context-aware help (?)**. Today the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines). Move it to `modules/core/lannoc-help.js` (a shared service like the shell and i18n, so no folder of its own and no module switch) and let each feature register its own topic, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. Then a switched-off or not-yet-loaded module's help disappears from the modal and the guide search, and a new feature brings its own help. Translation keys stay as they are.
+First pilot: **context-aware help (?)**. Today the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines). Move it to `modules/core/lannoc-help.js` (a shared service like the shell and i18n, so no folder of its own and no module switch) and let each feature register its own topic, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. Then a switched-off or not-yet-loaded module's help disappears from the modal and the guide search, and a new feature brings its own help. Translation keys stay as they are. Topics to write at the same time are listed in [ROADMAP.md](ROADMAP.md) under *Each module brings its own help*, starting with the Private CA root key backup.
 
 1. Move the inline JavaScript out of `network-map.html` into feature files (the HTML keeps markup only). Same for the inline CSS into `css/` files per area (this is when a `css/` folder starts to make sense).
 2. Add `modules/core/lannoc-features.js` (`LanNocFeatures.register`, `ensure(id)`).

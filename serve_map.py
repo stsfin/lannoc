@@ -640,7 +640,6 @@ from checkmk_client import (
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
-from lannoc_rmm_routes import handle_v59_v60_get, handle_v59_v60_post
 from lannoc_tls import (
     DEFAULT_HTTPS_PORT,
     TlsServerManager,
@@ -949,6 +948,19 @@ import lannoc_private_ca as _lannoc_private_ca_mod  # noqa: E402
 import lannoc_app_patching as _lannoc_app_patching_mod  # noqa: E402
 import lannoc_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
 import lannoc_ipam_tools as _lannoc_ipam_tools_mod  # noqa: E402
+import lannoc_session_replays as _lannoc_session_replays_mod  # noqa: E402
+import lannoc_golden_templates as _lannoc_golden_templates_mod  # noqa: E402
+import lannoc_idle_resources as _lannoc_idle_resources_mod  # noqa: E402
+import lannoc_rack_power as _lannoc_rack_power_mod  # noqa: E402
+import lannoc_mesh_overlay as _lannoc_mesh_overlay_mod  # noqa: E402
+import lannoc_custom_dashboards as _lannoc_custom_dashboards_mod  # noqa: E402
+import lannoc_alert_correlation as _lannoc_alert_correlation_mod  # noqa: E402
+import lannoc_endpoint_merge as _lannoc_endpoint_merge_mod  # noqa: E402
+import lannoc_msp_contracts as _lannoc_msp_contracts_mod  # noqa: E402
+import lannoc_ha_snapshot as _lannoc_ha_snapshot_mod  # noqa: E402
+import lannoc_honeypot_sensors as _lannoc_honeypot_sensors_mod  # noqa: E402
+import lannoc_warroom_report as _lannoc_warroom_report_mod  # noqa: E402
+import lannoc_rmm_ai_script as _lannoc_rmm_ai_script_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
 import swos_client as _swos_client_mod  # noqa: E402
@@ -1182,6 +1194,19 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_app_patching_mod,
     _lannoc_wan_trace_mod,
     _lannoc_ipam_tools_mod,
+    _lannoc_session_replays_mod,
+    _lannoc_golden_templates_mod,
+    _lannoc_idle_resources_mod,
+    _lannoc_rack_power_mod,
+    _lannoc_mesh_overlay_mod,
+    _lannoc_custom_dashboards_mod,
+    _lannoc_alert_correlation_mod,
+    _lannoc_endpoint_merge_mod,
+    _lannoc_msp_contracts_mod,
+    _lannoc_ha_snapshot_mod,
+    _lannoc_honeypot_sensors_mod,
+    _lannoc_warroom_report_mod,
+    _lannoc_rmm_ai_script_mod,
     _snmp_client_mod,
     _ilo_client_mod,
     _swos_client_mod,
@@ -5747,9 +5772,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK if code == 200 else HTTPStatus.UNAUTHORIZED, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
 
-        if handle_v59_v60_get(self, path, qs, DATA_DIR, load_topology):
-            return
-
         rel = "network-map.html" if path in ("/", "") else path.lstrip("/")
         if rel not in STATIC_ASSET_ALLOWLIST:
             self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Not Found")
@@ -5887,12 +5909,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         # Remote file manager (lannoc_file_relay): same rules as the web terminal.
         # --- Phase 19.1 Checkmk REST API v1 Endpoints ---
-        def _read_settings_locked() -> dict[str, Any]:
-            with _settings_lock:
-                return _read_settings_file()
-        if handle_v59_v60_post(self, path, DATA_DIR, load_topology, _read_settings_locked):
-            return
-
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
 
 

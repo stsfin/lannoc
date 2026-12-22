@@ -842,7 +842,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
         names = {p.name for p in py_files}
         for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
                     "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py", "lannoc_telemetry.py",
-                    "lannoc_rmm_features.py", "lannoc_rmm_routes.py"):
+                    "lannoc_rmm_features.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
                           and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_peers.py")], [])

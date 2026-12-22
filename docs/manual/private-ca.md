@@ -12,12 +12,18 @@ Your own certificate authority for devices on the LAN: one root certificate that
 
 Setting up, issuing and revoking need the Admin PIN, a passkey or single sign-on.
 
+## Important
+
+- **Copy the root key yourself.** The cloud backup does not include it. Copy `private_ca/root.key.pem` from the data folder to a safe place. Without it a restored server has no CA, and a new root has to be installed on every computer.
+- **Revoking does not stop a certificate.** *Revoke* only marks it in the list; devices accept it until it expires. If a key was stolen, replace the certificate on the device, and remember that the old one stays valid until its end date.
+
+A revocation list and a backup of the root key are on the [roadmap](../ROADMAP.md).
+
 ## Details
 
 - Keys are ECDSA P-256. The root is valid for 10 years and may only sign certificates, not further CAs.
 - A certificate is valid for 397 days (30 to 825 through the API) and never longer than the root. It is not renewed by itself.
 - Names can be host names, `*.example.lan` or IP addresses. Every name goes into the certificate as a subject alternative name, which is what browsers check.
-- **Revoke** is only a note in the list. Devices accept the certificate until it expires, because there is no revocation list yet.
 
 ## Where it is kept
 
@@ -26,7 +32,5 @@ Setting up, issuing and revoking need the Admin PIN, a passkey or single sign-on
 | Root key | `private_ca/root.key.pem`, readable by the server's user only |
 | Root certificate and the list of issued certificates (200 at most) | `v62_private_ca.json` |
 | Keys of issued certificates | not kept |
-
-The cloud backup takes the `.json` files only, so **copy `private_ca/root.key.pem` yourself**, to a safe place. Without it the server has no CA, and a new root has to be installed on every computer.
 
 Versions up to 5.25 kept a list without any certificates behind it. That list is ignored.
