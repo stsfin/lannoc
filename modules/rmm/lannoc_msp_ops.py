@@ -910,6 +910,21 @@ def _route_ticket_inbox(req: Any) -> None:
     req.send(int(res.pop("_status", 200 if res.get("ok") else 400)), res)
 
 
+def public_status_page(data_dir: Path | str, slug: str, password: str, topology: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """(HTTP status, payload) of a public status page, for the JSON route and the /status/<slug> page in serve_map."""
+    import lannoc_maintenance  # one store: running or starting within 7 days, banner on
+    from lannoc_rmm_agent import list_rmm_agents
+    res = build_status_page_payload(data_dir, slug, password=password, rmm_agents=(list_rmm_agents(data_dir).get("agents") or []),
+                                    maint_windows=lannoc_maintenance.status_page_windows(data_dir), topology=topology)
+    return int(res.pop("_status", 200 if res.get("ok") else 404)), res
+
+
+def _route_public_status_page(req: Any) -> None:
+    """No sign-in: the page is public, or has a password of its own (?pw= or X-Status-Password)."""
+    slug = req.path[len("/api/v57/status-pages/"):].strip("/")
+    req.send(*public_status_page(req.data_dir, slug, str(req.query("pw") or req.headers.get("X-Status-Password") or ""), req.topology()))
+
+
 ROUTES = [
     ("GET", "/api/v57/tickets", route_v57_tickets_list, "psa_billing"),
     ("POST", "/api/v57/tickets/create", route_v57_tickets_create, "psa_billing"),
@@ -921,4 +936,5 @@ ROUTES = [
     ("POST", "/api/v57/status-pages/delete", route_v57_status_pages_delete, "services_view"),
     ("POST", "/api/v57/ai/correlate", route_v57_ai_correlate, None),
     ("POST", "/api/v57/tickets/webhook-inbound", _route_ticket_inbox, None),
+    ("GET", "/api/v57/status-pages/*", _route_public_status_page, None),
 ]

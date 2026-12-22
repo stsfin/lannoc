@@ -293,9 +293,16 @@ def _route_digest_preview(req: Any) -> None:
         req.send(400, {"ok": False, "error": str(exc)})
 
 
+def _route_vpn_overlay_save(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.update_settings(lambda cur: save_vpn_overlay_config(cur, body))
+    req.send(200, {"ok": True})
+
+
 ROUTES = [
     ("POST", "/api/v37/quick-action",  _route_quick_action,  None),
     ("GET",  "/api/v35/vpn-mesh/config",  _route_vpn_mesh_config_get,   None),
     ("GET",  "/api/v35/digest-preview",   _route_digest_preview,        None),
     ("POST", "/api/v35/vpn-mesh/config",  _route_vpn_mesh_config_post,  None),
+    ("POST", "/api/v25/vpn/config", _route_vpn_overlay_save, None),
 ]

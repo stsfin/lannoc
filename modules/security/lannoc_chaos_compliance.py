@@ -468,8 +468,29 @@ def _route_config_drift_approve(req: Any) -> None:
     req.send(200, req.update_settings(lambda cur: approve_config_baseline(cur, req.topology(), req.data_dir)))
 
 
+def _route_compliance_pack(req: Any) -> None:
+    # Holds the full topology, asset register and backup / TLS state: administrators only (as backups).
+    if not req.http._report_admin_ok():
+        req.send(403, {"ok": False, "error": "Only an administrator can download the compliance pack."})
+        return
+    data, fname = build_compliance_audit_pack_zip(req.settings(), req.topology(), req.data_dir)
+    req.send_bytes(200, "application/zip", data, {"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
+
+
+def _route_net_intel(req: Any) -> None:
+    req.send(200, check_public_net_intel())
+
+
+def _route_simulate(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, simulate_chaos_failover(req.settings(), req.topology(), body.get("cutNodeIds") or [], body.get("cutLinkKeys") or []))
+
+
 ROUTES = [
     ("GET",  "/api/v44/config-drift",          _route_config_drift_get,      None),
     ("POST", "/api/v44/config-drift/check",    _route_config_drift_check,    None),
     ("POST", "/api/v44/config-drift/approve",  _route_config_drift_approve,  None),
+    ("GET", "/api/v44/compliance-pack", _route_compliance_pack, None),
+    ("GET", "/api/v44/net-intel", _route_net_intel, None),
+    ("POST", "/api/v44/chaos/simulate", _route_simulate, None),
 ]

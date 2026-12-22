@@ -479,8 +479,13 @@ def _route_cloud_config_post(req: Any) -> None:
     req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_cloud_config(cur, body))})
 
 
+def _route_public_ip(req: Any) -> None:
+    req.send(200, check_public_ip(req.data_dir))
+
+
 ROUTES = [
     ("GET",  "/api/v33/cloud",         _route_cloud_overview,     None),
     ("GET",  "/api/v33/cloud/config",  _route_cloud_config_get,   None),
     ("POST", "/api/v33/cloud/config",  _route_cloud_config_post,  None),
+    ("GET", "/api/v33/public-ip", _route_public_ip, None),
 ]

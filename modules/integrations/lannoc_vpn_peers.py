@@ -247,8 +247,51 @@ def _route_local_peers(req: Any) -> None:
     req.send(200, fetch_vpn_peers())
 
 
+def _route_vpn_inventory(req: Any) -> None:
+    """The VPN peers of this server matched to map devices, and the site-to-site tunnels drawn on the map."""
+    topo = req.topology()
+    nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
+    by_id = {n.get("id"): n for n in nodes if n.get("id")}
+    by_ip = {str(ip).strip(): n for n in nodes for ip in (n.get("ips") or []) if ip}
+    gw = next((n for n in nodes if n.get("category") == "router"), None) or {}
+    inv: list[dict[str, Any]] = []
+    for p in (fetch_vpn_peers().get("peers") or []):
+        if not isinstance(p, dict):
+            continue
+        tip = str(p.get("ip") or p.get("tunnelIp") or "").strip()
+        matched = by_ip.get(tip) or {}
+        inv.append({
+            "type": str(p.get("type") or "WireGuard"),
+            "name": str(p.get("name") or p.get("id") or tip or "Peer"),
+            "tunnelIp": tip,
+            "endpoint": str(p.get("endpoint") or ""),
+            "mac": str(matched.get("mac") or ""),
+            "connectedTo": str(gw.get("label") or "Gateway"),
+            "site": str(matched.get("site") or ""),
+            "online": bool(p.get("online", True)),
+            "source": "vpn-peers",
+        })
+    for l in (topo.get("links") or []):
+        if not isinstance(l, dict) or l.get("type") != "s2s-vpn":
+            continue
+        a, b = by_id.get(l.get("from")) or {}, by_id.get(l.get("to")) or {}
+        inv.append({
+            "type": "Site-to-Site VPN",
+            "name": f"{a.get('label', l.get('from'))} ↔ {b.get('label', l.get('to'))}",
+            "tunnelIp": str((b.get("ips") or [""])[0]),
+            "endpoint": str(l.get("label") or "Tunnel"),
+            "mac": str(b.get("mac") or ""),
+            "connectedTo": str(a.get("label") or ""),
+            "site": str(b.get("site") or a.get("site") or ""),
+            "online": bool(b.get("online", True)),
+            "source": "topology",
+        })
+    req.send(200, {"ok": True, "items": inv})
+
+
 ROUTES = [
     ("GET", "/api/v25/vpn", _route_overlay, None),
     ("GET", "/api/v35/vpn-mesh", _route_mesh, None),
     ("POST", "/api/vpn-peers", _route_local_peers, None),
+    ("GET", "/api/vpn-inventory", _route_vpn_inventory, None),
 ]

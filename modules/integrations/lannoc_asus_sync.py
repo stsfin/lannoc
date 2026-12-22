@@ -378,10 +378,15 @@ def _route_test(req: Any) -> None:
     req.send_result(res)
 
 
+def _route_new_devices(req: Any) -> None:
+    req.send(200, {"ok": True, "newMacs": req.service("new_macs")[0]()})
+
+
 ROUTES = [
     ("GET", "/api/asus-status", _route_status, None),
     ("GET", "/api/asus-live", _route_live, None),
     ("GET", "/api/asus-stream", _route_stream, None),
     ("POST", "/api/asus-sync", _route_sync, None),
     ("POST", "/api/asus-test", _route_test, None),
+    ("GET", "/api/new-devices", _route_new_devices, None),
 ]
