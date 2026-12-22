@@ -258,6 +258,7 @@ Completed batches (each verified with the full test suite and the route inventor
   - *Atlassian JSM Assets* (settings, test, compare) — `modules/integrations/lannoc_jsm_assets.py`, moved there in the audit: what is missing on which side. Nothing is written to Atlassian.
   - *Restore drill* — `modules/automation/lannoc_backup_audit.py`, moved there in the audit: opens the map, the settings, the newest snapshot and the databases, and says which can be read. It changes nothing.
   - *PrusaLink* (status, storage, files, job, upload, print) — `modules/iot/lannoc_prusa.py` + `lannoc-prusa.js`: the 3D printer on the Stats tab, in the map's side panel and hover box.
+  - *A device got a new address* (asks whether the settings with the old one should follow) — `modules/map/lannoc_moved_device.py` + `lannoc-moved-device.js`, also used by the merge dialog and the merged devices list in `lannoc-merge.js`.
   - Tests: `test_flow_engine`, `test_syslog_rules`, `test_jsm_assets`, `test_backup_audit`, `test_automation_live_routes`.
 - **Batch 11 (`c4b8591`)**: 24 routes (`/api/v41/*`)
   - In `modules/automation/lannoc_automation.py`:

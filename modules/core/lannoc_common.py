@@ -240,6 +240,14 @@ def node_ips(node: Any) -> list[str]:
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
 
 
+def main_ip_follows(topo: dict[str, Any]) -> None:
+    """A scan and the editor change "ips" only. A main address ("ip") that is no longer among them becomes the first of its kind
+    (IPv4 or IPv6) there; with none of its kind it stays."""
+    for node in topo.get("nodes") or []:
+        if isinstance(node, dict) and node.get("ip") and isinstance(node.get("ips"), list) and node["ip"] not in node["ips"]:
+            node["ip"] = next((ip for ip in node["ips"] if ip and (":" in str(ip)) == (":" in str(node["ip"]))), node["ip"])
+
+
 def url_without_secrets(url: Any) -> str:
     """An address to show: without the user, password and query, which may hold a token."""
     s = str(url or "").strip()

@@ -11,6 +11,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **3D Printer on the Map**: Hovering over the PrusaLink printer shows its state, temperatures and print progress, and the side panel shows the same card as the Stats tab, with the files, upload, pause and stop. The values renew every 15 seconds while they are in sight.
+- **A Device With a New Address**: When a scan finds a device at a new address and a setting still has the old one, Z9 asks whether to change the setting too. The *Do you want to merge these devices?* dialog offers the same for a device with a new MAC address, and *Device Merging & Duplicates* lists what was left for later.
 - **Business Mode Turns On Only When Someone Can Sign In**: Turning it on before *Init Schema & Migrate* locked everyone out of a server without an Admin PIN. The card now says what to do first.
 - **Accounts Can Be Edited**: The *Users & Security Groups* card has an edit button and a switch for turning an account off. The last account that can manage users and settings cannot be deleted, turned off or lose its groups.
 - **Browser Alerts While Z9 Is Open**: *Enable Browser Alerts* never showed anything. Open Z9 pages now show new alerts as browser notifications (this needs HTTPS). Alerts with Z9 closed are on the roadmap, and the texts no longer promise them.
@@ -19,6 +20,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Fixed
 - **Test Buttons Stuck on "Testing…"**: If the page translated itself during a test, a settings button kept "Testing…" as its name for good.
+- **Old Main Address After a Move**: A device from an import that only sets one address kept its old address as the main one after a scan found it at a new address, so Z9 went on using the old one.
 - **Values on the Wrong Device**: *Node Metrics* could put the values of the 3D printer or the NAS on another device, because it also went by the last digits of an address. They now go to the device with the address in the settings, or to the only one with Prusa or TrueNAS in its name.
 - **Business Mode Lost Changes Made by the Server**: Scans, device syncs, imports and restores were saved to the file only, while the map was read from the database. Restoring a backup changed nothing, and the online status never moved. The database now gets them too, without blocking people who are editing the map.
 - **Setting the Admin Password Took the Admin's Rights Away**: Saving a new password in the *Add / Update User* form without ticking the groups removed them. What is not sent now stays as it was.

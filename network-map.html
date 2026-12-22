@@ -3175,6 +3175,7 @@ ASUS_AUTO_ROAM=true</textarea>
       <div class="merge-arrow" title="Secondary absorbed into Primary">⬅</div>
       <div class="merge-dev-card" id="merge-card-secondary"></div>
     </div>
+    <div id="merge-address-row"></div>
     <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap">
       <button type="button" class="btn" id="btn-merge-swap" title="Swap which device stays Primary">⇄ Swap Primary</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -3330,6 +3331,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/iot/lannoc-prusa.js"></script>
 <script src="modules/map/lannoc-rack.js"></script>
 <script src="modules/map/lannoc-merge.js"></script>
+<script src="modules/map/lannoc-moved-device.js"></script>
 <script src="modules/map/lannoc-flyby.js"></script>
 <script src="modules/map/lannoc-replay.js"></script>
 <script src="modules/core/lannoc-onboarding.js"></script>
@@ -6608,6 +6610,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       dismissedMergePairs: dismissedSet.size ? [...dismissedSet] : data.meta?.dismissedMergePairs
     });
     window.LanMapMerge?.onDataLoaded?.();
+    window.LanMapMovedDevice?.check?.();
   }
 
   btnQuickScan.addEventListener("click", async () => {

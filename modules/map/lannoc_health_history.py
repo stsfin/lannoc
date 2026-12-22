@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import node_ips, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 _hist_lock = threading.Lock()
 
@@ -111,6 +111,13 @@ def _load_dev_hist(data_dir: Path) -> dict[str, list[dict[str, Any]]]:
         return {}
 
 
+def address_changes(data_dir: Path) -> dict[str, list[dict[str, Any]]]:
+    """The address changes of every device, oldest first: {device id: [{ts, from, to}]}."""
+    with _hist_lock:
+        store = _load_dev_hist(data_dir)
+    return {nid: [e for e in rows if isinstance(e, dict) and e.get("field") == "ip"] for nid, rows in store.items() if isinstance(rows, list)}
+
+
 def _save_dev_hist(data_dir: Path, store: dict[str, list[dict[str, Any]]]) -> None:
     p = _dev_hist_path(data_dir)
     tmp = p.with_suffix(".tmp")
@@ -134,8 +141,8 @@ def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: 
                 continue
             changes: list[dict[str, Any]] = []
             # IP change
-            old_ips = sorted(str(x) for x in (prev.get("ips") or []) if x)
-            new_ips = sorted(str(x) for x in (n.get("ips") or []) if x)
+            old_ips = sorted(node_ips(prev))
+            new_ips = sorted(node_ips(n))
             if old_ips != new_ips:
                 changes.append({"ts": ts, "field": "ip", "from": ", ".join(old_ips) or "—", "to": ", ".join(new_ips) or "—"})
             # MAC change

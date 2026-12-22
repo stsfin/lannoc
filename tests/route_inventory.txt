@@ -47,6 +47,7 @@ GET /api/reports/oauth-callback
 GET /api/reports/oauth-url
 GET /api/reports/settings
 GET /api/settings
+GET /api/settings/device-address
 GET /api/tls/status
 GET /api/topology
 GET /api/v1/devices
@@ -463,6 +464,7 @@ POST /api/sagemcom/test
 POST /api/save-topology
 POST /api/service-check
 POST /api/settings
+POST /api/settings/device-address
 POST /api/snmp/sync
 POST /api/snmp/test
 POST /api/speedtest-tracker/sync

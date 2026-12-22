@@ -383,6 +383,8 @@
     if (reasonEl) reasonEl.textContent = String(rawReason).replace("Name similarity", t("ui.nameSimilarity", "Name similarity"));
     if (pCard) pCard.innerHTML = nodeSummaryHtml(primary, t("ui.mergeKeepPrimary", "Keep Primary (stays on map)"));
     if (sCard) sCard.innerHTML = nodeSummaryHtml(secondary, t("ui.mergeAbsorbHide", "Absorb & Hide (MAC/IP merged in)"));
+    const addressRow = byId("merge-address-row");
+    if (addressRow) window.LanMapMovedDevice?.fillMergeRow?.(addressRow, primary, secondary);
   }
 
   function openMergeModal(primaryId, secondaryId, reason = (window.LanMapI18n?.t?.("ui.mergeSimilarName", "Similar device name") || "Similar device name")) {
@@ -792,6 +794,7 @@
           });
         });
       }
+      if (app.getActiveTab?.() === "settings") window.LanMapMovedDevice?.fillList?.(mergedBox);
     }
   }
 
@@ -829,8 +832,9 @@
         if (!activePair) return;
         const pId = activePair.primaryId;
         const sId = activePair.secondaryId;
+        const changeSettings = window.LanMapMovedDevice?.mergeChoice?.(byId("merge-address-row"));
         closeMergeModal();
-        mergeNodes(pId, sId);
+        if (mergeNodes(pId, sId).ok) changeSettings?.();
       });
     }
     if (ignoreBtn) {
@@ -873,7 +877,7 @@
       });
     }
     if (manualBtn) {
-      manualBtn.addEventListener("click", () => {
+      manualBtn.addEventListener("click", async () => {
         const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         const pId = byId("merge-primary-sel")?.value || "";
         const sId = byId("merge-secondary-sel")?.value || "";
@@ -889,8 +893,11 @@
           app?.flashBanner?.(msg, 3500);
           return;
         }
-        mergeNodes(pId, sId);
-        showMergeMsg("ok", t("ui.devicesMergedOk", "✓ Devices merged."));
+        const primary = app?.getNode?.(pId), secondary = app?.getNode?.(sId);
+        const askSettings = primary && secondary ? await window.LanMapMovedDevice?.askAfterMerge?.(primary, secondary) : null;
+        const done = mergeNodes(pId, sId);
+        showMergeMsg(done.ok ? "ok" : "err", done.ok ? t("ui.devicesMergedOk", "✓ Devices merged.") : done.error);
+        if (done.ok) askSettings?.();
       });
     }
   }

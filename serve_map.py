@@ -142,7 +142,7 @@ from ha_client import (
 )
 
 from lannoc_auth import AuthManager
-from lannoc_common import read_text_file, replace_file
+from lannoc_common import main_ip_follows, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -854,6 +854,7 @@ import lannoc_status_page as _status_page_mod  # noqa: E402
 import lannoc_mesh_actions as _mesh_actions_mod  # noqa: E402
 import lannoc_dns_ha_truenas as _dns_ha_truenas_mod  # noqa: E402
 import lannoc_health_history as _health_history_mod  # noqa: E402
+import lannoc_moved_device as _moved_device_mod  # noqa: E402
 import lannoc_net_audit as _net_audit_mod  # noqa: E402
 import lannoc_device_poll as _device_poll_mod  # noqa: E402
 import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
@@ -1104,6 +1105,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _mesh_actions_mod,
     _dns_ha_truenas_mod,
     _health_history_mod,
+    _moved_device_mod,
     _net_audit_mod,
     _device_poll_mod,
     _vendor_clients_mod,
@@ -1231,6 +1233,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "verify_admin_pin": lambda pin: _verify_admin_pin(pin),
         "read_settings": lambda: _read_settings_under_lock(),
         "update_settings": _update_settings_under_lock,
+        "apply_settings": lambda: _update_settings_and_apply,
         "notify_alert": lambda *a: _alerts.notify(*a),
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
@@ -2788,6 +2791,7 @@ def load_topology() -> dict[str, Any]:
 def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     """Saves the map. In Business Mode the database holds it, so it goes there first (unless in_database: it did already);
     that raises MapConflict when someone saved a newer one."""
+    main_ip_follows(topo)
     if not in_database:
         kept = pg_store_server_map(_read_settings_under_lock(), topo)
         if kept:
