@@ -4,7 +4,14 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Customer Data Kept Apart, a Private CA That Works and Honest Results (v5.26.0)
+## Latest: Safer Google Drive Backups (v5.26.1)
+
+- **Google Drive backups** are packed in a private folder on the server, and a manual upload can run at the same time as a scheduled one.
+- **Flows and schedules** use the saved AI settings right after a restart, also on a server started without `DATA_DIR`.
+
+---
+
+## Customer Data Kept Apart, a Private CA That Works and Honest Results (v5.26.0)
 
 ### Customers and roles
 - **A role limited to some customers sees only theirs** in *Search All*, *Ask My Network*, the MSP dashboard, billing, warranties, runbooks, golden templates and merged endpoints.
