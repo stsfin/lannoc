@@ -788,7 +788,7 @@ Audit progress:
     - A Raspberry Pi with its own config folder: terminal, file manager, links, owners and rights, a helper that cannot start.
     - Windows Server 2025 with the agent program of v5.28.0: terminal, file manager, Remote Desktop on the sign-in screen, privacy curtain.
     - The page in a browser in Finnish, with a made-up endpoint. WebRTC with a made-up partner in the same page.
-  - *Not tried*: WebRTC with a real agent, Remote Desktop on a real Mac, the change to the agent program (built by CI only).
+  - *Not tried*: WebRTC with a real agent, mouse and keyboard in Remote Desktop on a Mac (the picture, the permission question and the ending were tried on a real Mac later, see below), the change to the agent program (built by CI only).
   - *Left*:
     - The consent question and the chat window on the endpoint are in English.
     - The Mac helper still gets the token on its command line, because it runs as the user, who may not read the config.
@@ -818,6 +818,34 @@ Audit progress:
     - The Remote Desktop guide named `/usr/local/bin/lannoc-agent`; macOS wants the app bundle.
     - A helper waiting for permissions ends about a minute after its server is gone.
   - *Tests*: `test_mac_agent`.
+- **Batch 23 (RMM: enrollment, check-in, step-up, dispatch)**
+  - *Result* (15 features):
+    - 6 worked: enrollment tokens, a script on one endpoint, on a target, a single restart, passkeys and single sign-on as confirmation (only made-up ones).
+    - 7 in part: the installers, the Tech Companion, check-in, command results, the event search, support requests, the PIN question.
+    - 2 did not work: bulk scripts and restarts from the page, the Windows event log.
+  - *Fixed*:
+    - `ensureRmmStepUp()` answers yes or no, but the bulk bar sent that answer as the token.
+    - The PIN question had no limit on tries. `admin_pin_ok()` in the router now uses the limit of the sign-in.
+    - No agent sent `event_logs`. The reader in `win_native.rs` was never called, and is gone.
+    - Rows made from the short list of errors had the time of the check-in, so every check-in made them new.
+    - The warranty lookup ran while `_STATE_LOCK` was held.
+    - `submit_command_result()` took a second result for the same command.
+    - `running` commands were never timed out.
+    - An uninstalled endpoint left the store before its agent had confirmed anything.
+    - The event stream kept its connection open and did not read `Last-Event-ID`.
+  - *For developers*:
+    - `lannoc_rmm_event_log.py` keeps the event logs in `rmm_event_logs/`, one file per endpoint. In the store they made each check-in three times slower with 200 endpoints. `event_logs_at` in the telemetry says that an agent sends them.
+    - The agent reads the event log every 2 minutes and sends it only then. `None` from `read()` means an older agent, an empty list means no events.
+    - `rmmHeaders()` holds the role and the confirmation. Use it for every RMM request; `adminHeaders()` leaves the role out.
+    - `_body()` in the check-in routes turns NaN and Infinity into nothing. Not in the server for all routes: a wall with a broken end would then start at 0.
+    - Installers download next to the final place, enroll, and only then stop the old agent.
+  - *Tried*:
+    - A throwaway Debian container on a Raspberry Pi: both Linux installers, again over a running agent, with a refused token; the Tech Companion twice.
+    - Windows Server 2025: reading the event log (100 events, 0.4 s), the Tech Companion twice.
+    - The page in a browser in Finnish: event search, a bulk script with and without skipped endpoints.
+  - *Not tried*: the changed agent program (CI builds it), the Windows and Mac installers from start to end, the Tech Companion on a Mac, a real passkey, a real warranty service.
+  - *Left*: the same computer enrolled twice, and a sign-in for support requests (both on the roadmap). Windows logs each update of the agent as *terminated unexpectedly*, because the agent ends itself to be started again.
+  - *Tests*: `test_rmm_check_in_and_bulk`, `test_rmm_enroll_and_dispatch_routes`, `test_rmm_ops_permissions`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

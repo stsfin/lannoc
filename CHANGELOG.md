@@ -4,7 +4,29 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **The Admin PIN Could Be Guessed From Inside**: The question for the PIN before a script, a restart or an account change took any number of tries, so a signed-in user with a small role could try them all. After five wrong ones there is now a growing wait, as at the sign-in.
+- **Support Requests Had No Limit**: Anyone who can reach the server could raise any number of alerts and tickets, and the answer gave away the endpoint's id. An endpoint can now send 5 in 10 minutes, all together 40.
+
+### Added & Changed
+- **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
+- **Bulk Actions Say What They Skipped**: Up to 500 endpoints at a time, where all after the first 100 were left out without a word. A script goes only to systems that can run it, and the page says how many were skipped and why.
+- **Installers Keep the Old Agent Until the New One Is Enrolled**: With an expired token or no connection, the agent that runs now stays as it is. Running the installer again on Linux replaces an agent that is running, which failed before.
+- **Tech Companion on Linux and macOS**: It starts again at the next sign-in, and it can be installed over one that is running.
+
 ### Fixed
+- **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
+- **Long Outputs Lost Their End**: Of an output over 32,000 characters the first part was kept, without the error at the end. The end is kept now.
+- **Commands That Hung for Good**: A script that had sent some output when its endpoint restarted stayed *running* for ever and could not be cleared.
+- **A Result Counted Twice**: An endpoint that sent its result again, because the first answer got lost, could turn a finished command into a failed one.
+- **Warranty Questions Held Up Everything**: While Z9 asked the maker for a warranty, no other endpoint could check in and the page waited. It now happens in the background.
+- **Quick Jobs That Stayed Waiting**: An error in the change log of an endpoint stopped its waiting Quick Jobs and check-in rules.
+- **One Bad Number Broke the Endpoint List**: A value that is not a number from one agent made the list unreadable for everybody.
+- **Agent Updates Although They Are Off**: *Force agent update* on an up-to-date endpoint was remembered, and installed the next version even with automatic updates off.
+- **Uninstall Lost on the Way**: An endpoint left the list as soon as the order was sent. If the answer got lost, the agent kept running unseen. It now stays until it no longer checks in.
+- **Old Errors Started Flows Again**: The *Windows Event* flow trigger took the same old error for a new one at every check-in.
+- **Newest Events Missing**: The event search left out the newest events when several endpoints had many.
+- **Restart Without Confirmation**: A bulk restart went through when no PIN or single sign-on was set up, while a single restart was refused. Both are refused now.
 - **Two Versions of the Agent on One Mac**: The agent's update replaced the link in `/usr/local/bin` with a file of its own, so the program in the app folder stayed old for good, and Remote Desktop kept using it. The update now follows the link, and an agent that finds an old program in the app folder renews it when it starts. macOS then asks for *Screen Recording* and *Accessibility* again.
 - **An Isolated Endpoint Could Take Long to Come Back**: The agent searched for updates during every check-in on a Mac and on Linux. Without a network such a search can hang, and *Restore network* waited behind it. The search now runs in the background, every 15 minutes and after a command.
 - **Permissions for Remote Desktop on a Mac**: The settings window covered macOS' question about *Accessibility*. It now opens after that is answered. The steps on the technician's screen named an old program and its path, and a switch there had no effect. They name *LAN NOC Agent* now, and say to remove the old entry.
