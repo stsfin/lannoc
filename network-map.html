@@ -944,7 +944,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.28.1</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.29.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -1364,7 +1364,7 @@
 
     <div class="stats-chart-card" data-stats-id="aimesh">
       <div class="settings-card-head">
-        <h2>📶 AiMesh Nodes</h2>
+        <h2>📶 Mesh / Access Point</h2>
       </div>
       <div class="events-list" id="stats-aimesh-list"></div>
     </div>
@@ -1554,7 +1554,7 @@
       </div>
       <div class="row-2">
         <div class="field"><label>Recipient Email(s)</label><input type="text" id="set-rep-to" placeholder="admin@example.com" /></div>
-        <div class="field"><label>From Email</label><input type="text" id="set-rep-from" placeholder="lanmap@example.com" /></div>
+        <div class="field"><label>From Email</label><input type="text" id="set-rep-from" placeholder="z9@example.com" /></div>
       </div>
       <div id="set-rep-smtp-fields">
         <div class="row-2">
@@ -1583,6 +1583,7 @@
         <button type="button" class="btn" id="btn-dl-report-xml">⬇ Download XML</button>
       </div>
       <div class="settings-msg hidden" id="set-reports-msg"></div>
+      <div class="hint" id="set-reports-last" style="display:none"></div>
     </div>
 
     <div class="settings-card" id="settings-networks-card">
@@ -1742,7 +1743,7 @@
         <label class="check-row"><input type="checkbox" id="set-alert-enabled" /> Enable Webhook Notifications</label>
       </div>
       <p class="hint">
-        Receive notifications via Discord, Telegram, Home Assistant, or generic JSON webhook on new unmapped devices, critical device outages, WAN drops, AiMesh roaming, or failed service probes. Secrets stay server-side and are never returned in plaintext.
+        Receive notifications via Discord, Slack, Pushover, Telegram, Home Assistant, or generic JSON webhook on new unmapped devices, critical device outages, WAN drops, AiMesh roaming, or failed service probes. Secrets stay server-side and are never returned in plaintext.
       </p>
       <div class="row-2">
         <div class="field">
@@ -1862,7 +1863,7 @@
           </select>
           <button type="button" class="btn primary" id="btn-create-backup">📸 Create Snapshot</button>
           <button type="button" class="btn" id="btn-backup-import-json" title="Import topology from a .json file">⬆ Import JSON</button>
-          <button type="button" class="btn" id="btn-cloud-backup" title="Upload backup zip to Google Drive (requires gdrive CLI)">☁ Cloud Backup (Google Drive)</button>
+          <button type="button" class="btn" id="btn-cloud-backup">☁ Cloud Backup (Google Drive)</button>
         </div>
       </div>
       <p class="hint">
@@ -1880,6 +1881,7 @@
           </div>
           <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-enabled" /> <span id="v78-offsite-en-lbl">Enable Offsite Sync</span></label>
         </div>
+        <p class="hint" style="margin:0">Runs by itself: every 24 hours, or every 7 days if the local backup does. Holds the map, the settings and the endpoints. Keep the passphrase somewhere else too: without it, nobody can open the backup.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;align-items:end">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
             <span id="v78-offsite-type-lbl">Target Type</span>
@@ -1950,6 +1952,13 @@
           <button type="button" class="btn" id="v78-offsite-sync">⬆ Sync Offsite Now</button>
           <span class="hint" id="v78-offsite-last" style="margin:0;font-size:11.5px"></span>
         </div>
+        <div style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--border);padding-top:10px">
+          <button type="button" class="btn" id="v78-offsite-restore">Restore from Offsite Backup</button>
+          <input type="file" id="v78-offsite-restore-file" accept=".enc,.gz" hidden />
+          <input type="password" id="v78-offsite-restore-pass" placeholder="Passphrase (empty: the saved one)" autocomplete="off" style="flex:1 1 220px;min-width:180px;max-width:320px" />
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-restore-set" /> <span>Settings too (the Admin PIN stays)</span></label>
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-restore-ep" /> <span>Endpoints too</span></label>
+        </div>
         <div class="settings-msg hidden" id="v78-offsite-msg"></div>
       </div>
     </div>
@@ -1965,6 +1974,7 @@
       <p class="hint">
         Connect directly to Google Drive v3 API using OAuth2 credentials so cloud backups work inside Docker without the external <code>gdrive</code> CLI.
       </p>
+      <p class="hint">The ZIP also holds saved passwords and keys, so keep it in a private place.</p>
       <div class="row-2">
         <div class="field">
           <label>OAuth2 Client ID</label>
@@ -2267,59 +2277,6 @@
       <div class="settings-msg hidden" id="set-hue-msg"></div>
     </div>
 
-    <div class="settings-card" id="settings-sagemcom-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>📶 Sagemcom Integration</h2>
-          <span class="badge" id="set-sag-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-sag-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to your Sagemcom F-3896 (<code>/ws</code> JSON-RPC API, e.g. <code>http://192.168.100.1</code>) to pull DOCSIS downstream/upstream channels, SNR (dB), power levels (dBmV), uncorrectables, and modem uptime.
-      </p>
-      <div class="row-2">
-        <div class="field">
-          <label>Modem Host / IP</label>
-          <input type="text" id="set-sag-host" placeholder="192.168.100.1" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Port &amp; Encryption</label>
-          <div style="display:flex;gap:8px">
-            <input type="number" id="set-sag-port" min="1" max="65535" value="80" style="width:90px" />
-            <select class="btn" id="set-sag-enc" title="Auth Hash Method">
-              <option value="auto">Auto (SHA-512 / MD5)</option>
-              <option value="sha512">SHA-512</option>
-              <option value="md5">MD5</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-sag-user" placeholder="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <div class="pw-wrap">
-            <input type="password" id="set-sag-pass" placeholder="Enter Sagemcom admin password" autocomplete="new-password" />
-            <button type="button" class="btn danger" id="btn-sag-clear-pw" disabled>🗑 Clear</button>
-          </div>
-        </div>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:12px 20px">
-        <label class="check-row"><input type="checkbox" id="set-sag-https" /> Use HTTPS</label>
-        <label class="check-row"><input type="checkbox" id="set-sag-autoscan" checked /> Auto-sync during Check Online Status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-sag-save">💾 Save Settings</button>
-        <button type="button" class="btn" id="btn-sag-test">🔌 Test Modem</button>
-        <button type="button" class="btn" id="btn-sag-sync">📶 Sync Modem Now</button>
-      </div>
-      <div class="settings-msg hidden" id="set-sag-msg"></div>
-    </div>
-
     <div class="settings-card" id="settings-snmp-card">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
@@ -2442,113 +2399,6 @@
       <div class="settings-msg hidden" id="set-ilo-msg"></div>
     </div>
 
-    <div class="settings-card" id="settings-swos-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>⚡ MikroTik SwOS Switch</h2>
-          <span class="badge" id="set-swos-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-swos-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to MikroTik SwitchOS / SwOS Lite (CSS326, CRS3xx, RB260GS) via HTTP Digest (<code>/sys.b</code> &amp; <code>/link.b</code>) to pull board info, SwOS version, temperature, and live port states into the Switchpanel.
-      </p>
-      <div class="row-3">
-        <div class="field">
-          <label>Switch Name (Optional)</label>
-          <input type="text" id="set-swos-name" placeholder="e.g., Core CSS326" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Switch Host / IP</label>
-          <input type="text" id="set-swos-host" placeholder="e.g., 192.168.1.37" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>HTTP Port</label>
-          <input type="number" id="set-swos-port" value="80" min="1" max="65535" />
-        </div>
-      </div>
-      <div class="row-3">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-swos-user" value="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="set-swos-pass" placeholder="Enter SwOS password" autocomplete="new-password" />
-        </div>
-        <div class="field" style="display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px">
-          <button type="button" class="btn" id="btn-swos-add">+ Add Switch</button>
-          <button type="button" class="btn" id="btn-swos-test">🔌 Test</button>
-        </div>
-      </div>
-      <div id="set-swos-list" class="backup-list" style="margin:8px 0"></div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-swos-autoscan" /> Auto-sync all SwOS switches during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-swos-save">💾 Save SwOS Settings</button>
-        <button type="button" class="btn" id="btn-swos-sync">⚡ Sync All Switches</button>
-      </div>
-      <div class="settings-msg hidden" id="set-swos-msg"></div>
-    </div>
-
-    <div class="settings-card" id="settings-routeros-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>🛰 MikroTik RouterOS (REST &amp; API)</h2>
-          <span class="badge" id="set-ros-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-ros-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to MikroTik RouterOS routers &amp; CRS switches via v7 REST API (<code>/rest/...</code>) or classic Binary/TLS API (<code>:8728</code>/<code>:8729</code>) to pull CPU, RAM, uptime, and interface states into the Switchpanel.
-      </p>
-      <div class="row-3">
-        <div class="field">
-          <label>Device Name (Optional)</label>
-          <input type="text" id="set-ros-name" placeholder="e.g., Core RB5009" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Host / IP</label>
-          <input type="text" id="set-ros-host" placeholder="e.g., 192.168.88.1" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>API Mode &amp; Port</label>
-          <div style="display:flex;gap:6px">
-            <select id="set-ros-mode">
-              <option value="rest">REST (v7+)</option>
-              <option value="api">Binary API (:8728/:8729)</option>
-            </select>
-            <input type="number" id="set-ros-port" value="443" min="1" max="65535" style="width:85px" />
-          </div>
-        </div>
-      </div>
-      <div class="row-3">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-ros-user" value="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="set-ros-pass" placeholder="RouterOS password" autocomplete="new-password" />
-        </div>
-        <div class="field" style="display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px">
-          <label class="check-row" style="margin-right:6px;padding-bottom:6px"><input type="checkbox" id="set-ros-https" checked /> TLS</label>
-          <button type="button" class="btn" id="btn-ros-add">+ Add</button>
-          <button type="button" class="btn" id="btn-ros-test">🔌 Test</button>
-        </div>
-      </div>
-      <div id="set-ros-list" class="backup-list" style="margin:8px 0"></div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-ros-autoscan" /> Auto-sync RouterOS devices during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-ros-save">💾 Save RouterOS Settings</button>
-        <button type="button" class="btn" id="btn-ros-sync">🛰 Sync All RouterOS</button>
-      </div>
-      <div class="settings-msg hidden" id="set-ros-msg"></div>
-    </div>
-
     <div class="settings-card" id="settings-nebula-card">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
@@ -2572,7 +2422,7 @@
         <div class="field">
           <label>Nebula API Key</label>
           <div style="display:flex;gap:6px">
-            <input type="password" id="set-nebula-key" placeholder="X-ZyxelNebula-APIKey" autocomplete="new-password" />
+            <input type="password" id="set-nebula-key" placeholder="X-ZyxelNebula-API-Key" autocomplete="new-password" />
             <button type="button" class="btn danger" id="btn-nebula-clear-key" disabled>🗑 Clear</button>
           </div>
         </div>
@@ -2586,57 +2436,6 @@
         <button type="button" class="btn" id="btn-nebula-sync">☁ Sync Nebula Now</button>
       </div>
       <div class="settings-msg hidden" id="set-nebula-msg"></div>
-    </div>
-
-    <div class="settings-card" id="settings-aruba-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>🔷 HP ArubaOS-Switch REST API</h2>
-          <span class="badge" id="set-aruba-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-aruba-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to HPE Aruba AOS-S switches (2530 / 2540 / 2930F / 3810M / 5400R) via REST API (<code>/rest/v7/</code>) to pull firmware, port states, speeds, and PoE draw into the Switchpanel.
-      </p>
-      <div class="row-3">
-        <div class="field">
-          <label>Switch Name (Optional)</label>
-          <input type="text" id="set-aruba-name" placeholder="e.g., Aruba 2930F" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Switch Host / IP</label>
-          <input type="text" id="set-aruba-host" placeholder="e.g., 192.168.1.36" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>HTTPS Port</label>
-          <input type="number" id="set-aruba-port" value="443" min="1" max="65535" />
-        </div>
-      </div>
-      <div class="row-3">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-aruba-user" value="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="set-aruba-pass" placeholder="Aruba switch password" autocomplete="new-password" />
-        </div>
-        <div class="field" style="display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px">
-          <label class="check-row" style="margin-right:6px;padding-bottom:6px"><input type="checkbox" id="set-aruba-https" checked /> HTTPS</label>
-          <button type="button" class="btn" id="btn-aruba-add">+ Add</button>
-          <button type="button" class="btn" id="btn-aruba-test">🔌 Test</button>
-        </div>
-      </div>
-      <div id="set-aruba-list" class="backup-list" style="margin:8px 0"></div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-aruba-autoscan" /> Auto-sync Aruba switches during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-aruba-save">💾 Save Aruba Settings</button>
-        <button type="button" class="btn" id="btn-aruba-sync">🔷 Sync All Aruba Switches</button>
-      </div>
-      <div class="settings-msg hidden" id="set-aruba-msg"></div>
     </div>
 
     <div class="settings-card" id="settings-aruba-central-card">
@@ -2805,11 +2604,12 @@
         </div>
         <div class="hint" id="set-ha-token-hint">Paste a Home Assistant Long-Lived Access Token from your HA Profile page.</div>
       </div>
+      <label class="check-row"><input type="checkbox" id="set-ha-autoscan" /> Auto-sync during status scans</label>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn primary" id="btn-ha-save">💾 Save HA Settings</button>
         <button type="button" class="btn" id="btn-ha-test">🔌 Test HA</button>
         <button type="button" class="btn" id="btn-ha-sync">🌡️ Sync Thermostats</button>
-        <button type="button" class="btn" id="btn-ha-publish">📡 Push LanMap Sensors</button>
+        <button type="button" class="btn" id="btn-ha-publish">📡 Push Z9 Sensors</button>
         <button type="button" class="btn" id="btn-ha-mdns">📡 Matter / Thread mDNS Scan</button>
         <button type="button" class="btn danger" id="btn-ha-clear-nodes">🗑 Remove Synced HA Nodes</button>
       </div>
@@ -2960,7 +2760,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v5.28.1</span>
+        <span class="badge ok">v5.29.0</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -3333,6 +3133,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/security/lannoc-dns-control.js"></script>
 <script src="modules/iot/lannoc-media.js"></script>
 <script src="modules/iot/lannoc-dirigera.js"></script>
+<script src="modules/iot/lannoc-hub-state.js"></script>
 <script src="modules/iot/lannoc-hue.js"></script>
 <script src="modules/iot/lannoc-ha.js"></script>
 <script src="modules/iot/lannoc-prusa.js"></script>
@@ -3940,9 +3741,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   function rssiMeta(rssi) {
     if (typeof rssi !== "number" || isNaN(rssi)) return null;
-    if (rssi >= -60) return { label: "Excellent", color: "#34d399" };
-    if (rssi >= -72) return { label: "Good", color: "#fbbf24" };
-    return { label: "Weak", color: "#f87171" };
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (rssi >= -60) return { label: t("ui.rssiExcellent", "Excellent"), color: "#34d399" };
+    if (rssi >= -72) return { label: t("ui.rssiGood", "Good"), color: "#fbbf24" };
+    return { label: t("ui.rssiWeak", "Weak"), color: "#f87171" };
   }
 
   function formatScanTime(iso) {
@@ -4101,8 +3903,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   async function sendWolForNode(node) {
     if (isReadOnly()) {
-      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to send Wake-on-LAN.");
-      else flashBanner("Read-Only mode active — switch to Admin mode to send Wake-on-LAN.", 3500);
+      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.(window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."));
+      else flashBanner(window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."), 3500);
       return;
     }
     const macVal = (node.macs && node.macs.length) ? node.macs.join("/") : node.mac;
@@ -4115,11 +3917,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 401) {
-        flashBanner("🔒 Admin PIN required to send Wake-on-LAN", 3500);
+        flashBanner(`🔒 ${window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN.")}`, 3500);
         return;
       }
-      if (!resp.ok || !res.ok) throw new Error(res.error || "WoL failed");
-      flashBanner(`⚡ Sent Wake-on-LAN magic packet to ${node.label} (${macVal})`, 5000);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      flashBanner(`⚡ ${window.LanMapI18n?.t?.("ui.v41WolSent", "Magic Packet sent to") || "Magic Packet sent to"} ${node.label} (${macVal})`, 5000);
     } catch (err) {
       reportRequestError(err, "Wake-on-LAN");
     }
@@ -4259,14 +4061,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     zonesLayer.innerHTML = "";
     if (!showZones) return;
     const { w: cw, h: ch } = getCardSize();
-    const hideZigbee = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const visibleCheck = typeof isVisibleFn === "function"
       ? isVisibleFn
       : (n => (protocolSubMap ? getNodeProtocolKind(n) === protocolSubMap : (showZigbeeInline || !isZigbeeChildNode(n))));
     const byRoom = {};
     for (const n of data.nodes) {
       if (!visibleCheck(n)) continue;
-      if (hideZigbee && !protocolSubMap && isZigbeeChildNode(n)) continue;
       if (isolatedIds && !isolatedIds.has(n.id)) continue;
       const r = (n.room || "").trim();
       if (!r || r === "Mobile") continue;
@@ -4506,7 +4306,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
     const { w: cw, h: ch } = getCardSize();
     const compact = Boolean(window.LanMapViz?.isCompact?.());
-    const hideZigbee = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const focusSets = window.LanMapViz?.getFocusSets?.(data) || null;
     const multiIds = window.LanMapMedia?.getSelectedIds?.() || null;
     const isolatedIds = getIsolatedVisibleIds();
@@ -4579,7 +4378,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (!a || !b) continue;
       if (!isVisibleInSubMap(a) || !isVisibleInSubMap(b)) continue;
       if (hideWifi && (link.type === "wifi" || (!link.confirmed && link.type === "inferred") || isWifiOrUnconfirmedNode(a) || isWifiOrUnconfirmedNode(b))) continue;
-      if (hideZigbee && !protocolSubMap && (link.type === "zigbee" || isZigbeeChildNode(a) || isZigbeeChildNode(b))) continue;
       if (isolatedIds && (!isolatedIds.has(a.id) || !isolatedIds.has(b.id))) continue;
 
       const style = LINK_STYLE[link.type] || LINK_STYLE.inferred;
@@ -4674,7 +4472,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     for (const node of data.nodes) {
       if (!isVisibleInSubMap(node)) continue;
       if (hideWifi && isWifiOrUnconfirmedNode(node)) continue;
-      if (hideZigbee && !protocolSubMap && isZigbeeChildNode(node)) continue;
       if (isolatedIds && !isolatedIds.has(node.id)) continue;
       const st = CAT_STYLE[node.category] || CAT_STYLE.unknown;
       const wanLike = isWanNode(node);
@@ -4880,7 +4677,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     window.LanMapV29?.renderAnnotationsOnMap?.();
 
     // On Main Map, render clickable Zigbee & Matter summary group boxes attached per hub/bridge
-    if (!protocolSubMap && !showZigbeeInline && !hideZigbee && !isolatedIds) {
+    if (!protocolSubMap && !showZigbeeInline && !isolatedIds) {
       const fallbackHub = data.nodes.find(n => n.category === "smarthome") || data.nodes.find(n => n.category === "router") || data.nodes[0];
       const findHubFor = (node) => {
         const directId = node.bridgeId || node.hubId || node.parentId || "";
@@ -5295,11 +5092,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (ra !== rb) return ra.localeCompare(rb);
       return (a.label || "").localeCompare(b.label || "");
     });
-    let zigbeeCount = 0, matterCount = 0, onlineCount = 0, offlineCount = 0;
+    // "" when the hub does not say: a thermostat behind Home Assistant can be anything
+    const protoOf = (n) => ({ matter: "Matter", zigbee: "Zigbee", zwave: "Z-Wave", thread: "Thread" }[n.protocol] || (n.dirigeraId || n.hueId ? "Zigbee" : ""));
+    let onlineCount = 0, offlineCount = 0;
+    const byProto = {};
     rows.forEach(n => {
-      const proto = getNodeProtocolKind(n);
-      if (proto === "matter") matterCount++;
-      else zigbeeCount++;
+      if (protoOf(n)) byProto[protoOf(n)] = (byProto[protoOf(n)] || 0) + 1;
       const st = getNodeOnlineState(n);
       if (st === true) onlineCount++;
       else if (st === false) offlineCount++;
@@ -5309,15 +5107,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const devWord = rows.length === 1 ? tt("ui.device", "device") : tt("ui.devices", "devices");
       const onWord = tt("ui.onlineLower", "online");
       const offWord = tt("ui.offlineLower", "offline");
-      summary.textContent = `${rows.length} ${devWord} (${zigbeeCount} Zigbee · ${matterCount} Matter · ${onlineCount} ${onWord}${offlineCount ? ` · ${offlineCount} ${offWord}` : ""})`;
+      summary.textContent = `${rows.length} ${devWord} (${Object.entries(byProto).map(([p, c]) => `${c} ${p} · `).join("")}${onlineCount} ${onWord}${offlineCount ? ` · ${offlineCount} ${offWord}` : ""})`;
     }
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">${escapeHtml(window.LanMapI18n?.t?.("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet.") || "No paired Zigbee/Matter devices reported yet.")}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows.map(n => {
-      const proto = getNodeProtocolKind(n);
-      const protoLabel = proto === "matter" ? "Matter" : "Zigbee";
+      const protoLabel = protoOf(n);
       const up = (data.links || []).find(l => l.to === n.id);
       const upNode = up ? getNode(up.from) : null;
       const hubLabel = n.zigbee?.hub || n.matter?.hub || n.source || (upNode ? upNode.label : "") || "";
@@ -5334,13 +5131,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         : `<span style="color:var(--muted)">—</span>`;
       const infoParts = [];
       const liveState = n.state || n.zigbee?.state || n.matter?.state || n.dirigeraMeta?.stateSummary || n.hueMeta?.stateSummary || n.haClimate?.summary;
-      if (liveState) infoParts.push(String(liveState));
+      if (liveState) infoParts.push(window.LanMapHubState.text(liveState));
       if (n.zigbee?.lqi != null) infoParts.push(`LQI ${n.zigbee.lqi}`);
       if (n.model) infoParts.push(String(n.model));
       const infoText = infoParts.length ? infoParts.join(" · ") : (n.notes || "—");
       return `<tr class="${onlineState === false ? "row-offline" : ""}" data-nid="${escapeHtml(n.id)}">
         <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${escapeHtml(n.label)}</span></div><div style="font-size:11px;color:var(--muted);margin-left:21px">${escapeHtml(n.vendor || "")}</div></td>
-        <td><span style="font-weight:600">${escapeHtml(protoLabel)}</span>${hubLabel ? ` <span style="color:var(--muted)">· ${escapeHtml(hubLabel)}</span>` : ""}</td>
+        <td><span style="font-weight:600">${escapeHtml(protoLabel)}</span>${hubLabel ? ` <span style="color:var(--muted)">${protoLabel ? "· " : ""}${escapeHtml(hubLabel)}</span>` : ""}</td>
         <td>${escapeHtml(n.room || "—")}</td>
         <td>${statusHtml}</td>
         <td>${batHtml}</td>
@@ -5560,11 +5357,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       ).join("");
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const rt = data.meta?.router;
+      // Not every brand tells whether the internet line is up: then there is nothing to say about it.
+      const wanTxt = rt ? [
+        rt.wanConnected == null ? "" : escapeHtml(rt.wanConnected ? t("ui.dotConnected", "● Connected") : t("ui.dotDown", "● Down")),
+        rt.wanRxMbps != null ? `↓${escapeHtml(rt.wanRxMbps)} ↑${escapeHtml(rt.wanTxMbps ?? "—")} Mbps` : ""
+      ].filter(Boolean).join(" · ") : "";
       const routerBoxHtml = rt ? `
         <div class="field">
-          <label>${escapeHtml(t("ui.routerTelemetryTitle", "ASUS Router Telemetry"))} (${escapeHtml(rt.model || "GT-AX6000")})</label>
+          <label>${escapeHtml(t("ui.v73NkColRouter", "Router"))}${rt.model ? ` (${escapeHtml(rt.model)})` : ""}</label>
           <div class="kv-box">
-            <div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected ? '#34d399' : '#f87171'};font-weight:600">${rt.wanConnected ? escapeHtml(t("ui.dotConnected", "● Connected")) : escapeHtml(t("ui.dotDown", "● Down"))}${rt.wanRxMbps != null ? ` · ↓${rt.wanRxMbps} ↑${rt.wanTxMbps} Mbps` : ''}</span></div>
+            ${wanTxt ? `<div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected == null ? "inherit" : rt.wanConnected ? "#34d399" : "#f87171"};font-weight:600">${wanTxt}</span></div>` : ""}
             ${rt.uptimeHuman ? `<div class="kv-row"><span>Uptime</span><span>${escapeHtml(window.LanMapI18n?.formatUptime?.(rt.uptimeHuman) || rt.uptimeHuman)}</span></div>` : ""}
             ${(rt.cpuPct != null || rt.memPct != null) ? `<div class="kv-row"><span>CPU / RAM</span><span>${rt.cpuPct != null ? rt.cpuPct + '%' : '—'} / ${rt.memPct != null ? rt.memPct + '%' : '—'}</span></div>` : ""}
             ${rt.aimeshTotal ? `<div class="kv-row"><span>AiMesh Nodes</span><span>${rt.aimeshOnline}/${rt.aimeshTotal} ${escapeHtml(t("ui.onlineLower", "online"))}</span></div>` : ""}
@@ -5676,7 +5478,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const am = node.aimesh;
       const aimeshBoxHtml = am ? `
         <div class="kv-box">
-          <div class="kv-row"><span>AiMesh Clients</span><span>${am.clientCount ?? 0} ${escapeHtml(window.LanMapI18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
+          <div class="kv-row"><span>${escapeHtml(window.LanMapI18n?.t?.("hwCovClients", "Clients") || "Clients")}</span><span>${am.clientCount ?? 0} ${escapeHtml(window.LanMapI18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
           ${am.fwver ? `<div class="kv-row"><span>Firmware</span><span>${escapeHtml(am.fwver)}</span></div>` : ""}
         </div>` : "";
 
@@ -6054,7 +5856,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   function fitView() {
     window.LanMapMedia?.relayoutForViewport?.();
     if (!data.nodes.length) return;
-    const hideZigbee = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const isolatedIds = getIsolatedVisibleIds();
     const subMapHubIds = new Set();
     if (protocolSubMap) {
@@ -6070,7 +5871,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const baseVisible = data.nodes.filter(n => {
       if (isolatedIds && !isolatedIds.has(n.id)) return false;
       if (protocolSubMap) return getNodeProtocolKind(n) === protocolSubMap || subMapHubIds.has(n.id);
-      if (hideZigbee && isZigbeeChildNode(n)) return false;
       if (!showZigbeeInline && isZigbeeChildNode(n)) return false;
       return true;
     });
@@ -6244,7 +6044,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       hintEl.style.display = hint ? "" : "none";
     }
     const roamRow = document.getElementById("set-asus-roam-row");
-    if (roamRow) roamRow.style.display = brand === "asus" ? "" : "none";
+    if (roamRow) roamRow.style.display = ["asus", "unifi", "omada"].includes(brand) ? "" : "none";
   }
   document.getElementById("set-router-type")?.addEventListener("change", () => {
     const portEl = document.getElementById("set-asus-port");
@@ -6256,6 +6056,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     updateRouterBrandUi();
   });
   window.addEventListener("lanmap:langchange", updateRouterBrandUi);
+
+  // Why the last read of the router failed, in the user's language
+  const routerProblem = (asus) => window.LanMapCore.errorText(asus.lastProblems?.[0] || { error: asus.lastError });
 
   let lastSettingsUiPayload = null;
   function applySettingsUi(res, badgesOnly = false) {
@@ -6318,7 +6121,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         badgeEl.style.background = "";
       } else if (asus.configured && asus.lastError) {
         badgeEl.textContent = t("ui.syncErrorLabel", "⚠ Sync Error");
-        badgeEl.title = asus.lastError;
+        badgeEl.title = routerProblem(asus);
         badgeEl.style.color = "var(--danger-text)";
         badgeEl.style.borderColor = "var(--danger-border)";
         badgeEl.style.background = "var(--danger-bg)";
@@ -6378,9 +6181,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     window.LanMapHA?.applySettingsUi?.(res);
 
     if (btnAsusSync) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       btnAsusSync.title = asus.configured
         ? `${(ROUTER_BRANDS[asus.routerType] || ROUTER_BRANDS.asus).name}: ${asus.host}${asus.lastSyncAt ? " · " + formatScanTime(asus.lastSyncAt) : ""}`
-        : "ASUS router API not configured — click to open Settings";
+        : t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings.");
     }
 
     if (!badgesOnly) {
@@ -6407,18 +6211,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const res = await resp.json();
       applySettingsUi(res);
       if (!opts.preserveMsg && res.asus?.lastError) {
-        showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${res.asus.lastError}`);
+        showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${routerProblem(res.asus)}`);
       }
     } catch (err) {
       const badgeEl = document.getElementById("set-asus-badge");
       if (badgeEl) {
-        badgeEl.textContent = "Server Offline";
+        badgeEl.textContent = window.LanMapI18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
         badgeEl.style.color = "var(--muted)";
         badgeEl.style.borderColor = "var(--border)";
         badgeEl.style.background = "var(--surface)";
       }
       const srvInfoEl = document.getElementById("set-server-info");
-      if (srvInfoEl) srvInfoEl.textContent = "Server unreachable";
+      if (srvInfoEl) srvInfoEl.textContent = window.LanMapI18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
       if (!opts.preserveMsg) {
         showSettingsMsg(
           "set-asus-msg",
@@ -6563,12 +6367,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (fresh.macInfo) n.macInfo = fresh.macInfo;
       if (fresh.vendor && isGenericVendor(n.vendor)) n.vendor = fresh.vendor;
       if (fresh.wifi) n.wifi = fresh.wifi; else delete n.wifi;
-      if (fresh.aimesh) n.aimesh = fresh.aimesh;
+      if (fresh.aimesh) n.aimesh = fresh.aimesh; else delete n.aimesh;
       if (fresh.dhcpName) n.dhcpName = fresh.dhcpName;
       if (fresh.services) n.services = fresh.services;
       if (fresh.metrics) n.metrics = fresh.metrics;
-      if (typeof fresh.dhcpStatic === "boolean") n.dhcpStatic = fresh.dhcpStatic;
-      if (Array.isArray(fresh.portForwards)) n.portForwards = fresh.portForwards;
+      if (typeof fresh.dhcpStatic === "boolean") n.dhcpStatic = fresh.dhcpStatic; else delete n.dhcpStatic;
+      if (Array.isArray(fresh.portForwards)) n.portForwards = fresh.portForwards; else delete n.portForwards;
       if (fresh.photo) n.photo = fresh.photo;
       if (Array.isArray(fresh.ports) && fresh.ports.length) n.ports = fresh.ports;
       if (Array.isArray(fresh.mergedNodes) && !Array.isArray(n.mergedNodes)) n.mergedNodes = clone(fresh.mergedNodes);
@@ -6621,6 +6425,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     });
     window.LanMapMerge?.onDataLoaded?.();
     window.LanMapMovedDevice?.check?.();
+    window.LanMapLive?.refreshHud?.();
   }
 
   btnQuickScan.addEventListener("click", async () => {
@@ -6684,12 +6489,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const resp = await fetch(`${apiBase()}/api/asus-sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 400 && res.configured === false) {
-        flashBanner(res.error || t("ui.asusNotConfigured", "ASUS router not configured"), 6500);
+        flashBanner(window.LanMapCore.errorText(res), 6500);
         switchTab("settings");
         setTimeout(() => window._openSettingsCategory?.("network"), 120);
         return;
       }
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
 
       mergeServerSnapshot(res.topology, {
         scannedAt: res.syncedAt,
@@ -6705,7 +6510,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       const parts = [`📡 ${t("routerSynced", "{brand} synced").replace("{brand}", () => (ROUTER_BRANDS[res.routerType] || ROUTER_BRANDS.asus).name)} (${(res.durationMs / 1000).toFixed(1)}s): ${res.matchedClients} ${t("ui.clientsLower", "clients")}`];
       if (res.roamed && res.roamed.length) parts.push(`${res.roamed.length} ${t("ui.roamedWord", "roamed")}`);
-      if (res.router?.wanRxMbps != null) parts.push(`WAN ↓${res.router.wanRxMbps} ↑${res.router.wanTxMbps} Mbps`);
+      if (res.router?.wanRxMbps != null) parts.push(`WAN ↓${res.router.wanRxMbps} ↑${res.router.wanTxMbps ?? "—"} Mbps`);
       const summary = parts.join(" · ");
       if (fromSettings) {
         showSettingsMsg("set-asus-msg", "ok", `✓ ${summary}`);
@@ -6718,7 +6523,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (fromSettings) {
         showSettingsMsg("set-asus-msg", "err", `${t("routerSyncFailed", "Router sync failed")}: ${err.message}`);
       } else {
-        flashBanner(`⚠ ASUS sync failed: ${err.message}`, 6500);
+        flashBanner(`⚠ ${t("routerSyncFailed", "Router sync failed")}: ${err.message}`, 6500);
       }
     } finally {
       btnAsusSync.disabled = false;
@@ -6799,7 +6604,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       });
       const res = await resp.json().catch(() => ({}));
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       applySettingsUi(res);
       showSettingsMsg(
         "set-asus-msg",
@@ -6871,7 +6676,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         body: JSON.stringify({ asus: asusPayload })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       const upFmt = res.uptimeHuman ? (window.LanMapI18n?.formatUptime?.(res.uptimeHuman) || res.uptimeHuman) : "";
       const details = [
         res.model || "ASUS Router",
@@ -6996,13 +6801,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (asResp.ok) {
         const st = await asResp.json();
         if (st.configured) {
-          btnAsusSync.title = `ASUS router API connected (${st.host}${st.lastSyncAt ? " · synced " + formatScanTime(st.lastSyncAt) : ""})`;
+          btnAsusSync.title = `${(ROUTER_BRANDS[st.routerType] || ROUTER_BRANDS.asus).name}: ${st.host}${st.lastSyncAt ? " · " + formatScanTime(st.lastSyncAt) : ""}`;
           if (st.router && !data.meta?.router) {
             data.meta = Object.assign({}, data.meta || {}, { router: st.router });
             if (!selected) renderInspector();
           }
         } else {
-          btnAsusSync.title = "ASUS router API not configured — click to open Settings";
+          btnAsusSync.title = window.LanMapCore.serverText("routerNotSetUp", "No router is set up yet. Add it in Settings.");
         }
       }
     } catch {}
@@ -7500,7 +7305,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "customization", icon: "🧩", titleKey: "v82CatCustom", titleFb: "Customization & Modules", descKey: "v82CatCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
       { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
       { id: "network",    get icon() { return window.LanMapIcons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
-      { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (v5/v6) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
+      { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (6 or newer) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
       { id: "telemetry",  icon: "📊", titleKey: "v34CatTelemetry",  titleFb: "Telemetry & Metrics", descKey: "v34CatTelemetryDesc", descFb: "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard." },
       { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
       { id: "cloud",      icon: "☁️", titleKey: "v33CatCloud",      titleFb: "Cloud & Hybrid", descKey: "v33CatCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
@@ -7515,8 +7320,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     ];
     // Their devices are rows of the "Network devices" card now. The old cards stay in the page, unseen, because other
     // scripts still read and fill their fields.
-    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-sagemcom-card", "settings-routeros-card", "settings-swos-card", "settings-aruba-card",
-      "settings-v38-fw-card", "settings-v32-fiber-card"]);
+    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-v38-fw-card", "settings-v32-fiber-card"]);
     const classifyCard = (c) => {
       const cat = categoryOf(c);
       return cat === "switches" ? "network" : cat; // Routers & Modems and Switches & Wi-Fi APs are one page, Hardware
@@ -7536,8 +7340,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
       if (id === "settings-language-card") return "appearance";
-      if (id === "settings-sagemcom-card" || id === "settings-routeros-card") return "network";
-      if (id === "settings-swos-card" || id === "settings-aruba-card" || id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";
+      if (id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";
       if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card") return "servers";
       if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
       const h2 = c.querySelector("h2");
@@ -8037,79 +7840,93 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   });
   document.getElementById("btn-import").addEventListener("click", () => document.getElementById("import-file").click());
   document.getElementById("btn-backup-import-json")?.addEventListener("click", () => document.getElementById("import-file").click());
+  const bundleText = (key, english, params) => window.LanMapCore.serverText(key, english, params);
+  function bundlesAllowed() {
+    if (!isReadOnly()) return true;
+    const why = bundleText("baselineAuthReq", "Admin PIN or API Key required");
+    if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.(why);
+    else flashBanner(`🔒 ${why}`, 3500);
+    return false;
+  }
+  function showImportedMap(topo) {
+    data = topo;
+    selected = null;
+    ensureCustomIcons();
+  }
+  function redrawImportedMap() {
+    window.LanMapMedia?.onDataLoaded?.();
+    window.LanMapMerge?.onDataLoaded?.();
+    render(); renderInspector(); fitView();
+    if (activeTab === "settings") renderCustomIconsGallery();
+  }
   document.getElementById("btn-export-bundle")?.addEventListener("click", async () => {
+    if (!bundlesAllowed()) return;
     try {
       const resp = await authFetch(`${apiBase()}/api/export-bundle`);
-      if (resp.status === 401) {
-        if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to export bundle.");
-        else flashBanner("🔒 Admin PIN required to export bundle", 3500);
-        return;
-      }
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
+      if (!resp.ok) throw window.LanMapCore.errorFrom(await resp.json().catch(() => ({})), resp.status);
+      const url = URL.createObjectURL(await resp.blob());
       const a = document.createElement("a");
       a.href = url;
       a.download = `lanmap-bundle-v${data?.meta?.version || 1}.zip`;
       a.click();
-      URL.revokeObjectURL(url);
-      flashBanner("📦 Exported portable .zip bundle", 4000);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      flashBanner(`📦 ${bundleText("mapBundleExported", "Map bundle exported")}`, 4000);
     } catch (err) {
-      flashBanner(`⚠ Bundle export failed: ${err.message}`, 4500);
+      flashBanner(`⚠ ${err.message}`, 4500);
     }
   });
   document.getElementById("btn-import-bundle")?.addEventListener("click", () => {
-    if (isReadOnly()) {
-      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to import bundle.");
-      else flashBanner("Read-Only mode active — switch to Admin mode to import bundle.", 3500);
-      return;
-    }
-    document.getElementById("import-bundle-file")?.click();
+    if (bundlesAllowed()) document.getElementById("import-bundle-file")?.click();
   });
   document.getElementById("import-bundle-file")?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const label = bundleText("v26BundleImportBtn", "Import Bundle");
+    const ask = bundleText("mapBundleAsk", "Load {file}? Its map, pictures and history replace the ones of this server. The current map is backed up first.", { file: file.name });
+    if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
     try {
-      const buf = await file.arrayBuffer();
       const resp = await authFetch(`${apiBase()}/api/import-bundle`, {
         method: "POST",
         headers: { "Content-Type": "application/zip" },
-        body: buf
+        body: file
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      if (res.topology) {
-        data = res.topology;
-        ensureCustomIcons();
-        setDirty(false);
-        saveData(false);
-        window.LanMapMedia?.onDataLoaded?.();
-        window.LanMapMerge?.onDataLoaded?.();
-        render(); renderInspector(); fitView();
-      }
-      flashBanner(`📥 Imported bundle v${res.version} (${res.restoredImages || 0} image(s) restored)`, 5500);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      showImportedMap(res.topology);
+      setDirty(false);
+      saveData(false);
+      redrawImportedMap();
+      const skipped = res.skippedImages ? ` ${bundleText("mapBundleSkipped", "Files left out because they are no pictures: {n}.", { n: res.skippedImages })}` : "";
+      flashBanner(`📥 ${bundleText("mapBundleImported", "Bundle loaded: {n} devices, {pics} pictures.", { n: res.topology.nodes.length, pics: res.restoredImages })}${skipped}`, 6500);
     } catch (err) {
-      flashBanner(`⚠ Bundle import failed: ${err.message}`, 5500);
+      flashBanner(`⚠ ${err.message}`, 5500);
     }
   });
-  document.getElementById("import-file").addEventListener("change", (e) => {
+  document.getElementById("import-file").addEventListener("change", async (e) => {
     const file = e.target.files[0];
+    e.target.value = "";
     if (!file) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        data = JSON.parse(r.result);
-        ensureCustomIcons();
-        selected = null;
-        saveData();
-        window.LanMapMedia?.onDataLoaded?.();
-        window.LanMapMerge?.onDataLoaded?.();
-        render(); renderInspector(); fitView();
-        if (activeTab === "settings") renderCustomIconsGallery();
-      } catch (err) { alert("Invalid JSON file: " + err.message); }
-    };
-    r.readAsText(file);
+    let topo = null;
+    try { topo = JSON.parse(await file.text()); } catch (_) {}
+    const entries = (x) => Array.isArray(x) && x.every((y) => y && typeof y === "object" && !Array.isArray(y));
+    if (topo && typeof topo === "object" && topo.links === undefined) topo.links = [];
+    if (!entries(topo?.nodes) || !entries(topo.links) || !topo.nodes.every((n) => n.id)) {
+      flashBanner(`⚠ ${bundleText("bundleErrMap", "The map in this file is damaged or incomplete. Nothing was changed.")}`, 5500);
+      return;
+    }
+    const ask = bundleText("mapFileAsk", "Show the map from {file} with {n} devices instead of the current one? The server keeps its map until you save.", { file: file.name, n: topo.nodes.length });
+    if (!(await window.LanMapUI.confirm(ask, { title: file.name, danger: true }))) return;
+    topo.nodes.forEach((n, i) => {
+      if (![n.x, n.y].every(Number.isFinite)) Object.assign(n, { x: 80 + (i % 8) * 200, y: 80 + Math.floor(i / 8) * 120 });
+    });
+    if (!topo.meta || typeof topo.meta !== "object") topo.meta = {};
+    // Saved over the current map: its place in the database, not that of the file.
+    if (data?.meta?.pgVersion) topo.meta.pgVersion = data.meta.pgVersion; else delete topo.meta.pgVersion;
+    pushUndoState("Import map");
+    showImportedMap(topo);
+    saveData();
+    redrawImportedMap();
   });
   document.getElementById("btn-reset").addEventListener("click", async () => {
     if (!confirm("Reset local browser edits and reload latest server / topology-data.js?")) return;
@@ -8250,6 +8067,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       matter: data.nodes.filter(n => getNodeProtocolKind(n) === "matter").length
     }),
     isZigbeeChildNode,
+    getNodeProtocolKind,
     setRoomFilter,
     getIsolateRoom: () => isolateRoom,
     setIsolateRoom,

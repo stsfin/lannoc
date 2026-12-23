@@ -18,6 +18,7 @@ import concurrent.futures
 import datetime
 import io
 import ipaddress
+import itertools
 import html
 from html import escape as _html_escape  # do_GET has a local named html
 import json
@@ -73,22 +74,16 @@ except ImportError:
 from dirigera_client import (
     DirigeraClient,
     DirigeraConfig,
-    apply_dirigera_snapshot,
-    remove_dirigera_map_nodes,
     validate_dirigera_host,
 )
 from hue_client import (
     HueClient,
     HueConfig,
-    apply_hue_snapshot,
-    discover_bridges as discover_hue_bridges,
-    remove_hue_map_nodes,
     validate_hue_host,
 )
 from sagemcom_client import (
     SagemcomClient,
     SagemcomConfig,
-    apply_sagemcom_snapshot,
     validate_sagemcom_host,
 )
 from snmp_client import (
@@ -128,41 +123,37 @@ from aruba_central_client import (
 from homey_client import (
     HomeyClient,
     HomeyConfig,
-    apply_homey_snapshot,
-    remove_homey_map_nodes,
     validate_homey_host,
 )
 from ha_client import (
     HaConfig,
     HomeAssistantClient,
-    apply_ha_snapshot,
-    discover_matter_mdns,
-    remove_ha_map_nodes,
     validate_ha_host,
 )
 
 from lannoc_auth import AuthManager
+from lannoc_baseline import alert_on_drift, report_diff
 from lannoc_common import main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
-    diff_golden_baseline,
     run_isp_speedtest,
     fetch_speedtest_tracker,
 )
-from report_mailer import (
-    build_pdf_report,
-    send_report_email,
-)
+import report_mailer as _report_mailer
+from report_mailer import build_pdf_report
+from lannoc_alerts import token_for
 from lannoc_services import (
     ALERT_PROVIDERS,
     AlertDispatcher,
     BackupManager,
     HistoryStore,
     MacLookupClient,
+    expiry_text,
     mask_webhook_url,
     probe_topology_services,
 )
+from lannoc_mac_lookup import enrich_saved_map
 from lannoc_noc_features import (
     cancel_deep_port_scan,
     create_guest_token,
@@ -748,7 +739,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.28.1"
+APP_VERSION = "5.29.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -872,7 +863,9 @@ import lannoc_rmm_step_up_routes as _lannoc_rmm_step_up_routes_mod  # noqa: E402
 import lannoc_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E402
 import lannoc_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
 import lannoc_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
+import lannoc_offsite_restore as _lannoc_offsite_restore_mod  # noqa: E402
 import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
+import lannoc_backup_offsite as _lannoc_backup_offsite_mod  # noqa: E402
 import lannoc_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
 import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
 import lannoc_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
@@ -958,6 +951,7 @@ import routeros_client as _routeros_client_mod  # noqa: E402
 import aruba_client as _aruba_client_mod  # noqa: E402
 import nebula_client as _nebula_client_mod  # noqa: E402
 import aruba_central_client as _aruba_central_client_mod  # noqa: E402
+import lannoc_client_scan as _lannoc_client_scan_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _update_settings_and_apply(mutator: Any) -> Any:
@@ -997,6 +991,7 @@ def _smart_home_runtime() -> dict[str, Any]:
         "history": _history,
         "alert_settings": _get_raw_alert_settings,
         "notify_alert": lambda *a: _alerts.notify(*a),
+        "page_alert": _page_alert,
         "log": log,
     }
 
@@ -1124,6 +1119,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_rmm_dispatch_routes_mod,
     _lannoc_smart_home_routes_mod,
     _lannoc_backup_routes_mod,
+    _lannoc_offsite_restore_mod,
     _lannoc_gdrive_backup_mod,
     _lannoc_report_mail_routes_mod,
     _lannoc_alert_routes_mod,
@@ -1418,6 +1414,7 @@ _aruba = ArubaClient(ArubaConfig.from_env())
 _aruba_switches: list[dict[str, Any]] = []
 _last_aruba_status: dict[str, Any] = {"configured": False, "connected": False, "lastSyncAt": None, "lastError": None, "syncedCount": 0}
 _aruba_central = ArubaCentralClient(ArubaCentralConfig.from_env())
+_aruba_central.save_tokens = _aruba_central_client_mod.token_saver(lambda change: _update_settings_and_apply(change))
 _last_aruba_central_status: dict[str, Any] = {"configured": bool(_aruba_central.is_configured), "connected": False, "lastSyncAt": None, "lastError": None, "apCount": 0}
 _homey = HomeyClient(HomeyConfig.from_env())
 _last_homey_status: dict[str, Any] = {"configured": bool(_homey.is_configured), "connected": False, "lastSyncAt": None, "lastError": None, "deviceCount": 0}
@@ -1514,6 +1511,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/backups/restore",
     "/api/backups/offsite-config",
     "/api/backups/offsite-sync",
+    "/api/backups/offsite-restore",
     "/api/import-bundle",
     "/api/images",
     "/api/images/delete",
@@ -2671,6 +2669,27 @@ def resolve_hostname(ip: str) -> str:
         return ""
 
 
+_name_pool = concurrent.futures.ThreadPoolExecutor(max_workers=64, thread_name_prefix="names")
+_name_answers: dict[str, tuple[float, concurrent.futures.Future]] = {}  # address -> when asked, and the answer
+
+
+def name_new_devices(items: list[dict[str, Any]], wait_sec: float = 5.0) -> None:
+    """Fills in "hostname" where it is empty, asking for all of them at once. An address without a name can take 5-10 s to
+    say so: what is not there in time comes with a later scan, and nobody is asked again within 10 minutes."""
+    asked = []
+    for item in items:
+        ip = str((item.get("ips") or [""])[0])
+        if item.get("hostname") or not ip:
+            continue
+        if time.monotonic() - _name_answers.get(ip, (-600.0, None))[0] >= 600:
+            _name_answers[ip] = (time.monotonic(), _name_pool.submit(lambda ip=ip: "" if _stop_event.is_set() else resolve_hostname(ip)))
+        asked.append((item, _name_answers[ip][1]))
+    concurrent.futures.wait([f for _, f in asked], timeout=wait_sec)
+    for item, f in asked:
+        if f.done() and not f.cancelled() and not f.exception():
+            item["hostname"] = f.result()
+
+
 def send_wol(mac: str, subnet_str: str = "192.168.0.0/24") -> list[str]:
     """Send Wake-on-LAN 102-byte magic packet to broadcast addresses on UDP port 9."""
     nm = normalize_mac(mac)
@@ -2712,7 +2731,7 @@ _alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
 _orig_alerts_notify = _alerts.notify
 
 
-def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str, ts: str) -> None:
+def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str = "", ts: str | None = None) -> None:
     room = ""
     if kind != "test":
         try:  # name / room windows (Ops Advisor card) need the device's room
@@ -2726,9 +2745,32 @@ def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str,
                           lambda: _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"))
 
 
+_wan_alert_up: bool | None = None
+_wan_down_since = ""
+
+
+def _wan_changed(up: bool, detail: str, now_iso: str) -> None:
+    """The alert for an internet connection that went down or came back. A scan, the latency check and the router sync
+    can all notice it; the first one tells."""
+    global _wan_alert_up, _wan_down_since
+    if up == _wan_alert_up:
+        return
+    _wan_alert_up = up
+    if not up:
+        _wan_down_since = now_iso
+    elif _wan_down_since:
+        detail += f" (down since {_wan_down_since})"
+    _alerts.notify("wan_restored" if up else "wan_down", "wan", "WAN Uplink", detail, now_iso)
+    if up:
+        _alerts.retry_now()
+
+
 def _saved_settings() -> dict[str, Any]:
     with _settings_lock:
         return _read_settings_file()
+
+
+_report_mailer.on_new_refresh_token = lambda old, new: _lannoc_report_mail_routes_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
 
 
 def _baseline_drift_wanted() -> bool:
@@ -2926,10 +2968,10 @@ def is_wan_node(node: dict[str, Any]) -> bool:
 
 
 def is_mesh_child_node(node: dict[str, Any]) -> bool:
-    """Return True if topology node is a Zigbee / Matter child managed via a smart-home hub."""
+    """A device behind a smart-home hub: the hub knows its state, a ping does not. One with an address of its own is pinged."""
     if not isinstance(node, dict):
         return False
-    if node.get("dirigeraId") or node.get("hueId"):
+    if node.get("dirigeraId") or node.get("hueId") or ((node.get("homeyId") or node.get("haEntityId")) and not node.get("ips")):
         return True
     return str(node.get("protocol") or "").strip().lower() in ("zigbee", "matter")
 
@@ -3300,7 +3342,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         host=s_host,
         port=s_port,
         https=s_https,
-        verify_ssl=False,
+        verify_ssl=bool(ssag.get("verifySsl", False)),
         user=s_user,
         password=s_pass,
         encryption=s_enc,
@@ -3379,7 +3421,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         auto_sync_on_scan=bool(sswos.get("autoSyncOnScan", False)),
         timeout_sec=env_swos.timeout_sec,
     ))
-    _last_swos_status["configured"] = bool(_swos.cfg.enabled and any(s.get("host") and s.get("password") for s in _swos_switches))
+    _last_swos_status["configured"] = bool(_swos.cfg.enabled and any(s.get("host") for s in _swos_switches))
 
     sros = saved.get("routeros") if isinstance(saved.get("routeros"), dict) else {}
     _routeros_devices.clear()
@@ -3400,7 +3442,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         enabled=bool(sros.get("enabled", False)),
         auto_sync_on_scan=bool(sros.get("autoSyncOnScan", False)),
     ))
-    _last_routeros_status["configured"] = bool(_routeros.cfg.enabled and any(d.get("host") and d.get("password") for d in _routeros_devices))
+    _last_routeros_status["configured"] = bool(_routeros.cfg.enabled and any(d.get("host") for d in _routeros_devices))
 
     sneb = saved.get("nebula") if isinstance(saved.get("nebula"), dict) else {}
     env_neb = NebulaConfig.from_env()
@@ -3508,6 +3550,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_asus_status.get("connected")),
             "lastSyncAt": _last_asus_status.get("lastSyncAt"),
             "lastError": _last_asus_status.get("lastError"),
+            "lastProblems": _last_asus_status.get("lastProblems") or [],
         },
         "scanIntervalSeconds": interval,
         "livePollSeconds": live_poll,
@@ -3628,6 +3671,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_sagemcom_status.get("connected")),
             "lastSyncAt": _last_sagemcom_status.get("lastSyncAt"),
             "lastError": _last_sagemcom_status.get("lastError"),
+            "lastProblems": _last_sagemcom_status.get("lastProblems") or [],
             "model": _last_sagemcom_status.get("model") or "",
             "firmwareVersion": _last_sagemcom_status.get("firmwareVersion") or "",
             "dsCount": int(_last_sagemcom_status.get("dsCount") or 0),
@@ -3655,6 +3699,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             ],
             "lastSyncAt": _last_snmp_status.get("lastSyncAt"),
             "lastError": _last_snmp_status.get("lastError"),
+            "lastProblems": _last_snmp_status.get("lastProblems") or [],
             "polledDevices": int(_last_snmp_status.get("polledDevices") or 0),
         },
         "ilo": {
@@ -3669,6 +3714,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_ilo_status.get("connected")),
             "lastSyncAt": _last_ilo_status.get("lastSyncAt"),
             "lastError": _last_ilo_status.get("lastError"),
+            "lastProblems": _last_ilo_status.get("lastProblems") or [],
             "model": _last_ilo_status.get("model") or "",
             "iloVersion": _last_ilo_status.get("iloVersion") or "",
             "health": _last_ilo_status.get("health") or "",
@@ -3695,6 +3741,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_swos_status.get("connected")),
             "lastSyncAt": _last_swos_status.get("lastSyncAt"),
             "lastError": _last_swos_status.get("lastError"),
+            "lastProblems": _last_swos_status.get("lastProblems") or [],
             "board": _last_swos_status.get("board") or "",
             "version": _last_swos_status.get("version") or "",
             "upCount": int(_last_swos_status.get("upCount") or 0),
@@ -3707,6 +3754,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_routeros_status.get("connected")),
             "lastSyncAt": _last_routeros_status.get("lastSyncAt"),
             "lastError": _last_routeros_status.get("lastError"),
+            "lastProblems": _last_routeros_status.get("lastProblems") or [],
             "syncedCount": int(_last_routeros_status.get("syncedCount") or 0),
             "devices": [
                 {
@@ -3733,6 +3781,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_nebula_status.get("connected")),
             "lastSyncAt": _last_nebula_status.get("lastSyncAt"),
             "lastError": _last_nebula_status.get("lastError"),
+            "lastProblems": _last_nebula_status.get("lastProblems") or [],
             "deviceCount": int(_last_nebula_status.get("deviceCount") or 0),
         },
         "aruba": {
@@ -3742,6 +3791,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_aruba_status.get("connected")),
             "lastSyncAt": _last_aruba_status.get("lastSyncAt"),
             "lastError": _last_aruba_status.get("lastError"),
+            "lastProblems": _last_aruba_status.get("lastProblems") or [],
             "syncedCount": int(_last_aruba_status.get("syncedCount") or 0),
             "switches": [
                 {
@@ -3769,6 +3819,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_aruba_central_status.get("connected")),
             "lastSyncAt": _last_aruba_central_status.get("lastSyncAt"),
             "lastError": _last_aruba_central_status.get("lastError"),
+            "lastProblems": _last_aruba_central_status.get("lastProblems") or [],
             "apCount": int(_last_aruba_central_status.get("apCount") or 0),
         },
         "homey": {
@@ -3873,7 +3924,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             if (sa.get("host"), _lannoc_asus_sync_mod.router_type({"asus": sa})) != (cur_cfg.host if cur_cfg else "", _lannoc_asus_sync_mod.router_type(saved)):
                 _last_asus_status.update({"connected": False, "lastSyncAt": None, "router": None})  # another router: nothing known yet
             saved["asus"] = sa
-            _last_asus_status["lastError"] = None
+            _last_asus_status.update({"lastError": None, "lastProblems": []})
 
         if "scanIntervalSeconds" in payload:
             try:
@@ -3936,10 +3987,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             elif "webhookUrl" in inc_a and inc_a["webhookUrl"] is not None and str(inc_a["webhookUrl"]).strip() != "":
                 sa_a["webhookUrl"] = str(inc_a["webhookUrl"]).strip()
 
-            if inc_a.get("clearAuthToken") is True:
-                sa_a["authToken"] = ""
-            elif "authToken" in inc_a and inc_a["authToken"] is not None and str(inc_a["authToken"]).strip() != "":
-                sa_a["authToken"] = str(inc_a["authToken"]).strip()
+            sa_a["authToken"] = "" if inc_a.get("clearAuthToken") is True else token_for(sa_a, inc_a.get("authToken"), cur_a)
 
             saved["alerts"] = sa_a
 
@@ -4576,23 +4624,17 @@ def _sagemcom_status_fields(snap: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _record_sagemcom_success(snap: dict[str, Any], now_iso: str) -> None:
-    _last_sagemcom_status.update({
-        "configured": bool(_sagemcom.is_configured),
-        "connected": True,
-        "lastSyncAt": now_iso,
-        "lastError": None,
-        **_sagemcom_status_fields(snap),
-    })
-
-
 def apply_asus_snapshot(
     topo: dict[str, Any],
     snap: dict[str, Any],
     now_iso: str,
     seen_ids: set[str] | None = None,
+    main: bool = True,
 ) -> dict[str, Any]:
-    """Merge ASUSWRT router client/AiMesh/telemetry snapshot into topology dict."""
+    """Merges a router's clients, access points and figures into the map: the answer of AsusClient.fetch_snapshot(), or of
+    another brand through as_snapshot(). main=False is a further router: it adds its clients, but does not speak for the
+    internet line, the DHCP list and the port forwards."""
+    brand = str(snap.get("brand") or "asus")
     nodes = topo.get("nodes", [])
     links = topo.get("links", [])
     mac_to_node: dict[str, dict[str, Any]] = {}
@@ -4642,10 +4684,11 @@ def apply_asus_snapshot(
     prev_router = (topo.get("meta") or {}).get("router")
     prev_wan = prev_router.get("wanConnected") if isinstance(prev_router, dict) else None
 
-    for mac, cl in (snap.get("clients") or {}).items():
-        matched = mac_to_node.get(mac)
+    for key, cl in (snap.get("clients") or {}).items():
+        mac = normalize_mac(key) or ""  # a VPN client has only an address
         cl_ip = str(cl.get("ip") or "").strip()
-        if not matched and cl_ip and cl_ip in ip_only_to_node:
+        matched = mac_to_node.get(mac) if mac else ip_any_to_node.get(cl_ip)
+        if not matched and mac and cl_ip and cl_ip in ip_only_to_node:
             matched = ip_only_to_node[cl_ip]
             if mac not in matched["macs"]:
                 matched["macs"].append(mac)
@@ -4661,7 +4704,7 @@ def apply_asus_snapshot(
                 if seen_ids is not None:
                     seen_ids.add(matched["id"])
 
-                if cl_ip and re.match(r"^\d+\.\d+\.\d+\.\d+$", cl_ip):
+                if mac and cl_ip and re.match(r"^\d+\.\d+\.\d+\.\d+$", cl_ip):
                     old_ips = list(matched.get("ips") or [])
                     matched["macIpMap"][mac] = [cl_ip]
                     combined: list[str] = []
@@ -4727,9 +4770,9 @@ def apply_asus_snapshot(
                                 _history.add_event("roam", matched["id"], node_label, detail, now_iso, persist=False)
                                 _alerts.notify("roam", matched["id"], node_label, f"Roamed: {detail}", now_iso)
                             break
-            elif is_online:
+            elif is_online and cl.get("isWireless") is not None:  # None: the router does not tell
                 wired_online_ids.add(matched["id"])
-        elif is_online:
+        elif is_online and mac:
             ips = [cl_ip] if cl_ip else []
             vendor, mac_info = _lookup_new_mac_info(mac, str(cl.get("vendor") or "").strip())
             item: dict[str, Any] = {
@@ -4737,14 +4780,15 @@ def apply_asus_snapshot(
                 "ips": ips,
                 "vendor": vendor,
                 "randomized": len(mac) >= 2 and mac[1].upper() in ("2", "6", "A", "E"),
-                "hostname": cl.get("nickName") or cl.get("name") or (resolve_hostname(cl_ip) if cl_ip else ""),
+                "hostname": cl.get("nickName") or cl.get("name") or "",
                 "pingMs": None,
                 "seenAt": now_iso,
-                "source": "asus-router",
+                "source": f"{brand}-router",
             }
             if mac_info is not None:
                 item["macInfo"] = mac_info
             asus_new_macs.append(item)
+    name_new_devices(asus_new_macs)
 
     for nid in wired_online_ids - wireless_matched_ids:
         node_by_id[nid].pop("wifi", None)
@@ -4753,6 +4797,11 @@ def apply_asus_snapshot(
     for am in snap.get("aimeshNodes") or []:
         tnid = ap_mac_to_node_id.get(am.get("mac") or "")
         if tnid and tnid in node_by_id:
+            if am.get("online") is True:  # its controller or main router says so, also when it does not answer a ping
+                node_by_id[tnid]["online"] = True
+                node_by_id[tnid]["lastSeen"] = now_iso
+                if seen_ids is not None:
+                    seen_ids.add(tnid)
             node_by_id[tnid]["aimesh"] = {
                 "model": am.get("model") or "",
                 "fwver": am.get("fwver") or "",
@@ -4760,9 +4809,32 @@ def apply_asus_snapshot(
                 "clientCount": ap_client_counts.get(tnid, 0),
             }
 
+    result = {
+        "matchedClients": matched_clients,
+        "roamed": roamed,
+        "ipChanges": ip_changes,
+        "newMacs": asus_new_macs,
+        "router": snap.get("router"),
+    }
+    if not main:
+        return result
+
     meta = topo.setdefault("meta", {})
     meta["router"] = snap.get("router")
     new_router = snap.get("router") or {}
+    if isinstance(prev_router, dict) and str(prev_router.get("brand") or "asus") != brand:  # another router: the old one's figures say nothing any more
+        for node in nodes:
+            node.pop("dhcpStatic", None)
+            node.pop("portForwards", None)
+            if node.get("id") not in ap_client_counts:
+                node.pop("aimesh", None)
+            if prev_wan is False and is_wan_node(node):
+                node.pop("online", None)
+        prev_wan = None
+    elif isinstance(prev_router, dict) and isinstance(new_router, dict) and not new_router.get("apMode"):  # not told this time: the last known stays
+        for key in ("wanConnected", "staticMacs", "portForwards"):
+            if new_router.get(key) is None and prev_router.get(key) is not None:
+                new_router[key] = prev_router[key]
 
     # Map router static DHCP leases & port forwards onto matching topology nodes
     static_macs_raw = new_router.get("staticMacs") if isinstance(new_router, dict) else None
@@ -4818,24 +4890,19 @@ def apply_asus_snapshot(
     if new_wan is False:
         if prev_wan is not False:
             _history.add_event("wan", "wan", "WAN Uplink", "Router WAN disconnected", now_iso, persist=False)
-        _alerts.notify("wan_down", "wan", "WAN Uplink", "ASUS router WAN link went down", now_iso)
+            _wan_changed(False, "The router's WAN link went down", now_iso)
     elif prev_wan is False and new_wan is True:
         _history.add_event("wan", "wan", "WAN Uplink", "Router WAN reconnected", now_iso, persist=False)
+        _wan_changed(True, "The router's WAN link is up again", now_iso)
 
     _last_asus_status.update({
         "connected": True,
         "lastSyncAt": now_iso,
         "lastError": None,
+        "lastProblems": [],
         "router": snap.get("router"),
     })
-
-    return {
-        "matchedClients": matched_clients,
-        "roamed": roamed,
-        "ipChanges": ip_changes,
-        "newMacs": asus_new_macs,
-        "router": snap.get("router"),
-    }
+    return result
 
 
 def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = None) -> dict[str, Any]:
@@ -4846,10 +4913,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         subnet_str = (subnet_override or "").strip() or str((topo.get("meta") or {}).get("subnet") or "").strip() or SUBNET_OVERRIDE or "192.168.0.0/24"
         network = ipaddress.IPv4Network(subnet_str, strict=False)
-        hosts = [str(h) for h in network.hosts()]
-        # Safety cap: limit active sweep to /24 (254 hosts)
-        if len(hosts) > 254:
-            hosts = hosts[:254]
+        # At most 254 addresses. Never list(network.hosts()): a /8 has 16 million of them.
+        hosts = [str(h) for h in itertools.islice(network.hosts(), 254)]
 
         live_by_ip = get_local_host_entries(network)
         targets = [ip for ip in hosts if ip not in live_by_ip]
@@ -4985,7 +5050,6 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                             if ricon and ricon != "unknown":
                                 matched["icon"] = ricon
             else:
-                first_ip = scanned_ips[0] if scanned_ips else ""
                 pings = [e["pingMs"] for e in entries if e.get("pingMs") is not None]
                 hint_vendor = next((str(e.get("vendor") or "").strip() for e in entries if e.get("vendor")), "")
                 hint_host = next((str(e.get("hostname") or "").strip() for e in entries if e.get("hostname")), "")
@@ -4995,7 +5059,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     host_name = hint_host
                 else:
                     vendor, mac_info = _lookup_new_mac_info(mac, hint_vendor)
-                    host_name = hint_host or (resolve_hostname(first_ip) if first_ip else "")
+                    host_name = hint_host
                 item: dict[str, Any] = {
                     "mac": mac,
                     "ips": scanned_ips,
@@ -5031,8 +5095,6 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             elif ip not in seen_new_ips:
                 seen_new_ips.add(ip)
                 hint_host = str(entry.get("hostname") or "").strip()
-                if not hint_host and not skip_mac_lookup:
-                    hint_host = resolve_hostname(ip)
                 new_macs.append({
                     "mac": "",
                     "ips": [ip],
@@ -5043,6 +5105,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     "seenAt": now_iso,
                 })
 
+        if not skip_mac_lookup:
+            name_new_devices(new_macs)
+
         came_online: list[str] = []
         went_offline: list[str] = []
         online_count = 0
@@ -5050,19 +5115,10 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         asus_info: dict[str, Any] = {"configured": bool(_asus and _asus.is_configured), "synced": False, "roamed": [], "error": None}
 
         router_brand = _lannoc_asus_sync_mod.router_type(_read_settings_file())
-        if router_brand != "asus" and _asus and _asus.is_configured:
+        home_router = {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
+        if _lannoc_asus_sync_mod.is_ready(_asus):
             try:
-                alt = _lannoc_asus_sync_mod.read_alt_router({"client": _asus, "status": _last_asus_status, "normalize_mac": normalize_mac}, router_brand, topo, now_iso)
-                if not alt.get("ok"):
-                    raise RuntimeError(str(alt.get("error") or "no answer"))
-                seen_ids |= alt["ids"]
-                asus_info.update({"synced": True, "matchedClients": alt["matched"], "router": alt["router"]})
-            except Exception as exc:
-                asus_info["error"] = str(exc)
-                log(f"Router enrichment of the scan skipped ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
-        elif _asus and _asus.is_configured:
-            try:
-                snap = _asus.fetch_snapshot()
+                snap = _lannoc_asus_sync_mod.read_router(home_router, router_brand, now_iso)
                 asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
                 asus_info.update({
                     "synced": True,
@@ -5080,79 +5136,14 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                             seen_new_macs.add(item["mac"])
             except Exception as exc:
                 asus_info["error"] = str(exc)
-                _last_asus_status.update({"connected": False, "lastError": str(exc)})
-                log(f"ASUS quick-scan enrichment skipped: {exc}")
+                log(f"Router skipped in the scan ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
 
         seen_ids |= _lannoc_network_devices_mod.sync_extras(
-            _read_settings_file(), topo, now_iso,
-            {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}, log)
+            _read_settings_file(), topo, now_iso, home_router, log, new_macs)
 
-        dirigera_info: dict[str, Any] = {
-            "configured": bool(_dirigera.is_configured),
-            "synced": False,
-            "error": None,
-        }
-        if _dirigera.cfg.enabled and _dirigera.is_configured and _dirigera.cfg.auto_sync_on_scan:
-            try:
-                dsnap = _dirigera.fetch_snapshot()
-                d_res = apply_dirigera_snapshot(
-                    topo,
-                    dsnap,
-                    now_iso,
-                    host=_dirigera.cfg.host,
-                    sync_to_map=bool(_dirigera.cfg.sync_to_map),
-                )
-                _record_dirigera_success(dsnap, now_iso)
-                dirigera_info.update({
-                    "synced": True,
-                    "totalDevices": d_res["totalDevices"],
-                    "reachableDevices": d_res["reachableDevices"],
-                    "lowBatteryCount": d_res["lowBatteryCount"],
-                    "addedCount": d_res["addedCount"],
-                    "updatedCount": d_res["updatedCount"],
-                })
-            except Exception as exc:
-                dirigera_info["error"] = str(exc)
-                _last_dirigera_status.update({"connected": False, "lastError": str(exc)})
-                log(f"DIRIGERA quick-scan sync skipped: {exc}")
+        hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
-        hue_info: dict[str, Any] = {
-            "configured": bool(_hue.is_configured),
-            "synced": False,
-            "error": None,
-        }
-        if _hue.cfg.enabled and _hue.is_configured and _hue.cfg.auto_sync_on_scan:
-            try:
-                hsnap = _hue.fetch_snapshot()
-                h_res = apply_hue_snapshot(
-                    topo,
-                    hsnap,
-                    now_iso,
-                    host=_hue.cfg.host,
-                    sync_to_map=bool(_hue.cfg.sync_to_map),
-                )
-                _record_hue_success(hsnap, now_iso)
-                hue_info.update({
-                    "synced": True,
-                    "totalDevices": h_res["totalDevices"],
-                    "reachableDevices": h_res["reachableDevices"],
-                    "lowBatteryCount": h_res["lowBatteryCount"],
-                    "addedCount": h_res["addedCount"],
-                    "updatedCount": h_res["updatedCount"],
-                })
-            except Exception as exc:
-                hue_info["error"] = str(exc)
-                _last_hue_status.update({"connected": False, "lastError": str(exc)})
-                log(f"Philips Hue quick-scan sync skipped: {exc}")
-
-        if _sagemcom.cfg.enabled and _sagemcom.is_configured and _sagemcom.cfg.auto_sync_on_scan:
-            try:
-                ssnap = _sagemcom.fetch_snapshot()
-                apply_sagemcom_snapshot(topo, ssnap, now_iso, host=_sagemcom.cfg.host)
-                _record_sagemcom_success(ssnap, now_iso)
-            except Exception as exc:
-                _last_sagemcom_status.update({"connected": False, "lastError": str(exc)})
-                log(f"Sagemcom quick-scan sync skipped: {exc}")
+        seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log)
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
         for node in topo.get("nodes", []):
@@ -5170,12 +5161,14 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         came_online.append(label)
                         detail = f"Internet connected ({wan_rtt}ms)" if wan_rtt is not None else "Internet connected"
                         _history.add_event("online", nid, label, detail, now_iso, persist=False)
+                        _wan_changed(True, "Internet connection restored", now_iso)
                 else:
                     node["online"] = False
                     offline_count += 1
                     if prev_status.get(nid) is True:
                         went_offline.append(label)
                         _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
+                        _wan_changed(False, "Internet connection lost", now_iso)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
                             _page_alert("critical_offline", label)
@@ -5185,12 +5178,12 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     online_count += 1
                     if prev_status.get(nid) is False:
                         came_online.append(label)
-                        _history.add_event("online", nid, label, "Reachable (Mesh/DIRIGERA)", now_iso, persist=False)
+                        _history.add_event("online", nid, label, "Reachable (smart-home hub)", now_iso, persist=False)
                 elif cur_on is False:
                     offline_count += 1
                     if prev_status.get(nid) is True:
                         went_offline.append(label)
-                        _history.add_event("offline", nid, label, "Unreachable (Mesh/DIRIGERA)", now_iso, persist=False)
+                        _history.add_event("offline", nid, label, "Unreachable (smart-home hub)", now_iso, persist=False)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
                             _page_alert("critical_offline", label)
@@ -5251,7 +5244,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 "tls_expiring",
                 exp["nodeId"],
                 exp["label"],
-                f"TLS certificate for {exp['name']} (:{exp['port']}) expires in {exp['tlsDaysLeft']}d",
+                expiry_text(f"TLS certificate for {exp['name']} (:{exp['port']})", exp["tlsDaysLeft"]),
                 now_iso,
             )
 
@@ -5270,23 +5263,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
-            try:
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                if os.path.exists(base_path):
-                    diff = diff_golden_baseline(base_path, topo)
-                    miss_n = len(diff.get("missingNodes") or [])
-                    add_n = len(diff.get("addedNodes") or [])
-                    miss_l = len(diff.get("missingLinks") or [])
-                    if miss_n or add_n or miss_l:
-                        _alerts.notify(
-                            "baseline_drift",
-                            "baseline",
-                            "Golden Baseline Drift",
-                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
-                            now_iso,
-                        )
-            except Exception:
-                pass
+            alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
 
         try:
             nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
@@ -5326,8 +5303,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             "ipChanges": ip_changes,
             "newMacs": new_macs,
             "asus": asus_info,
-            "dirigera": dirigera_info,
-            "hue": hue_info,
+            **hubs,
             "topology": topo,
         }
 
@@ -5981,18 +5957,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
 
 
-def _background_enrich_after_onboarding() -> None:
-    """Enrich unmapped MACs and topology vendors asynchronously after onboarding completes."""
+def _background_enrich_after_onboarding(mac_lookup: bool = True) -> None:
+    """Enrich unmapped MACs and topology vendors asynchronously after onboarding completes. mac_lookup False: the wizard's
+    box was not ticked, so no MAC address goes to the lookup service."""
     if _stop_event.wait(0.8):
         return
     try:
         with _scan_lock:
             items = list(_last_new_macs)
+        name_new_devices(items, 30)
         for item in items:
             if _stop_event.is_set():
                 return
             mac = str(item.get("mac") or "")
-            if mac:
+            if mac and mac_lookup:
                 try:
                     vendor, mac_info = _lookup_new_mac_info(mac, str(item.get("vendor") or ""))
                     if vendor:
@@ -6001,16 +5979,10 @@ def _background_enrich_after_onboarding() -> None:
                         item["macInfo"] = mac_info
                 except Exception:
                     pass
-            if not item.get("hostname"):
-                ips = item.get("ips") or []
-                if ips:
-                    try:
-                        hn = resolve_hostname(str(ips[0]))
-                        if hn:
-                            item["hostname"] = hn
-                    except Exception:
-                        pass
         # Also enrich auto-placed onboarding nodes in topology.json (hostnames + MAC info)
+        placed = [{"ips": [str(x) for x in n.get("ips") or [] if x]} for n in load_topology().get("nodes") or [] if str(n.get("id") or "").startswith("dev-")]
+        name_new_devices(placed, 30)  # before the lock: everything else on the map waits for it
+        names = {p["ips"][0]: p.get("hostname") for p in placed if p["ips"]}
         with _scan_lock:
             topo = load_topology()
             nodes = topo.get("nodes") or []
@@ -6024,13 +5996,9 @@ def _background_enrich_after_onboarding() -> None:
                 ips = [str(x) for x in (node.get("ips") or []) if x]
                 cur_lbl = str(node.get("label") or "").strip()
                 if ips and (not cur_lbl or cur_lbl == ips[0]):
-                    try:
-                        hn = resolve_hostname(ips[0])
-                        if hn:
-                            node["label"] = hn
-                            changed = True
-                    except Exception:
-                        pass
+                    if names.get(ips[0]):
+                        node["label"] = names[ips[0]]
+                        changed = True
             if changed:
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
@@ -6047,17 +6015,9 @@ def _startup_mac_enrich() -> None:
     if not (cfg.get("enabled") and cfg.get("autoEnrich")):
         return
     try:
-        with _scan_lock:
-            if _stop_event.is_set():
-                return
-            topo = load_topology()
-            res = _mac_lookup.enrich_topology(topo, only_missing=True, stop_event=_stop_event)
-            if res.get("enriched", 0) > 0:
-                _save_scanned_map(topo)
-                log(
-                    f"Startup MAC enrichment done: {res['enriched']} enriched "
-                    f"({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)"
-                )
+        res, _topo = enrich_saved_map(_mac_lookup, _scan_lock, load_topology, _save_scanned_map, only_missing=True, stop_event=_stop_event)
+        if res.get("enriched", 0) > 0:
+            log(f"Startup MAC enrichment done: {res['enriched']} enriched ({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)")
     except Exception as exc:
         log(f"Startup MAC enrichment skipped: {exc}")
 
@@ -6082,47 +6042,54 @@ def _maybe_run_auto_backup() -> None:
                         _last_auto_backup_ts = newest_path.stat().st_mtime
             except Exception:
                 pass
-        if (now - _last_auto_backup_ts) >= hours * 3600:
+        if not 0 <= now - _last_auto_backup_ts < hours * 3600:  # a time in the future (the clock was wrong) must not hold backups back
             with _scan_lock:
                 topo = load_topology()
                 created = _backups.create_backup(topo, label="auto-sched")
                 _last_auto_backup_ts = time.time()
             log(f"Scheduled auto-backup ({hours}h) created {created['name']}")
-            try:
-                from lannoc_backup_offsite import sync_backup_offsite
-                off = sync_backup_offsite(DATA_DIR, topo, force=False)
-                if not off.get("ok"):
-                    log(f"Offsite backup sync failed: {off.get('error')}")
-            except Exception as exc:
-                log(f"Offsite backup sync error: {exc}")
 
 
 _cloud_auto_backup_lock = threading.Lock()
+_offsite_backup_lock = threading.Lock()
+
+
+def _start_upload(lock: threading.Lock, name: str, due: Callable[[], bool], job: Callable[[], Any]) -> None:
+    """Starts a scheduled upload when it is due, in its own thread: it can take a minute."""
+    if not lock.acquire(blocking=False):
+        return  # one is still running
+    started = False
+
+    def _run() -> None:
+        try:
+            job()
+        except Exception as exc:
+            log(f"Scheduled {name} backup error: {exc}")
+        finally:
+            lock.release()
+
+    try:
+        if due():
+            threading.Thread(target=_run, name=f"lannoc-{name}-auto-backup", daemon=True).start()
+            started = True
+    finally:
+        if not started:
+            lock.release()
 
 
 def _maybe_run_cloud_auto_backup() -> None:
-    """Starts the scheduled Google Drive upload when it is due, in its own thread: an upload can take a minute."""
-    if not _cloud_auto_backup_lock.acquire(blocking=False):
-        return  # one is still running
-    started = False
-    try:
-        saved = _read_settings_under_lock()
-        if not _lannoc_gdrive_backup_mod.auto_backup_due(DATA_DIR, saved):
-            return
+    saved = _read_settings_under_lock()
+    gd = _lannoc_gdrive_backup_mod
+    _start_upload(_cloud_auto_backup_lock, "gdrive", lambda: gd.auto_backup_due(DATA_DIR, saved),
+                  lambda: gd.run_auto_backup(DATA_DIR, Path(TOPOLOGY_PATH).parent, saved, log, _alerts.notify))
 
-        def _run() -> None:
-            try:
-                _lannoc_gdrive_backup_mod.run_auto_backup(DATA_DIR, Path(TOPOLOGY_PATH).parent, saved, log)
-            except Exception as exc:
-                log(f"Scheduled Google Drive backup error: {exc}")
-            finally:
-                _cloud_auto_backup_lock.release()
 
-        threading.Thread(target=_run, name="lannoc-gdrive-auto-backup", daemon=True).start()
-        started = True
-    finally:
-        if not started:
-            _cloud_auto_backup_lock.release()
+def _maybe_run_offsite_backup() -> None:
+    def _job() -> None:
+        with _scan_lock:
+            topo = load_topology()
+        _lannoc_backup_offsite_mod.run_scheduled_offsite(DATA_DIR, topo, _alerts.notify, log)
+    _start_upload(_offsite_backup_lock, "offsite", lambda: _lannoc_backup_offsite_mod.offsite_due(DATA_DIR, _auto_backup_hours), _job)
 
 
 _last_sched_report_ts: float = 0.0
@@ -6213,8 +6180,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
         try:
             if rt.startswith("network_"):
                 mode = rt.split("_", 1)[1]
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+                bdiff = report_diff(TOPOLOGY_PATH, topo)
                 tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
                 atts.append((f"lannoc-{mode}-{stamp}.pdf", "application/pdf",
                              build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None)))
@@ -6252,7 +6218,7 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
         rep["to"] = ", ".join(sc["recipients"])
     if not str(rep.get("to") or "").strip():
         res = {"ok": False, "error": "No recipients: add them to the schedule or set the report e-mail recipients."}
-    elif not (rep.get("smtpHost") or rep.get("refreshToken")):
+    elif not _report_mailer.mail_ready(rep):
         res = {"ok": False, "error": "E-mail delivery is not set up (Settings, Automated Reports & Email)."}
     else:
         atts, lines = _report_schedule_attachments(sc)
@@ -6262,10 +6228,7 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
             body = (f"{sc.get('name') or 'Z9 Control Center reports'} ({sc.get('frequency')}"
                     + (f", customer {sc.get('customer_id')}" if sc.get("customer_id") else "") + ")\n\n"
                     + "\n".join(lines) + "\n\nThe reports are attached.")
-            try:
-                res = send_report_email(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
-            except Exception as exc:
-                res = {"ok": False, "error": str(exc)}
+            res = _lannoc_report_mail_routes_mod.send(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
     mark_report_schedule_run(DATA_DIR, str(sc.get("id") or ""), bool(res.get("ok")), str(res.get("error") or ""), manual=manual)
     if not res.get("ok"):
         log(f"Report schedule '{sc.get('name')}' failed: {res.get('error')}")
@@ -6279,7 +6242,7 @@ def _maybe_run_scheduled_report_locked() -> None:
         rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
         if not rep.get("enabled"):
             return
-        hours = int(rep.get("scheduleHours") or 0)
+        hours = _report_mailer.number_or(rep.get("scheduleHours"), 0)
         if hours not in (24, 168):
             return
         now = time.time()
@@ -6288,18 +6251,22 @@ def _maybe_run_scheduled_report_locked() -> None:
                 _last_sched_report_ts = datetime.datetime.fromisoformat(str(rep["lastSentAt"])).timestamp()
             except Exception:
                 _last_sched_report_ts = 0.0
-        if (now - _last_sched_report_ts) < hours * 3600:
+        if 0 <= now - _last_sched_report_ts < hours * 3600:  # in the future: the clock was ahead when the last one went out
             return
-        _last_sched_report_ts = now
         mode = str(rep.get("mode") or "executive").strip().lower()
         fmt = str(rep.get("format") or "pdf").strip().lower()
         rm = _lannoc_report_mail_routes_mod
-        atts = rm.attachments(fmt, mode, load_topology(), _history.get_payload(), saved, _wan_latency.snapshot() or None, TOPOLOGY_PATH)
-        res = rm.send(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
-        if not res.get("ok"):
+        # Try again in an hour instead of waiting a whole day / week after a failure.
+        _last_sched_report_ts = now - hours * 3600 + 3600
+        try:
+            atts = rm.attachments(fmt, mode, load_topology(), _history.get_payload(), saved, _wan_latency.snapshot() or None, TOPOLOGY_PATH)
+            res = rm.send(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
+        except Exception as exc:  # the report itself could not be made
+            res = rm.refusal(exc)
+        if res.get("ok"):
+            _last_sched_report_ts = now
+        else:
             log(f"Scheduled report could not be sent: {res.get('error')}")
-            # Try again in an hour instead of waiting a whole day / week after a failed send.
-            _last_sched_report_ts = now - hours * 3600 + 3600
         rm.remember_result(_update_settings_under_lock, res)
     except Exception as exc:
         log(f"Scheduled report error: {exc}")
@@ -6334,7 +6301,6 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         if not any(n.get("online") is not internet_online for n in wan_nodes):
             return
 
-        any_went_down = False
         for node in wan_nodes:
             nid = str(node.get("id") or "")
             label = node.get("label", nid)
@@ -6347,16 +6313,14 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
                 if prev_val is False:
                     detail = f"Internet connected ({wan_rtt}ms)" if wan_rtt is not None else "Internet connected"
                     _history.add_event("online", nid, label, detail, now_iso, persist=False)
+                    _wan_changed(True, "Internet connection restored", now_iso)
             else:
                 if prev_val is True:
-                    any_went_down = True
+                    _wan_changed(False, "Internet connection lost", now_iso)
                     _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
                     if node.get("critical") is True:
                         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
                         _page_alert("critical_offline", label)
-
-        if any_went_down:
-            _alerts.notify("wan_down", "wan", "WAN Uplink", "Internet connection lost", now_iso)
 
         _history.flush()
         meta = topo.setdefault("meta", {})
@@ -6364,23 +6328,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
-            try:
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                if os.path.exists(base_path):
-                    diff = diff_golden_baseline(base_path, topo)
-                    miss_n = len(diff.get("missingNodes") or [])
-                    add_n = len(diff.get("addedNodes") or [])
-                    miss_l = len(diff.get("missingLinks") or [])
-                    if miss_n or add_n or miss_l:
-                        _alerts.notify(
-                            "baseline_drift",
-                            "baseline",
-                            "Golden Baseline Drift",
-                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
-                            now_iso,
-                        )
-            except Exception:
-                pass
+            alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
 
 
 def background_ops_monitor() -> None:
@@ -6415,6 +6363,10 @@ def background_ops_monitor() -> None:
             _maybe_run_cloud_auto_backup()
         except Exception as exc:
             log(f"Scheduled Google Drive backup check failed: {exc}")
+        try:
+            _maybe_run_offsite_backup()
+        except Exception as exc:
+            log(f"Offsite backup check failed: {exc}")
         try:
             lannoc_config_drift.check_if_due(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, load_topology)
         except Exception as exc:
@@ -6522,6 +6474,24 @@ def run_due_canary_checks() -> int:
     return sent
 
 
+_tracker_busy = threading.Lock()
+
+
+def _check_due_domains_certs() -> None:
+    if not _tracker_busy.acquire(blocking=False):
+        return
+    try:
+        from cert_domain_tracker import check_due
+        with _settings_lock:
+            saved = _read_settings_file()
+        if n := check_due(saved, _update_settings_under_lock, _alerts.notify):
+            log(f"Checked {n} tracked domain(s) and certificate(s)")
+    except Exception as exc:
+        log(f"Domain and certificate check error: {exc}")
+    finally:
+        _tracker_busy.release()
+
+
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
@@ -6576,6 +6546,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
                 except Exception as war_exc:
                     log(f"Warranty refresh error: {war_exc}")
+                try:
+                    if int(time.time()) % 600 < 30 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
+                        threading.Thread(target=_check_due_domains_certs, daemon=True).start()
+                except Exception as dom_exc:
+                    log(f"Domain and certificate check error: {dom_exc}")
                 try:
                     run_due_canary_checks()
                 except Exception as can_exc:

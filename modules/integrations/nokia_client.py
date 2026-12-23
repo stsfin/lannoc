@@ -19,14 +19,15 @@ import base64
 import datetime
 import json
 import re
-import ssl
 import time
 from concurrent.futures import ThreadPoolExecutor
-import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+
+from lannoc_client_sync import NoneAnswered, ask_device_json, device_said, http_status, login_refused, not_this_service, problem, refusal
+from lannoc_common import KeyedError
 
 
 @dataclass
@@ -58,15 +59,6 @@ class NokiaSwitchClient:
             return bool(self.cfg.enabled and split_hosts(self.cfg.host))
         return bool(self.cfg.enabled and self.cfg.host and (self.cfg.bearer_token or (self.cfg.username and self.cfg.password)))
 
-    def _ssl_context(self) -> ssl.SSLContext | None:
-        if not self.cfg.https:
-            return None
-        ctx = ssl.create_default_context()
-        if not self.cfg.verify_ssl:
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-        return ctx
-
     def _base_url(self) -> str:
         scheme = "https" if self.cfg.https else "http"
         host = self.cfg.host.strip().rstrip("/")
@@ -79,7 +71,7 @@ class NokiaSwitchClient:
 
     def _request_json(self, method: str, path: str, headers: dict[str, str] | None = None, body: Any = None) -> Any:
         url = f"{self._base_url()}{path}"
-        hdrs = {"Accept": "application/json", "User-Agent": "LAN-NOC/2.4"}
+        hdrs = {"Accept": "application/json", "User-Agent": "Z9-Control-Center"}
         if headers:
             hdrs.update(headers)
         data: bytes | None = None
@@ -87,9 +79,13 @@ class NokiaSwitchClient:
             data = json.dumps(body).encode("utf-8")
             hdrs.setdefault("Content-Type", "application/json")
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
-        with urllib.request.urlopen(req, timeout=self.cfg.timeout, context=self._ssl_context()) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-            return json.loads(raw) if raw.strip() else {}
+        res = ask_device_json(self._service(), req, self.cfg.timeout, verify_ssl=self.cfg.verify_ssl)
+        if not isinstance(res, dict):
+            raise not_this_service(self._service())
+        return res
+
+    def _service(self) -> str:
+        return "Nokia SR Linux" if self.cfg.mode == "srlinux" else "Nokia NSP"
 
     def _get_nsp_token(self, force: bool = False) -> str:
         if self.cfg.bearer_token:
@@ -106,51 +102,49 @@ class NokiaSwitchClient:
         )
         tok = str(res.get("access_token") or res.get("token") or "").strip()
         if not tok:
-            raise RuntimeError("Nokia NSP auth did not return an access_token")
+            raise not_this_service(self._service())
         ttl = int(res.get("expires_in") or 300)
         self._cached_token = tok
         self._token_expires_at = now + max(30, ttl - 30)
         return tok
 
     def _fetch_nsp_snapshot(self) -> dict[str, Any]:
-        tok = self._get_nsp_token()
-        hdrs = {
-            "Authorization": f"Bearer {tok}",
-            "Accept": "application/yang-data+json, application/json",
-        }
-        raw_elements: list[dict[str, Any]] = []
+        def get(path: str) -> dict[str, Any]:
+            def ask() -> dict[str, Any]:
+                return self._request_json("GET", path, headers={"Authorization": f"Bearer {self._get_nsp_token()}", "Accept": "application/yang-data+json, application/json"})
+            try:
+                return ask()
+            except KeyedError as exc:
+                if exc.key != "vndErrLogin" or self.cfg.bearer_token:
+                    raise
+                self._cached_token = ""  # it ran out before its time: once more with a new one
+                return ask()
+
         source_path = "/restconf/data/nsp-equipment:network/network-element"
         try:
-            data = self._request_json("GET", source_path, headers=hdrs)
-            raw_elements = (
-                data.get("nsp-equipment:network-element")
-                or data.get("network-element")
-                or (data.get("nsp-equipment:network") or {}).get("network-element")
-                or []
-            )
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):
-                tok = self._get_nsp_token(force=True)
-                hdrs["Authorization"] = f"Bearer {tok}"
-            source_path = "/restconf/data/nsp-inventory:nsp-inventory/managed-elements"
-            data = self._request_json("GET", source_path, headers=hdrs)
-            raw_elements = (
-                data.get("nsp-inventory:managed-elements", {}).get("managed-element")
-                or data.get("managed-element")
-                or []
-            )
+            data = get(source_path)
+            found = [data.get("nsp-equipment:network-element"), data.get("network-element"), (data.get("nsp-equipment:network") or {}).get("network-element")]
+        except KeyedError as exc:
+            if http_status(exc) not in (400, 404):
+                raise
+            source_path = "/restconf/data/nsp-inventory:nsp-inventory/managed-elements"  # NSP versions without the first one
+            data = get(source_path)
+            found = [(data.get("nsp-inventory:managed-elements") or {}).get("managed-element"), data.get("managed-element")]
+        raw_elements = next((x for x in found if isinstance(x, list)), None)
+        if raw_elements is None:
+            raise not_this_service(self._service())
 
         elements: list[dict[str, Any]] = []
         up_ports = 0
         total_ports = 0
-        for el in raw_elements if isinstance(raw_elements, list) else []:
+        for el in raw_elements:
             ne_id = str(el.get("ne-id") or el.get("id") or el.get("ip-address") or "").strip()
             name = str(el.get("name") or el.get("ne-name") or ne_id or "Nokia Switch").strip()
             ip = str(el.get("ip-address") or el.get("ne-id") or "").strip()
             model = str(el.get("type") or el.get("product") or el.get("chassis-type") or "Nokia NSP NE").strip()
             version = str(el.get("version") or el.get("software-version") or "").strip()
-            oper = str(el.get("oper-state") or el.get("reachability") or el.get("status") or "up").lower()
-            online = oper in ("up", "reachable", "managed", "connected", "active", "true")
+            oper = str(el.get("oper-state") or el.get("reachability") or el.get("status") or "").lower()
+            online = None if not oper else oper in ("up", "reachable", "managed", "connected", "active", "true")
             ports = el.get("ports") or el.get("port") or []
             p_cnt = len(ports) if isinstance(ports, list) else 0
             p_up = sum(1 for p in (ports if isinstance(ports, list) else []) if str(p.get("oper-state") or p.get("status") or "").lower() == "up")
@@ -184,19 +178,25 @@ class NokiaSwitchClient:
         hdrs = {"Authorization": f"Basic {cred}"} if self.cfg.username else {}
         if self.cfg.bearer_token:
             hdrs["Authorization"] = f"Bearer {self.cfg.bearer_token.strip()}"
-        payload = {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "get",
-            "params": {
-                "commands": [
-                    {"path": "/system/information", "datastore": "state"},
-                    {"path": "/interface[name=*]", "datastore": "state"},
-                ]
-            },
-        }
-        res = self._request_json("POST", "/jsonrpc", headers=hdrs, body=payload)
-        results = res.get("result") or []
+
+        def get(*paths: str) -> list[Any]:
+            res = self._request_json("POST", "/jsonrpc", headers=hdrs, body={
+                "jsonrpc": "2.0", "id": 1, "method": "get", "params": {"commands": [{"path": p, "datastore": "state"} for p in paths]}})
+            if res.get("error"):  # comes with HTTP 200
+                raise device_said(self._service(), res["error"].get("message") if isinstance(res["error"], dict) else res["error"])
+            if not isinstance(res.get("result"), list):
+                raise not_this_service(self._service())
+            return res["result"]
+
+        def leaf(path: str) -> str:
+            """One value, or "" when this release does not have it: asked for alone, so that it cannot spoil the rest."""
+            try:
+                got = get(path)[0]
+                return str(next(iter(got.values()), "") if isinstance(got, dict) else got or "").strip()
+            except (KeyedError, IndexError):
+                return ""
+
+        results = get("/system/information", "/interface[name=*]")
         sys_info = results[0] if len(results) > 0 and isinstance(results[0], dict) else {}
         ifaces_raw = results[1] if len(results) > 1 and isinstance(results[1], dict) else {}
         ifaces = ifaces_raw.get("srl_nokia-interfaces:interface") or ifaces_raw.get("interface") or []
@@ -204,7 +204,7 @@ class NokiaSwitchClient:
         up_ports = 0
         for iface in ifaces if isinstance(ifaces, list) else []:
             iname = str(iface.get("name") or "")
-            if not iname or iname.startswith("lo"):
+            if not iname.startswith(("ethernet-", "mgmt")):  # the others (system, irb, lag, lo) are no ports of the device
                 continue
             oper = str(iface.get("oper-state") or "down").lower()
             is_up = oper == "up"
@@ -216,9 +216,10 @@ class NokiaSwitchClient:
                 "adminState": str(iface.get("admin-state") or ""),
                 "speed": str((iface.get("ethernet") or {}).get("port-speed") or ""),
             })
-        name = str(sys_info.get("hostname") or self.cfg.host)
+        name = leaf("/system/name/host-name") or self.cfg.host
         version = str(sys_info.get("version") or "")
-        platform = str(sys_info.get("platform") or "Nokia SR Linux")
+        chassis = leaf("/platform/chassis/type")
+        platform = f"Nokia {chassis}" if chassis else "Nokia SR Linux"
         return {
             "ok": True,
             "mode": "srlinux",
@@ -236,7 +237,7 @@ class NokiaSwitchClient:
                 "online": True,
                 "portsTotal": len(ports),
                 "portsUp": up_ports,
-                "ports": ports[:64],
+                "ports": ports[:256],
             }],
         }
 
@@ -263,13 +264,13 @@ class NokiaSwitchClient:
         try:
             sysv = snmp_get(host, [SYS_NAME, SYS_DESCR], **kw)
         except Exception as exc:
-            return {"host": host, "name": host, "error": str(exc) or exc.__class__.__name__}
+            return {"host": host, "name": host, **_snmp_problem(host, exc)}
         if_names: dict[str, str] = {}
         try:
             for oid, val in snmp_bulk_walk(host, IF_COLUMNS["name"], max_rows=8192, **kw):
                 if_names[oid.rsplit(".", 1)[-1]] = str(val or "").strip()
-        except Exception:
-            pass
+        except Exception as exc:  # without the port names every SAP would look like a new one
+            return {"host": host, "name": host, **_snmp_problem(host, exc)}
         data = poll_sros_services(host, kw, if_names)
         data["host"] = host
         data["name"] = str(sysv.get(SYS_NAME) or "").strip() or host
@@ -290,8 +291,7 @@ class NokiaSwitchClient:
         try:
             sysv = snmp_get(host, [SYS_DESCR, SYS_OBJECT_ID, SYS_UPTIME, SYS_NAME], **kw)
         except Exception as exc:  # unreachable, wrong community, SNMP disabled
-            return {"id": host, "name": host, "ip": host, "model": "Nokia SR OS", "version": "", "online": False,
-                    "portsTotal": 0, "portsUp": 0, "error": str(exc) or exc.__class__.__name__}
+            return {"name": host, "ip": host, **_snmp_problem(host, exc)}
         descr = str(sysv.get(SYS_DESCR) or "")
         model, version = parse_sros_sysdescr(descr)
         name = str(sysv.get(SYS_NAME) or "").strip() or host
@@ -302,8 +302,9 @@ class NokiaSwitchClient:
             try:
                 for row_oid, val in snmp_bulk_walk(host, oid, max_rows=4096, **kw):
                     cols.setdefault(row_oid.rsplit(".", 1)[-1], {})[key] = val
-            except Exception:
-                continue  # a missing column must not hide the rest
+            except Exception as exc:
+                if key in ("type", "oper", "name"):  # it stopped in the middle: half a port list is worse than the last one
+                    return {"name": host, "ip": host, **_snmp_problem(host, exc)}
         ports: list[dict[str, Any]] = []
         for idx, row in cols.items():
             try:
@@ -325,14 +326,18 @@ class NokiaSwitchClient:
 
         if_names = {idx: str(row.get("name") or row.get("descr") or f"if{idx}").strip() for idx, row in cols.items()}
 
+        stopped: list[str] = []
+
         def walk(oid: str, rows: int = 8192) -> list[tuple[str, Any]]:
             try:
                 return snmp_bulk_walk(host, oid, max_rows=rows, **kw)
             except Exception:
-                return []  # table not supported / not populated: the rest still works
+                stopped.append(oid)
+                return []  # the rest still works
 
         neighbors = _read_lldp(walk)
-        fdb = _read_fdb(walk, if_names)
+        # The neighbours tell which ports lead to other switches: without them, devices would land on the wrong port.
+        fdb = [] if stopped else _read_fdb(walk, if_names)
         arp = _read_arp(walk)
         sros = None
         if self.cfg.timetra:
@@ -341,7 +346,7 @@ class NokiaSwitchClient:
                 sros = poll_sros_services(host, kw, if_names)
                 sros["host"], sros["name"], sros["model"] = host, name, model
             except Exception as exc:  # never let the service poll break the inventory sync
-                sros = {"host": host, "name": name, "error": str(exc) or exc.__class__.__name__}
+                sros = {"host": host, "name": name, **_snmp_problem(host, exc)}
 
         return {
             "id": name,
@@ -355,7 +360,7 @@ class NokiaSwitchClient:
             "online": True,
             "portsTotal": len(ports),
             "portsUp": up,
-            "ports": ports[:128],
+            "ports": ports[:256],
             "neighbors": neighbors[:128],
             "fdb": fdb[:8192],
             "arp": arp[:8192],
@@ -365,7 +370,7 @@ class NokiaSwitchClient:
     def _fetch_sros_snapshot(self) -> dict[str, Any]:
         hosts = split_hosts(self.cfg.host)
         if not hosts:
-            raise RuntimeError("Nokia host is required")
+            raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
         with ThreadPoolExecutor(max_workers=min(8, len(hosts))) as pool:
             elements = list(pool.map(self._poll_sros_host, hosts))
         return {
@@ -376,13 +381,13 @@ class NokiaSwitchClient:
             "onlineCount": sum(1 for e in elements if e.get("online")),
             "portsTotal": sum(int(e.get("portsTotal") or 0) for e in elements),
             "portsUp": sum(int(e.get("portsUp") or 0) for e in elements),
-            "errors": [{"host": e["ip"], "error": e["error"]} for e in elements if e.get("error")][:8],
+            "errors": [{"host": e["ip"], "name": e["ip"], **{k: e[k] for k in ("error", "error_key", "error_params") if k in e}} for e in elements if e.get("error")],
             "elements": elements,
         }
 
     def fetch_snapshot(self) -> dict[str, Any]:
         if not self.cfg.host:
-            raise RuntimeError("Nokia host is required")
+            raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
         mode = (self.cfg.mode or "nsp").strip().lower()
         if mode == "sros":
             return self._fetch_sros_snapshot()
@@ -392,6 +397,7 @@ class NokiaSwitchClient:
 
     def test_connection(self) -> dict[str, Any]:
         snap = self.fetch_snapshot()
+        _need_one(snap)
         return {
             "ok": True,
             "mode": snap["mode"],
@@ -402,6 +408,18 @@ class NokiaSwitchClient:
             "portsTotal": snap["portsTotal"],
             "errors": snap.get("errors") or [],
         }
+
+
+def _need_one(snap: dict[str, Any]) -> None:
+    errors = snap.get("errors") or []
+    if errors and len(errors) == snap["elementCount"]:
+        raise NoneAnswered(errors)
+
+
+def _snmp_problem(host: str, exc: Exception) -> dict[str, Any]:
+    if isinstance(exc, OSError):  # a timeout is one too
+        exc = KeyedError("snmpErrNoAnswer", f"{host} did not answer over SNMP. Check the address, that SNMP is switched on there, and the community and version.", {"host": host})
+    return problem(exc)
 
 
 # ── SNMP OIDs and helpers for SR OS mode (standard MIBs only) ──────────────
@@ -615,7 +633,7 @@ class _MapIndex:
         if n.get("id"):
             self.ids.add(str(n["id"]))
         nk = n.get("nokia") if isinstance(n.get("nokia"), dict) else {}
-        for nm in (n.get("label"), n.get("dhcpHostname"), nk.get("name")):
+        for nm in (n.get("label"), n.get("dhcpHostname"), n.get("dhcpName"), nk.get("name")):
             nm = str(nm or "").strip().lower()
             if nm:
                 self.by_name.setdefault(nm, n)
@@ -864,6 +882,11 @@ def apply_nokia_snapshot(
             or (by_ip.get(ip) if ip else None)
             or (by_label.get(name.lower()) if name and name.lower() != "nokia switch" else None)
         )
+        if el.get("error"):  # no answer: what is known about it stays
+            if target is not None:
+                target["nokia"] = {**(target.get("nokia") or {}), "error": el["error"]}
+            continue
+        known = target.get("nokia") if target is not None and isinstance(target.get("nokia"), dict) else {}
         nk_meta = {
             "neId": ne_id,
             "mode": str(snap.get("mode") or "nsp"),
@@ -919,8 +942,9 @@ def apply_nokia_snapshot(
         else:
             matched += 1
 
-        target["online"] = bool(el.get("online", True))
-        if target["online"]:
+        if isinstance(el.get("online"), bool):
+            target["online"] = el["online"]
+        if el.get("online"):
             target["lastSeen"] = now_iso
         if ip and ip not in (target.get("ips") or []):
             target.setdefault("ips", []).append(ip)
@@ -932,13 +956,15 @@ def apply_nokia_snapshot(
             target["portCapacitySource"] = "nokia"
         if isinstance(el.get("ports"), list) and el["ports"]:
             target["ports"] = el["ports"]
-        for key in ("uptimeSec", "sysObjectId", "error"):
+        for key in ("uptimeSec", "sysObjectId"):
             if el.get(key):
                 nk_meta[key] = el[key]
         sros = el.get("sros") if isinstance(el.get("sros"), dict) else None
         if sros and isinstance(sros.get("counts"), dict):
             # only the counts go on the map node; the full tables live in nokia_sros_state.json
             nk_meta["sros"] = dict(sros["counts"], polledAt=sros.get("polledAt", ""))
+        elif known.get("sros"):
+            nk_meta["sros"] = known["sros"]
         target["nokia"] = nk_meta
         placed.append((el, target))
 
@@ -994,22 +1020,37 @@ def config_from(nc: dict[str, Any], body: dict[str, Any] | None = None) -> Nokia
         verify_ssl=bool(body.get("verifySsl", nc.get("verifySsl", False))),
         username=str(body.get("username") or nc.get("username") or "").strip(),
         password=str(body.get("password") or nc.get("password") or "").strip(),
-        bearer_token=str(body.get("bearerToken") or nc.get("bearerToken") or "").strip(),
+        bearer_token=str(body.get("bearerToken") or ("" if body.get("password") else nc.get("bearerToken")) or "").strip(),  # a token goes before a password
         community=str(body.get("community") or nc.get("community") or "").strip(),
         snmp_version=str(body.get("snmpVersion") or nc.get("snmpVersion") or "v2c").strip().lower(),
         timetra=(body.get("timetra") if "timetra" in body else nc.get("timetra", True)) is not False,
     )
 
 
+def typed_config(nc: dict[str, Any], body: dict[str, Any]) -> NokiaConfig:
+    """config_from() for a test or a sync from the form. A saved password, token or community goes only to the servers it was
+    saved for."""
+    new, old = config_from(nc, body), config_from(nc)
+    if new.mode == "sros":
+        same = set(split_hosts(new.host)) <= set(split_hosts(old.host)) and new.port == old.port
+        secrets = ("community",)
+    else:
+        same = NokiaSwitchClient(new)._base_url() == NokiaSwitchClient(old)._base_url()
+        secrets = ("password", "bearerToken")
+    if not same and any(nc.get(k) for k in secrets) and not any(str(body.get(k) or "").strip() for k in secrets):
+        raise KeyedError("errSecretNewAddress", "The address changed. Enter the password or token again.")
+    return new
+
+
 def record_sros(data_dir: Path, settings: dict[str, Any], polls: list[dict[str, Any]], log: Callable[[str], None]) -> int:
     """Store SR OS service polls, alert on state changes. Returns the number of changes."""
     from lannoc_site_alerts import send_routed_alert
-    from nokia_sros_mib import record_poll
+    from nokia_sros_mib import forget_hosts, record_poll
     events: list[dict[str, Any]] = []
     for d in polls:
-        if not isinstance(d, dict) or d.get("error") or not d.get("host"):
-            continue
-        events += record_poll(data_dir, str(d["host"]), str(d.get("name") or d["host"]), d)
+        if isinstance(d, dict) and d.get("host"):
+            events += record_poll(data_dir, str(d["host"]), str(d.get("name") or d["host"]), d)
+    forget_hosts(data_dir, {*split_hosts(_saved(settings).get("host") or ""), *(str(d.get("host")) for d in polls)})
     if events and _saved(settings).get("alertOnChange", True) is not False:
         bad = [e for e in events if e.get("severity") == "critical"]
         title = f"Nokia SR OS: {len(bad)} down, {len(events) - len(bad)} other change(s)" if bad else f"Nokia SR OS: {len(events)} change(s)"
@@ -1049,7 +1090,8 @@ def _route_config(req: Any) -> None:
 def _route_services(req: Any) -> None:
     from nokia_sros_mib import load_state
     st = load_state(req.data_dir)
-    req.send(200, {"ok": True, "hosts": st.get("hosts") or {}, "events": list(reversed((st.get("events") or [])[-100:]))})
+    mine = split_hosts(_saved(req.settings()).get("host") or "")
+    req.send(200, {"ok": True, "hosts": {h: d for h, d in (st.get("hosts") or {}).items() if h in mine}, "events": list(reversed((st.get("events") or [])[-100:]))})
 
 
 def _route_save(req: Any) -> None:
@@ -1064,6 +1106,8 @@ def _route_save(req: Any) -> None:
         nc["https"] = body.get("https") is not False
         nc["verifySsl"] = bool(body.get("verifySsl"))
         nc["username"] = str(body.get("username") or "").strip()
+        if str(body.get("password") or "").strip():
+            nc.pop("bearerToken", None)  # a saved token would go before the new password
         for k in ("password", "bearerToken", "community"):  # empty keeps the saved one
             if str(body.get(k) or "").strip():
                 nc[k] = str(body[k]).strip()
@@ -1084,29 +1128,38 @@ def _route_save(req: Any) -> None:
 
 
 def _route_test(req: Any) -> None:
-    req.send(200, NokiaSwitchClient(config_from(_saved(req.settings()), req.body(allow_empty=True))).test_connection())
+    try:
+        req.send(200, NokiaSwitchClient(typed_config(_saved(req.settings()), req.body(allow_empty=True))).test_connection())
+    except Exception as exc:
+        req.send(400, refusal(exc))
 
 
 def _route_sync(req: Any) -> None:
     body = req.body(allow_empty=True)
     settings = req.settings()
-    client = NokiaSwitchClient(config_from(_saved(settings), body))
     now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    changes = 0
+    try:
+        client = NokiaSwitchClient(typed_config(_saved(settings), body))
+        snap = client.fetch_snapshot()  # before the lock: a slow device must not hold up the scan and the editor
+        elements = [el for el in snap.get("elements") or [] if isinstance(el, dict)]
+        if snap.get("mode") == "sros" and client.cfg.timetra:
+            polls = [{"host": el["ip"], **el} if el.get("error") else el["sros"] for el in elements if el.get("error") or isinstance(el.get("sros"), dict)]
+            changes = record_sros(req.data_dir, settings, polls, req.service("log")) if polls else 0
+        _need_one(snap)
+    except Exception as exc:
+        req.send(400, refusal(exc))
+        return
     with req.service("scan_lock"):
-        snap = client.fetch_snapshot()
         topo = req.topology()
         res = apply_nokia_snapshot(topo, snap, now_iso, import_unmatched=bool(body.get("importUnmatched")))
         meta = topo.setdefault("meta", {})
         meta["version"] = int(meta.get("version") or 1) + 1
         req.service("save_topology")(topo)
-    changes = 0
-    polls = [el.pop("sros") for el in (snap.get("elements") or []) if isinstance(el, dict) and isinstance(el.get("sros"), dict)]
-    if polls:
-        changes = record_sros(req.data_dir, settings, polls, req.service("log"))
-        for el in snap.get("elements") or []:  # keep the reply small: counts only
-            cnt = next((d.get("counts") for d in polls if d.get("host") == el.get("ip")), None)
-            if cnt:
-                el["srosCounts"] = cnt
+    for el in elements:  # keep the reply small: counts only
+        cnt = (el.pop("sros", None) or {}).get("counts")
+        if cnt:
+            el["srosCounts"] = cnt
     req.send(200, {
         "ok": True,
         "version": meta["version"],

@@ -4,23 +4,25 @@ Zero-dependency HPE Aruba Central REST API (v2.5.x) client for Z9 Control Center
 
 Supports:
   - Bearer Access Token (with optional OAuth2 refresh_token/client_id/client_secret renewal)
-  - Fetching Access Points (`/monitoring/v2/aps`) and Switches (`/monitoring/v1/switches`)
-  - Merging AP/switch status, firmware, site, group, and client counts onto topology nodes
+  - Fetching all access points (`/monitoring/v2/aps`)
+  - Merging AP status, firmware, site, group, and client counts onto topology nodes
 """
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import threading
-import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
-from lannoc_client_sync import client_state, sync_one
+from lannoc_client_sync import ask_device_json, client_state, http_status, not_set_up, not_this_service, sync_one
+from lannoc_common import KeyedError
+
+SERVICE = "Aruba Central"
+PAGE = 1000  # access points per question: the most that Central gives
 
 DEFAULT_CENTRAL_BASE = "https://apigw-prod2.central.arubanetworking.com"
 
@@ -36,10 +38,14 @@ def validate_central_url(url: str) -> str:
     u = str(url or DEFAULT_CENTRAL_BASE).strip().rstrip("/")
     parsed = urllib.parse.urlparse(u)
     if parsed.scheme.lower() != "https" or not parsed.hostname:
-        raise ValueError("Aruba Central Base URL must use https:// with a valid host")
+        raise KeyedError("haErrUrl", f"This is not a server address: {u}", {"url": u[:200]})
     if parsed.hostname in ("127.0.0.1", "localhost", "169.254.169.254", "::1"):
-        raise ValueError("Aruba Central Base URL cannot target loopback or metadata hosts")
+        raise KeyedError("haErrUrl", f"This is not a server address: {u}", {"url": u[:200]})
     return u
+
+
+def _token_refused() -> KeyedError:
+    return KeyedError("acErrToken", "Aruba Central refused the token. Create a new one in Aruba Central (API Gateway) and enter it here.")
 
 
 @dataclass
@@ -69,6 +75,11 @@ class ArubaCentralClient:
     def __init__(self, cfg: ArubaCentralConfig | None = None) -> None:
         self._lock = threading.Lock()
         self.cfg = cfg or ArubaCentralConfig.from_env()
+        # An access token lives for two hours, and Central gives a new refresh token with each new one: the old is then of no
+        # use. {refresh token: (access token, refresh token) that came for it}, also for one that is typed but not saved yet.
+        self._newer: dict[str, tuple[str, str]] = {}
+        self._refresh_lock = threading.Lock()
+        self.save_tokens: Callable[[str, str, str], Any] = lambda old, access, new: None
 
     @property
     def is_configured(self) -> bool:
@@ -79,43 +90,46 @@ class ArubaCentralClient:
         with self._lock:
             self.cfg = cfg
 
-    def _refresh_access_token(self, base_url: str, client_id: str, client_secret: str, refresh_token: str, timeout: float) -> str:
-        qs = urllib.parse.urlencode({
-            "client_id": client_id,
-            "client_secret": client_secret,
-            "grant_type": "refresh_token",
-            "refresh_token": refresh_token,
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            f"{base_url}/oauth2/token",
-            data=qs,
-            headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            try:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
-            except json.JSONDecodeError as exc:
-                raise RuntimeError(f"Aruba Central OAuth2 returned invalid JSON: {exc}") from exc
-        tok = str(data.get("access_token") or "").strip()
-        if not tok:
-            raise RuntimeError("Aruba Central OAuth2 refresh returned no access_token")
-        return tok
+    def _newest(self, refresh_token: str) -> tuple[str, str]:
+        """(access token or "", refresh token) that a saved or typed refresh token has led to."""
+        access = ""
+        while refresh_token in self._newer:
+            access, refresh_token = self._newer[refresh_token]
+        return access, refresh_token
 
-    def _get(self, base_url: str, path: str, token: str, timeout: float) -> dict[str, Any]:
-        req = urllib.request.Request(
-            f"{base_url}{path}",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-            method="GET",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
-                return data if isinstance(data, dict) else {}
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):
-                raise RuntimeError("Aruba Central token unauthorized/expired (401/403)") from exc
-            raise RuntimeError(f"Aruba Central HTTP {exc.code} on {path}") from exc
+    def _refresh(self, base_url: str, client_id: str, client_secret: str, refresh_token: str, timeout: float) -> str:
+        """A new access token. Central wants all of this in the address, not in the body."""
+        with self._refresh_lock:
+            access, refresh_token = self._newest(refresh_token)
+            if access:  # somebody else asked in the meantime
+                return access
+            qs = urllib.parse.urlencode({"client_id": client_id, "client_secret": client_secret, "grant_type": "refresh_token", "refresh_token": refresh_token})
+            req = urllib.request.Request(f"{base_url}/oauth2/token?{qs}", data=b"", headers={"Accept": "application/json", "Content-Type": "application/json"}, method="POST")
+            try:
+                data = ask_device_json(SERVICE, req, timeout, verify_ssl=True, refused=_token_refused)
+            except KeyedError as exc:
+                if http_status(exc) == 400:  # the refresh token is not the newest one
+                    raise _token_refused() from exc
+                raise
+            access = str(data.get("access_token") or "").strip() if isinstance(data, dict) else ""
+            if not access:
+                raise not_this_service(SERVICE)
+            new = str(data.get("refresh_token") or "").strip()
+            if new and new != refresh_token:
+                self._newer[refresh_token] = (access, new)
+            return access
+
+    def _access_points(self, base_url: str, token: str, timeout: float) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        while True:
+            req = urllib.request.Request(f"{base_url}/monitoring/v2/aps?limit={PAGE}&offset={len(rows)}&calculate_client_count=true",
+                                         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"}, method="GET")
+            data = ask_device_json(SERVICE, req, timeout, verify_ssl=True, refused=_token_refused)
+            if not isinstance(data, dict) or not isinstance(data.get("aps"), list):
+                raise not_this_service(SERVICE)
+            rows += data["aps"]
+            if len(data["aps"]) < PAGE or len(rows) >= 20 * PAGE:
+                return [a for a in rows if isinstance(a, dict)]
 
     def fetch_snapshot(
         self,
@@ -129,30 +143,38 @@ class ArubaCentralClient:
         with self._lock:
             cfg = self.cfg
         base_url = validate_central_url(base_url_override or cfg.base_url or DEFAULT_CENTRAL_BASE)
-        token = str(access_token_override or cfg.access_token).strip()
-        cid = str(client_id_override or cfg.client_id).strip()
-        csec = str(client_secret_override or cfg.client_secret).strip()
-        rtok = str(refresh_token_override or cfg.refresh_token).strip()
-
-        if not token and cid and csec and rtok:
-            token = self._refresh_access_token(base_url, cid, csec, rtok, cfg.timeout_sec)
-        if not token:
-            raise ValueError("Aruba Central Access Token (or OAuth2 refresh credentials) is required")
+        # What is saved goes only to the address it was saved for.
+        same = urllib.parse.urlsplit(base_url).netloc.lower() == urllib.parse.urlsplit(cfg.base_url).netloc.lower()
+        pick = lambda typed, saved: str(typed or (saved if same else "")).strip()
+        cid, csec = pick(client_id_override, cfg.client_id), pick(client_secret_override, cfg.client_secret)
+        given = pick(refresh_token_override, cfg.refresh_token)
+        can_refresh = bool(cid and csec and given)
+        token = str(access_token_override).strip() or self._newest(given)[0] or pick("", cfg.access_token)
+        if not token and not can_refresh:
+            if not same and (cfg.access_token or cfg.refresh_token):
+                raise KeyedError("errSecretNewAddress", "The address changed. Enter the password or token again.")
+            raise KeyedError("acTokenRequired", "Aruba Central Access Token (or OAuth2 refresh credentials) is required")
 
         try:
-            aps_raw = self._get(base_url, "/monitoring/v2/aps?limit=100", token, cfg.timeout_sec)
-        except RuntimeError:
-            if cid and csec and rtok:
-                token = self._refresh_access_token(base_url, cid, csec, rtok, cfg.timeout_sec)
-                aps_raw = self._get(base_url, "/monitoring/v2/aps?limit=100", token, cfg.timeout_sec)
-            else:
-                raise
+            if not token:
+                token = self._refresh(base_url, cid, csec, given, cfg.timeout_sec)
+            try:
+                aps_list = self._access_points(base_url, token, cfg.timeout_sec)
+            except KeyedError as exc:
+                if exc.key != "acErrToken" or not can_refresh:
+                    raise
+                if self._newest(given)[0] == token:  # this one has ended too: ask for the next
+                    given_now = self._newest(given)[1]
+                else:
+                    given_now = given
+                aps_list = self._access_points(base_url, self._refresh(base_url, cid, csec, given_now, cfg.timeout_sec), cfg.timeout_sec)
+        finally:
+            access, newest = self._newest(given)
+            if newest != given:
+                self.save_tokens(given, access, newest)
 
-        aps_list = aps_raw.get("aps") if isinstance(aps_raw.get("aps"), list) else []
         aps: list[dict[str, Any]] = []
         for a in aps_list:
-            if not isinstance(a, dict):
-                continue
             st = str(a.get("status") or "")
             aps.append({
                 "name": str(a.get("name") or a.get("hostname") or a.get("model") or "Aruba AP"),
@@ -162,7 +184,7 @@ class ArubaCentralClient:
                 "serial": str(a.get("serial") or ""),
                 "firmware": str(a.get("firmware_version") or ""),
                 "status": st,
-                "online": st.lower() in ("up", "online", "connected"),
+                "online": st.lower() in ("up", "online", "connected") if st else None,
                 "clientCount": int(a.get("client_count") or 0),
                 "site": str(a.get("site") or ""),
                 "group": str(a.get("group_name") or ""),
@@ -249,8 +271,9 @@ def apply_aruba_central_snapshot(
         }
         if target:
             matched += 1
-            target["online"] = bool(a.get("online"))
-            if target["online"]:
+            if a.get("online") is not None:
+                target["online"] = a["online"]
+            if a.get("online"):
                 target["lastSeen"] = now_iso
             if not target.get("vendor"):
                 target["vendor"] = f"HPE Aruba {a.get('model') or ''}".strip()
@@ -331,10 +354,24 @@ def _route_test(req: Any) -> None:
     ))
 
 
+def status_fields(s: dict[str, Any]) -> dict[str, Any]:
+    return {"apCount": int(s.get("apCount") or 0)}
+
+
+def token_saver(update_settings: Callable[[Callable[[dict[str, Any]], None]], Any]) -> Callable[[str, str, str], None]:
+    """For ArubaCentralClient.save_tokens: puts the new tokens in the place of the saved ones they came for."""
+    def save(old: str, access: str, new: str) -> None:
+        def change(settings: dict[str, Any]) -> None:
+            sec = dict(settings["arubaCentral"]) if isinstance(settings.get("arubaCentral"), dict) else {}
+            if (sec["refreshToken"] if "refreshToken" in sec else ArubaCentralConfig.from_env().refresh_token) == old:
+                settings["arubaCentral"] = {**sec, "accessToken": access, "refreshToken": new}
+        update_settings(change)
+    return save
+
+
 def _route_sync(req: Any) -> None:
     sync_one(req, "aruba_central", apply_aruba_central_snapshot,
-             not_configured={"error": "Aruba Central not configured (enable and enter Base URL + Token in Settings)"},
-             status=lambda s: {"apCount": int(s.get("apCount") or 0)}, with_host=False)
+             not_configured=not_set_up(SERVICE), status=status_fields, with_host=False)
 
 
 ROUTES = [

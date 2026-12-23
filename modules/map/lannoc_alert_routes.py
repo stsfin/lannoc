@@ -6,10 +6,9 @@ before the router.
 """
 from __future__ import annotations
 
-import datetime
 from typing import Any
 
-from lannoc_ops import build_digest_summary
+from lannoc_ops import build_digest_summary, digest_facts
 
 _TEST_KEYS = ("provider", "webhookUrl", "clearWebhookUrl", "telegramChatId", "authToken", "clearAuthToken")
 
@@ -20,13 +19,10 @@ def _route_history(req: Any) -> None:
 
 
 def _route_digest(req: Any) -> None:
-    try:
-        msg = build_digest_summary(req.topology(), req.service("wan_latency").snapshot())
-        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        req.service("alerts").notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
-        req.send(200, {"ok": True, "summary": msg})
-    except Exception as exc:
-        req.send(200, {"ok": False, "error": str(exc)})
+    facts = digest_facts(req.topology(), req.service("wan_latency").snapshot())
+    msg = build_digest_summary(facts)
+    res = req.service("alerts").send_now("digest", "Z9 Control Center", msg)
+    req.send(200 if res["ok"] else 400, {**res, "summary": msg, "digest": facts})
 
 
 def _route_test(req: Any) -> None:
@@ -35,8 +31,8 @@ def _route_test(req: Any) -> None:
         req.send(400, {"ok": False, "error": "Invalid alerts JSON"})
         return
     override = body["alerts"] if isinstance(body.get("alerts"), dict) else (body if any(k in body for k in _TEST_KEYS) else None)
-    ok, detail = req.service("alerts").send_test_alert(override)
-    req.send(200 if ok else 400, {"ok": True, "detail": detail} if ok else {"ok": False, "error": detail})
+    res = req.service("alerts").send_test_alert(override)
+    req.send(200 if res["ok"] else 400, res)
 
 
 def _route_ack(req: Any) -> None:

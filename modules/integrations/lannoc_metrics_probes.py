@@ -18,18 +18,20 @@ import re
 import socket
 import ssl
 import struct
-import subprocess
 import time
 import urllib.parse
 from typing import Any
 
+from lannoc_client_sync import problem
 from lannoc_common import (
+    KeyedError,
     build_base_url as _build_base_url,
     http_get_text as _http_get_text,
     local_now_iso as _now_iso,
-    redact_secret as _redact_secret,
     to_float as _to_float,
 )
+from lannoc_router import error_answer
+from ssh_password import run_with_password
 
 PROM_LINE_RE = re.compile(
     r"^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{([^}]*)\})?\s+"
@@ -41,6 +43,11 @@ class OpsNodeNotFoundError(LookupError):
     """Raised when a targeted node ID is missing from topology."""
 
 
+def _note(why: list[Exception] | None, exc: Exception) -> None:
+    if why is not None:
+        why.append(exc)
+
+
 def _parse_prom_labels(raw_labels: str | None) -> dict[str, str]:
     labels: dict[str, str] = {}
     if not raw_labels:
@@ -50,10 +57,12 @@ def _parse_prom_labels(raw_labels: str | None) -> dict[str, str]:
     return labels
 
 
-def _probe_node_exporter(ip: str, timeout_sec: float = 1.5) -> dict[str, Any] | None:
+def _probe_node_exporter(ip: str, timeout_sec: float = 1.5, why: list[Exception] | None = None) -> dict[str, Any] | None:
+    """`why`, here and in the other probes: a list that gets the reason when there is no answer."""
     try:
         text = _http_get_text(f"http://{ip}:9100/metrics", timeout_sec=timeout_sec)
-    except Exception:
+    except Exception as exc:
+        _note(why, exc)
         return None
 
     cpu_load1: float | None = None
@@ -115,47 +124,31 @@ def _probe_node_exporter(ip: str, timeout_sec: float = 1.5) -> dict[str, Any] | 
     return out or None
 
 
-def _probe_windows_powershell_ssh(host: str, port: int, user: str, password: str, timeout_sec: float = 5.0) -> dict[str, Any] | None:
-    """Run Get-Counter / Get-CimInstance over SSH (port 22) using sshpass + ssh."""
+def _probe_windows_powershell_ssh(host: str, port: int, user: str, password: str, timeout_sec: float = 20.0) -> dict[str, Any] | None:
+    """Reads the load of a Windows computer with PowerShell over SSH."""
     if not host or not user or not password:
         return None
+    # Not Get-Counter: the names of its counters are in the language of Windows.
     ps_cmd = (
-        "$cpu=[math]::Round((Get-Counter '\\Processor(_Total)\\% Processor Time').CounterSamples[0].CookedValue,2);"
+        "$ProgressPreference='SilentlyContinue';"
+        "$cpu=[math]::Round((Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter \"Name='_Total'\").PercentProcessorTime,1);"
         "$os=Get-CimInstance Win32_OperatingSystem;"
         "$mem=[math]::Round((($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/$os.TotalVisibleMemorySize)*100,1);"
         "$disks=@(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3'|ForEach-Object{$sz=[double]$_.Size;$fr=[double]$_.FreeSpace;$up=if($sz -gt 0){[math]::Round((($sz-$fr)/$sz)*100,1)}else{0};@{drive=[string]$_.DeviceID;sizeGb=[math]::Round($sz/1GB,1);freeGb=[math]::Round($fr/1GB,1);usedPct=$up}});"
-        "$dp=($disks|Where-Object{$_.drive -eq 'C:'}|Select-Object -First 1).usedPct;"
+        "$dp=($disks|Where-Object{$_.drive -eq $env:SystemDrive}|Select-Object -First 1).usedPct;"
         "$svcs=@(Get-Service -Name 'sshd','LanmanServer','W32Time','vmms','docker' -ErrorAction SilentlyContinue|ForEach-Object{@{name=$_.Name;state=[string]$_.Status}});"
         "$tz=Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction SilentlyContinue|Select-Object -First 1;"
         "$tc=if($tz){[math]::Round(($tz.CurrentTemperature-2732)/10.0,1)}else{$null};"
-        "@{osKind='windows';cpuLoad1=$cpu;memPct=$mem;diskPct=$dp;tempC=$tc;disks=$disks;services=$svcs}|ConvertTo-Json -Depth 4 -Compress"
+        "@{osKind='windows';cpuPct=$cpu;memPct=$mem;diskPct=$dp;tempC=$tc;disks=$disks;services=$svcs}|ConvertTo-Json -Depth 4 -Compress"
     )
     encoded = base64.b64encode(ps_cmd.encode("utf-16le")).decode("ascii")
-    env = dict(os.environ)
-    env["SSHPASS"] = password
-    safe_user = re.sub(r"[^A-Za-z0-9._@-]", "", str(user or "")).lstrip("-") or "Administrator"
-    cmd = [
-        "sshpass", "-e", "ssh",
-        "-p", str(port),
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
-        "-o", f"ConnectTimeout={max(2, int(timeout_sec))}",
-        "-o", "PubkeyAuthentication=no",
-        "--",
-        f"{safe_user}@{host}",
-        f"powershell -NoProfile -NonInteractive -EncodedCommand {encoded}",
-    ]
-    proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_sec + 3.0)
-    if proc.returncode != 0:
-        err_msg = _redact_secret((proc.stderr or proc.stdout or f"SSH exit {proc.returncode}").strip(), password)
-        raise RuntimeError(err_msg)
-    raw_out = (proc.stdout or "").strip()
+    raw_out = run_with_password(host, port, user, password, f"powershell -NoProfile -NonInteractive -EncodedCommand {encoded}", timeout_sec).strip()
     start_idx = raw_out.find("{")
     if start_idx < 0:
         raise RuntimeError(f"Unexpected PowerShell output: {raw_out[:120]}")
     parsed = json.loads(raw_out[start_idx:])
     out: dict[str, Any] = {"osKind": "windows"}
-    for k in ("cpuLoad1", "memPct", "diskPct", "tempC"):
+    for k in ("cpuPct", "memPct", "diskPct", "tempC"):
         if parsed.get(k) is not None:
             out[k] = float(parsed[k])
     if isinstance(parsed.get("disks"), list):
@@ -169,71 +162,83 @@ def _probe_windows_powershell_ssh(host: str, port: int, user: str, password: str
     return out or None
 
 
-def _probe_windows_exporter(host_or_url: str, port: int = 22, timeout_sec: float = 1.8, user: str = "", password: str = "") -> dict[str, Any] | None:
-    """Probe Windows Server via SSH PowerShell (`Get-Counter`), windows_exporter (:9182), or LibreHardwareMonitor (:8085)."""
+def _windows_cpu_times(text: str) -> tuple[float, float]:
+    """(idle seconds, all seconds) of all cores since the start of Windows."""
+    idle = total = 0.0
+    for m in re.finditer(r'^windows_cpu_time_total\{([^}]*)\}\s+(\S+)', text, re.MULTILINE):
+        val = _to_float(m.group(2)) or 0.0
+        total += val
+        idle += val if _parse_prom_labels(m.group(1)).get("mode") == "idle" else 0.0
+    return idle, total
+
+
+def _parse_windows_exporter(text: str) -> dict[str, Any]:
+    vals: dict[str, float] = {}
+    disks: dict[str, dict[str, float]] = {}
+    temps: list[float] = []
+    for line in text.splitlines():
+        m = PROM_LINE_RE.match(line.strip())
+        val = _to_float(m.group(3)) if m else None
+        if not m or val is None:
+            continue
+        name = m.group(1)
+        if name in ("windows_logical_disk_size_bytes", "windows_logical_disk_free_bytes"):
+            drive = _parse_prom_labels(m.group(2)).get("volume", "").upper()
+            if re.fullmatch(r"[A-Z]:", drive):
+                disks.setdefault(drive, {})["size" if "_size_" in name else "free"] = val
+        elif name == "windows_thermalzone_temperature_celsius":
+            if -20.0 < val < 150.0:
+                temps.append(val)
+        elif not m.group(2):
+            vals[name] = val
+    # The names changed in version 0.30 of the exporter.
+    total = vals.get("windows_memory_physical_total_bytes") or vals.get("windows_cs_physical_memory_bytes")
+    free = next((vals[k] for k in ("windows_memory_available_bytes", "windows_memory_physical_free_bytes", "windows_os_physical_memory_free_bytes") if k in vals), None)
+    out: dict[str, Any] = {}
+    if total and free is not None:
+        out["memPct"] = round(max(0.0, min(100.0, (total - free) / total * 100.0)), 1)
+    rows = [{"drive": d, "sizeGb": round(v["size"] / 1024**3, 1), "freeGb": round(v["free"] / 1024**3, 1), "usedPct": round((v["size"] - v["free"]) / v["size"] * 100.0, 1)}
+            for d, v in sorted(disks.items()) if v.get("size") and "free" in v]
+    if rows:
+        out["disks"] = rows
+        out["diskPct"] = next((r["usedPct"] for r in rows if r["drive"] == "C:"), rows[0]["usedPct"])
+    if temps:
+        out["tempC"] = round(max(temps), 1)
+    return out
+
+
+def _probe_windows_exporter(host_or_url: str, port: int = 22, timeout_sec: float = 1.8, user: str = "", password: str = "",
+                            why: list[Exception] | None = None) -> dict[str, Any] | None:
+    """The load of a Windows computer: with PowerShell over SSH, from windows_exporter (:9182), or from LibreHardwareMonitor (:8085)."""
     raw_h = str(host_or_url or "").strip().rstrip("/")
     if not raw_h:
         return None
     p = max(1, min(65535, int(port or 22)))
-    if user and password and p in (22, 2222) and not re.match(r"^https?://", raw_h, re.IGNORECASE):
+    is_url = bool(re.match(r"^https?://", raw_h, re.IGNORECASE))
+    if user and password and p in (22, 2222) and not is_url:
         try:
-            res = _probe_windows_powershell_ssh(raw_h, p, user, password, timeout_sec=5.0)
+            res = _probe_windows_powershell_ssh(raw_h, p, user, password)
             if res:
                 return res
-        except Exception:
-            pass
-    base = raw_h if re.match(r"^https?://", raw_h, re.IGNORECASE) else f"http://{raw_h}:{p}"
+        except Exception as exc:
+            _note(why, exc)
+    if p in (22, 2222):  # the SSH port: windows_exporter listens on its own
+        p = 9182
+    base = raw_h if is_url else f"http://{raw_h}:{p}"
 
     try:
         text = _http_get_text(f"{base}/metrics", timeout_sec=timeout_sec)
-        mem_total: float | None = None
-        mem_free: float | None = None
-        c_size: float | None = None
-        c_free: float | None = None
-        proc_q: float | None = None
-        temps: list[float] = []
-
-        for line in text.splitlines():
-            s = line.strip()
-            if not s or s.startswith("#"):
-                continue
-            m = PROM_LINE_RE.match(s)
-            if not m:
-                continue
-            name, raw_labels, raw_val = m.group(1), m.group(2), m.group(3)
-            val = _to_float(raw_val)
-            if val is None:
-                continue
-            if name in ("windows_memory_physical_total_bytes", "windows_cs_physical_memory_bytes"):
-                mem_total = val
-            elif name in ("windows_memory_available_bytes", "windows_os_physical_memory_free_bytes"):
-                mem_free = val
-            elif name == "windows_logical_disk_size_bytes":
-                lbl = _parse_prom_labels(raw_labels)
-                if lbl.get("volume", "").upper().startswith("C"):
-                    c_size = val
-            elif name == "windows_logical_disk_free_bytes":
-                lbl = _parse_prom_labels(raw_labels)
-                if lbl.get("volume", "").upper().startswith("C"):
-                    c_free = val
-            elif name == "windows_system_processor_queue_length":
-                proc_q = round(val, 2)
-            elif name == "windows_thermalzone_temperature_celsius" and -20.0 < val < 150.0:
-                temps.append(val)
-
-        out: dict[str, Any] = {}
-        if proc_q is not None:
-            out["cpuLoad1"] = proc_q
-        if mem_total and mem_total > 0 and mem_free is not None:
-            out["memPct"] = round(max(0.0, min(100.0, ((mem_total - mem_free) / mem_total) * 100.0)), 1)
-        if c_size and c_size > 0 and c_free is not None:
-            out["diskPct"] = round(max(0.0, min(100.0, ((c_size - c_free) / c_size) * 100.0)), 1)
-        if temps:
-            out["tempC"] = round(max(temps), 1)
+        out = _parse_windows_exporter(text)
+        idle, total = _windows_cpu_times(text)
+        if total:  # counters since the start: two readings give the load between them
+            time.sleep(1.0)
+            idle2, total2 = _windows_cpu_times(_http_get_text(f"{base}/metrics", timeout_sec=timeout_sec))
+            if total2 > total:
+                out["cpuPct"] = round(max(0.0, min(100.0, (1.0 - (idle2 - idle) / (total2 - total)) * 100.0)), 1)
         if out:
-            return out
-    except Exception:
-        pass
+            return {"osKind": "windows", **out}
+    except Exception as exc:
+        _note(why, exc)
 
     try:
         raw_j = _http_get_text(f"{base}/data.json", timeout_sec=timeout_sec)
@@ -249,8 +254,8 @@ def _probe_windows_exporter(host_or_url: str, port: int = 22, timeout_sec: float
             m_num = re.search(r"(-?\d+(?:[.,]\d+)?)", val_s)
             if m_num:
                 num = float(m_num.group(1).replace(",", "."))
-                if ("CPU Total" in txt or "Processor Time" in txt) and "cpuLoad1" not in out_ohm:
-                    out_ohm["cpuLoad1"] = round(num, 2)
+                if ("CPU Total" in txt or "Processor Time" in txt) and "cpuPct" not in out_ohm:
+                    out_ohm["cpuPct"] = round(num, 1)
                 elif ("CPU Package" in txt or "Core (Tctl" in txt) and ("°C" in val_s or "C" in val_s) and "tempC" not in out_ohm:
                     out_ohm["tempC"] = round(num, 1)
                 elif txt == "Memory" and "%" in val_s and "memPct" not in out_ohm:
@@ -259,13 +264,13 @@ def _probe_windows_exporter(host_or_url: str, port: int = 22, timeout_sec: float
                 if isinstance(ch, dict):
                     stack.append(ch)
         if out_ohm:
-            return out_ohm
+            return {"osKind": "windows", **out_ohm}
     except Exception:
         pass
     return None
 
 
-def _probe_prusalink(base_url: str, api_key: str) -> dict[str, Any] | None:
+def _probe_prusalink(base_url: str, api_key: str, why: list[Exception] | None = None) -> dict[str, Any] | None:
     headers: dict[str, str] = {"Accept": "application/json"}
     if api_key:
         headers["X-Api-Key"] = api_key
@@ -297,8 +302,8 @@ def _probe_prusalink(base_url: str, api_key: str) -> dict[str, Any] | None:
                 out["bedTemp"] = round(bed, 1)
             if out:
                 return out
-    except Exception:
-        pass
+    except Exception as exc:
+        _note(why, exc)
 
     try:
         raw = _http_get_text(
@@ -441,7 +446,7 @@ def _truenas_ws_pool_query(base_url: str, api_key: str) -> list[dict[str, Any]]:
     return res if isinstance(res, list) else []
 
 
-def _probe_truenas(base_url: str, api_key: str) -> dict[str, Any] | None:
+def _probe_truenas(base_url: str, api_key: str, why: list[Exception] | None = None) -> dict[str, Any] | None:
     headers: dict[str, str] = {"Accept": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
@@ -475,7 +480,8 @@ def _probe_truenas(base_url: str, api_key: str) -> dict[str, Any] | None:
     if not isinstance(data, list):
         try:
             data = _truenas_ws_pool_query(base_url, api_key)
-        except Exception:
+        except Exception as exc:
+            _note(why, exc)
             return None
         try:
             si = _truenas_ws_call(base_url, api_key, "system.info", [])
@@ -573,7 +579,7 @@ def plan_metrics_targets(
     prusa_url, prusa_host_name = _build_base_url(str(integrations_cfg.get("prusaHost") or ""), "http")
     truenas_url, truenas_host_name = _build_base_url(str(integrations_cfg.get("truenasHost") or ""), "https")
     win_host_raw = str(integrations_cfg.get("windowsHost") or "").strip()
-    win_port = int(integrations_cfg.get("windowsPort") or 22)
+    win_port = int(_to_float(integrations_cfg.get("windowsPort")) or 22)
     win_user = str(integrations_cfg.get("windowsUser") or "").strip()
     win_pass = str(integrations_cfg.get("windowsPass") or "").strip()
     win_hosts = {h.strip().lower() for h in re.split(r"[,;\s]+", win_host_raw) if h.strip()}
@@ -603,6 +609,7 @@ def plan_metrics_targets(
         if do_exporter or do_prusa or do_truenas or do_windows:
             jobs.append({
                 "nodeId": nid,
+                "label": str(node.get("label") or nid),
                 "ip": ips[0] if ips else "",
                 "doExporter": do_exporter,
                 "doPrusa": do_prusa,
@@ -611,9 +618,10 @@ def plan_metrics_targets(
                 "truenasUrl": truenas_url,
                 "doWindows": do_windows,
                 "windowsHost": matched_win_ip or (ips[0] if ips else ""),
-                "windowsPort": win_port,
-                "windowsUser": win_user,
-                "windowsPass": win_pass,
+                # The password goes only to the computers named in Settings, not to everything that has port 9182 open.
+                "windowsPort": win_port if matched_win_ip else 9182,
+                "windowsUser": win_user if matched_win_ip else "",
+                "windowsPass": win_pass if matched_win_ip else "",
             })
     return jobs
 
@@ -621,8 +629,9 @@ def plan_metrics_targets(
 def probe_metrics_targets(
     jobs: list[dict[str, Any]],
     integrations_cfg: dict[str, Any],
+    silent: list[dict[str, Any]] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Run Node Exporter, PrusaLink, and TrueNAS metric probes in parallel."""
+    """Run Node Exporter, PrusaLink, and TrueNAS metric probes in parallel. silent gets the devices that gave nothing, with the reason."""
     if not jobs:
         return {}
 
@@ -633,16 +642,17 @@ def probe_metrics_targets(
     def _run_job(job: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
         nid = job["nodeId"]
         merged: dict[str, Any] = {}
+        why: list[Exception] = []
         if job.get("doExporter") and job.get("ip"):
-            exp_res = _probe_node_exporter(job["ip"], timeout_sec=1.5)
+            exp_res = _probe_node_exporter(job["ip"], timeout_sec=1.5, why=why)
             if exp_res:
                 merged.update(exp_res)
         if job.get("doPrusa") and job.get("prusaUrl"):
-            prusa_res = _probe_prusalink(job["prusaUrl"], prusa_key)
+            prusa_res = _probe_prusalink(job["prusaUrl"], prusa_key, why=why)
             if prusa_res:
                 merged.update(prusa_res)
         if job.get("doTruenas") and job.get("truenasUrl"):
-            tn_res = _probe_truenas(job["truenasUrl"], truenas_key)
+            tn_res = _probe_truenas(job["truenasUrl"], truenas_key, why=why)
             if tn_res:
                 merged.update(tn_res)
         if job.get("doWindows") and job.get("windowsHost"):
@@ -651,10 +661,13 @@ def probe_metrics_targets(
                 int(job.get("windowsPort") or 22),
                 user=str(job.get("windowsUser") or ""),
                 password=str(job.get("windowsPass") or ""),
+                why=why,
             )
             if win_res:
                 merged.update(win_res)
         if not merged:
+            if silent is not None:
+                silent.append(problem(why[0] if why else KeyedError("metricsErrNothing", "It answered, but gave no readings."), str(job.get("label") or nid)))
             return nid, None
         merged["updatedAt"] = now_iso
         return nid, merged
@@ -702,7 +715,8 @@ def _route_node_metrics(req: Any) -> None:
         cfg = req.service("raw_integrations")
         with req.service("scan_lock"):
             jobs = plan_metrics_targets(req.topology(), cfg, node_id=node_id)
-        results = probe_metrics_targets(jobs, cfg)  # without the lock: this waits for the devices
+        silent: list[dict[str, Any]] = []
+        results = probe_metrics_targets(jobs, cfg, silent)  # without the lock: this waits for the devices
         with req.service("scan_lock"):
             topo = req.topology()
             updated = apply_metrics_results(topo, results)
@@ -710,14 +724,14 @@ def _route_node_metrics(req: Any) -> None:
                 req.service("save_topology")(topo)
         duration_ms = int((time.monotonic() - t0) * 1000)
         log(f"Node metrics probe done in {duration_ms}ms: {updated}/{len(jobs)} updated")
-        req.send(200, {"ok": True, "updated": updated, "durationMs": duration_ms, "topology": topo})
+        req.send(200, {"ok": True, "updated": updated, "durationMs": duration_ms, "targets": len(jobs), "silent": silent, "topology": topo})
     except OpsNodeNotFoundError as exc:
         req.send(404, {"ok": False, "error": str(exc)})
     except ValueError as exc:  # a malformed JSON body too
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, error_answer(exc, "node-metrics"))
     except Exception as exc:
         log(f"Node metrics error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, "node-metrics"))
 
 
 ROUTES = [

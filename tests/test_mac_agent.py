@@ -1,12 +1,16 @@
 """What the server sends a Mac: nothing in it writes to a name in /tmp that another user can guess, the file manager uses
 the agent that runs, Remote Desktop gets the certificate pin, and log times say which time zone they are in."""
 import _paths  # noqa: F401
+import os
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import lannoc_file_relay as fr
+import lannoc_host_isolation as iso
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_fleet as fleet
 
@@ -58,6 +62,50 @@ class MacScriptTests(unittest.TestCase):
             res = fleet.store_log_snapshot(Path(tmp), "syn", "macOS", [
                 {"ts": "2026-12-23T01:30:00+02:00", "message": "a"}, {"ts": "2026-12-23T10:00:00Z", "message": "b"}, {"ts": "odd", "message": "c"}])
             self.assertEqual([e["ts"] for e in res["snapshot"]["entries"]], ["2026-12-22T23:30:00Z", "2026-12-23T10:00:00Z", "odd"])
+
+    @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "needs bash")
+    def test_restore_network_fails_when_the_firewall_does(self):
+        # A made-up pfctl: works, refuses the rules but is off, refuses everything.
+        for body, ok in (("exit 0", True), ('[ "$1" = -s ] && { echo "Status: Disabled"; exit 0; }; exit 1', True), ("exit 1", False)):
+            with tempfile.TemporaryDirectory(prefix="z9_pf_") as tmp:
+                pf = Path(tmp) / "pfctl"
+                pf.write_text("#!/bin/sh\n" + body + "\n")
+                pf.chmod(0o755)
+                shell, script = iso.build_isolate_host_script("macos", False)
+                r = subprocess.run([shell, "-c", script.replace("/etc/pf.z9", tmp + "/pf.z9")], capture_output=True, text=True, timeout=30,
+                                   env={**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"]})
+                self.assertEqual((r.returncode == 0, "OK:unisolated" in r.stdout), (ok, ok), (body, r))
+
+    def test_an_update_replaces_the_program_and_not_the_link_to_it(self):
+        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "main.rs").read_text(encoding="utf-8")
+        update = src[src.index("fn apply_signed_self_update"):]
+        self.assertIn("let exe = program_file()", update[:update.index("\nfn ")])
+        self.assertIn("renew_app_copy();", src[src.index("fn run_agent("):])
+
+    def test_a_check_in_does_not_wait_for_a_search_for_updates(self):
+        # Without a network the package tools hang, and an isolated endpoint could not be restored.
+        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "collectors.rs").read_text(encoding="utf-8")
+        parts = re.split(r"(?m)^(?=(?:pub )?fn )", src)
+        for part in parts:
+            if re.search(r'run_capture\("(?:softwareupdate|apt|checkupdates|pacman|zypper|apk|flatpak|snap|sudo)"|WU_SCAN_PS\]', part):
+                self.assertTrue(part.startswith("fn scan_updates("), part[:80])
+        self.assertEqual(len(re.findall(r"(?<!fn )\bscan_updates\(\)", src)), 1)  # only the thread calls it
+
+    def test_the_guide_names_the_app_that_asks_for_the_permissions(self):
+        # macOS lists the app bundle; a switch for the old program has no effect.
+        root = Path(__file__).resolve().parents[1]
+        app = "/Library/Application Support/LAN-NOC/LAN NOC Agent.app"
+        for pack in sorted((root / "lang").glob("lannoc-i18n-??.js")):
+            texts = dict(re.findall(r'"(v76MacGuide\w+)": "(.*)",', pack.read_text(encoding="utf-8")))
+            self.assertIn("LAN NOC Agent", texts["v76MacGuide2"], pack.name)
+            self.assertIn(app, texts["v76MacGuide3"], pack.name)
+            self.assertIn("lannoc-agent", texts["v76MacGuideOld"], pack.name)
+
+    def test_the_settings_window_does_not_cover_the_question(self):
+        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "mac_rd.rs").read_text(encoding="utf-8")
+        ask = src[src.index("fn missing_permissions("):src.index("fn open_screen_recording_settings(")]
+        self.assertNotIn("Privacy_ScreenCapture", ask)
+        self.assertRegex(src, r'any\(\|x\| x == "screen"\) && !last\.iter\(\)\.any\(\|x\| x == "accessibility"\) \{\s+open_screen_recording_settings\(\);')
 
 
 if __name__ == "__main__":

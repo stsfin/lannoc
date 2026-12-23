@@ -4,32 +4,34 @@ Zero-dependency MikroTik RouterOS client for Z9 Control Center.
 
 Supports:
   - RouterOS v7.1+ REST API (`https://<host>/rest/...` or `http://<host>/rest/...`)
-  - Classic RouterOS binary API (`:8728` / `:8729`) as automatic fallback for RouterOS v6/v7
+  - Classic RouterOS binary API (`:8728` / `:8729`) for RouterOS v6/v7, chosen per device
 """
 
 from __future__ import annotations
 
 import base64
-import json
+import hashlib
 import os
 import re
 import socket
-import ssl
 import threading
-import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import client_state, saved_device, sync_list
+from lannoc_client_sync import (ask_device_json, client_state, device_said, find_node, http_status, login_refused, not_set_up,
+                                not_this_service, saved_device, switched_off, sync_list, test_secret)
+from lannoc_common import KeyedError, clean_mac, make_ssl_ctx
+
+SERVICE = "MikroTik RouterOS"
 
 
 def validate_ros_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
-        raise ValueError("MikroTik RouterOS host/IP is required")
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if len(h) > 253 or any(c.isspace() or c in "/\\@?#:;" for c in h):
-        raise ValueError("Invalid MikroTik RouterOS host")
+        raise KeyedError("shErrHost", "MikroTik RouterOS: type only an IP address or a host name, without http://, a port or a path.", {"name": "MikroTik RouterOS"})
     return h
 
 
@@ -79,20 +81,11 @@ def _encode_word(word: str) -> bytes:
 
 
 def _read_len(sock: socket.socket) -> int:
-    b0 = sock.recv(1)
-    if not b0:
-        raise EOFError("RouterOS API closed")
-    c = b0[0]
-    if c < 0x80:
-        return c
-    if (c & 0xC0) == 0x80:
-        b1 = sock.recv(1)[0]
-        return ((c & 0x3F) << 8) | b1
-    if (c & 0xE0) == 0xC0:
-        rest = sock.recv(2)
-        return ((c & 0x1F) << 16) | (rest[0] << 8) | rest[1]
-    rest = sock.recv(3)
-    return ((c & 0x0F) << 24) | (rest[0] << 16) | (rest[1] << 8) | rest[2]
+    first = _read_exact(sock, 1)[0]
+    for more, mark in ((0, 0x80), (1, 0x40), (2, 0x20), (3, 0x10)):  # the leading 1 bits say how many bytes follow
+        if not first & mark:
+            return int.from_bytes(bytes([first & (mark - 1)]) + _read_exact(sock, more), "big")
+    return int.from_bytes(_read_exact(sock, 4), "big")
 
 
 def _read_exact(sock: socket.socket, n: int) -> bytes:
@@ -109,8 +102,10 @@ def _send_sentence(sock: socket.socket, words: list[str]) -> None:
     sock.sendall(b"".join(_encode_word(w) for w in words) + b"\x00")
 
 
-def _read_reply(sock: socket.socket) -> list[dict[str, str]]:
+def _read_reply(sock: socket.socket) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """(the rows, what came with !done). An error is raised once the reply is over, or the next question would read its end."""
     rows: list[dict[str, str]] = []
+    trouble = ""
     while True:
         sentence: list[str] = []
         while True:
@@ -121,18 +116,31 @@ def _read_reply(sock: socket.socket) -> list[dict[str, str]]:
         if not sentence:
             continue
         tag = sentence[0]
-        item = {}
-        for w in sentence[1:]:
-            if w.startswith("=") and "=" in w[1:]:
-                k, v = w[1:].split("=", 1)
-                item[k] = v
+        item = dict(w[1:].split("=", 1) for w in sentence[1:] if w.startswith("=") and "=" in w[1:])
         if tag == "!re":
             rows.append(item)
+        elif tag == "!trap":
+            trouble = trouble or item.get("message") or tag
+        elif tag == "!fatal":  # its text is a plain word, and the router hangs up
+            raise device_said(SERVICE, " ".join(sentence[1:]) or tag)
         elif tag == "!done":
-            break
-        elif tag in ("!trap", "!fatal"):
-            raise RuntimeError(item.get("message") or f"RouterOS API {tag}")
-    return rows
+            if trouble:
+                raise device_said(SERVICE, trouble)
+            return rows, item
+
+
+def _login(sock: socket.socket, user: str, password: str) -> None:
+    try:
+        _send_sentence(sock, ["/login", f"=name={user}", f"=password={password}"])
+        challenge = _read_reply(sock)[1].get("ret")
+        if challenge:  # before version 6.43
+            digest = hashlib.md5(b"\x00" + password.encode("utf-8") + bytes.fromhex(challenge)).hexdigest()
+            _send_sentence(sock, ["/login", f"=name={user}", f"=response=00{digest}"])
+            _read_reply(sock)
+    except KeyedError as exc:
+        if any(w in str(exc).lower() for w in ("invalid user", "cannot log in", "password")):
+            raise login_refused() from exc
+        raise
 
 
 @dataclass
@@ -163,14 +171,12 @@ class RouterOsClient:
             headers={"Authorization": auth_header, "Accept": "application/json"},
             method="GET",
         )
-        ctx = ssl.create_default_context() if verify_ssl else ssl._create_unverified_context()
         try:
-            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-                return json.loads(resp.read().decode("utf-8", errors="replace"))
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):
-                raise RuntimeError("RouterOS REST auth failed (check username/password)") from exc
-            raise RuntimeError(f"RouterOS REST HTTP {exc.code} on {path}") from exc
+            return ask_device_json(SERVICE, req, timeout, verify_ssl=verify_ssl)
+        except KeyedError as exc:
+            if http_status(exc) == 404:
+                raise KeyedError("rosErrNoRest", "This device has no REST API: it came with RouterOS 7.1. Choose the API (port 8728) instead.") from exc
+            raise
 
     def _fetch_rest(self, host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str, timeout: float) -> dict[str, Any]:
         scheme = "https" if https else "http"
@@ -180,36 +186,25 @@ class RouterOsClient:
         res = self._rest_get(base_url, "/rest/system/resource", auth, verify_ssl, timeout)
         ident = self._rest_get(base_url, "/rest/system/identity", auth, verify_ssl, timeout)
         ifaces = self._rest_get(base_url, "/rest/interface", auth, verify_ssl, timeout)
-        if not isinstance(res, dict):
-            res = {}
-        if not isinstance(ident, dict):
-            ident = {}
-        if not isinstance(ifaces, list):
-            ifaces = []
+        if not isinstance(res, dict) or not isinstance(ident, dict) or not isinstance(ifaces, list) or not (res or ident):
+            raise not_this_service(SERVICE)
         return self._build_snapshot(host, port, "rest", res, ident, ifaces)
 
     def _fetch_binary_api(self, host: str, port: int, use_tls: bool, verify_ssl: bool, user: str, password: str, timeout: float) -> dict[str, Any]:
-        raw_sock = socket.create_connection((host, port), timeout=timeout)
-        sock: socket.socket = raw_sock
-        if use_tls:
-            ctx = ssl.create_default_context() if verify_ssl else ssl._create_unverified_context()
-            sock = ctx.wrap_socket(raw_sock, server_hostname=host)
-        sock.settimeout(timeout)
         try:
-            _send_sentence(sock, ["/login", f"=name={user}", f"=password={password}"])
-            _read_reply(sock)
-            _send_sentence(sock, ["/system/resource/print"])
-            res_list = _read_reply(sock)
-            _send_sentence(sock, ["/system/identity/print"])
-            id_list = _read_reply(sock)
-            _send_sentence(sock, ["/interface/print"])
-            ifaces = _read_reply(sock)
-            return self._build_snapshot(host, port, "api", res_list[0] if res_list else {}, id_list[0] if id_list else {}, ifaces)
-        finally:
-            try:
-                sock.close()
-            except Exception:
-                pass
+            with socket.create_connection((host, port), timeout=timeout) as raw, \
+                    (make_ssl_ctx(not verify_ssl).wrap_socket(raw, server_hostname=host) if use_tls else raw) as sock:
+                _login(sock, user, password)
+                answers = []
+                for question in ("/system/resource/print", "/system/identity/print", "/interface/print"):
+                    _send_sentence(sock, [question])
+                    answers.append(_read_reply(sock)[0])
+        except EOFError as exc:
+            raise not_this_service(SERVICE) from exc
+        except OSError as exc:
+            raise KeyedError("v60WrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)}) from exc
+        res, ident, ifaces = answers
+        return self._build_snapshot(host, port, "api", res[0] if res else {}, ident[0] if ident else {}, ifaces)
 
     def _build_snapshot(self, host: str, port: int, mode: str, res: dict[str, Any], ident: dict[str, Any], ifaces: list[dict[str, Any]]) -> dict[str, Any]:
         total_mem = int(res.get("total-memory") or 0)
@@ -219,12 +214,8 @@ class RouterOsClient:
 
         ports: list[dict[str, Any]] = []
         up_count = 0
-        for idx, iface in enumerate(ifaces[:64]):
-            if not isinstance(iface, dict):
-                continue
-            itype = str(iface.get("type") or "").lower()
-            if itype in ("bridge", "vlan", "loopback", "veth"):
-                continue
+        real = [i for i in ifaces if isinstance(i, dict) and str(i.get("type") or "").lower() not in ("bridge", "vlan", "loopback", "veth")]
+        for idx, iface in enumerate(real[:64]):
             running = str(iface.get("running") or "").lower() in ("true", "yes", "1")
             disabled = str(iface.get("disabled") or "").lower() in ("true", "yes", "1")
             name = str(iface.get("name") or iface.get("default-name") or f"Port{idx + 1}")
@@ -251,6 +242,7 @@ class RouterOsClient:
             "uptimeSec": _parse_ros_uptime(res.get("uptime")),
             "cpuLoad": cpu_load,
             "memPct": mem_pct,
+            "macs": sorted({m for i in real if (m := clean_mac(i.get("mac-address")))}),
             "portCount": len(ports),
             "upCount": up_count,
             "ports": ports,
@@ -268,8 +260,6 @@ class RouterOsClient:
         password: str = "",
     ) -> dict[str, Any]:
         clean_host = validate_ros_host(host)
-        if not password:
-            raise ValueError("MikroTik RouterOS password is required")
         timeout = self.cfg.timeout_sec
         m = str(mode or "rest").strip().lower()
         if m == "api":
@@ -299,21 +289,7 @@ def apply_routeros_snapshot(
     nodes = topo.setdefault("nodes", [])
     links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
-    ident_l = str(snap.get("identity") or "").strip().lower()
-    target = None
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        if clean_host and clean_host in (n.get("ips") or []):
-            target = n
-            break
-    if target is None and ident_l:
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            if ident_l in str(n.get("label") or "").lower():
-                target = n
-                break
+    target = find_node(nodes, "routeros", host=clean_host, macs=snap.get("macs") or [], name="" if snap.get("identity") == "MikroTik" else snap.get("identity"))
 
     matched = 1 if target is not None else 0
     imported = 0
@@ -395,21 +371,25 @@ def _route_test(req: Any) -> None:
     inc = body["routeros"] if isinstance(body.get("routeros"), dict) else body
     state = client_state(req, "routeros")
     saved = saved_device(state, str(inc.get("deviceId") or "").strip()) or {}
+    host, port = inc.get("host") or saved.get("host") or "", _parse_port(inc.get("port") or saved.get("port") or 443, 443)
+    https = bool(inc["https"]) if "https" in inc else saved.get("https", True)
     req.send(200, state["client"].fetch_snapshot(
-        host=inc.get("host") or saved.get("host") or "",
-        port=_parse_port(inc.get("port") or saved.get("port") or 443, 443),
+        host=host,
+        port=port,
         mode=str(inc.get("mode") or saved.get("mode") or "rest").strip().lower(),
-        https=bool(inc["https"]) if "https" in inc else saved.get("https", True),
+        https=https,
         verify_ssl=bool(inc["verifySsl"]) if "verifySsl" in inc else saved.get("verifySsl", False),
         user=str(inc.get("user") or saved.get("user") or "admin").strip() or "admin",
-        password=str(inc.get("password") or "") or saved.get("password", ""),
+        password=test_secret(inc, "password", saved.get("password", ""), (https, host, port), (saved.get("https", True), saved.get("host"), saved.get("port"))),
     ))
 
 
+def read_saved(client: RouterOsClient, d: dict[str, Any]) -> dict[str, Any]:
+    return client.fetch_snapshot(host=d["host"], port=d["port"], mode=d["mode"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"])
+
+
 def _route_sync(req: Any) -> None:
-    sync_list(req, "routeros", "deviceId",
-              lambda c, d: c.fetch_snapshot(host=d["host"], port=d["port"], mode=d["mode"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"]),
-              apply_routeros_snapshot, disabled="MikroTik RouterOS is disabled in Settings", none_configured="No configured MikroTik RouterOS devices")
+    sync_list(req, "routeros", "deviceId", read_saved, apply_routeros_snapshot, disabled=switched_off(SERVICE), none_configured=not_set_up(SERVICE), needs_password=False)
 
 
 ROUTES = [

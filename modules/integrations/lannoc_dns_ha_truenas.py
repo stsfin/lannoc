@@ -25,6 +25,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_client_sync import ask_device_json, login_refused, not_this_service, refusal
+from lannoc_common import KeyedError, build_base_url, to_float
+from lannoc_router import error_answer
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 # ---------------------------------------------------------------------------
@@ -35,28 +38,37 @@ _dns_cache_lock = threading.Lock()
 _dns_cache: dict[str, Any] = {"ts": 0.0, "key": "", "data": None}
 
 
-def _http_json(url: str, headers: dict[str, str] | None = None, timeout: float = 4.5) -> dict[str, Any]:
-    req = urllib.request.Request(url, headers={"Accept": "application/json", **(headers or {})})
-    ctx = ssl._create_unverified_context()
-    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-        raw = resp.read().decode("utf-8", errors="replace")
-        return json.loads(raw) if raw.strip() else {}
+def _ask(service: str, url: str, headers: dict[str, str] | None = None, body: Any = None, method: str = "GET") -> dict[str, Any]:
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method=method, headers={"Accept": "application/json", "Content-Type": "application/json", **(headers or {})})
+    out = ask_device_json(service, req, 4.5)
+    if not isinstance(out, dict):
+        raise not_this_service(service)
+    return out
+
+
+def _blocker_base(url: str) -> str:
+    """The address without the path of the web page, which people copy along from the browser."""
+    base, _ = build_base_url(url, "http")
+    if not base:
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    return base
 
 
 def _fetch_adguard(base_url: str, username: str, password: str) -> dict[str, Any]:
-    base = base_url.strip().rstrip("/")
-    if not base.startswith(("http://", "https://")):
-        base = "http://" + base
+    base = _blocker_base(base_url)
     hdrs: dict[str, str] = {}
     if username or password:
         tok = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
         hdrs["Authorization"] = f"Basic {tok}"
 
-    stats = _http_json(f"{base}/control/stats", hdrs)
+    stats = _ask("AdGuard Home", f"{base}/control/stats", hdrs)
+    if "num_dns_queries" not in stats:
+        raise not_this_service("AdGuard Home")
     status = {}
     try:
-        status = _http_json(f"{base}/control/status", hdrs)
-    except Exception:
+        status = _ask("AdGuard Home", f"{base}/control/status", hdrs)
+    except (OSError, ValueError):
         pass
 
     total_q = int(stats.get("num_dns_queries") or 0)
@@ -86,7 +98,7 @@ def _fetch_adguard(base_url: str, username: str, password: str) -> dict[str, Any
         "provider": "adguard",
         "url": base,
         "version": str(status.get("version") or ""),
-        "protectionEnabled": bool(status.get("protection_enabled", True)),
+        "protectionEnabled": status.get("protection_enabled"),
         "totalQueries": total_q,
         "blockedQueries": blocked_q,
         "blockedPct": blocked_pct,
@@ -98,105 +110,81 @@ def _fetch_adguard(base_url: str, username: str, password: str) -> dict[str, Any
     }
 
 
-def _fetch_pihole(base_url: str, api_token: str) -> dict[str, Any]:
-    base = base_url.strip().rstrip("/")
-    if not base.startswith(("http://", "https://")):
-        base = "http://" + base
-    tok = (api_token or "").strip()
+def _no_pihole_6() -> KeyedError:
+    return KeyedError("piholeErrVersion", "No Pi-hole 6 answered at this address. Z9 Control Center works with Pi-hole 6 and newer: update an older one, or check the address.")
 
-    # Try Pi-hole v5 API first (/admin/api.php)
-    try:
-        q_auth = f"&auth={urllib.parse.quote(tok)}" if tok else ""
-        summary = _http_json(f"{base}/admin/api.php?summaryRaw{q_auth}")
-        if isinstance(summary, dict) and ("dns_queries_today" in summary or "ads_blocked_today" in summary):
-            total_q = int(summary.get("dns_queries_today") or 0)
-            blocked_q = int(summary.get("ads_blocked_today") or 0)
-            blocked_pct = round(float(summary.get("ads_percentage_today") or (blocked_q / total_q * 100.0 if total_q else 0.0)), 1)
-            top_blocked: list[dict[str, Any]] = []
-            top_queried: list[dict[str, Any]] = []
-            top_clients: list[dict[str, Any]] = []
-            if tok:
-                try:
-                    tops = _http_json(f"{base}/admin/api.php?topItems=10&getQuerySources=15{q_auth}")
-                    for dom, cnt in (tops.get("top_ads") or {}).items():
-                        top_blocked.append({"domain": str(dom), "count": int(cnt or 0)})
-                    for dom, cnt in (tops.get("top_queries") or {}).items():
-                        top_queried.append({"domain": str(dom), "count": int(cnt or 0)})
-                    for cli, cnt in (tops.get("top_sources") or {}).items():
-                        parts = str(cli).split("|")
-                        ip = parts[-1].strip() if len(parts) > 1 else parts[0].strip()
-                        name = parts[0].strip() or ip
-                        top_clients.append({"ip": ip, "name": name, "queries": int(cnt or 0)})
-                except Exception:
-                    pass
-            return {
-                "ok": True,
-                "provider": "pihole",
-                "url": base,
-                "version": "v5",
-                "protectionEnabled": str(summary.get("status") or "enabled").lower() == "enabled",
-                "totalQueries": total_q,
-                "blockedQueries": blocked_q,
-                "blockedPct": blocked_pct,
-                "avgProcessingMs": 0.0,
-                "topBlocked": top_blocked[:12],
-                "topQueried": top_queried[:12],
-                "topClients": top_clients[:25],
-                "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            }
-    except Exception:
-        pass
 
-    # Fallback: Pi-hole v6 REST API (/api/stats/summary)
-    hdrs: dict[str, str] = {}
-    if tok:
-        hdrs["X-FTL-SID"] = tok
-    summary = _http_json(f"{base}/api/stats/summary", hdrs)
-    queries = summary.get("queries") if isinstance(summary.get("queries"), dict) else {}
-    total_q = int(queries.get("total") or 0)
-    blocked_q = int(queries.get("blocked") or 0)
-    blocked_pct = round(float(queries.get("percent_blocked") or (blocked_q / total_q * 100.0 if total_q else 0.0)), 1)
-    top_blocked = []
-    top_queried = []
-    top_clients = []
-    try:
-        tb = _http_json(f"{base}/api/stats/top_domains?blocked=true&count=10", hdrs)
-        for item in (tb.get("domains") or [])[:12]:
-            top_blocked.append({"domain": str(item.get("domain") or ""), "count": int(item.get("count") or 0)})
-    except Exception:
-        pass
-    try:
-        tq = _http_json(f"{base}/api/stats/top_domains?count=10", hdrs)
-        for item in (tq.get("domains") or [])[:12]:
-            top_queried.append({"domain": str(item.get("domain") or ""), "count": int(item.get("count") or 0)})
-    except Exception:
-        pass
-    try:
-        tc = _http_json(f"{base}/api/stats/top_clients?count=20", hdrs)
-        for item in (tc.get("clients") or [])[:25]:
-            top_clients.append({
-                "ip": str(item.get("ip") or ""),
-                "name": str(item.get("name") or item.get("ip") or ""),
-                "queries": int(item.get("count") or 0),
-            })
-    except Exception:
-        pass
+def _fetch_pihole(base_url: str, password: str) -> dict[str, Any]:
+    """Pi-hole 6 and newer: signs in with the password (or an app password), reads and signs out, since it allows only a few
+    sessions at a time. Version 5 is not supported: it takes its token only in the web address, where logs keep it."""
+    base, password = _blocker_base(base_url), (password or "").strip()
 
-    return {
-        "ok": True,
-        "provider": "pihole",
-        "url": base,
-        "version": "v6",
-        "protectionEnabled": True,
-        "totalQueries": total_q,
-        "blockedQueries": blocked_q,
-        "blockedPct": blocked_pct,
-        "avgProcessingMs": 0.0,
-        "topBlocked": top_blocked,
-        "topQueried": top_queried,
-        "topClients": top_clients,
-        "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    }
+    def ask(path: str, sid: str = "", **kw: Any) -> dict[str, Any]:
+        return _ask("Pi-hole", f"{base}/api/{path}", {"X-FTL-SID": sid} if sid else {}, **kw)
+
+    def more(path: str, key: str) -> list[dict[str, Any]]:
+        try:
+            rows = ask(path, sid).get(key)
+        except KeyedError:  # the numbers count without them
+            return []
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+    def names(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [{"domain": str(r.get("domain") or ""), "count": int(r.get("count") or 0)} for r in rows]
+
+    sid = ""
+    try:
+        session = ask("auth", body={"password": password}, method="POST").get("session") if password else {}
+        if not isinstance(session, dict):
+            raise _no_pihole_6()
+        if password and not session.get("valid"):
+            raise login_refused()
+        sid = str(session.get("sid") or "")
+        summary = ask("stats/summary", sid)
+        queries, gravity = summary.get("queries"), summary.get("gravity") or {}
+        if not isinstance(queries, dict):
+            raise _no_pihole_6()
+        try:
+            state = ask("dns/blocking", sid).get("blocking")
+        except KeyedError:
+            state = None
+        total_q, blocked_q = int(to_float(queries.get("total")) or 0), int(to_float(queries.get("blocked")) or 0)
+        share = to_float(queries.get("percent_blocked"))
+        return {
+            "ok": True, "provider": "pihole", "url": base, "version": "v6",
+            "protectionEnabled": state if isinstance(state, bool) else {"enabled": True, "disabled": False}.get(state),
+            "totalQueries": total_q, "blockedQueries": blocked_q,
+            "blockedPct": round(share if share is not None else (blocked_q / total_q * 100.0 if total_q else 0.0), 1),
+            "domainsBlocked": int(to_float(gravity.get("domains_being_blocked")) or 0), "avgProcessingMs": 0.0,
+            "topBlocked": names(more("stats/top_domains?blocked=true&count=10", "domains")),
+            "topQueried": names(more("stats/top_domains?count=10", "domains")),
+            "topClients": [{"ip": str(r.get("ip") or ""), "name": str(r.get("name") or r.get("ip") or ""), "queries": int(r.get("count") or 0)}
+                           for r in more("stats/top_clients?count=20", "clients")],
+            "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+    except KeyedError as exc:
+        if exc.key == "errNotThisService" or exc.params.get("status") in (400, 404, 405):  # version 5 answers so, with a page of its own
+            raise _no_pihole_6() from exc
+        raise
+    finally:
+        if sid:
+            try:
+                ask("auth", sid, method="DELETE")
+            except KeyedError:
+                pass
+
+
+def fetch_dns_guard_stats(cfg: dict[str, Any]) -> dict[str, Any]:
+    """The numbers of one blocker: {"type", "url", "token"}, where AdGuard Home's token is user:password."""
+    url, token = str(cfg.get("url") or "").strip(), str(cfg.get("token") or "").strip()
+    if not url:
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    if str(cfg.get("type") or "pihole").strip().lower() == "adguard":
+        user, _, password = token.partition(":")
+        res = _fetch_adguard(url, user, password)
+    else:
+        res = _fetch_pihole(url, token)
+    return {**res, "type": res["provider"], "domainsBlocked": res.get("domainsBlocked", 0)}
 
 
 def fetch_dns_blocker_stats(settings: dict[str, Any], force: bool = False) -> dict[str, Any]:
@@ -235,11 +223,10 @@ def fetch_dns_blocker_stats(settings: dict[str, Any], force: bool = False) -> di
         return res
     except Exception as exc:
         return {
-            "ok": False,
             "configured": True,
             "provider": provider,
             "url": url,
-            "error": str(exc),
+            **refusal(exc),
         }
 
 
@@ -411,7 +398,6 @@ def _route_ha_power_sensors(req: Any) -> None:
 
 def _route_dns_guard(req: Any) -> None:
     """Statistics of the DNS blocker: the one typed in the form, the saved dnsGuard, or the one of the DNS settings card."""
-    from lannoc_ops import fetch_dns_guard_stats
     try:
         body, saved = req.body(allow_empty=True), req.settings()
         cfg = body if body.get("url") else (saved.get("dnsGuard") or {})
@@ -421,7 +407,7 @@ def _route_dns_guard(req: Any) -> None:
             cfg = {"type": prov, "url": str(saved.get("dnsBlockerUrl") or ""), "token": f"{usr}:{sec}" if prov == "adguard" and usr else sec}
         req.send(200, fetch_dns_guard_stats(cfg))
     except Exception as exc:
-        req.send(200, {"ok": False, "error": str(exc)})
+        req.send(200, error_answer(exc, "dns-guard"))
 
 
 def _route_dns_blocker(req: Any) -> None:

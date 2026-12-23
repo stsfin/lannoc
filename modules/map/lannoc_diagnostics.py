@@ -9,6 +9,7 @@ Extracted from modules/automation/lannoc_ops.py (zero-dependency Python 3.12 std
 from __future__ import annotations
 
 import concurrent.futures
+import http.client
 import ipaddress
 import math
 import re
@@ -21,6 +22,8 @@ import urllib.request
 from typing import Any
 
 from lannoc_cert_info import decode_certificate
+from lannoc_common import KeyedError, open_url
+from lannoc_router import error_answer
 
 DIAG_PORTS: tuple[int, ...] = (
     21, 22, 23, 25, 53, 80, 111, 139, 443, 445, 515, 548, 631,
@@ -28,17 +31,17 @@ DIAG_PORTS: tuple[int, ...] = (
 )
 DIAG_PORT_SET = frozenset(DIAG_PORTS)
 PING_RTT_RE = re.compile(r"time[=<]([0-9.]+)\s*ms", re.IGNORECASE)
+# Windows writes the word for "time" and the unit in its own language, but always the time right before TTL.
+_WIN_RTT_RE = re.compile(r"[=<]\s*(\d+(?:[.,]\d+)?)\s*[^\d\s=]{1,6}\s+TTL=", re.IGNORECASE)
+_SAMPLE_MIN, _SAMPLE_MAX = 200_000, 16_000_000  # bytes: less says how fast the device answers, not how fast the network is
 
 
 def validate_ipv4(raw_ip: Any) -> str:
     """Strictly validate an IPv4 address string and return canonical dotted-quad text."""
-    if not isinstance(raw_ip, str):
-        raise ValueError("Valid IPv4 address string is required")
-    cleaned = raw_ip.strip()
-    if not cleaned:
-        raise ValueError("Valid IPv4 address string is required")
-    addr = ipaddress.IPv4Address(cleaned)
-    return str(addr)
+    try:
+        return str(ipaddress.IPv4Address(raw_ip.strip()))
+    except (AttributeError, ValueError):
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.") from None
 
 
 def run_ping_burst(
@@ -50,14 +53,14 @@ def run_ping_burst(
 ) -> dict[str, Any]:
     """Run an ICMP ping burst using list-arg subprocess and compute latency + jitter stats."""
     safe_ip = validate_ipv4(ip)
-    cmd = [
-        "ping",
-        "-c", str(max(1, int(count))),
-        "-W", str(max(1, int(timeout_sec))),
-        "-i", f"{max(0.2, float(interval_sec)):.1f}",
-        safe_ip,
-    ]
-    proc_timeout = max(3.0, count * (timeout_sec + interval_sec) + 2.0)
+    n, wait = max(1, int(count)), max(1, int(timeout_sec))
+    windows = sys.platform == "win32"
+    if windows:  # it has no option for the pause, which is a second
+        cmd = ["ping", "-n", str(n), "-w", str(wait * 1000), safe_ip]
+        proc_timeout = n * (wait + 1.0) + 2.0
+    else:
+        cmd = ["ping", "-c", str(n), "-W", str(wait), "-i", f"{max(0.2, float(interval_sec)):.1f}", safe_ip]
+        proc_timeout = max(3.0, n * (wait + interval_sec) + 2.0)
     stdout_text = ""
     try:
         proc = subprocess.run(
@@ -65,6 +68,7 @@ def run_ping_burst(
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            errors="replace",
             timeout=proc_timeout,
         )
         stdout_text = proc.stdout or ""
@@ -72,15 +76,15 @@ def run_ping_burst(
         if exc.stdout:
             stdout_text = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else str(exc.stdout)
     except OSError as exc:
-        raise RuntimeError(f"Failed to execute ping: {exc}") from exc
+        raise KeyedError("errNoProgram", "The program ping is not installed on the server that runs Z9 Control Center.", {"program": "ping"}) from exc
 
     rtts: list[float] = []
     for line in stdout_text.splitlines():
-        m = PING_RTT_RE.search(line)
+        m = _WIN_RTT_RE.search(line) if windows else PING_RTT_RE.search(line)
         if m:
-            rtts.append(round(float(m.group(1)), 2))
+            rtts.append(round(float(m.group(1).replace(",", ".")), 2))
 
-    sent = max(1, int(count))
+    sent = n
     received = len(rtts)
     loss_pct = round(max(0.0, ((sent - received) / sent) * 100.0), 1)
     if rtts:
@@ -122,7 +126,6 @@ def _scan_tcp_port(ip: str, port: int, timeout_sec: float = 0.45) -> int | None:
 def _inspect_tls_cert(ip_norm: str) -> dict[str, Any]:
     """Connect to common HTTPS ports on ip_norm and decode the X.509 certificate (including self-signed)."""
     ports_to_try = (443, 8443, 8006, 9443, 6443, 5001, 3000)
-    last_err = ""
     for port in ports_to_try:
         try:
             ctx = ssl.create_default_context()
@@ -168,23 +171,54 @@ def _inspect_tls_cert(ip_norm: str) -> dict[str, Any]:
                 "tlsVersion": tls_ver,
                 "cipher": cipher,
                 "subject": subject or ip_norm,
-                "issuer": issuer or "Unknown",
+                "issuer": issuer,
                 "notBefore": not_before,
                 "notAfter": not_after,
                 "daysLeft": days_left,
                 "selfSigned": self_signed,
                 "sans": sans,
             }
-        except Exception as exc:
-            last_err = str(exc)
+        except (OSError, ValueError):
             continue
-    return {
-        "ok": True,
-        "mode": "ssl",
-        "ip": ip_norm,
-        "found": False,
-        "error": last_err or "No HTTPS/TLS service responded on standard ports (443, 8443, 8006, 9443, 6443, 5001)",
-    }
+    return {"ok": True, "mode": "ssl", "ip": ip_norm, "found": False}
+
+
+def _http_sample(ip: str, port: int) -> tuple[int, float, bool]:
+    """(bytes, seconds, enough) of the web page at a port, asked again and again for about a second. A small page only shows
+    how quickly the device answers, so it is not enough to tell the speed of the network."""
+    total, first, t0 = 0, 0, time.monotonic()
+    while total < _SAMPLE_MAX and time.monotonic() - t0 < 1.2:
+        got = 0
+        with open_url(urllib.request.Request(f"http://{ip}:{port}/", headers={"Accept-Encoding": "identity"}), 2.0) as resp:
+            while total + got < _SAMPLE_MAX and (chunk := resp.read(65536)):
+                got += len(chunk)
+        total, first = total + got, first or got
+        if first < _SAMPLE_MIN:
+            break
+    return total, max(0.0005, time.monotonic() - t0), first >= _SAMPLE_MIN
+
+
+def _speed(ip: str) -> dict[str, Any]:
+    """The speed to a device: with iperf3 when it runs there, else from a web page of it that is big enough."""
+    out: dict[str, Any] = {"ok": True, "mode": "speedtest", "ip": ip, "testedPort": None, "bytesRead": 0, "durationMs": 0, "mbps": None,
+                           "iperf3Open": _scan_tcp_port(ip, 5201, 0.35) is not None}
+    if out["iperf3Open"]:
+        from lannoc_network_tools import run_iperf3_test  # here: it is imported from files of this area
+        r = run_iperf3_test(ip, 5201, 3)
+        if r.get("ok"):
+            return {**out, "tool": "iperf3", "uploadMbps": r["uploadMbps"], "downloadMbps": r["downloadMbps"], "mbps": r["downloadMbps"]}
+    for port in (80, 8080, 8123, 9100, 32400, 3000):
+        if _scan_tcp_port(ip, port, 0.25) is None:
+            continue
+        try:
+            size, secs, enough = _http_sample(ip, port)
+        except (OSError, ValueError, http.client.HTTPException):  # an error page, a redirect, no HTTP
+            continue
+        if enough or out["testedPort"] is None:
+            out.update({"testedPort": port, "bytesRead": size, "durationMs": max(1, int(secs * 1000))})
+        if enough:
+            return {**out, "tool": "http", "mbps": round(size * 8 / (secs * 1_000_000), 2)}
+    return out
 
 
 def run_diagnostics(raw_ip: Any, raw_mode: Any) -> dict[str, Any]:
@@ -222,60 +256,12 @@ def run_diagnostics(raw_ip: Any, raw_mode: Any) -> dict[str, Any]:
         }
 
     if mode == "traceroute":
-        cmd = ["traceroute", "-n", "-m", "15", "-w", "1", ip_norm] if sys.platform != "win32" else ["tracert", "-d", "-h", "15", "-w", "500", ip_norm]
-        hops: list[dict[str, Any]] = []
-        try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=14)
-            for line in (proc.stdout or "").splitlines():
-                m = re.match(r"^\s*(\d+)\s+(.*)$", line)
-                if not m:
-                    continue
-                hop_num = int(m.group(1))
-                rest = m.group(2).strip()
-                ip_m = re.search(r"(\d{1,3}(?:\.\d{1,3}){3})", rest)
-                rtt_m = re.search(r"(\d+(?:\.\d+)?)\s*ms", rest)
-                hops.append({
-                    "hop": hop_num,
-                    "ip": ip_m.group(1) if ip_m else "*",
-                    "rttMs": float(rtt_m.group(1)) if rtt_m else None,
-                })
-        except Exception:
-            pass
+        from lannoc_wan_trace import trace_hops  # here: that area imports from this one
+        hops = [{"hop": h["hop"], "ip": h["ip"], "rttMs": h["rtt_ms"] if h["loss_pct"] < 100 else None} for h in trace_hops(ip_norm, 15)[0]]
         return {"ok": True, "mode": "traceroute", "ip": ip_norm, "hops": hops}
 
     if mode == "speedtest":
-        iperf_open = _scan_tcp_port(ip_norm, 5201, 0.35) is not None
-        tested_port = None
-        mbps = None
-        total_bytes = 0
-        elapsed_ms = 0
-        for p in (80, 8080, 8123, 9100, 32400, 3000):
-            if _scan_tcp_port(ip_norm, p, 0.25) is None:
-                continue
-            tested_port = p
-            t0 = time.monotonic()
-            try:
-                for _ in range(4):
-                    req = urllib.request.Request(f"http://{ip_norm}:{p}/", method="GET")
-                    with urllib.request.urlopen(req, timeout=1.5) as resp:
-                        chunk = resp.read(262144)
-                        total_bytes += len(chunk)
-                dt = max(0.005, time.monotonic() - t0)
-                elapsed_ms = int(dt * 1000)
-                mbps = round((total_bytes * 8) / (dt * 1_000_000), 2)
-                break
-            except Exception:
-                continue
-        return {
-            "ok": True,
-            "mode": "speedtest",
-            "ip": ip_norm,
-            "testedPort": tested_port,
-            "bytesRead": total_bytes,
-            "durationMs": elapsed_ms,
-            "mbps": mbps,
-            "iperf3Open": iperf_open,
-        }
+        return _speed(ip_norm)
 
     # mode == "dns"
     hostname = ""
@@ -337,10 +323,10 @@ def _route_diagnostics(req: Any) -> None:
                 res["topology"] = topo
         req.send(200, res)
     except ValueError as exc:  # a malformed JSON body too
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, error_answer(exc, "diagnostics"))
     except Exception as exc:
         req.service("log")(f"Diagnostics error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, "diagnostics"))
 
 
 ROUTES = [

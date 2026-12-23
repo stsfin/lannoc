@@ -15,6 +15,7 @@
     obInvalidSubnet: "Invalid subnet CIDR (e.g. 192.168.0.0/24)",
     obMacLookupLabel: "🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
     obResetConfirm: "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode?",
+    obResetNote: "The map is backed up first, the settings are not: export a migration bundle if you may need them. The Admin PIN is removed too. To set a new one you need the setup token that Z9 Control Center writes to its log and to setup-token.txt in its data folder. Endpoints, tickets and history stay.",
     obResetFailed: "Reset failed: ",
     obResetModalTitle: "🔄 Reset & Start from Scratch",
     obResetCheckLabel: "I understand this will erase all settings, integrations, and topology.",
@@ -56,9 +57,9 @@
   let businessEngine = "postgresql";
   let businessDsn = "";
   let statusInfo = {
-    detectedSubnet: "192.168.1.0/24",
-    detectedGateway: "192.168.1.1",
-    detectedSubnets: [{ subnet: "192.168.1.0/24", gateway: "192.168.1.1" }],
+    detectedSubnet: "",
+    detectedGateway: "",
+    detectedSubnets: [],
     hasDemo: true,
   };
 
@@ -159,7 +160,7 @@
         transform: translateY(-1px);
       }
       .ob-choice-btn:disabled { opacity: 0.6; cursor: wait; }
-      .ob-choice-ico { font-size: 24px; line-height: 1.1; flex-shrink: 0; }
+      .ob-choice-ico { min-width: 32px; text-align: center; font-size: 24px; line-height: 1.1; flex-shrink: 0; }
       .ob-choice-title { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
       .ob-choice-desc { font-size: 12.5px; color: var(--muted, #94a3b8); line-height: 1.4; }
       .ob-status { font-size: 13px; min-height: 20px; margin-bottom: 8px; color: #38bdf8; }
@@ -260,7 +261,7 @@
           <div class="ob-pref-item">
             <label for="ob-subnet-mode">${tr("obDetectedLabel")}</label>
             <select id="ob-subnet-mode">
-              ${(statusInfo.detectedSubnets || [{ subnet: statusInfo.detectedSubnet, gateway: statusInfo.detectedGateway }]).map((n, idx) => {
+              ${statusInfo.detectedSubnets.map((n, idx) => {
                 const val = `preset:${n.subnet}`;
                 const sel = (subnetMode === val || (subnetMode === "auto" && idx === 0)) ? " selected" : "";
                 return `<option value="${val}"${sel}>${n.subnet} · ${n.gateway}</option>`;
@@ -429,8 +430,8 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ dsn }),
         });
-        const j = await r.json();
-        if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) throw window.LanMapCore.errorFrom(j, r.status);
         if (msg) msg.textContent = `✅ ${j.database || "PostgreSQL"} — ${(j.version || "").split(",")[0]}`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + (e.message || e);
@@ -524,20 +525,19 @@
     }
 
     try {
+      const said = async (resp) => {
+        const j = await resp.json().catch(() => ({}));
+        if (!resp.ok || !j.ok) throw window.LanMapCore.errorFrom(j, resp.status);
+        return j;
+      };
+      const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(said);
+      const dsnVal = !businessModeOn ? "" : businessEngine === "sqlite" ? "sqlite://business.db" : (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
+      if (businessModeOn && !dsnVal) throw new Error(window.LanMapI18n?.t?.("ui.v76ObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
+      if (dsnVal && businessEngine !== "sqlite") await post("/api/v34/business/test", { dsn: dsnVal }); // before the map is replaced
       const apiAction = action === "enterprise-demo" ? "blank" : action;
-      const resp = await fetch("/api/onboarding/complete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: apiAction, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup }),
-      });
-      const json = await resp.json();
-      if (!resp.ok || !json.ok) {
-        throw new Error(json.error || `HTTP ${resp.status}`);
-      }
+      await post("/api/onboarding/complete", { action: apiAction, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup });
       if (action === "enterprise-demo") {
-        const entR = await fetch("/api/v55/demo/enterprise", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-        const entJ = await entR.json().catch(() => ({}));
-        if (!entR.ok || !entJ.ok) throw new Error(entJ.error || `HTTP ${entR.status}`);
+        await post("/api/v55/demo/enterprise", {});
         try { localStorage.setItem("lanmap_campus_mode_v1", "1"); } catch (_) {}
       }
       if (timer) clearInterval(timer);
@@ -546,24 +546,8 @@
         await new Promise((r) => setTimeout(r, 350));
       }
       if (businessModeOn) {
-        const dsnVal = businessEngine === "sqlite"
-          ? "sqlite://business.db"
-          : (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
-        if (!dsnVal) throw new Error(window.LanMapI18n?.t?.("ui.v76ObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
-        const cfgR = await fetch("/api/v34/business/config", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ enabled: true, dsn: dsnVal }),
-        });
-        const cfgJ = await cfgR.json();
-        if (!cfgR.ok || !cfgJ.ok) throw new Error(cfgJ.error || "Failed to save Business Mode config");
-        const migR = await fetch("/api/v34/business/migrate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dsn: dsnVal }),
-        });
-        const migJ = await migR.json();
-        if (!migR.ok || !migJ.ok) throw new Error(migJ.error || "Failed to initialize Business Mode schema");
+        await post("/api/v34/business/config", { enabled: true, dsn: dsnVal });
+        await post("/api/v34/business/migrate", { dsn: dsnVal });
       }
       try {
         localStorage.removeItem("lanmap_topology_v1");
@@ -603,7 +587,23 @@
     demoBannerEl.textContent = tr("obDemoPill");
   }
 
-  function open() {
+  // The server names its networks only to an administrator once it is set up: somebody may have signed in since the page loaded.
+  async function readStatus() {
+    const resp = await fetch("/api/onboarding/status", { headers: window.LanMapCore?.authHeaders?.() || {} });
+    const st = resp.ok ? await resp.json() : null;
+    if (!st?.ok) return null;
+    statusInfo = {
+      needsOnboarding: Boolean(st.needsOnboarding),
+      detectedSubnet: st.detectedSubnet || "",
+      detectedGateway: st.detectedGateway || "",
+      detectedSubnets: Array.isArray(st.detectedSubnets) ? st.detectedSubnets : [],
+      hasDemo: st.hasDemo !== false,
+    };
+    return st;
+  }
+
+  async function open() {
+    if (!statusInfo.detectedSubnets.length) await readStatus().catch(() => null);
     ensureStyles();
     currentLang = window.LanMapI18n?.getLang?.() || currentLang || "en";
     try {
@@ -639,7 +639,8 @@
     modal.innerHTML = `
       <div class="ob-card" role="dialog" aria-modal="true" style="max-width:460px">
         <h2 class="ob-title" style="font-size:19px;margin-bottom:8px">${tr("obResetModalTitle")}</h2>
-        <p class="ob-sub" style="margin-bottom:14px">${tr("obResetConfirm")}</p>
+        <p class="ob-sub" style="margin-bottom:10px">${tr("obResetConfirm")}</p>
+        <p class="ob-sub" style="margin-bottom:14px">${tr("obResetNote")}</p>
         <label class="ob-mac-check" style="margin-bottom:16px;padding:10px 12px;border-radius:10px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.28);color:var(--text,#e2e8f0)">
           <input type="checkbox" id="ob-reset-ack" />
           <span>${tr("obResetCheckLabel")}</span>
@@ -668,14 +669,13 @@
       if (cancelBtn) cancelBtn.disabled = true;
       if (errEl) errEl.textContent = "";
       try {
-        const headers = { "Content-Type": "application/json" };
-        try {
-          const tok = localStorage.getItem("lanmap_admin_token_v1");
-          if (tok) headers["X-LanMap-Token"] = tok;
-        } catch (_) {}
-        const resp = await fetch("/api/onboarding/reset", { method: "POST", headers, body: "{}" });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+        const headers = await window.LanMapCore.stepUpHeaders(tr("obResetModalTitle"));
+        if (!headers) {
+          goBtn.disabled = false;
+          if (cancelBtn) cancelBtn.disabled = false;
+          return;
+        }
+        await window.LanMapCore.postJson("/api/onboarding/reset", {}, headers);
         try {
           [
             "lanmap_topology_v1",
@@ -733,22 +733,8 @@
     if (h.includes("wallboard") || h.includes("flyby")) return;
 
     try {
-      const resp = await fetch("/api/onboarding/status");
-      if (!resp.ok) return;
-      const st = await resp.json();
-      if (!st || !st.ok) return;
-      const detSub = st.detectedSubnet || "192.168.1.0/24";
-      const detGw = st.detectedGateway || "192.168.1.1";
-      const detList = Array.isArray(st.detectedSubnets) && st.detectedSubnets.length
-        ? st.detectedSubnets
-        : [{ subnet: detSub, gateway: detGw }];
-      statusInfo = {
-        needsOnboarding: Boolean(st.needsOnboarding),
-        detectedSubnet: detSub,
-        detectedGateway: detGw,
-        detectedSubnets: detList,
-        hasDemo: st.hasDemo !== false,
-      };
+      const st = await readStatus();
+      if (!st) return;
       currentLang = window.LanMapI18n?.getLang?.() || (ALL_LANGS.includes(st.lang) ? st.lang : "en");
       let lsTheme = null;
       try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}

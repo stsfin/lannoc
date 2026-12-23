@@ -79,10 +79,10 @@ class DeviceToolRouteTests(LiveServerCase):
             topo["nodes"][0]["cpuPct"] = 42
             return 1
         planned = self.fake("plan_metrics_targets", lambda topo, cfg, node_id=None: [node_id])
-        self.fake("probe_metrics_targets", lambda jobs, cfg: jobs)
+        self.fake("probe_metrics_targets", lambda jobs, cfg, silent: silent.append({"name": "Switch B", "error": "x"}) or jobs)
         self.fake("apply_metrics_results", store)
         st, res = self.call("POST", "/api/node-metrics", {"nodeId": " sw1 "})
-        self.assertEqual((st, res["updated"], self.node("sw1")["cpuPct"], planned[0][1]), (200, 1, 42, {"node_id": "sw1"}))
+        self.assertEqual((st, res["updated"], self.node("sw1")["cpuPct"], planned[0][1], res["targets"], res["silent"]), (200, 1, 42, {"node_id": "sw1"}, 1, [{"name": "Switch B", "error": "x"}]))
         self.assertEqual(self.call("POST", "/api/node-metrics", ["x"])[0], 400)
 
     def test_node_metrics_of_an_unknown_device(self) -> None:
@@ -92,7 +92,7 @@ class DeviceToolRouteTests(LiveServerCase):
         ml = self.sm._mac_lookup
         info = {"mac": A, "company": "Synthetic Ltd"}
         with mock.patch.object(ml, "lookup", lambda mac, force_refresh=False: (dict(info), not force_refresh)):
-            self.assertEqual(self.call("GET", "/api/mac-lookup?mac=" + A), (200, {"ok": True, "mac": A, "cached": True, "info": info}))
+            self.assertEqual(self.call("GET", "/api/mac-lookup?mac=" + A), (200, {"ok": True, "mac": A, "cached": True, "info": info, "cacheCount": 0}))
             self.assertIs(self.call("GET", f"/api/mac-lookup?mac={A}&refresh=1")[1]["cached"], False)
         self.assertEqual(self.call("GET", "/api/mac-lookup")[0], 400)
         self.assertEqual(self.call("GET", "/api/mac-lookup?mac=zz")[0], 400)
@@ -135,15 +135,19 @@ class DeviceToolRouteTests(LiveServerCase):
         self.assertEqual(len(self.call("POST", "/api/wol", {"mac": f"{A} / {B.lower().replace(':', '-')}, {A}"})[1]["sent"]), 2)
         self.assertEqual([c[0][0] for c in woken], [A, A, B])
         for bad in ({}, {"mac": "zz"}, {"nodeId": "gone"}):
-            self.assertEqual(self.call("POST", "/api/wol", bad), (400, {"ok": False, "error": "No valid MAC address provided"}))
+            st, res = self.call("POST", "/api/wol", bad)
+            self.assertEqual((st, res["error_key"]), (400, "wolErrMac"))
 
     def test_power(self) -> None:
         calls = self.fake("remote_power_action", lambda *a, **k: {"ok": True})
-        with mock.patch.object(self.sm, "_get_raw_integrations_settings", lambda: {"windowsUser": "u", "windowsPass": "syn-w", "windowsPort": 2222, "truenasApiKey": "syn-t"}):
+        with mock.patch.object(self.sm, "_get_raw_integrations_settings", lambda: {"windowsUser": "u", "windowsPass": "syn-w", "windowsPort": 2222, "windowsHost": "192.0.2.19, 192.0.2.20", "truenasHost": "192.0.2.21", "truenasApiKey": "syn-t"}):
             self.assertEqual(self.call("POST", "/api/power-action", {"kind": "Windows", "host": "192.0.2.20", "action": "Reboot"}), (200, {"ok": True}))
             self.call("POST", "/api/power-action", {"kind": "truenas", "host": "192.0.2.21", "action": "shutdown"})
             self.assertEqual(self.call("POST", "/api/power-action", {"kind": "toaster"})[1]["ok"], False)
-        self.assertEqual(calls, [(("windows", "192.0.2.20", "reboot"), {"user": "u", "secret": "syn-w", "port": 2222}), (("truenas", "192.0.2.21", "shutdown"), {"secret": "syn-t"})])
+            for kind in ("windows", "truenas"):  # the saved password and key go only to the addresses of Settings
+                res = self.call("POST", "/api/power-action", {"kind": kind, "host": "192.0.2.99", "action": "shutdown"})[1]
+                self.assertEqual((res["ok"], res["error_key"]), (False, "pwrErrHost"))
+        self.assertEqual(calls, [(("windows", "192.0.2.20", "reboot"), {"user": "u", "secret": "syn-w", "port": 2222}), (("truenas", "https://192.0.2.21", "shutdown"), {"secret": "syn-t"})])
         plugs = self.fake("power_cycle_plug", lambda saved, body: {"ok": True, "target": body["target"]})
         self.assertEqual(self.call("POST", "/api/v33/power-cycle", {"target": "192.0.2.30"}), (200, {"ok": True, "target": "192.0.2.30"}))
         self.assertEqual(len(plugs), 1)

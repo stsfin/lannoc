@@ -1312,7 +1312,18 @@
       b.className = enabled ? "badge ok" : "badge";
       b.textContent = enabled ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
     };
-    fetch("/api/v24/nokia").then((r) => r.json()).then((j) => {
+    const savedPh = t("macKeySavedPh", "•••••••• (saved — leave blank to keep)");
+    const showSaved = (c) => { // which secrets are stored, never what they are
+      for (const [id, has, empty] of [["v24-nokia-pass", c.hasPassword, "••••••••"], ["v24-nokia-tok", c.hasToken, t("v24TokenPh", "Optional API token")], ["v24-nokia-community", c.hasCommunity, "public"]]) {
+        const el = document.getElementById(id);
+        if (el) { el.value = ""; el.placeholder = has ? savedPh : empty; }
+      }
+    };
+    const loadNokia = () => fetch("/api/v24/nokia").then((r) => r.json());
+    const nokiaErrors = (list) => (list || []).map((e) => { const s = window.LanMapCore.errorText(e); return s.includes(e.host) ? s : `${e.host}: ${s}`; }).join("\n");
+    const nokiaMsg = document.getElementById("v24-nokia-msg");
+    if (nokiaMsg) nokiaMsg.style.whiteSpace = "pre-line";
+    loadNokia().then((j) => {
       if (!j.ok || !j.config) return;
       const c = j.config;
       const en = Boolean(c.enabled && c.host);
@@ -1326,24 +1337,29 @@
       if (document.getElementById("v24-nokia-timetra")) document.getElementById("v24-nokia-timetra").checked = c.timetra !== false;
       if (document.getElementById("v24-nokia-alert")) document.getElementById("v24-nokia-alert").checked = c.alertOnChange !== false;
       if (document.getElementById("v24-nokia-poll")) document.getElementById("v24-nokia-poll").value = String(c.pollMin ?? 5);
+      showSaved(c);
     }).catch(() => syncNokiaBadge(false));
 
-    nokiaCard.querySelector("#v24-nokia-enabled")?.addEventListener("change", (ev) => syncNokiaBadge(Boolean(ev.target.checked)));
+    nokiaCard.querySelector("#v24-nokia-enabled")?.addEventListener("change", (ev) => syncNokiaBadge(Boolean(ev.target.checked && document.getElementById("v24-nokia-host")?.value.trim())));
     nokiaCard.querySelector("#v24-nokia-save")?.addEventListener("click", async () => {
       const msg = document.getElementById("v24-nokia-msg");
       const form = readNokiaForm();
       const r = await fetch("/api/v24/nokia/save", { method: "POST", headers: adminHeaders(), body: JSON.stringify(form) });
       const j = await r.json().catch(() => ({}));
-      if (j.ok) syncNokiaBadge(Boolean(form.enabled));
-      if (msg) msg.textContent = j.ok ? t("v24SavedOk", "✓ Saved.") : `⚠ ${j.error || "Failed"}`;
+      if (j.ok) {
+        syncNokiaBadge(Boolean(form.enabled && form.host.trim()));
+        loadNokia().then((s) => showSaved(s.config || {})).catch(() => {});
+      }
+      if (msg) msg.textContent = j.ok ? t("v24SavedOk", "✓ Saved.") : `⚠ ${window.LanMapCore.errorFrom(j, r.status).message}`;
     });
     nokiaCard.querySelector("#v24-nokia-test")?.addEventListener("click", async () => {
       const msg = document.getElementById("v24-nokia-msg");
       if (msg) msg.textContent = t("v24Testing", "Testing…");
       const r = await fetch("/api/v24/nokia/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(readNokiaForm()) });
       const j = await r.json().catch(() => ({}));
-      const firstErr = j.ok && j.errors?.length ? ` · ⚠ ${j.errors[0].host}: ${window.LanMapI18n?.translateMsg?.(j.errors[0].error) ?? j.errors[0].error}` : "";
-      if (msg) msg.textContent = j.ok ? `✓ ${j.mode.toUpperCase()}: ${j.onlineCount}/${j.elementCount} NE · ${j.portsUp}/${j.portsTotal} ports${firstErr}` : `⚠ ${j.error || "Failed"}`;
+      if (msg) msg.textContent = j.ok
+        ? [`✓ ${window.LanMapCore.serverText("nkTested", "Connected. Devices online: {online}/{total} · ports up: {up}/{ports}", { online: j.onlineCount, total: j.elementCount, up: j.portsUp, ports: j.portsTotal })}`, nokiaErrors(j.errors)].filter(Boolean).join("\n⚠ ")
+        : `⚠ ${j.errorList?.length ? nokiaErrors(j.errorList) : window.LanMapCore.errorFrom(j, r.status).message}`;
     });
     const runNokiaSync = async (importUnmatched = false) => {
       const msg = document.getElementById("v24-nokia-msg");
@@ -1355,21 +1371,24 @@
           body: JSON.stringify({ ...readNokiaForm(), importUnmatched: !!importUnmatched }),
         });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        if (!r.ok || !j.ok) throw j.errorList?.length ? new Error(nokiaErrors(j.errorList)) : window.LanMapCore.errorFrom(j, r.status);
         if (j.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(j.topology);
         const total = j.snapshot?.elementCount || 0;
-        const impTxt = j.imported ? `, imported ${j.imported}` : "";
         if (msg) {
-          msg.textContent = `✓ Synced Nokia: matched ${j.matched || 0}${impTxt} of ${total} NE(s).`;
+          const parts = [window.LanMapCore.serverText("cliMatched", "Synced. On the map: {matched}/{total}", { matched: (j.matched || 0) + (j.imported || 0), total })];
+          if (j.imported) parts.push(window.LanMapCore.serverText("cliImported", "{n} imported", { n: j.imported }));
+          msg.textContent = `✓ ${parts.join(" · ")}`;
           const sc = (j.snapshot?.elements || []).map((e) => e.srosCounts).filter(Boolean);
           if (sc.length) {
             const sum = (k) => sc.reduce((a, c) => a + (Number(c[k]) || 0), 0);
-            msg.textContent += ` ${sum("services")} svc (${sum("servicesDown")} down) · ${sum("saps")} SAP (${sum("sapsDown")} down) · ${sum("sdpBinds")} SDP-bind (${sum("mtuMismatches")} MTU) · ${sum("lsps")} LSP (${sum("lspsDown")} down).`;
+            msg.textContent += "\n" + window.LanMapCore.serverText("nkSummary", "Services: {services} (down: {servicesDown}) · SAPs: {saps} (down: {sapsDown}) · SDP bindings: {binds} (MTU mismatch: {mtu}) · LSPs: {lsps} (down: {lspsDown})",
+              { services: sum("services"), servicesDown: sum("servicesDown"), saps: sum("saps"), sapsDown: sum("sapsDown"), binds: sum("sdpBinds"), mtu: sum("mtuMismatches"), lsps: sum("lsps"), lspsDown: sum("lspsDown") });
           }
           if (j.snapshot?.mode === "sros") {
-            msg.textContent += " " + t("v24NokiaAttachedMsg", "{n} device(s) placed on their Nokia ports; {u} MAC address(es) without a known IP skipped.")
+            msg.textContent += "\n" + t("v24NokiaAttachedMsg", "{n} device(s) placed on their Nokia ports; {u} MAC address(es) without a known IP skipped.")
               .replace("{n}", j.devicesAttached || 0).replace("{u}", j.unknownMacs || 0);
           }
+          if (j.snapshot?.errors?.length) msg.textContent += `\n⚠ ${nokiaErrors(j.snapshot.errors)}`;
           if (Number(j.unmatched || 0) > 0) {
             const wrap = document.createElement("div");
             wrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";
@@ -1487,10 +1506,12 @@
         body = table(["", H.node, ""], cap(ev).map((e) => `<tr><td style="white-space:nowrap">${esc(String(e.ts || "").replace("T", " ").slice(0, 19))}</td><td>${esc(e.node)}</td><td><span style="color:${e.severity === "critical" ? "#f87171" : e.severity === "warn" ? "#f59e0b" : "#34d399"}">●</span> ${esc(e.summary)}</td></tr>`));
       }
       const notes = hosts.map((h) => {
-        if (h.error) return `⚠ ${esc(h.name || h.host)}: ${esc(h.error)}`;
         const miss = Object.entries(h.answered || {}).filter(([, v]) => !v).map(([k]) => k);
         const polled = t("v73NkPolled", "Polled {t}").replace("{t}", String(h.polledAt || "").replace("T", " ").slice(0, 19));
-        return `${esc(h.name || h.host)} · ${esc(polled)}${miss.length ? ` · ${esc(t("v73NkNotAnswered", "not answered: {t}").replace("{t}", miss.join(", ")))}` : ""}`;
+        const old = h.failed?.length ? ` · ⚠ ${esc(window.LanMapCore.serverText("nkOld", "no answer this time, last known state shown: {t}", { t: h.failed.join(", ") }))}` : "";
+        const bad = h.error ? `⚠ ${esc(window.LanMapCore.errorText(h))}<br>` : "";
+        if (!h.polledAt) return bad || esc(h.name || h.host);
+        return `${bad}${esc(h.name || h.host)} · ${esc(polled)}${old}${miss.length ? ` · ${esc(t("v73NkNotAnswered", "not answered: {t}").replace("{t}", miss.join(", ")))}` : ""}`;
       }).join("<br>");
       modal.querySelector("#v73-nk-body").innerHTML = hosts.length
         ? `<div class="hint" style="margin-bottom:6px">${notes}</div>${total > shown ? `<div class="hint">${esc(t("v73NkShowing", "Showing {n} of {t}").replace("{n}", shown).replace("{t}", total))}</div>` : ""}${body}`
@@ -1643,9 +1664,8 @@
       if (contResp && contResp.ok) {
         try { cachedContainers = await contResp.json(); } catch (_) {}
       }
-      if (!probeResp.ok) throw new Error(`HTTP ${probeResp.status}`);
-      const res = await probeResp.json();
-      if (!res.ok || !res.topology) throw new Error(res.error || t("probeFailed", "Service probe failed"));
+      const res = await probeResp.json().catch(() => ({}));
+      if (!probeResp.ok || !res.ok || !res.topology) throw window.LanMapCore.errorFrom(res, probeResp.status);
 
       const app = window.LanMapApp;
       app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
@@ -3654,7 +3674,7 @@
           <option value="ha">Home Assistant (switch.*)</option>
         </select>
         <input id="v33-pwr-target" type="text" placeholder="192.168.1.42 / switch.modem_plug" style="flex:1;min-width:160px" />
-        <input id="v33-pwr-delay" type="number" min="2" max="30" value="5" style="width:62px" title="Seconds OFF" />
+        <input id="v33-pwr-delay" type="number" min="2" max="30" value="5" style="width:62px" title="${esc(t("plugSecondsOff", "Seconds without power"))}" />
         <button type="button" class="btn xs primary" id="v33-pwr-go">⚡ ${esc(t("v33PowerBtn", "Power-Cycle"))}</button>
       </div>
       <div class="hint" id="v33-pwr-msg" style="margin-top:6px"></div>
@@ -3672,7 +3692,7 @@
         if (!res) { if (msg) msg.textContent = ""; return; }
         if (msg) msg.textContent = `✅ ${t("v33PowerOk", "Power-cycle triggered")} (${res.kind}, ${res.delaySec}s)`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + e.message;
+        if (msg) msg.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
       }
     });
   }

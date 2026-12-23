@@ -28,12 +28,6 @@
   let backupsCache = [];
   let snmpQueriesState = [];
   let renderSnmpQueriesFn = null;
-  let swosSwitchesState = [];
-  let renderSwosSwitchesFn = null;
-  let rosDevicesState = [];
-  let renderRosDevicesFn = null;
-  let arubaSwitchesState = [];
-  let renderArubaSwitchesFn = null;
   let serviceCheckBusy = false;
   let refreshIspSpeedFn = null;
 
@@ -224,7 +218,7 @@
       if (plat === "windows") {
         setLiveState("windows", payload.error || t("ui.liveAsusWinMsg", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)"));
       } else {
-        setLiveState("unconfigured", (payload.error_key && t(payload.error_key, payload.error)) || payload.error || t("ui.asusNotConfigured", "ASUS router not configured"));
+        setLiveState("unconfigured", window.LanMapCore.errorText(payload));
         if (!payload.error_key) scheduleSlowRetry(30000);
       }
       return;
@@ -244,7 +238,7 @@
     }
 
     if (payload.configured) {
-      setLiveState("error", payload.error || (window.LanMapI18n?.t?.("ui.routerTelemetryUnavail", "Router telemetry temporarily unavailable") || "Router telemetry temporarily unavailable"));
+      setLiveState("error", payload.error ? window.LanMapCore.errorText(payload) : (window.LanMapI18n?.t?.("ui.routerTelemetryUnavail", "Router telemetry temporarily unavailable") || "Router telemetry temporarily unavailable"));
     }
   }
 
@@ -331,7 +325,7 @@
         return;
       }
       if (!lastSettings.asus?.configured) {
-        setLiveState("unconfigured", t("ui.asusNotConfigured", "ASUS router not configured"));
+        setLiveState("unconfigured", t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings."));
         scheduleSlowRetry(30000);
         return;
       }
@@ -487,7 +481,7 @@
           <div class="hud-stat"><span class="hint">CPU</span><strong>${esc(fmtPct(topoRouter.cpuPct))}</strong></div>
           <div class="hud-stat"><span class="hint">${esc(t("ui.memoryWord", "RAM"))}</span><strong>${esc(fmtPct(topoRouter.memPct))}</strong></div>
         </div>
-        <div class="hint" style="font-size:10.5px;margin-top:4px">${esc(liveMessage || t("ui.snapshotLastAsusSync", "Snapshot from last ASUS sync"))}</div>
+        <div class="hint" style="font-size:10.5px;margin-top:4px">${esc(liveMessage || t("ui.snapshotLastSync", "From the last router sync"))}</div>
       `;
       return;
     }
@@ -496,7 +490,7 @@
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       body.innerHTML = `
         <div class="hint" style="font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span>${esc(t("ui.routerApiNotConfigured", "Router telemetry paused (not configured)"))}</span>
+          <span>${esc(lastSettings?.asus?.configured && liveMessage ? liveMessage : t("ui.routerApiNotConfigured", "Router telemetry paused (not configured)"))}</span>
           <button type="button" class="btn xs" id="btn-hud-config">⚙ ${esc(t("ui.hudSetupBtn", "Setup"))}</button>
         </div>
       `;
@@ -840,7 +834,7 @@
         const sn = node.snmp;
         const upH = sn.uptimeSec ? `${Math.floor(sn.uptimeSec / 3600)}h ${Math.floor((sn.uptimeSec % 3600) / 60)}m` : "—";
         const cRows = (Array.isArray(sn.custom) ? sn.custom : []).map(q =>
-          `<div class="kv-row" style="font-size:10.5px"><span>${esc(q.label || q.oid)}</span><span>${q.error ? `<span style="color:var(--red)">${esc(q.error)}</span>` : `${esc(q.value ?? "—")}${q.unit ? ` ${esc(q.unit)}` : ""}`}</span></div>`
+          `<div class="kv-row" style="font-size:10.5px"><span>${esc(q.label || q.oid)}</span><span>${q.error ? `<span style="color:var(--red)">${esc(window.LanMapCore.serverText(q.error_key, q.error, q.error_params))}</span>` : `${esc(q.value ?? "—")}${q.unit ? ` ${esc(q.unit)}` : ""}`}</span></div>`
         ).join("");
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.snmpHealthTitle", "📡 SNMP Health"))}</div>
@@ -855,9 +849,9 @@
         const il = node.ilo;
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.hpIloTitle", "🖥 HP iLO (Redfish)"))}</div>
-          <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(il.model || "HPE ProLiant")}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(il.model || "—")}</span></div>
           ${il.iloVersion ? `<div class="kv-row"><span>iLO FW</span><span>${esc(il.iloVersion)}</span></div>` : ""}
-          <div class="kv-row"><span>${esc(t("ui.powerHealthLabel", "Power / Health"))}</span><span style="color:${il.health === "OK" ? "var(--green)" : "var(--amber)"}">${esc(il.powerState || "—")} · ${esc(il.health || "—")}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.powerHealthLabel", "Power / Health"))}</span><span style="color:${il.health === "OK" ? "var(--green)" : il.health ? "var(--amber)" : "inherit"}">${esc(il.powerState || "—")} · ${esc(il.health || "—")}</span></div>
           ${il.cpuCount || il.memoryGiB ? `<div class="kv-row"><span>${esc(t("ui.computeLabel", "Compute"))}</span><span>${esc(il.cpuCount || 0)} CPU · ${esc(il.memoryGiB ?? "—")} GiB</span></div>` : ""}
           ${il.inletTempC != null || il.maxTempC != null ? `<div class="kv-row"><span>${esc(t("ui.thermalLabel", "Thermal"))}</span><span>${esc(t("ui.inletWord", "Inlet"))} ${il.inletTempC ?? "—"}°C · ${esc(t("ui.maxWord", "Max"))} ${il.maxTempC ?? "—"}°C</span></div>` : ""}
           ${il.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span>${esc(il.powerWatts)} W</span></div>` : ""}
@@ -899,12 +893,14 @@
       })() : ""}
       ${node.aruba && typeof node.aruba === "object" ? (() => {
         const ar = node.aruba;
+        const poe = (Array.isArray(node.ports) ? node.ports : []).map((p) => Number(p?.poeWatts) || 0).filter((w) => w > 0);
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🔷 HP Aruba Switch</div>
           <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(ar.model || "HPE Aruba")}</span></div>
           ${ar.firmware ? `<div class="kv-row"><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><span>${esc(ar.firmware)}</span></div>` : ""}
           ${ar.serial ? `<div class="kv-row"><span>${esc(t("ui.serialLabel", "Serial"))}</span><span>${esc(ar.serial)}</span></div>` : ""}
           <div class="kv-row"><span>${esc(t("ui.portsUpLabel", "Ports Up"))}</span><span>${esc(ar.upCount ?? 0)} / ${esc(ar.portCount ?? 0)}</span></div>
+          ${poe.length ? `<div class="kv-row"><span>PoE</span><span>${esc(Math.round(poe.reduce((a, b) => a + b, 0) * 10) / 10)} W · ${esc(t("ui.v24ColPorts", "Ports"))} ${esc(poe.length)}</span></div>` : ""}
         </div>`;
       })() : ""}
       ${node.arubaCentral && typeof node.arubaCentral === "object" ? (() => {
@@ -989,7 +985,7 @@
         const lkResp = await fetch(apiUrl(`/api/mac-lookup?mac=${encodeURIComponent(primaryMac)}&refresh=true`));
         const lkRes = await lkResp.json().catch(() => ({}));
         if (!lkResp.ok || !lkRes.ok || !lkRes.info) {
-          throw new Error(lkRes.error || `HTTP ${lkResp.status}`);
+          throw window.LanMapCore.errorFrom(lkRes, lkResp.status);
         }
         node.macInfo = lkRes.info;
         if (lkRes.cacheCount !== undefined) updateMacCacheBadge(lkRes.cacheCount);
@@ -1005,7 +1001,7 @@
       }
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       if (res.topology) {
         app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
@@ -1055,9 +1051,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nodeId ? { nodeIds: [nodeId] } : {}),
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const res = await resp.json();
-      if (!res.ok || !res.topology) throw new Error(res.error || "Service probe failed");
+      const res = await resp.json().catch(() => ({}));
+      if (!resp.ok || !res.ok || !res.topology) throw window.LanMapCore.errorFrom(res, resp.status);
 
       app?.mergeServerSnapshot(res.topology, { version: res.topology.meta?.version });
       // Ensure services array syncs even if mergeServerSnapshot doesn't copy empty arrays
@@ -1081,7 +1076,7 @@
         fetchHistory();
       }
     } catch (err) {
-      app?.flashBanner(`⚠ ${t("ui.probeFailed", "Service probe failed")}: ${err.message}`, 6000);
+      app?.flashBanner(`⚠ ${t("ui.probeFailed", "Service probe failed")}: ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 6000);
     } finally {
       serviceCheckBusy = false;
       btns.forEach((b, idx) => {
@@ -1102,12 +1097,13 @@
     try {
       const res = forceCheck
         ? await authFetch("/api/domains-certs/check", { method: "POST", body: JSON.stringify({}) })
-        : await (await fetch(apiUrl("/api/domains-certs"))).json();
-      if (res && res.ok) {
-        cachedDomainsCerts = Array.isArray(res.items) ? res.items : [];
-        renderDomainsCertsCard();
-      }
-    } catch {}
+        : await authFetch("/api/domains-certs");
+      if (!res?.ok) throw window.LanMapCore.errorFrom(res, "");
+      cachedDomainsCerts = Array.isArray(res.items) ? res.items : [];
+      renderDomainsCertsCard();
+    } catch (err) {
+      if (forceCheck) app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000);
+    }
   }
 
   function renderDomainsCertsCard() {
@@ -1128,11 +1124,15 @@
       const metaTxt = item.type === "ssl"
         ? `:${item.port || 443}${item.issuer ? ` · ${item.issuer}` : ""}`
         : (item.registrar || "RDAP");
+      const notes = [
+        item.error ? window.LanMapCore.errorText(item) : "",
+        item.type === "ssl" && item.verified === false && item.verifyError ? window.LanMapCore.serverText("certNotTrusted", "Browsers do not trust this certificate: {why}", { why: item.verifyError }) : "",
+      ].filter(Boolean).map((x) => `<div class="hint" style="color:var(--amber);white-space:normal;font-size:11px">⚠ ${esc(x)}</div>`).join("");
       return `<div class="event-row" style="justify-content:space-between;gap:8px">
         <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
           <span class="badge">${esc(String(item.type || "domain").toUpperCase())}</span>
           <b>${esc(item.target)}</b>
-          <span class="hint">${esc(metaTxt)}</span>
+          <span class="hint">${esc(metaTxt)}</span>${notes}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${esc(daysTxt)}</span>
@@ -1143,13 +1143,12 @@
     el.querySelectorAll(".btn-del-dc").forEach(btn => {
       btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.idx);
-        const next = cachedDomainsCerts.filter((_, i) => i !== idx);
+        const { type, target, port } = cachedDomainsCerts[idx] || {};
         try {
-          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ items: next }) });
-          if (res.ok) {
-            cachedDomainsCerts = res.items || next;
-            renderDomainsCertsCard();
-          }
+          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ remove: { type, target, port } }) });
+          if (!res.ok) throw window.LanMapCore.errorFrom(res, "");
+          cachedDomainsCerts = res.items || [];
+          renderDomainsCertsCard();
         } catch (err) {
           app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4000);
         }
@@ -1198,11 +1197,30 @@
     const oauthEl = byId("set-rep-oauth-fields");
     if (smtpEl) smtpEl.style.display = isOauth ? "none" : "";
     if (oauthEl) oauthEl.style.display = isOauth ? "" : "none";
+    const port = byId("set-rep-smtp-port");  // the usual port of the other kind; an own port stays
+    if (port && prov === "smtps" && port.value === "587") port.value = "465";
+    if (port && prov === "smtp" && port.value === "465") port.value = "587";
+  }
+
+  function showReportMsg(kind, text) {
+    const el = byId("set-reports-msg");
+    if (el) { el.textContent = text; el.className = `settings-msg ${kind}`; }
+  }
+
+  // When the last report went out, and why the newest one did not (also a scheduled one that nobody watched).
+  function renderReportLast(rep) {
+    const el = byId("set-reports-last");
+    if (!el) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const why = rep.lastError ? window.LanMapCore.serverText(rep.lastErrorKey, rep.lastError, rep.lastErrorParams) : "";
+    const when = rep.lastSentAt ? `${t("ui.v69LastSent", "Last sent")}: ${window.LanMapI18n?.formatDateTime?.(rep.lastSentAt) || rep.lastSentAt}` : "";
+    el.innerHTML = [when ? esc(when) : "", why ? `<span style="color:var(--red)">⚠ ${esc(why)}</span>` : ""].filter(Boolean).join("<br>");
+    el.style.display = when || why ? "" : "none";
   }
 
   async function loadReportSettings() {
     try {
-      const resp = await fetch(apiUrl("/api/reports/settings"));
+      const resp = await apiFetch("/api/reports/settings");
       if (!resp.ok) return;
       const res = await resp.json();
       const rep = res?.reports;
@@ -1224,13 +1242,18 @@
       const b = byId("set-reports-badge");
       if (b) {
         b.className = "badge";
-        if (rep.enabled && (rep.hasRefreshToken || rep.smtpHost)) {
+        if (rep.ready) {
           b.classList.add("ok");
           b.textContent = t("ui.configuredLabel", "Configured");
         } else {
           b.textContent = t("ui.notConfiguredLabel", "Not Configured");
         }
       }
+      for (const [id, saved] of [["set-rep-pass", rep.hasPassword], ["set-rep-csec", rep.hasClientSecret]]) {
+        const el = byId(id);
+        if (el) { el.value = ""; el.placeholder = saved ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : ""; }
+      }
+      renderReportLast(rep);
     } catch {}
   }
 
@@ -1330,7 +1353,8 @@
             <b>${esc(al.label || al.kind || "")}</b>
             <span class="hint">${esc(tsStr)}</span>
           </div>
-          <div class="hint" style="margin-top:2px">${esc(al.message || al.info || "")}</div>
+          <div class="hint" style="margin-top:2px">${esc(al.message || "")}</div>
+          ${al.ok || !al.info ? "" : `<div class="hint" style="color:var(--red)">${esc(window.LanMapCore.serverText(al.infoKey, al.info, al.infoParams))}</div>`}
         </div>
         <div style="flex-shrink:0">${ackBtn}</div>
       </div>`;
@@ -1338,10 +1362,10 @@
     el.querySelectorAll(".btn-ack-alert").forEach(btn => {
       btn.addEventListener("click", async () => {
         try {
-          await authFetch("/api/alerts/ack", { method: "POST", body: JSON.stringify({ id: btn.dataset.aid }) });
+          await window.LanMapCore.postJson(apiUrl("/api/alerts/ack"), { id: btn.dataset.aid });
           await fetchAlertHistory();
         } catch (err) {
-          app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4000);
+          app?.flashBanner?.(`⚠ ${err.message}`, 4000);
         }
       });
     });
@@ -1515,7 +1539,7 @@
     if (wanChart) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const emptyMsg = liveMode === "unconfigured" || liveMode === "windows"
-        ? (liveMessage || t("ui.asusStreamConfigHint", "Configure ASUS router in Settings on Linux/Docker to stream live WAN bandwidth."))
+        ? (liveMessage || t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings."))
         : t("ui.collectingWanSamples", "Collecting live WAN throughput samples…");
       wanChart.innerHTML = buildMultiSeriesChartSvg(
         telemetrySamples,
@@ -1621,7 +1645,7 @@
     );
 
     if (!apNodes.length) {
-      el.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noAsusAiMeshNodes", "No ASUS router or AiMesh nodes found in topology.") || "No ASUS router or AiMesh nodes found in topology.")}</div>`;
+      el.innerHTML = `<div class="hint">${esc(window.LanMapCore.serverText("noApNodes", "There are no routers or access points on the map yet."))}</div>`;
       return;
     }
 
@@ -1906,6 +1930,31 @@
     }
   }
 
+  function problemsText(list) { // "Attic: The device refused the sign-in. …; … (+2)" of the errors the server gives per device
+    const texts = list.slice(0, 3).map((p) => `${p.name ? `${p.name}: ` : ""}${window.LanMapCore.serverText(p.error_key, p.error, p.error_params)}`);
+    return texts.join("; ") + (list.length > 3 ? ` (+${list.length - 3})` : "");
+  }
+
+  // Off, connected, failing (the reason as a tooltip) or just set up
+  function clientBadges(res) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+    const badge = (id, s, details, ready = "") => {
+      const b = byId(id);
+      if (!b || !s) return;
+      const failing = s.enabled && !s.connected && s.lastError;
+      b.className = `badge${!s.enabled || !(s.configured || s.connected || ready) ? "" : failing ? " err" : " ok"}`;
+      b.title = failing ? (s.lastProblems?.length ? problemsText(s.lastProblems) : s.lastError) : "";
+      b.textContent = !s.enabled ? t("disabledLabel", "Disabled")
+        : failing ? t("errorLabel", "Error")
+          : ready || (s.connected ? `${t("connectedLabel", "Connected")}${details ? ` (${details})` : ""}`
+            : s.configured ? t("configuredLabel", "Configured") : t("notConfiguredLabel", "Not Configured"));
+    };
+    badge("set-ilo-badge", res.ilo, res.ilo?.health);
+    badge("set-nebula-badge", res.nebula, res.nebula?.deviceCount || 0);
+    badge("set-ac-badge", res.arubaCentral, `${res.arubaCentral?.apCount || 0} AP`);
+    badge("set-snmp-badge", res.snmp, "", `${(res.snmp?.queries || []).length} ${t("snmpQueriesWord", "queries")} · ${res.snmp?.polledDevices || 0} ${t("snmpPolledWord", "polled")}`);
+  }
+
   // The Sync menu lists an integration only once it is set up in Settings (they used to be listed always,
   // and a click on one that was never configured only flashed an error).
   function syncMenuFollowsIntegrations(res) {
@@ -2040,22 +2089,15 @@
   }
 
   async function saveAlertSettings() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     showBoxMsg("set-alerts-msg", "", "");
     const btn = byId("btn-save-alerts");
     if (btn) btn.disabled = true;
     try {
-      const payload = readAlertPayloadFromForm();
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alerts: payload })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoadedAll(res);
-      showBoxMsg("set-alerts-msg", "ok", window.LanMapI18n?.t?.("ui.alertsSaved", "✓ Webhook alert settings saved.") || "✓ Webhook alert settings saved.");
+      onSettingsLoadedAll(await window.LanMapCore.postJson(apiUrl("/api/settings"), { alerts: readAlertPayloadFromForm() }));
+      showBoxMsg("set-alerts-msg", "ok", t("ui.alertsSaved", "✓ Webhook alert settings saved."));
     } catch (err) {
-      showBoxMsg("set-alerts-msg", "err", `${window.LanMapI18n?.t?.("ui.saveFailed", "Failed to save alert settings") || "Failed to save alert settings"}: ${err.message}`);
+      showBoxMsg("set-alerts-msg", "err", `${t("ui.saveFailed", "Failed to save alert settings")}: ${err.message}`);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -2067,42 +2109,47 @@
     const btn = byId("btn-test-alerts");
     if (btn) btn.disabled = true;
     try {
-      const payload = readAlertPayloadFromForm();
-      const resp = await fetch(apiUrl("/api/alerts/test"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alerts: payload })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      showBoxMsg("set-alerts-msg", "ok", `✓ ${res.detail || "Test alert sent successfully."}`);
+      await window.LanMapCore.postJson(apiUrl("/api/alerts/test"), { alerts: readAlertPayloadFromForm() });
+      showBoxMsg("set-alerts-msg", "ok", `✓ ${t("ui.v43PushTestSent", "Test alert sent")}`);
     } catch (err) {
-      const rawErr = String(err?.message || err);
-      const errTxt = /Discord webhook URL must start with http:\/\/ or https:\/\//i.test(rawErr)
-        ? t("ui.discordUrlHttpErr", rawErr)
-        : rawErr;
-      showBoxMsg("set-alerts-msg", "err", `${t("ui.alertsTestFailed", "Test alert failed")}: ${errTxt}`);
+      showBoxMsg("set-alerts-msg", "err", `${t("ui.alertsTestFailed", "Test alert failed")}: ${err.message}`);
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
-  async function clearAlertSecret(fieldKey, label) {
+  async function sendDigest() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.clearSavedConfirm", "Clear saved {label} from server settings?").replace("{label}", label))) return;
+    const btn = byId("btn-send-digest");
+    if (btn) btn.disabled = true;
+    try {
+      const d = (await window.LanMapCore.postJson(apiUrl("/api/alerts/digest"), {})).digest;
+      const list = (items) => items.slice(0, 8).join(", ") + (items.length > 8 ? ` +${items.length - 8}` : "");
+      showBoxMsg("set-alerts-msg", "ok", `${t("ui.digestSentPrefix", "✓ Digest sent:")} ${[
+        `${d.online}/${d.total} ${t("ui.onlineWord", "online")}`,
+        d.wanMs === null ? "" : `${t("ui.digestWanLatency", "WAN Latency:")} ${d.wanMs} ms (${t("ui.digestLossWord", "loss")} ${d.lossPct}%)`,
+        d.offline.length ? `${t("ui.digestOfflineLabel", "Offline:")} ${list(d.offline)}` : "",
+        d.pools.length ? `${t("ui.digestPoolWarnings", "Pool Warnings:")} ${list(d.pools)}` : "",
+        d.certs.length ? `${t("ui.digestCerts", "Expiring certificates:")} ${list(d.certs)}` : "",
+      ].filter(Boolean).join(" | ")}`);
+    } catch (err) {
+      showBoxMsg("set-alerts-msg", "err", `⚠ ${err.message}`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    fetchAlertHistory();
+  }
+
+  async function clearAlertSecret(fieldKey, inputId) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const label = byId(inputId)?.closest(".field")?.querySelector("label")?.textContent.replace(/\s*\(.*\)\s*$/, "") || fieldKey;
+    if (!await window.LanMapUI.confirm(t("ui.clearSavedConfirm", "Clear saved {label} from server settings?").replace("{label}", label), { danger: true })) return;
     showBoxMsg("set-alerts-msg", "", "");
     try {
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alerts: { [fieldKey]: true } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoaded(res);
-      showBoxMsg("set-alerts-msg", "ok", `✓ Saved ${label} cleared.`);
+      onSettingsLoaded(await window.LanMapCore.postJson(apiUrl("/api/settings"), { alerts: { [fieldKey]: true } }));
+      showBoxMsg("set-alerts-msg", "ok", t("ui.alSecretCleared", "✓ {label}: removed from the server.").replace("{label}", label));
     } catch (err) {
-      showBoxMsg("set-alerts-msg", "err", `Failed to clear ${label}: ${err.message}`);
+      showBoxMsg("set-alerts-msg", "err", `${t("ui.saveFailed", "Failed to save alert settings")}: ${err.message}`);
     }
   }
 
@@ -2207,10 +2254,10 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
       onSettingsLoaded(res);
-      showBoxMsg("set-mac-msg", "ok", "✓ Saved MACLookup.app API key cleared.");
+      showBoxMsg("set-mac-msg", "ok", `✓ ${window.LanMapCore.serverText("macKeyCleared", "The saved MACLookup.app API key was removed.")}`);
     } catch (err) {
       if (btn) btn.disabled = wasDisabled;
-      showBoxMsg("set-mac-msg", "err", `Failed to clear API key: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     }
   }
 
@@ -2231,7 +2278,7 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.topology) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
       app?.saveData?.(false);
@@ -2244,10 +2291,10 @@
       const apiCalls = Number(res.apiCalls) || 0;
       const errors = Number(res.errors) || 0;
       const totalNodes = Number(res.totalNodes) || 0;
-      const summary = `${t("ui.macEnrichedSummary", "✓ Enriched")} ${enriched}/${totalNodes} ${t("ui.deviceWord", "device(s)")} (fromCache: ${fromCache}, apiCalls: ${apiCalls}, errors: ${errors}).`;
+      const summary = `${t("ui.macEnrichedSummary", "✓ Enriched")} ${enriched}/${totalNodes} ${t("ui.deviceWord", "device(s)")} (${window.LanMapCore.serverText("macEnrichCounts", "{cache} from the cache, {api} asked online, {err} failed", { cache: fromCache, api: apiCalls, err: errors })})`;
       showBoxMsg("set-mac-msg", errors > 0 && enriched === 0 ? "err" : "ok", summary);
     } catch (err) {
-      showBoxMsg("set-mac-msg", "err", `MAC enrichment failed: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -2269,11 +2316,11 @@
         body: JSON.stringify({})
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       updateMacCacheBadge(res.cacheCount ?? 0);
-      showBoxMsg("set-mac-msg", "ok", `✓ MAC lookup cache cleared (${Number(res.cacheCount) || 0} cached).`);
+      showBoxMsg("set-mac-msg", "ok", `✓ ${window.LanMapCore.serverText("macCacheCleared", "The cache of MAC lookups was cleared.")}`);
     } catch (err) {
-      showBoxMsg("set-mac-msg", "err", `Failed to clear MAC cache: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -2304,7 +2351,7 @@
       const resp = await fetch(apiUrl(`/api/mac-lookup?mac=${encodeURIComponent(mac)}`));
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.info) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       if (res.cacheCount !== undefined) updateMacCacheBadge(res.cacheCount);
       if (resultEl) {
@@ -2321,7 +2368,7 @@
         resultEl.innerHTML = "";
         resultEl.classList.add("hidden");
       }
-      showBoxMsg("set-mac-msg", "err", `MAC lookup test failed: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -2369,8 +2416,6 @@
     }).join("");
   }
 
-  // A refusal of the offsite backup in the screen's language
-  const offsiteErr = (key, text) => (key && window.LanMapI18n?.t?.(key, text)) || text || "";
   const offsiteT = (key, fb) => window.LanMapI18n?.t?.(key, fb) || fb;
 
   async function loadOffsiteBackupConfig() {
@@ -2397,7 +2442,7 @@
       const stEl = byId("v78-offsite-status");
       if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? offsiteT("errorLabel", "Error") : offsiteT("v48Enabled", "Enabled")) : offsiteT("v75Off", "Off");
       const lastEl = byId("v78-offsite-last");
-      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${offsiteErr(c.last_sync_error_key, c.last_sync_error)}` : ""}` : "";
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${window.LanMapCore.serverText(c.last_sync_error_key, c.last_sync_error, c.last_sync_error_params)}` : ""}` : "";
       toggleOffsiteTargetFields();
     } catch (_) {}
   }
@@ -2437,7 +2482,7 @@
         body: JSON.stringify(body),
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSaved", "Offsite backup settings saved.")}`);
       loadOffsiteBackupConfig();
     } catch (err) {
@@ -2452,7 +2497,7 @@
     try {
       const resp = await fetch(apiUrl("/api/backups/offsite-sync"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSynced", "Offsite backup uploaded")}: ${res.file || ""} (${res.bytes || 0} B)`);
       loadOffsiteBackupConfig();
     } catch (err) {
@@ -2462,11 +2507,47 @@
     }
   }
 
+  // A backup file from the folder, WebDAV or S3 back in: first a look at what is in it, then a question, then the restore
+  async function restoreFromOffsiteFile(file) {
+    const core = window.LanMapCore;
+    const label = offsiteT("offsiteRestoreBtn", "Restore from Offsite Backup");
+    const btn = byId("v78-offsite-restore");
+    btn.disabled = true;
+    showBoxMsg("v78-offsite-msg", "", "");
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(String(rd.result).split(",")[1] || "");
+        rd.onerror = () => reject(rd.error);
+        rd.readAsDataURL(file);
+      });
+      const body = { data, passphrase: byId("v78-offsite-restore-pass").value };
+      const found = await core.postJson("/api/backups/offsite-restore", { ...body, check: true });
+      const when = window.LanMapI18n?.formatDateTime?.(found.createdAt) || found.createdAt;
+      const ask = core.serverText("offsiteRestoreAsk", "Backup from {when} with {n} devices. Replace the map of this server with it? The current map is backed up first.", { when, n: found.devices });
+      if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
+      const headers = await core.stepUpHeaders(label);
+      if (!headers) return;
+      await core.postJson("/api/backups/offsite-restore", { ...body, settings: byId("v78-offsite-restore-set").checked, endpoints: byId("v78-offsite-restore-ep").checked }, headers);
+      window.location.reload();
+    } catch (err) {
+      showBoxMsg("v78-offsite-msg", "err", err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   if (!window._v78OffsiteBound) {
     window._v78OffsiteBound = true;
     byId("v78-offsite-type")?.addEventListener("change", toggleOffsiteTargetFields);
     byId("v78-offsite-save")?.addEventListener("click", saveOffsiteBackupConfig);
     byId("v78-offsite-sync")?.addEventListener("click", runOffsiteBackupSyncNow);
+    byId("v78-offsite-restore")?.addEventListener("click", () => byId("v78-offsite-restore-file")?.click());
+    byId("v78-offsite-restore-file")?.addEventListener("change", (ev) => {
+      const file = ev.target.files?.[0];
+      ev.target.value = "";
+      if (file) restoreFromOffsiteFile(file);
+    });
   }
 
   async function loadBackupsList() {
@@ -2494,11 +2575,11 @@
     try {
       const resp = await fetch(apiUrl("/api/backups"), { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       renderBackupsList(res.backups || []);
       showBoxMsg("set-backups-msg", "ok", `${t("ui.createdSnapshot", "✓ Created snapshot")} ${res.backup?.name || ""}.`);
     } catch (err) {
-      showBoxMsg("set-backups-msg", "err", `Backup failed: ${err.message}`);
+      showBoxMsg("set-backups-msg", "err", err.message);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -2510,29 +2591,20 @@
       const resp = await fetch(apiUrl(`/api/backups/download?name=${encodeURIComponent(name)}`));
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
-        throw new Error(err.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(err, resp.status);
       }
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      window.LanMapCore.saveFile(name, await resp.blob());
     } catch (err) {
-      showBoxMsg("set-backups-msg", "err", `Download failed: ${err.message}`);
+      showBoxMsg("set-backups-msg", "err", err.message);
     }
   }
 
   async function restoreBackupByName(name) {
     if (!name) return;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.confirmRestoreBackup", 'Restore topology snapshot "{name}"? Your current topology.json will be backed up automatically first.').replace("{name}", name))) {
+    if (!(await window.LanMapUI.confirm(t("ui.confirmRestoreBackup", 'Restore topology snapshot "{name}"? Your current topology.json will be backed up automatically first.').replace("{name}", name), { danger: true }))) {
       return;
     }
-    showBoxMsg("set-backups-msg", "info", `Restoring ${name}…`);
     try {
       const resp = await fetch(apiUrl("/api/backups/restore"), {
         method: "POST",
@@ -2541,7 +2613,7 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.topology) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       if (!res.topology.customIcons || typeof res.topology.customIcons !== "object") {
         res.topology.customIcons = {};
@@ -2555,10 +2627,11 @@
       app?.renderCustomIconsGallery();
       if (Array.isArray(res.backups)) renderBackupsList(res.backups);
       else await loadBackupsList();
-      showBoxMsg("set-backups-msg", "ok", `✓ Restored v${res.version} from ${res.restoredFrom || name} (previous state backed up).`);
-      app?.flashBanner((window.LanMapI18n?.t?.("ui.restoredTopoBanner", "↺ Restored topology v{ver} from {name}") || "↺ Restored topology v{ver} from {name}").replace("{ver}", String(res.version)).replace("{name}", name), 5500);
+      const done = t("ui.restoredTopoBanner", "↺ Restored topology v{ver} from {name}").replace("{ver}", String(res.version)).replace("{name}", name);
+      showBoxMsg("set-backups-msg", "ok", done);
+      app?.flashBanner(done, 5500);
     } catch (err) {
-      showBoxMsg("set-backups-msg", "err", `Restore failed: ${err.message}`);
+      showBoxMsg("set-backups-msg", "err", err.message);
     }
   }
 
@@ -2635,8 +2708,12 @@
       if ((res.linksCreated || 0) > 0 || (res.linksConfirmed || 0) > 0) {
         await app?.reloadTopology?.();
       }
-      const msg = `${t("ui.lldpSummary", "🔗 LLDP/CDP")}: ${res.polled || 0} ${t("ui.hostsWord", "hosts")}, ${res.neighborsFound || 0} ${t("ui.neighborsWord", "neighbors")}, +${res.linksCreated || 0} ${t("ui.createdWord", "created")}, ${res.linksConfirmed || 0} ${t("ui.confirmedWord", "confirmed")}`;
-      app?.flashBanner?.(msg, 6000);
+      if (!res.ok) throw window.LanMapCore.errorFrom(res, "");
+      const silent = Array.isArray(res.silent) ? res.silent : [];
+      const more = Number(res.silentCount || 0) - Math.min(6, silent.length);
+      const who = silent.length ? ` · ⚠ ${window.LanMapCore.serverText("noAnswerFrom", "No answer from: {list}", { list: silent.slice(0, 6).join(", ") + (more > 0 ? ` +${more}` : "") })}` : "";
+      const msg = `${t("ui.lldpSummary", "🔗 LLDP/CDP")}: ${res.polled || 0} ${t("ui.hostsWord", "hosts")}, ${res.neighborsFound || 0} ${t("ui.neighborsWord", "neighbors")}, +${res.linksCreated || 0} ${t("ui.createdWord", "created")}, ${res.linksConfirmed || 0} ${t("ui.confirmedWord", "confirmed")}${who}`;
+      app?.flashBanner?.(msg, who ? 10000 : 6000);
     } catch (err) {
       app?.flashBanner?.(`⚠ LLDP/CDP: ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 6000);
     } finally {
@@ -2678,7 +2755,7 @@
         const btn = e.currentTarget;
         const type = byId("dc-add-type")?.value || "domain";
         const rawTarget = String(byId("dc-add-target")?.value || "").trim();
-        const target = rawTarget.replace(/^https?:\/\//i, "").split("/")[0].trim();
+        const target = rawTarget;
         const listEl = byId("stats-domains-certs-list");
         if (!target) {
           byId("dc-add-target")?.focus?.({ preventScroll: true });
@@ -2687,98 +2764,91 @@
         }
         const port = Number(byId("dc-add-port")?.value || 443);
         const warnDays = Number(byId("dc-add-warn")?.value || 14);
-        const next = [...cachedDomainsCerts, { type, target, port, warnDays }];
         const origTxt = btn ? btn.textContent : "+ Add";
         if (btn) { btn.disabled = true; btn.textContent = "⏳…"; }
         try {
-          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ items: next }) });
-          if (res && res.ok) {
-            cachedDomainsCerts = res.items || next;
-            if (byId("dc-add-target")) byId("dc-add-target").value = "";
-            renderDomainsCertsCard();
-          } else {
-            const msg = res?.error || "Failed (check Admin PIN / login)";
-            app?.flashBanner?.(`⚠ ${msg}`, 4500);
-            if (listEl) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ ${esc(msg)}</div>`;
-          }
+          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ add: { type, target, port, warnDays } }) });
+          if (!res?.ok) throw window.LanMapCore.errorFrom(res, "");
+          cachedDomainsCerts = res.items || [];
+          if (byId("dc-add-target")) byId("dc-add-target").value = "";
+          renderDomainsCertsCard();
         } catch (err) {
-          const msg = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
-          app?.flashBanner?.(`⚠ ${msg}`, 4500);
-          if (listEl) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ ${esc(msg)}</div>`;
+          app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000); // the list stays on the page
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = origTxt; }
         }
       });
 
       byId("set-rep-provider")?.addEventListener("change", toggleReportProviderFields);
+      const saveReports = () => window.LanMapCore.postJson(apiUrl("/api/reports/settings"), {
+        enabled: Boolean(byId("set-rep-enabled")?.checked),
+        mode: byId("set-rep-mode")?.value || "executive",
+        format: byId("set-rep-format")?.value || "pdf",
+        scheduleHours: Number(byId("set-rep-sched")?.value || 0),
+        provider: byId("set-rep-provider")?.value || "smtp",
+        to: byId("set-rep-to")?.value || "",
+        from: byId("set-rep-from")?.value || "",
+        smtpHost: byId("set-rep-smtp-host")?.value || "",
+        smtpPort: Number(byId("set-rep-smtp-port")?.value || 587),
+        username: byId("set-rep-user")?.value || "",
+        password: byId("set-rep-pass")?.value || "",
+        clientId: byId("set-rep-cid")?.value || "",
+        clientSecret: byId("set-rep-csec")?.value || "",
+        tenantId: byId("set-rep-tenant")?.value || "common",
+      });
+      const repT = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       byId("btn-save-reports")?.addEventListener("click", async () => {
-        const msgEl = byId("set-reports-msg");
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         try {
-          const payload = {
-            enabled: Boolean(byId("set-rep-enabled")?.checked),
-            mode: byId("set-rep-mode")?.value || "executive",
-            format: byId("set-rep-format")?.value || "pdf",
-            scheduleHours: Number(byId("set-rep-sched")?.value || 0),
-            provider: byId("set-rep-provider")?.value || "smtp",
-            to: byId("set-rep-to")?.value || "",
-            from: byId("set-rep-from")?.value || "",
-            smtpHost: byId("set-rep-smtp-host")?.value || "",
-            smtpPort: Number(byId("set-rep-smtp-port")?.value || 587),
-            username: byId("set-rep-user")?.value || "",
-            password: byId("set-rep-pass")?.value || "",
-            clientId: byId("set-rep-cid")?.value || "",
-            clientSecret: byId("set-rep-csec")?.value || "",
-            tenantId: byId("set-rep-tenant")?.value || "common",
-          };
-          await authFetch("/api/reports/settings", { method: "POST", body: JSON.stringify(payload) });
-          if (msgEl) { msgEl.textContent = t("ui.reportsSaved", "✓ Report settings saved."); msgEl.className = "settings-msg ok"; }
+          await saveReports();
+          showReportMsg("ok", repT("ui.reportsSaved", "✓ Report settings saved."));
           loadReportSettings();
         } catch (err) {
-          if (msgEl) { msgEl.textContent = `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`; msgEl.className = "settings-msg err"; }
+          showReportMsg("err", `⚠ ${err.message}`);
         }
       });
       byId("btn-send-report-now")?.addEventListener("click", async () => {
-        const msgEl = byId("set-reports-msg");
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        showReportMsg("ok", repT("ui.sendingReport", "⏳ Sending report…"));
         try {
-          if (msgEl) { msgEl.textContent = t("ui.sendingReport", "⏳ Sending report…"); msgEl.className = "settings-msg ok"; }
-          const res = await authFetch("/api/reports/send", {
-            method: "POST",
-            body: JSON.stringify({
-              mode: byId("set-rep-mode")?.value || "executive",
-              format: byId("set-rep-format")?.value || "pdf",
-            }),
-          });
-          if (msgEl) {
-            msgEl.textContent = res.ok ? t("ui.reportSent", "✓ Report sent.") : `⚠ ${res.error || "Failed"}`;
-            msgEl.className = `settings-msg ${res.ok ? "ok" : "err"}`;
-          }
+          await saveReports();  // send with what the card shows, not with what was saved before
+          const res = await window.LanMapCore.postJson(apiUrl("/api/reports/send"), {});
+          const w = res.warning;
+          showReportMsg(w ? "err" : "ok", repT("ui.reportSent", "✓ Report sent.")
+            + (w ? ` ⚠ ${window.LanMapCore.serverText(w.error_key, w.error, w.error_params)}` : ""));
         } catch (err) {
-          if (msgEl) { msgEl.textContent = `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`; msgEl.className = "settings-msg err"; }
+          showReportMsg("err", `⚠ ${err.message}`);
         }
+        loadReportSettings();
       });
       byId("btn-rep-oauth-connect")?.addEventListener("click", async () => {
-        const prov = byId("set-rep-provider")?.value || "gmail";
-        const cid = encodeURIComponent(byId("set-rep-cid")?.value || "");
-        const ten = encodeURIComponent(byId("set-rep-tenant")?.value || "common");
-        const orig = encodeURIComponent(location.origin);
         try {
-          const r = await (await fetch(apiUrl(`/api/reports/oauth-url?provider=${encodeURIComponent(prov)}&clientId=${cid}&tenantId=${ten}&origin=${orig}`))).json();
-          if (r.ok && r.url) window.open(r.url, "_blank", "width=560,height=680");
-          else app?.flashBanner?.(`⚠ ${r.error || "OAuth error"}`, 5000);
+          await saveReports();  // the provider's answer is checked with the saved client ID and secret
+          const res = await window.LanMapCore.fetchJson(apiUrl(`/api/reports/oauth-url?provider=${encodeURIComponent(byId("set-rep-provider")?.value || "gmail")}&origin=${encodeURIComponent(location.origin)}`));
+          if (!/^https:\/\//i.test(String(res.url || ""))) throw window.LanMapCore.errorFrom(res, "");
+          window.open(res.url, "lanmap_report_oauth", "width=560,height=680");
         } catch (err) {
-          app?.flashBanner?.(`⚠ ${err.message}`, 5000);
+          showReportMsg("err", `⚠ ${err.message}`);
         }
       });
-      byId("btn-dl-report-pdf")?.addEventListener("click", () => {
-        const mode = byId("set-rep-mode")?.value || "executive";
-        window.open(apiUrl(`/api/reports/download?format=pdf&mode=${encodeURIComponent(mode)}`), "_blank");
+      window.addEventListener("message", (ev) => {
+        if (ev.origin !== window.location.origin) return;
+        if (ev?.data?.type === "lanmap-report-oauth-fail") showReportMsg("err", `⚠ ${window.LanMapCore.errorFrom(ev.data, "").message}`);
+        if (ev?.data?.type === "lanmap-report-oauth-ok") {
+          showReportMsg("ok", repT("ui.emlConnected", "✓ Mailbox connected."));
+          loadReportSettings();
+        }
       });
-      byId("btn-dl-report-xml")?.addEventListener("click", () => {
-        const mode = byId("set-rep-mode")?.value || "executive";
-        window.open(apiUrl(`/api/reports/download?format=xml&mode=${encodeURIComponent(mode)}`), "_blank");
-      });
+      for (const fmt of ["pdf", "xml"]) {
+        byId(`btn-dl-report-${fmt}`)?.addEventListener("click", async () => {
+          const mode = byId("set-rep-mode")?.value || "executive";
+          try {
+            const resp = await apiFetch(`/api/reports/download?format=${fmt}&mode=${encodeURIComponent(mode)}`);
+            if (!resp.ok) throw window.LanMapCore.errorFrom(await resp.json().catch(() => ({})), resp.status);
+            window.LanMapCore.saveFile(`lannoc-${mode}-report.${fmt}`, await resp.blob());
+          } catch (err) {
+            showReportMsg("err", `⚠ ${err.message}`);
+          }
+        });
+      }
       loadReportSettings();
 
       const evList = byId("stats-events-list");
@@ -2811,10 +2881,10 @@
       if (testAlertsBtn) testAlertsBtn.addEventListener("click", testAlertSettings);
 
       const clearUrlBtn = byId("btn-clear-alert-url");
-      if (clearUrlBtn) clearUrlBtn.addEventListener("click", () => clearAlertSecret("clearWebhookUrl", "webhook URL"));
+      if (clearUrlBtn) clearUrlBtn.addEventListener("click", () => clearAlertSecret("clearWebhookUrl", "set-alert-url"));
 
       const clearTokBtn = byId("btn-clear-alert-token");
-      if (clearTokBtn) clearTokBtn.addEventListener("click", () => clearAlertSecret("clearAuthToken", "auth/bot token"));
+      if (clearTokBtn) clearTokBtn.addEventListener("click", () => clearAlertSecret("clearAuthToken", "set-alert-token"));
 
       const saveMacBtn = byId("btn-save-mac");
       if (saveMacBtn) saveMacBtn.addEventListener("click", saveMacSettings);
@@ -2870,7 +2940,7 @@
           });
           const res = await resp.json().catch(() => ({}));
           if (!res.ok) {
-            const errTxt = window.LanMapI18n?.translateMsg?.(res.error || "") || res.error || (window.LanMapI18n?.t?.("ui.notConfiguredLabel", "Not configured") || "Not configured");
+            const errTxt = (res.error ? window.LanMapCore.errorText(res) : "") || (window.LanMapI18n?.t?.("ui.notConfiguredLabel", "Not configured") || "Not configured");
             if (bodyEl) bodyEl.innerHTML = `<div class="hint">${esc(errTxt)}</div>`;
             if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${errTxt}`; }
             return;
@@ -3206,7 +3276,7 @@
             winBody.innerHTML = winNodes.map(n => {
               const m = n.metrics || {};
               const dHtml = (m.disks || []).map(d => `<span class="mac-pill ok" style="font-size:10px">${esc(d.drive)} ${esc(d.usedPct)}% (${esc(d.freeGb)}G ${esc(freeW)})</span>`).join(" ");
-              return `<div style="margin-bottom:6px"><div class="kv-row" style="font-size:11px"><b>${esc(n.label)}</b><span>CPU ${m.cpuLoad1 ?? "—"}% · RAM ${m.memPct ?? "—"}%</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${dHtml}</div></div>`;
+              return `<div style="margin-bottom:6px"><div class="kv-row" style="font-size:11px"><b>${esc(n.label)}</b><span>CPU ${m.cpuPct ?? "—"}% · RAM ${m.memPct ?? "—"}%</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${dHtml}</div></div>`;
             }).join("");
           }
         }
@@ -3296,29 +3366,7 @@
       refreshIspSpeedFn = refreshIspSpeedCard;
       refreshIspSpeedCard(false);
       byId("btn-run-isp-speed")?.addEventListener("click", () => refreshIspSpeedCard(true));
-      byId("btn-send-digest")?.addEventListener("click", async () => {
-        const msgEl = byId("set-alerts-msg");
-        try {
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-          const resp = await apiFetch("/api/alerts/digest", { method: "POST" });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw new Error(res.error || "Digest failed");
-          let sum = String(res.summary || "");
-          if (window.LanMapI18n?.getLang?.() === "fi") {
-            sum = sum
-              .replace(/^LanMap Digest:/, t("ui.digestSummaryTitle", "LanMap-yhteenveto:"))
-              .replace(/\bonline\b/g, t("ui.onlineWord", "linjoilla"))
-              .replace(/(\d+)\s+offline\b/g, "$1 offline")
-              .replace(/WAN Latency:/g, t("ui.digestWanLatency", "WAN-viive:"))
-              .replace(/\(loss\s+/g, `(${t("ui.digestLossWord", "häviö")} `)
-              .replace(/\|\s*Offline:/g, `| ${t("ui.digestOfflineLabel", "Poissa verkosta:")}`)
-              .replace(/\|\s*Pool Warnings:/g, `| ${t("ui.digestPoolWarnings", "Varantovaroitukset:")}`);
-          }
-          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `${t("ui.digestSentPrefix", "✓ Digest sent:")} ${sum}`; }
-        } catch (err) {
-          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`; }
-        }
-      });
+      byId("btn-send-digest")?.addEventListener("click", sendDigest);
 
       const runCloudBackup = async (btn, msgElId, resetText) => {
         const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -3327,7 +3375,7 @@
         try {
           const resp = await apiFetch("/api/cloud-backup", { method: "POST" });
           const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw new Error(res.error || "Cloud backup failed");
+          if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
           if (msgEl) {
             msgEl.classList.remove("hidden", "err", "info");
             msgEl.classList.add("ok");
@@ -3338,9 +3386,7 @@
             msgEl.classList.remove("hidden", "ok", "info");
             msgEl.classList.add("err");
             const rawErr = String(err?.message || "");
-            const errTxt = /Google Drive not configured/i.test(rawErr)
-              ? t("ui.gdriveNotConfiguredErr", rawErr)
-              : (/failed to fetch/i.test(rawErr) ? t("ui.failedToFetch", rawErr) : rawErr);
+            const errTxt = /failed to fetch/i.test(rawErr) ? t("ui.failedToFetch", rawErr) : rawErr;
             msgEl.textContent = `⚠ ${errTxt}`;
           }
         } finally {
@@ -3417,12 +3463,11 @@
             body: JSON.stringify({ googleDrive: readGdrivePayload() })
           });
           const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+          if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
           const who = [res.user, res.email].filter(Boolean).join(" · ");
           showGdriveMsg("ok", `${t("ui.gdriveConnected", "✓ Google Drive connected")}${who ? `: ${who}` : ""}`);
         } catch (err) {
-          const rawErr = String(err?.message || err);
-          showGdriveMsg("err", /Google Drive OAuth2 credentials are not configured/i.test(rawErr) ? t("ui.gdriveNotConfiguredErr", rawErr) : rawErr);
+          showGdriveMsg("err", String(err?.message || err));
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = t("ui.testConnBtn", "🔌 Test Connection"); }
         }
@@ -3455,8 +3500,7 @@
           }
           const resp = await apiFetch(`/api/cloud-backup/oauth-url?origin=${encodeURIComponent(location.origin)}&clientId=${encodeURIComponent(payload.clientId)}`);
           const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok || !res.url) throw new Error(res.error || "Failed to build Google OAuth2 URL");
-          if (!/^https?:\/\//i.test(String(res.url || ""))) throw new Error("Invalid OAuth2 redirect URL");
+          if (!resp.ok || !res.ok || !/^https:\/\//i.test(String(res.url || ""))) throw window.LanMapCore.errorFrom(res, resp.status);
           window.open(res.url, "lanmap_gdrive_oauth", "width=540,height=680");
         } catch (err) {
           showGdriveMsg("err", err.message || String(err));
@@ -3464,6 +3508,7 @@
       });
       window.addEventListener("message", async (ev) => {
         if (ev.origin !== window.location.origin) return;
+        if (ev?.data?.type === "lanmap-gdrive-oauth-fail") showGdriveMsg("err", window.LanMapCore.errorFrom(ev.data, "").message);
         if (ev?.data?.type === "lanmap-gdrive-oauth-ok") {
           try {
             const resp = await apiFetch("/api/settings");
@@ -3475,106 +3520,113 @@
       });
     }
 
-    const readSagemcomPayload = () => {
-      const host = (byId("set-sag-host")?.value || "").trim();
-      const port = Number(byId("set-sag-port")?.value || 80) || 80;
-      const https = Boolean(byId("set-sag-https")?.checked);
-      const user = (byId("set-sag-user")?.value || "admin").trim();
-      const password = byId("set-sag-pass")?.value || "";
-      const encryption = (byId("set-sag-enc")?.value || "auto").trim();
-      const enabled = Boolean(byId("set-sag-enabled")?.checked);
-      const autoSyncOnScan = Boolean(byId("set-sag-autoscan")?.checked);
-      const out = { enabled, host, port, https, user, encryption, autoSyncOnScan };
-      if (password) out.password = password;
-      return out;
-    };
-    const showSagMsg = (kind, txt) => {
-      const el = byId("set-sag-msg");
+    // ==================== SNMP, HP iLO, Zyxel Nebula, Aruba Central, Sagemcom modem ====================
+    // Switches, routers and modems are set up in the "Network devices" card (lannoc-network-devices.js).
+    const tl = (k, fb, params) => window.LanMapCore.serverText(k, fb, params);
+    const cardMsg = (id) => (kind, txt) => {
+      const el = byId(id);
       if (!el) return;
       el.classList.remove("ok", "err", "info", "hidden");
       if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
       el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
+      el.textContent = txt;
     };
-    byId("btn-sag-save")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      try {
-        const resp = await apiFetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sagemcom: readSagemcomPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showSagMsg("ok", t("ui.sagSaved", "Sagemcom F-3896 settings saved."));
-      } catch (err) { showSagMsg("err", err.message || String(err)); }
-    });
-    byId("btn-sag-clear-pw")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sagemcom: { clearPassword: true } })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showSagMsg("ok", "Sagemcom password cleared.");
-      } catch (err) { showSagMsg("err", err.message || String(err)); }
-    });
-    byId("btn-sag-test")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showSagMsg("info", t("ui.sagTesting", "Testing Sagemcom /ws connection…"));
-      try {
-        const resp = await apiFetch("/api/sagemcom/test", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sagemcom: readSagemcomPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        showSagMsg("ok", `${t("ui.sagConnected", "Connected to")} ${res.model || "Sagemcom"} (${res.dsCount || 0} DS / ${res.usCount || 0} US · DS ${res.avgDsPowerDbmv ?? "—"} dBmV / ${res.avgDsSnrDb ?? "—"} dB SNR · US ${res.avgUsPowerDbmv ?? "—"} dBmV).`);
-      } catch (err) { showSagMsg("err", err.message || String(err)); }
-    });
-    const runSagSync = async (fromToolbar = false, importUnmatched = false) => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      if (!fromToolbar) showSagMsg("info", t("ui.syncingSagMsg", "Syncing Sagemcom DOCSIS telemetry…"));
-      else app?.flashBanner?.(t("ui.syncingSagBanner", "📶 Syncing Sagemcom Integration…"), 3500);
-      try {
-        const resp = await apiFetch("/api/sagemcom/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const sn = res.snapshot || {};
-        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        const msg = `${t("ui.sagSynced", "Sagemcom synced")}${impTxt}: ${sn.dsCount || 0} DS / ${sn.usCount || 0} US · DS ${sn.avgDsPowerDbmv ?? "—"} dBmV / ${sn.avgDsSnrDb ?? "—"} dB SNR · US ${sn.avgUsPowerDbmv ?? "—"} dBmV.`;
-        if (fromToolbar) app?.flashBanner?.(`📶 ${msg}`, 5000);
-        else {
-          showSagMsg("ok", msg);
-          appendUnmatchedImportPrompt("set-sag-msg", res, () => runSagSync(false, true));
-        }
-      } catch (err) {
-        if (fromToolbar) app?.flashBanner?.(`⚠ Sagemcom: ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000);
-        else showSagMsg("err", err.message || String(err));
+    const askServer = async (path, body) => {
+      const resp = await apiFetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const res = await resp.json().catch(() => ({}));
+      if (!resp.ok || res.ok === false) throw res.errorList?.length ? new Error(problemsText(res.errorList)) : window.LanMapCore.errorFrom(res, resp.status);
+      return res;
+    };
+    // Runs what a button does, with the button off meanwhile and an error in the card's message line.
+    const onClick = (id, show, run, busyKey = "", busyText = "") => {
+      const btn = byId(id);
+      btn?.addEventListener("click", async () => {
+        btn.disabled = true;
+        if (busyKey) show("info", tl(busyKey, busyText));
+        try { await run(); } catch (err) { show("err", err.message || String(err)); }
+        btn.disabled = false;
+      });
+    };
+    // After a sync: only the badges, the fields may hold changes that are not saved yet
+    const renewBadges = async () => {
+      const res = await apiFetch("/api/settings").then((r) => r.json()).catch(() => null);
+      if (res) clientBadges(res);
+    };
+    const importedText = (res) => (res.imported ? ` · ${tl("cliImported", "{n} imported", { n: res.imported })}` : "");
+    const errorsText = (res) => (res.errorList?.length
+      ? ` · ${res.errorList.length} ${tl("snmpErrorsSuffix", "error(s)")}: ${problemsText(res.errorList)}` : "");
+    const showOnMap = (res) => { if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology); };
+    const importPrompt = (msgElId, res, onImport) => {
+      const el = byId(msgElId);
+      const n = Number(res.unmatched || 0);
+      if (!el || n <= 0) return;
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";
+      const sp = document.createElement("span");
+      sp.textContent = tl("genericImportPrompt", "{n} device(s) are not on your map yet. Import them now?", { n });
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn xs primary";
+      btn.textContent = tl("nebulaImportBtn", "Import {n} device(s)", { n });
+      btn.addEventListener("click", onImport);
+      wrap.append(sp, btn);
+      el.appendChild(wrap);
+      if (res.unmatchedSample?.length) {
+        const ul = document.createElement("div");
+        ul.className = "hint";
+        ul.style.cssText = "margin-top:6px;font-size:11px;line-height:1.5;white-space:pre-line";
+        ul.textContent = res.unmatchedSample.map((s) => `• ${s.name || s.model || "?"}${s.model && s.name ? ` (${s.model})` : ""}${s.mac ? ` · ${s.mac}` : ""}${s.ip ? ` · ${s.ip}` : ""}`).join("\n");
+        el.appendChild(ul);
       }
     };
-    byId("btn-sag-sync")?.addEventListener("click", () => runSagSync(false));
-    byId("btn-sagemcom-toolbar-sync")?.addEventListener("click", () => runSagSync(true));
+    // The buttons that iLO, Nebula and Aruba Central share: save, clear the saved secret, test and sync.
+    const integrationCard = ({ id, section, name, api, secrets, clearBtn, clear, savedKey, savedText, read, tested, synced }) => {
+      const msgId = `set-${id}-msg`;
+      const show = cardMsg(msgId);
+      onClick(`btn-${id}-save`, show, async () => {
+        const res = await askServer("/api/settings", { [section]: read() });
+        secrets.forEach((x) => { if (byId(x)) byId(x).value = ""; });
+        onSettingsLoadedAll(res);
+        show("ok", tl(savedKey, savedText));
+      });
+      byId(clearBtn)?.addEventListener("click", async () => {
+        try {
+          onSettingsLoadedAll(await askServer("/api/settings", { [section]: { [clear]: true } }));
+          show("ok", tl("alSecretCleared", "✓ {label}: removed from the server.", { label: `${name} · ${byId(secrets[0])?.closest(".field")?.querySelector("label")?.textContent || ""}` }));
+        } catch (err) { show("err", err.message || String(err)); }
+      });
+      onClick(`btn-${id}-test`, show, async () => show("ok", tested(await askServer(`${api}/test`, { [section]: read() }))), "testingBtn", "⏳ Testing…");
+      const sync = async (importUnmatched = false) => {
+        show("info", tl("syncingBtn", "⏳ Syncing..."));
+        try {
+          const res = await askServer(`${api}/sync`, { importUnmatched });
+          showOnMap(res);
+          show("ok", synced(res));
+          importPrompt(msgId, res, () => sync(true));
+        } catch (err) { show("err", err.message || String(err)); }
+        renewBadges();
+      };
+      onClick(`btn-${id}-sync`, show, () => sync());
+    };
+
+    const runSagSync = async () => {
+      app?.flashBanner?.(tl("syncingSagBanner", "📶 Syncing Sagemcom Integration…"), 3500);
+      try {
+        const res = await askServer("/api/sagemcom/sync", {});
+        showOnMap(res);
+        const sn = res.snapshot || {};
+        app?.flashBanner?.(`📶 ${tl("sagSynced", "Sagemcom synced")}: ${sn.dsCount || 0} DS / ${sn.usCount || 0} US · DS ${sn.avgDsPowerDbmv ?? "—"} dBmV / ${sn.avgDsSnrDb ?? "—"} dB SNR · US ${sn.avgUsPowerDbmv ?? "—"} dBmV.`, 5000);
+      } catch (err) {
+        app?.flashBanner?.(`⚠ Sagemcom: ${err.message}`, 5000);
+      }
+    };
+    byId("btn-sagemcom-toolbar-sync")?.addEventListener("click", runSagSync);
     byId("btn-stats-sagemcom-sync")?.addEventListener("click", async () => {
-      await runSagSync(true);
+      await runSagSync();
       byId("tab-stats")?.classList.contains("active") && byId("tab-stats").click();
     });
 
-    // ==================== SNMP Health & Custom Queries ====================
-    const showSnmpMsg = (kind, txt) => {
-      const el = byId("set-snmp-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
+    const showSnmpMsg = cardMsg("set-snmp-msg");
     const populateSnmpNodeSelect = () => {
       const sel = byId("set-snmp-q-node");
       if (!sel) return;
@@ -3634,7 +3686,7 @@
       if (byId("set-snmp-q-label")) byId("set-snmp-q-label").value = "";
       if (byId("set-snmp-q-comm")) byId("set-snmp-q-comm").value = "";
       renderSnmpQueriesList();
-      showSnmpMsg("info", "Added query. Click 💾 Save SNMP Settings to persist.");
+      showSnmpMsg("info", tl("snmpQueryAdded", "Added {name}. Press Save to keep it.", { name: label }));
     });
     byId("set-snmp-queries-list")?.addEventListener("click", async (e) => {
       const del = e.target.closest(".btn-snmp-q-del");
@@ -3649,805 +3701,100 @@
         if (!q) return;
         const nd = (app?.getData?.()?.nodes || []).find(n => n.id === q.nodeId);
         const host = q.host || nd?.ips?.[0] || "";
-        showSnmpMsg("info", `Testing ${q.oid} on ${host}…`);
+        showSnmpMsg("info", tl("testingBtn", "⏳ Testing…"));
         try {
-          const resp = await apiFetch("/api/snmp/test", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              host,
-              community: q.community || (byId("set-snmp-community")?.value || "").trim(),
-              version: byId("set-snmp-version")?.value || "v2c",
-              port: Number(byId("set-snmp-port")?.value || 161) || 161,
-              oid: q.oid,
-              label: q.label,
-              unit: q.unit,
-            })
+          const res = await askServer("/api/snmp/test", {
+            host,
+            queryId: q.id,
+            community: q.community || (byId("set-snmp-community")?.value || "").trim(),
+            version: byId("set-snmp-version")?.value || "v2c",
+            port: Number(byId("set-snmp-port")?.value || 161) || 161,
+            oid: q.oid,
+            label: q.label,
+            unit: q.unit,
           });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          const c = (res.custom || [])[0];
-          const valStr = c?.error ? `Error: ${c.error}` : `${c?.value ?? "—"}${q.unit ? ` ${q.unit}` : ""}`;
-          showSnmpMsg(c?.error ? "err" : "ok", `${res.sysName || host}: ${q.label} = ${valStr} (${res.ifUp}/${res.ifTotal} ifaces up)`);
+          const c = (res.custom || [])[0] || {};
+          const value = c.error ? tl(c.error_key, c.error, c.error_params) : `${c.value ?? "—"}${q.unit ? ` ${q.unit}` : ""}`;
+          showSnmpMsg(c.error ? "err" : "ok", `${res.sysName || host} · ${q.label}: ${value} · ${tl("interfacesLabel", "Interfaces")} ${res.ifUp}/${res.ifTotal} ${tl("upLower", "up")}`);
         } catch (err) {
           showSnmpMsg("err", err.message || String(err));
         }
       }
     });
-    byId("btn-snmp-save")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      try {
-        const resp = await apiFetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ snmp: readSnmpPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showSnmpMsg("ok", t("ui.snmpSaved", "SNMP settings & custom queries saved."));
-      } catch (err) {
-        showSnmpMsg("err", err.message || String(err));
-      }
+    onClick("btn-snmp-save", showSnmpMsg, async () => {
+      onSettingsLoadedAll(await askServer("/api/settings", { snmp: readSnmpPayload() }));
+      showSnmpMsg("ok", tl("snmpSaved", "SNMP settings & custom queries saved."));
     });
-    byId("btn-snmp-sync")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showSnmpMsg("info", t("ui.snmpPolling", "Polling SNMP devices…"));
-      try {
-        const resp = await apiFetch("/api/snmp/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const base = t("ui.snmpPolled", "Polled {n} device(s) in {ms}ms")
-          .replace("{n}", String(res.polled || 0))
-          .replace("{ms}", String(res.durationMs || 0));
-        const errSuf = res.errors?.length ? ` · ${res.errors.length} ${t("ui.snmpErrorsSuffix", "error(s)")}` : "";
-        showSnmpMsg(res.errors?.length && !res.polled ? "err" : "ok", `${base}${errSuf}.`);
-      } catch (err) {
-        showSnmpMsg("err", err.message || String(err));
-      }
-    });
+    onClick("btn-snmp-sync", showSnmpMsg, async () => {
+      const res = await askServer("/api/snmp/sync", {}).finally(renewBadges);
+      showOnMap(res);
+      showSnmpMsg("ok", `${tl("snmpPolled", "Polled {n} device(s) in {ms}ms", { n: res.polled || 0, ms: res.durationMs || 0 })}${errorsText(res)}`);
+    }, "snmpPolling", "Polling SNMP devices…");
 
-    // ==================== HP iLO RESTful API (Redfish) ====================
-    const showIloMsg = (kind, txt) => {
-      const el = byId("set-ilo-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
-    const readIloPayload = () => {
-      const out = {
-        enabled: Boolean(byId("set-ilo-enabled")?.checked),
-        host: (byId("set-ilo-host")?.value || "").trim(),
-        port: Number(byId("set-ilo-port")?.value || 443) || 443,
-        user: (byId("set-ilo-user")?.value || "Administrator").trim() || "Administrator",
-        verifySsl: Boolean(byId("set-ilo-verify-ssl")?.checked),
-        autoSyncOnScan: Boolean(byId("set-ilo-autoscan")?.checked),
-      };
-      const pw = byId("set-ilo-pass")?.value || "";
-      if (pw) out.password = pw;
-      return out;
-    };
-    byId("btn-ilo-save")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ilo: readIloPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (byId("set-ilo-pass")) byId("set-ilo-pass").value = "";
-        onSettingsLoadedAll(res);
-        showIloMsg("ok", window.LanMapI18n?.t?.("ui.iloSaved", "HP iLO settings saved.") || "HP iLO settings saved.");
-      } catch (err) {
-        showIloMsg("err", err.message || String(err));
-      }
-    });
-    byId("btn-ilo-clear-pw")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ilo: { clearPassword: true } })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showIloMsg("ok", "HP iLO password cleared.");
-      } catch (err) {
-        showIloMsg("err", err.message || String(err));
-      }
-    });
-    byId("btn-ilo-test")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showIloMsg("info", t("ui.testingBtn", "⏳ Testing…"));
-      try {
-        const resp = await apiFetch("/api/ilo/test", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ilo: readIloPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        showIloMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.model || "HPE ProLiant"} (${res.iloVersion || "iLO"} · ${res.powerState || "—"} · Health: ${res.health || "OK"} · ${res.powerWatts ?? "—"} W)`);
-      } catch (err) {
-        showIloMsg("err", err.message || String(err));
-      }
-    });
-    const runIloSync = async (importUnmatched = false) => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showIloMsg("info", t("ui.syncingBtn", "⏳ Syncing..."));
-      try {
-        const resp = await apiFetch("/api/ilo/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
+    integrationCard({
+      id: "ilo", section: "ilo", name: "HP iLO", api: "/api/ilo", secrets: ["set-ilo-pass"], clearBtn: "btn-ilo-clear-pw", clear: "clearPassword",
+      savedKey: "iloSaved", savedText: "HP iLO settings saved.",
+      read: () => {
+        const out = {
+          enabled: Boolean(byId("set-ilo-enabled")?.checked),
+          host: (byId("set-ilo-host")?.value || "").trim(),
+          port: Number(byId("set-ilo-port")?.value || 443) || 443,
+          user: (byId("set-ilo-user")?.value || "Administrator").trim() || "Administrator",
+          verifySsl: Boolean(byId("set-ilo-verify-ssl")?.checked),
+          autoSyncOnScan: Boolean(byId("set-ilo-autoscan")?.checked),
+        };
+        const pw = byId("set-ilo-pass")?.value || "";
+        if (pw) out.password = pw;
+        return out;
+      },
+      tested: (res) => `${tl("connectedLabel", "Connected")}: ${[res.model, res.iloVersion, res.powerState, res.health, res.powerWatts != null ? `${res.powerWatts} W` : ""].filter(Boolean).join(" · ")}`,
+      synced: (res) => {
         const sn = res.snapshot || {};
-        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showIloMsg("ok", `${t("ui.swosSyncedWord", "Synced")} ${sn.model || "HPE ProLiant"}${impTxt} (${sn.health || "OK"} · ${sn.inletTempC ?? "—"}°C inlet · ${sn.powerWatts ?? "—"} W).`);
-        appendUnmatchedImportPrompt("set-ilo-msg", res, () => runIloSync(true));
-      } catch (err) {
-        showIloMsg("err", err.message || String(err));
-      }
-    };
-    byId("btn-ilo-sync")?.addEventListener("click", () => runIloSync(false));
-
-    // ==================== MikroTik SwOS ====================
-    const showSwosMsg = (kind, txt) => {
-      const el = byId("set-swos-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
-    const renderSwosList = () => {
-      const box = byId("set-swos-list");
-      if (!box) return;
-      if (!swosSwitchesState.length) {
-        box.innerHTML = `<div class="hint">${window.LanMapI18n?.t?.("ui.noSwosSwitchesYet", "No SwOS switches added yet. Enter a switch IP & password above and click <b>+ Add Switch</b>.") || "No SwOS switches added yet. Enter a switch IP & password above and click <b>+ Add Switch</b>."}</div>`;
-        return;
-      }
-      box.innerHTML = swosSwitchesState.map((s, idx) => `
-        <div class="backup-row">
-          <div style="min-width:0;flex:1">
-            <div style="font-size:12.5px;font-weight:600">${esc(s.name || s.host)} <span class="badge">${esc(s.host)}:${esc(s.port || 80)}</span></div>
-            <div class="hint" style="font-size:11px">${esc(window.LanMapI18n?.t?.("ui.userWord", "User:") || "User:")} ${esc(s.user || "admin")} · ${(s.password || s.hasPassword) ? esc(window.LanMapI18n?.t?.("ui.passwordSaved", "Password saved") || "Password saved") : esc(window.LanMapI18n?.t?.("ui.noPassword", "No password") || "No password")}</div>
-          </div>
-          <div style="display:flex;gap:6px;flex-shrink:0">
-            <button type="button" class="btn xs btn-swos-row-test" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowTestBtn") || "🔌 Test"}</button>
-            <button type="button" class="btn xs primary btn-swos-row-sync" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowSyncBtn") || "⚡ Sync"}</button>
-            <button type="button" class="btn xs danger btn-swos-row-del" data-idx="${idx}">🗑</button>
-          </div>
-        </div>
-      `).join("");
-    };
-    renderSwosSwitchesFn = renderSwosList;
-    const readSwosFormEntry = () => ({
-      id: `swos-${Date.now()}`,
-      name: (byId("set-swos-name")?.value || "").trim(),
-      host: (byId("set-swos-host")?.value || "").trim(),
-      port: Number(byId("set-swos-port")?.value || 80) || 80,
-      user: (byId("set-swos-user")?.value || "admin").trim() || "admin",
-      password: byId("set-swos-pass")?.value || "",
+        return `${tl("swosSyncedWord", "Synced")}: ${[sn.model, sn.health, sn.inletTempC != null ? `${tl("inletWord", "Inlet")} ${sn.inletTempC} °C` : "", sn.powerWatts != null ? `${sn.powerWatts} W` : ""].filter(Boolean).join(" · ")}${importedText(res)}`;
+      },
     });
-    byId("btn-swos-add")?.addEventListener("click", () => {
-      const entry = readSwosFormEntry();
-      if (!entry.host) { showSwosMsg("err", "Switch Host / IP is required."); return; }
-      swosSwitchesState.push(entry);
-      if (byId("set-swos-name")) byId("set-swos-name").value = "";
-      if (byId("set-swos-host")) byId("set-swos-host").value = "";
-      if (byId("set-swos-pass")) byId("set-swos-pass").value = "";
-      renderSwosList();
-      showSwosMsg("info", `Added ${entry.name || entry.host}. Click 💾 Save SwOS Settings to persist.`);
+    integrationCard({
+      id: "nebula", section: "nebula", name: "Zyxel Nebula", api: "/api/nebula", secrets: ["set-nebula-key"], clearBtn: "btn-nebula-clear-key", clear: "clearApiKey",
+      savedKey: "nebulaSaved", savedText: "Zyxel Nebula settings saved.",
+      read: () => {
+        const out = {
+          enabled: Boolean(byId("set-nebula-enabled")?.checked),
+          orgId: (byId("set-nebula-org")?.value || "").trim(),
+          siteId: (byId("set-nebula-site")?.value || "").trim(),
+          autoSyncOnScan: Boolean(byId("set-nebula-autoscan")?.checked),
+        };
+        const k = (byId("set-nebula-key")?.value || "").trim();
+        if (k) out.apiKey = k;
+        return out;
+      },
+      tested: (res) => `${tl("nebTested", "Connected. Sites: {sites} · devices online: {online}/{total}", { sites: res.siteCount || 0, online: res.onlineCount || 0, total: res.deviceCount || 0 })}${res.warning ? ` · ${problemsText([res.warning])}` : ""}`,
+      synced: (res) => {
+        const topo = res.topologyResult || {};
+        const links = topo.links > 0 ? ` · ${topo.source === "api"
+          ? tl("nebulaTopoApi", "Topology: {n} link(s) from Nebula.", { n: topo.links })
+          : tl("nebulaTopoInferred", "Topology: {n} link(s) inferred (gateway → switch → AP).", { n: topo.links })}` : "";
+        return `${tl("cliMatched", "Synced. On the map: {matched}/{total}", { matched: (res.matched || 0) + (res.imported || 0), total: res.snapshot?.deviceCount || 0 })}${importedText(res)}${res.snapshot?.warning ? ` · ${problemsText([res.snapshot.warning])}` : ""}${links}`;
+      },
     });
-    byId("set-swos-list")?.addEventListener("click", async (e) => {
-      const del = e.target.closest(".btn-swos-row-del");
-      if (del) {
-        swosSwitchesState.splice(Number(del.dataset.idx), 1);
-        renderSwosList();
-        return;
-      }
-      const tst = e.target.closest(".btn-swos-row-test");
-      if (tst) {
-        const sw = swosSwitchesState[Number(tst.dataset.idx)];
-        if (!sw) return;
-        showSwosMsg("info", `Testing ${sw.host}…`);
-        try {
-          const resp = await apiFetch("/api/swos/test", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ switchId: sw.id, host: sw.host, port: sw.port, user: sw.user, password: sw.password || undefined })
-          });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          showSwosMsg("ok", `Connected to ${res.board || sw.host} v${res.version || "?"} (${res.upCount || 0}/${res.portCount || 0} ports up${res.tempC != null ? ` · ${res.tempC}°C` : ""}).`);
-        } catch (err) {
-          showSwosMsg("err", err.message || String(err));
+    integrationCard({
+      id: "ac", section: "arubaCentral", name: "Aruba Central", api: "/api/aruba-central", secrets: ["set-ac-token", "set-ac-csec", "set-ac-rtok"], clearBtn: "btn-ac-clear-tokens", clear: "clearTokens",
+      savedKey: "acSaved", savedText: "Aruba Central settings saved.",
+      read: () => {
+        const out = {
+          enabled: Boolean(byId("set-ac-enabled")?.checked),
+          baseUrl: (byId("set-ac-url")?.value || "").trim(),
+          clientId: (byId("set-ac-cid")?.value || "").trim(),
+          autoSyncOnScan: Boolean(byId("set-ac-autoscan")?.checked),
+        };
+        for (const [k, id] of [["accessToken", "set-ac-token"], ["clientSecret", "set-ac-csec"], ["refreshToken", "set-ac-rtok"]]) {
+          const v = (byId(id)?.value || "").trim();
+          if (v) out[k] = v;
         }
-        return;
-      }
-      const syn = e.target.closest(".btn-swos-row-sync");
-      if (syn) {
-        const sw = swosSwitchesState[Number(syn.dataset.idx)];
-        if (!sw) return;
-        showSwosMsg("info", `Syncing ${sw.host}…`);
-        try {
-          const resp = await apiFetch("/api/swos/sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ switchId: sw.id })
-          });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-          const sn = res.snapshot || {};
-          showSwosMsg("ok", `Synced ${sn.board || sw.host} v${sn.version || "?"} (${sn.upCount || 0}/${sn.portCount || 0} ports up).`);
-        } catch (err) {
-          showSwosMsg("err", err.message || String(err));
-        }
-      }
+        return out;
+      },
+      tested: (res) => tl("acTested", "Connected. Access points online: {online}/{total}", { online: res.onlineCount || 0, total: res.apCount || 0 }),
+      synced: (res) => `${tl("cliMatched", "Synced. On the map: {matched}/{total}", { matched: (res.matched || 0) + (res.imported || 0), total: res.snapshot?.apCount || 0 })}${importedText(res)}`,
     });
-    const ensurePendingSwosEntryAdded = () => {
-      const entry = readSwosFormEntry();
-      if (!entry.host) return false;
-      const dup = swosSwitchesState.some(s => s.host === entry.host && Number(s.port || 80) === Number(entry.port || 80));
-      if (!dup) {
-        swosSwitchesState.push(entry);
-      }
-      if (byId("set-swos-name")) byId("set-swos-name").value = "";
-      if (byId("set-swos-host")) byId("set-swos-host").value = "";
-      if (byId("set-swos-pass")) byId("set-swos-pass").value = "";
-      renderSwosList();
-      return true;
-    };
-    const saveSwosSettings = async (quiet = false) => {
-      ensurePendingSwosEntryAdded();
-      const resp = await apiFetch("/api/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          swos: {
-            enabled: Boolean(byId("set-swos-enabled")?.checked),
-            autoSyncOnScan: Boolean(byId("set-swos-autoscan")?.checked),
-            switches: swosSwitchesState.map(s => ({
-              id: s.id,
-              name: s.name || "",
-              host: s.host,
-              port: s.port || 80,
-              user: s.user || "admin",
-              ...(s.password ? { password: s.password } : {}),
-            })),
-          }
-        })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoadedAll(res);
-      if (!quiet) showSwosMsg("ok", "MikroTik SwOS settings & switch list saved.");
-      return res;
-    };
-    byId("btn-swos-save")?.addEventListener("click", async () => {
-      try {
-        await saveSwosSettings(false);
-      } catch (err) {
-        showSwosMsg("err", err.message || String(err));
-      }
-    });
-    byId("btn-swos-test")?.addEventListener("click", async () => {
-      const entry = readSwosFormEntry();
-      showSwosMsg("info", `Testing ${entry.host || "SwOS"} (/sys.b & /link.b)…`);
-      try {
-        const resp = await apiFetch("/api/swos/test", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ swos: entry })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        showSwosMsg("ok", `Connected to ${res.board || "MikroTik SwOS"} v${res.version || "?"} (${res.upCount || 0}/${res.portCount || 0} ports up${res.tempC != null ? ` · ${res.tempC}°C` : ""}).`);
-      } catch (err) {
-        showSwosMsg("err", err.message || String(err));
-      }
-    });
-    function appendUnmatchedImportPrompt(msgElId, res, onImport) {
-      const unmatched = Number(res?.unmatched || 0);
-      if (unmatched <= 0) return;
-      const el = byId(msgElId);
-      if (!el) return;
-      const t = (k, d) => window.LanMapI18n?.t?.(k, d) || d;
-      const wrap = document.createElement("div");
-      wrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";
-      const sp = document.createElement("span");
-      sp.textContent = t("ui.genericImportPrompt", "{n} device(s) are not on your map yet. Import them now?").replace("{n}", unmatched);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn xs primary";
-      btn.textContent = t("ui.nebulaImportBtn", "Import {n} device(s)").replace("{n}", unmatched);
-      btn.addEventListener("click", () => onImport());
-      wrap.appendChild(sp);
-      wrap.appendChild(btn);
-      el.appendChild(wrap);
-      const sample = Array.isArray(res?.unmatchedSample) ? res.unmatchedSample : [];
-      if (sample.length) {
-        const ul = document.createElement("div");
-        ul.className = "hint";
-        ul.style.cssText = "margin-top:6px;font-size:11px;line-height:1.5;white-space:pre-line";
-        ul.textContent = sample.map((s) => `• ${s.name || s.model || "?"}${s.model && s.name ? ` (${s.model})` : ""}${s.mac ? ` · ${s.mac}` : ""}${s.ip ? ` · ${s.ip}` : ""}`).join("\n");
-        el.appendChild(ul);
-      }
-    };
-    const runSwosSync = async (importUnmatched = false) => {
-      showSwosMsg("info", importUnmatched ? "Importing MikroTik SwOS switches…" : "Syncing all MikroTik SwOS switches…");
-      try {
-        if (!importUnmatched && (byId("set-swos-host")?.value || "").trim()) {
-          await saveSwosSettings(true);
-        }
-        const resp = await apiFetch("/api/swos/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showSwosMsg(res.errors?.length && !res.synced ? "err" : "ok", `Synced ${res.synced || 0} SwOS switch(es)${impTxt} in ${res.durationMs || 0}ms${res.errors?.length ? ` · ${res.errors.length} error(s)` : ""}.`);
-        appendUnmatchedImportPrompt("set-swos-msg", res, () => runSwosSync(true));
-      } catch (err) {
-        showSwosMsg("err", err.message || String(err));
-      }
-    };
-    byId("btn-swos-sync")?.addEventListener("click", () => runSwosSync(false));
-
-    // " · 2 error(s): First: timed out; …" when some of the devices did not answer
-    const syncErrSuffix = (res) => (res.errors?.length
-      ? ` · ${res.errors.length} ${window.LanMapI18n?.t?.("ui.snmpErrorsSuffix", "error(s)") || "error(s)"}: ${res.errors.slice(0, 3).join("; ")}` : "");
-
-    // ==================== MikroTik RouterOS ====================
-    const showRosMsg = (kind, txt) => {
-      const el = byId("set-ros-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
-    const renderRosList = () => {
-      const box = byId("set-ros-list");
-      if (!box) return;
-      if (!rosDevicesState.length) {
-        box.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noRouterOs", "No RouterOS devices added yet.") || "No RouterOS devices added yet.")}</div>`;
-        return;
-      }
-      box.innerHTML = rosDevicesState.map((d, idx) => `
-        <div class="backup-row">
-          <div style="min-width:0;flex:1">
-            <div style="font-size:12.5px;font-weight:600">${esc(d.name || d.host)} <span class="badge">${esc(d.mode?.toUpperCase() || "REST")} · ${esc(d.host)}:${esc(d.port || 443)}</span></div>
-            <div class="hint" style="font-size:11px">${esc(window.LanMapI18n?.t?.("ui.userWord", "User:") || "User:")} ${esc(d.user || "admin")} · ${(d.password || d.hasPassword) ? esc(window.LanMapI18n?.t?.("ui.passwordSaved", "Password saved") || "Password saved") : esc(window.LanMapI18n?.t?.("ui.noPassword", "No password") || "No password")}</div>
-          </div>
-          <div style="display:flex;gap:6px;flex-shrink:0">
-            <button type="button" class="btn xs btn-ros-row-test" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowTestBtn") || "🔌 Test"}</button>
-            <button type="button" class="btn xs primary btn-ros-row-sync" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowRosSyncBtn") || "🛰 Sync"}</button>
-            <button type="button" class="btn xs danger btn-ros-row-del" data-idx="${idx}">🗑</button>
-          </div>
-        </div>`).join("");
-    };
-    renderRosDevicesFn = renderRosList;
-    const readRosEntry = () => ({
-      id: `ros-${Date.now()}`,
-      name: (byId("set-ros-name")?.value || "").trim(),
-      host: (byId("set-ros-host")?.value || "").trim(),
-      mode: byId("set-ros-mode")?.value || "rest",
-      port: Number(byId("set-ros-port")?.value || 443) || 443,
-      https: Boolean(byId("set-ros-https")?.checked),
-      user: (byId("set-ros-user")?.value || "admin").trim() || "admin",
-      password: byId("set-ros-pass")?.value || "",
-    });
-    const saveRosSettings = async (quiet = false) => {
-      const pending = readRosEntry();
-      if (pending.host && !rosDevicesState.some(d => d.host === pending.host && Number(d.port) === Number(pending.port))) {
-        rosDevicesState.push(pending);
-        if (byId("set-ros-name")) byId("set-ros-name").value = "";
-        if (byId("set-ros-host")) byId("set-ros-host").value = "";
-        if (byId("set-ros-pass")) byId("set-ros-pass").value = "";
-        renderRosList();
-      }
-      const resp = await apiFetch("/api/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          routeros: {
-            enabled: Boolean(byId("set-ros-enabled")?.checked),
-            autoSyncOnScan: Boolean(byId("set-ros-autoscan")?.checked),
-            devices: rosDevicesState.map(d => ({ ...d, ...(d.password ? { password: d.password } : {}) })),
-          }
-        })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoadedAll(res);
-      if (!quiet) showRosMsg("ok", window.LanMapI18n?.t?.("ui.rosSaved", "MikroTik RouterOS settings saved.") || "MikroTik RouterOS settings saved.");
-    };
-    byId("btn-ros-add")?.addEventListener("click", () => {
-      const e = readRosEntry();
-      if (!e.host) { showRosMsg("err", window.LanMapI18n?.t?.("ui.rosHostRequired", "Host / IP is required.") || "Host / IP is required."); return; }
-      rosDevicesState.push(e);
-      if (byId("set-ros-name")) byId("set-ros-name").value = "";
-      if (byId("set-ros-host")) byId("set-ros-host").value = "";
-      if (byId("set-ros-pass")) byId("set-ros-pass").value = "";
-      renderRosList();
-      showRosMsg("info", `Added ${e.name || e.host}. Click 💾 Save RouterOS Settings to persist.`);
-    });
-    byId("set-ros-list")?.addEventListener("click", async (e) => {
-      const del = e.target.closest(".btn-ros-row-del");
-      if (del) { rosDevicesState.splice(Number(del.dataset.idx), 1); renderRosList(); return; }
-      const tst = e.target.closest(".btn-ros-row-test");
-      if (tst) {
-        const d = rosDevicesState[Number(tst.dataset.idx)];
-        if (!d) return;
-        showRosMsg("info", `Testing ${d.host}…`);
-        try {
-          const resp = await apiFetch("/api/routeros/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceId: d.id, ...d }) });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          showRosMsg("ok", `Connected to ${res.identity} (${res.board} · v${res.version} · ${res.upCount}/${res.portCount} ifaces up)`);
-        } catch (err) { showRosMsg("err", err.message || String(err)); }
-        return;
-      }
-      const syn = e.target.closest(".btn-ros-row-sync");
-      if (syn) {
-        const d = rosDevicesState[Number(syn.dataset.idx)];
-        if (!d) return;
-        showRosMsg("info", `Syncing ${d.host}…`);
-        try {
-          const resp = await apiFetch("/api/routeros/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deviceId: d.id }) });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-          showRosMsg("ok", `Synced ${res.snapshot?.identity || d.host}.`);
-        } catch (err) { showRosMsg("err", err.message || String(err)); }
-      }
-    });
-    byId("btn-ros-save")?.addEventListener("click", async () => {
-      try { await saveRosSettings(false); } catch (err) { showRosMsg("err", err.message || String(err)); }
-    });
-    byId("btn-ros-test")?.addEventListener("click", async () => {
-      const e = readRosEntry();
-      showRosMsg("info", `Testing ${e.host || "RouterOS"}…`);
-      try {
-        const resp = await apiFetch("/api/routeros/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ routeros: e }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        showRosMsg("ok", `Connected to ${res.identity} (${res.board} · v${res.version} · ${res.upCount}/${res.portCount} ifaces up)`);
-      } catch (err) { showRosMsg("err", err.message || String(err)); }
-    });
-    const runRosSync = async (importUnmatched = false) => {
-      showRosMsg("info", importUnmatched ? "Importing RouterOS devices…" : "Syncing all RouterOS devices…");
-      try {
-        if (!importUnmatched && (byId("set-ros-host")?.value || "").trim()) await saveRosSettings(true);
-        const resp = await apiFetch("/api/routeros/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showRosMsg("ok", `Synced ${res.synced || 0} RouterOS device(s)${impTxt}${syncErrSuffix(res)}.`);
-        appendUnmatchedImportPrompt("set-ros-msg", res, () => runRosSync(true));
-      } catch (err) { showRosMsg("err", err.message || String(err)); }
-    };
-    byId("btn-ros-sync")?.addEventListener("click", () => runRosSync(false));
-
-    // ==================== Zyxel Nebula ====================
-    const showNebulaMsg = (kind, txt) => {
-      const el = byId("set-nebula-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
-    const readNebulaPayload = () => {
-      const out = {
-        enabled: Boolean(byId("set-nebula-enabled")?.checked),
-        orgId: (byId("set-nebula-org")?.value || "").trim(),
-        siteId: (byId("set-nebula-site")?.value || "").trim(),
-        autoSyncOnScan: Boolean(byId("set-nebula-autoscan")?.checked),
-      };
-      const k = (byId("set-nebula-key")?.value || "").trim();
-      if (k) out.apiKey = k;
-      return out;
-    };
-    byId("btn-nebula-save")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nebula: readNebulaPayload() }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (byId("set-nebula-key")) byId("set-nebula-key").value = "";
-        onSettingsLoadedAll(res);
-        showNebulaMsg("ok", window.LanMapI18n?.t?.("ui.nebulaSaved", "Zyxel Nebula settings saved.") || "Zyxel Nebula settings saved.");
-      } catch (err) { showNebulaMsg("err", err.message || String(err)); }
-    });
-    byId("btn-nebula-clear-key")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nebula: { clearApiKey: true } }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showNebulaMsg("ok", "Nebula API key cleared.");
-      } catch (err) { showNebulaMsg("err", err.message || String(err)); }
-    });
-    byId("btn-nebula-test")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showNebulaMsg("info", t("ui.testingBtn", "⏳ Testing…"));
-      try {
-        const resp = await apiFetch("/api/nebula/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nebula: readNebulaPayload() }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        const warnTxt = Array.isArray(res.warnings) && res.warnings.length ? ` (${res.warnings[0]})` : "";
-        showNebulaMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.siteCount || 0} site(s), ${res.onlineCount || 0}/${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} ${t("ui.onlineWord", "online")}.${warnTxt}`);
-      } catch (err) { showNebulaMsg("err", err.message || String(err)); }
-    });
-    const runNebulaSync = async (importUnmatched = false) => {
-      const t = (k, d) => window.LanMapI18n?.t?.(k, d) || d;
-      showNebulaMsg("info", importUnmatched ? t("ui.nebulaImporting", "Importing Zyxel Nebula devices…") : "Syncing Zyxel Nebula devices…");
-      try {
-        const resp = await apiFetch("/api/nebula/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ importUnmatched: !!importUnmatched }),
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const total = res.snapshot?.deviceCount || 0;
-        const matched = res.matched || 0;
-        const imported = res.imported || 0;
-        const unmatched = res.unmatched || 0;
-        if (imported > 0) {
-          showNebulaMsg("ok", t("ui.nebulaImportedSummary", "Synced Nebula: matched {matched}, imported {imported} of {total} device(s).")
-            .replace("{matched}", matched).replace("{imported}", imported).replace("{total}", total));
-        } else {
-          showNebulaMsg("ok", `Synced Nebula: matched ${matched} of ${total} device(s).`);
-        }
-        const topoRes = res.topologyResult || {};
-        if (topoRes.links > 0) {
-          const elT = byId("set-nebula-msg");
-          if (elT) {
-            const tl = document.createElement("div");
-            tl.style.marginTop = "4px";
-            tl.textContent = (topoRes.source === "api"
-              ? t("ui.nebulaTopoApi", "Topology: {n} link(s) from Nebula.")
-              : t("ui.nebulaTopoInferred", "Topology: {n} link(s) inferred (gateway → switch → AP)."))
-              .replace("{n}", topoRes.links);
-            elT.appendChild(tl);
-          }
-        }
-        if (unmatched > 0) {
-          const el = byId("set-nebula-msg");
-          if (el) {
-            const promptWrap = document.createElement("div");
-            promptWrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";
-            const msgSpan = document.createElement("span");
-            msgSpan.textContent = t("ui.nebulaImportPrompt", "{n} Nebula device(s) are not on your map yet. Import them now?").replace("{n}", unmatched);
-            const impBtn = document.createElement("button");
-            impBtn.type = "button";
-            impBtn.className = "btn xs primary";
-            impBtn.textContent = t("ui.nebulaImportBtn", "Import {n} device(s)").replace("{n}", unmatched);
-            impBtn.addEventListener("click", () => runNebulaSync(true));
-            promptWrap.appendChild(msgSpan);
-            promptWrap.appendChild(impBtn);
-            el.appendChild(promptWrap);
-            const sample = Array.isArray(res.unmatchedSample) ? res.unmatchedSample : [];
-            if (sample.length) {
-              const ul = document.createElement("div");
-              ul.className = "hint";
-              ul.style.cssText = "margin-top:6px;font-size:11px;line-height:1.5";
-              ul.textContent = sample.map((s) => `• ${s.name || s.model || "?"}${s.model && s.name ? ` (${s.model})` : ""}${s.mac ? ` · ${s.mac}` : ""}${s.ip ? ` · ${s.ip}` : ""}`).join("\n");
-              ul.style.whiteSpace = "pre-line";
-              el.appendChild(ul);
-            }
-          }
-        }
-      } catch (err) { showNebulaMsg("err", err.message || String(err)); }
-    };
-    byId("btn-nebula-sync")?.addEventListener("click", () => runNebulaSync(false));
-
-    // ==================== HP ArubaOS-Switch REST API ====================
-    const showArubaMsg = (kind, txt) => {
-      const el = byId("set-aruba-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
-    const renderArubaList = () => {
-      const box = byId("set-aruba-list");
-      if (!box) return;
-      if (!arubaSwitchesState.length) {
-        box.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noArubaSwitches", "No Aruba switches added yet.") || "No Aruba switches added yet.")}</div>`;
-        return;
-      }
-      box.innerHTML = arubaSwitchesState.map((s, idx) => `
-        <div class="backup-row">
-          <div style="min-width:0;flex:1">
-            <div style="font-size:12.5px;font-weight:600">${esc(s.name || s.host)} <span class="badge">${esc(s.host)}:${esc(s.port || 443)}</span></div>
-            <div class="hint" style="font-size:11px">${esc(window.LanMapI18n?.t?.("ui.userWord", "User:") || "User:")} ${esc(s.user || "admin")} · ${(s.password || s.hasPassword) ? esc(window.LanMapI18n?.t?.("ui.passwordSaved", "Password saved") || "Password saved") : esc(window.LanMapI18n?.t?.("ui.noPassword", "No password") || "No password")}</div>
-          </div>
-          <div style="display:flex;gap:6px;flex-shrink:0">
-            <button type="button" class="btn xs btn-aruba-row-test" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowTestBtn") || "🔌 Test"}</button>
-            <button type="button" class="btn xs primary btn-aruba-row-sync" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowArubaSyncBtn") || "🔷 Sync"}</button>
-            <button type="button" class="btn xs danger btn-aruba-row-del" data-idx="${idx}">🗑</button>
-          </div>
-        </div>`).join("");
-    };
-    renderArubaSwitchesFn = renderArubaList;
-    const readArubaEntry = () => ({
-      id: `aruba-${Date.now()}`,
-      name: (byId("set-aruba-name")?.value || "").trim(),
-      host: (byId("set-aruba-host")?.value || "").trim(),
-      port: Number(byId("set-aruba-port")?.value || 443) || 443,
-      https: Boolean(byId("set-aruba-https")?.checked),
-      user: (byId("set-aruba-user")?.value || "admin").trim() || "admin",
-      password: byId("set-aruba-pass")?.value || "",
-    });
-    const saveArubaSettings = async (quiet = false) => {
-      const pending = readArubaEntry();
-      if (pending.host && !arubaSwitchesState.some(s => s.host === pending.host && Number(s.port) === Number(pending.port))) {
-        arubaSwitchesState.push(pending);
-        if (byId("set-aruba-name")) byId("set-aruba-name").value = "";
-        if (byId("set-aruba-host")) byId("set-aruba-host").value = "";
-        if (byId("set-aruba-pass")) byId("set-aruba-pass").value = "";
-        renderArubaList();
-      }
-      const resp = await apiFetch("/api/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          aruba: {
-            enabled: Boolean(byId("set-aruba-enabled")?.checked),
-            autoSyncOnScan: Boolean(byId("set-aruba-autoscan")?.checked),
-            switches: arubaSwitchesState.map(s => ({ ...s, ...(s.password ? { password: s.password } : {}) })),
-          }
-        })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoadedAll(res);
-      if (!quiet) showArubaMsg("ok", window.LanMapI18n?.t?.("ui.arubaSaved", "HP Aruba settings saved.") || "HP Aruba settings saved.");
-    };
-    byId("btn-aruba-add")?.addEventListener("click", () => {
-      const e = readArubaEntry();
-      if (!e.host) { showArubaMsg("err", window.LanMapI18n?.t?.("ui.rosHostRequired", "Host / IP is required.") || "Host / IP is required."); return; }
-      arubaSwitchesState.push(e);
-      if (byId("set-aruba-name")) byId("set-aruba-name").value = "";
-      if (byId("set-aruba-host")) byId("set-aruba-host").value = "";
-      if (byId("set-aruba-pass")) byId("set-aruba-pass").value = "";
-      renderArubaList();
-      showArubaMsg("info", `Added ${e.name || e.host}. Click 💾 Save Aruba Settings to persist.`);
-    });
-    byId("set-aruba-list")?.addEventListener("click", async (e) => {
-      const del = e.target.closest(".btn-aruba-row-del");
-      if (del) { arubaSwitchesState.splice(Number(del.dataset.idx), 1); renderArubaList(); return; }
-      const tst = e.target.closest(".btn-aruba-row-test");
-      if (tst) {
-        const s = arubaSwitchesState[Number(tst.dataset.idx)];
-        if (!s) return;
-        showArubaMsg("info", `Testing ${s.host}…`);
-        try {
-          const resp = await apiFetch("/api/aruba/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ switchId: s.id, ...s }) });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          showArubaMsg("ok", `Connected to ${res.model} (${res.upCount}/${res.portCount} ports up)`);
-        } catch (err) { showArubaMsg("err", err.message || String(err)); }
-        return;
-      }
-      const syn = e.target.closest(".btn-aruba-row-sync");
-      if (syn) {
-        const s = arubaSwitchesState[Number(syn.dataset.idx)];
-        if (!s) return;
-        showArubaMsg("info", `Syncing ${s.host}…`);
-        try {
-          const resp = await apiFetch("/api/aruba/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ switchId: s.id }) });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-          showArubaMsg("ok", `Synced ${res.snapshot?.model || s.host}.`);
-        } catch (err) { showArubaMsg("err", err.message || String(err)); }
-      }
-    });
-    byId("btn-aruba-save")?.addEventListener("click", async () => {
-      try { await saveArubaSettings(false); } catch (err) { showArubaMsg("err", err.message || String(err)); }
-    });
-    byId("btn-aruba-test")?.addEventListener("click", async () => {
-      const e = readArubaEntry();
-      showArubaMsg("info", `Testing ${e.host || "Aruba"}…`);
-      try {
-        const resp = await apiFetch("/api/aruba/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aruba: e }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        showArubaMsg("ok", `Connected to ${res.model} (${res.upCount}/${res.portCount} ports up)`);
-      } catch (err) { showArubaMsg("err", err.message || String(err)); }
-    });
-    const runArubaSync = async (importUnmatched = false) => {
-      showArubaMsg("info", importUnmatched ? "Importing HP Aruba switches…" : "Syncing all HP Aruba switches…");
-      try {
-        if (!importUnmatched && (byId("set-aruba-host")?.value || "").trim()) await saveArubaSettings(true);
-        const resp = await apiFetch("/api/aruba/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
-        showArubaMsg("ok", `Synced ${res.synced || 0} Aruba switch(es)${impTxt}${syncErrSuffix(res)}.`);
-        appendUnmatchedImportPrompt("set-aruba-msg", res, () => runArubaSync(true));
-      } catch (err) { showArubaMsg("err", err.message || String(err)); }
-    };
-    byId("btn-aruba-sync")?.addEventListener("click", () => runArubaSync(false));
-
-    // ==================== HPE Aruba Central (Access Points) ====================
-    const showAcMsg = (kind, txt) => {
-      const el = byId("set-ac-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
-    const readAcPayload = () => {
-      const out = {
-        enabled: Boolean(byId("set-ac-enabled")?.checked),
-        baseUrl: (byId("set-ac-url")?.value || "").trim(),
-        clientId: (byId("set-ac-cid")?.value || "").trim(),
-        autoSyncOnScan: Boolean(byId("set-ac-autoscan")?.checked),
-      };
-      const tok = (byId("set-ac-token")?.value || "").trim();
-      const csec = (byId("set-ac-csec")?.value || "").trim();
-      const rtok = (byId("set-ac-rtok")?.value || "").trim();
-      if (tok) out.accessToken = tok;
-      if (csec) out.clientSecret = csec;
-      if (rtok) out.refreshToken = rtok;
-      return out;
-    };
-    byId("btn-ac-save")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ arubaCentral: readAcPayload() }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        ["set-ac-token", "set-ac-csec", "set-ac-rtok"].forEach(id => { if (byId(id)) byId(id).value = ""; });
-        onSettingsLoadedAll(res);
-        showAcMsg("ok", window.LanMapI18n?.t?.("ui.acSaved", "Aruba Central settings saved.") || "Aruba Central settings saved.");
-      } catch (err) { showAcMsg("err", err.message || String(err)); }
-    });
-    byId("btn-ac-clear-tokens")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ arubaCentral: { clearTokens: true } }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showAcMsg("ok", "Aruba Central tokens cleared.");
-      } catch (err) { showAcMsg("err", err.message || String(err)); }
-    });
-    byId("btn-ac-test")?.addEventListener("click", async () => {
-      showAcMsg("info", "Testing Aruba Central API (/monitoring/v2/aps)…");
-      try {
-        const resp = await apiFetch("/api/aruba-central/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ arubaCentral: readAcPayload() }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        showAcMsg("ok", `Connected: ${res.onlineCount || 0}/${res.apCount || 0} Aruba AP(s) online.`);
-      } catch (err) { showAcMsg("err", err.message || String(err)); }
-    });
-    const runAcSync = async (importUnmatched = false) => {
-      showAcMsg("info", importUnmatched ? "Importing Aruba Central Access Points…" : "Syncing Aruba Central Access Points…");
-      try {
-        const resp = await apiFetch("/api/aruba-central/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const impTxt = res.imported ? `, imported ${res.imported}` : "";
-        showAcMsg("ok", `Synced Aruba Central: matched ${res.matched || 0}${impTxt} of ${res.snapshot?.apCount || 0} AP(s).`);
-        appendUnmatchedImportPrompt("set-ac-msg", res, () => runAcSync(true));
-      } catch (err) { showAcMsg("err", err.message || String(err)); }
-    };
-    byId("btn-ac-sync")?.addEventListener("click", () => runAcSync(false));
 
     // ==================== Athom Homey Pro (Local API) ====================
     const showHomeyMsg = (kind, txt) => {
@@ -4475,7 +3822,7 @@
       try {
         const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: readHomeyPayload() }) });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         if (byId("set-homey-token")) byId("set-homey-token").value = "";
         onSettingsLoadedAll(res);
         showHomeyMsg("ok", window.LanMapI18n?.t?.("ui.homeySaved", "Homey settings saved.") || "Homey settings saved.");
@@ -4485,9 +3832,9 @@
       try {
         const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: { clearToken: true } }) });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         onSettingsLoadedAll(res);
-        showHomeyMsg("ok", "Homey API key cleared.");
+        showHomeyMsg("ok", window.LanMapI18n.t("ui.shKeyCleared", "The saved key was removed."));
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
     });
     byId("btn-homey-test")?.addEventListener("click", async () => {
@@ -4496,7 +3843,7 @@
       try {
         const resp = await apiFetch("/api/homey/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: readHomeyPayload() }) });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         showHomeyMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.name || "Homey"} (v${res.version || "?"} · ${res.reachableCount || 0}/${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} ${t("ui.onlineWord", "online")}).`);
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
     });
@@ -4506,7 +3853,7 @@
       try {
         const resp = await apiFetch("/api/homey/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         showHomeyMsg("ok", `${t("ui.swosSyncedWord", "Synced")} Homey: ${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} (+${res.added || 0} ${t("ui.addedWord", "added")}, ${res.updated || 0} ${t("ui.updatedWord", "updated")}).`);
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
@@ -4515,10 +3862,10 @@
       try {
         const resp = await apiFetch("/api/homey/clear-nodes", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const tpl = window.LanMapI18n?.t?.("ui.homeyRemovedMap", "Removed {n} Homey sub-device(s) from map.") || "Removed {n} Homey sub-device(s) from map.";
-        showHomeyMsg("ok", tpl.replace("{n}", String(res.removed || 0)));
+        showHomeyMsg("ok", tpl.replace("{n}", String(res.removedCount || 0)) + window.LanMapDirigera.syncOffNote(res, "set-homey-sync-map"));
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
     });
 
@@ -4652,24 +3999,6 @@
         else gdB.textContent = t("ui.notConfiguredLabel", "Not Configured");
       }
     }
-    const sg = res?.sagemcom;
-    if (!sg) return;
-    if (byId("set-sag-enabled")) byId("set-sag-enabled").checked = Boolean(sg.enabled);
-    if (byId("set-sag-host")) byId("set-sag-host").value = sg.host || "192.168.100.1";
-    if (byId("set-sag-port")) byId("set-sag-port").value = String(sg.port || 80);
-    if (byId("set-sag-https")) byId("set-sag-https").checked = Boolean(sg.https);
-    if (byId("set-sag-user")) byId("set-sag-user").value = sg.user || "admin";
-    if (byId("set-sag-enc")) byId("set-sag-enc").value = sg.encryption || "auto";
-    if (byId("set-sag-autoscan")) byId("set-sag-autoscan").checked = sg.autoSyncOnScan !== false;
-    if (byId("btn-sag-clear-pw")) byId("btn-sag-clear-pw").disabled = !sg.hasPassword;
-    const badge = byId("set-sag-badge");
-    if (badge) {
-      badge.className = "badge";
-      if (!sg.enabled) badge.textContent = t("ui.disabledLabel", "Disabled");
-      else if (sg.connected) { badge.classList.add("ok"); badge.textContent = `${t("ui.connectedLabel", "Connected")} (${sg.dsCount || 0} DS / ${sg.usCount || 0} US)`; }
-      else if (sg.configured) { badge.classList.add(sg.lastError ? "err" : "ok"); badge.textContent = sg.lastError ? t("ui.errorLabel", "Error") : t("ui.configuredLabel", "Configured"); }
-      else badge.textContent = t("ui.notConfiguredLabel", "Not Configured");
-    }
     const st = res?.speedtestTracker;
     if (st) {
       if (byId("set-st-enabled")) byId("set-st-enabled").checked = Boolean(st.enabled);
@@ -4687,6 +4016,7 @@
         else stBadge.textContent = t("ui.notConfiguredLabel", "Not Configured");
       }
     }
+    clientBadges(res);
     const sn = res?.snmp;
     if (sn) {
       if (byId("set-snmp-enabled")) byId("set-snmp-enabled").checked = Boolean(sn.enabled);
@@ -4698,12 +4028,6 @@
         snmpQueriesState = sn.queries.map(q => ({ ...q }));
         if (typeof renderSnmpQueriesFn === "function") renderSnmpQueriesFn();
       }
-      const snBadge = byId("set-snmp-badge");
-      if (snBadge) {
-        snBadge.className = "badge";
-        if (!sn.enabled) snBadge.textContent = t("ui.disabledLabel", "Disabled");
-        else { snBadge.classList.add("ok"); snBadge.textContent = `${(sn.queries || []).length} ${t("ui.snmpQueriesWord", "queries")} · ${sn.polledDevices || 0} ${t("ui.snmpPolledWord", "polled")}`; }
-      }
     }
     const il = res?.ilo;
     if (il) {
@@ -4714,48 +4038,6 @@
       if (byId("set-ilo-verify-ssl")) byId("set-ilo-verify-ssl").checked = Boolean(il.verifySsl);
       if (byId("set-ilo-autoscan")) byId("set-ilo-autoscan").checked = Boolean(il.autoSyncOnScan);
       if (byId("btn-ilo-clear-pw")) byId("btn-ilo-clear-pw").disabled = !il.hasPassword;
-      const ilBadge = byId("set-ilo-badge");
-      if (ilBadge) {
-        ilBadge.className = "badge";
-        if (!il.enabled) ilBadge.textContent = t("ui.disabledLabel", "Disabled");
-        else if (il.connected) { ilBadge.classList.add("ok"); ilBadge.textContent = `${t("ui.connectedLabel", "Connected")} (${il.health || "OK"})`; }
-        else if (il.configured) { ilBadge.classList.add(il.lastError ? "err" : "ok"); ilBadge.textContent = il.lastError ? t("ui.errorLabel", "Error") : t("ui.configuredLabel", "Configured"); }
-        else ilBadge.textContent = t("ui.notConfiguredLabel", "Not Configured");
-      }
-    }
-    const sw = res?.swos;
-    if (sw) {
-      if (byId("set-swos-enabled")) byId("set-swos-enabled").checked = Boolean(sw.enabled);
-      if (byId("set-swos-autoscan")) byId("set-swos-autoscan").checked = Boolean(sw.autoSyncOnScan);
-      if (Array.isArray(sw.switches)) {
-        swosSwitchesState = sw.switches.map(s => ({ ...s }));
-        if (typeof renderSwosSwitchesFn === "function") renderSwosSwitchesFn();
-      }
-      const swBadge = byId("set-swos-badge");
-      if (swBadge) {
-        swBadge.className = "badge";
-        if (!sw.enabled) swBadge.textContent = t("ui.disabledLabel", "Disabled");
-        else if (sw.connected) { swBadge.classList.add("ok"); swBadge.textContent = `${(sw.switches || []).length || 1} ${t("ui.swosSwitchPlural", "switch(es)")} · ${sw.upCount || 0}/${sw.portCount || 0} ${t("ui.upWord", "up")}`; }
-        else if (sw.configured) { swBadge.classList.add(sw.lastError ? "err" : "ok"); swBadge.textContent = `${(sw.switches || []).length} ${t("ui.configuredLabel", "Configured").toLowerCase()}`; }
-        else swBadge.textContent = t("ui.notConfiguredLabel", "Not Configured");
-      }
-    }
-    const ros = res?.routeros;
-    if (ros) {
-      if (byId("set-ros-enabled")) byId("set-ros-enabled").checked = Boolean(ros.enabled);
-      if (byId("set-ros-autoscan")) byId("set-ros-autoscan").checked = Boolean(ros.autoSyncOnScan);
-      if (Array.isArray(ros.devices)) {
-        rosDevicesState = ros.devices.map(d => ({ ...d }));
-        if (typeof renderRosDevicesFn === "function") renderRosDevicesFn();
-      }
-      const rb = byId("set-ros-badge");
-      if (rb) {
-        rb.className = "badge";
-        if (!ros.enabled) rb.textContent = t("ui.disabledLabel", "Disabled");
-        else if (ros.connected) { rb.classList.add("ok"); rb.textContent = `${t("ui.connectedLabel", "Connected")} (${ros.syncedCount || 0})`; }
-        else if (ros.configured) { rb.classList.add("ok"); rb.textContent = `${(ros.devices || []).length} ${t("ui.configuredLabel", "Configured").toLowerCase()}`; }
-        else rb.textContent = t("ui.notConfiguredLabel", "Not Configured");
-      }
     }
     const nb = res?.nebula;
     if (nb) {
@@ -4764,31 +4046,6 @@
       if (byId("set-nebula-site")) byId("set-nebula-site").value = nb.siteId || "";
       if (byId("set-nebula-autoscan")) byId("set-nebula-autoscan").checked = Boolean(nb.autoSyncOnScan);
       if (byId("btn-nebula-clear-key")) byId("btn-nebula-clear-key").disabled = !nb.hasApiKey;
-      const nbB = byId("set-nebula-badge");
-      if (nbB) {
-        nbB.className = "badge";
-        if (!nb.enabled) nbB.textContent = t("ui.disabledLabel", "Disabled");
-        else if (nb.connected) { nbB.classList.add("ok"); nbB.textContent = `${t("ui.connectedLabel", "Connected")} (${nb.deviceCount || 0})`; }
-        else if (nb.configured) { nbB.classList.add("ok"); nbB.textContent = t("ui.configuredLabel", "Configured"); }
-        else nbB.textContent = t("ui.notConfiguredLabel", "Not Configured");
-      }
-    }
-    const ar = res?.aruba;
-    if (ar) {
-      if (byId("set-aruba-enabled")) byId("set-aruba-enabled").checked = Boolean(ar.enabled);
-      if (byId("set-aruba-autoscan")) byId("set-aruba-autoscan").checked = Boolean(ar.autoSyncOnScan);
-      if (Array.isArray(ar.switches)) {
-        arubaSwitchesState = ar.switches.map(s => ({ ...s }));
-        if (typeof renderArubaSwitchesFn === "function") renderArubaSwitchesFn();
-      }
-      const ab = byId("set-aruba-badge");
-      if (ab) {
-        ab.className = "badge";
-        if (!ar.enabled) ab.textContent = t("ui.disabledLabel", "Disabled");
-        else if (ar.connected) { ab.classList.add("ok"); ab.textContent = `${t("ui.connectedLabel", "Connected")} (${ar.syncedCount || 0})`; }
-        else if (ar.configured) { ab.classList.add("ok"); ab.textContent = `${(ar.switches || []).length} ${t("ui.configuredLabel", "Configured").toLowerCase()}`; }
-        else ab.textContent = t("ui.notConfiguredLabel", "Not Configured");
-      }
     }
     const ac = res?.arubaCentral;
     if (ac) {
@@ -4797,14 +4054,6 @@
       if (byId("set-ac-cid")) byId("set-ac-cid").value = ac.clientId || "";
       if (byId("set-ac-autoscan")) byId("set-ac-autoscan").checked = Boolean(ac.autoSyncOnScan);
       if (byId("btn-ac-clear-tokens")) byId("btn-ac-clear-tokens").disabled = !(ac.hasAccessToken || ac.hasClientSecret || ac.hasRefreshToken);
-      const acB = byId("set-ac-badge");
-      if (acB) {
-        acB.className = "badge";
-        if (!ac.enabled) acB.textContent = t("ui.disabledLabel", "Disabled");
-        else if (ac.connected) { acB.classList.add("ok"); acB.textContent = `${t("ui.connectedLabel", "Connected")} (${ac.apCount || 0} APs)`; }
-        else if (ac.configured) { acB.classList.add("ok"); acB.textContent = t("ui.configuredLabel", "Configured"); }
-        else acB.textContent = t("ui.notConfiguredLabel", "Not Configured");
-      }
     }
     const ui = res?.uiPreferences;
     if (ui && typeof ui === "object") {
@@ -4922,6 +4171,7 @@
     jumpToDeviceOnMap,
     onTabChanged,
     onSettingsLoaded: onSettingsLoadedAll,
+    refreshHud: renderHud,
     refreshBadges: () => { if (lastSettings) onSettingsLoadedAll(lastSettings, true); renderAiMeshList(); },
     refreshAlertHints,
     saveUiPreferences,

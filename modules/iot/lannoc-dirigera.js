@@ -7,7 +7,6 @@
 (() => {
   "use strict";
 
-  const HIDE_ZIGBEE_KEY = "lanmap_hide_zigbee_v1";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const DEVICE_TYPE_ICON = {
@@ -37,12 +36,6 @@
   let app = null;
   let initialized = false;
   let lastDirigeraCfg = null;
-  let hideZigbee = false;
-  try {
-    hideZigbee = localStorage.getItem(HIDE_ZIGBEE_KEY) === "true";
-  } catch {
-    hideZigbee = false;
-  }
 
   const byId = (id) => document.getElementById(id);
 
@@ -113,31 +106,6 @@
       if (DEVICE_TYPE_ICON[flat]) return DEVICE_TYPE_ICON[flat];
     }
     return "🧩";
-  }
-
-  function isZigbeeHidden() {
-    return false;
-  }
-
-  function updateZigbeeToggleBtn() {
-    const btn = byId("btn-toggle-zigbee");
-    if (!btn) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    btn.classList.toggle("active", hideZigbee);
-    btn.textContent = hideZigbee ? t("ui.showZigbeeBtn", "Show Zigbee") : t("ui.hideZigbeeBtn", "Hide Zigbee");
-  }
-
-  function toggleHideZigbee(force) {
-    const next = typeof force === "boolean" ? force : !hideZigbee;
-    hideZigbee = Boolean(next);
-    try {
-      localStorage.setItem(HIDE_ZIGBEE_KEY, hideZigbee ? "true" : "false");
-    } catch {
-      // Ignore storage errors
-    }
-    updateZigbeeToggleBtn();
-    app?.render?.();
-    return hideZigbee;
   }
 
   function setStatusBadge(cfg) {
@@ -273,7 +241,7 @@
         body: JSON.stringify({ host, port })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
 
       if (promptBox) promptBox.classList.remove("hidden");
       if (completeBtn) completeBtn.disabled = false;
@@ -312,7 +280,7 @@
         body: JSON.stringify({ name: "LanMap" })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
 
       if (promptBox) promptBox.classList.add("hidden");
       await refreshSettingsFromServer();
@@ -357,7 +325,7 @@
         body: JSON.stringify({ dirigera })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       if (res.dirigera) applySettingsToUi(res.dirigera);
       showMsg("ok", t("ui.dirigeraSettingsSaved", "✓ IKEA DIRIGERA settings saved."));
     } catch (err) {
@@ -382,7 +350,7 @@
         body: JSON.stringify({ dirigera: { clearToken: true } })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       if (res.dirigera) applySettingsToUi(res.dirigera);
       showMsg("ok", t("ui.dirigeraTokCleared", "✓ Saved DIRIGERA access token cleared."));
     } catch (err) {
@@ -407,7 +375,7 @@
         body: JSON.stringify({ dirigera: payload })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       const fw = res.firmwareVersion ? ` · FW ${res.firmwareVersion}` : "";
       showMsg("ok", `✓ ${t("ui.hueConnected", "Connected to")} ${res.hubName || "DIRIGERA Hub"}${fw}: ${res.reachableDevices}/${res.totalDevices} ${t("ui.reachableWord", "devices reachable")} (${res.lowBatteryCount || 0} ${t("ui.lowBatteryWord", "low battery")}).`);
     } catch (err) {
@@ -449,7 +417,7 @@
         body: JSON.stringify(bodyObj)
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
 
       if (res.topology) {
         if (app?.applyLiveTopology) app.applyLiveTopology(res.topology);
@@ -483,6 +451,13 @@
     }
   }
 
+  // Removing the devices also turns the switch off that would bring them back at the next scan.
+  function syncOffNote(res, switchId) {
+    if (!res.syncOff) return "";
+    if (byId(switchId)) byId(switchId).checked = false;
+    return ` ${window.LanMapI18n.t("ui.shSyncOff", "Automatic sync is now off, so the next scan does not bring them back.")}`;
+  }
+
   async function clearSyncedNodes() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionClearNodes", "remove synced DIRIGERA nodes"))) return;
@@ -502,7 +477,7 @@
         body: "{}"
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       if (res.topology) {
         app?.setData?.(res.topology);
         app?.setSelected?.(null);
@@ -510,7 +485,7 @@
         app?.render?.();
         app?.renderInspector?.();
       }
-      showMsg("ok", t("ui.dirigeraRemovedNodes", "✓ Removed {n} synced DIRIGERA sub-device(s) from map.").replace("{n}", String(res.removedCount || 0)));
+      showMsg("ok", t("ui.dirigeraRemovedNodes", "✓ Removed {n} synced DIRIGERA sub-device(s) from map.").replace("{n}", String(res.removedCount || 0)) + syncOffNote(res, "set-dirigera-sync-map"));
     } catch (err) {
       showMsg("err", `${t("ui.removeNodesFailed", "Failed to remove nodes:")} ${err.message}`);
     } finally {
@@ -648,7 +623,7 @@
             const batHtml = typeof d.batteryPct === "number"
               ? `<span class="bat-pill ${d.batteryPct <= 15 ? "low" : (d.batteryPct <= 30 ? "warn" : "ok")}">🔋 ${Math.round(d.batteryPct)}%</span>`
               : "";
-            const subParts = [d.model || d.deviceType, d.stateSummary].filter(Boolean).join(" · ");
+            const subParts = [d.model || d.deviceType, window.LanMapHubState.text(d.stateSummary)].filter(Boolean).join(" · ");
             const nidAttr = d.nodeId ? `data-nid="${esc(d.nodeId)}"` : "";
             return `
               <div class="dirigera-dev-row" ${nidAttr} title="${esc([d.name, subParts, d.protocol].filter(Boolean).join(" — "))}">
@@ -691,9 +666,7 @@
       const pct = hasBat ? Math.max(0, Math.min(100, Math.round(node.batteryPct))) : null;
       const batCol = pct !== null ? (pct <= 15 ? "#ef4444" : (pct <= 30 ? "#fbbf24" : "#34d399")) : "#34d399";
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      const stateStr = String(dm.stateSummary || "").replace(/\bOn\b/g, window.LanMapI18n?.getLang?.() === "fi" ? "Päällä" : "On")
-        .replace(/\bOff\b/g, window.LanMapI18n?.getLang?.() === "fi" ? "Pois" : "Off")
-        .replace(/\bBlinds\b/g, window.LanMapI18n?.getLang?.() === "fi" ? "Kaihtimet" : "Blinds");
+      const stateStr = window.LanMapHubState.text(dm.stateSummary);
       return `
         <div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("textMap.🏠 IKEA DIRIGERA Device", "🏠 IKEA DIRIGERA Device"))}</div>
@@ -768,7 +741,6 @@
   }
 
   function bindStaticDomEvents() {
-    updateZigbeeToggleBtn();
 
     const pairStartBtn = byId("btn-dirigera-pair-start");
     if (pairStartBtn) pairStartBtn.addEventListener("click", startPairing);
@@ -804,11 +776,6 @@
         }
       });
     }
-
-    const zigToggleBtn = byId("btn-toggle-zigbee");
-    if (zigToggleBtn) {
-      zigToggleBtn.addEventListener("click", () => toggleHideZigbee());
-    }
   }
 
   function init(appBridge) {
@@ -828,8 +795,7 @@
     renderInspectorDirigeraHtml,
     bindInspectorDirigera,
     syncNow,
-    isZigbeeHidden,
-    toggleHideZigbee,
+    syncOffNote,
     deviceEmoji
   };
 })();

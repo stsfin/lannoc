@@ -1013,6 +1013,8 @@
     protoEl.onchange = () => {
       const defaults = { nut: 3493, snmp: 161, apcupsd: 3551, apc_smart: 3000 };
       portEl.value = defaults[protoEl.value] || 3493;
+      const extra = document.getElementById("nocp-ups-extra"); // the name of the UPS, or the SNMP community
+      if (["", "ups", "public"].includes(extra.value.trim())) extra.value = { nut: "ups", snmp: "public" }[protoEl.value] || "";
       syncApcGuard();
     };
     syncApcGuard();
@@ -1024,7 +1026,7 @@
         return;
       }
       out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
-      const r = await authFetch(`${apiBase()}/api/noc/ups-probe`, {
+      const d = await authFetch(`${apiBase()}/api/noc/ups-probe`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           protocol: protoEl.value,
@@ -1033,11 +1035,15 @@
           upsName: document.getElementById("nocp-ups-extra").value.trim(),
           community: document.getElementById("nocp-ups-extra").value.trim() || "public",
         }),
-      });
-      const d = await r.json();
+      }).then((r) => r.json()).catch((err) => ({ ok: false, error: err.message }));
       out.innerHTML = d.ok
-        ? `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
-        : `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
+        ? `${[
+          ["UPS", d.model],
+          [t("ui.statusLabel", "Status"), d.status],
+          [t("ui.batteryLabel", "Battery"), [d.chargePct != null ? `${d.chargePct}%` : "", d.estMinutes != null ? `${d.estMinutes} min` : d.runtimeSec != null ? `${Math.round(d.runtimeSec / 60)} min` : ""].filter(Boolean).join(" · ")],
+          [t("ui.loadPowerLabel", "Load / Power"), [(d.outputLoadPct ?? d.loadPct) != null ? `${d.outputLoadPct ?? d.loadPct}%` : "", d.realPowerW != null ? `${d.realPowerW} W` : ""].filter(Boolean).join(" · ")],
+        ].filter(([, v]) => v).map(([k, v]) => `<div class="kv-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}<details><summary class="hint">JSON</summary><pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre></details>`
+        : `<span style="color:var(--red)">${esc(errText(d))}</span>`;
     };
 
     document.getElementById("nocp-pve-run").onclick = async () => {

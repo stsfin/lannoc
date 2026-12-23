@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Cooldown-aware webhook alert dispatcher for Z9 Control Center.
-Supports Discord, Slack, Pushover, Telegram, Home Assistant, and Generic HTTP JSON webhooks.
-Extracted from modules/map/lannoc_services.py (zero-dependency Python 3.12 stdlib).
+Webhook alerts of Z9 Control Center: Discord, Slack, Pushover, Telegram, Home Assistant and generic JSON.
+
+An alert repeats at most once per cooldown, and one that stands (an unknown device, a certificate, a drift) once a day. When
+the service does not answer, the alert is tried again for some hours, and at once when the internet is back.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import urllib.request
 from typing import TYPE_CHECKING, Any, Callable
 
 from lannoc_backup import _now_iso
+from lannoc_common import KeyedError, open_url, secret_for, service_refused
 
 if TYPE_CHECKING:
     from lannoc_history import HistoryStore
@@ -27,11 +29,18 @@ ALERT_KIND_TO_FLAG: dict[str, str] = {
     "new_mac": "onNewMac",
     "critical_offline": "onCriticalOffline",
     "wan_down": "onWanDown",
+    "wan_restored": "onWanDown",
     "roam": "onRoam",
     "service_down": "onServiceDown",
     "tls_expiring": "onServiceDown",
     "baseline_drift": "onBaselineDrift",
 }
+
+# Every scan reports these for as long as they stand: once a day is enough, or when a drift changes.
+STANDING_KINDS = frozenset({"new_mac", "tls_expiring", "baseline_drift"})
+STANDING_SEC = 86400
+# When the service does not answer, for example because the internet is down.
+RETRY_AFTER_SEC = (30, 120, 600, 1800, 3600, 3600, 3600, 3600)
 
 
 def mask_webhook_url(url: str) -> str:
@@ -64,13 +73,31 @@ def sanitize_alert_error(text: str, secrets: tuple[str, ...] = ()) -> str:
     for secret in secrets:
         if secret and len(secret) >= 4:
             cleaned = cleaned.replace(secret, mask_webhook_url(secret) if "://" in secret else "***")
-    cleaned = re.sub(r"bot[0-9A-Za-z:_-]+", "bot***", cleaned)
+    cleaned = re.sub(r"bot\d+:[\w-]+", "bot***", cleaned)
     cleaned = re.sub(r"(Bearer\s+)\S+", r"\1***", cleaned, flags=re.IGNORECASE)
     return cleaned
 
 
+def token_for(cfg: dict[str, Any], typed: Any, old: dict[str, Any]) -> str:
+    """The token to send with cfg: the typed one, or the saved one if it still goes where it was saved for."""
+    def where(c: dict[str, Any]) -> str:
+        fixed = c.get("provider") in ("telegram", "pushover")  # their token only fits their own service
+        return f"https://{c['provider']}.invalid" if fixed else str(c.get("webhookUrl") or "")
+    try:
+        return secret_for(typed, old.get("authToken"), where(cfg), where(old))
+    except KeyedError:
+        return ""
+
+
+def alert_subject(kind: str, node_id: str, label: str, detail: str) -> str:
+    """What an alert is about, for the pause between two of the same: two services of one device are two subjects."""
+    if kind in ("service_down", "tls_expiring"):
+        return f"{node_id or label}|{detail.split(' expires in ')[0]}"
+    return str(node_id or label or "")
+
+
 class AlertDispatcher:
-    """Cooldown-aware asynchronous webhook dispatcher for Discord, Telegram, Home Assistant, and Generic HTTP."""
+    """Sends alerts in the background, not more often than the cooldown, and again later when the service did not answer."""
 
     def __init__(
         self,
@@ -82,164 +109,157 @@ class AlertDispatcher:
         self._history = history_store
         self._logger = logger
         self._lock = threading.Lock()
-        self._cooldowns: dict[tuple[str, str], float] = {}
+        # (kind, subject) -> (when, the text, whether it went out)
+        self._last: dict[tuple[str, str], tuple[float, str, bool]] = {}
+        self._waiting: list[dict[str, Any]] = []  # alerts to try again
+        self._wake = threading.Condition(self._lock)
+        self._retry_thread: threading.Thread | None = None
 
     def _log(self, msg: str) -> None:
         if self._logger is not None:
             self._logger(msg)
 
-    def _build_request(
-        self,
-        cfg: dict[str, Any],
-        kind: str,
-        node_id: str,
-        label: str,
-        title: str,
-        message: str,
-        ts: str,
-    ) -> tuple[str, dict[str, str], dict[str, Any], tuple[str, ...]]:
+    @staticmethod
+    def _build_request(cfg: dict[str, Any], kind: str, node_id: str, label: str, title: str, message: str, ts: str) -> tuple[str, dict[str, str], dict[str, Any]]:
         provider = str(cfg.get("provider") or "discord").strip().lower()
-        if provider not in ALERT_PROVIDERS:
-            raise ValueError(f"Unsupported alert provider: {provider}")
-
         raw_url = str(cfg.get("webhookUrl") or "").strip()
         auth_token = str(cfg.get("authToken") or "").strip()
         chat_id = str(cfg.get("telegramChatId") or "").strip()
-        secrets = (raw_url, auth_token)
-        headers: dict[str, str] = {
-            "Content-Type": "application/json; charset=utf-8",
-            "User-Agent": "LanMap-Alerts/1.0",
-        }
-
-        if provider == "discord":
-            if not raw_url.startswith(("http://", "https://")):
-                raise ValueError("Discord webhook URL must start with http:// or https://")
-            payload: dict[str, Any] = {"content": f"**{title}**\n{message}"}
-            return raw_url, headers, payload, secrets
-
-        if provider == "slack":
-            if not raw_url.startswith(("http://", "https://")):
-                raise ValueError("Slack webhook URL must start with http:// or https://")
-            payload = {"text": f"*{title}*\n{message}"}
-            return raw_url, headers, payload, secrets
+        is_url = raw_url.startswith(("http://", "https://")) and bool(urllib.parse.urlsplit(raw_url).netloc)
+        headers: dict[str, str] = {"Content-Type": "application/json; charset=utf-8", "User-Agent": "Z9ControlCenter-Alerts/1.0"}
 
         if provider == "pushover":
-            app_tok = auth_token or raw_url
-            user_key = chat_id
-            if not app_tok or not user_key:
-                raise ValueError("Pushover App Token (Auth Token) and User Key (Chat/User ID) are required")
-            payload = {"token": app_tok, "user": user_key, "title": title[:250], "message": message[:1024]}
-            return "https://api.pushover.net/1/messages.json", headers, payload, secrets
+            app_tok = auth_token or ("" if is_url else raw_url)
+            if not app_tok or not chat_id:
+                raise KeyedError("alErrPushover", "Enter the Pushover app token and the user key.")
+            return ("https://api.pushover.net/1/messages.json", headers,
+                    {"token": app_tok, "user": chat_id, "title": title[:250], "message": message[:1024]})
 
         if provider == "telegram":
-            target_url = ""
-            if raw_url.startswith(("http://", "https://")):
-                target_url = raw_url
-                if "api.telegram.org/bot" in target_url and not target_url.rstrip("/").endswith("/sendMessage"):
-                    target_url = target_url.rstrip("/") + "/sendMessage"
+            own_url = is_url and (not auth_token or "/bot" in raw_url)  # with a token, an address left from another service is ignored
+            token = auth_token or ("" if is_url else raw_url)
+            if own_url:
+                url = raw_url
+                if "api.telegram.org/bot" in url and not url.rstrip("/").endswith("/sendMessage"):
+                    url = url.rstrip("/") + "/sendMessage"
+            elif token:
+                url = f"https://api.telegram.org/bot{token[3:] if token.startswith('bot') and ':' in token else token}/sendMessage"
             else:
-                token_src = auth_token or raw_url
-                if not token_src:
-                    raise ValueError("Telegram bot token or webhook URL is required")
-                clean_tok = token_src[3:] if token_src.startswith("bot") and ":" in token_src else token_src
-                target_url = f"https://api.telegram.org/bot{clean_tok}/sendMessage"
+                raise KeyedError("alErrTelegram", "Enter the Telegram bot token.")
             if not chat_id:
-                raise ValueError("Telegram Chat ID is required")
-            payload = {"chat_id": chat_id, "text": f"{title}\n{message}"}
-            return target_url, headers, payload, secrets
+                raise KeyedError("alErrChat", "Enter the Telegram chat ID.")
+            return url, headers, {"chat_id": chat_id, "text": f"{title}\n{message}"[:4096]}
 
-        if provider == "homeassistant":
-            if not raw_url.startswith(("http://", "https://")):
-                raise ValueError("Home Assistant URL must start with http:// or https://")
-            if auth_token:
-                headers["Authorization"] = f"Bearer {auth_token}"
-            payload = {"title": title, "message": message}
-            return raw_url, headers, payload, secrets
-
-        # Generic HTTP JSON webhook
-        if not raw_url.startswith(("http://", "https://")):
-            raise ValueError("Webhook URL must start with http:// or https://")
+        if not is_url:
+            raise KeyedError("alErrUrl", "Enter a webhook address that starts with http:// or https://.")
+        if provider == "discord":  # device names must not ping @everyone
+            return raw_url, headers, {"content": f"**{title}**\n{message}"[:2000], "allowed_mentions": {"parse": []}}
+        if provider == "slack":
+            text = f"*{title}*\n{message}"[:3000].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            return raw_url, headers, {"text": text}
         if auth_token:
             headers["Authorization"] = f"Bearer {auth_token}"
-        payload = {
-            "source": "lanmap",
-            "event": kind,
-            "nodeId": node_id,
-            "label": label,
-            "title": title,
-            "message": message,
-            "ts": ts,
-        }
-        return raw_url, headers, payload, secrets
+        if provider == "homeassistant":
+            return raw_url, headers, {"title": title, "message": message}
+        return raw_url, headers, {"source": "lanmap", "event": kind, "nodeId": node_id, "label": label, "title": title, "message": message, "ts": ts}
 
-    def _deliver(
-        self,
-        cfg: dict[str, Any],
-        kind: str,
-        node_id: str,
-        label: str,
-        title: str,
-        message: str,
-        ts: str,
-    ) -> tuple[bool, str]:
-        secrets: tuple[str, ...] = (
-            str(cfg.get("webhookUrl") or "").strip(),
-            str(cfg.get("authToken") or "").strip(),
-        )
+    def _deliver(self, cfg: dict[str, Any], kind: str, node_id: str, label: str, title: str, message: str, ts: str) -> dict[str, Any]:
+        """Sends one alert now. {"ok": True, "detail"} or the refusal, with "again" when a later try may work."""
+        secrets = tuple(str(cfg.get(k) or "").strip() for k in ("webhookUrl", "authToken"))
+        again = False
         try:
-            url, headers, payload, secrets = self._build_request(cfg, kind, node_id, label, title, message, ts)
-            parsed = urllib.parse.urlsplit(url)
-            if parsed.scheme not in ("http", "https") or not parsed.netloc:
-                raise ValueError("Invalid webhook URL")
-
-            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            req = urllib.request.Request(url, data=body, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=6.0) as resp:
-                status = getattr(resp, "status", 200)
-                provider = str(cfg.get("provider") or "generic").strip().lower()
-                return True, f"Sent via {provider} (HTTP {status})"
-        except urllib.error.HTTPError as err:
-            err_body = ""
+            url, headers, payload = self._build_request(cfg, kind, node_id, label, title, message, ts)
+            req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers=headers, method="POST")
             try:
-                err_body = err.read(200).decode("utf-8", errors="replace").strip()
-            except Exception:
-                pass
-            detail = f"Webhook HTTP {err.code}" + (f": {err_body}" if err_body else "")
-            return False, sanitize_alert_error(detail, secrets)
+                with open_url(req, 6.0) as resp:
+                    return {"ok": True, "detail": f"Sent via {cfg.get('provider') or 'discord'} (HTTP {getattr(resp, 'status', 200)})"}
+            except urllib.error.HTTPError as err:
+                again = err.code == 429 or err.code >= 500
+                raise service_refused(urllib.parse.urlsplit(url).hostname or "Webhook", err.code, err.read(200).decode("utf-8", errors="replace").strip() or err.reason) from None
+        except KeyedError as exc:
+            again = again or exc.key == "v60WrFailed"
+            res = exc.refusal()
         except Exception as exc:
-            return False, sanitize_alert_error(str(exc), secrets)
+            res = {"ok": False, "error": str(exc) or type(exc).__name__}
+        res["error"] = sanitize_alert_error(res["error"], secrets)
+        res["error_params"] = {k: sanitize_alert_error(v, secrets) if isinstance(v, str) else v for k, v in (res.get("error_params") or {}).items()}
+        return {**res, "again": again}
 
-    def _dispatch_worker(
-        self,
-        cfg: dict[str, Any],
-        kind: str,
-        node_id: str,
-        label: str,
-        detail: str,
-        ts: str,
-    ) -> None:
-        title = f"[LanMap] {kind.replace('_', ' ').title()}: {label}"
-        ok, info = self._deliver(cfg, kind, node_id, label, title, detail or label, ts)
+    def _record(self, item: dict[str, Any], res: dict[str, Any], provider: str) -> None:
+        """The alert in the history: once, with the outcome of the last try."""
+        out = {"provider": provider, "ok": res["ok"], "info": res.get("detail") or res.get("error") or "",
+               "infoKey": res.get("error_key") or "", "infoParams": res.get("error_params") or {}}
+        if self._history is None:
+            return
+        try:
+            if item.get("id"):
+                self._history.update_alert(item["id"], out)
+            else:
+                item["id"] = self._history.record_alert({**{k: item[k] for k in ("ts", "kind", "nodeId", "label", "title", "message")}, **out})
+        except Exception:
+            pass
+
+    def _try(self, item: dict[str, Any]) -> dict[str, Any]:
+        cfg = dict(self._settings_getter() or {})
         provider = str(cfg.get("provider") or "discord")
-        if self._history is not None:
-            try:
-                self._history.record_alert({
-                    "ts": ts,
-                    "kind": kind,
-                    "nodeId": node_id,
-                    "label": label,
-                    "title": title,
-                    "message": detail or label,
-                    "provider": provider,
-                    "ok": ok,
-                    "info": info,
-                })
-            except Exception:
-                pass
-        if ok:
-            self._log(f"Alert sent ({provider}, {kind}, {label}): {info}")
-        else:
-            self._log(f"Alert delivery failed ({provider}, {kind}, {label}): {info}")
+        message = item["message"] + (f"\n(Sent late: this happened at {item['ts']}.)" if item["tries"] else "")
+        res = self._deliver(cfg, item["kind"], item["nodeId"], item["label"], item["title"], message, item["ts"])
+        item["tries"] += 1
+        self._record(item, res, provider)
+        self._log(f"Alert {'sent' if res['ok'] else 'delivery failed'} ({provider}, {item['kind']}, {item['label']}): {res.get('detail') or res.get('error')}")
+        return res
+
+    def _send(self, item: dict[str, Any]) -> None:
+        res = self._try(item)
+        if res["ok"]:
+            return
+        self._mark(item, False)
+        with self._lock:
+            if res["again"]:
+                self._waiting = [*self._waiting, {**item, "due": time.monotonic() + RETRY_AFTER_SEC[0]}][-50:]
+                if self._retry_thread is None or not self._retry_thread.is_alive():
+                    self._retry_thread = threading.Thread(target=self._retry_loop, daemon=True, name="alert-retry")
+                    self._retry_thread.start()
+                self._wake.notify_all()
+
+    def _mark(self, item: dict[str, Any], went_out: bool) -> None:
+        with self._lock:
+            when, text, _ = self._last.get(item["key"], (time.monotonic(), item["message"], False))
+            self._last[item["key"]] = (when, text, went_out)
+
+    def _retry_loop(self) -> None:
+        while True:
+            with self._lock:
+                if not self._waiting:
+                    self._retry_thread = None
+                    return
+                item = min(self._waiting, key=lambda x: x["due"])
+                pause = item["due"] - time.monotonic()
+                if pause > 0:
+                    self._wake.wait(pause)
+                    continue
+                self._waiting.remove(item)
+            if not (self._settings_getter() or {}).get("enabled"):
+                continue
+            res = self._try(item)
+            if res["ok"]:
+                self._mark(item, True)
+            elif res["again"] and item["tries"] <= len(RETRY_AFTER_SEC):
+                with self._lock:
+                    self._waiting.append({**item, "due": time.monotonic() + RETRY_AFTER_SEC[min(item["tries"], len(RETRY_AFTER_SEC)) - 1]})
+
+    def retry_now(self) -> None:
+        """The internet is back: try the waiting alerts at once."""
+        with self._lock:
+            for item in self._waiting:
+                item["due"] = 0.0
+            self._wake.notify_all()
+
+    @staticmethod
+    def _item(kind: str, node_id: Any, label: Any, detail: Any, ts: str | None) -> dict[str, Any]:
+        label = str(label or "")
+        return {"kind": kind, "nodeId": str(node_id or ""), "label": label, "ts": ts or _now_iso(), "tries": 0,
+                "title": f"[Z9] {kind.replace('_', ' ').capitalize()}: {label}", "message": str(detail or "") or label}
 
     def notify(self, kind: str, node_id: str, label: str, detail: str = "", ts: str | None = None) -> bool:
         cfg = self._settings_getter()
@@ -254,58 +274,44 @@ class AlertDispatcher:
         except (TypeError, ValueError):
             cooldown_sec = 900
 
-        key = (kind, str(node_id or label or ""))
+        item = self._item(kind, node_id, label, detail, ts)
+        key = item["key"] = (kind, alert_subject(kind, item["nodeId"], item["label"], str(detail or "")))
         now_mono = time.monotonic()
         with self._lock:
-            last = self._cooldowns.get(key)
-            if last is not None and (now_mono - last) < cooldown_sec:
+            if any(x["key"] == key for x in self._waiting):  # the first one goes out as soon as the service answers
                 return False
-            self._cooldowns[key] = now_mono
-
-        ts_val = ts or _now_iso()
-        threading.Thread(
-            target=self._dispatch_worker,
-            args=(dict(cfg), kind, str(node_id or ""), str(label or ""), str(detail or ""), ts_val),
-            daemon=True,
-        ).start()
+            last = self._last.get(key)
+            if last is not None:
+                when, text, went_out = last
+                gap = cooldown_sec
+                if kind in STANDING_KINDS and went_out and not (kind == "baseline_drift" and text != item["message"]):
+                    gap = max(gap, STANDING_SEC)
+                if now_mono - when < gap:
+                    return False
+            self._last[key] = (now_mono, item["message"], True)
+        threading.Thread(target=self._send, args=(item,), daemon=True).start()
         return True
 
-    def send_test_alert(self, cfg_override: dict[str, Any] | None = None) -> tuple[bool, str]:
-        base = dict(self._settings_getter() or {})
-        if isinstance(cfg_override, dict):
-            if "provider" in cfg_override:
-                base["provider"] = str(cfg_override["provider"] or "discord").strip().lower()
-            if "telegramChatId" in cfg_override:
-                base["telegramChatId"] = str(cfg_override["telegramChatId"] or "").strip()
-            if cfg_override.get("clearWebhookUrl") is True:
-                base["webhookUrl"] = ""
-            elif (
-                "webhookUrl" in cfg_override
-                and cfg_override["webhookUrl"] is not None
-                and str(cfg_override["webhookUrl"]).strip() != ""
-            ):
-                base["webhookUrl"] = str(cfg_override["webhookUrl"]).strip()
-            if cfg_override.get("clearAuthToken") is True:
-                base["authToken"] = ""
-            elif (
-                "authToken" in cfg_override
-                and cfg_override["authToken"] is not None
-                and str(cfg_override["authToken"]).strip() != ""
-            ):
-                base["authToken"] = str(cfg_override["authToken"]).strip()
+    def send_now(self, kind: str, label: str, detail: str) -> dict[str, Any]:
+        """One message somebody asked for: sent at once with the saved settings, without a cooldown or a second try."""
+        return self._try(self._item(kind, kind, label, detail, None))
+
+    def send_test_alert(self, cfg_override: dict[str, Any] | None = None) -> dict[str, Any]:
+        """A test with what is typed in the card. What was left empty comes from the saved settings."""
+        saved = dict(self._settings_getter() or {})
+        base, typed = dict(saved), cfg_override if isinstance(cfg_override, dict) else {}
+        if "provider" in typed:
+            base["provider"] = str(typed["provider"] or "discord").strip().lower()
+        if "telegramChatId" in typed:
+            base["telegramChatId"] = str(typed["telegramChatId"] or "").strip()
+        if typed.get("clearWebhookUrl") is True:
+            base["webhookUrl"] = ""
+        elif str(typed.get("webhookUrl") or "").strip():
+            base["webhookUrl"] = str(typed["webhookUrl"]).strip()
+        base["authToken"] = "" if typed.get("clearAuthToken") is True else token_for(base, typed.get("authToken"), saved)
 
         now_iso = _now_iso()
-        ok, info = self._deliver(
-            base,
-            "test",
-            "test",
-            "LanMap Test",
-            "[LanMap] Test Alert",
-            f"Test notification from LAN Map at {now_iso}.",
-            now_iso,
-        )
-        if ok:
-            self._log(f"Test alert succeeded: {info}")
-        else:
-            self._log(f"Test alert failed: {info}")
-        return ok, info
+        res = self._deliver(base, "test", "test", "Z9 Test", "[Z9] Test alert", f"Test notification from Z9 Control Center at {now_iso}.", now_iso)
+        self._log(f"Test alert {'succeeded' if res['ok'] else 'failed'}: {res.get('detail') or res.get('error')}")
+        res.pop("again", None)
+        return res

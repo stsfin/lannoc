@@ -823,7 +823,7 @@
           const isSfp = model.sfpFlags[idx] || link?.type === "optical" || Boolean(hw?.sfp);
           const color = link ? (SPEED_COLORS[link.type] || "#38bdf8") : (isHwUp ? hwSpeedColor(hw.speed) : "");
           const peer = link ? getPeerLabel(node.id, link) : "";
-          const hwLabel = hw ? `${hw.name || `${portWord} ${portNum}`}: ${hw.up ? `${upWord} (${hw.speed})` : (hw.speed || downWord)}` : "";
+          const hwLabel = hw ? `${hw.name || `${portWord} ${portNum}`}: ${hw.up ? `${upWord} (${hw.speed}${hw.poeWatts ? ` · PoE ${hw.poeWatts} W` : ""})` : (hw.speed || downWord)}` : "";
           const tip = link
             ? `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${peer} · ${link.label || link.type}${hwLabel ? ` · ${hwLabel}` : ""}${slot.pinned ? assignedTag : autoTag}`
             : (hwLabel ? `${hwLabel}${isSfp ? " (SFP+)" : ""}${clickAssignLink}` : `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${freeClickAssign}`);
@@ -860,7 +860,7 @@
 
         const portWord = t("ui.portWord", "Port");
         const editBtnTxt = t("ui.editBtn", "🔗 Edit");
-        const hwBadge = curHw ? ` · ${curHw.up ? `${t("ui.upUpper", "UP")} ${curHw.speed}` : (curHw.speed || t("ui.downWord", "Down"))}` : "";
+        const hwBadge = curHw ? ` · ${curHw.up ? `${t("ui.upUpper", "UP")} ${curHw.speed}${curHw.poeWatts ? ` · PoE ${curHw.poeWatts} W` : ""}` : (curHw.speed || t("ui.downWord", "Down"))}` : "";
         const pv = (node.portVlans && node.portVlans[String(selPort)]) || {};
         const pvMode = pv.mode === "trunk" ? "trunk" : "access";
         const pvVlan = pv.vlan || "";
@@ -1191,15 +1191,13 @@
     const links = data?.links || [];
     let showZbInline = false;
     try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
-    const hideZb = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const protocolSubMap = app.getProtocolSubMap?.() || null;
     const isZbChild = (n) => (typeof app.isZigbeeChildNode === "function") ? app.isZigbeeChildNode(n) : Boolean(n?.zigbee || n?.matter);
     const nodes = allNodes.filter(n => {
       if (protocolSubMap) {
-        const kind = n?.matter ? "matter" : (isZbChild(n) ? "zigbee" : null);
+        const kind = app.getNodeProtocolKind(n);
         return kind === protocolSubMap || n.category === "smarthome" || n.category === "router";
       }
-      if (hideZb && isZbChild(n)) return false;
       if (!showZbInline && isZbChild(n)) return false;
       return true;
     });

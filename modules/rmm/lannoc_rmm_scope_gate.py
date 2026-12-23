@@ -171,13 +171,3 @@ def session_allowed(req: Any, session: dict[str, Any] | None, permission: str) -
         req.send(403, refusal)
         return False
     return True
-    role = req.group(str(req.query("role")).strip() or None)
-    ok, err = _rmm.check_rmm_permission(req.data_dir, role, permission)
-    if not ok:
-        req.send(403, _rmm.rmm_permission_error(err))
-        return False
-    why = _rmm.rmm_scope_refusal(req.data_dir, role, [str(session.get("agent_id") or "")])
-    if why:
-        req.send(403, {"ok": False, "error_key": "epErrScope", "error": why})
-        return False
-    return True

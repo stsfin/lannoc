@@ -1,148 +1,220 @@
-#!/usr/bin/env python3
-"""
-Alternative router API connectors (MikroTik RouterOS, OPNsense/pfSense, UniFi Network,
-TP-Link Omada, and Fritz!Box) for Z9 Control Center.
-Extracted from modules/automation/lannoc_ops.py (zero-dependency Python 3.12 stdlib).
-"""
+"""Z9 Control Center: reads a home or office router that is not an ASUS: UniFi, OPNsense, pfSense, TP-Link Omada, FRITZ!Box.
 
+fetch_alt_router_sync() gives its clients, DHCP leases, access points and internet line, or raises a KeyedError with the
+reason. as_snapshot() turns that into the shape of an ASUS answer, so that the map treats every brand the same way.
+"""
 from __future__ import annotations
 
 import base64
 import json
 import re
-import urllib.error
 import urllib.request
-from typing import Any
+from typing import Any, Callable
 
-from lannoc_common import (
-    http_get_text as _http_get_text,
-    make_ssl_ctx as _make_ssl_ctx,
-)
+from lannoc_client_sync import ask_device, ask_device_json, device_said, http_status, login_refused, not_this_service
+from lannoc_common import KeyedError, clean_mac, to_float
 from lannoc_unifi import UnifiConsole, read_console
 
+BRANDS = {"asus": "ASUS", "unifi": "UniFi", "opnsense": "OPNsense", "pfsense": "pfSense", "omada": "TP-Link Omada", "fritzbox": "FRITZ!Box"}
+_OMADA_BANDS = {0: "2.4 GHz", 1: "5 GHz", 2: "5 GHz", 3: "6 GHz"}
+_OMADA_PAGE = 100
+_OMADA_BAD_LOGIN = -30109
+_FRITZ_MAX = 2000  # the box keeps every device it ever saw
 
-def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
-    """Pull clients, DHCP leases, APs, and WAN throughput from UniFi, OPNsense/pfSense, TP-Link Omada, or Fritz!Box."""
-    rt = str(router_type or "asus").strip().lower()
-    scheme = "https" if use_https else "http"
-    base = f"{scheme}://{host}:{int(port or (443 if use_https else 80))}"
+
+def _yes(value: Any) -> bool:
+    return str(value or "").strip().lower() in ("1", "true", "yes", "static")
+
+
+def _text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _mbps(kbit: Any) -> float | None:
+    v = to_float(kbit)
+    return round(v / 1000, 1) if v else None
+
+
+# --- OPNsense ---------------------------------------------------------------------------------------------------------
+
+# Its three DHCP servers, each with its own names: (address, field with the MAC address, how a fixed one is marked)
+_OPN_LEASES: tuple[tuple[str, str, Callable[[dict[str, Any]], bool]], ...] = (
+    ("/api/kea/leases4/search", "hwaddr", lambda r: _yes(r.get("is_reserved")) or _yes(r.get("lease_type"))),
+    ("/api/dnsmasq/leases/search", "hwaddr", lambda r: _yes(r.get("is_reserved")) or _yes(r.get("lease_type"))),
+    ("/api/dhcpv4/leases/searchLease", "mac", lambda r: _yes(r.get("type"))),
+)
+
+
+def _read_opnsense(brand: str, base: str, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
     token = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
-    headers = {"Authorization": f"Basic {token}", "Accept": "application/json"}
-    clients: list[dict[str, Any]] = []
-    leases: list[dict[str, Any]] = []
-    aps: list[dict[str, Any]] = []
-    wan: dict[str, Any] = {}
 
-    if rt == "unifi":
-        return read_console(UnifiConsole(host, port, use_https, verify_ssl, user, password))
+    def get(path: str) -> Any:
+        req = urllib.request.Request(base + path, headers={"Authorization": f"Basic {token}", "Accept": "application/json"})
+        return ask_device_json(BRANDS[brand], req, 5.0, verify_ssl=verify_ssl)
 
-    if rt in ("opnsense", "pfsense"):
-        raw = _http_get_text(f"{base}/api/diagnostics/interface/getArp", headers=headers, timeout_sec=5.0, insecure_ssl=not verify_ssl, secret_to_redact=password)
-        arp = json.loads(raw)
-        if isinstance(arp, list):
-            for row in arp:
-                if isinstance(row, dict):
-                    clients.append({
-                        "mac": str(row.get("mac") or "").upper(),
-                        "ip": str(row.get("ip") or "").strip(),
-                        "hostname": str(row.get("hostname") or "").strip(),
-                        "wired": True,
-                    })
+    arp = get("/api/diagnostics/interface/getArp")
+    if not isinstance(arp, list):
+        raise not_this_service(BRANDS[brand])
+    # "expired": not seen for a while. "permanent": the firewall's own addresses.
+    clients = [{"mac": clean_mac(r.get("mac")), "ip": _text(r.get("ip")), "hostname": _text(r.get("hostname"))}
+               for r in arp if isinstance(r, dict) and not _yes(r.get("expired")) and not _yes(r.get("permanent"))]
+    leases = []
+    for path, mac_field, fixed in _OPN_LEASES:
         try:
-            lraw = _http_get_text(f"{base}/api/dhcpv4/leases/searchLease", headers=headers, timeout_sec=5.0, insecure_ssl=not verify_ssl, secret_to_redact=password)
-            ldata = json.loads(lraw)
-            rows = ldata.get("rows") if isinstance(ldata, dict) else (ldata if isinstance(ldata, list) else [])
-            for row in (rows or []):
-                if isinstance(row, dict):
-                    leases.append({
-                        "mac": str(row.get("mac") or "").upper(),
-                        "ip": str(row.get("address") or row.get("ip") or "").strip(),
-                        "hostname": str(row.get("hostname") or "").strip(),
-                        "static": str(row.get("type") or "").lower() == "static",
-                    })
-        except Exception:
-            pass
-        return {"ok": True, "routerType": rt, "clients": clients, "leases": leases, "aps": aps, "wan": wan}
+            data = get(path)
+        except KeyedError:
+            continue  # this DHCP server is not installed, or the key may not read it
+        for r in (data.get("rows") if isinstance(data, dict) else None) or []:
+            if isinstance(r, dict) and clean_mac(r.get(mac_field)):
+                leases.append({"mac": clean_mac(r[mac_field]), "ip": _text(r.get("address")), "hostname": _text(r.get("hostname")), "static": fixed(r)})
+    return {"clients": clients, "leases": leases}
 
-    if rt == "omada":
-        info = json.loads(_http_get_text(f"{base}/api/info", headers={"Accept": "application/json"}, timeout_sec=4.0, insecure_ssl=not verify_ssl, secret_to_redact=password))
-        cid = str(((info or {}).get("result") or {}).get("omadacId") or "")
-        if not cid:
-            return {"ok": False, "error": "Omada Controller ID not found"}
-        opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(),
-            urllib.request.HTTPSHandler(context=_make_ssl_ctx(not verify_ssl)),
-        )
-        login_req = urllib.request.Request(
-            f"{base}/{cid}/api/v2/login",
-            data=json.dumps({"username": user, "password": password}).encode("utf-8"),
-            method="POST",
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-        )
-        with opener.open(login_req, timeout=5.0) as rlog:
-            lres = json.loads(rlog.read().decode("utf-8", errors="replace"))
-        if (lres or {}).get("errorCode"):
-            return {"ok": False, "error": f"Omada sign-in failed: {(lres or {}).get('msg') or lres['errorCode']}"}
-        tok = str(((lres or {}).get("result") or {}).get("token") or "")
-        o_hdrs = {"Accept": "application/json"}
-        if tok:
-            o_hdrs["Csrf-Token"] = tok
-        with opener.open(urllib.request.Request(f"{base}/{cid}/api/v2/sites?currentPage=1&currentPageSize=10", headers=o_hdrs), timeout=5.0) as rs:
-            sites = (((json.loads(rs.read().decode("utf-8", errors="replace")) or {}).get("result") or {}).get("data")) or []
-        for s in sites[:3]:
-            sid = s.get("id")
-            if not sid:
-                continue
-            with opener.open(urllib.request.Request(f"{base}/{cid}/api/v2/sites/{sid}/clients?currentPage=1&currentPageSize=200&filters.active=true", headers=o_hdrs), timeout=5.0) as rc:
-                cdata = (((json.loads(rc.read().decode("utf-8", errors="replace")) or {}).get("result") or {}).get("data")) or []
-                for c in cdata:
-                    if isinstance(c, dict):
-                        clients.append({
-                            "mac": str(c.get("mac") or "").upper(),
-                            "ip": str(c.get("ip") or "").strip(),
-                            "hostname": str(c.get("name") or c.get("hostName") or "").strip(),
-                            "rssi": c.get("rssi"),
-                            "apMac": str(c.get("apMac") or "").upper(),
-                            "wired": not bool(c.get("wireless")),
-                        })
-        return {"ok": True, "routerType": "omada", "clients": clients, "leases": leases, "aps": aps, "wan": wan}
 
-    if rt == "fritzbox":
-        # TR-064 asks for HTTP digest sign-in; it never accepts Basic.
-        tr_base = f"{scheme}://{host}:{49443 if use_https else 49000}"
-        pwm = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-        pwm.add_password(None, tr_base, user, password)
-        opener = urllib.request.build_opener(urllib.request.HTTPDigestAuthHandler(pwm), urllib.request.HTTPSHandler(context=_make_ssl_ctx(not verify_ssl)))
+# --- TP-Link Omada ----------------------------------------------------------------------------------------------------
 
-        def soap(action: str, args: str = "") -> str:
-            body = ('<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
-                    's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
-                    f'<u:{action} xmlns:u="urn:dslforum-org:service:Hosts:1">{args}</u:{action}></s:Body></s:Envelope>')
-            req = urllib.request.Request(f"{tr_base}/upnp/control/hosts", data=body.encode("utf-8"), method="POST", headers={
-                "Content-Type": 'text/xml; charset="utf-8"', "SoapAction": f'"urn:dslforum-org:service:Hosts:1#{action}"'})
-            with opener.open(req, timeout=4.0) as resp:
-                return resp.read().decode("utf-8", errors="replace")
+def _read_omada(base: str, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
+    cookies = urllib.request.HTTPCookieProcessor()
+    headers = {"Accept": "application/json", "Content-Type": "application/json", "Omada-Request-Source": "web-local"}
 
-        def tag(name: str, xml_txt: str) -> str:
-            m = re.search(rf"<{name}>([^<]*)</{name}>", xml_txt)
-            return m.group(1).strip() if m else ""
+    def ask(path: str, body: Any = None) -> Any:
+        req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode("utf-8"), headers=headers, method="GET" if body is None else "POST")
+        res = ask_device_json("Omada", req, 6.0, verify_ssl=verify_ssl, handlers=(cookies,))
+        if not isinstance(res, dict):
+            raise not_this_service("Omada")
+        if res.get("errorCode"):
+            raise login_refused() if res["errorCode"] == _OMADA_BAD_LOGIN else device_said("Omada", res.get("msg") or res["errorCode"])
+        return res.get("result")
 
+    def pages(read: Callable[[int], Any]) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for page in range(1, 101):
+            res = read(page) or {}
+            got = [r for r in (res.get("data") if isinstance(res, dict) else res) or [] if isinstance(r, dict)]
+            rows += got
+            if not got or not isinstance(res, dict) or len(rows) >= int(res.get("totalRows") or 0):
+                break
+        return rows
+
+    info = ask("/api/info")
+    cid = _text((info if isinstance(info, dict) else {}).get("omadacId"))
+    if not cid:
+        raise not_this_service("Omada")
+    token = _text((ask(f"/{cid}/api/v2/login", {"username": user, "password": password}) or {}).get("token"))
+    if token:
+        headers["Csrf-Token"] = token
+
+    def clients_of(site: str) -> list[dict[str, Any]]:
         try:
-            count = tag("NewHostNumberOfEntries", soap("GetHostNumberOfEntries"))
-        except urllib.error.HTTPError as exc:
-            if exc.code == 401:
-                return {"ok": False, "error": "FRITZ!Box sign-in failed: check the user name and password."}
+            return pages(lambda p: ask(f"/{cid}/api/v2/sites/{site}/clients?currentPage={p}&currentPageSize={_OMADA_PAGE}&filters.active=true"))
+        except KeyedError as exc:
+            if exc.key == "v60WrFailed":
+                raise
+            try:  # controller 6.2 and later
+                return pages(lambda p: ask(f"/openapi/v2/{cid}/sites/{site}/clients", {
+                    "filters": {"active": True}, "sorts": {}, "hideHealthUnsupported": True, "scope": 1, "page": p, "pageSize": _OMADA_PAGE}))
+            except KeyedError:
+                raise exc from None
+
+    clients, aps = [], []
+    for site in pages(lambda p: ask(f"/{cid}/api/v2/sites?currentPage={p}&currentPageSize={_OMADA_PAGE}")):
+        sid = _text(site.get("id"))
+        if not sid:
+            continue
+        clients += [{
+            "mac": clean_mac(c.get("mac")), "ip": _text(c.get("ip")), "hostname": _text(c.get("name") or c.get("hostName")),
+            "wired": not c.get("wireless"), "rssi": c.get("rssi") if c.get("wireless") else None, "apMac": clean_mac(c.get("apMac")),
+            "band": _OMADA_BANDS.get(c.get("radioId"), "") if c.get("wireless") else "", "txMbps": _mbps(c.get("txRate")), "rxMbps": _mbps(c.get("rxRate")),
+        } for c in clients_of(sid)]
+        try:
+            devices = ask(f"/{cid}/api/v2/sites/{sid}/devices")
+        except KeyedError:
+            continue  # the clients are what the map needs
+        aps += [{"mac": clean_mac(d.get("mac")), "name": _text(d.get("name")), "ip": _text(d.get("ip")), "model": _text(d.get("model")),
+                 "version": _text(d.get("firmwareVersion")), "online": d.get("statusCategory") == 1}
+                for d in (devices.get("data") if isinstance(devices, dict) else devices) or [] if isinstance(d, dict) and d.get("type") == "ap"]
+    return {"clients": clients, "aps": aps}
+
+
+# --- FRITZ!Box --------------------------------------------------------------------------------------------------------
+
+def _read_fritzbox(host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
+    # Its programming interface (TR-064) has ports of its own, and takes only a digest sign-in.
+    base = f"{'https' if https else 'http'}://{host}:{port if port not in (0, 80, 443) else 49443 if https else 49000}"
+    passwords = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+    passwords.add_password(None, base, user, password)
+
+    def soap(action: str, args: str = "") -> str:
+        body = ('<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
+                's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
+                f'<u:{action} xmlns:u="urn:dslforum-org:service:Hosts:1">{args}</u:{action}></s:Body></s:Envelope>')
+        req = urllib.request.Request(f"{base}/upnp/control/hosts", data=body.encode("utf-8"), method="POST", headers={
+            "Content-Type": 'text/xml; charset="utf-8"', "SoapAction": f'"urn:dslforum-org:service:Hosts:1#{action}"'})
+        try:
+            return ask_device("FRITZ!Box", req, 4.0, verify_ssl=verify_ssl, handlers=(urllib.request.HTTPDigestAuthHandler(passwords),))[0]
+        except KeyedError:
             raise
         except ValueError:  # urllib raises this for a digest it does not know
-            return {"ok": False, "error": "FRITZ!Box sign-in failed: check the user name and password."}
-        for idx in range(min(256, int(count) if count.isdigit() else 0)):
-            try:
-                ent = soap("GetGenericHostEntry", f"<NewIndex>{idx}</NewIndex>")
-            except urllib.error.HTTPError:
-                continue  # the list can get shorter while it is read
-            if tag("NewActive", ent) == "1":
-                clients.append({"mac": tag("NewMACAddress", ent).upper(), "ip": tag("NewIPAddress", ent), "hostname": tag("NewHostName", ent),
-                                "wired": tag("NewInterfaceType", ent) != "802.11"})
-        return {"ok": True, "routerType": "fritzbox", "clients": clients, "leases": leases, "aps": aps, "wan": wan}
+            raise login_refused() from None
 
-    return {"ok": False, "error": f"Unsupported router type: {rt}"}
+    def tag(name: str, xml: str) -> str:
+        m = re.search(rf"<{name}>([^<]*)</{name}>", xml)
+        return m[1].strip() if m else ""
+
+    count = tag("NewHostNumberOfEntries", soap("GetHostNumberOfEntries"))
+    if not count.isdigit():
+        raise not_this_service("FRITZ!Box")
+    clients = []
+    for idx in range(min(_FRITZ_MAX, int(count))):
+        try:
+            ent = soap("GetGenericHostEntry", f"<NewIndex>{idx}</NewIndex>")
+        except KeyedError as exc:
+            if http_status(exc) == 500:
+                continue  # the list can get shorter while it is read
+            raise
+        if tag("NewActive", ent) == "1":
+            clients.append({"mac": clean_mac(tag("NewMACAddress", ent)), "ip": tag("NewIPAddress", ent), "hostname": tag("NewHostName", ent),
+                            "wired": tag("NewInterfaceType", ent) != "802.11"})
+    return {"clients": clients}
+
+
+# --- every brand ------------------------------------------------------------------------------------------------------
+
+def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
+    """{"ok", "routerType", "clients", "leases", "aps", "wan"} of a router. An empty list of leases or access points, or an
+    empty "wan", means that the brand does not tell."""
+    rt = str(router_type or "").strip().lower()
+    base = f"{'https' if use_https else 'http'}://{host}:{int(port or (443 if use_https else 80))}"
+    if rt == "unifi":
+        res = read_console(UnifiConsole(host, port, use_https, verify_ssl, user, password))
+    elif rt in ("opnsense", "pfsense"):
+        res = _read_opnsense(rt, base, verify_ssl, user, password)
+    elif rt == "omada":
+        res = _read_omada(base, verify_ssl, user, password)
+    elif rt == "fritzbox":
+        res = _read_fritzbox(host, int(port or 0), use_https, verify_ssl, user, password)
+    else:
+        raise ValueError(f"Unsupported router type: {rt}")
+    return {"ok": True, "routerType": rt, "leases": [], "aps": [], "wan": {}, **res}
+
+
+def as_snapshot(brand: str, res: dict[str, Any], now_iso: str) -> dict[str, Any]:
+    """The answer in the shape of AsusClient.fetch_snapshot(). What the brand does not tell stays None."""
+    wan = res.get("wan") or {}
+    clients: dict[str, dict[str, Any]] = {}
+    for c in res.get("clients") or []:
+        mac, ip = clean_mac(c.get("mac")), _text(c.get("ip"))
+        if not (mac or ip):
+            continue
+        rssi, wired = to_float(c.get("rssi")), c.get("wired")
+        clients[mac or ip] = {
+            "mac": mac, "ip": ip, "name": c.get("hostname") or "", "online": True, "isWireless": True if rssi is not None else None if wired is None else not wired,
+            "band": c.get("band") or "", "rssi": None if rssi is None else int(rssi), "txMbps": c.get("txMbps"), "rxMbps": c.get("rxMbps"), "apMac": clean_mac(c.get("apMac")) or None}
+    used = {c["apMac"] for c in clients.values()}
+    leases = res.get("leases") or []
+    return {
+        "ok": True, "syncedAt": now_iso, "brand": brand, "clients": clients,
+        "aimeshNodes": [{"mac": clean_mac(a.get("mac")), "ip": a.get("ip") or "", "model": a.get("model") or "", "alias": a.get("name") or "", "fwver": a.get("version") or "",
+                         "online": a.get("online") is not False} for a in res.get("aps") or [] if brand != "unifi" or a.get("wifi") or clean_mac(a.get("mac")) in used],
+        "router": {"brand": brand, "model": BRANDS[brand], "fwver": res.get("version") or "", "wanConnected": wan.get("up"), "wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps"),
+                   "staticMacs": {clean_mac(x["mac"]): {"ip": x.get("ip") or "", "name": x.get("hostname") or ""} for x in leases if x.get("static")} if leases else None,
+                   "portForwards": None, "syncedAt": now_iso}}

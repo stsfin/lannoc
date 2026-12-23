@@ -9,12 +9,23 @@ import socket
 import ssl
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from lannoc_cert_info import decode_certificate
+from lannoc_client_sync import problem
+from lannoc_common import KeyedError, to_float
+from lannoc_router import error_answer
+from lannoc_services import expiry_text
 
 
-DOMAIN_RE = re.compile(r"^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}$")
+_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+DOMAIN_RE = re.compile(rf"(?:{_LABEL}\.)+(?:[a-z]{{2,24}}|xn--[a-z0-9-]{{2,59}})")
+HOST_RE = re.compile(rf"(?:{_LABEL}\.)*{_LABEL}")
+_MAX_ITEMS = 200
+# What the registries that have no RDAP call it in their whois answer.
+_WHOIS_EXPIRY = re.compile(r"^\s*(?:registry expiry date|registrar registration expiration date|expir[a-z]*(?:[ -]?(?:date|on|time))?|paid-till|renewal date|valid until)[ .]*:\s*(.+?)\s*$",
+                           re.IGNORECASE | re.MULTILINE)
 
 
 def _parse_iso_dt(raw: str) -> datetime.datetime | None:
@@ -23,30 +34,83 @@ def _parse_iso_dt(raw: str) -> datetime.datetime | None:
         return None
     if s.endswith("Z"):
         s = s[:-1] + "+00:00"
+    dt = None
     try:
         dt = datetime.datetime.fromisoformat(s)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=datetime.timezone.utc)
-        return dt
-    except Exception:
-        return None
+    except ValueError:
+        for shape in ("%Y-%m-%d", "%Y.%m.%d", "%Y/%m/%d", "%d.%m.%Y", "%d-%b-%Y", "%Y%m%d"):
+            try:
+                dt = datetime.datetime.strptime(re.split(r"[\sT]", s)[0], shape)
+                break
+            except ValueError:
+                continue
+    return dt.replace(tzinfo=datetime.timezone.utc) if dt is not None and dt.tzinfo is None else dt
+
+
+def _days_left(expires: datetime.datetime | None) -> int | None:
+    return None if expires is None else int((expires - datetime.datetime.now(datetime.timezone.utc)).total_seconds() // 86400)
+
+
+def _now() -> str:
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _ascii_name(name: Any) -> str:
+    """A name with letters such as \u00e4 in the form that the internet uses for it."""
+    s = str(name or "").strip().lower().rstrip(".")
+    try:
+        return s if s.isascii() else s.encode("idna").decode("ascii")
+    except UnicodeError:
+        return s
+
+
+def _silent(who: str, exc: Exception) -> KeyedError:
+    return KeyedError("v60WrFailed", f"{who} did not answer: {exc}", {"vendor": who, "detail": str(exc)})
+
+
+def _whois(server: str, question: str, timeout: float) -> str:
+    with socket.create_connection((server, 43), timeout=timeout) as sock:
+        sock.settimeout(timeout)
+        sock.sendall(question.encode("ascii") + b"\r\n")
+        buf = b""
+        while len(buf) < 65536 and (chunk := sock.recv(4096)):
+            buf += chunk
+    return buf.decode("utf-8", errors="replace")
+
+
+def _whois_expiry(dom: str, timeout: float) -> str:
+    """When a domain expires, from the whois server of its registry: for endings such as .se that have no RDAP."""
+    tld = dom.rpartition(".")[2]
+    try:
+        m = re.search(r"^whois:\s*(\S+)", _whois("whois.iana.org", tld, timeout), re.IGNORECASE | re.MULTILINE)
+        server = m.group(1).lower() if m else ""
+        said = _whois(server, dom, timeout) if DOMAIN_RE.fullmatch(server) else ""
+    except OSError as exc:
+        raise _silent("whois", exc) from exc
+    for raw in _WHOIS_EXPIRY.findall(said):
+        if when := _parse_iso_dt(raw):
+            return when.isoformat(timespec="seconds")
+    raise KeyedError("domErrNoDate", f"The registry of .{tld} does not tell when {dom} expires. Check that the name is right.", {"tld": tld, "domain": dom})
 
 
 def check_domain_rdap(domain: str, timeout: float = 6.0) -> dict[str, Any]:
     """Query RDAP (rdap.org) for domain registration expiry and registrar."""
-    dom = str(domain or "").strip().lower().rstrip(".")
-    if not DOMAIN_RE.match(dom):
-        return {"ok": False, "target": dom, "error": "Invalid domain name"}
+    dom = _ascii_name(domain)
+    if not DOMAIN_RE.fullmatch(dom):
+        raise KeyedError("domErrName", f"{dom} is not a domain name such as example.com.", {"name": dom})
 
     url = f"https://rdap.org/domain/{dom}"
-    req = urllib.request.Request(url, headers={"Accept": "application/rdap+json, application/json", "User-Agent": "LanMap/2.0"})
+    req = urllib.request.Request(url, headers={"Accept": "application/rdap+json, application/json", "User-Agent": "Z9-Control-Center"})
+    data: Any = {}
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
     except urllib.error.HTTPError as err:
-        return {"ok": False, "target": dom, "error": f"RDAP HTTP {err.code}"}
-    except Exception as exc:
-        return {"ok": False, "target": dom, "error": str(exc)}
+        if err.code != 404:  # 404: this ending has no RDAP, or the domain does not exist
+            raise _silent("RDAP", err) from err
+    except (OSError, ValueError) as exc:
+        raise _silent("RDAP", exc) from exc
+    data = data if isinstance(data, dict) else {}
 
     expiry_iso = ""
     created_iso = ""
@@ -76,11 +140,8 @@ def check_domain_rdap(domain: str, timeout: float = 6.0) -> dict[str, Any]:
                 registrar = str(ent.get("handle") or "").strip()
             break
 
-    days_left = None
-    exp_dt = _parse_iso_dt(expiry_iso)
-    if exp_dt is not None:
-        now = datetime.datetime.now(datetime.timezone.utc)
-        days_left = int((exp_dt - now).total_seconds() // 86400)
+    if _parse_iso_dt(expiry_iso) is None:
+        expiry_iso = _whois_expiry(dom, timeout)
 
     return {
         "ok": True,
@@ -89,37 +150,32 @@ def check_domain_rdap(domain: str, timeout: float = 6.0) -> dict[str, Any]:
         "registrar": registrar,
         "expiresAt": expiry_iso,
         "createdAt": created_iso,
-        "daysLeft": days_left,
-        "checkedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "daysLeft": _days_left(_parse_iso_dt(expiry_iso)),
+        "checkedAt": _now(),
     }
 
 
 def check_ssl_cert(host: str, port: int = 443, timeout: float = 4.0) -> dict[str, Any]:
     """Connect over TLS and inspect certificate subject, issuer, SANs, and days remaining."""
-    h = str(host or "").strip()
-    if not h or any(c.isspace() for c in h):
-        return {"ok": False, "target": h, "error": "Invalid hostname"}
+    h = _ascii_name(host)
+    if not (HOST_RE.fullmatch(h) or ":" in h and re.fullmatch(r"[0-9a-f:.]+", h)):
+        raise KeyedError("domErrName", f"{h} is not a host name or an IP address.", {"name": h})
     p = max(1, min(65535, int(port or 443)))
 
     cert: dict[str, Any] | None = None
-    verified = True
+    why = ""
     try:
-        ctx = ssl.create_default_context()
-        with socket.create_connection((h, p), timeout=timeout) as sock:
-            with ctx.wrap_socket(sock, server_hostname=h) as ssock:
-                cert = ssock.getpeercert()
-    except ssl.SSLError:
-        verified = False
         try:
-            ctx2 = ssl._create_unverified_context()
             with socket.create_connection((h, p), timeout=timeout) as sock:
-                with ctx2.wrap_socket(sock, server_hostname=h) as ssock:
-                    der = ssock.getpeercert(binary_form=True)
-                    cert = decode_certificate(der)
-        except Exception as exc:
-            return {"ok": False, "type": "ssl", "target": h, "port": p, "error": str(exc)}
-    except Exception as exc:
-        return {"ok": False, "type": "ssl", "target": h, "port": p, "error": str(exc)}
+                with ssl.create_default_context().wrap_socket(sock, server_hostname=h) as ssock:
+                    cert = ssock.getpeercert()
+        except ssl.SSLError as exc:
+            why = str(getattr(exc, "verify_message", "") or exc)
+            with socket.create_connection((h, p), timeout=timeout) as sock:
+                with ssl._create_unverified_context().wrap_socket(sock, server_hostname=h) as ssock:
+                    cert = decode_certificate(ssock.getpeercert(binary_form=True))
+    except (OSError, ValueError) as exc:
+        raise _silent(f"{h}:{p}", exc) from exc
 
     def _flatten_dn(dn_tuple: Any) -> str:
         parts = []
@@ -137,7 +193,7 @@ def check_ssl_cert(host: str, port: int = 443, timeout: float = 4.0) -> dict[str
             ts = ssl.cert_time_to_seconds(not_after)
             exp_dt = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
             expires_iso = exp_dt.isoformat(timespec="seconds")
-            days_left = int((exp_dt - datetime.datetime.now(datetime.timezone.utc)).total_seconds() // 86400)
+            days_left = _days_left(exp_dt)
         except Exception:
             pass
 
@@ -147,46 +203,98 @@ def check_ssl_cert(host: str, port: int = 443, timeout: float = 4.0) -> dict[str
         "type": "ssl",
         "target": h,
         "port": p,
-        "verified": verified,
+        "verified": not why,
+        "verifyError": why,
         "subject": _flatten_dn((cert or {}).get("subject")),
         "issuer": _flatten_dn((cert or {}).get("issuer")),
         "expiresAt": expires_iso,
         "daysLeft": days_left,
         "sans": sans,
-        "checkedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "checkedAt": _now(),
     }
+
+
+def tidy_item(raw: dict[str, Any]) -> dict[str, Any] | None:
+    """An entry as the list keeps it: type, target, port, warnDays. The target may come as an address copied from the browser."""
+    kind = "ssl" if str(raw.get("type") or "").strip().lower() == "ssl" else "domain"
+    target = re.sub(r"^[a-z][a-z0-9+.-]*://", "", str(raw.get("target") or "").strip(), flags=re.IGNORECASE)
+    target = re.split(r"[/?#]", target)[0].rpartition("@")[2]
+    port = raw.get("port")
+    if m := re.fullmatch(r"\[([0-9a-fA-F:.]+)\](?::(\d+))?|([^:]+):(\d+)", target):
+        target, port = m.group(1) or m.group(3), m.group(2) or m.group(4) or port
+    if not target:
+        return None
+    out: dict[str, Any] = {"type": kind, "target": target[:253].lower()}
+    if kind == "ssl":
+        out["port"] = max(1, min(65535, int(to_float(port) or 443)))
+    out["warnDays"] = max(1, min(180, int(to_float(raw.get("warnDays")) or (30 if kind == "domain" else 14))))
+    return out
+
+
+_FOUND = ("ok", "verified", "verifyError", "subject", "issuer", "registrar", "expiresAt", "createdAt", "daysLeft", "sans", "checkedAt", "error", "error_key", "error_params")
+
+
+def _check_one(raw: dict[str, Any]) -> dict[str, Any] | None:
+    item = tidy_item(raw)
+    if item is None:
+        return None
+    try:
+        res = check_ssl_cert(item["target"], port=item["port"]) if item["type"] == "ssl" else check_domain_rdap(item["target"])
+        return {**item, "checkedAt": _now(), **{k: v for k, v in res.items() if k in _FOUND}}
+    except Exception as exc:
+        # The date found earlier still holds; only the days are counted again.
+        known = {k: raw[k] for k in _FOUND if k in raw and not k.startswith("error")}
+        return {**item, **known, "daysLeft": _days_left(_parse_iso_dt(known.get("expiresAt"))), "ok": False, "checkedAt": _now(), **problem(exc)}
 
 
 def check_tracked_items(items: list[dict[str, Any]]) -> dict[str, Any]:
     """Check all tracked domains & SSL certificates and return updated list + expiring alerts."""
-    results: list[dict[str, Any]] = []
-    expiring: list[dict[str, Any]] = []
-    for raw in (items or []):
-        if not isinstance(raw, dict):
-            continue
-        kind = str(raw.get("type") or "domain").strip().lower()
-        target = str(raw.get("target") or "").strip()
-        if not target:
-            continue
-        port = int(raw.get("port") or 443)
-        warn_days = max(1, min(180, int(raw.get("warnDays") or (30 if kind == "domain" else 14))))
-        res = check_ssl_cert(target, port=port) if kind == "ssl" else check_domain_rdap(target)
-        merged = dict(raw)
-        merged.update(res)
-        merged["warnDays"] = warn_days
-        results.append(merged)
-        dl = merged.get("daysLeft")
-        if isinstance(dl, int) and dl <= warn_days:
-            expiring.append(merged)
+    todo = [x for x in (items or []) if isinstance(x, dict)][:_MAX_ITEMS]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = [r for r in pool.map(_check_one, todo) if r]
+    expiring = [r for r in results if isinstance(r.get("daysLeft"), int) and r["daysLeft"] <= r["warnDays"]]
     return {"ok": True, "items": results, "expiring": expiring}
+
+
+def _key(item: dict[str, Any]) -> tuple[str, str, int]:
+    it = tidy_item(item) or {}
+    return it.get("type", ""), it.get("target", ""), it.get("port", 0)
 
 
 def merge_results(current: list[dict[str, Any]], checked: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The list as it is now with the results of a check that ran meanwhile; entries added, changed or removed since stay so."""
-    key = lambda x: (str(x.get("type") or "domain").strip().lower(), str(x.get("target") or "").strip(), str(x.get("port") or 443))
-    results = {key(x): x for x in checked}
-    return [{**results.get(key(x), {}), **{k: x[k] for k in ("type", "target", "port", "warnDays") if k in x}} if key(x) in results else x
+    results = {_key(x): x for x in checked}
+    return [{**results[_key(x)], **{k: x[k] for k in ("type", "target", "port", "warnDays") if k in x}} if _key(x) in results else x
             for x in current if isinstance(x, dict)]
+
+
+def _alert(res: dict[str, Any], notify: Any) -> None:
+    for exp in res.get("expiring") or []:
+        what = f"TLS certificate of {exp['target']}:{exp['port']}" if exp["type"] == "ssl" else f"Domain {exp['target']}"
+        notify("tls_expiring", exp["target"], exp["target"], expiry_text(what, exp["daysLeft"]), _now())
+
+
+def check_due(settings: dict[str, Any], update_settings: Any, notify: Any) -> int:
+    """Checks what was last checked over a day ago, or over an hour ago when that failed; returns how many. The server asks for
+    this in the background: without it nothing would notice an expiry until somebody opens the page."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+
+    def due(x: dict[str, Any]) -> bool:
+        last = _parse_iso_dt(x.get("checkedAt"))
+        return last is None or (now - last).total_seconds() >= (3600 if x.get("ok") is False else 86400)
+
+    todo = [x for x in _tracked(settings) if isinstance(x, dict) and tidy_item(x) and due(x)]
+    if not todo:
+        return 0
+    res = check_tracked_items(todo)
+
+    def _mut(cur: dict[str, Any]) -> None:
+        cur["trackedDomainsCerts"] = merge_results(_tracked(cur), res["items"])
+
+    update_settings(_mut)
+    # An expiry is told once a day, not every hour that a check fails.
+    _alert({"expiring": [x for x in res["expiring"] if x.get("ok") is not False]}, notify)
+    return len(todo)
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
@@ -211,18 +319,48 @@ def _check_and_save(req: Any, new_items: list[dict[str, Any]] | None) -> None:
             cur["trackedDomainsCerts"] = res["items"] if new_items is not None else merge_results(_tracked(cur), res["items"])
 
         req.update_settings(_mut)
-        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        for exp in res.get("expiring") or []:
-            req.service("alerts").notify("tls_expiring", exp.get("target", ""), exp.get("target", ""),
-                                         f"{str(exp.get('type', '')).upper()} {exp.get('target')} expires in {exp.get('daysLeft')}d", now_iso)
+        _alert(res, req.service("alerts").notify)
         req.send(200, res)
     except Exception as exc:
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, "domains-certs"))
+
+
+def _add(req: Any, raw: dict[str, Any]) -> None:
+    item = tidy_item(raw)
+    if item is None:
+        raise KeyedError("domErrName", "Give a domain name or a host name.", {"name": "-"})
+    if not (DOMAIN_RE if item["type"] == "domain" else re.compile(r"[a-z0-9.:-]+")).fullmatch(_ascii_name(item["target"])):
+        raise KeyedError("domErrName", f"{item['target']} is not a valid name.", {"name": item["target"]})
+    res = check_tracked_items([item])
+
+    def _mut(cur: dict[str, Any]) -> list[dict[str, Any]]:
+        rest = [x for x in _tracked(cur) if isinstance(x, dict) and _key(x) != _key(item)]
+        cur["trackedDomainsCerts"] = [*rest, *res["items"]][-_MAX_ITEMS:]
+        return cur["trackedDomainsCerts"]
+
+    items = req.update_settings(_mut)
+    _alert(res, req.service("alerts").notify)
+    req.send(200, {"ok": True, "items": items, "expiring": res["expiring"]})
+
+
+def _remove(req: Any, raw: dict[str, Any]) -> None:
+    def _mut(cur: dict[str, Any]) -> list[dict[str, Any]]:
+        cur["trackedDomainsCerts"] = [x for x in _tracked(cur) if isinstance(x, dict) and _key(x) != _key(raw)]
+        return cur["trackedDomainsCerts"]
+
+    req.send(200, {"ok": True, "items": req.update_settings(_mut)})
 
 
 def _route_save(req: Any) -> None:
-    items = req.body(allow_empty=True).get("items")
-    _check_and_save(req, items if isinstance(items, list) else None)
+    """{"add": entry} or {"remove": entry} change one entry of the list; {"items": [...]} replaces all of it."""
+    body = req.body(allow_empty=True)
+    if isinstance(body.get("add"), dict):
+        _add(req, body["add"])
+    elif isinstance(body.get("remove"), dict):
+        _remove(req, body["remove"])
+    else:
+        items = body.get("items")
+        _check_and_save(req, items if isinstance(items, list) else None)
 
 
 def _route_check(req: Any) -> None:

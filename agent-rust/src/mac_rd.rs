@@ -5,7 +5,7 @@
 //! this helper inside the signed-in user's GUI session (`launchctl asuser <uid> sudo -u <user> ...`).
 //!
 //! macOS only lets it capture the screen and send mouse/keyboard input after a person at the Mac allows
-//! **Screen Recording** and **Accessibility** for `/usr/local/bin/lannoc-agent` in System Settings. That
+//! **Screen Recording** and **Accessibility** for *LAN NOC Agent* in System Settings. That
 //! cannot be done remotely (by Apple's design). The helper reports which permission is missing
 //! (`capture_error` = `macos_permission:...`); the viewer shows the technician a step-by-step guide. The
 //! agent is not signed with an Apple Developer ID, so macOS may ask again after an agent update. Admins
@@ -140,11 +140,6 @@ mod imp {
                 if prompt {
                     // Adds lannoc-agent to System Settings > Screen Recording, so the user only flips the switch.
                     CGRequestScreenCaptureAccess();
-                    // CGRequestScreenCaptureAccess only shows a dialog once per app; open the pane directly so the user sees the toggle.
-                    let _ = Command::new("/usr/bin/open")
-                        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
-                        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
-                        .spawn();
                 }
                 out.push("screen");
             }
@@ -172,6 +167,14 @@ mod imp {
             }
         }
         out
+    }
+
+    /// macOS shows its own question for Screen Recording at most once, so open the list with the switch.
+    fn open_screen_recording_settings() {
+        let _ = Command::new("/usr/bin/open")
+            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+            .spawn();
     }
 
     /// `lannoc-agent mac-perm-check`: prints the missing permissions (empty line when none). A process
@@ -592,12 +595,21 @@ mod imp {
         if !missing.is_empty() {
             let started = Instant::now();
             let mut last: Vec<String> = missing.iter().map(|s| s.to_string()).collect();
+            let mut settings_open = false;
+            let mut unanswered = 0;
             loop {
+                // One thing at a time: the settings window would cover macOS' question about Accessibility.
+                if !settings_open && last.iter().any(|x| x == "screen") && !last.iter().any(|x| x == "accessibility") {
+                    open_screen_recording_settings();
+                    settings_open = true;
+                }
                 let resp = send(serde_json::json!({
                     "session_id": session_id, "status": "active", "no_inputs": true, "capture_ok": false,
                     "desktop": "console", "capture_error": format!("macos_permission:{}", last.join(",")),
                 }));
-                if resp.as_ref().map(|r| r.stop).unwrap_or(false) || started.elapsed() > Duration::from_secs(15 * 60) {
+                // A server that is gone cannot end the session: give up after about a minute without an answer.
+                unanswered = if resp.is_some() { 0 } else { unanswered + 1 };
+                if unanswered >= 20 || resp.as_ref().map(|r| r.stop).unwrap_or(false) || started.elapsed() > Duration::from_secs(15 * 60) {
                     return;
                 }
                 thread::sleep(Duration::from_secs(3));

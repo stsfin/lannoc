@@ -58,7 +58,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
 
 **Monitoring and alerts**
-- Online / offline history, WAN latency and speed tests, several internet lines, certificates, UPSes, disks, rack sensors, DNS blockers, SNMP traps and syslog, with rules that open a ticket or run a flow.
+- Online / offline history, WAN latency and speed tests, several internet lines, certificates, UPSes, disks, rack sensors, DNS blockers (AdGuard Home, Pi-hole 6 or newer), SNMP traps and syslog, with rules that open a ticket or run a flow.
 - Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
 
 **RMM: managing computers**
@@ -76,7 +76,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 
 **Everything else**
 - Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in.
-- HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive.
+- HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint.
 - 31 languages, light and dark themes.

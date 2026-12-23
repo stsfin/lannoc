@@ -90,9 +90,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLContext | None = None) -> Any:
+def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLContext | None = None, handlers: tuple[Any, ...] = ()) -> Any:
     """urlopen for requests that carry a password or token: urllib would send it along to wherever a redirect points."""
-    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context or make_ssl_ctx(insecure)), NoRedirect())
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context or make_ssl_ctx(insecure)), NoRedirect(), *handlers)
     try:
         return opener.open(req, timeout=timeout)
     except urllib.error.HTTPError as exc:
@@ -111,6 +111,25 @@ def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLC
 def service_refused(service: str, status: int, detail: Any) -> KeyedError:
     detail = " ".join(str(detail or "").split())[:220]
     return KeyedError("errServiceAnswer", f"{service} answered HTTP {status}: {detail}", {"service": service, "status": status, "detail": detail})
+
+
+def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[str, Any]:
+    """The JSON answer of a cloud service such as Google or Microsoft, or a KeyedError with its own reason."""
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace")
+        try:
+            data = json.loads(raw)
+            err = data.get("error")  # an API: {"error": {"message"}}, a sign-in: {"error", "error_description"}
+            why = err.get("message") if isinstance(err, dict) else data.get("error_description") or err
+        except (ValueError, AttributeError):
+            why = ""
+        raise service_refused(service, exc.code, why or exc.reason) from exc
+    except OSError as exc:
+        why = getattr(exc, "reason", None) or exc
+        raise KeyedError("v60WrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": str(why)}) from exc
 
 
 def _origin(url: Any) -> tuple[str, str, int]:
@@ -199,14 +218,15 @@ def http_get_text(
 ) -> str:
     req_headers = {"User-Agent": "LanMap-Metrics/1.0", **(headers or {})}
     req = urllib.request.Request(url, headers=req_headers, method="GET")
-    ctx: ssl.SSLContext | None = None
-    if url.lower().startswith("https://") and insecure_ssl:
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+    ctx = make_ssl_ctx(True) if url.lower().startswith("https://") and insecure_ssl else None
     try:
+        if secret_to_redact:  # open_url: a redirect must not carry the key along
+            with open_url(req, timeout_sec, context=ctx) as resp:
+                return resp.read().decode("utf-8", errors="replace")
         with urllib.request.urlopen(req, timeout=timeout_sec, context=ctx) as resp:
             return resp.read().decode("utf-8", errors="replace")
+    except KeyedError:
+        raise
     except Exception as exc:
         raise RuntimeError(redact_secret(str(exc), secret_to_redact)) from exc
 

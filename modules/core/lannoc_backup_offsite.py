@@ -1,7 +1,8 @@
-"""Z9 Control Center — Encrypted Offsite Backup Extension (Local/SMB, WebDAV/Nextcloud, S3/MinIO).
+"""The encrypted offsite backup: the map, the settings and the endpoints in one file, in a folder, on WebDAV or in S3.
 
-Extends Z9 Control Center's existing backup system with authenticated PBKDF2+CTR+HMAC-SHA256 encryption,
-retention pruning, and pure-stdlib offsite uploads (zero third-party dependencies).
+It runs by itself while *Enable Offsite Sync* is on: every 24 hours, or as often as *Local Auto* says. After a failure it
+tries again each hour, and the first failure raises an alert. It deletes the oldest of its own earlier copies beyond the
+number to keep, never a file it did not write. Putting a copy back is in lannoc_offsite_restore.py.
 """
 from __future__ import annotations
 
@@ -10,35 +11,33 @@ import datetime
 import gzip
 import hashlib
 import hmac
+import io
 import json
-import os
+import re
 import secrets
 import threading
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-from lannoc_common import read_json, write_json
+from lannoc_cloud_backup import drop_old
+from lannoc_common import KeyedError, open_url, read_json, read_text_file, secret_for, service_refused, write_json
 
 _OFFSITE_LOCK = threading.Lock()
 _MAGIC = b"LNOCBK1\n"
 _SECRET_FIELDS = ("passphrase", "webdav_password", "s3_secret_key")
+_HIDDEN = ("uploaded", "last_ok_ts", "last_try_ts")
+_TIMEOUT = 60
+_RETRY_SEC = 3600  # after a failed run
+_MAX_UNPACKED = 200 * 1024 * 1024
 
 
-class OffsiteConfigError(ValueError):
-    """A setting the chosen target needs is missing; error_key names the translated message."""
-
-    def __init__(self, message: str, error_key: str) -> None:
-        super().__init__(message)
-        self.error_key = error_key
-
-
-_PASSPHRASE_REQUIRED = {
-    "ok": False,
-    "error": "Encrypt is on, but no passphrase is set. Set a passphrase or turn Encrypt off.",
-    "error_key": "offsiteErrPassphraseRequired",
-}
+def _passphrase_required() -> KeyedError:
+    return KeyedError("offsiteErrPassphraseRequired", "Encrypt is on, but no passphrase is set. Set a passphrase or turn Encrypt off.")
 
 
 def _cfg_path(data_dir: Path) -> Path:
@@ -66,6 +65,7 @@ def _default_cfg() -> dict[str, Any]:
         "last_sync_ok": None,
         "last_sync_error": "",
         "last_sync_error_key": "",
+        "last_sync_error_params": {},
         "last_file": "",
     }
 
@@ -86,6 +86,8 @@ def load_offsite_config(data_dir: Path, redact: bool = True) -> dict[str, Any]:
         for sf in _SECRET_FIELDS:
             out[f"{sf}_set"] = bool(out.get(sf))
             out[sf] = "__KEEP__" if out.get(sf) else ""
+        for k in _HIDDEN:
+            out.pop(k, None)
         return out
     return cfg
 
@@ -106,6 +108,10 @@ def save_offsite_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         tt = str(body.get("target_type", cur["target_type"]) or "local_folder").strip().lower()
         if tt not in ("local_folder", "webdav", "s3"):
             return {"ok": False, "error": f"Unsupported target_type '{tt}'"}
+        # A saved password goes only to the server it was saved for.
+        for sf, url in (("webdav_password", "webdav_url"), ("s3_secret_key", "s3_endpoint")):
+            if cur[sf] and cur[url] and body.get(url) and body.get(sf, "__KEEP__") == "__KEEP__":
+                secret_for("", cur[sf], body[url], cur[url])
         cur["enabled"] = bool(body.get("enabled", cur["enabled"]))
         cur["target_type"] = tt
         cur["encrypt"] = bool(body.get("encrypt", cur["encrypt"]))
@@ -119,7 +125,7 @@ def save_offsite_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
                 if val != "__KEEP__":
                     cur[sf] = val[:256]
         if cur["enabled"] and cur["encrypt"] and not cur["passphrase"]:
-            return dict(_PASSPHRASE_REQUIRED)
+            return _passphrase_required().refusal()
         write_json(p, cur)  # atomic and readable by the owner only: it holds the passphrase and passwords
     return {"ok": True, "config": load_offsite_config(data_dir, redact=True)}
 
@@ -147,7 +153,7 @@ def encrypt_backup_bytes(plaintext: bytes, passphrase: str) -> bytes:
 
 def decrypt_backup_bytes(blob: bytes, passphrase: str) -> bytes:
     if not blob.startswith(_MAGIC) or len(blob) < len(_MAGIC) + 64:
-        raise ValueError("Not a valid encrypted LAN NOC backup archive")
+        raise ValueError("Not an encrypted Z9 backup")
     off = len(_MAGIC)
     salt = blob[off:off + 16]
     nonce = blob[off + 16:off + 32]
@@ -163,7 +169,7 @@ def decrypt_backup_bytes(blob: bytes, passphrase: str) -> bytes:
 
 
 def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase: str = "") -> tuple[str, bytes]:
-    """Create a gzipped (and optionally encrypted) .lannoc-backup snapshot of topology + settings + RMM state."""
+    """The file name and the packed (and, with a passphrase, encrypted) copy of the map, the settings and the endpoints."""
     bundle: dict[str, Any] = {
         "format": "lannoc-snapshot-v1",
         "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -174,9 +180,9 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
         fp = data_dir / fname
         if fp.is_file():
             try:
-                bundle["files"][fname] = json.loads(fp.read_text(encoding="utf-8"))
-            except Exception:
-                pass
+                bundle["files"][fname] = json.loads(read_text_file(fp, "utf-8-sig"))
+            except (OSError, ValueError):  # a copy without it would push the good ones out
+                raise KeyedError("offsiteErrFile", f"{fname} on the server cannot be read, so no backup was made.", {"file": fname}) from None
     gz = gzip.compress(json.dumps(bundle, separators=(",", ":")).encode("utf-8"), compresslevel=6)
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     if passphrase:
@@ -184,108 +190,210 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
     return f"lannoc-backup-{ts}.lannoc-backup.gz", gz
 
 
-def _s3_put_object(cfg: dict[str, Any], key: str, payload: bytes) -> None:
-    endpoint = str(cfg.get("s3_endpoint") or "").rstrip("/")
-    bucket = str(cfg.get("s3_bucket") or "").strip("/")
-    region = str(cfg.get("s3_region") or "us-east-1").strip()
-    access = str(cfg.get("s3_access_key") or "").strip()
-    secret = str(cfg.get("s3_secret_key") or "").strip()
-    if not endpoint or not bucket or not access or not secret:
-        raise OffsiteConfigError("Enter the S3 endpoint, bucket, access key and secret key.", "offsiteErrS3")
-    url = f"{endpoint}/{bucket}/{key.lstrip('/')}"
-    parsed = urllib.parse.urlparse(url)
-    now = datetime.datetime.now(datetime.timezone.utc)
-    amz_date = now.strftime("%Y%m%dT%H%M%SZ")
-    date_stamp = now.strftime("%Y%m%d")
-    payload_hash = hashlib.sha256(payload).hexdigest()
-    canonical_headers = f"host:{parsed.netloc}\nx-amz-content-sha256:{payload_hash}\nx-amz-date:{amz_date}\n"
-    signed_headers = "host;x-amz-content-sha256;x-amz-date"
-    canonical_req = f"PUT\n{parsed.path}\n\n{canonical_headers}\n{signed_headers}\n{payload_hash}"
-    scope = f"{date_stamp}/{region}/s3/aws4_request"
-    string_to_sign = f"AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{hashlib.sha256(canonical_req.encode('utf-8')).hexdigest()}"
-
-    def _sign(k: bytes, msg: str) -> bytes:
-        return hmac.new(k, msg.encode("utf-8"), hashlib.sha256).digest()
-
-    k_signing = _sign(_sign(_sign(_sign(("AWS4" + secret).encode("utf-8"), date_stamp), region), "s3"), "aws4_request")
-    sig = hmac.new(k_signing, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
-    auth = f"AWS4-HMAC-SHA256 Credential={access}/{scope}, SignedHeaders={signed_headers}, Signature={sig}"
-    req = urllib.request.Request(url, data=payload, method="PUT", headers={
-        "Authorization": auth,
-        "x-amz-date": amz_date,
-        "x-amz-content-sha256": payload_hash,
-        "Content-Type": "application/octet-stream",
-    })
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        if resp.status not in (200, 201, 204):
-            raise RuntimeError(f"S3 PUT failed: HTTP {resp.status}")
+def open_snapshot_archive(blob: bytes, passphrase: str) -> dict[str, Any]:
+    """The other way: what build_snapshot_archive put in, or a KeyedError."""
+    if blob.startswith(_MAGIC):
+        if not passphrase:
+            raise KeyedError("offsiteErrPassMissing", "This backup is encrypted. Enter its passphrase.")
+        try:
+            blob = decrypt_backup_bytes(blob, passphrase)
+        except ValueError:
+            raise KeyedError("offsiteErrOpen", "The passphrase is wrong, or the file is damaged.") from None
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(blob)) as gz:
+            raw = gz.read(_MAX_UNPACKED + 1)
+        bundle = json.loads(raw) if len(raw) <= _MAX_UNPACKED else None
+    except (OSError, EOFError, ValueError, zlib.error):
+        bundle = None
+    topo = bundle.get("topology") if isinstance(bundle, dict) else None
+    if not isinstance(topo, dict) or not isinstance(topo.get("nodes"), list) or not isinstance(topo.get("links"), list):
+        raise KeyedError("v63ErrHaFile", "This is no copy from a Z9 server.")
+    if not isinstance(bundle.get("files"), dict):
+        bundle["files"] = {}
+    return bundle
 
 
-def _save_sync_status(data_dir: Path, ok: bool, error: str = "", error_key: str = "", file: str = "") -> None:
+def _web_address(raw: Any, key: str, text: str) -> str:
+    url = str(raw or "").strip().rstrip("/")
+    if not url:
+        raise KeyedError(key, text)
+    if not re.match(r"https?://[^/]", url, re.I):
+        raise KeyedError("cbErrUrl", "Enter the server address first, starting with http:// or https://.")
+    return url
+
+
+def _refused(service: str, exc: urllib.error.HTTPError) -> KeyedError:
+    """S3 and WebDAV explain themselves in XML: its message, or else the plain reason."""
+    try:
+        body = exc.read(4000).decode("utf-8", "replace")
+    except OSError:
+        body = ""
+    said = re.search(r"<(?:\w+:)?message>([^<]+)</", body, re.I)
+    return service_refused(service, exc.code, said[1] if said else exc.reason)
+
+
+class _FolderPlace:
+    def __init__(self, cfg: dict[str, Any]) -> None:
+        path = str(cfg.get("local_path") or "").strip()
+        if not path:  # Path("") is the working directory, not "no path"
+            raise KeyedError("offsiteErrFolder", "Enter the folder to save the backups in.")
+        self.dir = Path(path)
+        self.place = f"folder|{path}"
+
+    def put(self, name: str, blob: bytes) -> None:
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            (self.dir / name).write_bytes(blob)
+        except OSError as exc:
+            raise KeyedError("offsiteErrWrite", f"The folder {self.dir} cannot be written to: {exc.strerror or exc}",
+                             {"folder": str(self.dir), "reason": str(exc.strerror or exc)}) from exc
+
+    def delete(self, item: dict[str, str]) -> None:
+        (self.dir / item["name"]).unlink()
+
+    def earlier(self) -> list[dict[str, str]]:
+        """Copies from before this server kept a list of its own, newest first."""
+        try:
+            found = sorted(self.dir.glob("lannoc-backup-*.lannoc-backup.*"), key=lambda p: p.name, reverse=True)
+        except OSError:
+            return []
+        return [{"place": self.place, "name": p.name} for p in found]
+
+
+class _DavPlace:
+    def __init__(self, cfg: dict[str, Any]) -> None:
+        self.url = _web_address(cfg.get("webdav_url"), "offsiteErrWebdav", "Enter the WebDAV URL.")
+        self.place = f"webdav|{self.url}"
+        self.headers: dict[str, str] = {}
+        if cfg.get("webdav_user"):
+            both = f"{cfg['webdav_user']}:{cfg.get('webdav_password') or ''}".encode("utf-8")
+            self.headers["Authorization"] = "Basic " + base64.b64encode(both).decode("ascii")
+
+    def _send(self, method: str, url: str, blob: bytes | None = None) -> None:
+        head = {**self.headers, **({"Content-Type": "application/octet-stream"} if blob is not None else {})}
+        with open_url(urllib.request.Request(url, data=blob, method=method, headers=head), _TIMEOUT) as resp:
+            resp.read()
+
+    def put(self, name: str, blob: bytes) -> None:
+        try:
+            try:
+                self._send("PUT", f"{self.url}/{name}", blob)
+            except urllib.error.HTTPError as exc:
+                if exc.code not in (404, 409):  # the folder is not there yet
+                    raise
+                self._send("MKCOL", self.url + "/")
+                self._send("PUT", f"{self.url}/{name}", blob)
+        except urllib.error.HTTPError as exc:
+            raise _refused("WebDAV", exc) from exc
+
+    def delete(self, item: dict[str, str]) -> None:
+        self._send("DELETE", f"{self.url}/{item['name']}")
+
+
+class _S3Place:
+    def __init__(self, cfg: dict[str, Any]) -> None:
+        need = "Enter the S3 endpoint, bucket, access key and secret key."
+        self.url = _web_address(cfg.get("s3_endpoint"), "offsiteErrS3", need)
+        self.bucket = str(cfg.get("s3_bucket") or "").strip().strip("/")
+        self.region = str(cfg.get("s3_region") or "us-east-1").strip()
+        self.access, self.secret = (str(cfg.get(k) or "").strip() for k in ("s3_access_key", "s3_secret_key"))
+        if not self.bucket or not self.access or not self.secret:
+            raise KeyedError("offsiteErrS3", need)
+        self.prefix = str(cfg.get("s3_prefix") or "").strip().strip("/")
+        self.place = f"s3|{self.url}/{self.bucket}/{self.prefix}"
+
+    def _send(self, method: str, name: str, blob: bytes) -> None:
+        """One request, signed with AWS Signature Version 4. The signature is over the path as it is sent, so encoded."""
+        key = "/".join(p for p in (self.bucket, self.prefix, name) if p)
+        url = f"{self.url}/{urllib.parse.quote(key, safe='/-_.~')}"
+        parsed = urllib.parse.urlsplit(url)
+        now = datetime.datetime.now(datetime.timezone.utc)
+        amz_date, day = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d")
+        digest = hashlib.sha256(blob).hexdigest()
+        signed = "host;x-amz-content-sha256;x-amz-date"
+        canonical = (f"{method}\n{parsed.path}\n\nhost:{parsed.netloc}\nx-amz-content-sha256:{digest}\nx-amz-date:{amz_date}\n\n"
+                     f"{signed}\n{digest}")
+        scope = f"{day}/{self.region}/s3/aws4_request"
+        to_sign = f"AWS4-HMAC-SHA256\n{amz_date}\n{scope}\n{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"
+        k = ("AWS4" + self.secret).encode("utf-8")
+        for part in (day, self.region, "s3", "aws4_request"):
+            k = hmac.new(k, part.encode("utf-8"), hashlib.sha256).digest()
+        sig = hmac.new(k, to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+        head = {"Authorization": f"AWS4-HMAC-SHA256 Credential={self.access}/{scope}, SignedHeaders={signed}, Signature={sig}",
+                "x-amz-date": amz_date, "x-amz-content-sha256": digest, "Content-Type": "application/octet-stream"}
+        with open_url(urllib.request.Request(url, data=blob if method == "PUT" else None, method=method, headers=head), _TIMEOUT) as resp:
+            resp.read()
+
+    def put(self, name: str, blob: bytes) -> None:
+        try:
+            self._send("PUT", name, blob)
+        except urllib.error.HTTPError as exc:
+            raise _refused("S3", exc) from exc
+
+    def delete(self, item: dict[str, str]) -> None:
+        self._send("DELETE", item["name"], b"")
+
+
+_PLACES: dict[str, Any] = {"local_folder": _FolderPlace, "webdav": _DavPlace, "s3": _S3Place}
+
+
+def _save_sync_status(data_dir: Path, refusal: dict[str, Any] | None = None, file: str = "", uploaded: list[dict[str, str]] | None = None) -> None:
     """Writes only how the sync went, into the settings as they are now: an upload can take a minute, and settings
     saved meanwhile must survive it."""
     with _OFFSITE_LOCK:
         cur = read_json(_cfg_path(data_dir), {})
         cur = cur if isinstance(cur, dict) else {}
-        cur["last_sync_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-        cur["last_sync_ok"] = ok
-        cur["last_sync_error"] = error
-        cur["last_sync_error_key"] = error_key
-        if file:
-            cur["last_file"] = file
+        no, now = refusal or {}, time.time()
+        cur.update({"last_sync_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+                    "last_sync_ok": refusal is None, "last_sync_error": str(no.get("error") or "")[:300],
+                    "last_sync_error_key": no.get("error_key", ""), "last_sync_error_params": no.get("error_params", {}), "last_try_ts": now})
+        if refusal is None:
+            cur.update({"last_ok_ts": now, "last_file": file, "uploaded": uploaded or []})
         write_json(_cfg_path(data_dir), cur)
 
 
 def sync_backup_offsite(data_dir: Path, topology: dict[str, Any], force: bool = False) -> dict[str, Any]:
-    """Create encrypted archive and push to the configured offsite target with retention pruning."""
+    """Makes one copy, sends it to the chosen place and deletes the oldest of its own beyond the number to keep."""
     cfg = load_offsite_config(data_dir, redact=False)
     if not cfg.get("enabled") and not force:
         return {"ok": True, "skipped": True}
-    passphrase = str(cfg.get("passphrase") or "") if cfg.get("encrypt") else ""
-    if cfg.get("encrypt") and not passphrase:  # never fall back to plain text: the archive holds the settings
-        _save_sync_status(data_dir, False, _PASSPHRASE_REQUIRED["error"], _PASSPHRASE_REQUIRED["error_key"])
-        return dict(_PASSPHRASE_REQUIRED)
-    fname, blob = build_snapshot_archive(data_dir, topology, passphrase=passphrase)
-    tt = str(cfg.get("target_type") or "local_folder")
-    keep = max(1, int(cfg.get("keep_count") or 14))
     try:
-        if tt == "local_folder":
-            local_path = str(cfg.get("local_path") or "").strip()
-            if not local_path:  # Path("") is the working directory, not "no path"
-                raise OffsiteConfigError("Enter the folder to save the backups in.", "offsiteErrFolder")
-            dest_dir = Path(local_path)
-            dest_dir.mkdir(parents=True, exist_ok=True)
-            out_path = dest_dir / fname
-            out_path.write_bytes(blob)
-            existing = sorted(dest_dir.glob("lannoc-backup-*.lannoc-backup.*"), key=lambda x: x.stat().st_mtime, reverse=True)
-            for old in existing[keep:]:
-                try:
-                    old.unlink()
-                except OSError:
-                    pass
-        elif tt == "webdav":
-            base_url = str(cfg.get("webdav_url") or "").rstrip("/")
-            if not base_url:
-                raise OffsiteConfigError("Enter the WebDAV URL.", "offsiteErrWebdav")
-            headers = {"Content-Type": "application/octet-stream"}
-            user = str(cfg.get("webdav_user") or "")
-            pw = str(cfg.get("webdav_password") or "")
-            if user:
-                tok = base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
-                headers["Authorization"] = f"Basic {tok}"
-            req = urllib.request.Request(f"{base_url}/{fname}", data=blob, method="PUT", headers=headers)
-            with urllib.request.urlopen(req, timeout=45) as resp:
-                if resp.status not in (200, 201, 204):
-                    raise RuntimeError(f"WebDAV PUT failed: HTTP {resp.status}")
-        elif tt == "s3":
-            prefix = str(cfg.get("s3_prefix") or "lannoc-backups/").strip("/")
-            key = f"{prefix}/{fname}" if prefix else fname
-            _s3_put_object(cfg, key, blob)
-        else:
-            raise ValueError(f"Unknown target_type '{tt}'")
-        _save_sync_status(data_dir, True, file=fname)
+        passphrase = str(cfg.get("passphrase") or "") if cfg.get("encrypt") else ""
+        if cfg.get("encrypt") and not passphrase:  # never fall back to plain text: the archive holds the settings
+            raise _passphrase_required()
+        tt = str(cfg.get("target_type") or "local_folder")
+        place = _PLACES[tt](cfg)
+        fname, blob = build_snapshot_archive(data_dir, topology, passphrase=passphrase)
+        mine = cfg.get("uploaded")
+        if not isinstance(mine, list):
+            mine = place.earlier() if tt == "local_folder" else []
+        place.put(fname, blob)
+        mine = drop_old(place, [{"place": place.place, "name": fname}, *mine], max(1, int(cfg.get("keep_count") or 14)))
+        _save_sync_status(data_dir, file=fname, uploaded=mine)
         return {"ok": True, "file": fname, "bytes": len(blob), "encrypted": bool(passphrase), "target_type": tt}
     except Exception as exc:
-        key = getattr(exc, "error_key", "")
-        _save_sync_status(data_dir, False, str(exc)[:300], key)
-        return {"ok": False, "error": str(exc)[:300], **({"error_key": key} if key else {})}
+        refusal = exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)[:300]}
+        _save_sync_status(data_dir, refusal)
+        return refusal
+
+
+def offsite_due(data_dir: Path, local_auto_hours: int, now: float | None = None) -> bool:
+    """True when the copy is switched on and the last good one is older than the interval (after a failure: hourly)."""
+    cfg = load_offsite_config(data_dir, redact=False)
+    if not cfg.get("enabled"):
+        return False
+    now = time.time() if now is None else now
+    hours = local_auto_hours if local_auto_hours in (24, 168) else 24
+    # "0 <=": a time in the future (the clock was wrong) must not hold backups back
+    if 0 <= now - float(cfg.get("last_ok_ts") or 0) < hours * 3600:
+        return False
+    return cfg.get("last_sync_ok") is not False or not 0 <= now - float(cfg.get("last_try_ts") or 0) < _RETRY_SEC
+
+
+def run_scheduled_offsite(data_dir: Path, topology: dict[str, Any], notify: Callable[..., Any] | None, log: Callable[[str], None]) -> dict[str, Any]:
+    failed_before = load_offsite_config(data_dir).get("last_sync_ok") is False
+    res = sync_backup_offsite(data_dir, topology)
+    log(f"Offsite backup uploaded {res.get('file')}" if res["ok"] else f"Offsite backup failed: {res['error']}")
+    if not res["ok"] and not failed_before and notify:
+        notify("backup_failed", "offsite-backup", "Offsite backup", f"The offsite backup failed: {res['error']}")
+    return res

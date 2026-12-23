@@ -201,7 +201,7 @@ echo OK:unisolated
 """
 
 _MAC_CLEAR = r"""z9_clear() {
-  pfctl -f /etc/pf.conf 2>/dev/null
+  pfctl -f /etc/pf.conf 2>/dev/null; R=$?
   [ -f /etc/pf.z9_isolate.off ] && pfctl -d 2>/dev/null
   rm -f /etc/pf.z9_isolate.conf /etc/pf.z9_isolate.off
   return 0
@@ -223,7 +223,10 @@ z9_reach || fail 'the Z9 Control Center server cannot be reached while isolated'
 echo "OK:isolated, allowed:$SRV"
 """
 
-_MAC_RESTORE = _MAC_CLEAR + "z9_clear\necho OK:unisolated\n"
+_MAC_RESTORE = _MAC_CLEAR + r"""z9_clear
+if [ "$R" != 0 ] && ! pfctl -s info 2>/dev/null | grep -q 'Status: Disabled'; then echo 'The isolation rules could not be removed' >&2; exit 1; fi
+echo OK:unisolated
+"""
 
 
 def build_isolate_host_script(os_name: str, isolate: bool) -> tuple[str, str]:

@@ -4,6 +4,150 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.29.0] — 2026-12-23
+
+### Security
+- **The Admin PIN Could Be Guessed From Inside**: The question for the PIN before a script, a restart or an account change took any number of tries, so a signed-in user with a small role could try them all. After five wrong ones there is now a growing wait, as at the sign-in.
+- **Support Requests Had No Limit**: Anyone who can reach the server could raise any number of alerts and tickets, and the answer gave away the endpoint's id. An endpoint can now send 5 in 10 minutes, all together 40.
+- **Offsite Backup Password Sent to a New Address**: After changing the WebDAV or S3 address without typing the password again, the saved one went to the new server. It is now used only for the server it was saved for, and no redirect gets it.
+- **Offsite Backup Settings Visible to Everyone**: Any signed-in user could read the addresses, user name and access key ID. They need an administrator now.
+- **Mail Password and Alert Token Sent to a New Address**: After changing the mail server or the webhook address, the saved password or token went to the new one. They are now used only for the server they were saved for, and an alert no longer follows a redirect.
+- **Report Settings Visible to Everyone**: Any signed-in user could read the mail server, user name and client ID. They need an administrator now.
+- **Device Names Could Ping Everyone**: A device called *@everyone* pinged the whole Discord or Slack channel.
+- **Device Passwords Sent to Another Address**: A test of another address used the saved iLO or modem password there, and iLO, MikroTik, Aruba and Nebula followed redirects with the password or key. The saved one now stays with its device, and redirects are refused.
+- **Router and Nokia Passwords Sent to Another Address**: A test of another address used the saved password, token or SNMP community there, and ASUS and UniFi sign-ins followed redirects. The saved ones now stay with their device.
+- **Windows Password and TrueNAS Key Sent to Any Address**: The metrics and power requests used the saved Windows password or TrueNAS key for whatever address they were given, and every device with port 9182 open was offered the password too. They now go only to addresses that are in the settings.
+- **TrueNAS Key Sent Without Encryption**: When HTTPS did not answer, the key was tried over plain HTTP, and TrueNAS cancels a key it gets that way. It now only goes over HTTPS. **If your TrueNAS was unreachable over HTTPS at some point, create a new key.**
+- **DNS Blocker Password in the Address**: The Pi-hole password was put in the web address, where logs keep it. It now goes in the sign-in of Pi-hole 6. Version 5 knows no other way than the address and is no longer supported. No key follows a redirect.
+- **Passwords in a Bundle Without Passwords**: The migration bundle still held lists of tokens, sign-ins inside addresses and *Authorization* headers. They stay out now. A bundle with passwords asks for the Admin PIN, a passkey or SSO first.
+- **An Imported Bundle Could Redirect a Password**: A bundle that named another address for a service got the password saved here for it. That password is now dropped, and settings from a file need a fresh confirmation.
+- **Bundles and Reset for Limited Roles**: Users limited to some customers could export and replace everything, and reset the server. That takes an administrator who sees every customer now, and the reset a fresh confirmation.
+- **Any File as a Picture**: A map bundle could put any kind of file among the pictures. Only real pictures are taken, and the page says how many files were left out.
+- **The Setup Page Told Strangers the Network**: Once Z9 is set up, only an administrator is told its networks.
+
+### Added & Changed
+- **Pi-hole 6 or Newer**: Version 5 is no longer supported. **If you still have Pi-hole 5, update it.** The *DNS blocker* card says which versions work and names the problem when an older one answers.
+- **Map Bundle Brings Everything Back**: Importing the ZIP restored the map and pictures only. The history and known MAC addresses it holds come back too.
+- **Imports Ask First**: A map file, a map bundle and a migration bundle say what they replace before they do it. A damaged file is refused and changes nothing. Without room for a backup of the current map nothing is replaced.
+- **Baseline Compares More**: Rooms and VLANs too, with device names instead of ids for links. The same cable drawn from the other end is no change.
+- **Drift Alert for Every Change**: It only counted missing devices, new devices and missing links. Changed devices and new links count too.
+- **Factory Reset Says What Goes**: The window says that the Admin PIN and settings go without a backup, and what stays. The old baseline is removed with the map.
+- **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With this version of the agent they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
+- **Bulk Actions Say What They Skipped**: Up to 500 endpoints at a time, where all after the first 100 were left out without a word. A script goes only to systems that can run it, and the page says how many were skipped and why.
+- **Installers Keep the Old Agent Until the New One Is Enrolled**: With an expired token or no connection, the agent that runs now stays as it is. Running the installer again on Linux replaces an agent that is running, which failed before.
+- **Tech Companion on Linux and macOS**: It starts again at the next sign-in, and it can be installed over one that is running.
+- **Smart-Home Hubs in Every Status Scan**: *Auto-sync during status scans* now works for Homey, where the switch was saved but did nothing, and there is one for Home Assistant. A hub that is switched off no longer holds up other scans during a sync by hand.
+- **More From Your Hubs**: Hue motion, contact and temperature sensors show what they measure instead of *Connected*, DIRIGERA shows CO₂, light and power, and Homey devices that only report a low battery are counted. Rooms of Home Assistant thermostats come from its areas, if the token belongs to an administrator.
+- **One Sensor Is One Device**: A DIRIGERA sensor with several functions, or a remote with several buttons, was drawn as several devices. They are joined at the next sync, and a removed device takes its links along.
+- **Hub Messages in Your Language**: Errors, states and hints of DIRIGERA, Hue, Homey and Home Assistant are translated in all 31 languages and say what to do. The Matter and Thread scan shows device names instead of raw text.
+- **Drift Alert for All Hubs**: A sync of Hue, Homey and Home Assistant now checks the golden baseline too, and a critical device that goes offline during any hub sync raises its alert.
+- **New Name in Home Assistant and the IKEA App**: Pushed sensors are called *Z9 …*, with the same entity ids as before. New pairings show up as *Z9 Control Center*.
+- **Restore From Offsite Backup**: There was no way to open an encrypted offsite copy again. The card now takes the file and its passphrase, shows what is in it, and brings back the map, with the settings and endpoints if you want. The current map is backed up first and the Admin PIN stays.
+- **Offsite Backup Has Its Own Schedule**: It only ran when *Local Auto* was on too. It now runs every 24 hours by itself, or every 7 days if *Local Auto* does. **If you had it switched on without Local Auto, uploads start after this update.**
+- **Failed Backups Raise an Alert**: An offsite or Google Drive backup that fails is tried again and sends one alert, with the reason on its card.
+- **Alerts That Arrive Later**: When the alert service cannot be reached, for example because the internet is down, the alert is tried again for some hours and at once when the connection is back, with the original time.
+- **Internet Is Back**: *WAN Down / Restored* now also sends the second half, with the time since when it was down.
+- **Fewer Repeated Alerts**: An unknown device, an expiring certificate and a baseline drift were reported every 15 minutes for as long as they stood. Now once a day, and a drift again when it changes.
+- **Report Card Says What Happened**: It shows when the last report was sent and why the newest one failed. Errors of the mail server, Google, Microsoft and the alert services are translated in all 31 languages.
+- **Reports Without Cut Names**: Long device names, IPv6 addresses and lines are printed in full, with letters like ä and é. The full report has the events too, and days until a certificate expires are counted from today.
+- **Alerts Say Z9**: Their titles start with *[Z9]* instead of *[LanMap]*. **Check your filters if they look for the old one.** The JSON for generic webhooks still has `"source": "lanmap"`.
+- **Switches and Servers in the Status Scan**: *Auto-sync during status scans* only worked for the Sagemcom modem. It now works for MikroTik RouterOS and SwOS, HP Aruba, Aruba Central, HP iLO, Zyxel Nebula and SNMP too, and all are read at the same time. **Active devices of the *Network devices* list are now read by every scan.**
+- **What a Switch or Server Refused**: The test and sync of these devices say what is wrong in all 31 languages: a wrong password, something else at the address, or no answer. With several devices, each error has its device's name, and the badge of a card shows the last error.
+- **More From Your Devices**: PoE power of HP Aruba ports, clients of Aruba Central access points, all access points instead of the first 100, neighbours Nebula switches report, and the port speeds and models of SwOS and SwOS Lite.
+- **All Router Brands Fill the Map Alike**: UniFi, Omada, FRITZ!Box and OPNsense now give signal strength with its history, access point, band, roaming, *online* events, unknown devices and drift alerts as far as the brand tells them. Before, only ASUS did.
+- **Whole Networks From Omada and OPNsense**: All clients and sites of an Omada controller with their access points, where 200 clients and 3 sites were the limit, and the DHCP leases of OPNsense's newer servers Kea and dnsmasq.
+- **Router and Nokia Messages in Your Language**: Errors, states and results are translated in all 31 languages and say what to do, for example when an ASUS router is locked or somebody else is signed in to it.
+- **Nokia Services Show How Old They Are**: *Services & LSPs* says when a device or one of its tables did not answer, and keeps the last known state. Devices you removed from the settings leave the window.
+- **Certificates and Domains Are Checked Every Day**: They were only checked when somebody opened the card and clicked, so the expiry alert never came. Domains whose registry has no RDAP, such as *.se*, are asked over WHOIS. When a check fails, the last known date stays.
+- **Metrics That Say What Is Missing**: Devices that gave no metrics are named with the reason, as are switches that did not answer *LLDP / CDP Discovery* and services that did not answer. Newer versions of *windows_exporter* are read, and Windows over SSH works in every display language and without `sshpass`.
+- **UPS Under Any Name**: Z9 finds the UPS of a NUT server whatever it is called, and says which ones there are when the name is wrong. The UPS test shows readable rows.
+- **SSDP Discovery on All Networks**: It asked on one network of the server only. It now asks on all, and lists who answered.
+- **Device Tools in Your Language**: Results and errors of diagnostics, metrics, UPS, containers, power, smart plugs, Wake-on-LAN, MAC lookup and the DNS blocker are translated in all 31 languages and say what to do.
+
+### Fixed
+- **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
+- **Long Outputs Lost Their End**: Of an output over 32,000 characters the first part was kept, without the error at the end. The end is kept now.
+- **Commands That Hung for Good**: A script that had sent some output when its endpoint restarted stayed *running* for ever and could not be cleared.
+- **A Result Counted Twice**: An endpoint that sent its result again, because the first answer got lost, could turn a finished command into a failed one.
+- **Warranty Questions Held Up Everything**: While Z9 asked the maker for a warranty, no other endpoint could check in and the page waited. It now happens in the background.
+- **Quick Jobs That Stayed Waiting**: An error in the change log of an endpoint stopped its waiting Quick Jobs and check-in rules.
+- **One Bad Number Broke the Endpoint List**: A value that is not a number from one agent made the list unreadable for everybody.
+- **Agent Updates Although They Are Off**: *Force agent update* on an up-to-date endpoint was remembered, and installed the next version even with automatic updates off.
+- **Uninstall Lost on the Way**: An endpoint left the list as soon as the order was sent. If the answer got lost, the agent kept running unseen. It now stays until it no longer checks in.
+- **Old Errors Started Flows Again**: The *Windows Event* flow trigger took the same old error for a new one at every check-in.
+- **Newest Events Missing**: The event search left out the newest events when several endpoints had many.
+- **Restart Without Confirmation**: A bulk restart went through when no PIN or single sign-on was set up, while a single restart was refused. Both are refused now.
+- **Two Versions of the Agent on One Mac**: The agent's update replaced the link in `/usr/local/bin` with a file of its own, so the program in the app folder stayed old for good, and Remote Desktop kept using it. The update now follows the link, and an agent that finds an old program in the app folder renews it when it starts. macOS then asks for *Screen Recording* and *Accessibility* again.
+- **An Isolated Endpoint Could Take Long to Come Back**: The agent searched for updates during every check-in on a Mac and on Linux. Without a network such a search can hang, and *Restore network* waited behind it. The search now runs in the background, every 15 minutes and after a command.
+- **Permissions for Remote Desktop on a Mac**: The settings window covered macOS' question about *Accessibility*. It now opens after that is answered. The steps on the technician's screen named an old program and its path, and a switch there had no effect. They name *LAN NOC Agent* now, and say to remove the old entry.
+- **Remote Desktop Helper on a Mac Outlived Its Server**: While it waited for the permissions it kept running for up to 15 minutes after the server had gone. It now ends after about a minute without an answer.
+- **Restore Network on a Mac**: It reported success even when the firewall could not be restored. It now fails and says so.
+- **DIRIGERA Sync That Added Nothing**: If the hub was not on the map yet, the sync said it went well and no device appeared. The hub is now added, as with Hue and Homey, and Home Assistant gets its own node instead of a guessed one.
+- **All Devices Offline or Online by Mistake**: Half an answer from a hub, for example while it starts, turned every device offline, or every Hue lamp online. The sync now fails and leaves the map as it was.
+- **Hue Pairing Over Port 80**: When HTTPS failed, pairing fell back to a port that nothing can be read from later.
+- **Wrong Hue States**: A lamp without power showed *On*, and switches without a battery showed as unreachable.
+- **Homey Guesses**: Wi-Fi and cloud devices were shown as Zigbee, everything without a zone landed in *Living Room*, removed devices stayed online, and one of its devices could be taken for the Homey itself. A key without rights to the system information now works.
+- **Home Assistant Guesses**: A thermostat could show another device's battery, °F was shown as °C, every thermostat was called Zigbee, removed ones stayed online, and link labels kept their first temperature. The WAN sensor said *on* when nothing was known.
+- **Removed Devices Came Back**: *Remove Synced Sub-Devices* now also turns automatic sync off, so the next scan does not bring them back.
+- **Scans That Took Minutes**: The scan asked for the name of each unknown device one after another, and a device without a name can take 5 to 10 seconds to say so. With 44 of them, a scan took 220 seconds, and other changes to the map had to wait for it. It now asks for all of them at once and waits 5 seconds at most. Names that arrive later come with the next scan.
+- **Map Sync Off Means Off**: With *Sync devices as child nodes on map* switched off, a sync or a scan still put the DIRIGERA, Hue or Homey hub itself on the map. Now nothing new appears there.
+- **No Second Hub**: A hub whose address was saved in the older map format was not recognised, so a sync could add it again. A DIRIGERA is now also known by its name when its address has changed.
+- **Smaller Hub Fixes**: A test of another Home Assistant address no longer marks the saved one as disconnected, the minimap shows Matter devices of every hub, and a device without a place on the map no longer stops a sync.
+- **Offsite Copies Were Never Removed on WebDAV and S3**: *Keep Last N* only worked for a folder. There it also deleted the copies of another Z9 server that used the same folder. Each server now removes only its own.
+- **Offsite Backup to a New WebDAV Folder**: It failed when the folder did not exist. The folder is now created.
+- **S3 Prefix With Spaces or Letters Like ä**: The upload was refused.
+- **Offsite Backups With Parts Missing**: When the settings or endpoints could not be read, the backup was made without them and called a success. It now fails and says which file.
+- **Google Drive Backup Although It Is Off**: *Cloud Auto* uploaded even with *Enable Integration* off.
+- **Local Backups That Stopped**: A last backup with a time in the future, for example after the clock was wrong, held the schedule until that time.
+- **Downloading a Map Backup in Business Mode**: Administrators were refused.
+- **Backup Messages in Your Language**: Errors of map backups, the offsite backup and Google Drive, with Google's own reason, were English or missing.
+- **Backup Alerts Never Went Out**: The alert for a failed offsite or Google Drive backup, new since the last release, stopped with an error of its own.
+- **Digest Said Sent When It Was Not**: *Send Digest Now* reported success with alerts switched off, during the cooldown and when the service refused it.
+- **HP iLO Test That Always Passed**: A wrong password was reported as connected, with a made-up health of *OK*. A server could also be written onto another device with *ilo* in its name, such as *Silo*.
+- **Locked Out After One Wrong Password**: HP Aruba, SwOS and the Sagemcom modem were asked up to three times with the same wrong password, which locks some of them. Now once. The modem is also signed out after each reading.
+- **MikroTik RouterOS Over the API**: Signing in failed on versions before 6.43, and long answers could be cut. Devices without a password were refused.
+- **SwOS Took Any Web Page for a Switch**: Another device at the address was shown as connected with no ports.
+- **Aruba Central Stopped After Two Hours**: The new refresh token was thrown away, so the next renewal failed for good. It is saved now.
+- **Nebula Devices Offline by Mistake**: When Nebula did not tell the state, its devices were set offline, and a failed request showed as no devices. A device could also get the address of one with a similar MAC.
+- **SNMPv1 Devices Without a Value**: One missing value emptied the whole answer. More than 64 ports are counted now, and a late answer is no longer taken for the next one.
+- **Errors When Saving Settings**: What is wrong with an address or number was shown in English on every card.
+- **Telegram Alerts Sent to Discord**: An address left from another service was used even with a bot token.
+- **Alerts That Were Too Long**: Discord and Telegram refused them. They are shortened now.
+- **Microsoft 365 Reports Stopped After 90 Days**: The new sign-in token that Microsoft gives each time was not saved.
+- **Reports Not Sent to Everybody**: When the mail server refused one of several recipients, the card said *sent*. Recipients can also be separated by a semicolon or a new line now.
+- **Send Report Now Used Old Settings**: It took the ones saved before, not those on the card. The port now changes with *SMTPS*, too.
+- **Scheduled Report That Never Came**: After the server's clock had been ahead, it waited until that time. When a report could not be made, nothing said so and it waited a whole day.
+- **Broken XML Report**: A control character in a device name made the file unreadable.
+- **Two Services of One Device**: When both went down, only the first one was reported.
+- **ASUS Router Locked by Z9**: With a wrong password the live figures tried again every few seconds, until the router locked its sign-in, after 10 tries for good. Z9 now stops after the first refusal and tries again only when you test, sync or save another password.
+- **False Internet Outages**: An unanswered question, an ASUS in access point mode or a line on its second internet port was reported as *WAN down*. The same unanswered question also removed the marks for fixed addresses and port forwards.
+- **A Second ASUS Router Took Over**: Its internet state, fixed addresses and port forwards replaced those of the main router at every scan. The old router's figures also stayed after a change of brand.
+- **Wrong Device Marked Online**: A new device that got the address of a known one was taken for it. OPNsense listed devices long gone, and its own addresses, as online.
+- **Fixed Addresses and Port Forwards of Some ASUS Firmware**: Lists with encoded brackets were read as empty, and a DNS server was shown as the device's name.
+- **Nokia Device Without an Answer**: It was marked offline, its details were emptied, and the sync still said it went well. A table that stopped halfway raised *gone* and *down* alerts.
+- **Nokia SR Linux and NSP**: An error of SR Linux was shown as a success, its name and model were never read, and internal interfaces counted as ports. An unknown state from NSP counted as *up*, and a saved token kept being used after you typed a password.
+- **Slow Routers Held Up the Map**: A router or Nokia sync blocked the scan and saving until the device answered.
+- **Ping on a Windows Server**: It always showed 100 % loss when Windows was not in English, and so did the WAN latency monitor.
+- **Speed Test Without a Result**: The page always said that the device has no web page to measure with. It now shows the speed, also of iperf3 in both directions, and says when the page was too small for a real figure.
+- **Traceroute Without a Reason**: An error or a missing program gave an empty list.
+- **Wrong Vendor for Small MAC Blocks**: Devices of makers with a small block were called *IEEE Registration Authority*.
+- **Pi-hole 6 With a Password**: The sign-in failed. It works now, and every sign-in is closed again, as Pi-hole only allows a few.
+- **Smart Plugs Through Home Assistant**: The power cycle never worked, because it looked for the connection in the wrong place. A Shelly plug could be switched twice when its answer was slow.
+- **TrueNAS Restart and Shutdown**: TrueNAS 25.04 and later refused them, because they want a reason.
+- **Stopped Services Disappeared**: A service that no longer answered left the list instead of being shown as down.
+- **APC Smart-UPS**: Its model was asked with the wrong command, and its status was shown as a bare code.
+- **Slow Lookups Held Up the Map**: MAC lookups, service checks and *LLDP / CDP Discovery* blocked scans and saving until every device had answered.
+- **Removing One Certificate**: Adding or removing an entry sent the whole list, so an entry somebody else had just added was lost.
+- **Admin PIN Replaced by a Bundle**: Importing a migration bundle put in the Admin PIN of the server it came from. The PIN of this server stays.
+- **Old Map After an Import**: An imported map, the wizard and the reset could lower the map's version, so other open browsers kept showing the old one.
+- **Setup Wizard That Did Not Come Back**: It counted as done even when it failed. It now checks the subnet, the router and the database before it changes anything.
+- **MAC Lookup Although the Box Was Empty**: After the wizard, MAC addresses went to the lookup service even without *MAC device recognition* ticked.
+- **Very Large Networks**: A scan of a network like 10.0.0.0/8 listed 16 million addresses first and held up the map.
+- **Pictures Gone After Undo**: Removing a photo or floor plan deleted its file at once, so undo, an unsaved page and map backups lost it. The file stays now.
+- **Wrong Floor Plan Removed**: With a floor selected, *Remove* took away the general floor plan instead of the one shown.
+- **Damaged Baseline**: It gave a raw error, and results were partly in English. Bundles, pictures and the wizard now explain errors in all 31 languages too.
+- **Devices Without a Position**: A map file whose devices have no place on the map broke the drawing. They are put in a grid.
+
 ## [5.28.1] — 2026-12-23
 
 ### Security

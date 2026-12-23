@@ -5,6 +5,7 @@ import _paths  # noqa: F401
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import lannoc_rmm_agent
@@ -16,6 +17,9 @@ PIN = "syn-pin-4821"
 
 
 class FakeHttp:
+    def _client_key(self):
+        return "syn-client"
+
     def __init__(self, body=None, group="ugrp_admins", headers=None):
         self.sent = []
         self._body = body
@@ -56,10 +60,12 @@ class RmmOpsRouteTests(unittest.TestCase):
         lannoc_rmm_agent._save_state(self.d, st)
         self.step_up = False
         self.summaries = []
+        self.throttle = SimpleNamespace(begin=lambda key: 0, success=lambda key: None)
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "step_up_available": lambda: self.step_up,
             "verify_step_up": lambda tok: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
             "verify_admin_pin": lambda pin: pin == PIN,
+            "sign_in": lambda: {"throttle": self.throttle},
             "session_summary_ai": lambda: self._fake_ai,
         })
         self.router.add(lannoc_rmm_ops_routes)

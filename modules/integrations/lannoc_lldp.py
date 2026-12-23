@@ -6,11 +6,13 @@ plugged into them, and draws or confirms the links between devices that are both
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from lannoc_common import node_ips
+from lannoc_router import error_answer
 from lannoc_unifi import saved_neighbours
-from snmp_client import poll_lldp_cdp_neighbors
+from snmp_client import poll_lldp_cdp_neighbors, snmp_get
 
 _INFRA = {"switch", "unmanaged_switch", "router", "ap", "server"}
 
@@ -33,6 +35,17 @@ def _targets(nodes: list[dict[str, Any]], only_host: str) -> list[tuple[dict[str
     return out
 
 
+def _neighbours(host: str, ask: dict[str, Any]) -> list[dict[str, Any]] | None:
+    """None: the device does not answer over SNMP. The poll itself gives an empty list for that too."""
+    try:
+        found = poll_lldp_cdp_neighbors(host, **ask)
+        if not found:
+            snmp_get(host, ["1.3.6.1.2.1.1.3.0"], **ask)
+        return found
+    except Exception:  # no answer, or an address SNMP cannot use
+        return None
+
+
 def _index(nodes: list[dict[str, Any]], normalize_mac: Any) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
     by_mac: dict[str, dict[str, Any]] = {}
     by_name: dict[str, dict[str, Any]] = {}
@@ -41,7 +54,7 @@ def _index(nodes: list[dict[str, Any]], normalize_mac: Any) -> tuple[dict[str, d
             nm = normalize_mac(m or "")
             if nm:
                 by_mac[nm] = n
-        for raw in (n.get("label"), n.get("dhcpHostname"), n.get("id")):
+        for raw in (n.get("label"), n.get("dhcpHostname"), n.get("dhcpName"), n.get("id")):
             s = str(raw or "").strip().lower()
             if s:
                 by_name[s] = n
@@ -84,32 +97,38 @@ def _route_discover(req: Any) -> None:
             "port": port if 1 <= port <= 65535 else cfg.port,
             "timeout": max(0.5, min(10.0, float(cfg.timeout_sec or 2.0))),
         }
-        polled = found = 0
         only_host = str(body.get("host") or "").strip()
-        unifi = [] if only_host else saved_neighbours(req.settings())[0]  # before the lock: it may take seconds
+        unifi = [] if only_host else saved_neighbours(req.settings())[0]
+        normalize_mac = req.service("home_router")["normalize_mac"]
+
+        def read(topo: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any], list[tuple[dict[str, Any], list[dict[str, Any]]]]]:
+            """(devices, by MAC, by name, [(device, neighbours)] of the UniFi consoles)"""
+            nodes = [n for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("id")]
+            by_mac, by_name = _index(nodes, normalize_mac)
+            told = []
+            for u in unifi:
+                src = next((by_mac[normalize_mac(m)] for m in u["macs"] if normalize_mac(m) in by_mac), None) or next((n for n in nodes if set(node_ips(n)) & set(u["ips"])), None)
+                if src:
+                    told.append((src, u["neighbours"]))
+            return nodes, by_mac, by_name, told
+
+        # The questions first, several devices at a time and without the lock: one that does not answer costs seconds.
+        with req.service("scan_lock"):
+            nodes, _, _, told = read(req.topology())
+        skip = {str(s["id"]) for s, _ in told}
+        targets = [(n, host) for n, host in _targets(nodes, only_host) if str(n["id"]) not in skip]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            answers = list(pool.map(lambda t: _neighbours(t[1], ask), targets))
+        snmp = {str(n["id"]): got for (n, _), got in zip(targets, answers) if got is not None}
+        silent = [str(n.get("label") or n["id"]) for (n, _), got in zip(targets, answers) if got is None]
+        polled, found = len(unifi) + len(snmp), 0
         count = {"created": 0, "confirmed": 0, "": 0}
         details: list[dict[str, Any]] = []
         with req.service("scan_lock"):
             topo = req.topology()
-            nodes = [n for n in topo.get("nodes") or [] if isinstance(n, dict)]
+            nodes, by_mac, by_name, heard = read(topo)
             links = topo.get("links") or []
-            normalize_mac = req.service("home_router")["normalize_mac"]
-            by_mac, by_name = _index(nodes, normalize_mac)
-            heard: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
-            for u in unifi:
-                polled += 1
-                src = next((by_mac[normalize_mac(m)] for m in u["macs"] if normalize_mac(m) in by_mac), None) or next((n for n in nodes if set(node_ips(n)) & set(u["ips"])), None)
-                if src:
-                    heard.append((src, u["neighbours"]))
-            told = {str(s.get("id")) for s, _ in heard}
-            for src, host in _targets(nodes, only_host):
-                if str(src.get("id")) in told:
-                    continue
-                try:
-                    heard.append((src, poll_lldp_cdp_neighbors(host, **ask)))
-                    polled += 1
-                except Exception:
-                    continue
+            heard += [(n, snmp[str(n["id"])]) for n in nodes if str(n["id"]) in snmp]
             for src, neighbours in heard:
                 for nb in neighbours:
                     found += 1
@@ -123,9 +142,9 @@ def _route_discover(req: Any) -> None:
             if count["created"] or count["confirmed"]:
                 topo["links"] = links
                 req.service("save_topology")(topo)
-        req.send(200, {"ok": True, "polled": polled, "neighborsFound": found, "linksCreated": count["created"], "linksConfirmed": count["confirmed"], "details": details[:40]})
+        req.send(200, {"ok": True, "polled": polled, "neighborsFound": found, "linksCreated": count["created"], "linksConfirmed": count["confirmed"], "silent": silent[:40], "silentCount": len(silent), "details": details[:40]})
     except Exception as exc:
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, "lldp"))
 
 
 ROUTES = [

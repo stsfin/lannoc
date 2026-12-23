@@ -27,6 +27,8 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from lannoc_common import KeyedError
+
 METHODS = ("GET", "POST")
 
 
@@ -153,8 +155,18 @@ class Request:
         return bool(self._services["step_up_available"]())
 
     def admin_pin_ok(self, pin: str) -> bool:
-        """True when pin is the Admin PIN."""
-        return bool(self._services["verify_admin_pin"](str(pin or "")))
+        """True when pin is the Admin PIN. The caller is signed in, perhaps with a small role, so guesses are limited like
+        at the sign-in: five tries, then a longer wait each time (a KeyedError)."""
+        if not pin:
+            return False
+        throttle, key = self.service("sign_in")["throttle"], "step-up:" + self.http._client_key()
+        wait = throttle.begin(key)
+        if wait:
+            raise KeyedError("authTooManyAttempts", f"Too many attempts. Try again in {wait} s.", {"s": wait})
+        ok = bool(self._services["verify_admin_pin"](str(pin)))
+        if ok:
+            throttle.success(key)
+        return ok
 
     def check_step_up(self, body: dict[str, Any], allow_pin: bool = False) -> dict[str, Any] | None:
         """The fresh step-up token of the request (header or body), or None. With allow_pin, the Admin PIN in the
@@ -163,7 +175,7 @@ class Request:
         stp = self._services["verify_step_up"](token)
         if stp:
             return stp
-        if allow_pin and body.get("pin") and self._services["verify_admin_pin"](str(body.get("pin") or "")):
+        if allow_pin and self.admin_pin_ok(str(body.get("pin") or "")):
             return {"pin": True}
         return None
 

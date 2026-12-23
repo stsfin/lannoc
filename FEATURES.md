@@ -4,7 +4,29 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Remote Sessions That End, Buttons That Tell the Truth and SQL Server From Docker (v5.28.1)
+## Latest: Backups You Can Restore, Alerts That Arrive and Devices That Say What Is Wrong (v5.29.0)
+
+### Backups and Moving
+- **Offsite backup**: opens its encrypted copies again on the page, has its own schedule, and a failed one raises an alert.
+- **Map bundle and migration bundle**: checked before anything changes, with the history and MAC addresses. The Admin PIN of the server stays.
+
+### Alerts and Reports
+- **Alerts** wait while the internet is down and arrive later. *WAN restored* is sent too, and a standing problem is told once a day.
+- **Reports** show whole names, and the card says why one was not sent.
+- **Golden baseline** also compares rooms and VLANs, after every scan and every hub or router sync.
+
+### Hubs, Switches and Routers
+- **Status scan** reads Homey, Home Assistant, MikroTik, Aruba, HP iLO, Nebula and SNMP devices too.
+- **UniFi, Omada, FRITZ!Box and OPNsense** give signal strength, access point and roaming like ASUS, as far as they tell them.
+- **DNS blocker**: AdGuard Home and **Pi-hole 6 or newer**. Pi-hole 5 is no longer supported.
+
+### RMM
+- **Windows event logs**: 50 newest warnings and errors with their times, and failed sign-ins.
+- **Bulk actions** for up to 500 endpoints say what they skipped.
+
+---
+
+## Remote Sessions That End, Buttons That Tell the Truth and SQL Server From Docker (v5.28.1)
 
 ### Remote Sessions
 - **Remote Desktop, web terminal and files**: nothing is typed before the user agrees, a closed window ends the session on the endpoint, and an ended session stays ended.
@@ -143,7 +165,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Gateway address alarm** with *Accept the new address* for a replaced router, and **unused switch ports**, counted from when Z9 first saw a port without a link.
 
 ### Backups and reports
-- **Cloud Auto** uploads the map to Google Drive every 24 hours or 7 days. The map is backed up before an import, the setup wizard, a factory reset and the enterprise demo.
+- **Cloud Auto** uploads the map to Google Drive every 24 hours or 7 days. The map is backed up before an import, the setup wizard, a factory reset and the enterprise demo. Without room for that backup nothing is replaced.
 - **Scheduled reports** that fail are tried again after an hour, and the card shows the reason.
 
 ---
@@ -268,7 +290,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 - **Unified Front-Page Omni-Search (`Ctrl+Shift+F` / `Search All`)**: Searches simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Warranties, Runbook Wiki, Automation Flows, Alerts, Customers/Sites, and Settings Cards with instant grouped results and 1-click jump; map toolbar filter clearly labeled **"Filter by IP, MAC, Vendor..."**.
 
-- **Interactive Canvas Editor**: Drag nodes with 10px grid snapping, zoom/pan with mouse wheel or floating `+` / `−` buttons, `Fit View`, clean **2-tier non-scrolling topbar** (`Sync ▾`, `Edit ▾`, `View ▾`, `Export ▾` dropdown menus + context-sensitive filter sub-bar), Search (`IP`, `MAC`, `vendor`, `name`, `notes`, `online`/`offline`), Room filter with **`🎯 Only Room` isolation mode** (hides all other rooms instead of just dimming), Category filter, Online/Offline status filter, `Hide Wi-Fi/Unconfirmed` links toggle, and `Hide Zigbee` smart-home sub-device toggle.
+- **Interactive Canvas Editor**: Drag nodes with 10px grid snapping, zoom/pan with mouse wheel or floating `+` / `−` buttons, `Fit View`, clean **2-tier non-scrolling topbar** (`Sync ▾`, `Edit ▾`, `View ▾`, `Export ▾` dropdown menus + context-sensitive filter sub-bar), Search (`IP`, `MAC`, `vendor`, `name`, `notes`, `online`/`offline`), Room filter with **`🎯 Only Room` isolation mode** (hides all other rooms instead of just dimming), Category filter, Online/Offline status filter, and `Hide Wi-Fi/Unconfirmed` links toggle. Smart-home devices sit in their own sub-map unless **`📡 Show Zigbee on LAN Map`** is on.
 - **Smart Device Merge & Unmerge**: Automatically detects close/similar device names (e.g., randomized-MAC phone duplicates) with a **"Do you want to merge these devices?"** comparison popup (`⇄ Swap Primary`, `🔀 Merge`, `✕ Ignore`), plus a **🔀 Device Merging & Duplicates** Settings card and Inspector box supporting manual merge and full reversible **`↩ Unmerge`**.
 - **Settings follow a device to its new address**: when a device has moved and a setting still has its old address, Z9 asks whether to change the setting too (`modules/map/lannoc_moved_device.py`, `lannoc-moved-device.js`).
 - **Fast Quick-Scan Discovery**: Parallel ICMP ping sweep + ARP / `ip neigh` table inspection (with dual-NIC multi-MAC merging and numerical IP sorting) plus a floating **🆕 New Unmapped Devices** tray showing hostname, vendor, `[country]`, MAC, IP, and one-click **＋ Add to Map**.
@@ -281,17 +303,17 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Sagemcom F-3896 Cable Modem Integration (`sagemcom_client.py`)**: Zero-dependency Sagemcom `/ws` JSON-RPC client (SHA-512 / MD5 challenge-response login) pulling DOCSIS downstream/upstream channels, SNR (dB), power levels (dBmV), uncorrectables, firmware, and uptime onto the modem node and Inspector.
 - **UniFi Controller / TP-Link Omada / AVM Fritz!Box Router Adapters**: Extended `#set-router-type` and `fetch_alt_router_test()` in `lannoc_ops.py` alongside MikroTik & OPNsense/pfSense (including UniFi OS `/api/auth/login` + legacy `/api/login` client & PoE draw test).
 - **Live Bandwidth Badges & Sparklines on Links**: Renders inline `↓ RX / ↑ TX Mbps` throughput badges and mini 28×10px SVG sparklines on WAN, modem, and host metric links in `network-map.html` via `LanMapLive.getLinkThroughput`.
-- **Philips Hue Bridge Integration (`hue_client.py` + `lannoc-hue.js`)**: Zero-dependency local integration with Philips Hue Bridge discovery (`discovery.meethue.com` + SSDP fallback), physical Link-button pairing (`POST /api`), CLIP API v2 device/room/light/connectivity/battery sync, Zigbee Sub-Map & Battery Lens support, and Settings card (`Discover`, `Pair`, `Save`, `Test`, `Sync`, `Remove Synced Sub-Devices`).
+- **Philips Hue Bridge Integration (`hue_client.py` + `lannoc-hue.js`)**: Zero-dependency local integration with Philips Hue Bridge discovery (`discovery.meethue.com` + SSDP fallback), physical Link-button pairing (`POST /api`), CLIP API v2 device/room/light/connectivity/battery sync with motion, contact and temperature sensors, Zigbee Sub-Map & Battery Lens support, and Settings card (`Discover`, `Pair`, `Save`, `Test`, `Sync`, `Remove Synced Sub-Devices`).
 - **31-Language Switcher (in ⚙️ Settings)**: Translates main tabs, toolbar menus, filter dropdowns, View menu options, table headers, modals, HUDs, badges, onboarding wizard, and inspector titles across **31 languages** (`1,886` `ui.*` + `75` `ids.*` keys at 100% parity) with PIN-free live switching.
-- **First-Run Onboarding Wizard & Demo Mode (`lannoc-onboarding.js`)**: Guided initial setup with language/theme selection, detected subnet preview, **Load Example Network (Demo)**, **Scan My Network Now** (with animated progress bar & OS-tools fallback), or **Start With Blank Map**, plus a persistent topbar **Demo Mode** switcher pill.
+- **First-Run Onboarding Wizard & Demo Mode (`lannoc-onboarding.js`)**: Guided initial setup with language/theme selection, detected subnet preview, **Load Example Network (Demo)**, **Scan My Network Now** (with animated progress bar & OS-tools fallback), or **Start With Blank Map**. Subnet, router and database are checked before anything changes. Plus a persistent topbar **Demo Mode** switcher pill.
 - **SNMPv1/v2c Health & Custom Per-Device OID Queries (`snmp_client.py`)**: Zero-dependency BER/UDP SNMP poller fetching `sysName`, `sysDescr`, `sysUpTime`, and `IF-MIB` interface up/total counts, plus a **Settings → 📡 SNMP Health & Custom Queries** builder to add, test, and poll custom OIDs per device (e.g., MikroTik temperatures, switch counters, NAS stats) with live results shown in the Device Inspector.
 - **HP iLO RESTful API / Redfish Integration (`ilo_client.py`)**: Zero-dependency HPE iLO 4 / iLO 5 / iLO 6 Redfish client (`/redfish/v1/`) pulling server model, iLO firmware, power state, health, CPU/RAM summary, inlet/max temperatures, fan count, and power draw (W) into Settings test/sync and the Device Inspector.
-- **Dedicated Zigbee & Matter Tab (`📡 Zigbee`)**: Lists all Zigbee and Matter devices (`DIRIGERA`, `Hue`, `Home Assistant`) with protocol/hub, room, online/offline status, battery percentage, state/LQI info, and one-click `Inspect` jump to the map.
+- **Dedicated Zigbee & Matter Tab (`📡 Zigbee`)**: Lists all Zigbee and Matter devices (`DIRIGERA`, `Hue`, `Homey`, `Home Assistant`) with protocol/hub, room, online/offline status, battery percentage, state/LQI info, and one-click `Inspect` jump to the map.
 - **Default View, Save View as Default & Restore Layout**: **`↺ Default View`** restores your saved pan/zoom (plus pre-arrange node positions & floorplan visibility after **Auto-Layout** or **Arrange Rooms + Fit Floorplan**), **`📌 Save View as Default`** saves your custom default with overwrite confirmation and Admin PIN lock protection, and **Hierarchy Tree** auto-layout adapts cleanly between 21:9 ultrawide and 16:9 screens while excluding hidden Zigbee/Matter nodes from both `Fit View` and the **Minimap**.
-- **Backup Snapshot Download, Inline JSON Import & Speedtest Tracker Toggle**: Download individual backup snapshots directly from **Settings → Topology Backups** (`GET /api/backups/download`), import `.json` topologies from the same box, and optionally route the Stats **Run Speedtest** button (download + upload) through your **Speedtest Tracker** API.
+- **Backup Snapshot Download, Inline JSON Import & Speedtest Tracker Toggle**: Download individual backup snapshots directly from **Settings → Topology Backups** (`GET /api/backups/download`), import `.json` topologies from the same box (checked, and only after a question), and optionally route the Stats **Run Speedtest** button (download + upload) through your **Speedtest Tracker** API.
 - **MikroTik SwOS Multi-Switch Integration (`swos_client.py`)**: Zero-dependency HTTP Digest client (`/sys.b` & `/link.b`) supporting multiple SwOS / SwOS Lite switches (CSS326, CRS3xx, RB260GS) with **+ Add Switch**, per-switch Test/Sync, board/version/temperature telemetry, and live port states/speeds rendered directly in the **Switch Patch Panel**.
 - **MikroTik RouterOS Integration (`routeros_client.py`)**: Multi-device RouterOS support via both **v7+ REST API** (`/rest/...`) and **classic Binary/TLS API** (`:8728`/`:8729`) pulling identity, board, version, uptime, CPU/RAM, and interface states into the Inspector and Switchpanel.
-- **Zyxel Nebula Open API (`nebula_client.py`)**: Connects to `api.nebula.zyxel.com` via `X-ZyxelNebula-APIKey` and Organization/Site IDs to sync Nebula-managed switches, gateways, and APs onto matching topology nodes.
+- **Zyxel Nebula Open API (`nebula_client.py`)**: Connects to `api.nebula.zyxel.com` via `X-ZyxelNebula-API-Key` and Organization/Site IDs to sync Nebula-managed switches, gateways, and APs onto matching topology nodes.
 - **HPE ArubaOS-Switch & Aruba Central (`aruba_client.py`, `aruba_central_client.py`)**: Multi-switch **AOS-S REST API** (`/rest/v7/login-sessions`, `/ports`, `/poe/ports`) with live Switchpanel port/PoE rendering, plus **Aruba Central REST API** (`/monitoring/v2/aps`, Bearer token + OAuth2 refresh) for Access Point firmware, site/group, CPU, and client counts.
 - **Server-Persisted UI Preferences (`uiPreferences`)**: Saves **Default View**, color theme, and language into `/data/settings.json` alongside integration credentials so preferences survive Docker container updates and work across browsers.
 
@@ -335,7 +357,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **IKEA DIRIGERA Smart Home Hub Integration (`🏠 Sync IKEA`)**:
   - Zero-dependency local HTTPS (`:8443`) integration with 2-step **OAuth2 PKCE + physical hub button pairing** inside **⚙️ Settings** (or optional `DIRIGERA_HOST` / `DIRIGERA_TOKEN` env seeding).
   - Pulls paired Zigbee / Matter devices, room assignments, model/firmware, live reachability, live state summaries, and **🔋 battery percentages** (`>30%` / `16–30%` / `<=15%` card & inspector pills).
-  - Syncs sub-devices as toggleable child nodes under the DIRIGERA hub with purple dashed `Zigbee / Matter` links and a toolbar **`Hide Zigbee`** filter (plus native `Zigbee / Matter` link support for manually adding per-room devices like Nedis thermostats).
+  - Syncs sub-devices as toggleable child nodes under the DIRIGERA hub with purple dashed `Zigbee / Matter` links (plus native `Zigbee / Matter` link support for manually adding per-room devices like Nedis thermostats).
 - **Internet-Aware WAN & Cable Modem Status**: Checks actual public internet reachability (`1.1.1.1` / `8.8.8.8` ICMP/TCP + ASUS WAN state) so ISP/WAN and cable modem nodes only go offline when the internet connection is disconnected.
 
 ---
@@ -356,17 +378,17 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ## 5. Operations, Alerts, Backups & Security
 
 - **UI-Driven Settings Tab (`⚙️ Settings`)**: Manage ASUS router host/port/HTTPS/TLS/password, live test (`/api/asus-test`), auto-scan interval, live telemetry poll rate, MACLookup config, integrations, webhooks, floorplan overlay, snapshots, custom icons, and Admin PIN live without editing files or rebuilding Docker.
-- **Webhook Notifications**: Cooldown-aware alerts via **Discord**, **Telegram**, **Home Assistant**, or **Generic JSON** triggered on unknown MACs, **Critical Device (`node.critical`)** outages, WAN drops, AiMesh roaming, or service failures, with an inline **Send Test Alert** button.
+- **Webhook Notifications**: Cooldown-aware alerts via **Discord**, **Slack**, **Telegram**, **Pushover**, **Home Assistant**, or **Generic JSON**, tried again while the service cannot be reached, triggered on unknown MACs, **Critical Device (`node.critical`)** outages, WAN down and restored, AiMesh roaming, or service failures, with an inline **Send Test Alert** button.
 - **Topology Snapshots & Scheduled Auto-Backups**: Rotates up to `10` snapshots in `/data/backups/` automatically on topology saves (and optional `24h` / `7d` schedules), with safe one-click restore (automatically backing up current state first).
 - **Rich Export & Actions**: Export the map/inventory as **🖼 SVG**, **📸 2× Hi-DPI PNG**, **⬇ JSON**, **📄 CSV**, or **📝 Markdown** documentation, copy SSH/RDP commands, open Quick Access web UIs, and send **⚡ Wake-on-LAN** UDP magic packets.
 - **Read-Only Viewer Mode & Admin PIN Lock**: Salted 200k-iteration `PBKDF2-SHA256` PIN in `settings.json`, `24h` `X-LanMap-Token` session auth enforcing `401` on mutating admin routes, strict `STATIC_ASSET_ALLOWLIST` blocking access to server scripts/configs/secrets, and a one-click lock/viewer toggle (`#btn-auth-lock`).
 
 ---
 
-- **Home Assistant Nedis Thermostat & Matter mDNS Sync (`🏡 Sync Home Assistant`)**: Zero-dependency Home Assistant REST integration (`/api/states`) pulling per-room `climate.*` thermostats (current/target temperatures, HVAC state, battery) into room nodes, plus passive UDP `224.0.0.251:5353` mDNS discovery for `_matter._tcp` and `_meshcop._udp`.
+- **Home Assistant Nedis Thermostat & Matter mDNS Sync (`🏡 Sync Home Assistant`)**: Zero-dependency Home Assistant REST integration (`/api/states`) pulling per-room `climate.*` thermostats (current/target temperatures, HVAC state, battery) into room nodes (rooms from Home Assistant's own areas with an administrator's token), by hand or during status scans, plus UDP `224.0.0.251:5353` mDNS discovery for `_matter._tcp` and `_meshcop._udp`.
 - **Full Rack & Switch Port Elevation (`🗄 Rack` tab)**: Side-by-side 19"-rack chassis view across all routers, managed/unmanaged switches, and patch panels with color-coded port LEDs (`10GbE`, `2.5GbE`, `PoE`, `1GbE`, `Offline`, `Free`) and one-click map jump.
 - **Critical Infrastructure Uptime (`24h / 7d`)**: Computes rolling 24-hour and 7-day uptime percentages from `history.json` for WAN, modem, router, and critical homelab servers.
-- **Portable `.zip` Backup Bundle (`📦 Export Bundle` / `📥 Import Bundle`)**: One-click `.zip` export & restore bundling `topology.json`, `images/`, `mac-cache.json`, and `history.json`.
+- **Portable `.zip` Backup Bundle (`📦 Export Bundle` / `📥 Import Bundle`)**: One-click `.zip` export & restore bundling `topology.json`, `images/`, `mac-cache.json`, and `history.json`. The current map is backed up first.
 - **Air-Gapped Offline Bundle & USB Audit-Pull Sync**: Export SHA-256 verifiable USB Audit-Pull bundles from air-gapped sites and import them into a main Z9 instance with tamper rejection.
 - **Multi-Room Wallboard URLs & Auto-Tour**: Launch isolated rooms via `#wallboard&room=Office` or auto-cycle through all rooms via `#wallboard&cycle=20` and the **`🔄 Auto-Tour`** strip button.
 - **Wi-Fi AP Coverage Rings (`📶 AP Rings`)**: Toggleable concentric 5 GHz (`200px`) and 2.4 GHz (`340px`) coverage rings around every online router and access point.
@@ -379,14 +401,14 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Multi-Subnet / VLAN Tags & Lens**: Tag nodes/links with `vlan`, highlight VLAN topology with the **`🏷 VLANs`** lens (`#viz-lens`), and switch across auto-detected `/24` subnets in **🔢 IPAM**.
 - **Interactive Floorplan Walls & Wall-Attenuated AP Rings**: Draw concrete/drywall wall segments (`🧱 Draw Wall`) directly on the canvas so AP coverage rings ray-cast and attenuate realistically through walls.
 - **Docker Compose Stack Grouping**: Groups discovered containers by `com.docker.compose.project` stack in the Node Inspector.
-- **Golden Baseline & Drift Diff (`📏 Baseline Diff`)**: Pin a Golden Baseline (`baseline.json`) and compare missing/added nodes, IP/MAC/port changes, and link drift.
-- **TLS Certificate Expiry & HA Sensor Publishing**: Displays HTTPS certificate days-remaining (`🔒Nd`) on probed services and publishes LanMap online/offline/WAN sensors directly to Home Assistant (`📡 Push LanMap Sensors`).
+- **Golden Baseline & Drift Diff (`📏 Baseline Diff`)**: Pin a Golden Baseline (`baseline.json`) and compare missing/added nodes, IP, MAC, port, room and VLAN changes, and link drift.
+- **TLS Certificate Expiry & HA Sensor Publishing**: Displays HTTPS certificate days-remaining (`🔒Nd`) on probed services and publishes online/offline/WAN sensors to Home Assistant once per click (`📡 Push Z9 Sensors`, needs an administrator's token).
 - **Per-Floor Floorplans & Floor Tabs**: Assign distinct floorplan images per floor (`meta.floorplans[floor]`) and switch floors via quick `#floor-tabs-bar` pills.
 - **Concrete / Drywall Material Picker & Click-to-Delete Walls**: Toggle wall attenuation material (`Concrete -42%` vs `Drywall -18%`) and click individual walls in Draw Wall mode to delete them.
 - **WireGuard / Tailscale VPN Peers (`🛡 VPN Peers`)**: Discover active WireGuard or Tailscale peers (`POST /api/vpn-peers`) and add remote endpoints to the map.
-- **Pi-hole / AdGuard DNS Guard Telemetry**: Configure Pi-hole or AdGuard Home in Settings to display queries, blocked count, and block rate in **📊 Stats**.
+- **Pi-hole / AdGuard DNS Guard Telemetry**: Configure Pi-hole (6 or newer) or AdGuard Home in Settings to display queries, blocked count, and block rate in **📊 Stats**.
 - **NUT UPS Monitoring (`🔋 Query :3493`)**: Query Network UPS Tools daemons for battery %, runtime, load %, watt draw, and `OL`/`OB` status.
-- **Scheduled Auto-Baseline Drift Alerts**: Optionally fire webhook alerts after quick-scans whenever `topology.json` drifts from `baseline.json`.
+- **Scheduled Auto-Baseline Drift Alerts**: Optionally fire webhook alerts after quick-scans and hub or router syncs, once a day per drift, whenever `topology.json` drifts from `baseline.json`.
 - **Printable Patch-Cord Cable Labels (`🏷 Print Cable Labels`)**: Generate a print-ready wrap-around cable label sheet from confirmed links and switch port assignments.
 - **Multi-Windows SSH PowerShell Metrics**: Configure one or more Windows Server/PC hosts (`:22` OpenSSH + `Get-Counter`/`Get-CimInstance`, with `:9182`/`8085` fallback) and inspect CPU %, RAM %, all fixed drive letters (`C:`, `D:`, …), and critical Windows services (`sshd`, `LanmanServer`, `docker`, etc.), plus an inline **❓ Windows Setup Guide**.
 - **TrueNAS SCALE WebSocket API, App Discovery & Scrub/Disk Health**: Connects via TrueNAS 25.x+ JSON-RPC 2.0 (`/api/current`) or legacy REST to report CPU load, temperature, pool sizes/free space, scrub errors, physical disk count, and installed Docker Applications (`app.query`) with clickable web URLs and update badges.
@@ -397,13 +419,13 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **External REST API v1, Prometheus `/metrics` & Static API Keys**: Generate revocable `lm_...` API keys (`X-Api-Key` / `Authorization: Bearer`), scrape Prometheus `/metrics` for Grafana, browse OpenAPI 3.0 `/api/docs`, and automate via `/api/v1/summary`, `/api/v1/devices`, `/api/v1/devices/{id}/wol`, `/api/v1/scan`, and `/api/v1/webhook/event`.
 - **Multi-Router Selector, Digest Alerts, SSDP Discovery, Oversubscription & Calibrated Floorplan**: Choose ASUSWRT / MikroTik / OPNsense router adapter (`#set-router-type`), send on-demand homelab digest alerts (`#btn-send-digest`), inspect switch uplink oversubscription ratios, run SSDP/UPnP multicast discovery (`#btn-discover-ssdp`), and calibrate floorplan `pxPerMeter` for real-world 10m / 18m AP coverage rings (`#btn-fp-calibrate`).
 - **📡 Wi-Fi Floorplan Planner (`#btn-wifi-planner`)**: Interactive floorplan canvas to drag-and-drop routers and AiMesh APs onto their physical rooms (`fpX`, `fpY`, persisted to `settings.json`) and preview live 5 GHz / 2.4 GHz coverage circles independently of diagram layout.
-- **Athom Homey Pro Local API (`homey_client.py`)**: Zero-dependency integration in Settings & Stats (`/api/homey/test`, `/api/homey/sync`) syncing Homey Pro zones, devices, and online state.
+- **Athom Homey Pro Local API (`homey_client.py`)**: Zero-dependency integration in Settings & Stats (`/api/homey/test`, `/api/homey/sync`) syncing Homey Pro zones, devices, protocol, battery and online state, by hand or during status scans.
 - **Categorized Settings & Enable Integration Toggles**: Organized Settings into sub-pages (`General`, `Network & Discovery`, `Smart Home`, `Hardware & Servers`, `Alerts & Backups`, `Security & Access`), added per-integration **Enable Integration** toggles (hiding disabled cards in `📊 Stats`) and **Source Device** badges on Stats cards, plus a collapsible right-hand Inspector/Overview panel.
 - **v2.3.0 Extended NOC Suite (`lannoc-noc-plus.js`, `lannoc_noc_features.py`, `lannoc_core_features.py`, `lannoc_vendor_clients.py`)**: Includes `Ctrl+K` Command Palette, Deep/Slow 1–65,535 Port Scanner, Latency Sparklines, Rogue MAC Watchdog, SNMP Interface Bandwidth, Maintenance Windows, Uptime/Incident Timeline, UPS/Power (`NUT`, `SNMP UPS-MIB`, `APC PowerNet-MIB`, `apcupsd NIS`, `APC Smart Protocol kirbah/apc-ups`), Proxmox VE & Saved Vendor Auto-Polling every 15 minutes (`TP-Link`, `Netgear SOAP`, `Linksys JNAP`, `FortiGate`, `ZTE Goform`, `Huawei HiLink`, `HomeKit HAP`), UDP Syslog (`:5140`) & SNMP Trap (`:1620`) Receiver, Cable Path Tracer & Rack Power Tree, DHCP/IP Conflict & DNS Explorer, Scheduled Config Backups + Drift Alerts, Firmware check against a short list of old versions, Saved Views/Kiosk, RBAC Read-Only Guest Links, Custom Theme Color Editor, and In-App Custom UI String Overrides.
 - **v2.4.0 Homelab & Enterprise Suite (`lannoc_core_features.py`, `nokia_client.py`, `lannoc-infra.js`, `sw.js`)**: Adds **Visual 10" Homelab Mini-Rack & 19" Standard Rack Elevation Designer (`4U`–`42U`)** with Wattage/BTU rollup, **Docker / Kubernetes / TrueNAS SCALE Apps** live container discovery, **Nokia NSP RESTCONF & SR Linux JSON-RPC Switch API** (`nokia_client.py` + Nokia SVG logo, **55+ built-in brand SVG icons**), **Scheduled Wake-on-LAN & Power Groups**, **iPerf3 LAN Throughput & Multi-Host Mesh Latency Matrix**, **Expiry Calendar for Certificates, Domains & Warranties**, and **Mobile PWA (`sw.js`) + Pinch-to-Zoom/Pan Touch Gestures & Mobile Bottom Nav**.
 - **v2.7 – v2.9 Unified Rack Studio, DNS Guard, Heat-Lines & Homelab Runbook Suite (`lannoc_core_features.py`, `lannoc_core_features.py`, `lannoc-insights.js`, `lannoc-infra.js`)**:
   - **Unified `🗄 Rack` Studio**: Switch Port Elevation (default) + Multi-Cabinet 10"/19" Drag-and-Drop Rack Designer + `€/kWh` Power Cost Estimator + **`＋ Add to Rack`** & expandable **`▾ Devices`** + **⚡ Home Assistant Power Sensor Sync**.
-  - **AdGuard Home & Pi-hole (v5/v6) Live DNS**: Real-time queries, block %, top blocked domains, top clients, and per-device DNS stats in hover tooltips.
+  - **AdGuard Home & Pi-hole (6 or newer) Live DNS**: Real-time queries, block %, top blocked domains, top clients, and per-device DNS stats in hover tooltips.
   - **🔥 Heat-Lines & All-Device Hover Metric Tooltips**: Live link latency/throughput coloring + instant CPU/RAM/Disk/Temp/Ping/DNS hover cards.
   - **Incident Timeline & Post-Mortem Log**, **🔐 SSL/TLS Certificate Inspector**, **Ping Latency Sparkline**, **In-App "What's New" Changelog Modal**, and **Max Auto-Backup Retention**.
   - **Kubernetes Node-to-Pod Mini-View**, **TrueNAS ZFS Storage Pools Health Card** + side-by-side **TrueNAS Apps** card, **Speedtest Overlay on WAN Latency**, **Draggable Map Notes / Wall-Jack Labels**, **Printable Homelab Runbook Binder (PDF)**, **Port-Change Diff Monitor**, and **Shareable Read-Only Dashboard Profiles (`?profile=<id>`)**.

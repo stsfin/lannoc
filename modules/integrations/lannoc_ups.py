@@ -1,23 +1,36 @@
 """UPS probes (SNMP UPS-MIB / APC PowerNet, apcupsd NIS, APC Smart Protocol, NUT) and UPS power mappings."""
 from __future__ import annotations
 
+import re
 import socket
 import struct
 import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import read_json as _read_json, write_json as _write_json
+from lannoc_client_sync import not_this_service
+from lannoc_common import KeyedError, read_json as _read_json, to_float as _to_float, write_json as _write_json
 from lannoc_ops import validate_ipv4
+from lannoc_router import error_answer
+import snmp_client
+
+
+# The bits of the status byte of an APC Smart-UPS, in the words that NUT uses.
+_APC_FLAGS = ((0x08, "OL"), (0x10, "OB"), (0x40, "LB"), (0x80, "RB"), (0x20, "OVER"), (0x04, "BOOST"), (0x02, "TRIM"), (0x01, "CAL"))
+
+
+def _number(text: Any) -> float | None:
+    """The number at the start of a value such as "100.0 Percent" or "0327:"."""
+    m = re.match(r"\s*(-?\d+(?:\.\d+)?)", str(text or ""))
+    return float(m.group(1)) if m else None
+
+
+def _silent(host: str, port: Any, exc: Exception) -> KeyedError:
+    return KeyedError("v60WrFailed", f"{host}:{port} did not answer: {exc}", {"vendor": f"{host}:{port}", "detail": str(exc)})
 
 
 def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> dict[str, Any]:
     ip_norm = validate_ipv4(raw_ip)
-    try:
-        from snmp_client import snmp_get  # type: ignore
-    except Exception as exc:
-        return {"ok": False, "error": f"snmp_client unavailable: {exc}"}
-
     comm = str(community or "public").strip() or "public"
     oids = {
         "model": "1.3.6.1.2.1.33.1.1.2.0",
@@ -31,7 +44,7 @@ def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> d
     any_hit = False
     for k, oid in oids.items():
         try:
-            got = snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
+            got = snmp_client.snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
             val = got.get(oid) if isinstance(got, dict) else None
             if val is not None:
                 res[k] = val
@@ -49,7 +62,7 @@ def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> d
         }
         for k, oid in apc_oids.items():
             try:
-                got = snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
+                got = snmp_client.snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
                 val = got.get(oid) if isinstance(got, dict) else None
                 if val is not None:
                     res[k] = val
@@ -58,8 +71,11 @@ def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> d
                 pass
         if any_hit:
             res["protocol"] = "apc-powernet-snmp"
+            ticks = _to_float(res.get("estMinutes"))
+            if ticks is not None:  # this one counts in hundredths of a second
+                res["estMinutes"] = round(ticks / 6000.0, 1)
     if not any_hit:
-        return {"ok": False, "error": "No UPS-MIB or APC PowerNet-MIB SNMP response"}
+        raise KeyedError("snmpErrNoAnswer", f"{ip_norm} did not answer over SNMP. Check the address, that SNMP is switched on there, and the community and version.", {"host": ip_norm})
     return res
 
 
@@ -67,7 +83,7 @@ def fetch_apcupsd_nis(raw_host: str, port: int = 3551) -> dict[str, Any]:
     """Query apcupsd Network Information Server (NIS) over TCP 3551 using the 'status' command."""
     host_s = str(raw_host or "").strip()
     if not host_s:
-        return {"ok": False, "error": "apcupsd host is required"}
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     try:
         with socket.create_connection((host_s, int(port or 3551)), timeout=4.0) as sock:
             cmd = b"status"
@@ -94,30 +110,30 @@ def fetch_apcupsd_nis(raw_host: str, port: int = 3551) -> dict[str, Any]:
                 k, v = line.split(":", 1)
                 parsed[k.strip().upper()] = v.strip()
         if not parsed:
-            return {"ok": False, "error": "Empty apcupsd NIS response"}
+            raise not_this_service("apcupsd")
         return {
             "ok": True,
             "protocol": "apcupsd-nis",
             "host": host_s,
             "model": parsed.get("MODEL", ""),
             "status": parsed.get("STATUS", ""),
-            "chargePct": parsed.get("BCHARGE", ""),
-            "estMinutes": parsed.get("TIMELEFT", ""),
-            "outputLoadPct": parsed.get("LOADPCT", ""),
-            "inputVolt": parsed.get("LINEV", ""),
-            "batteryVolt": parsed.get("BATTV", ""),
-            "internalTemp": parsed.get("ITEMP", ""),
+            "chargePct": _number(parsed.get("BCHARGE")),
+            "estMinutes": _number(parsed.get("TIMELEFT")),
+            "outputLoadPct": _number(parsed.get("LOADPCT")),
+            "inputVolt": _number(parsed.get("LINEV")),
+            "batteryVolt": _number(parsed.get("BATTV")),
+            "internalTemp": _number(parsed.get("ITEMP")),
             "raw": parsed,
         }
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    except OSError as exc:
+        raise _silent(host_s, port or 3551, exc) from exc
 
 
 def fetch_apc_smart_protocol(raw_host: str, port: int = 3000) -> dict[str, Any]:
     """Read-only APC Smart Protocol probe over TCP-to-Serial bridge."""
     host_s = str(raw_host or "").strip()
     if not host_s:
-        return {"ok": False, "error": "APC Smart-UPS TCP bridge host is required"}
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
 
     def _ask(sock: socket.socket, cmd_char: bytes) -> str:
         sock.sendall(cmd_char)
@@ -133,23 +149,24 @@ def fetch_apc_smart_protocol(raw_host: str, port: int = 3000) -> dict[str, Any]:
             sock.settimeout(1.2)
             sm = _ask(sock, b"Y")
             if "SM" not in sm:
-                return {"ok": False, "error": f"Smart mode handshake failed (got {sm!r})"}
+                raise not_this_service("APC Smart-UPS")
+            flags = int(m.group(0), 16) if (m := re.match(r"[0-9A-Fa-f]{2}", _ask(sock, b"Q"))) else None
             return {
                 "ok": True,
                 "protocol": "apc-smart-protocol",
                 "host": host_s,
-                "model": _ask(sock, b"g"),
-                "batteryVolt": _ask(sock, b"B"),
-                "inputVolt": _ask(sock, b"L"),
-                "outputVolt": _ask(sock, b"O"),
-                "outputLoadPct": _ask(sock, b"P"),
-                "chargePct": _ask(sock, b"f"),
-                "estMinutes": _ask(sock, b"j"),
-                "internalTemp": _ask(sock, b"C"),
-                "statusHex": _ask(sock, b"Q"),
+                "model": _ask(sock, b"\x01"),
+                "status": " ".join(word for bit, word in _APC_FLAGS if flags & bit) if flags is not None else "",
+                "batteryVolt": _number(_ask(sock, b"B")),
+                "inputVolt": _number(_ask(sock, b"L")),
+                "outputVolt": _number(_ask(sock, b"O")),
+                "outputLoadPct": _number(_ask(sock, b"P")),
+                "chargePct": _number(_ask(sock, b"f")),
+                "estMinutes": _number(_ask(sock, b"j")),
+                "internalTemp": _number(_ask(sock, b"C")),
             }
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    except OSError as exc:
+        raise _silent(host_s, port or 3000, exc) from exc
 
 
 def get_ups_power_mappings(data_dir: Path) -> dict[str, list[str]]:
@@ -182,7 +199,6 @@ def route_probe(req: Any) -> None:
             res = fetch_nut_ups(host_v, int(body.get("port") or 3493), str(body.get("upsName") or "ups"))
         req.send(200, res)
     except Exception as exc:
-        from lannoc_router import error_answer
         req.send(200, error_answer(exc, "ups-probe"))
 
 
@@ -200,7 +216,7 @@ def _route_nut_status(req: Any) -> None:
         body = req.body(allow_empty=True)
         req.send(200, fetch_nut_ups(body.get("ip", ""), body.get("port", 3493), body.get("upsName", "ups")))
     except Exception as exc:
-        req.send(200, {"ok": False, "error": str(exc)})
+        req.send(200, error_answer(exc, "ups-status"))
 
 
 ROUTES = [

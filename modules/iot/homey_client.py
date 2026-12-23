@@ -13,20 +13,24 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import ssl
 import threading
-import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
+
+from lannoc_common import KeyedError, node_ips
+from lannoc_hub_map import add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, request_error, setup_error
 
 
 def validate_homey_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
-        raise ValueError("Homey host/IP is required")
-    if len(h) > 253 or any(c.isspace() for c in h):
-        raise ValueError("Invalid Homey host")
+        raise setup_error("Homey")
+    if len(h) > 253 or ".." in h or not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?", h):
+        raise host_error("Homey")
     return h
 
 
@@ -39,7 +43,7 @@ def _parse_port(val: Any, default: int = 80) -> int:
 
 
 def _infer_protocol(dev: dict[str, Any]) -> str:
-    blob = f"{dev.get('driverId', '')} {dev.get('driverUri', '')} {' '.join(dev.get('flags') or [])}".lower()
+    blob = f"{dev.get('driverId', '')} {dev.get('driverUri', '')} {' '.join(str(f) for f in dev.get('flags') or [])}".lower()
     if "matter" in blob:
         return "matter"
     if "zigbee" in blob:
@@ -48,7 +52,7 @@ def _infer_protocol(dev: dict[str, Any]) -> str:
         return "zwave"
     if "thread" in blob:
         return "thread"
-    return "zigbee"
+    return ""  # Wi-Fi, a cloud service, a virtual device: Homey does not say
 
 
 def _summarize_state(dev: dict[str, Any]) -> tuple[str, int | None]:
@@ -70,6 +74,9 @@ def _summarize_state(dev: dict[str, Any]) -> tuple[str, int | None]:
     pwr = caps.get("measure_power")
     if isinstance(pwr, dict) and isinstance(pwr.get("value"), (int, float)):
         parts.append(f"{pwr['value']:.0f}W")
+    low = caps.get("alarm_battery")
+    if battery is None and isinstance(low, dict) and low.get("value") is True:  # devices that only say when it runs low
+        parts.append("Battery low")
     return " · ".join(parts), battery
 
 
@@ -122,10 +129,9 @@ class HomeyClient:
         try:
             with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
                 return json.loads(resp.read().decode("utf-8", errors="replace"))
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):
-                raise RuntimeError("Homey API token unauthorized (401/403)") from exc
-            raise RuntimeError(f"Homey HTTP {exc.code} on {path}") from exc
+        except Exception as exc:
+            at = urllib.parse.urlsplit(base_url)
+            raise request_error("Homey", at.hostname or "", at.port or 80, exc) from exc
 
     def fetch_snapshot(
         self,
@@ -144,10 +150,15 @@ class HomeyClient:
         verify_ssl = bool(cfg.verify_ssl if verify_ssl_override is None else verify_ssl_override)
         token = str(token_override or cfg.token).strip()
         if not token:
-            raise ValueError("Homey API Bearer token is required")
+            raise setup_error("Homey")
 
         base_url = f"{'https' if https else 'http'}://{host}:{port}"
-        sys_info = self._get(base_url, "/api/manager/system/", token, verify_ssl, cfg.timeout_sec)
+        try:
+            sys_info = self._get(base_url, "/api/manager/system/", token, verify_ssl, cfg.timeout_sec)
+        except KeyedError as exc:
+            if exc.key != "shErrScope":  # a key that may read devices but not the system is enough
+                raise
+            sys_info = {}
         if not isinstance(sys_info, dict):
             sys_info = {}
         try:
@@ -161,24 +172,25 @@ class HomeyClient:
                     zone_map[str(zid)] = str(z["name"])
 
         devs_raw = self._get(base_url, "/api/manager/devices/device/", token, verify_ssl, cfg.timeout_sec)
+        if not isinstance(devs_raw, dict):
+            raise bad_answer("Homey")
         devices: list[dict[str, Any]] = []
-        if isinstance(devs_raw, dict):
-            for did, d in devs_raw.items():
-                if not isinstance(d, dict):
-                    continue
-                state_str, bat = _summarize_state(d)
-                proto = _infer_protocol(d)
-                devices.append({
-                    "id": str(d.get("id") or did),
-                    "name": str(d.get("name") or "Homey Device"),
-                    "class": str(d.get("class") or "other"),
-                    "zone": zone_map.get(str(d.get("zone") or ""), ""),
-                    "protocol": proto,
-                    "available": bool(d.get("available", True)) and bool(d.get("ready", True)),
-                    "battery": bat,
-                    "state": state_str,
-                    "driverId": str(d.get("driverId") or ""),
-                })
+        for did, d in devs_raw.items():
+            if not isinstance(d, dict):
+                continue
+            state_str, bat = _summarize_state(d)
+            proto = _infer_protocol(d)
+            devices.append({
+                "id": str(d.get("id") or did),
+                "name": str(d.get("name") or "Homey Device"),
+                "class": str(d.get("class") or "other"),
+                "zone": zone_map.get(str(d.get("zone") or ""), ""),
+                "protocol": proto,
+                "available": bool(d.get("available", True)) and bool(d.get("ready", True)),
+                "battery": bat,
+                "state": state_str,
+                "driverId": str(d.get("driverId") or ""),
+            })
 
         return {
             "ok": True,
@@ -190,9 +202,19 @@ class HomeyClient:
             "uptimeSec": int(sys_info.get("uptime") or 0),
             "deviceCount": len(devices),
             "reachableCount": sum(1 for d in devices if d.get("available")),
-            "lowBatteryCount": sum(1 for d in devices if isinstance(d.get("battery"), int) and d["battery"] <= 20),
+            "lowBatteryCount": sum(1 for d in devices if "Battery low" in d["state"] or isinstance(d.get("battery"), int) and d["battery"] <= 20),
             "devices": devices,
         }
+
+
+PROTOCOL_LABEL = {"zigbee": "Zigbee", "matter": "Matter", "zwave": "Z-Wave", "thread": "Thread"}
+
+
+def _find_homey_hub(nodes: list[Any], host: str) -> dict[str, Any] | None:
+    nodes = [n for n in nodes if isinstance(n, dict) and not is_child(n)]
+    return (next((n for n in nodes if host and host in node_ips(n)), None)
+            or next((n for n in nodes if isinstance(n.get("homey"), dict)), None)
+            or next((n for n in nodes if "homey" in str(n.get("label") or "").lower()), None))
 
 
 def apply_homey_snapshot(
@@ -207,59 +229,31 @@ def apply_homey_snapshot(
     links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
 
-    hub = None
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        if (clean_host and clean_host in (n.get("ips") or [])) or "homey" in str(n.get("label") or "").lower():
-            hub = n
-            break
-    if hub is None:
-        router = next((n for n in nodes if isinstance(n, dict) and n.get("category") == "router"), None)
-        hub = {
-            "id": "homey-hub",
-            "label": snap.get("name") or "Homey Pro",
-            "category": "smarthome",
-            "icon": "smarthome",
-            "ips": [clean_host] if clean_host else [],
-            "mac": None,
-            "vendor": "Athom Homey",
-            "room": "Living Room",
-            "online": True,
-            "lastSeen": now_iso,
-            "x": (router.get("x", 600) + 220) if router else 820,
-            "y": (router.get("y", 200) + 120) if router else 320,
+    hub = _find_homey_hub(nodes, clean_host)
+    if hub is None and sync_to_map:
+        hub = add_hub(topo, "homey-hub", str(snap.get("name") or "Homey Pro"), "Athom Homey", clean_host, now_iso)
+    if hub is not None:
+        hub["online"] = True
+        hub["lastSeen"] = now_iso
+        hub["homey"] = {
+            "host": clean_host,
+            "model": snap.get("model") or "Homey Pro",
+            "version": snap.get("version") or "",
+            "uptimeSec": int(snap.get("uptimeSec") or 0),
+            "deviceCount": int(snap.get("deviceCount") or 0),
+            "reachableCount": int(snap.get("reachableCount") or 0),
+            "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
+            "syncedAt": now_iso,
         }
-        nodes.append(hub)
-        if router:
-            links.append({
-                "id": f"l-homey-{router['id']}",
-                "from": router["id"],
-                "to": hub["id"],
-                "type": "wifi",
-                "label": "LAN",
-                "confirmed": True,
-            })
-
-    hub["online"] = True
-    hub["lastSeen"] = now_iso
-    hub["homey"] = {
-        "host": clean_host,
-        "model": snap.get("model") or "Homey Pro",
-        "version": snap.get("version") or "",
-        "uptimeSec": int(snap.get("uptimeSec") or 0),
-        "deviceCount": int(snap.get("deviceCount") or 0),
-        "reachableCount": int(snap.get("reachableCount") or 0),
-        "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
-        "syncedAt": now_iso,
-    }
 
     added, updated = 0, 0
-    if sync_to_map:
+    came: list[dict[str, str]] = []
+    went: list[dict[str, str]] = []
+    if sync_to_map and hub is not None:
         by_homey_id = {str(n.get("homeyId")): n for n in nodes if isinstance(n, dict) and n.get("homeyId")}
         linked_pairs = {(l.get("from"), l.get("to")) for l in links if isinstance(l, dict)}
-        base_x = int(hub.get("x") or 820)
-        base_y = int(hub.get("y") or 320) + 160
+        base_x = int(coord(hub, "x", 820))
+        base_y = int(coord(hub, "y", 320)) + 160
         for idx, d in enumerate(snap.get("devices") or []):
             hid = d["id"]
             node = by_homey_id.get(hid)
@@ -270,7 +264,7 @@ def apply_homey_snapshot(
                     "label": d["name"],
                     "category": "iot",
                     "vendor": "Athom Homey",
-                    "room": d.get("zone") or hub.get("room") or "Home",
+                    "room": d.get("zone") or "",
                     "ips": [],
                     "mac": None,
                     "x": base_x + (idx % 5) * 170,
@@ -283,17 +277,18 @@ def apply_homey_snapshot(
                 updated += 1
                 if d.get("zone") and not node.get("room"):
                     node["room"] = d["zone"]
-            node["online"] = bool(d.get("available"))
+            was, node["online"] = node.get("online"), bool(d.get("available"))
+            note_change(node, was, came, went)
             if node["online"]:
                 node["lastSeen"] = now_iso
+            for old in ("battery", "batteryPct", "protocol", "matter", "zigbee"):
+                node.pop(old, None)
             if d.get("battery") is not None:
                 node["battery"] = d["battery"]
-                try:  # the map badge and IoT tab read batteryPct, like the IKEA / Hue / HA syncs write it
-                    node["batteryPct"] = int(round(float(d["battery"])))
-                except (TypeError, ValueError):
-                    pass
-            proto = d.get("protocol") or "zigbee"
-            node["protocol"] = proto  # the IoT tab and sub-maps look at this
+                node["batteryPct"] = int(d["battery"])  # the map badge and the IoT tab read this one, like the other hubs write it
+            proto = d.get("protocol") or ""
+            if proto:
+                node["protocol"] = proto
             if proto == "matter":
                 node["matter"] = {"hub": "Homey", "state": d.get("state") or ""}
             else:
@@ -304,11 +299,13 @@ def apply_homey_snapshot(
                     "from": hub["id"],
                     "to": node["id"],
                     "type": "matter" if proto == "matter" else "zigbee",
-                    "label": proto.capitalize(),
+                    "label": PROTOCOL_LABEL.get(proto, ""),
                     "confirmed": True,
                 })
                 linked_pairs.add((hub["id"], node["id"]))
-    return {"hubNodeId": hub.get("id"), "added": added, "updated": updated, "deviceCount": snap.get("deviceCount", 0)}
+        missing_go_offline(nodes, "homeyId", {str(d["id"]) for d in snap.get("devices") or []}, went)
+    return {"hubNodeId": hub.get("id") if hub else None, "added": added, "updated": updated, "deviceCount": snap.get("deviceCount", 0),
+            "cameOnline": came, "wentOffline": went}
 
 
 def remove_homey_map_nodes(topo: dict[str, Any]) -> int:

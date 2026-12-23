@@ -21,10 +21,14 @@ from typing import Any, Callable
 
 from lannoc_alerts import sanitize_alert_error
 from lannoc_backup import _atomic_write_json, _now_iso
+from lannoc_common import KeyedError, open_url
+from lannoc_router import error_answer
 
 MAC_HEX_RE = re.compile(r"^[0-9A-F]{6,12}$")
 MAC_FULL_HEX_RE = re.compile(r"^[0-9A-F]{12}$")
-GENERIC_VENDORS = frozenset({"Unknown", "Unknown Vendor", "Private / Randomized MAC"})
+# The IEEE hands some blocks on in smaller pieces, so their first six digits name only the IEEE.
+_REGISTRY = "IEEE Registration Authority"
+GENERIC_VENDORS = frozenset({_REGISTRY, "Unknown", "Unknown Vendor", "Private / Randomized MAC"})
 
 
 class NodeNotFoundError(LookupError):
@@ -33,10 +37,10 @@ class NodeNotFoundError(LookupError):
 
 def _strip_mac_hex(raw: str | None) -> str:
     if not isinstance(raw, str):
-        raise ValueError("MAC address must be a string")
+        raise KeyedError("macErrAddress", "This is not a MAC address: give 6 to 12 of its hex digits.")
     cleaned = re.sub(r"[:\-.\s]+", "", raw.strip()).upper()
     if not MAC_HEX_RE.match(cleaned):
-        raise ValueError("Invalid MAC address (expected 6-12 hex characters)")
+        raise KeyedError("macErrAddress", "This is not a MAC address: give 6 to 12 of its hex digits.")
     return cleaned
 
 
@@ -46,6 +50,10 @@ def _format_mac_hex(hex_clean: str) -> str:
 
 def _is_rand_hex(hex_clean: str) -> bool:
     return len(hex_clean) >= 2 and hex_clean[1] in ("2", "6", "A", "E")
+
+
+def _is_registry(info: dict[str, Any]) -> bool:
+    return str(info.get("company") or "").strip().lower() == _REGISTRY.lower()
 
 
 def _parse_iso_datetime(raw_ts: str) -> datetime.datetime | None:
@@ -222,14 +230,14 @@ class MacLookupClient:
         with self._cache_lock:
             cache = self._ensure_cache_loaded_locked()
             entry = cache["macs"].get(hex_clean)
-            if isinstance(entry, dict) and self._is_entry_fresh(entry, ttl_days):
+            if isinstance(entry, dict) and self._is_entry_fresh(entry, ttl_days) and not (len(hex_clean) >= 9 and _is_registry(entry)):
                 out = dict(entry)
                 out["mac"] = formatted_mac
                 return out
             for plen in (9, 7, 6):
                 if len(hex_clean) >= plen:
                     p_entry = cache["prefixes"].get(hex_clean[:plen])
-                    if isinstance(p_entry, dict) and self._is_entry_fresh(p_entry, ttl_days):
+                    if isinstance(p_entry, dict) and self._is_entry_fresh(p_entry, ttl_days) and not (len(hex_clean) > plen and _is_registry(p_entry)):
                         out = dict(p_entry)
                         out["mac"] = formatted_mac
                         return out
@@ -319,9 +327,20 @@ class MacLookupClient:
     def _fetch_from_api(self, hex_clean: str, formatted_mac: str, api_key: str) -> dict[str, Any]:
         if not MAC_HEX_RE.match(hex_clean):
             raise ValueError("Invalid MAC address")
-        # Only the 24-bit OUI leaves the network: the vendor is fully determined by it for MA-L
-        # blocks, and the device-specific half of the MAC is nobody else's business.
-        url = f"{self.API_BASE}{hex_clean[:6]}"
+        # Only as much of the address leaves the network as names the maker: the device's own part is nobody else's
+        # business. Six digits do for most; a block that the IEEE handed on in pieces needs seven or nine.
+        info: dict[str, Any] = {}
+        for digits in (6, 7, 9):
+            if len(hex_clean) < digits:
+                break
+            got = self._ask_api(hex_clean[:digits], formatted_mac, api_key)
+            info = got if got.get("found") or not info else info
+            if not _is_registry(info):
+                break
+        return info
+
+    def _ask_api(self, digits: str, formatted_mac: str, api_key: str) -> dict[str, Any]:
+        url = f"{self.API_BASE}{digits}"
         if api_key:
             url += "?" + urllib.parse.urlencode({"apiKey": api_key})
 
@@ -342,7 +361,7 @@ class MacLookupClient:
                 method="GET",
             )
             try:
-                with urllib.request.urlopen(req, timeout=4.0) as resp:
+                with open_url(req, 4.0) as resp:  # the key is in the address: a redirect must not carry it along
                     raw = resp.read().decode("utf-8", errors="replace")
             except urllib.error.HTTPError as err:
                 if err.code == 429:
@@ -455,10 +474,13 @@ class MacLookupClient:
             if primary_err is None:
                 primary_err = b_exc
 
-        if primary_err is not None:
-            self._log(f"MACLookup fallback to local OUI for {formatted_mac}: {_redact_api_key(str(primary_err), api_key)}")
+        if primary_err is not None or in_cooldown:
+            self._log(f"MACLookup fallback to local OUI for {formatted_mac}: {_redact_api_key(str(primary_err or 'waiting after too many requests'), api_key)}")
             return self._make_oui_fallback(hex_clean, formatted_mac), False, {"api_called": True, "api_error": True}
-        return self._make_oui_fallback(hex_clean, formatted_mac), False, {"api_called": True, "api_error": False}
+        # Both services answered and neither knows the maker: remembered too, for a week at most.
+        nobody = self._make_oui_fallback(hex_clean, formatted_mac)
+        self._store_cached(hex_clean, nobody, gen_before)
+        return nobody, False, {"api_called": True, "api_error": False}
 
     def lookup(self, mac: str, force_refresh: bool = False) -> tuple[dict[str, Any], bool]:
         info, cached, _meta = self._lookup_internal(mac, force_refresh=force_refresh, allow_api=True)
@@ -546,6 +568,34 @@ class MacLookupClient:
         }
 
 
+def enrich_saved_map(client: MacLookupClient, lock: Any, load: Callable[[], dict[str, Any]], save: Callable[[dict[str, Any]], Any],
+                     **kw: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Looks up the makers of the saved map's devices and saves them: (counts, map). The lookups wait for the internet, so the
+    lock, which scans and every save need, is held only to put the results on the map as it is by then."""
+    def seen(n: dict[str, Any]) -> dict[str, Any]:
+        return {k: n.get(k) for k in ("macInfo", "vendor")}
+
+    with lock:
+        topo = load()
+    nodes = [n for n in topo.get("nodes") or [] if isinstance(n, dict)]
+    before = [seen(n) for n in nodes]
+    res = client.enrich_topology(topo, **kw)
+    news = {str(n.get("id")): (old, seen(n)) for n, old in zip(nodes, before) if seen(n) != old}
+    if not news:
+        return res, topo
+    with lock:
+        topo = load()
+        for n in topo.get("nodes") or []:
+            if not isinstance(n, dict) or str(n.get("id")) not in news:
+                continue
+            old, new = news[str(n.get("id"))]
+            n["macInfo"] = new["macInfo"]
+            if new["vendor"] != old["vendor"] and n.get("vendor") == old["vendor"]:  # nobody has written one meanwhile
+                n["vendor"] = new["vendor"]
+        save(topo)
+    return res, topo
+
+
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 # Sign-in and the admin check of the POST routes run in serve_map before the router.
 
@@ -559,13 +609,14 @@ def _route_lookup(req: Any) -> None:
         req.send(400, {"ok": False, "error": "Query parameter 'mac' is required"})
         return
     try:
-        info, cached = req.service("mac_lookup").lookup(raw_mac, force_refresh=_truthy(req.query("refresh")))
-        req.send(200, {"ok": True, "mac": info["mac"], "cached": cached, "info": info})
+        client = req.service("mac_lookup")
+        info, cached = client.lookup(raw_mac, force_refresh=_truthy(req.query("refresh")))
+        req.send(200, {"ok": True, "mac": info["mac"], "cached": cached, "info": info, "cacheCount": client.cache_count()})
     except ValueError as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, error_answer(exc, "mac-lookup"))
     except Exception as exc:
         req.service("log")(f"MAC lookup error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, "mac-lookup"))
 
 
 def _route_enrich(req: Any) -> None:
@@ -576,11 +627,8 @@ def _route_enrich(req: Any) -> None:
             req.send(400, {"ok": False, "error": "Invalid JSON body"})
             return
         node_id = str(body.get("nodeId") if body.get("nodeId") is not None else "").strip() or None
-        with req.service("scan_lock"):
-            topo = req.topology()
-            res = req.service("mac_lookup").enrich_topology(topo, node_id=node_id, force=_truthy(body.get("force")))
-            if res.get("enriched", 0) > 0:
-                req.service("save_topology")(topo)
+        res, topo = enrich_saved_map(req.service("mac_lookup"), req.service("scan_lock"), req.topology, req.service("save_topology"),
+                                     node_id=node_id, force=_truthy(body.get("force")))
         log(f"MAC enrich done: {res['enriched']}/{res['totalNodes']} nodes ({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)")
         req.send(200, {"ok": True, **{k: res[k] for k in ("totalNodes", "enriched", "fromCache", "apiCalls", "errors", "cacheCount")}, "topology": topo})
     except NodeNotFoundError as exc:

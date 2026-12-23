@@ -1376,7 +1376,8 @@
     }
     const parts = [];
     if (typeof m.tempC === "number") parts.push(`${Math.round(m.tempC)}°C`);
-    if (typeof m.cpuLoad1 === "number") parts.push(`L${Number(m.cpuLoad1).toFixed(1)}`);
+    if (typeof m.cpuPct === "number") parts.push(`${Math.round(m.cpuPct)}%`);
+    else if (typeof m.cpuLoad1 === "number") parts.push(`L${Number(m.cpuLoad1).toFixed(1)}`);
     else if (typeof m.memPct === "number") parts.push(`${Math.round(m.memPct)}%`);
     if (!parts.length) return null;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -1385,9 +1386,10 @@
       stroke: typeof m.tempC === "number" && m.tempC >= 75 ? "#ef4444" : "#a78bfa",
       fill: typeof m.tempC === "number" && m.tempC >= 75 ? "#fca5a5" : "#c4b5fd",
       tip: [
+        m.cpuPct != null ? `CPU: ${fmtNum(m.cpuPct, 0)}%` : "",
         m.cpuLoad1 != null ? `${t("ui.load1mShort", "Load 1m:")} ${fmtNum(m.cpuLoad1, 2)}` : "",
         m.memPct != null ? `${t("ui.ramShort", "RAM:")} ${fmtNum(m.memPct, 0)}%` : "",
-        m.diskPct != null ? `${t("ui.diskRootShort", "Disk /:")} ${fmtNum(m.diskPct, 0)}%` : "",
+        m.diskPct != null ? `${m.osKind === "windows" ? "C:" : t("ui.diskRootShort", "Disk /:")} ${fmtNum(m.diskPct, 0)}%` : "",
         m.tempC != null ? `${t("ui.tempShort", "Temp:")} ${fmtNum(m.tempC, 1)}°C` : ""
       ].filter(Boolean).join(" · ")
     };
@@ -1455,6 +1457,8 @@
     const ips = new Set((node.ips || []).map(x => String(x).trim().toLowerCase()));
     const prusaHost = extractHostname(lastSettings?.integrations?.prusaHost);
     const truenasHost = extractHostname(lastSettings?.integrations?.truenasHost);
+    const winHosts = String(lastSettings?.integrations?.windowsHost || "").toLowerCase().split(/[,;\s]+/).filter(Boolean);
+    if (ports.has(9182) || winHosts.some((h) => ips.has(h))) return true;
     if (prusaHost && ips.has(prusaHost)) return true;
     if (truenasHost && ips.has(truenasHost)) return true;
     return /truenas/i.test(`${node.label || ""} ${node.vendor || ""}`);
@@ -1491,7 +1495,7 @@
         body: JSON.stringify(body)
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       if (res.topology) {
         app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
         applyTopologyMetrics(res.topology);
@@ -1500,9 +1504,12 @@
       app?.render?.();
       app?.renderInspector?.();
       const dur = ((Number(res.durationMs) || 0) / 1000).toFixed(1);
-      app?.flashBanner?.(`${t("ui.metricsUpdated", "📈 Updated metrics for")} ${Number(res.updated) || 0} ${t("ui.hostsInWord", "host(s) in")} ${dur}s`, 4500);
+      const silent = Array.isArray(res.silent) ? res.silent : [];
+      const who = silent.slice(0, 4).map((x) => `${x.name} (${window.LanMapCore.errorText(x)})`).join("; ") + (silent.length > 4 ? ` +${silent.length - 4}` : "");
+      app?.flashBanner?.(`${t("ui.metricsUpdated", "📈 Updated metrics for")} ${Number(res.updated) || 0} ${t("ui.hostsInWord", "host(s) in")} ${dur}s`
+        + (silent.length ? ` · ⚠ ${window.LanMapCore.serverText("noAnswerFrom", "No answer from: {list}", { list: who })}` : ""), silent.length ? 9000 : 4500);
     } catch (err) {
-      app?.flashBanner?.(`${t("ui.metricsFailed", "⚠ Host metrics failed:")} ${err.message}`, 5500);
+      app?.flashBanner?.(`${t("ui.metricsFailed", "⚠ Host metrics failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5500);
     } finally {
       metricsBusy = false;
       btns.forEach((b, idx) => {
@@ -1541,7 +1548,7 @@
     }
     if (mode === "ssl") {
       if (!res.found) {
-        return `<div style="font-weight:600">🔐 ${esc(t("ui.v27SslTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(res.error || t("ui.v27SslNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
+        return `<div style="font-weight:600">🔐 ${esc(t("ui.v27SslTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(t("ui.v27SslNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
       }
       const dl = typeof res.daysLeft === "number" ? res.daysLeft : null;
       const dlColor = dl === null ? "var(--muted)" : dl <= 7 ? "var(--red)" : dl <= 30 ? "#fbbf24" : "var(--green)";
@@ -1583,12 +1590,15 @@
     }
     if (mode === "speedtest") {
       const mbps = Number(res.mbps) || 0;
-      const bytesKb = Math.round((Number(res.bytes) || 0) / 1024);
-      const portNote = res.port ? `HTTP :${res.port} (${bytesKb} KB / ${fmtMs(res.durationMs)} ms)` : t("ui.noOpenHttpSpeed", "No open HTTP endpoint for throughput sample");
+      const kb = Math.round((Number(res.bytesRead) || 0) / 1024);
+      const how = res.tool === "iperf3" ? `iperf3 · ↓ ${fmtNum(res.downloadMbps, 0)} · ↑ ${fmtNum(res.uploadMbps, 0)} Mbps`
+        : res.tool === "http" ? `HTTP :${res.testedPort} (${kb} KB / ${fmtMs(res.durationMs)} ms)`
+        : res.testedPort ? window.LanMapCore.serverText("diagSmallPage", "The web page on port {port} is too small to show the speed of the network. Start iperf3 -s on the device for a real result.", { port: res.testedPort })
+        : t("ui.noOpenHttpSpeed", "No open HTTP endpoint for throughput sample");
       const iperfNote = res.iperf3Open
         ? `<span class="mac-pill ok" style="margin-top:4px;display:inline-block">${esc(t("ui.iperfOpen", "iperf3 :5201 OPEN"))}</span>`
         : `<span class="hint" style="font-size:10.5px">${esc(t("ui.iperfClosed", "iperf3 (:5201) closed"))}</span>`;
-      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.lanSpeedTest", "LAN Speed Test"))}</span><span style="color:${mbps > 0 ? "var(--green)" : "var(--muted)"}">${mbps > 0 ? esc(fmtNum(mbps, 2)) + " Mbps" : "—"}</span></div><div class="hint" style="font-size:10.5px;margin-top:3px">${esc(portNote)}</div><div style="margin-top:3px">${iperfNote}</div>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.lanSpeedTest", "LAN Speed Test"))}</span><span style="color:${mbps > 0 ? "var(--green)" : "var(--muted)"}">${mbps > 0 ? esc(fmtNum(mbps, 2)) + " Mbps" : "—"}</span></div><div class="hint" style="font-size:10.5px;margin-top:3px">${esc(how)}</div><div style="margin-top:3px">${iperfNote}</div>`;
     }
     const hostname = res.hostname ? String(res.hostname) : "";
     const aliases = Array.isArray(res.aliases) ? res.aliases.filter(Boolean) : [];
@@ -1604,7 +1614,7 @@
     const btnDns = byId("btn-diag-dns");
     const btnTrace = byId("btn-diag-trace");
     const btnSpeed = byId("btn-diag-speed");
-    const allBtns = [btnPing, btnPorts, btnDns, btnTrace, btnSpeed].filter(Boolean);
+    const allBtns = [btnPing, btnPorts, btnDns, btnTrace, byId("btn-diag-ssl"), btnSpeed].filter(Boolean);
     const prevText = triggerBtn ? triggerBtn.textContent : "";
 
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -1612,7 +1622,7 @@
     if (triggerBtn) triggerBtn.textContent = t("ui.runningBtn", "⏳ Running…");
     if (outEl) {
       outEl.classList.remove("hidden");
-      outEl.innerHTML = `<div class="hint">${esc(t("ui.diagRunningOn", "Running {mode} on {ip}…").replace("{mode}", mode).replace("{ip}", ip))}</div>`;
+      outEl.innerHTML = `<div class="hint">${esc(t("ui.diagRunningOn", "Running {mode} on {ip}…").replace("{mode}", () => prevText || mode).replace("{ip}", ip))}</div>`;
     }
 
     let reRendered = false;
@@ -1624,7 +1634,7 @@
         body: JSON.stringify({ ip, mode, nodeId: node.id, savePorts })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
 
       const html = formatDiagOutputHtml(mode, res);
       diagCache.set(node.id, { html, mode, ip });
@@ -1634,7 +1644,7 @@
       }
 
       if (mode === "ports" && Array.isArray(res.openPorts) && !isReadOnly()) {
-        node.ports = res.openPorts;
+        node.ports = [...new Set([...(node.ports || []).map(Number), ...res.openPorts])].sort((x, y) => x - y); // one added by hand stays
         if (res.topology) {
           app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
           const fresh = (res.topology.nodes || []).find(n => n.id === node.id);
@@ -1671,13 +1681,16 @@
       bodyHtml = `<div class="hint" style="font-size:11px">${t("ui.noHostMetricsYet", "No host metrics fetched yet. Click <b>Fetch Metrics</b> to query live data.")}</div>`;
     } else {
       const rows = [];
+      if (m.cpuPct !== null && m.cpuPct !== undefined) {
+        rows.push(`<div class="kv-row"><span>CPU</span><span>${esc(fmtNum(m.cpuPct, 0))}%</span></div>`);
+      }
       if (m.cpuLoad1 !== null && m.cpuLoad1 !== undefined) {
         rows.push(`<div class="kv-row"><span>${esc(t("ui.cpuLoad1m", "CPU Load (1m)"))}</span><span>${esc(fmtNum(m.cpuLoad1, 2))}</span></div>`);
       }
       if (m.memPct !== null && m.memPct !== undefined) {
         rows.push(`<div class="kv-row"><span>${esc(t("ui.memoryUsed", "Memory Used"))}</span><span>${esc(fmtNum(m.memPct, 1))}%</span></div>`);
       }
-      if (m.diskPct !== null && m.diskPct !== undefined) {
+      if (m.diskPct !== null && m.diskPct !== undefined && !(Array.isArray(m.disks) && m.disks.length)) {
         rows.push(`<div class="kv-row"><span>${esc(t("ui.rootDisk", "Root Disk (/)"))}</span><span>${esc(fmtNum(m.diskPct, 1))}%</span></div>`);
       }
       if (m.tempC !== null && m.tempC !== undefined) {
@@ -1885,7 +1898,7 @@
           body: JSON.stringify({ ip: getDiagIp(), nodeId: node.id })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
         const list = Array.isArray(res.containers) ? res.containers : [];
         if (outEl) {
           if (!list.length) {
@@ -1925,7 +1938,7 @@
           }
         }
       } catch (err) {
-        if (outEl) outEl.innerHTML = `<div style="color:var(--amber);font-size:11px">${esc(err.message)}</div>`;
+        if (outEl) outEl.innerHTML = `<div style="color:var(--amber);font-size:11px">${esc(window.LanMapI18n?.translateMsg?.(err.message) || err.message)}</div>`;
       } finally {
         if (btnDocker.isConnected) {
           btnDocker.disabled = false;
@@ -1949,12 +1962,13 @@
           body: JSON.stringify({ ip: getDiagIp(), port: 3493, upsName: "ups" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-        const onBatt = String(res.status || "").includes("OB");
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        const onBatt = String(res.status || "").split(" ").includes("OB");
         const rtMin = res.runtimeSec != null ? `${Math.round(res.runtimeSec / 60)} min` : "—";
         if (outEl) {
           outEl.innerHTML =
-            `<div class="kv-row"><span>${esc(t("ui.statusLabel", "Status"))}</span><span style="color:${onBatt ? "var(--red)" : "var(--green)"};font-weight:700">${esc(res.status || "OL")}</span></div>` +
+            `<div class="kv-row"><span>${esc(t("ui.statusLabel", "Status"))}</span><span style="color:${onBatt ? "var(--red)" : res.status ? "var(--green)" : "var(--muted)"};font-weight:700">${esc(res.status || "—")}</span></div>` +
+            `<div class="kv-row"><span>UPS</span><span>${esc([res.ups, res.model].filter(Boolean).join(" · "))}</span></div>` +
             `<div class="kv-row"><span>${esc(t("ui.batteryLabel", "Battery"))}</span><span>${res.chargePct != null ? esc(res.chargePct) + "%" : "—"} · ${esc(rtMin)}</span></div>` +
             `<div class="kv-row"><span>${esc(t("ui.loadPowerLabel", "Load / Power"))}</span><span>${res.loadPct != null ? esc(res.loadPct) + "%" : "—"}${res.realPowerW != null ? " (" + esc(res.realPowerW) + " W)" : ""}</span></div>`;
         }
@@ -1977,10 +1991,10 @@
       if (!window.confirm(`${actLabel} ${node.label || ip} (${ip})?`)) return;
       if (btnEl) btnEl.disabled = true;
       try {
-        const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson(apiUrl("/api/power-action"), { kind: pkind, host: ip, action, ...extra }));
+        const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson(apiUrl("/api/power-action"), { kind: pkind, host: ip, nodeId: node.id, action, ...extra }));
         if (!res) return;
         if (!res.ok) throw new Error(res.error || "");
-        app?.flashBanner?.(`⚡ ${res.message || t("ui.powerCmdSent", "Power command sent")}`, 4000);
+        app?.flashBanner?.(`⚡ ${t("ui.powerCmdSent", "Power command sent")}`, 4000);
       } catch (err) {
         const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
         app?.flashBanner?.(`${t("ui.powerActionFailed", "⚠ Power action failed:")} ${trErr}`, 5000);
@@ -2021,8 +2035,7 @@
       cloudLastEl.style.color = last && !last.ok ? "var(--danger, #f87171)" : "";
       cloudLastEl.textContent = !last ? "" : last.ok
         ? tr("gdriveAutoLastOk", "Last scheduled Google Drive backup: {when}").replace("{when}", () => window.LanMapI18n?.formatDateTime?.(last.at) || new Date(last.at).toLocaleString())
-        : tr("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => /Google Drive not configured/i.test(last.error)
-            ? tr("ui.gdriveNotConfiguredErr", last.error) : (window.LanMapI18n?.translateMsg?.(last.error) ?? last.error));
+        : tr("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => window.LanMapCore.serverText(last.errorKey, last.error, last.errorParams));
     }
 
     const wanMonChk = byId("set-wan-monitor");
@@ -2619,10 +2632,7 @@
         });
         const res = await resp.json().catch(() => ({}));
         if (!res.hasBaseline) {
-          const errMsg = /Admin PIN or API Key required/i.test(res.error || "")
-            ? t("ui.baselineAuthReq", "Admin PIN or API Key required")
-            : (res.error || t("ui.baselineNone", "No Golden Baseline pinned yet. Click Pin Current as Baseline below."));
-          bodyEl.innerHTML = `<div class="hint">${esc(errMsg)}</div>`;
+          bodyEl.innerHTML = `<div class="hint">${esc(window.LanMapCore.errorText(res))}</div>`;
           return;
         }
         const addedN = res.addedNodes || [];
@@ -2636,13 +2646,15 @@
           bodyEl.innerHTML = `<div style="color:var(--green);font-weight:600">${esc(t("ui.baselineZeroDrift", "✅ Zero drift since baseline"))} (${esc(tsStr)})</div>`;
           return;
         }
+        const names = { ips: "IP", mac: "MAC", ports: t("ui.v24ColPorts", "Ports"), room: t("ui.roomWord", "Room"), vlan: "VLAN" };
+        const change = (c) => `${names[c.what] || c.what}: ${c.from || "—"} → ${c.to || "—"}`;
         const sec = (title, items, col) => items.length
           ? `<div style="margin-top:6px"><b style="color:${col}">${esc(title)} (${items.length})</b><ul style="margin:3px 0 0 16px;padding:0">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`
           : "";
         bodyEl.innerHTML = `<div class="hint">${esc(t("ui.baselinePinnedAt", "Baseline pinned:"))} ${esc(tsStr)}</div>` +
           sec(t("ui.baselineMissingDev", "Missing Devices"), missN.map(n => n.label || n.id), "var(--red)") +
           sec(t("ui.baselineAddedDev", "Added Devices"), addedN.map(n => n.label || n.id), "var(--green)") +
-          sec(t("ui.baselineChangedDev", "Changed Devices"), chgN.map(n => `${n.label}: ${(n.changes || []).join("; ")}`), "var(--amber)") +
+          sec(t("ui.baselineChangedDev", "Changed Devices"), chgN.map(n => `${n.label}: ${n.details.map(change).join("; ")}`), "var(--amber)") +
           sec(t("ui.baselineMissingLink", "Missing Links"), missL, "var(--red)") +
           sec(t("ui.baselineAddedLink", "Added Links"), addedL, "var(--accent)");
       } catch (err) {
@@ -2734,10 +2746,16 @@
       try {
         const resp = await fetch(apiUrl("/api/discover-services"), { method: "POST" });
         const res = await resp.json().catch(() => ({}));
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         const list = Array.isArray(res.found) ? res.found : [];
-        app?.flashBanner?.(`${t("ui.ssdpFound", "🔍 SSDP / UPnP scan found")} ${list.length} ${t("ui.ssdpEndpoints", "responding LAN endpoint(s)")}`, 4500);
+        const nodes = app?.getData?.()?.nodes || [];
+        const who = list.slice(0, 12).map((x) => {
+          const name = nodes.find((n) => (n.ips || []).includes(x.ip))?.label || x.server;
+          return name ? `${x.ip} (${name})` : x.ip;
+        }).join(", ") + (list.length > 12 ? ` +${list.length - 12}` : "");
+        app?.flashBanner?.(`${t("ui.ssdpFound", "🔍 SSDP / UPnP scan found")} ${list.length} ${t("ui.ssdpEndpoints", "responding LAN endpoint(s)")}${who ? `: ${who}` : ""}`, list.length ? 12000 : 4500);
       } catch (err) {
-        app?.flashBanner?.(`${t("ui.ssdpFailed", "⚠ SSDP scan failed:")} ${err.message}`, 4500);
+        app?.flashBanner?.(`${t("ui.ssdpFailed", "⚠ SSDP scan failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4500);
       }
     });
     byId("btn-vpn-sync")?.addEventListener("click", async () => {
@@ -2856,7 +2874,7 @@
           body: JSON.stringify({ action: "save" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || "Save failed");
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
         const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         app?.flashBanner?.(`${t("ui.baselinePinnedBanner", "📌 Pinned Golden Baseline")} (${res.nodeCount || 0} ${t("ui.nodesUnit", "nodes")}, ${res.linkCount || 0} ${t("ui.linksUnit", "links")})`, 3500);
         await loadBaselineDiff();

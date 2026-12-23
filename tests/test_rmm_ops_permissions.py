@@ -88,13 +88,16 @@ class RmmOpsPermissionTests(unittest.TestCase):
 
     def test_events_and_target_dispatch_stay_inside_the_roles_customers(self) -> None:
         import lannoc_rmm_agent as rmm
+        import lannoc_rmm_event_log
         d = Path(self._tmp.name)
-        ev = lambda msg: {"telemetry": {"event_logs": [{"log": "System", "level": "Error", "event_id": "7", "source": "Disk", "message": msg}]}}
+        ev = {"telemetry": {"event_logs_at": "2026-12-23T00:00:00Z"}}
+        for aid, msg in (("syn-a1", "Synthetic A disk"), ("syn-b1", "Synthetic B disk")):
+            lannoc_rmm_event_log.save(d, aid, [{"log": "System", "level": "Error", "event_id": "7", "source": "Disk", "message": msg}])
         with rmm._STATE_LOCK:
             st = rmm._load_state(d)
             st.setdefault("agents", {}).update({
-                "syn-a1": {"agent_id": "syn-a1", "hostname": "SYN-A1", "os": "windows", "customer_id": "syn-a", **ev("Synthetic A disk")},
-                "syn-b1": {"agent_id": "syn-b1", "hostname": "SYN-B1", "os": "windows", "customer_id": "syn-b", **ev("Synthetic B disk")},
+                "syn-a1": {"agent_id": "syn-a1", "hostname": "SYN-A1", "os": "windows", "customer_id": "syn-a", **ev},
+                "syn-b1": {"agent_id": "syn-b1", "hostname": "SYN-B1", "os": "windows", "customer_id": "syn-b", **ev},
             })
             st["asset_groups"] = [{"id": "grp_syn_b", "name": "Synthetic B desks", "agent_ids": ["syn-b1"]}]
             rmm._save_state(d, st)
@@ -111,18 +114,8 @@ class RmmOpsPermissionTests(unittest.TestCase):
         for group, want in (("ugrp_syn_a", ["SYN-A1"]), ("ugrp_admins", ["SYN-A1", "SYN-B1"])):
             req = urllib.request.Request(f"{self.base}{R}events?stream=1&since={seq - 1}", headers={
                 "X-LanMap-Token": self.token, "X-LanMap-Rmm-Group": group, "Accept": "text/event-stream"})
-            text = ""
             with urllib.request.urlopen(req, timeout=20) as r:
-                # the stream writes what it has and keeps the connection open: read until it goes quiet
-                r.fp.raw._sock.settimeout(2)
-                try:
-                    while True:
-                        line = r.readline().decode("utf-8")
-                        if not line:
-                            break
-                        text += line
-                except (TimeoutError, OSError):
-                    pass
+                text = r.read().decode("utf-8")
             self.assertEqual(sorted(h for h in ("SYN-A1", "SYN-B1") if h in text), want, group)
         refused = "Your role cannot manage this customer's endpoints."
         for target in ({"target_type": "agent", "target_id": "syn-b1"}, {"target_type": "group", "target_id": "grp_syn_b"}):

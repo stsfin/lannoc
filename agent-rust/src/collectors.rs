@@ -129,6 +129,9 @@ pub struct TelemetryReport {
     pub logged_in_users: Vec<String>,
     pub user_accounts: Vec<UserAccountInfo>,
     pub critical_events: Vec<String>,
+    /// Windows only, and only in the check-ins right after it was read; the server keeps the list until the next one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event_logs: Option<Vec<serde_json::Value>>,
     pub antivirus_active: Option<bool>,
     pub bitlocker_active: Option<bool>,
     /// The OS wants a restart (updates or a rename waiting for it); None when it cannot be told.
@@ -235,6 +238,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         logged_in_users: users,
         user_accounts,
         critical_events,
+        event_logs: EVENT_LOG.lock().ok().and_then(|mut next| next.take()),
         antivirus_active,
         bitlocker_active,
         reboot_pending,
@@ -842,8 +846,14 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
         .lines()
         .map(|s| s.to_string())
         .collect();
+    let (updates, _scanned) = update_cache();
+    let sec = security_count(&updates);
+    (services, updates.len() as u32, sec, updates, containers, events)
+}
+
+#[cfg(target_os = "linux")]
+fn scan_updates() -> Option<Vec<UpdateInfo>> {
     let mut avail_updates = Vec::new();
-    let mut sec_count: u32 = 0;
     if has_bin("apt") {
         let upd_lines = run_capture("apt", &["list", "--upgradable"]);
         for line in upd_lines.lines().skip(1).take(200) {
@@ -856,7 +866,6 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
                         .map(|s| s.trim().trim_end_matches(']').to_string())
                         .unwrap_or_default();
                     let is_sec = repo.to_lowercase().contains("security");
-                    if is_sec { sec_count += 1; }
                     avail_updates.push(UpdateInfo {
                         id: pkg.to_string(),
                         name: pkg.to_string(),
@@ -949,8 +958,7 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
             }
         }
     }
-    let pending = avail_updates.len() as u32;
-    (services, pending, sec_count, avail_updates, containers, events)
+    Some(avail_updates)
 }
 
 #[cfg(target_os = "windows")]
@@ -980,48 +988,140 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
             }
         }
     }
-    let events: Vec<String> = run_capture(
-        "powershell",
-        &[
-            "-NoProfile",
-            "-Command",
-            "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-EventLog -LogName System -EntryType Error -Newest 8 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.EventID): $($_.Source) - $($_.Message.Split([char]10)[0])\" }",
-        ],
-    )
-    .lines()
-    .map(|s| s.to_string())
-    .collect();
-    let (updates, _scanned) = windows_update_cache();
-    let sec = updates.iter().filter(|u| u.severity == "security" || u.severity == "critical" || u.severity == "important").count() as u32;
+    let events = collect_windows_events();
+    let (updates, _scanned) = update_cache();
+    let sec = security_count(&updates);
     (services, updates.len() as u32, sec, updates, Vec::new(), events)
 }
 
+/// Newest warnings and errors of System and Application, and failed audits (such as failed sign-ins) of Security.
+/// The times are written with the invariant culture: a plain "HH:mm" follows the system language (09.50 in Finnish).
 #[cfg(target_os = "windows")]
-static WU_CACHE: std::sync::Mutex<Option<Vec<UpdateInfo>>> = std::sync::Mutex::new(None);
+const EVENT_LOG_PS: &str = r#"$ErrorActionPreference='SilentlyContinue'
+[Console]::OutputEncoding=[System.Text.Encoding]::UTF8
+$inv=[Globalization.CultureInfo]::InvariantCulture
+$out=@()
+foreach ($q in @(@{LogName='System';Level=1,2,3},@{LogName='Application';Level=1,2,3},@{LogName='Security';Keywords=4503599627370496})) {
+  $max = if ($q.LogName -eq 'Security') { 20 } else { 50 }
+  $out += @(Get-WinEvent -FilterHashtable $q -MaxEvents $max -ErrorAction SilentlyContinue | ForEach-Object {
+    $lv = switch ([int]$_.Level) { 1 {'Critical'} 2 {'Error'} 3 {'Warning'} default {'AuditFailure'} }
+    $m = [string]$_.Message
+    if (-not $m) { $m = (@($_.Properties | ForEach-Object { [string]$_.Value }) -join ' | ') }
+    $m = ($m -replace '\s+',' ').Trim()
+    [pscustomobject]@{ time=$_.TimeCreated.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ',$inv); log=[string]$_.LogName; level=$lv; event_id=[string]$_.Id; source=[string]$_.ProviderName; message=$m.Substring(0,[Math]::Min(500,$m.Length)) }
+  })
+}
+ConvertTo-Json -InputObject @($out) -Compress"#;
+#[cfg(target_os = "windows")]
+const EVENT_LOG_EVERY_SEC: u64 = 120;
 
-/// Missing Windows updates from a Windows Update Agent search that runs in a background thread right
-/// after the agent starts and then every 6 hours (a search can take minutes, so telemetry never waits).
-/// Read-only, so it works without remote script execution.
+/// The event log for the next check-in. Only there when it has just been read, so that not every check-in carries it.
+static EVENT_LOG: std::sync::Mutex<Option<Vec<serde_json::Value>>> = std::sync::Mutex::new(None);
+
+/// Reads the event log every EVENT_LOG_EVERY_SEC into EVENT_LOG. Returns the newest errors of the System log as one line each.
 #[cfg(target_os = "windows")]
-fn windows_update_cache() -> (Vec<UpdateInfo>, bool) {
+fn collect_windows_events() -> Vec<String> {
+    static LAST: std::sync::Mutex<Option<(std::time::Instant, Vec<String>)>> = std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, lines)) = last.as_ref() {
+        if at.elapsed().as_secs() < EVENT_LOG_EVERY_SEC {
+            return lines.clone();
+        }
+    }
+    let raw = run_capture("powershell", &["-NoProfile", "-NonInteractive", "-Command", EVENT_LOG_PS]);
+    let events = raw
+        .lines()
+        .rev()
+        .find(|l| l.trim_start().starts_with('['))
+        .and_then(|l| serde_json::from_str::<Vec<serde_json::Value>>(l.trim()).ok());
+    let lines = match events {
+        Some(events) => {
+            let lines = system_error_lines(&events);
+            if let Ok(mut next) = EVENT_LOG.lock() {
+                *next = Some(events);
+            }
+            lines
+        }
+        None => last.as_ref().map(|(_, lines)| lines.clone()).unwrap_or_default(),
+    };
+    *last = Some((std::time::Instant::now(), lines.clone()));
+    lines
+}
+
+/// "7034: Service Control Manager - The … service terminated unexpectedly." for the 8 newest errors of the System log.
+#[cfg(any(target_os = "windows", test))]
+fn system_error_lines(events: &[serde_json::Value]) -> Vec<String> {
+    let text = |e: &serde_json::Value, k: &str| e.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    events
+        .iter()
+        .filter(|e| text(e, "log") == "System" && matches!(text(e, "level").as_str(), "Error" | "Critical"))
+        .take(8)
+        .map(|e| format!("{}: {} - {}", text(e, "event_id"), text(e, "source"), text(e, "message")))
+        .collect()
+}
+
+#[cfg(test)]
+mod event_log_tests {
+    #[test]
+    fn only_errors_of_the_system_log_are_listed() {
+        let ev = |log: &str, level: &str| serde_json::json!({"log": log, "level": level, "event_id": "7034", "source": "SCM", "message": "ended"});
+        let lines = super::system_error_lines(&[ev("System", "Error"), ev("System", "Warning"), ev("Application", "Error"), ev("System", "Critical")]);
+        assert_eq!(lines, vec!["7034: SCM - ended", "7034: SCM - ended"]);
+    }
+}
+
+static UPDATE_CACHE: std::sync::Mutex<Option<Vec<UpdateInfo>>> = std::sync::Mutex::new(None);
+/// A Windows Update search takes minutes; the package tools of Linux and macOS take seconds.
+const UPDATE_SCAN_EVERY_SEC: u64 = if cfg!(target_os = "windows") { 6 * 3600 } else { 15 * 60 };
+
+/// Missing updates, from a search in a background thread right after the agent starts and then every
+/// UPDATE_SCAN_EVERY_SEC. A check-in never waits for it: also `softwareupdate --no-scan`, flatpak or zypper use the network,
+/// and on an isolated endpoint they hang, while "Restore network" waits for the next check-in.
+fn update_cache() -> (Vec<UpdateInfo>, bool) {
     static START: std::sync::Once = std::sync::Once::new();
     START.call_once(|| {
         std::thread::spawn(|| loop {
-            let out = run_capture("powershell", &["-NoProfile", "-NonInteractive", "-Command", WU_SCAN_PS]);
-            if let Some(line) = out.lines().rev().find(|l| l.trim_start().starts_with('[')) {
-                if let Ok(list) = serde_json::from_str::<Vec<UpdateInfo>>(line.trim()) {
-                    if let Ok(mut c) = WU_CACHE.lock() {
-                        *c = Some(list);
-                    }
+            if let Some(list) = scan_updates() {
+                if let Ok(mut c) = UPDATE_CACHE.lock() {
+                    *c = Some(list);
                 }
             }
-            std::thread::sleep(std::time::Duration::from_secs(6 * 3600));
+            let next = std::time::Instant::now() + std::time::Duration::from_secs(UPDATE_SCAN_EVERY_SEC);
+            while std::time::Instant::now() < next && !RESCAN_UPDATES.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
         });
     });
-    match WU_CACHE.lock().ok().and_then(|c| c.clone()) {
+    match UPDATE_CACHE.lock().ok().and_then(|c| c.clone()) {
         Some(list) => (list, true),
         None => (Vec::new(), false),
     }
+}
+
+static RESCAN_UPDATES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A command that has run may have installed updates: search again soon. Not on Windows, where a search takes minutes.
+pub fn rescan_updates() {
+    if !cfg!(target_os = "windows") {
+        RESCAN_UPDATES.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+fn security_count(updates: &[UpdateInfo]) -> u32 {
+    updates.iter().filter(|u| matches!(u.severity.as_str(), "security" | "critical" | "important")).count() as u32
+}
+
+/// Read-only, so it works without remote script execution.
+#[cfg(target_os = "windows")]
+fn scan_updates() -> Option<Vec<UpdateInfo>> {
+    let out = run_capture("powershell", &["-NoProfile", "-NonInteractive", "-Command", WU_SCAN_PS]);
+    let line = out.lines().rev().find(|l| l.trim_start().starts_with('['))?;
+    serde_json::from_str::<Vec<UpdateInfo>>(line.trim()).ok()
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+fn scan_updates() -> Option<Vec<UpdateInfo>> {
+    None
 }
 
 #[cfg(target_os = "windows")]
@@ -1039,14 +1139,8 @@ foreach ($u in $r.Updates) {
 ConvertTo-Json -InputObject @($list) -Compress -Depth 3
 "#;
 
-#[cfg(target_os = "windows")]
 fn updates_scanned() -> bool {
-    WU_CACHE.lock().map(|c| c.is_some()).unwrap_or(false)
-}
-
-#[cfg(not(target_os = "windows"))]
-fn updates_scanned() -> bool {
-    true
+    UPDATE_CACHE.lock().map(|c| c.is_some()).unwrap_or(false)
 }
 
 #[cfg(target_os = "macos")]
@@ -1072,17 +1166,35 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
             }
         }
     }
+    let mut events = Vec::new();
+    let fv = run_capture("fdesetup", &["status"]);
+    if !fv.trim().is_empty() {
+        events.push(format!("FileVault: {}", fv.trim()));
+    }
+    let batt = run_capture("pmset", &["-g", "batt"]);
+    // `pmset -g batt` says e.g. "-InternalBattery-0 (id=…) 53%; discharging; 1:46 remaining present: true";
+    // only the percentage is worth showing. Macs without a battery print no percentage.
+    if let Some(pct) = batt
+        .lines()
+        .nth(1)
+        .and_then(|line| line.split_whitespace().find(|w| w.trim_end_matches(';').ends_with('%')))
+    {
+        events.push(format!("Battery: {}", pct.trim_end_matches(';')));
+    }
+    let (updates, _scanned) = update_cache();
+    let sec = security_count(&updates);
+    (services, updates.len() as u32, sec, updates, Vec::new(), events)
+}
+
+#[cfg(target_os = "macos")]
+fn scan_updates() -> Option<Vec<UpdateInfo>> {
     let mut avail_updates = Vec::new();
-    let mut sec_count: u32 = 0;
     let su = run_capture("softwareupdate", &["--list", "--no-scan"]);
     for line in su.lines() {
         let t = line.trim();
         if let Some(rest) = t.strip_prefix("* Label:") {
             let lbl = rest.trim().to_string();
             let is_sec = lbl.to_lowercase().contains("security") || lbl.to_lowercase().contains("rapid");
-            if is_sec {
-                sec_count += 1;
-            }
             avail_updates.push(UpdateInfo {
                 id: lbl.clone(),
                 name: lbl,
@@ -1125,23 +1237,7 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
             });
         }
     }
-    let mut events = Vec::new();
-    let fv = run_capture("fdesetup", &["status"]);
-    if !fv.trim().is_empty() {
-        events.push(format!("FileVault: {}", fv.trim()));
-    }
-    let batt = run_capture("pmset", &["-g", "batt"]);
-    // `pmset -g batt` says e.g. "-InternalBattery-0 (id=…) 53%; discharging; 1:46 remaining present: true";
-    // only the percentage is worth showing. Macs without a battery print no percentage.
-    if let Some(pct) = batt
-        .lines()
-        .nth(1)
-        .and_then(|line| line.split_whitespace().find(|w| w.trim_end_matches(';').ends_with('%')))
-    {
-        events.push(format!("Battery: {}", pct.trim_end_matches(';')));
-    }
-    let pending = avail_updates.len() as u32;
-    (services, pending, sec_count, avail_updates, Vec::new(), events)
+    Some(avail_updates)
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]

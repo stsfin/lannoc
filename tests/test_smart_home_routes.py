@@ -69,7 +69,7 @@ class FakeHomey:
 
 class FakeHa:
     def __init__(self):
-        self.cfg = SimpleNamespace(enabled=True, host="192.0.2.40", port=8123, https=False, token="syn-ha")
+        self.cfg = SimpleNamespace(enabled=True, host="192.0.2.40", port=8123, https=False, verify_ssl=False, auto_on_scan=True, token="syn-ha")
         self.published = None
         self.fail = None
 
@@ -114,7 +114,7 @@ class SmartHomeRouteTests(unittest.TestCase):
             {"id": "syn-hue-bridge", "label": "Philips Hue Bridge", "category": "iot", "ips": ["192.0.2.20"]}]}
         self.saved_topo = 0
         self.settings = {}
-        self.alerts = []
+        self.alerts, self.paged = [], []
         self.alert_cfg = {}
         self.history = mock.Mock()
         self.hubs = {"dirigera": FakeHub("dirigera"), "hue": FakeHub("hue")}
@@ -145,7 +145,7 @@ class SmartHomeRouteTests(unittest.TestCase):
             "homey": self.homey, "homey_status": self.status["homey"],
             "ha": self.ha, "ha_status": self.status["ha"], "ha_settings": lambda: {"host": self.ha.cfg.host, "hasToken": True},
             "save_settings": save_settings, "history": self.history, "alert_settings": lambda: self.alert_cfg,
-            "notify_alert": lambda *a: self.alerts.append(a), "log": self.logs.append,
+            "notify_alert": lambda *a: self.alerts.append(a), "page_alert": lambda *a: self.paged.append(a), "log": self.logs.append,
         }
         self.router = lannoc_router.Router(data_dir=lambda: self.dir, module_enabled=lambda d, key: True, services={
             "smart_home": lambda: runtime,
@@ -153,6 +153,7 @@ class SmartHomeRouteTests(unittest.TestCase):
             "load_topology": lambda: copy.deepcopy(self.topo),
             "save_topology": lambda: save_topology,
             "topology_path": lambda: self.dir / "topology.json",
+            "read_settings": lambda: self.settings,
         })
         self.router.add(lannoc_smart_home_routes)
 
@@ -180,7 +181,7 @@ class SmartHomeRouteTests(unittest.TestCase):
     def test_dirigera_sync_in_and_clear(self):
         st, res = self.call("POST", "/api/dirigera/sync", {})
         self.assertEqual((st, res["configured"]), (400, False))
-        self.assertIn("not paired", res["error"])
+        self.assertEqual(res["error_key"], "shErrSetup")
         self.call("POST", "/api/dirigera/pair/complete", {})
         (self.dir / "baseline.json").write_text(json.dumps({"nodes": [{"id": "syn-gone"}], "links": []}), encoding="utf-8")
         self.alert_cfg["onBaselineDrift"] = True
@@ -194,6 +195,7 @@ class SmartHomeRouteTests(unittest.TestCase):
         st, res = self.call("POST", "/api/dirigera/clear-nodes")
         self.assertEqual(st, 200)
         self.assertGreater(res["removedCount"], 0)
+        self.assertEqual((res["syncOff"], self.settings["dirigera"]["syncToMap"]), (True, False), "or the next scan puts them back")
         self.assertNotIn("Synthetic lamp", {n.get("label") for n in self.topo["nodes"]})
 
     def test_dirigera_test_uses_the_overrides_and_bad_bodies_are_refused(self):
@@ -213,7 +215,9 @@ class SmartHomeRouteTests(unittest.TestCase):
         (self.dir / "baseline.json").write_text(json.dumps({"nodes": [{"id": "syn-gone"}], "links": []}), encoding="utf-8")
         st, res = self.call("POST", "/api/hue/sync", {"syncToMap": True})
         self.assertEqual((st, res["totalDevices"]), (200, 2), res)
-        self.assertEqual(self.alerts, [])  # the Hue sync never checked the baseline
+        self.assertEqual([a[0] for a in self.alerts], ["baseline_drift"])
+        self.alerts.clear()
+        next(n for n in self.topo["nodes"] if n["label"] == "Synthetic lamp")["critical"] = True
         # the lamp goes offline: the next sync records it in the history
         offline = [dict(DEVICES[0], reachable=False), DEVICES[1]]
         with mock.patch(__name__ + ".DEVICES", offline):
@@ -221,6 +225,8 @@ class SmartHomeRouteTests(unittest.TestCase):
         ev = [c.args for c in self.history.add_event.call_args_list]
         self.assertEqual([(a[0], a[2], a[3]) for a in ev], [("offline", "Synthetic lamp", "Unreachable (Philips Hue)")])
         self.history.flush.assert_called_once()
+        self.assertIn(("critical_offline", "Synthetic lamp"), [(a[0], a[2]) for a in self.alerts], "the next scan sees no change any more")
+        self.assertEqual(self.paged, [("critical_offline", "Synthetic lamp")])
         with mock.patch.object(lannoc_smart_home_routes, "discover_hue_bridges", return_value=[]), \
                 mock.patch.object(lannoc_smart_home_routes, "discover_ssdp_services", return_value=[
                     {"server": "Linux/3.14 UPnP/1.0 IpBridge/1.60", "ip": "192.0.2.21"}, {"server": "Synthetic TV", "ip": "192.0.2.99"}]):
@@ -233,13 +239,23 @@ class SmartHomeRouteTests(unittest.TestCase):
         self.assertEqual((st, res["version"], self.status["homey"]["deviceCount"]), (200, 2, 1), res)
         self.assertTrue(any(n.get("homeyId") for n in self.topo["nodes"]), self.topo["nodes"])
         st, res = self.call("POST", "/api/homey/clear-nodes")
-        self.assertEqual((st, res["version"]), (200, 3))
+        self.assertEqual((st, res["version"], res["removedCount"], res["syncOff"]), (200, 3, 1, True))
+        self.homey.cfg.sync_to_map = False
+        st, res = self.call("POST", "/api/homey/clear-nodes")
+        self.assertEqual((st, res["removedCount"], res["syncOff"], self.saved_topo), (200, 0, False, 2), "nothing to remove, nothing to save")
         self.homey.is_configured = False
         self.assertEqual(self.call("POST", "/api/homey/sync")[0], 400)
 
     def test_home_assistant_both_ways(self):
         st, res = self.call("POST", "/api/ha/test", {})
         self.assertEqual((st, self.status["ha"]["locationName"]), (200, "Synthetic home"))
+        st, res = self.call("POST", "/api/ha/test", {"host": "http://192.0.2.41"})
+        self.assertEqual((st, res["error_key"]), (400, "shErrHost"))
+        with mock.patch.object(lannoc_smart_home_routes, "HomeAssistantClient", side_effect=RuntimeError("syn")):
+            self.call("POST", "/api/ha/test", {"host": "192.0.2.41"})
+            self.assertTrue(self.status["ha"]["connected"], "another address says nothing about the saved one")
+            self.call("POST", "/api/ha/test", {"host": "192.0.2.40"})
+            self.assertFalse(self.status["ha"]["connected"])
         st, res = self.call("POST", "/api/ha/sync")
         self.assertEqual((st, res["summary"]["added"]), (200, 1), res)
         self.assertIn("climate.syn_living", [n.get("haEntityId") for n in self.topo["nodes"]])

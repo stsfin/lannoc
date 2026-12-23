@@ -1,16 +1,23 @@
 """A small HTTP server on 127.0.0.1 that stands in for an outside service and remembers what it was asked."""
 from __future__ import annotations
 
+import _paths  # noqa: F401
 import json
+import ssl
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any, Callable
+
+import lannoc_tls
 
 
 class Recorder:
-    """answer(method, path, body) returns (status, JSON answer)."""
+    """answer(method, path, body) returns (status, JSON answer) or (status, answer, headers); an answer that is text is sent
+    as it is. tls=True: over HTTPS with a certificate made for it."""
 
-    def __init__(self, answer: Callable[[str, str, Any], tuple[int, Any]] = lambda m, p, b: (200, {})) -> None:
+    def __init__(self, answer: Callable[[str, str, Any], tuple[Any, ...]] = lambda m, p, b: (200, {}), tls: bool = False) -> None:
         self.calls: list[tuple[str, str, Any, dict[str, str]]] = []
         rec = self
 
@@ -22,21 +29,32 @@ class Recorder:
                 except ValueError:
                     body = raw.decode("utf-8")
                 rec.calls.append((self.command, self.path, body, dict(self.headers)))
-                status, out = answer(self.command, self.path, body)
-                data = json.dumps(out).encode("utf-8")
+                status, out, *more = answer(self.command, self.path, body)
+                data = (out if isinstance(out, str) else json.dumps(out)).encode("utf-8")
                 self.send_response(status)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", "text/plain" if isinstance(out, str) else "application/json")
+                for k, v in (more[0] if more else {}).items():
+                    self.send_header(k, v)
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
 
-            do_GET = do_POST = do_PUT = do_PATCH = _do
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = _do
 
             def log_message(self, *a: Any) -> None:
                 pass
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        if tls:
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+                cert, key = lannoc_tls.generate_self_signed_p256_cert(["localhost", "127.0.0.1"], days=2)
+                Path(d, "c.pem").write_text(cert, encoding="utf-8")
+                Path(d, "k.pem").write_text(key, encoding="utf-8")
+                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                ctx.load_cert_chain(Path(d, "c.pem"), Path(d, "k.pem"))
+            self.server.socket = ctx.wrap_socket(self.server.socket, server_side=True)
+        self.port = self.server.server_address[1]
+        self.url = f"{'https' if tls else 'http'}://127.0.0.1:{self.port}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def close(self) -> None:

@@ -788,7 +788,7 @@ Audit progress:
     - A Raspberry Pi with its own config folder: terminal, file manager, links, owners and rights, a helper that cannot start.
     - Windows Server 2025 with the agent program of v5.28.0: terminal, file manager, Remote Desktop on the sign-in screen, privacy curtain.
     - The page in a browser in Finnish, with a made-up endpoint. WebRTC with a made-up partner in the same page.
-  - *Not tried*: WebRTC with a real agent, Remote Desktop on a real Mac, the change to the agent program (built by CI only).
+  - *Not tried*: WebRTC with a real agent, mouse and keyboard in Remote Desktop on a Mac (the picture, the permission question and the ending were tried on a real Mac later, see below), the change to the agent program (built by CI only).
   - *Left*:
     - The consent question and the chat window on the endpoint are in English.
     - The Mac helper still gets the token on its command line, because it runs as the user, who may not read the config.
@@ -804,9 +804,235 @@ Audit progress:
   - *For developers*:
     - The Remote Desktop helper on a Mac runs as the signed-in user, who may not read the config. The start script gives it the certificate pin.
     - A script for a Mac keeps lists in variables, or uses `mktemp`. `test_mac_agent` checks this.
-  - *Not tried*: everything that needs root or a click on the Mac: Remote Desktop, isolation, accounts, starting and stopping services, Homebrew (tried with a made-up one), installing and removing the agent.
-  - *Left*: when the service runs `/usr/local/bin/lannoc-agent`, the copy in the app bundle stays old, so Remote Desktop uses an old helper until the installer is run again.
+  - *Tried with root (v5.28.1)*: starting, stopping and restarting a service and its start type, accounts, the alert for a new administrator, owner and rights of a replaced file, the terminal, isolation and restoring, Remote Desktop (consent, picture, end of the session).
+  - *Good to know*:
+    - A Mac that runs a newer macOS through OpenCore Legacy Patcher (`amfi=0x80`) never asks for *Screen Recording*: the app is not in the list, and has to be added with **+**.
+    - macOS holds the program that started the agent responsible for the permissions. An agent started from Terminal needs them for Terminal, so a test starts it through launchd.
+  - *Not tried*: the fixes after v5.28.1 on a Mac, mouse and keyboard in Remote Desktop, a Mac without the patcher, Homebrew (tried with a made-up one), installing and removing the agent.
+  - *Fixed after v5.28.1*:
+    - The agent's update replaced the link `/usr/local/bin/lannoc-agent` with a file, because macOS names the link and not the program behind it. `program_file()` follows it now.
+    - `renew_app_copy()` brings an old program in the app bundle to the version of the agent that starts. It compares versions, because signing the app changes its bytes.
+    - *Restore network* on a Mac always reported success.
+    - `softwareupdate --no-scan` does use the network. It hung on an isolated Mac, and the check-in with it. `update_cache()` searches in the background on every system now, not only on Windows.
+    - The helper opened the *Screen Recording* settings over macOS' question about *Accessibility*. The settings now open after that is answered.
+    - The Remote Desktop guide named `/usr/local/bin/lannoc-agent`; macOS wants the app bundle.
+    - A helper waiting for permissions ends about a minute after its server is gone.
   - *Tests*: `test_mac_agent`.
+- **Batch 23 (RMM: enrollment, check-in, step-up, dispatch)**
+  - *Result* (15 features):
+    - 6 worked: enrollment tokens, a script on one endpoint, on a target, a single restart, passkeys and single sign-on as confirmation (only made-up ones).
+    - 7 in part: the installers, the Tech Companion, check-in, command results, the event search, support requests, the PIN question.
+    - 2 did not work: bulk scripts and restarts from the page, the Windows event log.
+  - *Fixed*:
+    - `ensureRmmStepUp()` answers yes or no, but the bulk bar sent that answer as the token.
+    - The PIN question had no limit on tries. `admin_pin_ok()` in the router now uses the limit of the sign-in.
+    - No agent sent `event_logs`. The reader in `win_native.rs` was never called, and is gone.
+    - Rows made from the short list of errors had the time of the check-in, so every check-in made them new.
+    - The warranty lookup ran while `_STATE_LOCK` was held.
+    - `submit_command_result()` took a second result for the same command.
+    - `running` commands were never timed out.
+    - An uninstalled endpoint left the store before its agent had confirmed anything.
+    - The event stream kept its connection open and did not read `Last-Event-ID`.
+  - *For developers*:
+    - `lannoc_rmm_event_log.py` keeps the event logs in `rmm_event_logs/`, one file per endpoint. In the store they made each check-in three times slower with 200 endpoints. `event_logs_at` in the telemetry says that an agent sends them.
+    - The agent reads the event log every 2 minutes and sends it only then. `None` from `read()` means an older agent, an empty list means no events.
+    - `rmmHeaders()` holds the role and the confirmation. Use it for every RMM request; `adminHeaders()` leaves the role out.
+    - `_body()` in the check-in routes turns NaN and Infinity into nothing. Not in the server for all routes: a wall with a broken end would then start at 0.
+    - Installers download next to the final place, enroll, and only then stop the old agent.
+  - *Tried*:
+    - A throwaway Debian container on a Raspberry Pi: both Linux installers, again over a running agent, with a refused token; the Tech Companion twice.
+    - Windows Server 2025: reading the event log (100 events, 0.4 s), the Tech Companion twice.
+    - The page in a browser in Finnish: event search, a bulk script with and without skipped endpoints.
+  - *Not tried*: the changed agent program (CI builds it), the Windows and Mac installers from start to end, the Tech Companion on a Mac, a real passkey, a real warranty service.
+  - *Left*: the same computer enrolled twice, and a sign-in for support requests (both on the roadmap). Windows logs each update of the agent as *terminated unexpectedly*, because the agent ends itself to be started again.
+  - *Tests*: `test_rmm_check_in_and_bulk`, `test_rmm_enroll_and_dispatch_routes`, `test_rmm_ops_permissions`.
+- **Batch 24 (smart-home hubs: DIRIGERA, Hue, Homey, Home Assistant)**
+  - *Result* (16 features):
+    - 3 worked: DIRIGERA pairing, finding a Hue Bridge, the Homey test.
+    - 12 in part: Hue pairing, all four syncs, the Home Assistant test, pushed sensors, the Matter scan, removing devices, automatic sync, the drift alert, the IoT tab.
+    - 1 did not work: *Hide Zigbee*. Its button was gone and its code always said no. Removed; the sub-maps do this now.
+  - *Fixed*:
+    - The status scan only knew DIRIGERA and Hue. `sync_on_scan()` reads all four.
+    - `apply_dirigera_snapshot()` did nothing when the hub was not on the map, and still answered that it went well.
+    - An empty or broken device list counted as an answer.
+    - Hue: `unidirectional_incoming` counted as unreachable, a failed `zigbee_connectivity` as reachable, and pairing fell back to HTTP.
+    - Homey: unknown protocols became `zigbee`, and the hub was found by name before its address.
+    - Home Assistant: battery by part of a name, a made-up hub id `gw-1`, no units.
+    - A manual sync took an online-to-offline change away from the scan, so the critical alert was missed.
+    - Found on the way: `run_quick_scan()` looked up the names of unknown devices one by one while holding `_scan_lock` (220 s with 44 devices). `name_new_devices()` asks for all at once and waits 5 s.
+  - *For developers*:
+    - `lannoc_hub_map.py` holds what the clients share: the hub node, changes for the history, and errors with a key.
+    - A client raises when an answer is not complete. Never return an empty list for a failure.
+    - `lannoc-hub-state.js` translates state texts. The server writes them in English, with ` · ` between them.
+    - DIRIGERA parts share a `relationId`. `_join_parts()` joins sensors and remotes, not lamps or outlets.
+    - Home Assistant counts a refused template as a failed sign-in, so `_areas()` asks once and then not again until the settings change.
+  - *Checked against*: [dirigera-openapi](https://github.com/bombsimon/dirigera-openapi), [openhue-api](https://github.com/openhue/openhue-api), the [Homey Web API](https://api.developer.homey.app/) and the [Home Assistant REST API](https://contributors.home-assistant.io/core/internals/rest-api/).
+  - *Tried*:
+    - A real Home Assistant 2026.4, read only: sign-in, version, units, the room template. It had no thermostats.
+    - The Matter and Thread scan in a real network.
+    - Made-up hubs for the rest, and the pages in a browser in Finnish.
+  - *Not tried*: a real DIRIGERA, Hue Bridge or Homey, a real thermostat, pushing sensors to a real Home Assistant.
+  - *Tests*: `test_smart_home_hubs`, `test_smart_home_routes`, `test_new_device_names`.
+- **Batch 25 (backups: map backups, offsite copy, Google Drive)**
+  - *Result* (14 features):
+    - 4 worked: listing and making map backups, restoring one, the encryption, the Google Drive test.
+    - 9 in part: download, *Local Auto*, the offsite copy to a folder, WebDAV and S3, its schedule, Google Drive upload, *Cloud Auto*, the Google sign-in.
+    - 1 was missing: opening an offsite copy again.
+  - *Fixed*:
+    - `POST /api/backups/offsite-restore` reads a copy back in. With `check` it only says what is in it.
+    - *Keep Last N* did nothing on WebDAV and S3, and in a folder it also deleted the copies of other servers.
+    - WebDAV: a missing folder gave a 409. S3: a prefix with a space or ä broke the signature.
+    - The saved password went to a changed address, and any signed-in user could read the settings.
+    - Offsite copies ran only together with *Local Auto*, without a retry or an alert.
+    - Unreadable `settings.json` or `rmm_agents.json` were left out without a word.
+    - *Cloud Auto* ignored *Enable Integration*. Business Mode administrators could not download a map backup.
+  - *For developers*:
+    - `lannoc_backup_offsite.py` has one class per place, each with `put()` and `delete()`. The config's `uploaded` list says which copies are this server's own.
+    - `secret_for()` gives a saved password only for the server it was saved for.
+    - Raise `KeyedError`. The status keeps `last_sync_error_key` and `last_sync_error_params`, and the page passes them to `serverText()`.
+    - The Google sign-in window hands its result to the page with `postMessage`.
+  - *Tried*:
+    - A made-up WebDAV server and an S3 server that checks the signature.
+    - In a browser in Finnish: copy to a folder, change the map, restore the copy.
+  - *Not tried*: a real Google Drive, Nextcloud, S3 or MinIO, and a mounted SMB folder.
+  - *Left*:
+    - Every save makes a map backup and only 10 are kept, so many saves in a row push out the older ones.
+    - Google Drive keeps every upload.
+    - The offsite copy holds the map, settings and endpoints, not tickets, racks, images or history.
+  - *Tests*: `test_offsite_backup_targets`, `test_backup_routes`.
+- **Batch 26 (reports and alerts: network report by e-mail, webhook alerts, digest)**
+  - *Result* (13 features):
+    - 2 worked: the alert history and acknowledging an alert.
+    - 10 in part: report settings, PDF, XML, *Send Report Now*, the Google / Microsoft mailbox, the daily and weekly report, sending alerts, *Send Test Alert*, the digest, the cooldown.
+    - 1 was missing: the alert when the internet is back.
+  - *Fixed*:
+    - An alert that could not be delivered was lost. It is tried again, and at once when the internet is back.
+    - Unknown devices, certificates and drift repeated every 15 minutes. Now once a day.
+    - The digest said *sent* without sending, and only Finnish had a translation of it.
+    - Saved passwords and tokens went to a changed address, and alerts followed redirects.
+    - Microsoft's new refresh token was not saved. Refused recipients were not mentioned.
+    - The PDF cut names, IPv6 addresses and long lines. The XML broke on control characters.
+    - The report card never showed the last error. Any signed-in user could read the mail settings.
+    - From batch 25: every backup alert failed, because it was sent without a time.
+  - *For developers*:
+    - `_alerts.notify()` sends in the background and tries again. `send_now()` sends one message and returns what happened.
+    - A new kind of alert that every scan reports belongs in `STANDING_KINDS`.
+    - Report a change of the internet connection with `_wan_changed()` in `serve_map.py`. Scan, latency check and router sync share it.
+    - `lannoc_oauth_window.py` makes the page a sign-in at Google or Microsoft ends on. `ask_json()` asks them and turns their errors into a `KeyedError`.
+    - The XML root `lanmapReport` and `"source": "lanmap"` in the generic JSON stay, because other programs read them.
+  - *Tried*:
+    - Made-up webhooks that fail, come back and redirect, a mail server that refuses some recipients, and made-up Google and Microsoft.
+    - In a browser in Finnish: test alert, digest, report by e-mail, downloads and their errors.
+  - *Not tried*: real Discord, Slack, Telegram, Pushover, Gmail or Microsoft 365, and a real loss of the internet connection.
+  - *Left*:
+    - Alerts that wait for another try are lost when the server restarts, and the *Alert Routing* channel tries only once.
+    - Tracked domains and certificates are only checked by hand.
+    - Alerts and reports are written in English.
+  - *Tests*: `test_report_mail_and_alert_delivery`, `test_report_and_alert_routes`, `test_alert_followup`.
+- **Batch 27 (*Test* and *Sync* of switches, routers and servers)**
+  - *Result* (17 features: test and sync of eight brands, and reading them in the status scan):
+    - 0 worked in every case. 16 worked in part: right with a healthy device, wrong with a refused password, a fault or a stranger at the address.
+    - 1 did not work: *Auto-sync during status scans* only read the Sagemcom modem.
+  - *Fixed*:
+    - HP iLO: a wrong password passed the test, and the health was made up.
+    - SwOS: any web page counted as a switch. SwOS Lite and higher speeds were not read.
+    - RouterOS: old sign-in, long words of the API, devices without a password.
+    - HP Aruba: three tries with a wrong password. MAC address and PoE were never filled.
+    - Aruba Central: the new refresh token was lost, only 100 access points, no clients.
+    - Zyxel Nebula: faults shown as 0 devices, unknown state as offline, reported neighbours never read.
+    - Sagemcom: errors swallowed, never signed out.
+    - SNMP: one missing value emptied an SNMPv1 answer.
+    - All: redirects followed with the password, a saved password used for another address, devices matched by a part of their name, English errors.
+    - Saving settings dropped the translation of every error.
+  - *For developers*:
+    - `lannoc_client_sync.py` has the shared parts: `ask_device()` for a request, `find_node()` for the map device, `test_secret()` for the saved password, `read_all()` to ask several at once.
+    - A client reads before the scan lock and merges inside it.
+    - An error is a `KeyedError`. `problem()` turns it into the entry the page shows from `errorList` and `lastProblems`.
+    - `lannoc_client_scan.py` reads the clients during a scan. A new client joins through `_network_clients()`.
+    - The hidden cards of Sagemcom, SwOS, RouterOS and Aruba are gone. The *Network devices* card is the only place.
+  - *Tried*:
+    - Made-up devices of all eight brands: right and wrong passwords, redirects, a stranger, missing values.
+    - In a browser in Finnish: iLO, Nebula, Aruba Central, SNMP, the *Network devices* list, import and the inspector.
+    - SNMP v1 and v2c on a real MikroTik CSS326 (SwOS 2.19), only reading.
+  - *Not tried*: a real Sagemcom, iLO, RouterOS, SwOS sign-in, Nebula, Aruba switch or Aruba Central.
+  - *Left*: Nebula's neighbours follow its published description and may be named differently on a real switch.
+  - *Tests*: `test_network_client_answers`, `test_network_client_routes`, `test_network_devices`.
+- **Batch 28 (*Home / office router* and *Nokia SR OS*)**
+  - *Result*, 17 features:
+    - 4 worked: ASUS clients, ASUS roaming, the SR OS inventory, the SR OS services.
+    - 11 worked in part: UniFi, Omada, FRITZ!Box, OPNsense, the internet state, the list of fixed addresses and port forwards, the live figures, *Test*, Nokia NSP, SR Linux, alerts of SR OS.
+    - 2 did not work: the signal history of other brands, and a second ASUS beside the first.
+  - *Fixed*:
+    - ASUS: a wrong password was repeated until the router locked. Lists with encoded brackets, access point mode and the second internet line were misread.
+    - UniFi, Omada, FRITZ!Box, OPNsense: signal, access point and names went to fields nothing reads. Old figures stayed after a change of brand.
+    - OPNsense: expired and own addresses as clients, leases only from the oldest DHCP server.
+    - Omada: 200 clients, 3 sites, no access points. FRITZ!Box: 256 entries, typed port ignored.
+    - Nokia SR OS: no answer emptied the device and raised false alerts.
+    - Nokia SR Linux and NSP: errors shown as success, a token that always won.
+    - All: a saved password used for another address, redirects followed, reading inside the scan lock, English errors.
+  - *For developers*:
+    - `as_snapshot()` in `lannoc_alt_router.py` turns every brand's answer into the shape of `AsusClient.fetch_snapshot()`. There is one `run_sync()` and one `apply_asus_snapshot()` for all.
+    - `None` means that the router does not tell. It is not the same as `False` or an empty list.
+    - `apply_asus_snapshot(main=False)` is for further routers: they do not speak for the internet line.
+    - `forget_refusal()` comes before a sign-in that the user asked for. Everything else stops at the first refusal.
+    - `poll_sros_services()` lists tables without an answer in `failed`. `record_poll()` keeps their last known rows.
+  - *Tried*:
+    - Made-up routers of five brands, Nokia NSP, SR Linux and SR OS: right and wrong passwords, redirects, a stranger, silence.
+    - In a browser in Finnish: router sync, inspector, live figures, statistics, the Nokia card and *Services & LSPs*.
+  - *Not tried*: a real ASUS, Omada, FRITZ!Box, OPNsense or Nokia device after the change.
+  - *Left*: internet traffic of OPNsense. Omada's newer interface and the lease lists of Kea and dnsmasq follow their published descriptions.
+  - *Tests*: `test_home_router_answers`, `test_nokia_answers`, `test_router_client_routes`, `test_alt_router_client`, `test_nokia_sros`.
+- **Batch 29 (tools for the devices on the map)**
+  - *Result*, 18 features:
+    - 4 worked: ports and DNS lookup, the certificate of a device, containers, Wake-on-LAN.
+    - 12 worked in part: MAC lookup, ping, traceroute, service check, SSDP, metrics, UPS, DNS blocker, LLDP / CDP, the certificate and domain tracker, power actions, Shelly plugs.
+    - 2 did not work: the speed test, and plugs through Home Assistant.
+  - *Fixed*:
+    - Security: a saved Windows password or TrueNAS key went to any address in a request, the key also over HTTP. Keys followed redirects.
+    - Diagnostics: ping understood English Windows only, the page read the wrong fields of the speed test, traceroute hid its errors.
+    - MAC lookup: small blocks (28 and 36 bits) showed the registry instead of the maker.
+    - Services: a stopped one vanished instead of going *down*. SSDP asked on one network.
+    - Metrics: `sshpass` and an English Windows needed, new names of `windows_exporter` unknown, silent devices not named.
+    - UPS: a NUT name other than `ups`, wrong commands for APC Smart.
+    - DNS blocker: Pi-hole 6 with a password.
+    - Certificates and domains: never checked by themselves, no date for domains without RDAP.
+    - Power: TrueNAS 25.04 wants a reason. Home Assistant plugs read a setting that nothing writes.
+    - All: waiting for the network inside the scan lock, English errors.
+  - *For developers*:
+    - `run_with_password()` in `modules/core/ssh_password.py` signs in to SSH with a password, with `sshpass` or OpenSSH's own `SSH_ASKPASS`. The password never stands on a command line.
+    - Metrics, service checks, LLDP and MAC lookup read a copy of the map without the lock, and put the results on the map as it is then.
+    - Answers name the devices that did not answer in `silent`, each with an `error_key`.
+    - `check_due()` in `cert_domain_tracker.py` runs every ten minutes, and checks what is older than a day, or than an hour after a failure.
+  - *Tried*:
+    - Made-up devices: NUT, apcupsd, APC Smart, SNMP UPS, `windows_exporter`, Pi-hole 5 and 6, AdGuard, Shelly, Home Assistant, TrueNAS.
+    - Real: ping, traceroute and SSDP on a home network, a MAC lookup, domains over RDAP and WHOIS, OpenSSH on Windows asking the password script, a query of a Windows Server's metrics, a MikroTik switch over SNMP.
+    - In a browser in Finnish: the side panel's tools, the certificate card, the DNS blocker card, smart plugs, MAC settings, the UPS test.
+  - *Not tried*: a real UPS, Pi-hole, AdGuard, Shelly or TrueNAS, a plug through a real Home Assistant, a whole SSH sign-in with a password.
+  - *Left*: some names in lists and tooltips are English (*Shelly Smart Plug*, *Warn Days*).
+  - *Tests*: `test_device_probes`, `test_device_services`, `test_device_tool_routes`, `test_automation_locks`.
+- **Batch 30 (the map in and out)**
+  - *Result*, 8 features:
+    - 0 worked as promised in every case.
+    - 8 worked in part: migration bundle, map bundle (ZIP), map file, setup wizard, factory reset, pictures and floor plans, golden baseline, drift alerts.
+  - *Fixed*:
+    - Security: secrets left in a bundle without secrets, a saved password sent to the address a bundle names, no confirmation, limited roles, any file as a picture, networks told to strangers.
+    - Bundles: the Admin PIN was replaced, history and MAC addresses did not come back, a bad picture failed after the map was already replaced.
+    - Map: damaged maps were accepted, the version went backwards, devices without a position broke the drawing.
+    - Wizard: done even when it failed, router address not checked, MAC lookup without the box, 16 million addresses for a /8.
+    - Reset: old baseline kept, settings cleared before the backup, no word about the Admin PIN.
+    - Pictures: deleted before undo or saving, the wrong floor plan removed.
+    - Baseline: rooms and VLANs not compared, changed devices and new links raised no alert, raw errors.
+  - *Also changed*: only Pi-hole 6 and newer is supported (asked for by Jonne). Version 5 takes its password only in the web address.
+  - *For developers*:
+    - `replace_map()` in `lannoc_backup_routes.py` is the one way to put another map in place: backup first, version up, new devices forgotten. `checked_map()` in `lannoc_backup.py` checks a map from a file.
+    - `put_settings_back()` in `lannoc_core_features.py` merges settings from a file. The Admin PIN stays, and a saved secret stays only with its own address.
+    - `lannoc_baseline.py` holds the comparison (`details` for the page, `changes` for reports) and `alert_on_drift()`, which replaced four copies.
+  - *Tried*:
+    - Made-up bundles, damaged files, a full disk, a Pi-hole 5 and 6.
+    - In a browser in Finnish: all three imports, export, baseline, floor plans with undo, the wizard with an unreachable database, the reset window up to its confirmation.
+  - *Not tried*: moving a real server to another one, a real Pi-hole, a bundle of several hundred MB.
+  - *Left*: pictures that nothing uses any more are never deleted, and the scan covers at most 254 addresses (both on the roadmap).
+  - *Tests*: `test_setup_and_bundle_routes`, `test_backup_routes`, `test_device_services`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
