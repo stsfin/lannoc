@@ -46,6 +46,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Home Assistant Guesses**: A thermostat could show another device's battery, °F was shown as °C, every thermostat was called Zigbee, removed ones stayed online, and link labels kept their first temperature. The WAN sensor said *on* when nothing was known.
 - **Removed Devices Came Back**: *Remove Synced Sub-Devices* now also turns automatic sync off, so the next scan does not bring them back.
 - **Scans That Took Minutes**: The scan asked for the name of each unknown device one after another, and a device without a name can take 5 to 10 seconds to say so. With 44 of them, a scan took 220 seconds, and other changes to the map had to wait for it. It now asks for all of them at once and waits 5 seconds at most. Names that arrive later come with the next scan.
+- **Map Sync Off Means Off**: With *Sync devices as child nodes on map* switched off, a sync or a scan still put the DIRIGERA, Hue or Homey hub itself on the map. Now nothing new appears there.
 - **Smaller Hub Fixes**: A test of another Home Assistant address no longer marks the saved one as disconnected, the minimap shows Matter devices of every hub, and a device without a place on the map no longer stops a sync.
 
 ## [5.28.1] — 2026-12-23

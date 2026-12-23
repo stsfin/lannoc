@@ -230,25 +230,26 @@ def apply_homey_snapshot(
     clean_host = str(host or snap.get("host") or "").strip()
 
     hub = _find_homey_hub(nodes, clean_host)
-    if hub is None:
+    if hub is None and sync_to_map:
         hub = add_hub(topo, "homey-hub", str(snap.get("name") or "Homey Pro"), "Athom Homey", clean_host, now_iso)
-    hub["online"] = True
-    hub["lastSeen"] = now_iso
-    hub["homey"] = {
-        "host": clean_host,
-        "model": snap.get("model") or "Homey Pro",
-        "version": snap.get("version") or "",
-        "uptimeSec": int(snap.get("uptimeSec") or 0),
-        "deviceCount": int(snap.get("deviceCount") or 0),
-        "reachableCount": int(snap.get("reachableCount") or 0),
-        "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
-        "syncedAt": now_iso,
-    }
+    if hub is not None:
+        hub["online"] = True
+        hub["lastSeen"] = now_iso
+        hub["homey"] = {
+            "host": clean_host,
+            "model": snap.get("model") or "Homey Pro",
+            "version": snap.get("version") or "",
+            "uptimeSec": int(snap.get("uptimeSec") or 0),
+            "deviceCount": int(snap.get("deviceCount") or 0),
+            "reachableCount": int(snap.get("reachableCount") or 0),
+            "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
+            "syncedAt": now_iso,
+        }
 
     added, updated = 0, 0
     came: list[dict[str, str]] = []
     went: list[dict[str, str]] = []
-    if sync_to_map:
+    if sync_to_map and hub is not None:
         by_homey_id = {str(n.get("homeyId")): n for n in nodes if isinstance(n, dict) and n.get("homeyId")}
         linked_pairs = {(l.get("from"), l.get("to")) for l in links if isinstance(l, dict)}
         base_x = int(coord(hub, "x", 820))
@@ -303,7 +304,7 @@ def apply_homey_snapshot(
                 })
                 linked_pairs.add((hub["id"], node["id"]))
         missing_go_offline(nodes, "homeyId", {str(d["id"]) for d in snap.get("devices") or []}, went)
-    return {"hubNodeId": hub.get("id"), "added": added, "updated": updated, "deviceCount": snap.get("deviceCount", 0),
+    return {"hubNodeId": hub.get("id") if hub else None, "added": added, "updated": updated, "deviceCount": snap.get("deviceCount", 0),
             "cameOnline": came, "wentOffline": went}
 
 

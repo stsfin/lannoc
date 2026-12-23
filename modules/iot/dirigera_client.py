@@ -635,7 +635,7 @@ def apply_dirigera_snapshot(
     devices: list[dict[str, Any]] = [d for d in (snap.get("devices") or []) if isinstance(d, dict)]
 
     hub_node = find_dirigera_hub_node(topo, host=host)
-    if hub_node is None and (sync_to_map or host):  # without it nothing at all reached the map, and the sync still said it went well
+    if hub_node is None and sync_to_map:  # without it nothing at all reached the map, and the sync still said it went well
         hub_node = add_hub(topo, "smarthome-dirigera-hub", str(hub_info.get("name") or "DIRIGERA Hub"), "IKEA of Sweden", host.strip(), now_iso)
     summary_devices = [
         {

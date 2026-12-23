@@ -604,7 +604,7 @@ def apply_hue_snapshot(
     devices = snap.get("devices") if isinstance(snap.get("devices"), list) else []
 
     hub_node = _find_hue_hub_node(nodes, host=host or snap.get("host") or "")
-    if hub_node is None and (sync_to_map or host):
+    if hub_node is None and sync_to_map:
         hub_node = add_hub(topo, "smarthome-hue-bridge", str(hub_info.get("name") or "Philips Hue Bridge"),
                            str(hub_info.get("manufacturer") or "Signify Netherlands B.V."), str(host or snap.get("host") or "").strip(), now_iso)
 

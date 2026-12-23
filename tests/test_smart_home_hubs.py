@@ -347,6 +347,24 @@ class ScanTests(unittest.TestCase):
         self.assertFalse(serve_map.is_mesh_child_node({"homeyId": "x", "ips": ["192.0.2.77"]}), "one with an address is pinged")
 
 
+class MapSyncOffTests(unittest.TestCase):
+    def test_nothing_new_on_the_map(self):
+        """With the switch off a sync only reads: not even the hub itself appears. One that is there keeps its details."""
+        one = {"id": "x1", "name": "Lamp", "available": True, "reachable": True}
+        snap = {"hub": {"name": "Syn hub"}, "name": "Syn hub", "devices": [one], "totalDevices": 1, "reachableDevices": 1, "deviceCount": 1}
+        for key, apply in (("dirigera", dirigera_client.apply_dirigera_snapshot), ("hue", hue_client.apply_hue_snapshot), ("homey", homey_client.apply_homey_snapshot)):
+            t = topo()
+            before = json.dumps(t, sort_keys=True)
+            res = apply(t, json.loads(json.dumps(snap)), NOW, host="192.0.2.10", sync_to_map=False)
+            self.assertEqual((json.dumps(t, sort_keys=True), res["hubNodeId"]), (before, None), key)
+            apply(t, json.loads(json.dumps(snap)), NOW, host="192.0.2.10", sync_to_map=True)
+            count = len(t["nodes"])
+            hub = next(n for n in t["nodes"] if key in n)
+            hub.pop(key)
+            apply(t, json.loads(json.dumps(snap)), NOW, host="192.0.2.10", sync_to_map=False)
+            self.assertEqual((len(t["nodes"]), key in hub), (count, True), key)
+
+
 class PageTests(unittest.TestCase):
     def test_the_cards_show_errors_in_the_users_language(self):
         for f in ("modules/iot/lannoc-dirigera.js", "modules/iot/lannoc-hue.js", "modules/iot/lannoc-ha.js"):
