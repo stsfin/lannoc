@@ -975,6 +975,7 @@ fn run_command_in_background(client: &Client, res_url: &str, token: &str, cmd_id
     let token = token.to_string();
     std::thread::spawn(move || {
         let (code, stdout, stderr, ms) = execute_signed_script(&shell, &script, timeout_sec, Some((&client, &chunk_url, &token, &cmd_id)));
+        collectors::rescan_updates();
         let body = serde_json::json!({
             "cmd_id": cmd_id,
             "exit_code": code,

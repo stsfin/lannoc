@@ -82,6 +82,15 @@ class MacScriptTests(unittest.TestCase):
         self.assertIn("let exe = program_file()", update[:update.index("\nfn ")])
         self.assertIn("renew_app_copy();", src[src.index("fn run_agent("):])
 
+    def test_a_check_in_does_not_wait_for_a_search_for_updates(self):
+        # Without a network the package tools hang, and an isolated endpoint could not be restored.
+        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "collectors.rs").read_text(encoding="utf-8")
+        parts = re.split(r"(?m)^(?=(?:pub )?fn )", src)
+        for part in parts:
+            if re.search(r'run_capture\("(?:softwareupdate|apt|checkupdates|pacman|zypper|apk|flatpak|snap|sudo)"|WU_SCAN_PS\]', part):
+                self.assertTrue(part.startswith("fn scan_updates("), part[:80])
+        self.assertEqual(len(re.findall(r"(?<!fn )\bscan_updates\(\)", src)), 1)  # only the thread calls it
+
 
 if __name__ == "__main__":
     unittest.main()
