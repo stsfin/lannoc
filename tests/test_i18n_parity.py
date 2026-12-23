@@ -46,8 +46,47 @@ def _extract_section_keys(text: str, section: str) -> set[str]:
                 keys.add(a or b)
     return keys
 
+_TEXT_RE = re.compile(r'^\s*"?([A-Za-z0-9_.-]+)"?\s*:\s*"((?:[^"\\]|\\.)*)"', re.MULTILINE)
+# Names, abbreviations and network terms that are the same word in most languages. A new entry here needs that reason.
+_SAME_IN_MOST = {
+    "admin", "ansible", "ansible & ad-hoc", "ansible ad-hoc", "auto", "azure arc", "broadcast", "business mode (sql)", "business mode — sql backend", "checkmk rest api v1", "client id / entity id", "cpu", "cpu / ram",
+    "cron", "dict: id, name, version, author, description", "dns", "dns ms", "docker", "english", "fwd", "google / nest", "google drive", "hp ilo (redfish)",
+    "internet", "iot", "iot / zigbee", "ipam", "jitter", "json", "lan/zigbee/matter", "linux (debian/ubuntu/raspberry pi)", "lldp/cdp", "mac",
+    "microsoft intune & omnissa workspace one uem", "microsoft sql server (mssql)", "msp", "noc", "pdf", "a4 pdf", "pdu-a (ups 1)", "pdu-b (ups 2)",
+    "philips hue bridge", "ping", "ping 5x", "playbook", "pod", "powershell", "ram:", "ram", "rmm", "semaphore / awx", "snmp oid", "ssdp / upnp", "suomi", "swap", "temp.",
+    "traceroute", "truenas", "trunk", "ttl", "url", "vmid", "vms", "vnets", "vpn / expressroute", "wake-on-lan", "wan (1.1.1.1 ms)", "wan 1.1.1.1 ms", "wan sla",
+    "wildcard", "windows server / desktop / gpo", "z9 control center plugin sdk (/data/plugins/)", "{n} min", "3d iso",
+}
+
+
+def _texts(path: pathlib.Path) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for key, value in _TEXT_RE.findall(path.read_text(encoding="utf-8")):
+        out.setdefault(key, set()).add(value)
+    return out
+
+
+def _left_in_english(en: dict[str, set[str]], others: list[dict[str, set[str]]]) -> list[str]:
+    """Texts that half of the packs or more show exactly as the English one does, or all the same way (an older English text)."""
+    left = []
+    for key, values in en.items():
+        for value in values.union(*(o.get(key, ()) for o in others)):
+            plain = re.sub(r"^[^A-Za-z{]+", "", value) if not value.startswith("3D") else value
+            if re.search(r"[A-Za-z]{3}", value) and plain.lower() not in _SAME_IN_MOST and sum(value in o.get(key, ()) for o in others) * 2 >= len(others):
+                left.append(f"{key}: {value}")
+    return left
+
 
 class I18nParityTests(unittest.TestCase):
+    def test_no_text_is_left_in_english(self) -> None:
+        packs = {p.stem[-2:]: _texts(p) for p in (ROOT / "lang").glob("lannoc-i18n-*.js")}
+        en = packs.pop("en")
+        self.assertGreater(len(en), 5000)
+        self.assertEqual(_left_in_english(en, list(packs.values())), [], "translate these in the language packs")
+        found = _left_in_english({"a": {"Save the map"}, "b": {"DNS"}, "c": {"Open"}}, [{"a": {"Save the map"}, "b": {"DNS"}, "c": {w}} for w in ("Avaa", "Öppna", "Otevřít")])
+        self.assertEqual(found, ["a: Save the map"])
+        self.assertEqual(_left_in_english({"a": {"Save the map now"}}, [{"a": {"Save the map"}}, {"a": {"Save the map"}}]), ["a: Save the map"])
+
     def test_all_31_packs_have_zero_missing_ui_and_id_keys(self) -> None:
         packs = sorted((ROOT / "lang").glob("lannoc-i18n-*.js"))
         self.assertEqual(len(packs), 31, f"Expected 31 language packs, found {len(packs)}")

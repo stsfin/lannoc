@@ -3946,7 +3946,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }
 
   function formatScanTime(iso) {
-    if (!iso) return "Not seen in last scan";
+    if (!iso) return window.LanMapI18n?.t?.("ui.scanNever", "Never") || "Never";
     if (window.LanMapI18n?.formatDateTime) return window.LanMapI18n.formatDateTime(iso);
     const d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
@@ -5312,7 +5312,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       summary.textContent = `${rows.length} ${devWord} (${zigbeeCount} Zigbee · ${matterCount} Matter · ${onlineCount} ${onWord}${offlineCount ? ` · ${offlineCount} ${offWord}` : ""})`;
     }
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No Zigbee or Matter devices found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">${escapeHtml(window.LanMapI18n?.t?.("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet.") || "No paired Zigbee/Matter devices reported yet.")}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows.map(n => {
@@ -5591,7 +5591,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           <div class="link-list">${roomChips}</div>
         </div>
         <p class="hint" id="insp-overview-tip">
-          <b>Tips:</b> Click <b>🔄 Check Online Status</b> to refresh live status &amp; find unmapped MACs. Drag devices or edit fields and hit <b>💾 Save</b> to persist straight to the server <code>topology.json</code>.
+          Click <b>🔄 Scan</b> to see what is online and to find new devices. Drag devices or edit their details, then click <b>💾 Save</b>.
         </p>
       `;
       inspBody.querySelectorAll(".offline-jump").forEach(el => {

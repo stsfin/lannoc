@@ -757,16 +757,20 @@
         opt.textContent = t("ui.autoByCategoryOpt", "(Auto by Category)");
       }
     });
+    for (const id of ["btn-close-labels", "btn-close-health-report"]) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = t("ui.closeBtn", "Close");
+    }
+    for (const id of ["btn-mobile-insp-close", "btn-close-lightbox"]) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = `✕ ${t("ui.closeBtn", "Close")}`;
+    }
     const overviewTip = document.getElementById("insp-overview-tip");
     if (overviewTip) {
-      if (!overviewTip._origI18nHtml) overviewTip._origI18nHtml = overviewTip.innerHTML;
-      if (currentLang === "en") {
-        overviewTip.innerHTML = overviewTip._origI18nHtml;
-      } else if (dict.ui?.overviewTipHtml) {
-        overviewTip.innerHTML = dict.ui.overviewTipHtml;
-      } else if (currentLang === "fi") {
-        overviewTip.innerHTML = "<b>Vinkki:</b> Klikkaa <b>🔄 Skannaa</b> päivittääksesi tilan &amp; löytääksesi uudet MAC-osoitteet. Raahaa laitteita tai muokkaa kenttiä ja paina <b>💾 Tallenna</b> tallentaaksesi muutokset palvelimen <code>topology.json</code>-tiedostoon.";
-      }
+      const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const label = { scan: t("ids.btn-quick-scan", "🔄 Scan"), save: t("ui.saveBtn", "💾 Save") };
+      overviewTip.innerHTML = esc(t("ui.overviewTip", "Click {scan} to see what is online and to find new devices. Drag devices or edit their details, then click {save}."))
+        .replace(/\{(scan|save)\}/g, (_, k) => `<b>${esc(label[k])}</b>`);
     }
   }
 

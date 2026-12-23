@@ -25,6 +25,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Deleted Files Went Unnoticed**: File integrity now also reports a watched file that is deleted, appears or cannot be read, and gives one alert for one change.
 - **Local Accounts**: Disabling, enabling or resetting an account that does not exist was reported as done. Names with spaces or letters such as ä work.
 - **The Page Kept Old Data**: After a scan, or after saving a customer, a group or a watchlist, the RMM page showed the old data until you refreshed it.
+- **English Words in Other Languages**: About 180 older texts, such as tab names, flow settings and backup buttons, were still English in up to 29 languages. They are translated now, and a test finds new ones. Words with the wrong meaning are fixed too: *Redfish* had become a fish, and a VLAN *Trunk* the back of a car.
 - **SQL Server Was Very Slow**: Business Mode started a new helper program for every question to the database, which took about a second each time. The helper now stays open, and a question takes a few thousandths of a second. Tried on SQL Server 2022 Express.
 - **SQL Server Passwords With Special Characters**: A password with a semicolon, a quotation mark or braces did not work on Windows.
 - **SQL Server Errors** now say what is wrong, without lines of program code around it.
