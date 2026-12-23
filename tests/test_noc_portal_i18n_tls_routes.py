@@ -86,7 +86,8 @@ class Batch19RouteTests(unittest.TestCase):
     def test_auto_rules_save_list_evaluate_delete(self):
         st, res = self.call("POST", "/api/v56/noc/rules/save", {"name": ""})
         self.assertEqual((st, res["ok"]), (400, False))
-        st, res = self.call("POST", "/api/v56/noc/rules/save", {"name": "Windows desks", "conditions": [{"field": "os", "op": "contains", "value": "windows"}]})
+        st, res = self.call("POST", "/api/v56/noc/rules/save", {"name": "Windows desks", "conditions": [{"field": "os", "op": "contains", "value": "windows"}],
+                                                                  "add_watched_services": ["Spooler"]})
         self.assertEqual(st, 200, res)
         rid = res.get("rule", {}).get("id") or res.get("id")
         st, res = self.call("GET", "/api/v56/noc/pro-summary")
@@ -108,7 +109,7 @@ class Batch19RouteTests(unittest.TestCase):
         st, res = self.call("POST", "/api/v56/noc/probes/save", {"name": "Synthetic web", "host": "10.96.0.30", "kind": "tcp", "port": 443})
         self.assertEqual(st, 200, res)
         probes = self.call("GET", "/api/v56/noc/pro-summary")[1]["custom_probes"]
-        self.assertEqual([(p["name"], p["host"], p["kind"]) for p in probes], [("Synthetic web", "10.96.0.30", "tcp")])
+        self.assertEqual([(p["name"], p["host"], p["kind"]) for p in probes], [("Synthetic web", "10.96.0.30:443", "tcp")])
         self.assertEqual(self.call("POST", "/api/v56/noc/probes/delete", {"id": probes[0]["id"]})[0], 200)
         self.assertEqual(self.call("POST", "/api/v56/noc/probes/delete", {"id": probes[0]["id"]})[0], 404)
 

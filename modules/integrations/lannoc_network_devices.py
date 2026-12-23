@@ -25,7 +25,9 @@ import lannoc_asus_sync as _home_router
 from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
 from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont
+from lannoc_common import KeyedError
 from lannoc_alt_router import fetch_alt_router_sync
+from lannoc_unifi import API_KEY_USER
 from router_fw_client import fetch_fw_status
 from routeros_client import RouterOsClient, RouterOsConfig, apply_routeros_snapshot
 from sagemcom_client import SagemcomClient, SagemcomConfig, apply_sagemcom_snapshot
@@ -261,6 +263,8 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
     for k, limit in (("name", 80), ("user", 200), ("mode", 10), ("encryption", 10), ("snmpCommunity", 64)):
         if k in body:
             row[k] = str(body[k] or "").strip()[:limit]
+    if rtype == "unifi" and "user" in body and not row["user"]:
+        row["user"] = API_KEY_USER  # the password is an API key
     host = str(body["host"] if "host" in body else row["host"]).strip().rstrip("/")
     if "://" in host:
         u = urllib.parse.urlsplit(host)
@@ -371,10 +375,10 @@ def _read_for_map(row: dict[str, Any]) -> dict[str, Any]:
     return _read(row)
 
 
-def _remember(rid: str, ok: bool, error: str = "", summary: dict[str, Any] | None = None) -> None:
+def _remember(rid: str, ok: bool, error: Any = "", summary: dict[str, Any] | None = None) -> None:
     with _status_lock:
         old = _status.get(rid) or {}
-        _status[rid] = {"ok": ok, "error": error, "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        _status[rid] = {"ok": ok, "error": str(error), "errorKey": str(getattr(error, "key", "")), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                         "summary": summary if summary is not None else old.get("summary") or {}}
 
 
@@ -390,7 +394,7 @@ def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt
             seen |= set(_merge(row, res, topo, now_iso, rt).get("ids") or ())
             _remember(row["id"], True, summary=_summary(row, res))
         except Exception as exc:
-            _remember(row["id"], False, str(exc))
+            _remember(row["id"], False, exc)
             log(f"{row['name'] or row['host']}: skipped in the scan: {exc}")
     return seen
 
@@ -420,6 +424,8 @@ def public(req: Any) -> dict[str, Any]:
         with _status_lock:
             mine = _status.get(r["id"])
         kept = _home_status(req, r) if r["enabled"] else {}
+        if r["type"] == "unifi" and r["user"] == API_KEY_USER:
+            out["user"] = ""
         out.update({"hasPassword": bool(r["password"]), "covers": list(TYPES[r["type"]][2]), "typeName": TYPES[r["type"]][0],
                     "status": max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)})
         rows.append(out)
@@ -529,8 +535,8 @@ def _route_sync(req: Any) -> None:
             out = {"version": meta["version"], "topology": topo, "imported": int(res.get("imported") or 0), "unmatched": int(res.get("unmatched") or 0),
                    "unmatchedSample": (res.get("unmatchedSample") or [])[:6]}
     except Exception as exc:
-        _remember(rid, False, str(exc))
-        req.send(400, {"ok": False, "error": str(exc)})
+        _remember(rid, False, exc)
+        req.send(400, exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)})
         return
     _remember(rid, True, summary=summary)
     req.send(200, {"ok": True, "summary": summary, **out})

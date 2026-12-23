@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_automation_locks import rule_devices, rule_lock
-from lannoc_common import csv_cell, node_ips, number_between, to_float
+from lannoc_common import Remembered, csv_cell, node_ips, number_between, to_float
 from lannoc_plugins_warroom import lock_refusal
 from lannoc_rack_wol import load_rack_cabinets
 
@@ -200,6 +200,28 @@ def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
 
 # ── 3. Executive NOC Report (Printable HTML) ─────────────────────────────────
 
+_AI_TEXT = Remembered(600)
+
+
+def _ai_card(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None) -> str:
+    """The AI summary, when the AI is set up and Settings has it in the reports. A model that does not answer leaves it out."""
+    from lannoc_automation import generate_ai_exec_summary, get_v51_ai_options
+    opts = get_v51_ai_options(saved)
+    if data_dir is None or not (opts["aiConfigured"] and opts["includeInExecReports"]):
+        return ""
+
+    def ask() -> dict[str, Any]:
+        r = generate_ai_exec_summary(saved, topology, data_dir)
+        return {**r, "ok": not str(r["source"]).startswith("fallback")}
+    states = [[n.get("id"), n.get("online")] for n in topology.get("nodes") or []]
+    res = _AI_TEXT.get([opts["model"], (saved.get("uiPreferences") or {}).get("lang"), states], ask)
+    if not res["ok"]:
+        return ""
+    return (f'<div class="card" style="margin-bottom:16px"><h2 style="margin:0 0 8px;font-size:16px">AI summary</h2>'
+            f'<div style="white-space:pre-wrap;font-size:13px">{html.escape(res["narrative"])}</div>'
+            f'<small style="color:var(--muted)">Written by {html.escape(res["source"])}: check it before you pass it on.</small></div>')
+
+
 def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None = None) -> str:
     nodes = (topology or {}).get("nodes") or []
     online = sum(1 for n in nodes if n.get("online"))
@@ -261,6 +283,7 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
       <div class="kpi"><div class="lbl">Active Maintenance</div><div class="v">{len(maint)}</div></div>
       <div class="kpi"><div class="lbl">Tracked Asset Value</div><div class="v">€{assets['totalCost']:.0f}</div></div>
     </div>
+    {_ai_card(saved, topology, data_dir)}
     <div class="card">
       <h2 style="margin:0 0 8px;font-size:16px">Top Health &amp; Security Recommendations</h2>
       <table><thead><tr><th>Severity</th><th>Category</th><th>Finding</th></tr></thead><tbody>{f_rows}</tbody></table>

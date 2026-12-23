@@ -13,12 +13,14 @@ from __future__ import annotations
 import ipaddress
 import json
 import re
-import ssl
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
+
+from lannoc_common import KeyedError, make_ssl_ctx, number_between, open_url, secret_for
+from lannoc_router import error_answer
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
@@ -43,28 +45,19 @@ SUPPORTED_MODELS = {
 }
 
 
-def _ssl_ctx(verify: bool = False) -> ssl.SSLContext:
-    if verify:
-        return ssl.create_default_context()
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    return ctx
-
-
 def validate_fiber_host(raw: Any) -> str:
     host = str(raw or "").strip()
     if not host:
-        raise ValueError("Fiber ONT / Gateway host or IP is required")
+        raise KeyedError("fiberErrHost", "Enter the address of the device, without http:// or a port.")
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
-        raise ValueError("Host must be an IPv4 address or hostname (without http:// or port)")
+        raise KeyedError("fiberErrHost", "Enter the address of the device, without http:// or a port.")
     try:
         ipaddress.IPv4Address(host)
         return host
     except ValueError:
         pass
     if not HOSTNAME_RE.match(host) or ".." in host:
-        raise ValueError("Invalid host or IPv4 address")
+        raise KeyedError("fiberErrHost", "Enter the address of the device, without http:// or a port.")
     return host
 
 
@@ -77,8 +70,10 @@ def _http_req(
     timeout: float = 6.0,
 ) -> tuple[int, str, dict[str, str]]:
     req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
-    ctx = _ssl_ctx(False) if url.startswith("https://") else None
-    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+    secret = body is not None or bool({"Authorization", "Cookie"} & set(headers or {}))
+    # Only a page that is asked for without a password may lead elsewhere (often from http to https).
+    answer = open_url(req, timeout, insecure=True) if secret else urllib.request.urlopen(req, timeout=timeout, context=make_ssl_ctx(True))
+    with answer as resp:
         text = resp.read().decode("utf-8", errors="replace")
         hdrs = {k.lower(): v for k, v in resp.headers.items()}
         return int(resp.status), text, hdrs
@@ -101,24 +96,37 @@ def _to_int(val: Any) -> int | None:
     return int(round(f)) if f is not None else None
 
 
+# The names Huawei pages give to the values, and what a believable value is.
+_HUAWEI_VALUES = (("txDbm", r"tx|trans|send", -15, 15), ("rxDbm", r"rx|rev|rec", -50, 10), ("voltageV", r"volt", 0, 6000),
+                  ("biasMa", r"bias|current", 0, 200), ("tempC", r"temp", -40, 125))
+
+
+def _huawei_optics(html: str) -> dict[str, Any]:
+    """The optical values of a Huawei page: new stOpticInfo("…","…") with texts written as \\x2d19. Which value is which
+    differs between models, but the page says it itself in function stOpticInfo(name, name, …)."""
+    names = re.search(r"function\s+stOpticInfo\s*\(([^)]*)\)", html)
+    values = re.search(r"new\s+stOpticInfo\s*\(([^)]*)\)", html)
+    if not names or not values:
+        return {}
+    plain = lambda v: re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m[1], 16)), v)
+    texts = [plain(a or b) for a, b in re.findall(r"\"([^\"]*)\"|'([^']*)'", values[1])]
+    out: dict[str, Any] = {}
+    for name, text in zip((n.strip() for n in names[1].split(",")), texts):
+        for key, pattern, low, high in _HUAWEI_VALUES:
+            value = _to_float(text)
+            if key not in out and value is not None and re.match(rf"(?i)\w*?({pattern})", name) and "rf" not in name.lower() and low <= value <= high:
+                out[key] = round(value / 1000, 2) if key == "voltageV" and value > 100 else value
+                break
+    return out
+
+
 def _parse_optical_from_html(html: str) -> dict[str, Any]:
     """Extract optical Rx/Tx dBm, temp, voltage, bias, and PON state from Huawei / Nokia / Genexis HTML/JS."""
     out: dict[str, Any] = {}
     if not html:
         return out
 
-    # Huawei OptiXstar / EchoLife JS array: new stOpticInfo("...","txPower","rxPower","voltage","bias","temp",...)
-    m_hw = re.search(
-        r"stOpticInfo\s*\(\s*[^,]+,\s*['\"]([^'\"]*)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*,\s*['\"]([^'\"]*)['\"]",
-        html,
-        re.IGNORECASE,
-    )
-    if m_hw:
-        out["txDbm"] = _to_float(m_hw.group(1))
-        out["rxDbm"] = _to_float(m_hw.group(2))
-        out["voltageV"] = _to_float(m_hw.group(3))
-        out["biasMa"] = _to_float(m_hw.group(4))
-        out["tempC"] = _to_float(m_hw.group(5))
+    out.update(_huawei_optics(html))
 
     # Generic key-value / table patterns
     if out.get("rxDbm") is None:
@@ -142,11 +150,12 @@ def _parse_optical_from_html(html: str) -> dict[str, Any]:
             if v is not None:
                 out["voltageV"] = round(v / 1000.0, 2) if v > 100 else v
 
-    # PON / Link state
-    if re.search(r"\b(?:O5|Operation\s*State|Associated|Registered|Link\s*Up|Connected)\b", html, re.I):
-        out["ponState"] = "O5 (Operational)"
-    elif re.search(r"\b(?:O1|LOS|Link\s*Down|Disconnected|Offline)\b", html, re.I):
-        out["ponState"] = "Down / LOS"
+    # The state of the PON line: O5 is in use, O1 to O4, O6 and O7 are not.
+    m = re.search(r"\bO([1-7])\b", re.sub(r"<[^>]*>", " ", html))
+    if m:
+        out["ponState"], out["linkUp"] = f"O{m[1]}", m[1] == "5"
+    elif re.search(r"(?<!No )\bLOS\b\W{0,12}(?:alarm|on|yes|active|1)\b", html, re.I):
+        out["ponState"], out["linkUp"] = "LOS", False
 
     # Model / Firmware hints
     m_mod = re.search(r"(HN8012Ts-20|HG8012Hv6|FT-XGS2120|EG300AC|EG400AC|FG101|I-010G[A-Z-]*|G-010G[A-Z-]*|XS-010X[A-Z-]*|G-240G[A-Z-]*)", html, re.I)
@@ -192,7 +201,7 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
     )
     sid = str(login_res.get("ubus_rpc_session") or "").strip()
     if not sid:
-        raise RuntimeError("Inteno IOPSYS /ubus login failed (check username/password)")
+        raise KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.")
 
     sys_info = {}
     board_info = {}
@@ -281,7 +290,8 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
         "model": model,
         "firmware": firmware,
         "uptimeSec": uptime,
-        "ponState": "Up" if (wan_info.get("up") or any(pt["up"] for pt in ports)) else "Online",
+        "ponState": "",
+        "linkUp": bool(wan_info["up"]) if "up" in wan_info else None,
         "wanIp": wan_ip,
         "rxDbm": rx_dbm,
         "txDbm": tx_dbm,
@@ -307,7 +317,7 @@ def _probe_snmp_fallback(host: str, community: str) -> dict[str, Any]:
                 "protocol": "snmp",
                 "model": str(res.get("sysDescr") or res.get("sysName") or "")[:90],
                 "uptimeSec": int(res.get("uptimeSec") or 0),
-                "ponState": f"SNMP Up ({if_up}/{len(ifaces)} ports)",
+                "ponState": "",
                 "portsUp": if_up,
                 "portsTotal": len(ifaces),
             }
@@ -339,6 +349,8 @@ def _probe_http_ont(base_url: str, model_key: str, paths: list[str], vendor_labe
 
     if not reachable:
         raise RuntimeError(last_err or f"{vendor_label} HTTP endpoint unreachable at {base_url}")
+    if not merged:  # any web page answers; only one with a value, a state or a known model is a modem
+        raise KeyedError("fiberErrNoValues", "The device answers, but its page shows no fibre values without signing in.")
 
     return {
         "ok": True,
@@ -347,7 +359,8 @@ def _probe_http_ont(base_url: str, model_key: str, paths: list[str], vendor_labe
         "model": merged.get("detectedModel") or SUPPORTED_MODELS.get(model_key, vendor_label),
         "firmware": "",
         "uptimeSec": 0,
-        "ponState": merged.get("ponState") or "Reachable (HTTP)",
+        "ponState": merged.get("ponState") or "",
+        "linkUp": merged.get("linkUp"),
         "rxDbm": merged.get("rxDbm"),
         "txDbm": merged.get("txDbm"),
         "tempC": merged.get("tempC"),
@@ -376,7 +389,6 @@ def probe_google_wifi(base_url: str, host: str) -> dict[str, Any]:
     dns_d = data.get("dns") or {}
     model_id = str(sys_d.get("modelId") or sys_d.get("hardwareId") or "Google Wifi")
     role = str(sys_d.get("groupRole") or "root")
-    online = bool(wan_d.get("online", True))
     return {
         "ok": True,
         "protocol": "google-wifi-v1",
@@ -384,7 +396,8 @@ def probe_google_wifi(base_url: str, host: str) -> dict[str, Any]:
         "model": f"Google / Nest Wifi ({model_id}, {role})",
         "firmware": str(sw_d.get("softwareVersion") or ""),
         "uptimeSec": _to_int(sys_d.get("uptime")) or 0,
-        "ponState": "WAN Online" if online else "WAN Offline",
+        "ponState": "",
+        "linkUp": bool(wan_d["online"]) if "online" in wan_d else None,
         "wanIp": str(wan_d.get("localIpAddress") or ""),
         "gatewayIp": str(wan_d.get("gatewayIpAddress") or ""),
         "ethernetLink": bool(wan_d.get("ethernetLink", False)),
@@ -418,7 +431,10 @@ def probe_airlink_os(base_url: str, host: str, user: str, password: str) -> dict
                     lj = json.loads(raw)
                     token = str(lj.get("token") or lj.get("access_token") or lj.get("jwt") or "")
                 break
-            except Exception:
+            except urllib.error.HTTPError as exc:
+                if exc.code in (401, 403):
+                    raise KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.") from exc
+            except (ValueError, OSError):
                 continue
 
     auth_hdrs = {"Accept": "application/json"}
@@ -446,7 +462,7 @@ def probe_airlink_os(base_url: str, host: str, user: str, password: str) -> dict
     fw = str(sys_d.get("firmware") or sys_d.get("version") or sys_d.get("osVersion") or "")
     uptime = _to_int(sys_d.get("uptime") or sys_d.get("uptimeSeconds")) or 0
     temp_c = _to_float(sys_d.get("temperature") or cell_d.get("temperature"))
-    rsrp = _to_float(cell_d.get("rsrp") or cell_d.get("rssi"))
+    rsrp = _to_float(cell_d.get("rsrp"))
     sinr = _to_float(cell_d.get("sinr"))
     carrier = str(cell_d.get("carrier") or cell_d.get("operator") or cell_d.get("network") or "")
     tech = str(cell_d.get("technology") or cell_d.get("radioTechnology") or "")
@@ -460,9 +476,9 @@ def probe_airlink_os(base_url: str, host: str, user: str, password: str) -> dict
         "model": model,
         "firmware": fw,
         "uptimeSec": uptime,
-        "ponState": " · ".join(state_parts) or "Connected (AirLink OS)",
+        "ponState": " · ".join(state_parts),
         "wanIp": wan_ip,
-        "rxDbm": rsrp,
+        "signalDbm": rsrp,
         "tempC": temp_c,
         "host": host,
         "modelKey": "airlink_os",
@@ -502,8 +518,11 @@ def probe_zyxel_dal(base_url: str, host: str, user: str, password: str) -> dict[
             if raw.strip():
                 lj = json.loads(raw)
                 session_key = str(lj.get("sessionkey") or "")
-        except Exception:
-            pass
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                raise KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.") from exc
+        except (ValueError, OSError):
+            pass  # not every model signs in here; the status below decides
 
     hdrs_q: dict[str, str] = {"Accept": "application/json"}
     if cookie:
@@ -539,7 +558,7 @@ def probe_zyxel_dal(base_url: str, host: str, user: str, password: str) -> dict[
         "model": model,
         "firmware": fw,
         "uptimeSec": uptime,
-        "ponState": "Online (ZyOS DAL)",
+        "ponState": "",
         "wanIp": wan_ip,
         "host": host,
         "modelKey": "zyxel_ee3110",
@@ -550,7 +569,7 @@ def probe_zyxel_dal(base_url: str, host: str, user: str, password: str) -> dict[
 def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
     host = validate_fiber_host(cfg.get("host"))
     use_https = bool(cfg.get("https", False))
-    port = int(cfg.get("port") or (443 if use_https else 80))
+    port = int(number_between("port", cfg.get("port") or (443 if use_https else 80), 1, 65535))
     model_key = str(cfg.get("model") or "auto").strip().lower()
     user = str(cfg.get("user") or "admin").strip()
     password = str(cfg.get("password") or "").strip()
@@ -574,7 +593,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             if sn:
                 sn.update({"host": host, "vendor": "Zyxel", "modelKey": model_key})
                 return sn
-            raise RuntimeError(str(e)) from e
+            raise e
 
     # TP-Link Deco Mesh / Technicolor / ARRIS / Telewell / Huawei K572
     if model_key in ("tplink_deco", "technicolor_docsis", "arris_docsis", "telewell_vdsl", "huawei_k572"):
@@ -602,7 +621,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             if sn:
                 sn.update({"host": host, "vendor": vlabel, "modelKey": model_key})
                 return sn
-            raise RuntimeError(str(e)) from e
+            raise e
 
     # Huawei 4G / 5G HiLink XML API (hilinkapi / kenshaw/hilink)
     if model_key == "huawei_hilink":
@@ -624,8 +643,8 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             "model": s.get("model") or "Huawei 4G/5G Router",
             "firmware": s.get("firmware") or "",
             "uptimeSec": int(s.get("uptimeSec") or 0),
-            "ponState": " · ".join(p for p in (s.get("operator"), *sig_parts) if p) or "Connected (4G/5G)",
-            "rxDbm": _to_float(s.get("rsrp")),
+            "ponState": " · ".join(p for p in (s.get("operator"), *sig_parts) if p),
+            "signalDbm": _to_float(s.get("rsrp")),
             "host": host,
             "modelKey": "huawei_hilink",
             "ports": [],
@@ -643,7 +662,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             if sn:
                 sn.update({"host": host, "vendor": "Inteno", "modelKey": model_key})
                 return sn
-            raise RuntimeError(str(e)) from e
+            raise e
 
     # Huawei OptiXstar HN8012Ts-20 / HG8012Hv6
     if model_key in ("huawei_hn8012ts", "huawei_hg8012hv6"):
@@ -662,7 +681,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             if sn:
                 sn.update({"host": host, "vendor": "Huawei OptiXstar", "modelKey": model_key})
                 return sn
-            raise RuntimeError(str(e)) from e
+            raise e
 
     # Genexis FiberTwist FT-XGS2120
     if model_key == "genexis_xgs2120":
@@ -681,7 +700,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             if sn:
                 sn.update({"host": host, "vendor": "Genexis FiberTwist", "modelKey": model_key})
                 return sn
-            raise RuntimeError(str(e)) from e
+            raise e
 
     # Inteno FG101
     if model_key == "inteno_fg101":
@@ -701,7 +720,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
                 if sn:
                     sn.update({"host": host, "vendor": "Inteno", "modelKey": model_key})
                     return sn
-                raise RuntimeError(str(e)) from e
+                raise e
 
     # Alcatel-Lucent / Nokia ONT
     if model_key == "alcatel_nokia":
@@ -720,7 +739,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             if sn:
                 sn.update({"host": host, "vendor": "Alcatel-Lucent / Nokia", "modelKey": model_key})
                 return sn
-            raise RuntimeError(str(e)) from e
+            raise e
 
     # Auto-detect order: Google Wifi -> IOPSYS /ubus -> HTTP optical -> SNMP
     try:
@@ -751,7 +770,12 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
     if sn:
         sn.update({"host": host, "vendor": "Fiber ONT", "modelKey": "auto"})
         return sn
-    raise RuntimeError(f"No supported Fiber ONT / IOPSYS / SNMP endpoint responded at {base_url}")
+    raise KeyedError("fiberErrNone", "Nothing Z9 can read answered at this address. Choose the model and check the address and the password.")
+
+
+def _where(f: dict[str, Any]) -> str:
+    """The address the password is sent to."""
+    return f"{'https' if f.get('https') else 'http'}://{f.get('host') or ''}:{f.get('port') or (443 if f.get('https') else 80)}"
 
 
 def get_fiber_public_config(saved: dict[str, Any]) -> dict[str, Any]:
@@ -759,41 +783,35 @@ def get_fiber_public_config(saved: dict[str, Any]) -> dict[str, Any]:
     return {
         "enabled": bool(f.get("enabled", False)),
         "model": str(f.get("model") or "auto"),
-        "host": str(f.get("host") or "192.168.100.1"),
-        "port": int(f.get("port") or 80),
+        "host": str(f.get("host") or ""),
+        "port": f.get("port") or None,
         "https": bool(f.get("https", False)),
-        "user": str(f.get("user") or "admin"),
+        "user": str(f.get("user") or ""),
         "hasPassword": bool(f.get("password")),
         "snmpCommunity": str(f.get("snmpCommunity") or "public"),
     }
 
 
-def save_fiber_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
-    f = dict((saved or {}).get("fiberOnt") or {})
-    if "enabled" in body:
-        f["enabled"] = bool(body.get("enabled"))
+def _with(saved_f: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """The saved settings with what the form sent."""
+    f = dict(saved_f)
+    for key in ("enabled", "https"):
+        if key in body:
+            f[key] = bool(body[key])
     if "model" in body:
-        m = str(body.get("model") or "auto").strip().lower()
-        f["model"] = m if m in SUPPORTED_MODELS else "auto"
-    if "host" in body:
-        f["host"] = str(body.get("host") or "").strip()[:120]
+        model = str(body["model"] or "auto").strip().lower()
+        f["model"] = model if model in SUPPORTED_MODELS else "auto"
+    for key, size in (("host", 120), ("user", 80), ("snmpCommunity", 64)):
+        if key in body:
+            f[key] = str(body[key] or "").strip()[:size]
     if "port" in body:
-        try:
-            p = int(body.get("port") or 80)
-            f["port"] = p if 1 <= p <= 65535 else 80
-        except Exception:
-            f["port"] = 80
-    if "https" in body:
-        f["https"] = bool(body.get("https"))
-    if "user" in body:
-        f["user"] = str(body.get("user") or "admin").strip()[:80]
-    if body.get("password"):
-        f["password"] = str(body.get("password")).strip()
-    elif body.get("clearPassword"):
-        f["password"] = ""
-    if "snmpCommunity" in body:
-        f["snmpCommunity"] = str(body.get("snmpCommunity") or "public").strip()[:64]
-    saved["fiberOnt"] = f
+        f["port"] = int(number_between("port", body["port"], 1, 65535)) if body["port"] else None
+    f["password"] = "" if body.get("clearPassword") else secret_for(body.get("password"), saved_f.get("password"), _where(f), _where(saved_f))
+    return f
+
+
+def save_fiber_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    saved["fiberOnt"] = _with((saved or {}).get("fiberOnt") or {}, body)
     return get_fiber_public_config(saved)
 
 
@@ -802,23 +820,12 @@ def fetch_fiber_overview(saved: dict[str, Any]) -> dict[str, Any]:
     if not f.get("enabled"):
         return {"enabled": False, "configured": False}
     if not f.get("host"):
-        return {"enabled": True, "configured": False, "error": "Fiber ONT host/IP is not configured"}
+        return {"enabled": True, "configured": False}
+    about = {"enabled": True, "configured": True, "fetchedAt": int(time.time())}
     try:
-        res = probe_fiber_ont(f)
-        res["enabled"] = True
-        res["configured"] = True
-        res["fetchedAt"] = int(time.time())
-        return res
-    except Exception as e:
-        return {
-            "ok": False,
-            "enabled": True,
-            "configured": True,
-            "host": f.get("host"),
-            "model": SUPPORTED_MODELS.get(str(f.get("model") or "auto"), "Fiber ONT"),
-            "error": str(e),
-            "fetchedAt": int(time.time()),
-        }
+        return {**probe_fiber_ont(f), **about}
+    except Exception as exc:
+        return {**about, "host": f.get("host"), "model": SUPPORTED_MODELS.get(str(f.get("model") or "auto"), ""), **error_answer(exc, "fiber")}
 
 
 # ── Routes (/api/v32/fiber: ONT overview, settings, test) ──
@@ -837,18 +844,7 @@ def _route_fiber_config_post(req: Any) -> None:
 
 
 def _route_fiber_test(req: Any) -> None:
-    body = req.body(allow_empty=True)
-    saved_f = dict(req.settings().get("fiberOnt") or {})
-    merged = {
-        "model": str(body.get("model") or saved_f.get("model") or "auto").strip(),
-        "host": str(body.get("host") or saved_f.get("host") or "").strip(),
-        "port": body.get("port") or saved_f.get("port") or 80,
-        "https": bool(body.get("https") if "https" in body else saved_f.get("https", False)),
-        "user": str(body.get("user") or saved_f.get("user") or "admin").strip(),
-        "password": str(body.get("password") or saved_f.get("password") or "").strip(),
-        "snmpCommunity": str(body.get("snmpCommunity") or saved_f.get("snmpCommunity") or "public").strip(),
-    }
-    req.send(200, probe_fiber_ont(merged))
+    req.send(200, probe_fiber_ont(_with(dict(req.settings().get("fiberOnt") or {}), req.body(allow_empty=True))))
 
 
 ROUTES = [

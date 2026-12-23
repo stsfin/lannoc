@@ -9,7 +9,7 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 ## How incidents get there
 
 - **Automatically**: device-offline, down and outage events from the event history are grouped into one incident when they are less than 15 minutes apart.
-  - The title names the device, or says "WAN / Multi-Device Outage" when the WAN is involved or two or more devices are.
+  - The title names the device, or says how many devices went offline, or that the internet connection was down. It is shown in your language until you change it.
   - Severity is critical for a WAN outage or three or more devices, otherwise warning.
 - **By hand**: **＋ Log Incident**, with a title, severity (critical, warning, info) and notes.
 - **From the Incident Timeline & Runbooks card** (Audit): the ＋ button logs an incident with only a title. The card lists the incidents of this log that are not closed, and its ✓ / ↺ button resolves and reopens them.
@@ -17,7 +17,8 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 ## Status
 
 - **Open** → **Resolved** with the **Resolve** button, and back with **Reopen**.
-- An automatically grouped outage that was still going on when it was grouped starts **Open**. It resolves itself once the outage has been over for 30 minutes, unless someone set its status by hand.
+- An automatic incident stays **Open** as long as one of its devices is offline, and shows for how long. It resolves itself when the last one is back, with the real length of the outage, unless someone set its status by hand.
+- A title, severity or status that you set stays.
 - **Close resolved (N)** closes every resolved incident at once, after a confirmation. Closed incidents:
   - stay saved with all their notes;
   - are hidden from the list until **Show closed (N)** is ticked;

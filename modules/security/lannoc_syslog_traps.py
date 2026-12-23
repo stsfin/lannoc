@@ -70,16 +70,56 @@ def _parse_syslog_packet(raw: bytes, src_ip: str) -> dict[str, Any]:
     }
 
 
+_TRAP_OID = "1.3.6.1.6.3.1.1.4.1.0"
+_TRAP_NAMES = ("coldStart", "warmStart", "linkDown", "linkUp", "authenticationFailure", "egpNeighborLoss")
+_CALM_TRAPS = ("coldStart", "warmStart", "linkUp")
+
+
+def _read_trap(raw: bytes) -> tuple[str, list[str]]:
+    """The name (or number) of an SNMP trap and what came with it. The community, which is a password, is left out."""
+    from snmp_client import _decode_oid, _decode_tlv, _decode_value
+    _, msg, _ = _decode_tlv(raw, 0)
+    _, version, pos = _decode_tlv(msg, 0)
+    if version[-1:] == b"\x03":
+        return "SNMPv3 trap: Z9 cannot read version 3", []
+    _, _community, pos = _decode_tlv(msg, pos)
+    tag, pdu, _ = _decode_tlv(msg, pos)
+    fields, pos = [], 0
+    while pos < len(pdu):
+        t, val, pos = _decode_tlv(pdu, pos)
+        fields.append((t, val))
+    if tag == 0xA4:  # version 1: enterprise, sender, generic, specific, time, values
+        generic, specific = (int.from_bytes(fields[i][1] or b"\0", "big") for i in (2, 3))
+        name = _TRAP_NAMES[generic] if generic < len(_TRAP_NAMES) else f"{_decode_oid(fields[0][1])}.0.{specific}"
+    elif tag in (0xA6, 0xA7):
+        name = ""
+    else:
+        raise ValueError("not a trap")
+    parts, pos, rows = [], 0, fields[-1][1]
+    while pos < len(rows):
+        _, row, pos = _decode_tlv(rows, pos)
+        _, oid_raw, p2 = _decode_tlv(row, 0)
+        vtag, val, _ = _decode_tlv(row, p2)
+        oid, value = _decode_oid(oid_raw), _decode_value(vtag, val)
+        if oid == _TRAP_OID:
+            head, _, last = str(value).rpartition(".")
+            name = _TRAP_NAMES[int(last) - 1] if head == "1.3.6.1.6.3.1.1.5" and 1 <= int(last) <= len(_TRAP_NAMES) else str(value)
+        elif oid != "1.3.6.1.2.1.1.3.0":  # the sender's uptime
+            parts.append(f"{oid} = {value}")
+    return name or "SNMP trap", parts
+
+
 def _parse_snmp_trap_packet(raw: bytes, src_ip: str) -> dict[str, Any]:
-    # Extract readable ASCII tokens/OID hints safely without external ASN.1 libs
-    ascii_parts = re.findall(rb"[ -~]{3,}", raw)
-    summary = " | ".join(p.decode("ascii", errors="ignore") for p in ascii_parts[:8]) or f"SNMP Trap ({len(raw)} bytes)"
+    try:
+        name, parts = _read_trap(raw)
+    except (ValueError, IndexError):
+        name, parts = f"SNMP trap ({len(raw)} bytes) that could not be read", []
     return {
         "id": secrets.token_hex(5),
         "kind": "snmp-trap",
         "sourceIp": src_ip,
-        "severity": "warn",
-        "message": summary[:800],
+        "severity": "notice" if name in _CALM_TRAPS else "warn",
+        "message": " | ".join([name, *parts])[:800],
         "ts": _now_iso(),
     }
 

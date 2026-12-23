@@ -50,6 +50,7 @@ def get_vpn_mesh_public_config(saved: dict[str, Any]) -> dict[str, Any]:
 
 def save_vpn_mesh_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     v = dict((saved or {}).get("vpnMesh") or {})
+    was = (v.get("provider") or "tailscale", v.get("baseUrl") or "")
     if "enabled" in body:
         v["enabled"] = bool(body.get("enabled"))
     if "provider" in body:
@@ -61,6 +62,8 @@ def save_vpn_mesh_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[st
         v["tailnet"] = str(body.get("tailnet") or "-").strip() or "-"
     if body.get("apiToken"):
         v["apiToken"] = str(body.get("apiToken")).strip()
+    elif (v.get("provider") or "tailscale", v.get("baseUrl") or "") != was:
+        v.pop("apiToken", None)  # the token of the old service is not sent to another one
     saved["vpnMesh"] = v
     return get_vpn_mesh_public_config(saved)
 
@@ -131,10 +134,10 @@ def save_vpn_overlay_config(saved: dict[str, Any], body: dict[str, Any]) -> None
 from lannoc_vpn_peers import fetch_vpn_mesh_peers  # noqa: E402,F401  (one VPN peer lookup)
 
 
-def build_v35_digest_summary(saved: dict[str, Any], topo: dict[str, Any]) -> dict[str, Any]:
-    meta = (topo or {}).get("meta") or {}
-    speed_hist = meta.get("speedtestHistory") or []
-    latest_speed = speed_hist[-1] if isinstance(speed_hist, list) and speed_hist else None
+def build_v35_digest_summary(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    from lannoc_wan_speedtest import list_v42_history
+    speed_hist = [r for r in list_v42_history(data_dir, saved) if not r["error"] and r["downMbps"] > 0]
+    latest_speed = speed_hist[-1] if speed_hist else None
 
     fiber_summary = None
     if (saved.get("fiberOnt") or {}).get("enabled"):
@@ -155,7 +158,7 @@ def build_v35_digest_summary(saved: dict[str, Any], topo: dict[str, Any]) -> dic
     return {
         "ok": True,
         "latestSpeedtest": latest_speed,
-        "speedtestCount": len(speed_hist) if isinstance(speed_hist, list) else 0,
+        "speedtestCount": len(speed_hist),
         "fiberOnt": fiber_summary,
         "recentAudit": audit_rows,
         "generatedAt": int(time.time()),
@@ -339,7 +342,7 @@ def _route_vpn_mesh_config_post(req: Any) -> None:
 def _route_digest_preview(req: Any) -> None:
     try:
         saved = req.settings()
-        req.send(200, build_v35_digest_summary(saved, req.topology()))
+        req.send(200, build_v35_digest_summary(saved, req.data_dir))
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 

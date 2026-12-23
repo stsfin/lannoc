@@ -5,7 +5,6 @@ Supports:
   - Cleartext, MD5, and SCRAM-SHA-256 authentication (RFC 5802 / PostgreSQL 10+)
   - Optional TLS (sslmode=require) via Python stdlib ssl
   - Parameterized-safe SQL escaping & JSONB helpers
-  - Automatic fallback to psycopg / psycopg2 if installed, otherwise pure stdlib TCP
 """
 from __future__ import annotations
 
@@ -14,11 +13,12 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import socket
 import ssl
 import struct
 import urllib.parse
-from typing import Any
+from typing import Any, Callable
 
 
 def parse_pg_dsn(dsn: str) -> dict[str, Any]:
@@ -54,6 +54,20 @@ def sql_lit(val: Any) -> str:
         return "'" + s.replace("'", "''") + "'::jsonb"
     s = str(val).replace("\x00", "")
     return "'" + s.replace("'", "''") + "'"
+
+
+def translate_outside_literals(sql: str, change: Callable[[str], str], prefix: str = "") -> str:
+    """Runs change() on the SQL without the texts in it, so that a device note such as "now()" is stored as it is.
+    INTERVAL '8 hours' belongs to the SQL and stays in place. prefix goes before every text."""
+    kept: list[str] = []
+
+    def stash(m: re.Match[str]) -> str:
+        if m[0][0] != "'":
+            return m[0]
+        kept.append(prefix + m[0])
+        return f"\x01{len(kept) - 1}\x01"
+    s = change(re.sub(r"\bINTERVAL\s*'\d+\s+hours?'|'(?:''|[^'])*'", stash, sql.strip(), flags=re.I))
+    return re.sub("\x01(\\d+)\x01", lambda m: kept[int(m[1])], s).strip()
 
 
 class PGWireClient:

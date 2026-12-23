@@ -192,11 +192,23 @@
           <button type="button" class="btn xs primary" id="v273-gen">${esc(t("v273GenBtn", "Create Portal Token"))}</button>
         </div>
         <div id="v273-out"></div>
+        <div id="v273-list"></div>
       </div>`;
+    const showTokens = async () => {
+      const list = box.querySelector("#v273-list");
+      let rows = [];
+      try { rows = (await api("/api/v56/portal/tokens")).tokens || []; } catch (e) { list.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
+      list.innerHTML = rows.map((r) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px"><span><strong>${esc(r.customer_id)}</strong> · ${esc(r.label)} · <code>${esc(r.token_hint)}</code></span><button type="button" class="btn xs v273-revoke" data-id="${esc(r.id)}">${esc(t("v63TokRevoke", "Revoke"))}</button></div>`).join("");
+      list.querySelectorAll(".v273-revoke").forEach((b) => b.addEventListener("click", async () => {
+        try { await api("/api/v56/portal/tokens/revoke", { method: "POST", headers: hdrs(), body: JSON.stringify({ id: b.dataset.id }) }); showTokens(); } catch (e) { toast(e.message, "err"); }
+      }));
+    };
+    showTokens();
     box.querySelector("#v273-gen")?.addEventListener("click", async () => {
       try {
         const res = await api("/api/v56/portal/tokens/create", { method: "POST", headers: hdrs(), body: JSON.stringify({ customer_id: box.querySelector("#v273-cid").value, label: box.querySelector("#v273-lbl").value }) });
         box.querySelector("#v273-out").innerHTML = `<div style="padding:10px;border:1px solid var(--accent,#22d3ee);border-radius:8px;background:var(--panel2);font-family:monospace">${esc(t("v83TokenCopyOnce", "Token (shown once, copy it now)"))}: <strong>${esc(res.token)}</strong></div>`;
+        showTokens();
       } catch (e) { toast(e.message, "err"); }
     });
   }

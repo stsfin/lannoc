@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from lannoc_common import node_ips, number_between, read_json, to_float, write_json
+from lannoc_unifi import nearby_wifi, signal_dbm
 
 
 def _now_iso() -> str:
@@ -89,14 +90,6 @@ def _popen_kwargs() -> dict[str, Any]:
     if os.name == "nt":
         return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
     return {}
-
-
-def _resolve_secret_cfg(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    from lannoc_automation import resolve_secret
-    return resolve_secret(s)
 
 
 def _mask(val: str) -> str:
@@ -214,65 +207,22 @@ def _rssi_to_pct(rssi: Any) -> int | None:
 
 
 def _scan_unifi_wifi(saved: dict[str, Any]) -> list[dict[str, Any]]:
-    """Pull neighboring & managed AP channels from Ubiquiti UniFi Controller (stat/rogueap)."""
-    uni = (saved or {}).get("unifi") or (saved or {}).get("router") or {}
-    if not isinstance(uni, dict):
-        return []
-    rtype = str(uni.get("type") or uni.get("provider") or "").lower()
-    host = str(uni.get("host") or uni.get("url") or "").strip().rstrip("/")
-    if not host or ("unifi" not in rtype and not (saved or {}).get("unifi")):
-        return []
-    if not host.startswith(("http://", "https://")):
-        host = f"https://{host}"
-    site = str(uni.get("site") or "default").strip() or "default"
-    user = str(uni.get("user") or uni.get("username") or "").strip()
-    pw = _resolve_secret_cfg(str(uni.get("password") or uni.get("pass") or ""))
-    api_key = _resolve_secret_cfg(str(uni.get("apiKey") or ""))
-    ctx = ssl._create_unverified_context()
+    """The networks that the access points of the saved UniFi consoles hear."""
     aps: list[dict[str, Any]] = []
-    try:
-        opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(),
-            urllib.request.HTTPSHandler(context=ctx),
-        )
-        headers: dict[str, str] = {"Accept": "application/json"}
-        if api_key:
-            headers["X-API-KEY"] = api_key
-        elif user and pw:
-            login_body = json.dumps({"username": user, "password": pw}).encode("utf-8")
-            for lp in (f"{host}/api/auth/login", f"{host}/api/login"):
-                try:
-                    req = urllib.request.Request(lp, data=login_body, headers={"Content-Type": "application/json"}, method="POST")
-                    with opener.open(req, timeout=5) as r:
-                        if r.status < 300:
-                            break
-                except Exception:
-                    continue
-        for prefix in (f"{host}/proxy/network/api/s/{site}", f"{host}/api/s/{site}"):
-            try:
-                req = urllib.request.Request(f"{prefix}/stat/rogueap", headers=headers)
-                with opener.open(req, timeout=6) as r:
-                    jd = json.loads(r.read().decode("utf-8", "ignore"))
-                for row in (jd.get("data") or [])[:60]:
-                    ch = int(row.get("channel") or 0)
-                    if ch <= 0:
-                        continue
-                    band = "2.4 GHz" if ch <= 14 else ("6 GHz" if ch > 177 else "5 GHz")
-                    aps.append({
-                        "ssid": str(row.get("essid") or "(Hidden SSID)")[:48],
-                        "bssid": str(row.get("bssid") or "").lower(),
-                        "channel": ch,
-                        "band": band,
-                        "signalPct": _rssi_to_pct(row.get("rssi") or row.get("signal")),
-                        "security": str(row.get("security") or ""),
-                        "source": "unifi",
-                    })
-                if aps:
-                    break
-            except Exception:
-                continue
-    except Exception:
-        return []
+    for row in nearby_wifi(saved or {})[:120]:
+        ch = int(to_float(row.get("channel")) or 0)
+        if ch <= 0:
+            continue
+        six = str(row.get("band") or row.get("radio") or "") in ("6e", "6g") or ch > 177
+        aps.append({
+            "ssid": str(row.get("essid") or "(Hidden SSID)")[:48],
+            "bssid": str(row.get("bssid") or "").lower(),
+            "channel": ch,
+            "band": "6 GHz" if six else "2.4 GHz" if ch <= 14 else "5 GHz",
+            "signalPct": _rssi_to_pct(signal_dbm(row)),
+            "security": str(row.get("security") or ""),
+            "source": "unifi",
+        })
     return aps
 
 
@@ -347,7 +297,8 @@ def scan_wifi_radar(saved: dict[str, Any], topology: dict[str, Any] | None = Non
 
     uni_aps = _scan_unifi_wifi(saved or {})
     if uni_aps:
-        aps = aps + uni_aps
+        heard = {str(a.get("bssid") or "").lower() for a in aps} - {""}
+        aps = aps + [a for a in uni_aps if a["bssid"] not in heard]  # this computer hears some of them too
         sources.append("unifi")
 
     topo_aps = _scan_topology_router_wifi(topology)
@@ -369,6 +320,8 @@ def scan_wifi_radar(saved: dict[str, Any], topology: dict[str, Any] | None = Non
     ch24_scores: dict[int, float] = {ch: 0.0 for ch in range(1, 14)}
     ch5_scores: dict[int, float] = {ch: 0.0 for ch in (36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 149, 153, 157, 161, 165)}
     for ap in aps:
+        if ap.get("band") == "6 GHz":
+            continue  # its channel numbers overlap with those of the other bands
         ch = int(ap.get("channel") or 0)
         weight = max(0.15, float(ap["signalPct"] if ap.get("signalPct") is not None else 50) / 100.0)
         if 1 <= ch <= 13:

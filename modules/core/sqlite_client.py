@@ -14,6 +14,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from pg_client import translate_outside_literals
+
 _JSON_COLS = {"permissions", "data", "prefs", "details"}
 _BOOL_COLS = {"is_active"}
 
@@ -39,8 +41,7 @@ def resolve_sqlite_path(dsn: str) -> Path:
     return p
 
 
-def _translate_pg_to_sqlite(sql: str) -> str:
-    s = sql
+def _to_sqlite(s: str) -> str:
     # DDL translations
     s = re.sub(r"\bBIGSERIAL\s+PRIMARY\s+KEY\b", "INTEGER PRIMARY KEY AUTOINCREMENT", s, flags=re.I)
     s = re.sub(r"\bSERIAL\s+PRIMARY\s+KEY\b", "INTEGER PRIMARY KEY AUTOINCREMENT", s, flags=re.I)
@@ -58,6 +59,10 @@ def _translate_pg_to_sqlite(sql: str) -> str:
     s = re.sub(r"\bNOW\(\)", "datetime('now')", s, flags=re.I)
     s = re.sub(r"\bLEFT\s*\(\s*([^,]+?)\s*,\s*(\d+)\s*\)", r"substr(\1, 1, \2)", s, flags=re.I)
     return s
+
+
+def _translate_pg_to_sqlite(sql: str) -> str:
+    return translate_outside_literals(sql, _to_sqlite)
 
 
 def _split_sql_statements(sql: str) -> list[str]:
@@ -128,7 +133,7 @@ class SQLiteWireClient:
         assert self._conn is not None
 
         # Handle PG version probe cleanly
-        if "SELECT version() AS ver" in sql:
+        if sql.lstrip().startswith("SELECT version() AS ver"):
             return [{
                 "ver": f"SQLite {sqlite3.sqlite_version} (Bundled WAL)",
                 "db": str(self.db_path),

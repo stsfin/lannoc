@@ -18,6 +18,7 @@ from lannoc_common import (
     http_get_text as _http_get_text,
     make_ssl_ctx as _make_ssl_ctx,
 )
+from lannoc_unifi import UnifiConsole, read_console
 
 
 def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
@@ -33,67 +34,7 @@ def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: boo
     wan: dict[str, Any] = {}
 
     if rt == "unifi":
-        opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(),
-            urllib.request.HTTPSHandler(context=_make_ssl_ctx(not verify_ssl)),
-        )
-        login_body = json.dumps({"username": user, "password": password}).encode("utf-8")
-        unifi_os = False
-        for login_path in ("/api/auth/login", "/api/login"):
-            try:
-                req = urllib.request.Request(
-                    f"{base}{login_path}",
-                    data=login_body,
-                    method="POST",
-                    headers={"Content-Type": "application/json", "Accept": "application/json"},
-                )
-                with opener.open(req, timeout=5.0) as resp:
-                    if 200 <= int(getattr(resp, "status", 200)) < 300:
-                        unifi_os = login_path.startswith("/api/auth")
-                        break
-            except Exception:
-                if login_path == "/api/login":
-                    raise
-        prefix = "/proxy/network/api/s/default" if unifi_os else "/api/s/default"
-        with opener.open(urllib.request.Request(f"{base}{prefix}/stat/sta", headers={"Accept": "application/json"}), timeout=5.0) as r1:
-            sta = json.loads(r1.read().decode("utf-8", errors="replace")).get("data") or []
-            for st in sta:
-                if not isinstance(st, dict):
-                    continue
-                clients.append({
-                    "mac": str(st.get("mac") or "").upper(),
-                    "ip": str(st.get("ip") or st.get("last_ip") or "").strip(),
-                    "hostname": str(st.get("hostname") or st.get("name") or "").strip(),
-                    "rssi": st.get("rssi"),
-                    "apMac": str(st.get("ap_mac") or "").upper(),
-                    "wired": bool(st.get("is_wired")),
-                })
-        try:
-            with opener.open(urllib.request.Request(f"{base}{prefix}/stat/device", headers={"Accept": "application/json"}), timeout=5.0) as r2:
-                devs = json.loads(r2.read().decode("utf-8", errors="replace")).get("data") or []
-                for dv in devs:
-                    if isinstance(dv, dict):
-                        aps.append({
-                            "mac": str(dv.get("mac") or "").upper(),
-                            "name": str(dv.get("name") or dv.get("model") or "").strip(),
-                            "ip": str(dv.get("ip") or "").strip(),
-                            "model": str(dv.get("model") or "").strip(),
-                            "clients": int(dv.get("num_sta") or 0),
-                        })
-        except Exception:
-            pass
-        try:
-            with opener.open(urllib.request.Request(f"{base}{prefix}/stat/health", headers={"Accept": "application/json"}), timeout=5.0) as r3:
-                health = json.loads(r3.read().decode("utf-8", errors="replace")).get("data") or []
-                for h in health:
-                    if isinstance(h, dict) and h.get("subsystem") == "wan":
-                        wan["rxMbps"] = round(float(h.get("rx_bytes-r") or 0) * 8 / 1_000_000, 2)
-                        wan["txMbps"] = round(float(h.get("tx_bytes-r") or 0) * 8 / 1_000_000, 2)
-                        wan["up"] = str(h.get("status") or "").lower() == "ok"
-                        break
-        except Exception:
-            pass
-        return {"ok": True, "routerType": "unifi", "clients": clients, "leases": leases, "aps": aps, "wan": wan}
+        return read_console(UnifiConsole(host, port, use_https, verify_ssl, user, password))
 
     if rt in ("opnsense", "pfsense"):
         raw = _http_get_text(f"{base}/api/diagnostics/interface/getArp", headers=headers, timeout_sec=5.0, insecure_ssl=not verify_ssl, secret_to_redact=password)

@@ -21,13 +21,14 @@ import tempfile
 import threading
 import time
 import ipaddress
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 from business_mode import get_session_user
-from lannoc_common import KeyedError, node_macs, number_between, replace_file, url_without_secrets
+from lannoc_common import KeyedError, node_macs, number_between, open_url, replace_file, secret_for, service_refused, url_without_secrets
 
 
 _jobs_lock = threading.Lock()
@@ -422,10 +423,12 @@ def _bridge_http(url: str, token: str, method: str = "GET", payload: dict[str, A
         hdrs["Content-Type"] = "application/json"
         data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
-    ctx = ssl._create_unverified_context()
-    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-        raw = resp.read().decode("utf-8", errors="replace")
-        return json.loads(raw) if raw.strip() else {}
+    try:
+        with open_url(req, timeout, insecure=True) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        raise service_refused("AWX" if "/api/v2/" in url else "Semaphore", exc.code, exc.reason) from exc
+    return json.loads(raw) if raw.strip() else {}
 
 
 def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
@@ -481,7 +484,8 @@ def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
                 })
         return {"ok": True, "configured": True, "provider": provider, "url": url_without_secrets(url), "templates": templates, "runs": runs}
     except Exception as exc:
-        return {"ok": False, "configured": True, "provider": provider, "url": url_without_secrets(url), "error": str(exc), "templates": [], "runs": []}
+        why = exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)}
+        return {**why, "configured": True, "provider": provider, "url": url_without_secrets(url), "templates": [], "runs": []}
 
 
 def trigger_bridge_template(settings: dict[str, Any], template_id: Any) -> dict[str, Any]:
@@ -616,12 +620,12 @@ def _route_bridge_config(req: Any) -> None:
 
     def _mut(cur: dict[str, Any]) -> dict[str, Any]:
         prev = cur.get("ansibleBridge") if isinstance(cur.get("ansibleBridge"), dict) else {}
-        tok = str(body.get("token") or "").strip()
+        tok = "" if prov == "none" else secret_for(body.get("token"), prev.get("token"), body.get("url"), prev.get("url"))
         cur["ansibleBridge"] = {
             "provider": prov,
             "url": str(body.get("url") or "").strip()[:240],
             "projectId": str(body.get("projectId") or "1").strip()[:32],
-            "token": tok if (tok or prov == "none") else str(prev.get("token") or ""),
+            "token": tok,
         }
         return cur
     cur = req.update_settings(_mut)

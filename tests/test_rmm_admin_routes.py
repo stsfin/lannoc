@@ -2,6 +2,7 @@
 state in a temp folder with synthetic data, in both directions (save, read back, delete). Only the outside calls (GitHub,
 flows) are stubbed."""
 import _paths  # noqa: F401
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,7 +51,7 @@ class RmmAdminRouteTests(unittest.TestCase):
         (self.d / "topology.json").write_text('{"nodes": [], "links": []}', encoding="utf-8")
         self.settings = {"flows": []}
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
-            "read_settings": lambda: dict(self.settings), "load_topology": lambda: {"nodes": [], "links": []},
+            "read_settings": lambda: dict(self.settings), "load_topology": lambda: json.loads((self.d / "topology.json").read_text(encoding="utf-8")),
             "topology_path": lambda: self.d / "topology.json",
         })
         self.router.add(lannoc_rmm_admin_routes)

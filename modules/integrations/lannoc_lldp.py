@@ -1,13 +1,15 @@
 """Z9 Control Center: links from LLDP / CDP neighbours (/api/lldp/discover).
 
-Asks the switches, routers, access points and servers on the map over SNMP who is plugged into them, and draws or confirms the
-links between devices that are both on the map. Sign-in and the admin check run in serve_map before the router.
+Asks the switches, routers, access points and servers on the map over SNMP, and the saved UniFi consoles over their API, who is
+plugged into them, and draws or confirms the links between devices that are both on the map. Sign-in and the admin check run in serve_map before the router.
 """
 from __future__ import annotations
 
 import re
 from typing import Any
 
+from lannoc_common import node_ips
+from lannoc_unifi import saved_neighbours
 from snmp_client import poll_lldp_cdp_neighbors
 
 _INFRA = {"switch", "unmanaged_switch", "router", "ap", "server"}
@@ -83,6 +85,8 @@ def _route_discover(req: Any) -> None:
             "timeout": max(0.5, min(10.0, float(cfg.timeout_sec or 2.0))),
         }
         polled = found = 0
+        only_host = str(body.get("host") or "").strip()
+        unifi = [] if only_host else saved_neighbours(req.settings())[0]  # before the lock: it may take seconds
         count = {"created": 0, "confirmed": 0, "": 0}
         details: list[dict[str, Any]] = []
         with req.service("scan_lock"):
@@ -91,12 +95,22 @@ def _route_discover(req: Any) -> None:
             links = topo.get("links") or []
             normalize_mac = req.service("home_router")["normalize_mac"]
             by_mac, by_name = _index(nodes, normalize_mac)
-            for src, host in _targets(nodes, str(body.get("host") or "").strip()):
+            heard: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+            for u in unifi:
+                polled += 1
+                src = next((by_mac[normalize_mac(m)] for m in u["macs"] if normalize_mac(m) in by_mac), None) or next((n for n in nodes if set(node_ips(n)) & set(u["ips"])), None)
+                if src:
+                    heard.append((src, u["neighbours"]))
+            told = {str(s.get("id")) for s, _ in heard}
+            for src, host in _targets(nodes, only_host):
+                if str(src.get("id")) in told:
+                    continue
                 try:
-                    neighbours = poll_lldp_cdp_neighbors(host, **ask)
+                    heard.append((src, poll_lldp_cdp_neighbors(host, **ask)))
                     polled += 1
                 except Exception:
                     continue
+            for src, neighbours in heard:
                 for nb in neighbours:
                     found += 1
                     name = str(nb.get("remoteName") or "").strip().lower()

@@ -175,7 +175,7 @@ class AiLanguageTests(unittest.TestCase):
 
     def test_fixed_response_language_wins(self):
         self.configure("en")
-        auto.draft_ai_incident_report({}, {"nodes": []}, self.d, {"title": "Synthetic outage", "lang": "fi"})
+        auto.draft_ai_incident_report({}, {"nodes": []}, self.d, {"title": "Synthetic outage", "device": "syn-gw", "lang": "fi"})
         sp = self.system_prompt()
         self.assertIn("in English", sp)
         self.assertIn("language 'en'", sp)

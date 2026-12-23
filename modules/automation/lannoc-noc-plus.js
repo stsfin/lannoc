@@ -36,6 +36,8 @@
     return "";
   };
 
+  const errText = (d) => (d?.error_key ? window.LanMapCore.serverText(d.error_key, d.error, d.error_params) : trText(d?.error || t("ui.errorWord", "Error")));
+
   const apiBase = () => (typeof window.apiBase === "function" ? window.apiBase() : "");
   const authFetch = (url, opts = {}) => {
     if (typeof window.authFetch === "function") return window.authFetch(url, opts);
@@ -1163,6 +1165,12 @@
       portEl.value = defPorts[typeEl.value] || "";
     };
     typeEl.onchange();
+    const saveConfigs = async (configs) => {
+      const r = await authFetch(`${apiBase()}/api/noc/vendor-configs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ configs }) });
+      const d = await r.json().catch(() => ({}));
+      document.getElementById("nocp-vnd-out").innerHTML = r.ok ? "" : `<span style="color:var(--red)">${esc(errText(d))}</span>`;
+      loadSaved();
+    };
     const loadSaved = async () => {
       try {
         const [cr, lr] = await Promise.all([
@@ -1170,27 +1178,29 @@
           authFetch(`${apiBase()}/api/noc/vendor-live`).then((r) => r.json()),
         ]);
         const cfgs = cr.configs || [];
-        const liveMap = Object.fromEntries((lr.items || []).map((x) => [x.id, x]));
+        const items = lr.items || [];
         const el = document.getElementById("nocp-vnd-saved");
         if (!el) return;
-        el.innerHTML = cfgs.length
-          ? `<table class="nocp-table"><tbody>${cfgs.map((c, idx) => {
-              const lv = liveMap[c.id];
-              const st = lv ? (lv.ok ? `🟢 ${esc(lv.polledAt || "OK")}` : `🔴 ${esc(trText(lv.error || ""))}`) : "—";
-              return `<tr><td><b>${esc(c.vendor)}</b></td><td>${esc(c.host)}</td><td>${st}</td><td><button type="button" class="btn xs nocp-vc-del" data-idx="${idx}">✕</button></td></tr>`;
-            }).join("")}</tbody></table>`
-          : `<span class="hint">${esc(t("ui.noSavedIntegrations", "No saved vendor integrations yet."))}</span>`;
+        const state = (lv) => (lv ? `<span class="badge ${lv.ok ? "ok" : "warn"}">${lv.ok ? "OK" : esc(errText(lv))}</span> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(lv.polledAt) ?? lv.polledAt ?? "")}</span>` : "—");
+        const own = cfgs.map((c, idx) => `<tr><td><b>${esc(c.vendor)}</b></td><td>${esc(c.host)}</td><td>${state(items.find((x) => x.id === c.id))}</td><td><button type="button" class="btn xs nocp-vc-del" data-idx="${idx}">✕</button></td></tr>`);
+        const other = items.filter((x) => !cfgs.some((c) => c.id === x.id)).map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.host)}</td><td>${state(x)}</td><td></td></tr>`);
+        el.innerHTML = `<div class="hint" style="margin-bottom:6px">${esc(t("ui.vndEvery", "Z9 asks these every 15 minutes."))}</div>` + (own.length + other.length
+          ? `<table class="nocp-table"><tbody>${[...own, ...other].join("")}</tbody></table>`
+          : `<span class="hint">${esc(t("ui.noSavedIntegrations", "No saved vendor integrations yet."))}</span>`);
         el.querySelectorAll(".nocp-vc-del").forEach((b) => {
           b.onclick = async () => {
             cfgs.splice(Number(b.dataset.idx), 1);
-            await authFetch(`${apiBase()}/api/noc/vendor-configs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ configs: cfgs }) });
-            loadSaved();
+            await saveConfigs(cfgs);
           };
         });
       } catch (_) {}
     };
     loadSaved();
     document.getElementById("nocp-vnd-save").onclick = async () => {
+      if (typeEl.value !== "tplink_cloud" && !document.getElementById("nocp-vnd-host").value.trim()) {
+        document.getElementById("nocp-vnd-out").innerHTML = `<span style="color:var(--red)">${esc(t("ui.hwErrHost", "Enter the device's host name or IP address."))}</span>`;
+        return;
+      }
       const cr = await authFetch(`${apiBase()}/api/noc/vendor-configs`).then((r) => r.json());
       const cfgs = cr.configs || [];
       cfgs.push({
@@ -1202,14 +1212,13 @@
         apiToken: document.getElementById("nocp-vnd-pass").value,
         enabled: true,
       });
-      await authFetch(`${apiBase()}/api/noc/vendor-configs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ configs: cfgs }) });
-      loadSaved();
+      await saveConfigs(cfgs);
     };
     document.getElementById("nocp-vnd-poll").onclick = async () => {
       const out = document.getElementById("nocp-vnd-out");
       out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
       const d = await authFetch(`${apiBase()}/api/noc/vendor-poll`, { method: "POST" }).then((r) => r.json());
-      out.innerHTML = `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`;
+      out.innerHTML = d.ok ? "" : `<span style="color:var(--red)">${esc(errText(d))}</span>`;  // the answers are in the list below
       loadSaved();
     };
     document.getElementById("nocp-vnd-run").onclick = async () => {
@@ -1228,8 +1237,8 @@
       });
       const d = await r.json();
       out.innerHTML = d.ok
-        ? `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
-        : `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
+        ? `${d.onlyReachable ? `<div class="hint">${esc(t("ui.vndOnlyReachable", "The router answers, but Z9 cannot read this model's data."))}</div>` : ""}<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
+        : `<span style="color:var(--red)">${esc(errText(d))}</span>`;
     };
   }
 
@@ -1259,7 +1268,8 @@
       </div>
     `;
     const postSys = async (payload) => {
-      await authFetch(`${apiBase()}/api/noc/syslog`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const r = await authFetch(`${apiBase()}/api/noc/syslog`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!r.ok) { window.LanMapCore.toast(errText(await r.json().catch(() => ({}))), "error"); return; }
       renderSyslogTab(body);
     };
     document.getElementById("nocp-sys-start").onclick = () => postSys({ action: "start", syslogPort: Number(document.getElementById("nocp-sys-p1").value || 5140), trapPort: Number(document.getElementById("nocp-sys-p2").value || 1620) });
@@ -1288,7 +1298,7 @@
       </div>
       <div class="nocp-card">
         <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("shield", 14)} ${esc(t("ui.firmwareEolTitle", "Hardware / Firmware Lifecycle & EOL Tracker"))}</div>
-        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.firmwareEolDesc", "Audit reported router, switch, and server firmware versions against known outdated or End-of-Life releases."))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.firmwareEolDesc", "Compares the versions your devices report with a short list of old ones. It does not tell whether a version is the newest."))}</div>
         <button type="button" class="btn xs" id="nocp-fw-run">${esc(t("ui.scanFirmwareBtn", "Check Firmware & EOL"))}</button>
         <div id="nocp-fw-out" style="margin-top:8px"></div>
       </div>
@@ -1301,24 +1311,26 @@
       const out = document.getElementById("nocp-tr-out");
       if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || ""))}</span>`; return; }
       const chain = (d.hops || []).map((h) => `<span class="badge ok">${esc(h.label)}${h.port ? ` [${esc(h.port)}]` : ""}${h.vlan ? ` VLAN ${esc(h.vlan)}` : ""}</span>`).join(" → ");
-      const upsHtml = (d.poweredBy || []).map((u) => `<span class="badge">🔋 ${esc(u.label)}</span>`).join(" ");
-      out.innerHTML = `<div style="margin:6px 0">${chain} ${upsHtml ? ` ← ${upsHtml}` : ""}</div>`;
+      const upsHtml = (d.poweredBy || []).map((u) => `<span class="badge">${ico("battery", 12)} ${esc(u.label)}</span>`).join(" ");
+      out.innerHTML = `<div style="margin:6px 0">${chain} ${upsHtml ? ` ← ${upsHtml}` : ""}</div>${d.reachesRouter === false ? `<div class="hint">${esc(t("ui.traceNoRouter", "The map has no unbroken line of links from this device to a router."))}</div>` : ""}`;
     };
     document.getElementById("nocp-dd-run").onclick = async () => {
       const out = document.getElementById("nocp-dd-out");
       out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
       const d = await authFetch(`${apiBase()}/api/noc/dhcp-dns`).then((r) => r.json());
-      const confHtml = [...(d.ipConflicts || []).map((c) => `⚠️ IP ${esc(c.ip)}: ${esc(c.devices.join(", "))}`), ...(d.macConflicts || []).map((c) => `⚠️ MAC ${esc(c.mac)}: ${esc(c.devices.join(", "))}`)].join("<br>");
-      out.innerHTML = `${confHtml ? `<div class="nocp-disclaimer">${confHtml}</div>` : ""}<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>PTR</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
-        (d.dnsRows || []).slice(0, 40).map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${esc(r.ptr || "—")}</td><td>${r.mismatch ? `<span class="badge warn">PTR≠A</span>` : (r.ptr && r.forwardIp ? `<span class="badge ok">OK</span>` : "—")}</td></tr>`).join("")
-      }</tbody></table>`;
+      const confHtml = [...(d.ipConflicts || []).map((c) => `IP ${esc(c.ip)}: ${esc(c.devices.join(", "))}`), ...(d.macConflicts || []).map((c) => `MAC ${esc(c.mac)}: ${esc(c.devices.join(", "))}`)].join("<br>");
+      out.innerHTML = `${confHtml ? `<div class="nocp-disclaimer">${confHtml}</div>` : `<div class="hint">${esc(t("ui.dhcpNoConflict", "No address is used by two devices on the map."))}</div>`}<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>PTR</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
+        (d.dnsRows || []).slice(0, 40).map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${esc(r.ptr || "—")}</td><td>${r.mismatch ? `<span class="badge warn">${esc(t("ui.dnsMismatch", "The name leads to another address"))}</span>` : (r.ptr && r.forwardIp ? `<span class="badge ok">OK</span>` : "—")}</td></tr>`).join("")
+      }</tbody></table>${d.dnsTotal > Math.min(40, (d.dnsRows || []).length) ? `<div class="hint">${esc(t("ui.shownOf", "{n} of {total} shown", { n: Math.min(40, (d.dnsRows || []).length), total: d.dnsTotal }))}</div>` : ""}`;
     };
     document.getElementById("nocp-fw-run").onclick = async () => {
       const out = document.getElementById("nocp-fw-out");
       out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
       const d = await authFetch(`${apiBase()}/api/noc/firmware-eol`).then((r) => r.json());
+      const verdict = (it) => ({ fwOldRouterOs: t("ui.fwOldRouterOs", "RouterOS 6: the old main version"), fwOldSystem: t("ui.fwOldSystem", "No longer updated by its maker") }[it.note]
+        || (it.status === "unlisted" ? t("ui.fwUnlisted", "Not on the list of old versions") : t("ui.unknown", "Unknown")));
       out.innerHTML = `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>${esc(t("ui.colModel", "Model"))}</th><th>${esc(t("ui.colFirmware", "Firmware"))}</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
-        (d.items || []).map((it) => `<tr><td>${esc(it.label)}</td><td>${esc(it.model || it.vendor || "—")}</td><td>${esc(it.firmware || "—")}</td><td><span class="badge ${it.status === "outdated" ? "warn" : (it.status === "ok" ? "ok" : "")}">${esc(trText(it.note || it.status))}</span></td></tr>`).join("")
+        (d.items || []).map((it) => `<tr><td>${esc(it.label)}</td><td>${esc(it.model || it.vendor || "—")}</td><td>${esc(it.firmware || "—")}</td><td><span class="badge ${it.status === "outdated" ? "warn" : ""}">${esc(verdict(it))}</span></td></tr>`).join("")
       }</tbody></table>`;
     };
   }

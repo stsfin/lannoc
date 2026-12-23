@@ -34,6 +34,7 @@ from typing import Any
 
 from lannoc_common import csv_cell, node_ips
 from lannoc_lldp import _index as _device_index, _port_number
+from lannoc_unifi import saved_neighbours
 from snmp_client import poll_lldp_cdp_neighbors, snmp_get
 
 # ── 3. IPAM Pro (Utilization, Next Free IP, Conflicts & NetBox CSV) ──────────
@@ -395,9 +396,16 @@ def build_network_change_feed(data_dir: pathlib.Path, days: int = 30, query: str
 
 # ── 1. LLDP / CDP Neighbor Auto-Wiring ───────────────────────────────────────
 
-def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None = None, normalize_mac: Any = None) -> dict[str, Any]:
+def _find_node(nodes: list[dict[str, Any]], by_mac: dict[str, dict[str, Any]], norm: Any, device: dict[str, Any]) -> dict[str, Any] | None:
+    """The map device of a UniFi device: by any of its MAC addresses, else by address."""
+    hit = next((by_mac[norm(m)] for m in device["macs"] if norm(m) in by_mac), None)
+    return hit or next((n for n in nodes if isinstance(n, dict) and set(node_ips(n)) & set(device["ips"])), None)
+
+
+def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None = None, normalize_mac: Any = None, settings: dict[str, Any] | None = None) -> dict[str, Any]:
     """The links that the neighbour tables (LLDP and CDP over SNMP) of the switches, routers and access points show.
-    `ask` holds community, version, port and timeout from the SNMP card. Nothing is changed: the page shows the list."""
+    `ask` holds community, version, port and timeout from the SNMP card. The UniFi consoles in `settings` give their neighbour
+    tables without SNMP. Nothing is changed: the page shows the list."""
     nodes = (topology or {}).get("nodes") or []
     links = (topology or {}).get("links") or []
     existing_pairs = set()
@@ -409,7 +417,10 @@ def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None
     norm = normalize_mac or (lambda m: str(m or "").strip().upper().replace("-", ":"))
     by_mac, by_name = _device_index([n for n in nodes if isinstance(n, dict)], norm)
     discovered: list[dict[str, Any]] = []
-    infra = [(n, node_ips(n)[0]) for n in nodes if n.get("category") in ("switch", "router", "ap", "unmanaged_switch") and node_ips(n)][:24]
+    unifi, unifi_failed = saved_neighbours(settings or {})
+    unifi_nodes = [_find_node(nodes, by_mac, norm, u) for u in unifi]
+    told = {str(n.get("id")) for n in unifi_nodes if n}  # no need to ask these over SNMP
+    infra = [(n, node_ips(n)[0]) for n in nodes if n.get("category") in ("switch", "router", "ap", "unmanaged_switch") and node_ips(n) and str(n.get("id")) not in told][:24]
 
     def neighbours(host: str) -> list[dict[str, str]] | None:
         """None: the device does not answer over SNMP. The poll itself gives an empty list for that too."""
@@ -425,11 +436,18 @@ def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None
     # 1a. Neighbour tables, several devices at a time: one that does not answer costs seconds
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         answers = list(pool.map(neighbours, [ip for _, ip in infra]))
-    for (sw, _ip), found in zip(infra, answers):
+    not_on_map: list[dict[str, str]] = []
+    heard = [(sw, "", found) for (sw, _ip), found in zip(infra, answers)] + [(n, u["name"], u["neighbours"]) for n, u in zip(unifi_nodes, unifi)]
+    for sw, sw_name, found in heard:
+        if sw is None and found:
+            not_on_map.append({"name": sw_name, "mac": "", "port": "", "seenBy": ""})
         for nb in found or []:
             name = str(nb.get("remoteName") or "").strip().lower()
             target = by_mac.get(norm(nb.get("remoteMac") or "") or "-") or (by_name.get(name) or by_name.get(name.split(".")[0]) if name else None)
-            if not target or target.get("id") == sw.get("id"):
+            if not target:
+                not_on_map.append({"name": str(nb.get("remoteName") or ""), "mac": str(nb.get("remoteMac") or ""), "port": str(nb.get("remotePort") or ""),
+                                   "seenBy": sw_name or str((sw or {}).get("label") or "")})
+            if not target or not sw or target.get("id") == sw.get("id"):
                 continue
             discovered.append({
                 "srcId": str(sw["id"]),
@@ -470,7 +488,8 @@ def discover_lldp_cdp_links(topology: dict[str, Any], ask: dict[str, Any] | None
             seen_p.add(k)
             unique.append(d)
 
-    return {"ok": True, "probedSwitches": len(infra), "answered": sum(1 for a in answers if a is not None), "links": unique}
+    return {"ok": True, "probedSwitches": len(infra) + len(unifi) + unifi_failed, "answered": sum(1 for a in answers if a is not None) + len(unifi),
+            "links": unique, "notOnMap": not_on_map[:40]}
 
 
 def apply_discovered_links(topology: dict[str, Any], to_add: list[dict[str, Any]]) -> dict[str, Any]:
@@ -631,7 +650,7 @@ def _route_lldp_discover(req: Any) -> None:
         cfg = req.service("network_clients")["snmp"]["client"]
         ask = {"community": cfg.community or "public", "version": cfg.version or "v2c", "port": cfg.port or 161,
                "timeout": max(0.5, min(5.0, float(cfg.timeout_sec or 2.0)))}
-        req.send(200, discover_lldp_cdp_links(req.topology(), ask, req.service("home_router")["normalize_mac"]))
+        req.send(200, discover_lldp_cdp_links(req.topology(), ask, req.service("home_router")["normalize_mac"], req.settings()))
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
 

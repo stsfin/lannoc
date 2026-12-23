@@ -3,27 +3,16 @@
   "use strict";
 
   const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const FIBER_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/><path d="M5 15c3-6 5-6 7 0s4 6 7 0" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="2" fill="#34D399"/></svg>`;
 
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1");
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
+  const { fetchJson, authHeaders: adminHeaders, errorText, addMapNode } = window.LanMapCore;
 
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
+  // The state of the line: Z9 says up or down only when the device does.
+  function lineState(d) {
+    const word = d.linkUp === true ? t("svcUpWord", "up") : d.linkUp === false ? t("svcDownWord", "down") : t("v69StUnknown", "Unknown");
+    return d.ponState ? `${word} (${d.ponState})` : word;
   }
 
   function fmtUptime(sec) {
@@ -108,11 +97,11 @@
       enabled: Boolean(card.querySelector("#v32-fib-enabled")?.checked),
       model: card.querySelector("#v32-fib-model")?.value || "auto",
       host: card.querySelector("#v32-fib-host")?.value?.trim() || "",
-      port: Number(card.querySelector("#v32-fib-port")?.value || (useHttps ? 443 : 80)),
+      port: Number(card.querySelector("#v32-fib-port")?.value) || null,
       https: useHttps,
-      user: card.querySelector("#v32-fib-user")?.value?.trim() || "admin",
+      user: card.querySelector("#v32-fib-user")?.value?.trim() || "",
       password: card.querySelector("#v32-fib-pass")?.value?.trim() || "",
-      snmpCommunity: card.querySelector("#v32-fib-snmp")?.value?.trim() || "public",
+      snmpCommunity: card.querySelector("#v32-fib-snmp")?.value?.trim() || "",
     };
   }
 
@@ -148,12 +137,13 @@
           body: JSON.stringify(collectForm(card)),
         });
         const extra = [];
-        if (res.ponState) extra.push(res.ponState);
+        if (res.linkUp != null || res.ponState) extra.push(lineState(res));
         if (res.rxDbm != null) extra.push(`Rx ${res.rxDbm} dBm`);
         if (res.txDbm != null) extra.push(`Tx ${res.txDbm} dBm`);
+        if (res.signalDbm != null) extra.push(`RSRP ${res.signalDbm} dBm`);
         if (msg) msg.textContent = `✅ ${res.model || "ONT"} (${res.protocol || ""})${extra.length ? " · " + extra.join(" · ") : ""}`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
 
@@ -171,7 +161,7 @@
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
         refreshStats();
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }
@@ -184,38 +174,24 @@
     const host = data.host || "";
     const existing = topo.nodes.find((n) => (host && (n.ip === host || (n.ips || []).includes(host))) || n.id === "fiber-ont-gw");
     if (existing) {
-      (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v32FiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
+      window.LanMapUI.alert(t("v32FiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
       return;
     }
-    const router = topo.nodes.find((n) => n.category === "infra" && /router|gateway|wan/i.test(`${n.name} ${n.role || ""}`)) || topo.nodes[0];
-    const mk = String(data.modelKey || "").toLowerCase();
-    const icon = mk.includes("huawei") ? "huawei"
-      : mk.includes("genexis") ? "genexis"
-      : mk.includes("inteno") ? "inteno"
-      : mk.includes("alcatel") ? "nokia"
-      : mk.includes("google") ? "google"
-      : mk.includes("airlink") ? "airlink"
-      : mk.includes("zyxel") ? "zyxel"
-      : "router";
-    const node = {
+    const key = String(data.modelKey || "").toLowerCase();
+    const icon = [["huawei", "huawei"], ["genexis", "genexis"], ["inteno", "inteno"], ["alcatel", "nokia"], ["google", "google"], ["airlink", "airlink"], ["zyxel", "zyxel"]].find(([k]) => key.includes(k))?.[1] || "router";
+    const isRouter = /google|deco|zyxel|airlink|hilink|k572/.test(key);
+    addMapNode({
       id: "fiber-ont-gw",
-      name: data.model || "Fiber ONT",
-      ip: host,
+      label: data.model || "ONT",
       ips: host ? [host] : [],
-      category: "infra",
+      category: isRouter ? "router" : "modem",
+      vendor: data.vendor || "",
       icon,
-      role: data.vendor || "Fiber ONT / Gateway",
-      status: data.ok ? "online" : "offline",
-      x: Number(router?.x || 400) - 200,
-      y: Math.max(40, Number(router?.y || 160) - 80),
-    };
-    topo.nodes.push(node);
-    if (router && Array.isArray(topo.links)) {
-      topo.links.push({ source: node.id, target: router.id, type: "wan", label: "Fiber / WAN" });
-    }
-    try { app?.markDirty?.(); } catch (_) {}
-    try { app?.render?.(); } catch (_) {}
-    (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v32FiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
+      online: Boolean(data.ok),
+      dx: -200,
+      dy: -80,
+    }, isRouter ? { type: "ethernet", label: "" } : { type: "wan", label: "WAN" });
+    window.LanMapUI.alert(t("v32FiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
   }
 
   function renderStatsCard(data) {
@@ -248,10 +224,11 @@
     `;
 
     if (data.error) {
-      html += `<div class="hint" style="color:#f87171">❌ ${esc(trMsg(data.error))}</div>`;
+      html += `<div class="hint" style="color:#f87171">❌ ${esc(errorText(data))}</div>`;
     } else {
       html += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">`;
-      if (data.ponState) html += `<span class="badge ok">● ${esc(data.ponState)}</span>`;
+      html += `<span class="badge ${data.linkUp === true ? "ok" : ""}" ${data.linkUp === false ? 'style="color:#f87171"' : ""}>● ${esc(lineState(data))}</span>`;
+      if (data.signalDbm != null) html += `<span class="badge">RSRP: <b>${esc(data.signalDbm)} dBm</b></span>`;
       if (data.rxDbm != null) html += `<span class="badge" style="color:${rxColor}">⬇ Rx: <b>${esc(data.rxDbm)} dBm</b></span>`;
       if (data.txDbm != null) html += `<span class="badge">⬆ Tx: <b>${esc(data.txDbm)} dBm</b></span>`;
       if (data.tempC != null) html += `<span class="badge">🌡 <b>${esc(data.tempC)}°C</b></span>`;
@@ -271,13 +248,13 @@
     }
 
     card.innerHTML = html;
-    card.querySelector("#v32-fib-refresh")?.addEventListener("click", () => refreshStats());
+    card.querySelector("#v32-fib-refresh")?.addEventListener("click", (ev) => { ev.currentTarget.disabled = true; refreshStats(); });
     card.querySelector("#v32-fib-add-map")?.addEventListener("click", () => addFiberToMap());
   }
 
   async function loadConfig() {
     try {
-      const j = await fetchJson("/api/v32/fiber/config");
+      const j = await fetchJson("/api/v32/fiber/config", { headers: adminHeaders() });
       _lastConfig = j.config || {};
       mountSettingsCard();
     } catch (_) {}
@@ -285,10 +262,13 @@
 
   async function refreshStats() {
     try {
-      const data = await fetchJson("/api/v32/fiber");
+      const data = await fetchJson("/api/v32/fiber", { headers: adminHeaders() });
       _lastData = data;
       renderStatsCard(data);
-    } catch (_) {}
+    } catch (e) {
+      const btn = document.getElementById("v32-fib-refresh");
+      if (btn) { btn.disabled = false; window.LanMapCore.toast(e.message, "err"); }
+    }
   }
 
   function refreshLanguage() {
@@ -306,6 +286,7 @@
     const prevHost = card?.querySelector("#v32-zyx-host")?.value || "";
     const prevUser = card?.querySelector("#v32-zyx-user")?.value || "admin";
     const prevPass = card?.querySelector("#v32-zyx-pass")?.value || "";
+    const prevHttps = Boolean(card?.querySelector("#v32-zyx-https")?.checked);
     const prevMsg = card?.querySelector("#v32-zyx-msg")?.textContent || "";
     if (!card) {
       card = document.createElement("div");
@@ -328,6 +309,7 @@
         <input id="v32-zyx-host" type="text" placeholder="192.168.1.1" value="${esc(prevHost)}" style="flex:1;min-width:130px" />
         <input id="v32-zyx-user" type="text" placeholder="admin" value="${esc(prevUser)}" style="width:105px" />
         <input id="v32-zyx-pass" type="password" placeholder="${esc(t("v32FiberPassPh", "Password (optional)"))}" value="${esc(prevPass)}" style="flex:1;min-width:120px" />
+        <label class="chk" style="margin:0"><input type="checkbox" id="v32-zyx-https" ${prevHttps ? "checked" : ""} /><span>HTTPS</span></label>
         <button type="button" class="btn xs" id="v32-zyx-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
       </div>
       <div class="hint" id="v32-zyx-msg" style="margin-top:4px">${esc(prevMsg)}</div>
@@ -342,15 +324,14 @@
           body: JSON.stringify({
             model: "zyxel_ee3110",
             host: card.querySelector("#v32-zyx-host")?.value?.trim() || "",
-            port: 80,
-            https: false,
+            https: Boolean(card.querySelector("#v32-zyx-https")?.checked),
             user: card.querySelector("#v32-zyx-user")?.value?.trim() || "admin",
             password: card.querySelector("#v32-zyx-pass")?.value?.trim() || "",
           }),
         });
         if (msg) msg.textContent = `✅ ${res.model || "Zyxel EE3110"} (${res.protocol || "zyxel-dal"})${res.firmware ? " · FW " + res.firmware : ""}`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
   }

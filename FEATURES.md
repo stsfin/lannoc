@@ -4,7 +4,31 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: 3D Printer on the Map, a Working Proxmox Connection and Devices That Keep Their Settings (v5.27.0)
+## Latest: UniFi API Keys, Honest Reports and an RMM That Finishes the Job (v5.28.0)
+
+### Map
+- **UniFi**: sign in to the console with an API key. Its LLDP neighbours fill the links, and its nearby Wi-Fi shows in the channel view.
+- **Map search in plain words** dims every other device, and **map notes** are saved one by one.
+- **QR codes** are drawn by Z9 itself, not by a website.
+
+### RMM
+- **Rolling runs** wait for the real restart and say why they stopped. Schedules and onboarding rules can be paused.
+- **Log alerts** read only the new lines of a file.
+- **Patching on Linux** covers apt, dnf, yum, apk, zypper, pacman, Flatpak and Snap, and leaves blocked updates alone.
+- **Auto-assignment rules** run by themselves when an endpoint checks in.
+
+### Monitoring
+- **Configuration drift** compares the saved configuration, and the **ISP scorecard** uses your own history and speed tests.
+- The **incident log** keeps an incident open until the device is back, and the **incident report** holds only what Z9 recorded.
+- **Prometheus** names the NAS of every pool. **SNMP traps** are readable.
+- Saved vendor integrations are polled every 15 minutes.
+
+### Business Mode
+- Works with MySQL 8 and MariaDB, tried on real servers together with PostgreSQL.
+
+---
+
+## 3D Printer on the Map, a Working Proxmox Connection and Devices That Keep Their Settings (v5.27.0)
 
 ### Map
 - **3D printer**: the hover box and the side panel show the state, temperatures and progress of a PrusaLink printer, with files, upload, pause and stop.
@@ -39,7 +63,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ### Monitoring
 - **Internet lines, watchdogs and linked sites** are checked by themselves. **Rack sensors** and **canary traps** send alerts.
 - **Alert Routing** sends real alerts to Slack, Teams, ntfy, Gotify or Discord.
-- **LLDP / CDP** asks the switches over SNMP which devices are behind their ports.
+- **LLDP / CDP** asks the switches over SNMP, and UniFi consoles over their API, which devices are behind their ports.
 
 ### Backups
 - The **3-2-1 check** counts only backups that were really made, and the **restore drill** opens the files a restore needs.
@@ -81,7 +105,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ### Hardware
 - **One Hardware page** (*Settings → Hardware*): one list for routers, modems, gateways, firewalls and switches. Each device is added once with its type; its row shows what Z9 reads from it and how the last sync went, with *Sync* and *Edit*.
-- **Router brands**: besides ASUS, the router card works with UniFi, TP-Link Omada, FRITZ!Box, OPNsense and pfSense. Live figures come from ASUS routers only.
+- **Router brands**: besides ASUS, the router card works with UniFi (with an API key made on the console, or a local admin), TP-Link Omada, FRITZ!Box, OPNsense and pfSense. Live figures come from ASUS routers only.
 
 ### Sign-in
 - **Business Mode**: after 5 wrong passwords or 2FA codes an account waits longer each time. Every user can turn on 2FA for their own account.
@@ -353,7 +377,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **📡 Wi-Fi Floorplan Planner (`#btn-wifi-planner`)**: Interactive floorplan canvas to drag-and-drop routers and AiMesh APs onto their physical rooms (`fpX`, `fpY`, persisted to `settings.json`) and preview live 5 GHz / 2.4 GHz coverage circles independently of diagram layout.
 - **Athom Homey Pro Local API (`homey_client.py`)**: Zero-dependency integration in Settings & Stats (`/api/homey/test`, `/api/homey/sync`) syncing Homey Pro zones, devices, and online state.
 - **Categorized Settings & Enable Integration Toggles**: Organized Settings into sub-pages (`General`, `Network & Discovery`, `Smart Home`, `Hardware & Servers`, `Alerts & Backups`, `Security & Access`), added per-integration **Enable Integration** toggles (hiding disabled cards in `📊 Stats`) and **Source Device** badges on Stats cards, plus a collapsible right-hand Inspector/Overview panel.
-- **v2.3.0 Extended NOC Suite (`lannoc-noc-plus.js`, `lannoc_noc_features.py`, `lannoc_core_features.py`, `lannoc_vendor_clients.py`)**: Includes `Ctrl+K` Command Palette, Deep/Slow 1–65,535 Port Scanner, Latency Sparklines, Rogue MAC Watchdog, SNMP Interface Bandwidth, Maintenance Windows, Uptime/Incident Timeline, UPS/Power (`NUT`, `SNMP UPS-MIB`, `APC PowerNet-MIB`, `apcupsd NIS`, `APC Smart Protocol kirbah/apc-ups`), Proxmox VE & Saved Vendor Auto-Polling (`TP-Link`, `Netgear SOAP`, `Linksys JNAP`, `FortiGate`, `ZTE Goform`, `Huawei HiLink`, `HomeKit HAP`), UDP Syslog (`:5140`) & SNMP Trap (`:1620`) Receiver, Cable Path Tracer & Rack Power Tree, DHCP/IP Conflict & DNS Explorer, Scheduled Config Backups + Drift Alerts, Firmware/EOL Tracker, Saved Views/Kiosk, RBAC Read-Only Guest Links, Custom Theme Color Editor, and In-App Custom UI String Overrides.
+- **v2.3.0 Extended NOC Suite (`lannoc-noc-plus.js`, `lannoc_noc_features.py`, `lannoc_core_features.py`, `lannoc_vendor_clients.py`)**: Includes `Ctrl+K` Command Palette, Deep/Slow 1–65,535 Port Scanner, Latency Sparklines, Rogue MAC Watchdog, SNMP Interface Bandwidth, Maintenance Windows, Uptime/Incident Timeline, UPS/Power (`NUT`, `SNMP UPS-MIB`, `APC PowerNet-MIB`, `apcupsd NIS`, `APC Smart Protocol kirbah/apc-ups`), Proxmox VE & Saved Vendor Auto-Polling every 15 minutes (`TP-Link`, `Netgear SOAP`, `Linksys JNAP`, `FortiGate`, `ZTE Goform`, `Huawei HiLink`, `HomeKit HAP`), UDP Syslog (`:5140`) & SNMP Trap (`:1620`) Receiver, Cable Path Tracer & Rack Power Tree, DHCP/IP Conflict & DNS Explorer, Scheduled Config Backups + Drift Alerts, Firmware check against a short list of old versions, Saved Views/Kiosk, RBAC Read-Only Guest Links, Custom Theme Color Editor, and In-App Custom UI String Overrides.
 - **v2.4.0 Homelab & Enterprise Suite (`lannoc_core_features.py`, `nokia_client.py`, `lannoc-infra.js`, `sw.js`)**: Adds **Visual 10" Homelab Mini-Rack & 19" Standard Rack Elevation Designer (`4U`–`42U`)** with Wattage/BTU rollup, **Docker / Kubernetes / TrueNAS SCALE Apps** live container discovery, **Nokia NSP RESTCONF & SR Linux JSON-RPC Switch API** (`nokia_client.py` + Nokia SVG logo, **55+ built-in brand SVG icons**), **Scheduled Wake-on-LAN & Power Groups**, **iPerf3 LAN Throughput & Multi-Host Mesh Latency Matrix**, **Expiry Calendar for Certificates, Domains & Warranties**, and **Mobile PWA (`sw.js`) + Pinch-to-Zoom/Pan Touch Gestures & Mobile Bottom Nav**.
 - **v2.7 – v2.9 Unified Rack Studio, DNS Guard, Heat-Lines & Homelab Runbook Suite (`lannoc_core_features.py`, `lannoc_core_features.py`, `lannoc-insights.js`, `lannoc-infra.js`)**:
   - **Unified `🗄 Rack` Studio**: Switch Port Elevation (default) + Multi-Cabinet 10"/19" Drag-and-Drop Rack Designer + `€/kWh` Power Cost Estimator + **`＋ Add to Rack`** & expandable **`▾ Devices`** + **⚡ Home Assistant Power Sensor Sync**.
@@ -379,7 +403,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Dedicated `🧰 Tools` Tab & Print Studio**: Unified NOC utilities hub, **QR & Cable Print Studio** with live visual preview & 31-language selector (Guest Wi-Fi cards, Device Asset QR stickers, Patch-Cord wrap tags, Wall-Jack/Rack labels, bulk Asset QR sheet), **Daily Guest Wi-Fi Login & Auto-Rotating QR** (OpenWrt LuCI/uBUS RPC, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel + 31-language printable lobby poster & Discord/Telegram/HA webhooks), and **Interactive New-User Spotlight Onboarding Tour** (`❓ Help` & `🧰 Tools`).
     - **Local AI / Ollama NOC Copilot & Next-Wave Ops**: Dedicated **🧠 Local AI & Copilot** Settings box (100% local Ollama or OpenAI-compatible API with live topology/events/open-ports context), **Reverse-Proxy Route Map** (NPM, Traefik, Caddy, Cloudflare auto-import + dangling route/TLS checks), **Synthetic HTTP/JSON/Keyword Watchdog** (every 5 minutes, with ticket and alert), **Firewall Rule & VLAN Matrix** (your own notes, with `ANY → ANY` warnings; Z9 does not read the firewall), **Interactive Patch-Panel & Wall-Jack Cable Book** (with printable localized label sheet), and **UPS Graceful Shutdown Sequencer** (by hand, or by itself when a NUT UPS runs low; alongside Self-Healing Rules & Smart Plug Power-Cycle inside **`⚡ Automation`**).
     - **Detection, Fleet & Multi-Site Intelligence**: **🍯 Canary / Honeypot Port Trap** (real decoy TCP listeners, with ticket and alert), **🛡️ Firmware & CVE Radar** (a built-in list of 11 well-known vulnerabilities, matched by the kind of device), **📋 ITIL Change-Request Log** (with topology snapshot hashes), **🌍 Multi-Site Hub-and-Spoke Federation ("NOC of NOCs")**, **📹 Camera & NVR Snapshot Wall**, **💾 SMART Disk, NVMe Wear & RAID Health Tracker** (from RMM agents and by hand), **🔥 Bandwidth Blame-O-Meter** (from NetFlow, sFlow or IPFIX), **🌐 IPv6 Prefix & SLAAC Visualizer**, **🎮 Latency & Cloud/Game-Server Ping Matrix**, and **⚡ PoE Budget Planner**.
-    - **Resilience, Compliance, Multi-DB & Platform Polish**: **✂️ Chaos / Failover Simulator ("Click to Cut Cable")**, **📦 One-Click ISO 27001 / NIS2 Compliance & MSP Audit Pack (ZIP)**, **🌐 Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Monitor**, **Live Config Drift Alerting**, **SQL-Backed Multi-User Business Mode** (PostgreSQL, MySQL/MariaDB, Microsoft SQL Server, Bundled SQLite WAL), accurate **Power Cost & Thermal** calculator reading mounted `rack_cabinets.json` slots + non-rack devices, universal Read-Only Settings checkbox locking, Windows `CREATE_NO_WINDOW` silent subprocesses + **Chrome / Chromium App-Mode** tray launcher, automatic `?v=<version>-<sha>` cache-busting, and localized `/mobile` PWA.
+    - **Resilience, Compliance, Multi-DB & Platform Polish**: **✂️ Chaos / Failover Simulator ("Click to Cut Cable")**, **📦 One-Click ISO 27001 / NIS2 Compliance & MSP Audit Pack (ZIP)**, **🌐 Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Monitor**, **Config Drift Alerts** (saved configuration, firmware, addresses, VLAN and port forwards, checked every 15 minutes), **SQL-Backed Multi-User Business Mode** (PostgreSQL, MySQL/MariaDB, Microsoft SQL Server, Bundled SQLite WAL), accurate **Power Cost & Thermal** calculator reading mounted `rack_cabinets.json` slots + non-rack devices, universal Read-Only Settings checkbox locking, Windows `CREATE_NO_WINDOW` silent subprocesses + **Chrome / Chromium App-Mode** tray launcher, automatic `?v=<version>-<sha>` cache-busting, and localized `/mobile` PWA.
   - **v4.2.0 White-Label Branding, Enterprise Ticketing, IT Glue / CMDB, Spectrum/Presence/Spot-Price, Post-Mortems, Audio Chimes & Expanded Automation Flows (`lannoc_msp.py`, `lannoc_visibility.py`, `lannoc-msp.js`, `lannoc-insights.js`)**:
     - **Enterprise & MSP Bridges**: **🏢 Company White-Label Branding** (3 size-bounded upload slots — Topbar `≤1 MB` with configurable `16–36px` height cap, Reports & Posters `≤3 MB`, Favicon `≤512 KB` — overwriting `🗺️ LAN NOC`, tab title/favicon, reports, QR posters & Wallboard), **🎫 Ticketing Integrations** (Zendesk, Jira Service Management, Zoho Desk, Zammad with deduplication & auto-resolve), **📘 IT Glue MSP Documentation Sync** (US/EU/AU; one way, by hand or on a schedule), and **🗄️ NetBox / Snipe-IT Comparison** (what is missing on which side; read-only).
     - **Spectrum, Presence, Energy, Crypto, Post-Mortem & Audio**: **📡 Wi-Fi Channel Congestion & Neighbor AP Radar** (2.4/5 GHz best-channel recommendations), **🏠 Family / Presence & Screen-Time Dashboard** (HA webhooks + Parental Pause), **⚡ Real-Time Electricity Spot-Price Rack Cost Tracker** (`spot-hinta.fi` 24h chart + spike alerts), **🔐 SSL/TLS & SSH Weak-Cipher Scanner**, **📝 Automated Incident Post-Mortem Generator** (Markdown + Branded PDF + optional Ollama AI), and **🔊 NOC Audio / Voice Alerts & Wallboard Chimes** (Web Audio + TTS + quiet hours).
@@ -391,7 +415,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Full PrusaLink 3D Printer Stats Card (Conditional)**: Shown in **📊 Stats**, in the map's side panel and (state, temperatures, progress) when you hover over the printer on the map, only when PrusaLink is active — live job filename/size/progress/elapsed/ETA, Nozzle/Bed temps, Speed/Flow %, Z-height, Admin-gated **Pause / Resume / Stop** controls, and a collapsible **📂 Files & Storage** drawer (storage free space, folder browsing, 1-click Start Print, and `.gcode`/`.bgcode` Upload with Auto-print).
     - **Area-Based JS Modules & Automated CI Test Gate**: Zero-dependency `tests/test_api_smoke.py` verifying core UI, `/status`, branding, flows, and enterprise endpoints, paired with the `unittest` suite, a `pyflakes` undefined-name check on every push, and 7 modular area JS files (`lannoc-infra.js`, `lannoc-insights.js`, `lannoc-security.js`, `lannoc-automation.js`, `lannoc-shell.js`, `lannoc-msp.js`, `lannoc-rmm-console.js`) loaded directly with no build step.
   - **v4.4.0 Deeper Local AI, Automated Guest Wi-Fi QR Delivery, NetFlow/sFlow, Active Switch Control, Cloud Backups, Plugin SDK & Incident War Room (`lannoc_automation.py`, `lannoc_guest_wifi.py`, `lannoc_telemetry.py`, `lannoc_msp.py`, `lannoc-insights.js`, `lannoc-infra.js`, `lannoc-automation.js`)**:
-    - **Deeper Local AI / Ollama Integration**: `act_ai_analyze` Flow Node, Natural-Language **AI Build** Flow generator (gated behind Local AI settings), Opt-In AI Incident Write-Up & Branded PDF/Markdown/Ticket Report Author, AI Executive NOC Narrative, AI Config-Drift/CVE Explainer, AI Fuzzy Import/CMDB Matcher, and Natural-Language Map Filter.
+    - **Deeper Local AI / Ollama Integration**: `act_ai_analyze` Flow Node, Natural-Language **AI Build** Flow generator (gated behind Local AI settings), AI Incident Write-Up & Branded PDF/Markdown/Ticket Report Author (without a model it holds only what Z9 recorded), AI Executive NOC Narrative, and AI Config-Drift/CVE Explainer (needs a model). The Import Matcher and the plain-words Map Filter work by fixed rules, without AI.
     - **Automated Daily Guest Wi-Fi QR Printing, FTP/SFTP Push & Public Infoscreen**: Pure-Python ISO/IEC 18004 QR encoder, branded SVG/PNG/A4-PDF/PostScript posters, zero-login `/guest-wifi/screen`, `/guest-wifi/qr.svg`, `/guest-wifi/qr.png`, IPP (`:631`) / RAW (`:9100`) / CUPS / Windows auto-printing, FTP/FTPS/SFTP digital signage push, and morning Cron scheduler.
     - **Deep Telemetry, Active Switch Control & Physical Rack Ops**: Zero-dep **NetFlow v5 Traffic Matrix** (`:2055`), **Switch Port Notes** (VLAN and label of a port on the map and in the change log; the switch itself is not changed), **Rack Environmental & Leak Sensor Wall** (HA/Shelly/SNMP), **ISP Outage & SLA Dispute Evidence Pack** (HTML/PDF & CSV), **Dual-PSU & UPS A/B Power Bus Redundancy Planner + Failure Simulator**, and automated **TrueNAS & Google Drive ZIP Backups**.
     - **Hot-Loadable Plugin SDK & Multi-User Live Incident War Room**: Drop-in `/data/plugins/` Python plugins for custom vendor pollers, dynamic Stats cards, and Visual Flow Builder blocks (`act_plugin_block`), plus Live Incident War Room (Open/Claim/Resolve ownership, pinned Map-Node notes, and TTL-backed `HTTP 409` Device Action Collision Locks).

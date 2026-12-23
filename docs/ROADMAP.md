@@ -107,12 +107,16 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Billing for backups**: MSP billing counts servers, workstations, network gear and MDM devices. Nothing tells Z9 which endpoints are backed up, so the *Backup* column was always 0 and was removed. Bring it back once the backup state of an endpoint is known.
 - **Runbook secrets**: *exists*: a runbook can hold a secret. *To do*: it is stored unencrypted and cannot be shown again in the page. Encrypt it, and show it after a Step-Up.
 - **MDM connectors**: *exists*: *Sync Now* for Microsoft Intune and Workspace ONE, tested only against made-up answers. *To do*: sync on a schedule, sign in to Workspace ONE with OAuth (it takes a pasted token, which expires), and ask for the token again when the server address changes.
+- **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
+- **HTTP port shared on Windows**: the main web server lets a second program use its port on Windows without an error. The HTTPS listener no longer does; check and change the main one too.
 - **Customer portal page**: *exists*: `/api/v60/portal/*` without a page of its own, next to the older `/api/v56/portal/*`. *To do*: merge the two.
 - **Fix more with golden templates**: *exists*: *Fix now* blocks USB storage and installs updates. *To do*: start a service that must run, switch on disk encryption (with the recovery key stored first), and check on a schedule with an alert.
 
 ## Hardware page
 
 - **The remaining device cards into the Network devices list**: *exists*: one list for routers, gateways, firewalls, Sagemcom, RouterOS, SwOS and Aruba switches (`modules/integrations/lannoc_network_devices.py`). *To do*: Nokia, Zyxel Nebula, the local Zyxel card and Aruba Central, which still have their own cards on the Hardware page, and then remove the old hidden cards from `network-map.html`.
+- **UniFi consoles with several sites**: *exists*: clients, neighbours and nearby Wi-Fi of a console, with an API key or a local admin (`modules/integrations/lannoc_unifi.py`). *To do*: only the site named `default` is read; let the user choose others.
+- **Neighbours of MikroTik switches with SwOS**: *exists*: *LLDP / CDP Discovery* asks switches over SNMP. *To do*: SwOS offers no neighbour table over SNMP; many models only speak MikroTik's own discovery protocol (MNDP, UDP 5678). Listen for it and offer the found links in the same way.
 - **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
 
 ## Packaging

@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import lannoc_chaos_compliance as chaos
+import lannoc_config_drift as drift
 import lannoc_incidents as noc
 import lannoc_maintenance as mw
 import lannoc_ops_advisor as advisor
@@ -80,13 +80,13 @@ class OpsAdvisorWindowTests(unittest.TestCase):
             advisor.add_maintenance_window(self.d, {"target": "x", "start": "2026-01-02T00:00", "end": "2026-01-01T00:00"})
 
     def test_config_drift_only_counts_running_windows(self):
-        topo = {"nodes": [{"id": "sw1", "label": "Core Switch", "category": "switch", "ips": ["10.0.0.2"], "room": "Rack"}]}
-        saved = {"v44ConfigBaseline": {"sw1": {"hash": "an older config"}}}  # the switch has drifted from its baseline
+        topo = {"nodes": [{"id": "sw1", "label": "Core Switch", "category": "switch", "ips": ["10.0.0.2"], "firmware": "2.0", "room": "Rack"}]}
+        saved = {"v44ConfigBaseline": {"sw1": {"parts": {"firmware": "1.0"}}}}  # the switch has drifted from its baseline
         mw.migrate_ops_advisor_windows(self.d, {"v40Maintenance": [{"id": "old", "target": "Core Switch", "start": "2020-01-01T00:00", "end": "2020-01-01T01:00"}]})
-        item = chaos.get_config_drift_status(saved, topo, self.d)["items"][0]
+        item = drift.get_config_drift_status(saved, topo, self.d)["items"][0]
         self.assertEqual((item["status"], item["suppressed"]), ("drifted", False), "an ended window used to hide drift for good")
         mw.migrate_ops_advisor_windows(self.d, {"v40Maintenance": [{"id": "now", "target": "Rack", "start": "", "end": ""}]})
-        self.assertTrue(chaos.get_config_drift_status(saved, topo, self.d)["items"][0]["suppressed"], "room match")
+        self.assertTrue(drift.get_config_drift_status(saved, topo, self.d)["items"][0]["suppressed"], "room match")
 
 
 class AgentWindowTests(unittest.TestCase):

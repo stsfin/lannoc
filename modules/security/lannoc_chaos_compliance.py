@@ -1,4 +1,4 @@
-"""Chaos Failover Simulator, Compliance Audit Pack ZIP, DNSBL/Public Net Intel, and Config Drift Check.
+"""Chaos Failover Simulator, Compliance Audit Pack ZIP, and DNSBL/Public Net Intel.
 Extracted from modules/map/lannoc_visibility.py.
 """
 from __future__ import annotations
@@ -39,6 +39,7 @@ from lannoc_watchtower_arp import (
 
 
 import lannoc_ops_features as v40
+from lannoc_config_drift import get_config_drift_status
 import lannoc_automation as v41
 import lannoc_automation as v43
 
@@ -190,7 +191,8 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
         ("3-2-1 Backup Readiness", backup.get("score", 0) >= 60, f"Grade {backup.get('grade')} ({backup.get('score')}%)"),
         ("ARP Baseline Guard", bool(arp_rep["liveArpCount"]) and not arp_rep["alerts"], f"{len(arp_rep['alerts'])} alerts" if arp_rep["liveArpCount"] else "Not checked: the address table of the server is empty"),
         ("TLS Certificate Watchtower", bool(tls_res) and not tls_bad, f"{len(tls_res)} endpoints tracked, {len(tls_bad)} expiring within 7 days or unreachable" if tls_res else "No TLS endpoints tracked"),
-        ("Config Drift Baseline Clean", drift.get("driftedCount", 0) == 0, f"{drift.get('driftedCount', 0)} drifted devices"),
+        ("Config Drift Baseline Clean", drift["initialized"] and not drift["driftedCount"],
+         f"{drift['driftedCount']} drifted devices" if drift["initialized"] else "No baseline approved yet"),
         ("Incident Response Log & Runbooks", len(runbooks.get("runbooks") or {}) > 0, f"{len(runbooks.get('incidents') or [])} incidents, {len(runbooks.get('runbooks') or {})} runbooks"),
     ]
     chk_rows = "".join(
@@ -317,146 +319,7 @@ def check_public_net_intel() -> dict[str, Any]:
     }
 
 
-# ── 4. Live Config Drift Alerting (Router / Switch / Firewall) ───────────────
-
-def _compute_infra_fingerprints(topology: dict[str, Any], data_dir: Path) -> dict[str, dict[str, Any]]:
-    nodes = topology.get("nodes") or []
-    snap_path = Path(data_dir) / "switch-configs.json"
-    saved_snaps: dict[str, Any] = {}
-    if snap_path.is_file():
-        try:
-            raw = json.loads(snap_path.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                saved_snaps = raw
-        except Exception:
-            pass
-
-    fps: dict[str, dict[str, Any]] = {}
-    for n in nodes:
-        cat = str(n.get("category") or "").lower()
-        if cat not in ("router", "firewall", "switch", "ap", "modem"):
-            continue
-        nid = str(n.get("id") or "")
-        if not nid:
-            continue
-        payload = {
-            "ips": sorted(n.get("ips") or []),
-            "vlan": n.get("vlan"),
-            "ports": n.get("ports") or [],
-            "portForwards": n.get("portForwards") or [],
-            "firmware": n.get("firmware") or (n.get("aimesh") or {}).get("fwver") or "",
-            "configSnap": saved_snaps.get(nid) or "",
-        }
-        digest = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
-        fps[nid] = {
-            "id": nid,
-            "label": str(n.get("label") or nid),
-            "category": cat,
-            "hash": digest,
-            "firmware": str(payload["firmware"]),
-        }
-    return fps
-
-
-def _in_maintenance(data_dir: Path, item: dict[str, Any]) -> bool:
-    """A maintenance window from the one store is running for this device (it used to ignore start and end)."""
-    import lannoc_maintenance as _mw
-    return _mw.active_window_for_device(Path(data_dir), ip=str(item.get("ip") or ""), node_id=str(item.get("id") or ""),
-                                         label=str(item.get("label") or ""), room=str(item.get("room") or "")) is not None
-
-
-def get_config_drift_status(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    live = _compute_infra_fingerprints(topology, data_dir)
-    base = saved.get("v44ConfigBaseline")
-    if not isinstance(base, dict) or not base:
-        return {
-            "ok": True,
-            "initialized": False,
-            "trackedCount": len(live),
-            "driftedCount": 0,
-            "items": [{**v, "status": "baseline_pending", "suppressed": False} for v in live.values()],
-            "history": (saved.get("v44DriftLog") or [])[:20],
-        }
-
-    items: list[dict[str, Any]] = []
-    drifted = 0
-    by_id = {str(n.get("id")): n for n in (topology.get("nodes") or []) if isinstance(n, dict) and n.get("id")}
-    for nid, cur in live.items():
-        prev = base.get(nid)
-        if not prev:
-            st = "new"
-        elif prev.get("hash") != cur["hash"]:
-            st = "drifted"
-            drifted += 1
-        else:
-            st = "clean"
-        items.append({
-            **cur,
-            "baselineHash": (prev or {}).get("hash", ""),
-            "status": st,
-            "suppressed": st == "drifted" and _in_maintenance(data_dir, {**cur, "ip": str(by_id.get(nid, {}).get("ip") or (by_id.get(nid, {}).get("ips") or [""])[0]), "room": str(by_id.get(nid, {}).get("room") or "")}),
-        })
-    items.sort(key=lambda x: (x["status"] != "drifted", x["label"].lower()))
-    return {
-        "ok": True,
-        "initialized": True,
-        "trackedCount": len(items),
-        "driftedCount": drifted,
-        "items": items,
-        "history": (saved.get("v44DriftLog") or [])[:20],
-    }
-
-
-def approve_config_baseline(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    saved["v44ConfigBaseline"] = _compute_infra_fingerprints(topology, data_dir)
-    return get_config_drift_status(saved, topology, data_dir)
-
-
-def run_config_drift_check(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    if not isinstance(saved.get("v44ConfigBaseline"), dict) or not saved.get("v44ConfigBaseline"):
-        return approve_config_baseline(saved, topology, data_dir)
-    res = get_config_drift_status(saved, topology, data_dir)
-    log = saved.setdefault("v44DriftLog", [])
-    if not isinstance(log, list):
-        log = []
-        saved["v44DriftLog"] = log
-    for it in res["items"]:
-        if it["status"] == "drifted":
-            entry = {
-                "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                "nodeId": it["id"],
-                "label": it["label"],
-                "oldHash": it.get("baselineHash", ""),
-                "newHash": it["hash"],
-                "suppressed": it["suppressed"],
-            }
-            log.insert(0, entry)
-            if not it["suppressed"]:
-                v43.push_alert_event(
-                    saved,
-                    f"Config Drift: {it['label']}",
-                    f"Unexpected config change detected ({it.get('baselineHash','')} → {it['hash']})",
-                    "warn",
-                )
-    del log[40:]
-    res["history"] = log[:20]
-    return res
-
-
-# ── Routes (/api/v44/config-drift: status, check, approve baseline) ──
-
-def _route_config_drift_get(req: Any) -> None:
-    saved = req.settings()
-    req.send(200, get_config_drift_status(saved, req.topology(), req.data_dir))
-
-
-def _route_config_drift_check(req: Any) -> None:
-    req.send(200, req.update_settings(lambda cur: run_config_drift_check(cur, req.topology(), req.data_dir)))
-
-
-def _route_config_drift_approve(req: Any) -> None:
-    req.send(200, req.update_settings(lambda cur: approve_config_baseline(cur, req.topology(), req.data_dir)))
-
+# ── Routes ──
 
 def _route_compliance_pack(req: Any) -> None:
     # Holds the full topology, asset register and backup / TLS state: administrators only (as backups).
@@ -477,9 +340,6 @@ def _route_simulate(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET",  "/api/v44/config-drift",          _route_config_drift_get,      None),
-    ("POST", "/api/v44/config-drift/check",    _route_config_drift_check,    None),
-    ("POST", "/api/v44/config-drift/approve",  _route_config_drift_approve,  None),
     ("GET", "/api/v44/compliance-pack", _route_compliance_pack, None),
     ("GET", "/api/v44/net-intel", _route_net_intel, None),
     ("POST", "/api/v44/chaos/simulate", _route_simulate, None),

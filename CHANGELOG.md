@@ -4,6 +4,79 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.28.0] — 2026-12-23
+
+### Security
+- **TrueNAS API Key Sent Unencrypted**: When the secure connection to TrueNAS failed, the storage pool card tried again over plain HTTP and sent the API key readable. It no longer does. If your TrueNAS was ever unreachable over HTTPS, make a new API key in it.
+- **Saved Passwords Could Go to Another Address**: Changing the address of a saved vendor integration, or the VPN mesh service, kept the old password and sent it to the new address. The password must now be entered again.
+- **SNMP Trap Log Showed the Community**: The community of a trap, which is a password, was part of the logged message. Traps are now read properly: the log shows what happened (*linkDown*, *coldStart* and so on) and the values that came with it, without the community.
+- **Device Addresses Went to a QR Website**: The QR stickers and the *Print Studio* had their codes drawn by api.qrserver.com, which saw the address in every code. Z9 now draws them itself.
+- **Saved Tokens Stay With Their Server**: Checkmk, Git backup and the fibre modem no longer send a saved password or token to a changed address, and none of the cloud services follows a redirect with it.
+- **SNMP Community of a Probe**: The list of custom probes sent the community, which is a password, to everyone who may see the list. It no longer does.
+- **Removing the Python Agent Left Its Token Behind**: Uninstalling the agent stopped it, but the script then stopped itself too, so the program and the file with its token stayed on the Linux machine. Both are deleted now. Agents removed earlier may have left `/etc/lannoc-rmm` and `/usr/local/bin/lannoc-agent.py`; delete them by hand.
+- **MySQL Without Encryption**: With `sslmode=require` Z9 went on without encryption when the server offered none. It now refuses.
+- **Semaphore / AWX Token**: The token of the bridge stays with the server it was saved for, and no longer follows a redirect.
+- **RMM Changes Are in the Audit Log**: Deleting schedules, groups, scripts, rules and maintenance windows was not recorded, and saved changes did not say who made them. The command history of an endpoint now follows customer limits.
+- **Portal Tokens Can Be Taken Back**: A customer's portal token worked for ever. The *Customer Portal* tab now lists the tokens and can revoke them.
+
+### Added & Changed
+- **Auto-Assignment Rules Run by Themselves**: They only ran when you pressed the button. They now run when an endpoint checks in, and a rule can also give services to watch. You pick the policy folder from a list. A folder you gave an endpoint by hand stays, and a service you took off its list does not come back.
+- **Pause Instead of Delete**: Schedules and onboarding rules have *Pause* and *Resume*, and Z9 asks before it deletes anything in the RMM settings.
+- **Rolling Runs Say Why They Stopped**: A stopped run stays on the page for a day with the reason and the endpoint that caused it.
+- **Log Alerts Read Only New Lines**: A log file is read from where the last scan ended, so an old error no longer gives the same alert again and again.
+- **Updates on Every Linux**: Scheduled patching also covers `apk`, `zypper`, `pacman`, Flatpak and Snap, and leaves blocked updates alone.
+- **Custom Probes**: The card shows the last value of each probe. With both limits empty, a probe only tells you when there is no answer.
+- **Quick Jobs**: You pick the endpoints from a list instead of typing their IDs, see how each one did, and can cancel the job for those that are still away.
+- **Configuration Drift Works**: The card compared open ports, so a passing scan was a "drift" and a changed configuration was not. It now compares the newest saved configuration, the firmware, the addresses, the VLAN and the port forwards, by itself every 15 minutes, says what changed and alerts once per change. **Approve the baseline again after the update.**
+- **ISP Scorecard Without Made-Up Numbers**: It showed 100 % after eight outages and a 1000/100 plan nobody had entered. It now uses the history of the internet connection on the map and your own speed tests, and says so when there is nothing measured yet. The health score leaves the internet part out then.
+- **Checkmk Shows All States**: The card lists hosts that are down and services with a warning, with *Ack* and *1h Downtime* on each, and works with Checkmk 2.5 too. The test says whether the address, the site or the sign-in is wrong.
+- **Prometheus**: The free space and health of a pool carry the name of the NAS. The copied `prometheus.yml` has the lines for the API key, which `/metrics` needs.
+- **Saved Integrations Are Really Polled**: *Save for Auto-Poll* only polled when you pressed the button. Z9 now asks the saved devices every 15 minutes, and the Proxmox of your settings too, so the search for idle machines has fresh data.
+- **UniFi With an API Key**: *Network devices* signs in to a UniFi console with an API key: leave the username empty and enter the key as the password. Make the key on the console itself (UniFi Network: *Settings › Control Plane › Integrations*); a key from unifi.ui.com does not work, and the message now says so. For an account with two-factor sign-in, Z9 says that this is the reason instead of blaming the password.
+- **UniFi Knows Its Neighbours**: *LLDP / CDP Discovery* also reads the neighbours a UniFi console has found, without SNMP. It lists found neighbours that are not on the map yet; before, they were left out without a word.
+- **Map Search in Plain Words**: *Natural-Language Map Filter* found devices but never marked them on the map. It now dims all others until you press *Show All*. It finds devices by any of their IP or MAC addresses, "all switches" and "all ups", and says when no device has everything you asked for.
+- **AI Switches in Settings Work**: The switches for the AI text in executive reports and for the AI step in flows did nothing. Both are followed now. The third switch, which never had a function, is gone.
+- **Map Notes**: Each note is saved by itself, so two people no longer overwrite each other's notes. Users who may edit the map can add them. The 101st note is refused; before, Z9 said it was saved and dropped it.
+- **Port Changes**: The card also shows devices whose ports have all closed, devices that left the map and new ones.
+
+### Fixed
+- **MySQL 8 Did Not Work**: Business Mode could not sign in to MySQL 8, because the server takes a password for the first time only over an encrypted connection. Tried on MySQL 8.4.
+- **The Map Could Not Be Saved on MySQL and MariaDB**: Every change after the first ended in an error. Tried on MySQL 8.4 and MariaDB 11.4. The same fault is fixed for SQL Server, where maps over 32 KB failed and letters such as Cyrillic could be lost; that part is not tried on a real server.
+- **A Note With `now()` Stopped the Map From Saving** with the bundled SQLite database, and other words of the SQL language in a note could be changed.
+- **Rolling Runs**: A run took an endpoint for ready before it had restarted, and stopped while a long update was still going on. It now waits for the real restart.
+- **Schedules**: A schedule without a script, or for a group that was deleted, did nothing without a word. It is refused or paused, and *Run now* says how many endpoints got it.
+- **Turning Off Remote Control** left the queued commands waiting, and they ran when it was turned on again. They are cancelled now. Clearing the history no longer takes back commands that still have to run.
+- **Too Long Scripts** were cut without a word. They are refused with the limit.
+- **Online or Not**: Rules and customer counts used an old mark and could take an endpoint that was gone for online.
+- **SNMP Answer Without a Number**: The ticket said that the device did not answer. It now says that the answer was not a number.
+- **Python Agent Without Cron**: On a Linux without systemd and cron the installer stopped halfway. The agent now starts, and the installer says that it will not start by itself after a restart.
+- **Log of the Network Probe**: As a service its lines came hours late.
+- **Semaphore, AWX and Uptime Kuma**: Tried on real servers. When Semaphore refuses, the card says why in your language.
+- **A Certificate With a Passphrase Froze Z9**: Importing a certificate whose private key has a passphrase made Z9 wait for the passphrase on its own console, and nobody could open a page from another device. The passphrase is now kept next to the key, readable only by the server, and used after a restart too.
+- **HTTPS Said It Was On When It Was Not**: The card now says when HTTPS did not start and why, also on Windows, where two programs could share the port without a word. A wrong port or host name is refused instead of "saved". Removing the certificate asks first.
+- **Customer Tickets Nobody Saw**: A ticket a customer sent with a portal token was stored where no technician could see it. It now goes to the ticket desk, and older ones are moved there.
+- **Custom Probes**: One probe with a wrong SNMP OID stopped all the others. A web page that asks for a sign-in, or has a certificate of its own, counted as "no answer". A TCP probe without a port tested port 80. Probes are now read side by side, every minute.
+- **Quick Jobs**: A job for more than 200 endpoints or with a long script was cut without a word. It is now refused, and so is an endpoint that does not exist.
+- **IP Prefix in Rules**: `10.1` also matched `110.1.0.5`.
+- **Your Own Wordings**: A file that is no language file is refused instead of filling the list with nonsense, and your wordings appear right after unlocking with the PIN.
+- **Restoring From Git Made No Backup First**: The card promised one, but it failed without a word. The map is now saved before it is replaced, and nothing is replaced when that fails.
+- **Git Backup**: *Test* accepted a token that could only read. An unchanged map no longer makes an empty commit. The card says when the branch is missing and warns when the repository is public.
+- **Incident Log Closed Outages That Were Still Going On**: A device that had been down for four hours was "resolved" after one minute. An incident now stays open until the device is back and shows how long it lasted.
+- **A Failed Pool Looked Healthy in Prometheus**: With pools of the same name on two TrueNAS systems, only the first one arrived. An odd character in a pool name could make the page unreadable.
+- **Add to Map** did nothing on the Azure and fibre cards.
+- **Cloud Cards**: One service without rights emptied the whole Azure or AWS card. The rest is now shown, with the reason. AWS tunnels count as up only when they are, and Cloudflare lists all zones.
+- **Fibre Modems**: Any web page passed as a modem, and Huawei values could land in the wrong place. The card says when the modem shows nothing without signing in.
+- **Long Texts in QR Codes** were cut without a word, which made a code that led nowhere. Z9 now says that the text is too long.
+- **Incident Report Made Things Up**: Without an AI the report said that the connection was "restored and verified" and had an invented timeline. It now holds what Z9 recorded about the device in the last 24 hours, and marks the parts for you to fill in. The AI is told not to invent anything. The *CVE and configuration explainer* says that it needs the AI instead of giving a ready-made text.
+- **Import Matcher**: Lists separated by semicolons, as a Finnish or German Excel saves them, were read as one column. "Description" was taken for an IP address and "Snmp" for a serial number, and MAC addresses with dashes never matched.
+- **Firmware Check Said OK Without Checking**: Every reported version got a green *ok*. The card now says that a version is not on its short list of old ones, and the list knows more old systems.
+- **Address Conflicts Between Devices With the Same Name** were not shown, nor MAC addresses written in different ways.
+- **Netgear, Linksys, ZTE and Huawei Said OK With a Wrong Password**. They now say that the sign-in was refused, or that the device does not answer like that brand.
+- **Cable Tracer** shows the switch ports of the links, and says when the map has no path to a router.
+- **UniFi Signal Strength**: Z9 stored the distance to the noise as if it were the signal, so a client at -63 dBm showed 29. The Wi-Fi channel view never asked UniFi at all, because it looked for the settings in the wrong place; now it does.
+- **Digest Preview** never found the speed tests. It reads the same history as the Stats card.
+- The cards of this group are translated in all 31 languages.
+
 ## [5.27.0] — 2026-12-22
 
 ### Security

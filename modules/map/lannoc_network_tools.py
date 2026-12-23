@@ -25,12 +25,20 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip, node_ips, number_between
+from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip, node_ips, node_macs, number_between
 from lannoc_ups import get_ups_power_mappings
 
 # ---------------------------------------------------------------------------
 # 3. Interactive Cable & Patch-Panel Tracer + Rack Power Tree
 # ---------------------------------------------------------------------------
+def _link_end(link: dict[str, Any] | None, nid: str) -> str:
+    """The port the link uses on this device."""
+    if not link:
+        return ""
+    here = str(link.get("source") or link.get("from") or "") == nid
+    return str(link.get("srcPort" if here else "dstPort") or link.get("port") or "")
+
+
 def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[str, Any]:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     links = [l for l in (topo.get("links") or []) if isinstance(l, dict)]
@@ -71,9 +79,10 @@ def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[
                     "label": nd.get("label") or nid,
                     "category": nd.get("category") or "",
                     "ip": first_node_ip(nd),
-                    "port": (lnk or {}).get("port") or (lnk or {}).get("label") or "",
+                    "port": _link_end(lnk, nid),
                     "vlan": (lnk or {}).get("vlan") or nd.get("vlan") or "",
                 })
+    reached = bool(path_hops)
     if not path_hops:
         nd = by_id[node_id]
         path_hops.append({"id": node_id, "label": nd.get("label") or node_id, "category": nd.get("category") or "", "ip": first_node_ip(nd), "port": "", "vlan": nd.get("vlan") or ""})
@@ -97,7 +106,7 @@ def trace_node_path(data_dir: Path, topo: dict[str, Any], node_id: str) -> dict[
             "devices": [{"id": d, "label": (by_id.get(d) or {}).get("label") or d, "ip": first_node_ip(by_id.get(d) or {})} for d in (dev_ids or [])],
         })
 
-    return {"ok": True, "nodeId": node_id, "hops": path_hops, "poweredBy": powered_by, "powerTree": power_tree}
+    return {"ok": True, "nodeId": node_id, "reachesRouter": reached, "hops": path_hops, "poweredBy": powered_by, "powerTree": power_tree}
 
 
 # ---------------------------------------------------------------------------
@@ -115,7 +124,7 @@ def _dns_row(n: dict[str, Any], ptr: str, fwd: str) -> dict[str, Any]:
         "mac": n.get("mac") or "",
         "ptr": ptr,
         "forwardIp": fwd,
-        "mismatch": bool(fwd and fwd != ip),
+        "mismatch": bool(fwd and fwd not in node_ips(n)),
         "unmapped": bool(n.get("discovered") and not n.get("manual")),
     }
 
@@ -127,14 +136,10 @@ def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
 
     for n in nodes:
         lbl = str(n.get("label") or n.get("id") or "")
-        for ip in ([n.get("ip")] + list(n.get("ips") or [])):
-            ip_s = str(ip or "").strip()
-            if ip_s:
-                if lbl not in ip_owners[ip_s]:
-                    ip_owners[ip_s].append(lbl)
-        mac_s = str(n.get("mac") or "").strip().upper()
-        if mac_s:
-            mac_owners[mac_s].append(lbl)
+        for ip in node_ips(n):
+            ip_owners[ip].append(lbl)  # two devices of the same name are still two
+        for mac in node_macs(n):
+            mac_owners[mac].append(lbl)
 
     ip_conflicts = [{"ip": ip, "devices": devs} for ip, devs in ip_owners.items() if len(devs) > 1]
     mac_conflicts = [{"mac": mac, "devices": devs} for mac, devs in mac_owners.items() if len(devs) > 1]
@@ -170,6 +175,7 @@ def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
         "ipConflicts": ip_conflicts,
         "macConflicts": mac_conflicts,
         "dnsRows": dns_rows,
+        "dnsTotal": sum(1 for n in nodes if first_node_ip(n)),
     }
 
 
@@ -177,6 +183,12 @@ def analyze_dhcp_and_dns(topo: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 6. Hardware / Firmware Lifecycle & EOL Tracker
 # ---------------------------------------------------------------------------
+# Operating systems whose makers have stopped updating them for everybody (extended, paid support not counted).
+_OLD_SYSTEMS = re.compile(
+    r"windows (xp|vista|7|8|8\.1|10)\b|(windows )?server (2003|2008|2012)\b|centos( linux)?( release)? [5-8]\b"
+    r"|ubuntu 1[0-9]\.|ubuntu 20\.04|debian( gnu/linux)? ([5-9]|1[01])\b")
+
+
 def analyze_firmware_eol(data_dir: Path, topo: dict[str, Any]) -> dict[str, Any]:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     rows = []
@@ -195,15 +207,15 @@ def analyze_firmware_eol(data_dir: Path, topo: dict[str, Any]) -> dict[str, Any]
         status = "unknown"
         note = ""
         if fw:
-            status = "ok"
+            status = "unlisted"  # says nothing about the version: Z9 only knows a short list of old ones
             fw_l = fw.lower()
             # Flag common legacy/EOL patterns
             if re.match(r"^6\.\d+", fw_l) and ("mikrotik" in vendor.lower() or "routeros" in model.lower() or "rb" in model.lower()):
                 status = "outdated"
-                note = "RouterOS 6.x (legacy)"
-            elif any(x in fw_l for x in ("2008", "2012", "centos 7", "ubuntu 18", "ubuntu 16", "debian 9", "debian 10")):
+                note = "fwOldRouterOs"
+            elif _OLD_SYSTEMS.search(fw_l):
                 status = "outdated"
-                note = "EOL OS release"
+                note = "fwOldSystem"
         rows.append({
             "nodeId": n.get("id"),
             "label": n.get("label") or n.get("id"),

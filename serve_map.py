@@ -403,10 +403,7 @@ from lannoc_automation import (
     test_secret_ref,
 )
 from lannoc_visibility import (
-    approve_config_baseline,
     build_compliance_audit_pack_zip,
-    get_config_drift_status,
-    run_config_drift_check,
 )
 from lannoc_visibility import (
     build_cable_book_labels_html,
@@ -751,7 +748,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.27.0"
+APP_VERSION = "5.28.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -853,6 +850,7 @@ import lannoc_net_audit as _net_audit_mod  # noqa: E402
 import lannoc_device_poll as _device_poll_mod  # noqa: E402
 import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
 import lannoc_syslog_traps as _syslog_traps_mod  # noqa: E402
+from lannoc_device_poll import poll_if_due as poll_vendors_if_due  # noqa: E402
 import checkmk_client as _checkmk_client_routes_mod  # noqa: E402
 import azure_client as _azure_client_routes_mod  # noqa: E402
 import fiber_ont_client as _fiber_ont_client_routes_mod  # noqa: E402
@@ -860,6 +858,7 @@ import lannoc_cloud_hybrid as _lannoc_cloud_hybrid_routes_mod  # noqa: E402
 import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
 import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
 import lannoc_chaos_compliance as _lannoc_chaos_compliance_routes_mod  # noqa: E402
+import lannoc_config_drift  # noqa: E402
 import lannoc_noc_pro as _lannoc_noc_pro_routes_mod  # noqa: E402
 import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
 import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
@@ -1111,6 +1110,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_git_backup_routes_mod,
     _lannoc_incident_log_routes_mod,
     _lannoc_chaos_compliance_routes_mod,
+    lannoc_config_drift,
     _lannoc_noc_pro_routes_mod,
     _lannoc_reg_portal_routes_mod,
     _lannoc_i18n_overrides_routes_mod,
@@ -1435,7 +1435,7 @@ _last_ha_status: dict[str, Any] = {
 # A Business Mode user needs "devices:power" for these, not "settings:write".
 DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle", "/api/v37/quick-action"})
 # And "map:write" for these, as for saving the map: they change nothing else.
-MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply"})
+MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
     # Scans and probes that rewrite topology.json or reach any IP the caller names:
@@ -1878,6 +1878,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/psa/alerts/dedup",
     "/api/v56/psa/alerts/autoclose",
     "/api/v56/portal/tokens/create",
+    "/api/v56/portal/tokens/revoke",
     "/api/v56/rmm-agent/ops/registry",
     "/api/v56/integrations/m365/save",
     "/api/v56/integrations/edr/save",
@@ -1890,6 +1891,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/noc/probes/save",
     "/api/v56/noc/probes/delete",
     "/api/v56/noc/quick-jobs/create",
+    "/api/v56/noc/quick-jobs/cancel",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -6410,6 +6412,10 @@ def background_ops_monitor() -> None:
             _maybe_run_cloud_auto_backup()
         except Exception as exc:
             log(f"Scheduled Google Drive backup check failed: {exc}")
+        try:
+            lannoc_config_drift.check_if_due(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, load_topology)
+        except Exception as exc:
+            log(f"Config drift check failed: {exc}")
 
         if _ops_wake_event.wait(timeout=60.0):
             _ops_wake_event.clear()
@@ -6563,14 +6569,18 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
                 try:
+                    if int(time.time()) % 3600 < 30:  # makers can answer slowly: not in this loop
+                        threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
+                except Exception as war_exc:
+                    log(f"Warranty refresh error: {war_exc}")
+                try:
                     run_due_canary_checks()
                 except Exception as can_exc:
                     log(f"Ransomware canary check error: {can_exc}")
                 # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
                 try:
                     import lannoc_noc_pro as _np30
-                    if int(time.time()) % 60 < 30:
-                        _np30.poll_all_custom_probes(DATA_DIR)
+                    _np30.poll_probes_if_due(DATA_DIR)
                 except Exception as prb_exc:
                     log(f"Custom probe poll error: {prb_exc}")
                 try:
@@ -6598,6 +6608,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                             poll_rack_env_sensors(DATA_DIR, cur_env, _alerts.notify)
                     except Exception as exc_env:
                         log(f"Rack sensor poll failed: {exc_env}")
+                try:
+                    poll_vendors_if_due(DATA_DIR, _saved_settings())
+                except Exception as exc_vnd:
+                    log(f"Saved integrations poll failed: {exc_vnd}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
                 global _nokia_sros_last_poll
                 try:
@@ -6706,6 +6720,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 log(f"Runbook card incidents moved to the incident log: {_inc_moved}")
     except Exception as exc_inc:
         log(f"Runbook incident move failed: {exc_inc}")
+    try:  # tickets customers sent with a portal token join the ticket desk once
+        from lannoc_reg_portal import move_old_portal_tickets as _move_portal_tickets
+        if _ptk_moved := _move_portal_tickets(DATA_DIR):
+            log(f"Customer portal tickets moved to the ticket desk: {_ptk_moved}")
+    except Exception as exc_ptk:
+        log(f"Customer portal ticket move failed: {exc_ptk}")
     try:  # the Ops Advisor card's windows (settings "v40Maintenance") and the RMM agent's weekly windows join the one store
         import lannoc_maintenance as _mw_boot
         from lannoc_rmm_agent import migrate_agent_maintenance_windows as _migrate_agent_mw

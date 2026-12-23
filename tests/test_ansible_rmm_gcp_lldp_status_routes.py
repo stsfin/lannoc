@@ -119,6 +119,8 @@ class Batch16RouteTests(unittest.TestCase):
         with mock.patch.object(lannoc_ansible, "fetch_bridge_status", return_value={"ok": True, "configured": True}) as fb:
             st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "awx", "url": "http://127.0.0.1:1", "token": "synthetic-token"})
             st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "awx", "url": "http://127.0.0.1:1"})
+            st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "awx", "url": "http://127.0.0.2:1"})
+            self.assertEqual((st, res["error_key"]), (400, "errSecretNewAddress"), "the token goes only to the server it was saved for")
         self.assertEqual(self.saved["ansibleBridge"]["token"], "synthetic-token", "an empty token keeps the saved one")
         self.assertEqual(fb.call_args.args[0]["ansibleBridge"]["provider"], "awx")
         st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "none"})
@@ -126,6 +128,11 @@ class Batch16RouteTests(unittest.TestCase):
         self.assertEqual(self.saved["ansibleBridge"]["token"], "")
         st, res = self.call("GET", "/api/v30/ansible/bridge")
         self.assertFalse(res["configured"])
+        self.saved["ansibleBridge"] = {"provider": "semaphore", "url": "http://127.0.0.1:1", "projectId": "1", "token": "synthetic-token"}
+        gone = lannoc_ansible.urllib.error.HTTPError("http://127.0.0.1:1/api/project/1/templates", 404, "Not Found", {}, None)
+        with mock.patch.object(lannoc_ansible, "open_url", side_effect=gone):
+            st, res = self.call("GET", "/api/v30/ansible/bridge")
+        self.assertEqual((st, res["ok"], res["error_key"], res["error_params"]["status"]), (200, False, "errServiceAnswer", 404))
         with mock.patch.object(lannoc_ansible, "trigger_bridge_template", return_value={"ok": True}) as tr:
             self.call("POST", "/api/v30/ansible/bridge/trigger", {"templateId": 7})
         self.assertEqual(tr.call_args.args[1], 7)

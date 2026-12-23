@@ -417,7 +417,7 @@ def revoke_mass_enrollment_token(data_dir: Path, token_id: str, actor: str = "ad
         before = len(st.get("enroll_tokens", []))
         st["enroll_tokens"] = [t for t in st.get("enroll_tokens", []) if t.get("token_id") != token_id]
         if len(st["enroll_tokens"]) == before:
-            return {"ok": False, "error": "Unknown or expired token"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown or expired token"}
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "enroll_token_revoked", "token_id": token_id, "actor": actor})
     return {"ok": True}
@@ -640,7 +640,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
 
         now = time.time()
         ag["last_seen_ts"] = now
@@ -680,6 +680,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             avail_updates = _normalize_available_updates(raw_avail)
         else:
             avail_updates = prev_tel.get("available_updates") or []
+        open_updates = [u for u in avail_updates if u.get("id") not in (ag.get("blocked_updates") or [])]
 
         serial_num = str(body.get("serial_number") or body.get("serial") or ag.get("serial_number") or "").strip()[:80]
         mfg_now = str(body.get("manufacturer") or ag.get("manufacturer") or "").strip()[:120]
@@ -758,10 +759,11 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             # Every mount the agent found, before the "Choose drives" filter (the drive picker marks these).
             "disks_found": [str(d.get("mount") or "")[:240] for d in (body.get("disks") or [])[:16] if isinstance(d, dict)],
             "services": (body.get("services") or [])[:64],
-            "pending_updates": int((body.get("pending_updates") if raw_avail is not None else None) or len(avail_updates) or 0),
-            "security_updates": int(body.get("security_updates") or sum(1 for u in avail_updates if u.get("severity") in ("security", "critical")) or 0),
+            # From the list when there is one, so that blocked updates stay out; else what the agent counted.
+            "pending_updates": len(open_updates) if avail_updates else int((body.get("pending_updates") if raw_avail is not None else None) or 0),
+            "security_updates": sum(1 for u in open_updates if u.get("severity") in ("security", "critical")) if avail_updates else int(body.get("security_updates") or 0),
             "available_updates": avail_updates,
-            "updates_scanned_at": prev_tel.get("updates_scanned_at") or (_now_iso() if isinstance(raw_avail, list) else ""),
+            "updates_scanned_at": _now_iso() if isinstance(raw_avail, list) and (body.get("updates_scanned") is True or not prev_tel.get("updates_scanned_at")) else str(prev_tel.get("updates_scanned_at") or ""),
             "containers": (body.get("containers") or [])[:32],
             "logged_in_users": cleaned_users,
             "user_accounts": cleaned_accounts,
@@ -986,16 +988,22 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
 # ---------------------------------------------------------------------------
 # Capabilities, Revocation & Signed Command Dispatch
 # ---------------------------------------------------------------------------
-def set_agent_capabilities(data_dir: Path, agent_id: str, remote_exec: bool) -> dict[str, Any]:
+def set_agent_capabilities(data_dir: Path, agent_id: str, remote_exec: bool, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Agent not found"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         ag.setdefault("capabilities", {})["remote_exec"] = bool(remote_exec)
         ag["capabilities"]["read_only_telemetry"] = True
+        if not remote_exec:
+            # Nothing is sent to it any more: what waits would run whenever remote control is turned on again.
+            for c in (st.get("commands") or {}).values():
+                if c.get("agent_id") == agent_id:
+                    _take_back(st, c, actor)
         _save_state(data_dir, st)
         _append_audit(data_dir, {
+            "actor": actor,
             "action": "agent_capability_updated",
             "agent_id": agent_id,
             "hostname": ag.get("hostname", ""),
@@ -1011,7 +1019,7 @@ def set_agent_location(data_dir: Path, agent_id: str, body: dict[str, Any], acto
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Agent not found"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         loc = dict(ag.get("location") or {}) if isinstance(ag.get("location"), dict) else {}
         if "customer_id" in body:
             cid = str(body.get("customer_id") or "").strip()[:64]
@@ -1077,12 +1085,13 @@ def set_agent_disk_config(
     win_drives: list[str] | None = None,
     extra_mounts: list[str] | None = None,
     exclude_mounts: list[str] | None = None,
+    actor: str = "admin",
 ) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Agent not found"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         dc = ag.get("disk_config") if isinstance(ag.get("disk_config"), dict) else {}
         if win_drives is not None:
             clean_drv = sorted({
@@ -1106,6 +1115,7 @@ def set_agent_disk_config(
             tel["disks"] = _apply_disk_config(tel["disks"], ag["disk_config"], str(ag.get("os") or "").lower().startswith("win"))
         _save_state(data_dir, st)
         _append_audit(data_dir, {
+            "actor": actor,
             "action": "agent_disk_config_updated",
             "agent_id": agent_id,
             "hostname": ag.get("hostname", ""),
@@ -1116,7 +1126,7 @@ def set_agent_disk_config(
 
 # Linux (systemd, OpenWrt procd, cron @reboot / Python agent) and macOS (launchd). Files are removed first and
 # the service is stopped last: stopping it kills this script with it. No nohup: it fails under launchd.
-# Keep in step with spawn_signed_self_uninstall in agent-rust/src/main.rs.
+# Keep in step with spawn_signed_self_uninstall in agent-rust/src/main.rs. [.] keeps pkill from finding and stopping the script itself.
 _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
   if [ "$(uname -s)" = Darwin ]; then
     tccutil reset Accessibility com.stsfin.lannoc-agent 2>/dev/null || true
@@ -1132,7 +1142,7 @@ _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py
     rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent
     systemctl daemon-reload 2>/dev/null || true
-    pkill -f 'lannoc-agent.py run' 2>/dev/null
+    pkill -f 'lannoc-agent[.]py run' 2>/dev/null
     systemctl stop lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
   fi
 ) </dev/null >/dev/null 2>&1 &
@@ -1155,13 +1165,14 @@ def revoke_rmm_agent(
     delete: bool = False,
     uninstall: bool = False,
     force_delete: bool = False,
+    actor: str = "admin",
 ) -> dict[str, Any]:
     queue_uninstall_os = ""
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Agent not found"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         hostname = ag.get("hostname", "")
         if delete and uninstall and not force_delete and not ag.get("revoked") and not ag.get("pending_uninstall"):
             ag["pending_uninstall"] = True
@@ -1170,6 +1181,7 @@ def revoke_rmm_agent(
                 queue_uninstall_os = str(ag.get("os") or "linux").lower()
             _save_state(data_dir, st)
             _append_audit(data_dir, {
+            "actor": actor,
                 "action": "agent_uninstall_queued",
                 "agent_id": agent_id,
                 "hostname": hostname,
@@ -1178,6 +1190,7 @@ def revoke_rmm_agent(
             st["agents"].pop(agent_id, None)
             _save_state(data_dir, st)
             _append_audit(data_dir, {
+            "actor": actor,
                 "action": "agent_deleted",
                 "agent_id": agent_id,
                 "hostname": hostname,
@@ -1188,6 +1201,7 @@ def revoke_rmm_agent(
             ag["revoked_at"] = _now_iso()
             _save_state(data_dir, st)
             _append_audit(data_dir, {
+            "actor": actor,
                 "action": "agent_revoked",
                 "agent_id": agent_id,
                 "hostname": hostname,
@@ -1203,7 +1217,7 @@ def revoke_rmm_agent(
             shell="powershell" if is_win else "bash",
             script_name="Uninstall LAN NOC Agent",
             timeout_sec=30,
-            actor="admin",
+            actor=actor,
             inject_sdk=False,
         )
     return {"ok": True, "agent_id": agent_id, "deleted": False, "pending_uninstall": True}
@@ -1410,7 +1424,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
 
         if action == "alert":
             title = str(body.get("title") or "Script Alert").strip()[:140]
@@ -1625,8 +1639,11 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         return {"ok": True, "action": action}
 
 
-def clear_agent_alert(data_dir: Path, agent_id: str, alert_id: str = "") -> dict[str, Any]:
-    return handle_script_callback(data_dir, agent_id, {"action": "clear_alert", "alert_id": alert_id})
+def clear_agent_alert(data_dir: Path, agent_id: str, alert_id: str = "", actor: str = "admin") -> dict[str, Any]:
+    res = handle_script_callback(data_dir, agent_id, {"action": "clear_alert", "alert_id": alert_id})
+    if res.get("ok"):
+        _append_audit(data_dir, {"action": "agent_alert_cleared", "agent_id": agent_id, "alert_id": alert_id or "all", "actor": actor})
+    return res
 
 
 _SAFE_PKG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+:~-]{0,127}$")
@@ -1664,6 +1681,7 @@ def set_agent_blocked_update(
     agent_id: str,
     update_id: str,
     blocked: bool = True,
+    actor: str = "admin",
 ) -> dict[str, Any]:
     uid = str(update_id or "").strip()[:128]
     if not uid:
@@ -1672,7 +1690,7 @@ def set_agent_blocked_update(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Agent not found"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         cur = set(ag.get("blocked_updates") or [])
         if blocked:
             cur.add(uid)
@@ -1689,6 +1707,7 @@ def set_agent_blocked_update(
             )
         _save_state(data_dir, st)
         _append_audit(data_dir, {
+            "actor": actor,
             "action": "agent_update_blocked" if blocked else "agent_update_unblocked",
             "agent_id": agent_id,
             "hostname": ag.get("hostname", ""),
@@ -1860,11 +1879,15 @@ def scan_agent_updates(data_dir: Path, agent_id: str, actor: str = "admin") -> d
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
     sh, scr, to, inject = _update_scan_command(os_kind(os_name))
     return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name="Scan Available Updates",
                                    timeout_sec=to, actor=actor, inject_sdk=inject)
+
+
+def _all_blocked() -> dict[str, Any]:
+    return {"ok": False, "error_key": "v90ErrAllBlocked", "error": "All of these updates are blocked on this endpoint."}
 
 
 def install_agent_updates(
@@ -1878,18 +1901,20 @@ def install_agent_updates(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
         blocked = set(ag.get("blocked_updates") or [])
         avail_map = {str(u.get("id") or ""): u for u in ((ag.get("telemetry") or {}).get("available_updates") or []) if isinstance(u, dict)}
 
     if install_all_unblocked:
         selected = [uid for uid in avail_map.keys() if uid not in blocked]
+        if avail_map and not selected:
+            return _all_blocked()
     else:
         raw_ids = [str(x or "").strip() for x in (update_ids or []) if str(x or "").strip()]
         selected = [uid for uid in raw_ids if uid not in blocked]
         if raw_ids and not selected:
-            return {"ok": False, "error": "All selected updates are currently blocked on this endpoint."}
+            return _all_blocked()
 
     if not selected and not install_all_unblocked:
         return {"ok": False, "error": "Select at least one update to install."}
@@ -1905,7 +1930,7 @@ def install_agent_updates(
 
     if is_mac:
         if install_all_unblocked and not selected:
-            return {"ok": False, "error": "Scan for updates first: there is no update list for this Mac yet."}
+            return {"ok": False, "error_key": "v90ErrScanFirst", "error": "Scan for updates first: there is no update list for this endpoint yet."}
         def _q(x: str) -> str:
             return "'" + x.replace("'", "'\\''") + "'"
         apple = [u for u in selected if avail_map.get(u, {}).get("source") != "brew"]
@@ -1981,7 +2006,7 @@ def install_agent_updates(
 
     # Linux install script
     if isinstance(ag.get("package_managers"), list) and len(ag["package_managers"]) == 0:
-        return {"ok": False, "error": "No usable package managers found — patch management is not available on this endpoint."}
+        return {"ok": False, "error_key": "v90ErrNoPkgMgr", "error": "No package manager was found on this endpoint, so updates cannot be installed."}
     flatpak_sel = [p[8:] for p in selected if p.startswith("flatpak:")]
     snap_sel = [p[5:] for p in selected if p.startswith("snap:")]
     sys_sel = [p for p in selected if not p.startswith(("flatpak:", "snap:"))]
@@ -2016,7 +2041,7 @@ def install_agent_updates(
         install_cmd = "\n".join(parts_sh) + "\n"
     else:
         excl_dnf = " ".join(f"--exclude={b}" for b in sorted(blocked))
-        excl_pac = ("--ignore " + ",".join(sorted(blocked))) if blocked else ""
+        others = _update_all_sh(sorted(blocked))
         hold_apt = _apt_hold_sh(sorted(blocked), indent="")
         install_cmd = (
             "set -e\n"
@@ -2028,18 +2053,18 @@ def install_agent_updates(
             "elif command -v yum >/dev/null 2>&1; then\n"
             f"  yum update -y {excl_dnf}\n"
             "elif command -v zypper >/dev/null 2>&1; then\n"
-            "  zypper --non-interactive update\n"
+            f"  {others['zypper']}\n"
             "elif command -v apk >/dev/null 2>&1; then\n"
-            "  apk update && apk upgrade\n"
+            f"  {others['apk']}\n"
             "elif command -v pacman >/dev/null 2>&1; then\n"
-            f"  pacman -Syu --noconfirm {excl_pac}\n"
+            f"  {others['pacman']}\n"
             "elif command -v flatpak >/dev/null 2>&1 || command -v snap >/dev/null 2>&1; then\n"
             "  true\n"
             "else\n"
             "  echo 'No usable package managers found — patch management not available.' >&2; exit 1\n"
             "fi\n"
-            "if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi\n"
-            "if command -v snap >/dev/null 2>&1; then snap refresh || true; fi\n"
+            f"if command -v flatpak >/dev/null 2>&1; then {others['flatpak']}; fi\n"
+            f"if command -v snap >/dev/null 2>&1; then {others['snap']}; fi\n"
         )
     script = install_cmd + "\n" + _LINUX_SCAN_UPDATES_SCRIPT
     label = "Install All Unblocked Updates" if install_all_unblocked else f"Install {len(selected)} Update(s)"
@@ -2277,7 +2302,7 @@ def queue_agent_safe_mode(
         st = _load_state(data_dir)
         ag = st["agents"].get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if "win" not in str(ag.get("os") or "").lower():
             return {"ok": False, "error": "Safe Mode with Networking is only supported on Windows endpoints"}
         if not bool(ag.get("capabilities", {}).get("remote_exec")):
@@ -2343,7 +2368,7 @@ def queue_agent_reboot(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "")
     if allow_defer and os_kind(os_name) == "windows":
         ms = max(1, min(5, int(max_snooze or 3)))
@@ -2459,6 +2484,10 @@ def known_rmm_sites(data_dir: Path, allowed_customers: set[str] | None = None) -
     return out
 
 
+def is_agent_online(ag: dict[str, Any], now: float | None = None) -> bool:
+    return not ag.get("revoked") and (time.time() if now is None else now) - float(ag.get("last_seen_ts") or 0) <= ONLINE_GRACE_SEC
+
+
 def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         # Its own copy, not the cache: the answer holds most of the state, and copying that out costs more than parsing it.
@@ -2492,8 +2521,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
 
         out: list[dict[str, Any]] = []
         for ag in st.get("agents", {}).values():
-            last_ts = float(ag.get("last_seen_ts") or 0)
-            online = (not ag.get("revoked")) and ((now - last_ts) <= ONLINE_GRACE_SEC)
+            online = is_agent_online(ag, now)
             # Strip sensitive token_hash, signing_key & escrow_recovery_key from API output
             safe = {k: v for k, v in ag.items() if k not in ("token_hash", "signing_key", "escrow_recovery_key")}
             pend = (ag.get("inventory") or {}).get("uninstalling")
@@ -2570,10 +2598,8 @@ def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admi
         st = _load_state(data_dir)
         cmds = st.get("commands") or {}
         before = len(cmds)
-        if aid:
-            st["commands"] = {cid: c for cid, c in cmds.items() if c.get("agent_id") != aid}
-        else:
-            st["commands"] = {}
+        # What still waits or runs is no history: it would vanish without being run, or its result would have no place.
+        st["commands"] = {cid: c for cid, c in cmds.items() if c.get("status") in ("queued", "dispatched", "running") or (aid and c.get("agent_id") != aid)}
         removed = before - len(st["commands"])
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "rmm_command_history_cleared", "agent_id": aid or "all", "removed": removed, "actor": actor})
@@ -2586,6 +2612,15 @@ def _drop_uninstalling(st: dict[str, Any], cmd: dict[str, Any]) -> None:
     pend = ((ag or {}).get("inventory") or {}).get("uninstalling")
     if isinstance(pend, dict):
         pend.pop(str(cmd.get("cmd_id") or ""), None)
+
+
+def _take_back(st: dict[str, Any], cmd: dict[str, Any] | None, actor: str) -> bool:
+    """Cancels a command that the agent has not fetched yet (call under _STATE_LOCK and save)."""
+    if not cmd or cmd.get("status") != "queued":
+        return False
+    cmd.update(status="cancelled", cancelled_at=_now_iso(), cancelled_by=actor)
+    _drop_uninstalling(st, cmd)
+    return True
 
 
 def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", actor: str = "admin") -> dict[str, Any]:
@@ -2602,17 +2637,14 @@ def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", 
         if cid:
             c = cmds.get(cid)
             if not c:
-                return {"ok": False, "error": "Unknown command"}
+                return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown command"}
             if c.get("status") != "queued":
-                return {"ok": False, "error": "Already sent to the agent, it can no longer be cancelled", "status": c.get("status")}
+                return {"ok": False, "error_key": "v64CmdCancelTooLate", "error": "Already sent to the agent, it can no longer be cancelled", "status": c.get("status")}
             targets = [c]
         else:
             targets = [c for c in cmds.values() if c.get("agent_id") == aid and c.get("status") == "queued"]
         for c in targets:
-            c["status"] = "cancelled"
-            c["cancelled_at"] = _now_iso()
-            c["cancelled_by"] = actor
-            _drop_uninstalling(st, c)
+            _take_back(st, c, actor)
         if targets:
             _save_state(data_dir, st)
     for c in targets:
@@ -2626,7 +2658,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         pol = st.get("auto_update") or _default_update_policy()
         has_bins = bool(pol.get("target_version") and (pol.get("binaries") or {}))
     # Refresh latest GitHub release metadata if binaries aren't cached yet
@@ -2639,7 +2671,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Agent not found"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         pol = st.get("auto_update") or _default_update_policy()
         tgt = str(pol.get("target_version") or "").strip().lstrip("v")
         ag["force_update_requested"] = True
@@ -2661,7 +2693,7 @@ def public_update_policy(policy: dict[str, Any]) -> dict[str, Any]:
     return {**{k: v for k, v in policy.items() if k != "win_uninstall_pin_hash"}, "win_uninstall_pin_set": bool(policy.get("win_uninstall_pin_hash"))}
 
 
-def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_update_policy(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         pol = _default_update_policy()
@@ -2671,7 +2703,10 @@ def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         if "target_version" in body:
             pol["target_version"] = str(body.get("target_version") or "").strip().lstrip("v")[:32]
         if "repo" in body and str(body.get("repo") or "").strip():
-            pol["repo"] = str(body.get("repo")).strip()[:100]
+            repo = str(body.get("repo")).strip()
+            if not re.fullmatch(r"[A-Za-z0-9-]{1,39}/(?!\.\.?$)[A-Za-z0-9._-]{1,100}", repo):
+                return {"ok": False, "error_key": "v90ErrRepo", "error": "Write the GitHub repository as owner/name."}
+            pol["repo"] = repo
         if "win_show_tray_icon" in body:
             pol["win_show_tray_icon"] = bool(body.get("win_show_tray_icon"))
         if "win_tray_icon_path" in body:
@@ -2698,6 +2733,7 @@ def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         st["auto_update"] = pol
         _save_state(data_dir, st)
         _append_audit(data_dir, {
+            "actor": actor,
             "action": "auto_update_policy_saved",
             "enabled": pol["enabled"],
             "target_version": pol["target_version"],
@@ -2705,9 +2741,9 @@ def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         return {"ok": True, "policy": pol}
 
 
-def fetch_github_agent_release(data_dir: Path, repo: str = "stsfin/lannoc", timeout: float = 12.0) -> dict[str, Any]:
+def fetch_github_agent_release(data_dir: Path, repo: str = "", timeout: float = 12.0) -> dict[str, Any]:
     """Fetch latest GitHub Release tag and lannoc-agent-SHA256SUMS.txt to populate signed auto-update hashes."""
-    clean_repo = (repo or "stsfin/lannoc").strip().strip("/")
+    clean_repo = (repo or str(get_update_policy(data_dir)["policy"].get("repo") or "stsfin/lannoc")).strip().strip("/")
     api_url = f"https://api.github.com/repos/{clean_repo}/releases/latest"
     req = urllib.request.Request(api_url, headers={"User-Agent": "LAN-NOC-RMM/1.0", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -2762,11 +2798,25 @@ def list_script_library(data_dir: Path) -> dict[str, Any]:
         return {"ok": True, "scripts": BUILTIN_RMM_SCRIPTS + _private_copy(custom)}
 
 
-def save_custom_script(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def _script_too_long(script: str, shell: str) -> dict[str, Any] | None:
+    """The refusal when a saved script would not fit a command together with the scripting helpers. Cutting it off
+    would run half of it."""
+    room = MAX_SCRIPT_CHARS - len(build_script_preamble("powershell" if shell == "powershell" else "bash"))
+    if len(script) <= room:
+        return None
+    return {"ok": False, "error_key": "v86ErrScriptTooLong", "error_params": {"max": room}, "error": f"Script is too long: the limit is {room} characters."}
+
+
+def save_custom_script(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     script = str(body.get("script") or "").strip()
-    if not name or not script:
-        return {"ok": False, "error": "Name and script are required"}
+    if not name:
+        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+    if not script:
+        return {"ok": False, "error_key": "v84ErrScriptReq", "error": "Script content is required"}
+    too_long = _script_too_long(script, str(body.get("shell") or "bash").strip().lower())
+    if too_long:
+        return too_long
     with _STATE_LOCK:
         st = _load_state(data_dir)
         custom = st.setdefault("custom_scripts", [])
@@ -2778,22 +2828,26 @@ def save_custom_script(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "shell": str(body.get("shell") or "bash").strip().lower(),
             "category": str(body.get("category") or "custom").strip().lower()[:32],
             "description": str(body.get("description") or "").strip()[:240],
-            "script": script[:16000],
+            "script": script,
             "builtin": False,
         }
         custom[:] = [c for c in custom if c.get("id") != sid]
         custom.append(rec)
         _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "custom_script_saved", "script_id": sid, "name": name, "actor": actor})
         return {"ok": True, "script": rec}
 
 
-def delete_custom_script(data_dir: Path, script_id: str) -> dict[str, Any]:
+def delete_custom_script(data_dir: Path, script_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         before = len(st.get("custom_scripts", []))
         st["custom_scripts"] = [c for c in st.get("custom_scripts", []) if c.get("id") != script_id]
-        _save_state(data_dir, st)
-        return {"ok": True, "deleted": len(st["custom_scripts"]) < before}
+        gone = len(st["custom_scripts"]) < before
+        if gone:
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "custom_script_deleted", "script_id": script_id, "actor": actor})
+        return {"ok": True, "deleted": gone}
 
 
 def read_rmm_audit(data_dir: Path, limit: int = 80) -> list[dict[str, Any]]:
@@ -2941,10 +2995,10 @@ def list_asset_groups(data_dir: Path) -> dict[str, Any]:
         return {"ok": True, "groups": _private_copy(groups)}
 
 
-def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_asset_group(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     if not name:
-        return {"ok": False, "error": "Group name is required"}
+        return {"ok": False, "error_key": "v63ErrName", "error": "Group name is required"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         groups = st.setdefault("asset_groups", [])
@@ -2967,20 +3021,31 @@ def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         groups[:] = [g for g in groups if g.get("id") != gid]
         groups.append(rec)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "asset_group_saved", "group_id": gid, "name": name})
+        _append_audit(data_dir, {"actor": actor, "action": "asset_group_saved", "group_id": gid, "name": name})
         rec_out = dict(rec)
         rec_out["resolved_agent_ids"] = resolve_group_agent_ids(st, rec)
         rec_out["member_count"] = len(rec_out["resolved_agent_ids"])
         return {"ok": True, "group": rec_out}
 
 
-def delete_asset_group(data_dir: Path, group_id: str) -> dict[str, Any]:
+def delete_asset_group(data_dir: Path, group_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         before = len(st.get("asset_groups") or [])
         st["asset_groups"] = [g for g in (st.get("asset_groups") or []) if g.get("id") != group_id]
-        _save_state(data_dir, st)
-        return {"ok": True, "deleted": len(st["asset_groups"]) < before}
+        gone = len(st["asset_groups"]) < before
+        if gone:
+            # A schedule without its group has nothing to run on.
+            for s in st.get("schedules") or []:
+                if s.get("target_type") == "group" and s.get("target_id") == group_id:
+                    s["enabled"] = False
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "asset_group_deleted", "group_id": group_id, "actor": actor})
+        return {"ok": True, "deleted": gone}
+
+
+def _target_gone() -> dict[str, Any]:
+    return {"ok": False, "error_key": "v90SchedGone", "error": "The group or endpoint no longer exists."}
 
 
 def dispatch_to_target(
@@ -2998,10 +3063,12 @@ def dispatch_to_target(
         if target_type == "group":
             grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == target_id), None)
             if not grp:
-                return {"ok": False, "error": "Asset group not found"}
+                return _target_gone()
             aids = resolve_group_agent_ids(st, grp)
         else:
             aids = [target_id]
+        if target_type != "group" and target_id not in (st.get("agents") or {}):
+            return _target_gone()
         os_by_id = {aid: (st.get("agents", {}).get(aid) or {}).get("os") for aid in aids}
 
     dispatched: list[str] = []
@@ -3059,7 +3126,7 @@ def _normalize_patch_policy(raw: Any) -> dict[str, Any]:
 def _apt_hold_sh(exact: list[str], kernel: bool = False, indent: str = "  ") -> str:
     """apt-mark hold the excluded packages and unhold the ones LAN NOC held earlier that are no longer
     excluded (holds used to stay forever). LAN NOC's own holds are remembered in /var/lib/lannoc-agent."""
-    pkgs = " ".join(p for p in exact if p and "*" not in p)
+    pkgs = " ".join(p for p in exact if p and "*" not in p and ":" not in p)
     lines = [
         "HF=/var/lib/lannoc-agent/apt-holds; mkdir -p /var/lib/lannoc-agent",
         f"NEW='{pkgs}'",
@@ -3068,10 +3135,41 @@ def _apt_hold_sh(exact: list[str], kernel: bool = False, indent: str = "  ") -> 
         lines.append("NEW=\"$NEW $(dpkg -l 'linux-image-*' 'linux-headers-*' 2>/dev/null | awk '/^ii/{print $2}' | tr '\\n' ' ')\"")
     lines += [
         "for p in $(cat \"$HF\" 2>/dev/null); do case \" $NEW \" in *\" $p \"*) ;; *) apt-mark unhold \"$p\" >/dev/null 2>&1 || true ;; esac; done",
-        "[ -n \"$(echo $NEW)\" ] && apt-mark hold $NEW >/dev/null 2>&1 || true",
+        # One by one: apt-mark holds none of them when it does not know one of the names.
+        "for p in $NEW; do apt-mark hold \"$p\" >/dev/null 2>&1 || true; done",
         "printf '%s\\n' $NEW > \"$HF\"",
     ]
     return "".join(indent + ln + "\n" for ln in lines)
+
+
+def _update_all_sh(blocked: list[str], security_only: bool = False) -> dict[str, str]:
+    """Shell lines that update everything but the blocked packages, for the managers without an option for that on
+    the command line. Ids are the ones of the update scan: flatpak apps and snaps carry their kind in front."""
+    apps = {kind: [b[len(kind) + 1:] for b in blocked if b.startswith(kind + ":")] for kind in ("flatpak", "snap")}
+    pkgs = [b for b in blocked if ":" not in b]
+    skip = "|".join(pkgs)  # checked by _SAFE_PKG_RE, plus our own kernel patterns with a *
+    zyp = "zypper --non-interactive patch --category security" if security_only else "zypper --non-interactive update"
+    out = {
+        "apk": "apk update && apk upgrade",
+        "zypper": zyp,
+        "pacman": "pacman -Syu --noconfirm" + (" --ignore '" + ",".join(pkgs) + "'" if pkgs else ""),
+        "flatpak": "flatpak update -y || true",
+        "snap": "snap refresh || true",
+    }
+    if pkgs:
+        out["apk"] = ("apk update; K=''; for p in $(apk version -q -l '<'); do case \"$p\" in " + skip + ") ;; *) K=\"$K $p\" ;; esac; done; "
+                      "if [ -n \"$K\" ]; then apk upgrade $K; fi")
+        # Only locks that were not there before are taken off again.
+        out["zypper"] = ("L=''; set -f; for p in " + " ".join(pkgs) + "; do zypper --non-interactive locks 2>/dev/null | grep -qF \" $p \" || L=\"$L $p\"; done; "
+                         "for p in $L; do zypper --non-interactive addlock \"$p\" >/dev/null 2>&1 || true; done; Z=0; " + zyp + " || Z=$?; "
+                         "for p in $L; do zypper --non-interactive removelock \"$p\" >/dev/null 2>&1 || true; done; set +f; [ \"$Z\" = 0 ] || exit \"$Z\"")
+    if apps["flatpak"]:
+        out["flatpak"] = ("for p in $(flatpak remote-ls --updates --columns=application 2>/dev/null); do case \"$p\" in "
+                          + "|".join(apps["flatpak"]) + ") ;; *) flatpak update -y \"$p\" || true ;; esac; done")
+    if apps["snap"]:
+        out["snap"] = ("for p in $(snap refresh --list 2>/dev/null | awk 'NR>1{print $1}'); do case \"$p\" in "
+                       + "|".join(apps["snap"]) + ") ;; *) snap refresh \"$p\" || true ;; esac; done")
+    return out
 
 
 def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_blocked: list[str]) -> tuple[str, str]:
@@ -3172,13 +3270,12 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
         )
         dnf_run = f"  dnf upgrade -y --security {dnf_excl_flags}\n"
         yum_run = f"  yum update -y --security {dnf_excl_flags}\n"
-        zyp_run = "  zypper --non-interactive patch --category security\n"
     else:
         apt_run = f"  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y {_dpkg_opts}\n"
         dnf_run = f"  dnf upgrade -y {dnf_excl_flags}\n"
         yum_run = f"  yum update -y {dnf_excl_flags}\n"
-        zyp_run = "  zypper --non-interactive update\n"
 
+    others = _update_all_sh(safe_excl, sec_only)
     script = (
         "set -e\n"
         "if command -v apt-get >/dev/null 2>&1; then\n"
@@ -3188,16 +3285,16 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
         "elif command -v yum >/dev/null 2>&1; then\n"
         f"{yum_run}"
         "elif command -v apk >/dev/null 2>&1; then\n"
-        "  apk update && apk upgrade\n"
+        f"  {others['apk']}\n"
         "elif command -v zypper >/dev/null 2>&1; then\n"
-        f"{zyp_run}"
+        f"  {others['zypper']}\n"
         "elif command -v pacman >/dev/null 2>&1; then\n"
-        "  pacman -Syu --noconfirm\n"
+        f"  {others['pacman']}\n"
         "else\n"
         "  echo 'No usable package managers found — patch management not available.' >&2; exit 1\n"
         "fi\n"
-        "if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi\n"
-        "if command -v snap >/dev/null 2>&1; then snap refresh || true; fi\n"
+        f"if command -v flatpak >/dev/null 2>&1; then {others['flatpak']}; fi\n"
+        f"if command -v snap >/dev/null 2>&1; then {others['snap']}; fi\n"
         + _LINUX_SCAN_UPDATES_SCRIPT
         + "\n"
         + rb_cmd
@@ -3223,10 +3320,12 @@ def dispatch_patch_policy_to_target(
         if target_type == "group":
             grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == target_id), None)
             if not grp:
-                return {"ok": False, "error": "Asset group not found", "count": 0, "skipped": []}
+                return {**_target_gone(), "count": 0, "skipped": []}
             aids = resolve_group_agent_ids(st, grp)
         else:
             aids = [target_id]
+        if target_type != "group" and target_id not in (st.get("agents") or {}):
+            return {**_target_gone(), "count": 0, "skipped": []}
         agent_meta = {
             aid: {
                 "os": (st.get("agents") or {}).get(aid, {}).get("os", "linux"),
@@ -3263,12 +3362,12 @@ def dispatch_patch_policy_to_target(
         with _STATE_LOCK:
             st_w = _load_state(data_dir)
             all_ags = st_w.get("agents") or {}
-            online_relays = [a for a in all_ags.values() if isinstance(a, dict) and not a.get("revoked") and a.get("online") and (a.get("capabilities") or {}).get("remote_exec")]
+            online_relays = [a for a in all_ags.values() if isinstance(a, dict) and is_agent_online(a) and (a.get("capabilities") or {}).get("remote_exec")]
             offline_macs = []
             for aid in aids:
                 ag_w = all_ags.get(aid) or {}
                 mac_w = str(ag_w.get("mac") or "").strip()
-                if not ag_w.get("online") and _MAC_RE.match(mac_w):
+                if not is_agent_online(ag_w) and _MAC_RE.match(mac_w):
                     offline_macs.append((aid, mac_w, str(ag_w.get("customer_id") or "")))
         for aid, mac_w, cid_w in offline_macs:
             try:
@@ -3327,15 +3426,26 @@ def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
         return {"ok": True, "schedules": _private_copy(st.get("schedules") or [])}
 
 
-def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     target_type = str(body.get("target_type") or "group").strip().lower()
     target_id = str(body.get("target_id") or "").strip()
     run_type = str(body.get("run_type") or "script").strip().lower()
-    if not name or not target_id:
-        return {"ok": False, "error": "Schedule name and target are required"}
+    if not name:
+        return {"ok": False, "error_key": "v63ErrName", "error": "Enter a name."}
+    if not target_id:
+        return {"ok": False, "error_key": "epErrNoTargets", "error": "Pick an endpoint or a group"}
     if target_type not in ("agent", "group") or run_type not in ("script", "flow", "patch"):
         return {"ok": False, "error": "Invalid target_type or run_type"}
+    script = str(body.get("script") or "").strip()
+    if run_type == "script":
+        if not script:
+            return {"ok": False, "error_key": "v84ErrScriptReq", "error": "Script content is required"}
+        too_long = _script_too_long(script, str(body.get("shell") or "").strip().lower())
+        if too_long:
+            return too_long
+    if run_type == "flow" and not str(body.get("flow_id") or "").strip():
+        return {"ok": False, "error_key": "v90ErrFlow", "error": "Pick an automation flow."}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         scheds = st.setdefault("schedules", [])
@@ -3353,6 +3463,8 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             next_run = first
         elif existing.get("next_run_ts") and int(existing.get("interval_min") or 0) == interval_min:
             next_run = float(existing["next_run_ts"])
+            while next_run < now - 60:  # paused for a while: go on at the usual time, not at once
+                next_run += interval_min * 60
         else:
             next_run = now + interval_min * 60
         rec = {
@@ -3363,7 +3475,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "target_id": target_id,
             "run_type": run_type,
             "shell": str(body.get("shell") or "").strip().lower(),
-            "script": str(body.get("script") or "").strip()[:16000],
+            "script": script,
             "flow_id": str(body.get("flow_id") or "").strip()[:80],
             "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
             "interval_min": interval_min,
@@ -3371,11 +3483,13 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "last_run_ts": float(existing.get("last_run_ts") or 0),
             "last_run_at": str(existing.get("last_run_at") or ""),
             "last_run_summary": str(existing.get("last_run_summary") or ""),
+            "last_run_key": str(existing.get("last_run_key") or ""),
+            "last_run_params": existing.get("last_run_params") or {},
         }
         scheds[:] = [s for s in scheds if s.get("id") != sid]
         scheds.append(rec)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "rmm_schedule_saved", "schedule_id": sid, "name": name, "target_type": target_type, "target_id": target_id})
+        _append_audit(data_dir, {"actor": actor, "action": "rmm_schedule_saved", "schedule_id": sid, "name": name, "target_type": target_type, "target_id": target_id})
         return {"ok": True, "schedule": rec}
 
 
@@ -3408,13 +3522,13 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
                 "kind": str(sch.get("run_type") or "script"), "name": str(sch.get("name") or ""), "id": sch.get("id"),
                 "next_ts": nxt, "interval_min": interval // 60,
                 "via": "" if tt == "agent" else str((groups.get(tid) or {}).get("name") or tid),
-                "last_run_at": sch.get("last_run_at") or "", "last_run_summary": sch.get("last_run_summary") or "",
+                "last_run_at": sch.get("last_run_at") or "", "last_run_summary": sch.get("last_run_summary") or "", "last_run_key": sch.get("last_run_key") or "", "last_run_params": sch.get("last_run_params") or {},
             })
         exec_on = bool((ag.get("capabilities") or {}).get("remote_exec"))
         for r in st.get("log_alert_rules") or []:
             if not (r.get("enabled") and r.get("source_type") == "custom_file" and exec_on):
                 continue
-            if agent_id not in _log_rule_targets({"agents": {agent_id: {**ag, "online": True}}}, r):
+            if agent_id not in _log_rule_targets({"agents": {agent_id: {**ag, "last_seen_ts": now}}}, r):
                 continue
             every = max(5, int(r.get("cooldown_min") or 15)) * 60
             try:
@@ -3458,13 +3572,16 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
     return {"ok": True, "items": items, "horizon_days": horizon_days}
 
 
-def delete_rmm_schedule(data_dir: Path, sched_id: str) -> dict[str, Any]:
+def delete_rmm_schedule(data_dir: Path, sched_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         before = len(st.get("schedules") or [])
         st["schedules"] = [s for s in (st.get("schedules") or []) if s.get("id") != sched_id]
-        _save_state(data_dir, st)
-        return {"ok": True, "deleted": len(st["schedules"]) < before}
+        gone = len(st["schedules"]) < before
+        if gone:
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "rmm_schedule_deleted", "sched_id": sched_id, "actor": actor})
+        return {"ok": True, "deleted": gone}
 
 
 def run_rmm_schedule_now(
@@ -3477,16 +3594,15 @@ def run_rmm_schedule_now(
         st = _load_state(data_dir)
         sch = next((s for s in (st.get("schedules") or []) if s.get("id") == sched_id), None)
         if not sch:
-            return {"ok": False, "error": "Schedule not found"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Schedule not found"}
         sch_copy = dict(sch)
 
-    summary = ""
     if sch_copy["run_type"] == "flow":
         if callable(run_flow_fn) and sch_copy.get("flow_id"):
             r = run_flow_fn(sch_copy["flow_id"])
-            summary = f"Flow '{sch_copy['flow_id']}' executed (ok={bool(r.get('ok'))})"
         else:
-            summary = "Flow runner unavailable"
+            r = {"ok": False}
+        summary, key, params = ("The flow was run.", "v90SchedFlowOk", {}) if r.get("ok") else ("The flow failed.", "v90SchedFlowFail", {})
     elif sch_copy["run_type"] == "patch":
         r = dispatch_patch_policy_to_target(
             data_dir,
@@ -3496,7 +3612,6 @@ def run_rmm_schedule_now(
             script_name=f"[Patch Schedule] {sch_copy['name']}",
             actor=actor,
         )
-        summary = f"Patch policy dispatched to {r.get('count', 0)} agent(s), skipped {len(r.get('skipped') or [])}"
     else:
         r = dispatch_to_target(
             data_dir,
@@ -3507,7 +3622,13 @@ def run_rmm_schedule_now(
             script_name=f"[Scheduled] {sch_copy['name']}",
             actor=actor,
         )
-        summary = f"Dispatched to {r.get('count', 0)} agent(s), skipped {len(r.get('skipped') or [])}"
+    if sch_copy["run_type"] != "flow":
+        if r.get("error_key") == "v90SchedGone":
+            summary, key, params = r["error"], "v90SchedGone", {}
+        else:
+            params = {"n": int(r.get("count") or 0), "s": len(r.get("skipped") or [])}
+            summary, key = f"Sent to {params['n']} endpoint(s), skipped {params['s']}", "v90SchedSent"
+    failed = key in ("v90SchedGone", "v90SchedFlowFail")
 
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -3515,11 +3636,12 @@ def run_rmm_schedule_now(
             if s.get("id") == sched_id:
                 s["last_run_ts"] = time.time()
                 s["last_run_at"] = _now_iso()
-                s["last_run_summary"] = summary
+                s["last_run_summary"], s["last_run_key"], s["last_run_params"] = summary, key, params
                 break
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "rmm_schedule_executed", "schedule_id": sched_id, "name": sch_copy["name"], "summary": summary, "actor": actor})
-    return {"ok": True, "schedule_id": sched_id, "summary": summary}
+    out = {"ok": not failed, "schedule_id": sched_id, "summary": summary, "summary_key": key, "summary_params": params}
+    return {**out, "error_key": key, "error": summary} if failed else out
 
 
 def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[dict[str, Any]]:
@@ -3565,7 +3687,7 @@ def list_customers(data_dir: Path) -> dict[str, Any]:
         for c in st.get("customers") or []:
             cid = str(c.get("id") or "")
             c_ags = [a for a in agents.values() if not a.get("revoked") and str(a.get("customer_id") or "") == cid]
-            c_on = sum(1 for a in c_ags if (now - float(a.get("last_seen_ts") or 0)) <= ONLINE_GRACE_SEC)
+            c_on = sum(1 for a in c_ags if is_agent_online(a, now))
             rec = dict(c)
             rec["agent_count"] = len(c_ags)
             rec["online_count"] = c_on
@@ -3574,10 +3696,10 @@ def list_customers(data_dir: Path) -> dict[str, Any]:
         return {"ok": True, "customers": _private_copy(out)}
 
 
-def save_customer(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_customer(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     if not name:
-        return {"ok": False, "error": "Customer name is required"}
+        return {"ok": False, "error_key": "v63ErrName", "error": "Customer name is required"}
     raw_sites = body.get("sites")
     if isinstance(raw_sites, str):
         sites = [s.strip()[:64] for s in re.split(r"[,\r\n]+", raw_sites) if s.strip()]
@@ -3605,11 +3727,11 @@ def save_customer(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             if ag.get("customer_id") == cid:
                 ag["customer_name"] = name
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "msp_customer_saved", "customer_id": cid, "name": name, "sites": sites})
+        _append_audit(data_dir, {"actor": actor, "action": "msp_customer_saved", "customer_id": cid, "name": name, "sites": sites})
         return {"ok": True, "customer": rec}
 
 
-def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
+def delete_customer(data_dir: Path, customer_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         before = len(st.get("customers") or [])
@@ -3629,7 +3751,7 @@ def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
             if isinstance(r, dict) and r.get("customer_id") == customer_id:
                 r["enabled"] = False
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "msp_customer_deleted", "customer_id": customer_id})
+        _append_audit(data_dir, {"actor": actor, "action": "msp_customer_deleted", "customer_id": customer_id})
         return {"ok": True, "deleted": len(st["customers"]) < before}
 
 
@@ -3912,7 +4034,7 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
     brew_pkgs = list(dict.fromkeys(brew_pkgs))
 
     if is_win:
-        lines: list[str] = ["$ErrorActionPreference = 'Continue'"]
+        lines: list[str] = ["$ErrorActionPreference = 'Continue'", "$rc = 0"]
         if choco_pkgs:
             lines.append(
                 "if (-not (Get-Command choco -ErrorAction SilentlyContinue)) { "
@@ -3925,17 +4047,18 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
             )
             for p in choco_pkgs:
                 sq = p.replace("'", "''")
-                lines.append(f"Write-Output 'choco install {sq}'; choco install '{sq}' -y --no-progress")
+                lines.append(f"Write-Output 'choco install {sq}'; choco install '{sq}' -y --no-progress; if ($LASTEXITCODE -notin 0,1641,3010) {{ $rc = 1 }}")
         if winget_pkgs:
             lines.append(WINGET_RESOLVE_PS)
             for p in winget_pkgs:
                 sq = p.replace("'", "''")
                 lines.append(
-                    f"if ($wg) {{ Write-Output 'winget install {sq}'; & $wg install --id '{sq}' -e --silent --accept-package-agreements --accept-source-agreements }} "
-                    f"else {{ Write-Output 'winget not available for {sq}' }}"
+                    f"if ($wg) {{ Write-Output 'winget install {sq}'; & $wg install --id '{sq}' -e --silent --accept-package-agreements --accept-source-agreements; if ($LASTEXITCODE -notin 0,-1978335189,-1978335135) {{ $rc = 1 }} }} "
+                    f"else {{ Write-Output 'winget not available for {sq}'; $rc = 1 }}"
                 )
-        if len(lines) == 1:
+        if len(lines) == 2:
             return ("", "")
+        lines.append("exit $rc")  # winget: "already installed" and "no newer version" are fine
         return ("powershell", "\n".join(lines))
 
     if is_mac:
@@ -3950,23 +4073,31 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
     return ("bash", f"export DEBIAN_FRONTEND=noninteractive\napt-get update -qq\napt-get install -y {quoted}")
 
 
-def save_onboarding_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_onboarding_rule(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     run_type = str(body.get("run_type") or "script").strip().lower()
     if not name:
-        return {"ok": False, "error": "Onboarding rule name is required"}
+        return {"ok": False, "error_key": "v63ErrName", "error": "Onboarding rule name is required"}
     if run_type not in ("script", "patch", "apps"):
         return {"ok": False, "error": "run_type must be 'script', 'patch', or 'apps'"}
-    script = str(body.get("script") or "").strip()[:16000]
+    script = str(body.get("script") or "").strip()
     if run_type == "script" and not script:
-        return {"ok": False, "error": "Script content is required for script onboarding rules"}
+        return {"ok": False, "error_key": "v84ErrScriptReq", "error": "Script content is required"}
+    too_long = _script_too_long(script, str(body.get("shell") or "").strip().lower())
+    if too_long:
+        return too_long
     pkg_manager = str(body.get("pkg_manager") or "winget").strip().lower()
     if pkg_manager not in ("winget", "choco", "apt", "brew"):
         pkg_manager = "winget"
-    packages = _normalize_pkg_list(body.get("packages") or [])
+    raw_packages = body.get("packages") or []
+    packages = _normalize_pkg_list(raw_packages)
+    if run_type == "apps":
+        for p in re.split(r"[\r\n,;]+", raw_packages) if isinstance(raw_packages, str) else raw_packages:
+            if str(p).strip() and not _normalize_pkg_list([p]):
+                return {"ok": False, "error_key": "v90ErrPackage", "error_params": {"id": str(p).strip()[:80]}, "error": f"This is not a package ID: {str(p).strip()[:80]}"}
     catalog_app_ids = [str(x).strip()[:64] for x in (body.get("catalog_app_ids") or []) if str(x).strip()][:50]
     if run_type == "apps" and not packages and not catalog_app_ids:
-        return {"ok": False, "error": "Select at least one catalog app or enter package ID(s)"}
+        return {"ok": False, "error_key": "v90ErrNoApps", "error": "Pick an app or enter a package ID."}
     role_f = str(body.get("role_filter") or "").strip().lower()
     if role_f not in ("", "server", "workstation"):
         role_f = ""
@@ -3998,17 +4129,20 @@ def save_onboarding_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]
         rules[:] = [r for r in rules if r.get("id") != rid]
         rules.append(rec)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "onboarding_rule_saved", "rule_id": rid, "name": name, "customer_id": rec["customer_id"], "role_filter": role_f, "run_type": run_type})
+        _append_audit(data_dir, {"actor": actor, "action": "onboarding_rule_saved", "rule_id": rid, "name": name, "customer_id": rec["customer_id"], "role_filter": role_f, "run_type": run_type})
         return {"ok": True, "rule": rec}
 
 
-def delete_onboarding_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
+def delete_onboarding_rule(data_dir: Path, rule_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         before = len(st.get("onboarding_rules") or [])
         st["onboarding_rules"] = [r for r in (st.get("onboarding_rules") or []) if r.get("id") != rule_id]
-        _save_state(data_dir, st)
-        return {"ok": True, "deleted": len(st["onboarding_rules"]) < before}
+        gone = len(st["onboarding_rules"]) < before
+        if gone:
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "onboarding_rule_deleted", "rule_id": rule_id, "actor": actor})
+        return {"ok": True, "deleted": gone}
 
 
 _ONBOARD_RETRY_AT: dict[str, float] = {}
@@ -4273,10 +4407,10 @@ def list_user_groups(data_dir: Path) -> dict[str, Any]:
         }
 
 
-def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_user_group(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:80]
     if not name:
-        return {"ok": False, "error": "User group name is required"}
+        return {"ok": False, "error_key": "v63ErrName", "error": "User group name is required"}
     gid = str(body.get("id") or ("ugrp_" + secrets.token_hex(5))).strip()
     raw_perms = body.get("permissions") if isinstance(body.get("permissions"), dict) else {}
     perms = {p: bool(raw_perms.get(p, False)) for p in RMM_PERMISSIONS}
@@ -4311,22 +4445,22 @@ def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         groups[:] = [g for g in groups if g.get("id") != gid]
         groups.append(rec)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms})
+        _append_audit(data_dir, {"actor": actor, "action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms})
         return {"ok": True, "group": rec}
 
 
-def set_group_signin_groups(data_dir: Path, group_id: str, signin_groups: Any) -> dict[str, Any]:
+def set_group_signin_groups(data_dir: Path, group_id: str, signin_groups: Any, actor: str = "admin") -> dict[str, Any]:
     """Which Business Mode / SSO groups may use this RMM role (only these signed-in users get it)."""
     with _STATE_LOCK:
         st = _load_state(data_dir)
         groups = _ensure_user_groups(st)
         g = next((x for x in groups if x.get("id") == group_id), None)
         if not g:
-            return {"ok": False, "error": "User group not found"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "User group not found"}
         g["signin_groups"] = _clean_signin_groups(signin_groups)
         g["updated_at"] = _now_iso()
         _save_state(data_dir, st)
-    _append_audit(data_dir, {"action": "rmm_user_group_signin_mapped", "group_id": group_id, "signin_groups": g["signin_groups"]})
+    _append_audit(data_dir, {"actor": actor, "action": "rmm_user_group_signin_mapped", "group_id": group_id, "signin_groups": g["signin_groups"]})
     return {"ok": True, "group": g}
 
 
@@ -4344,17 +4478,18 @@ def resolve_rmm_group_for_user(data_dir: Path, user_groups: list[str], requested
     return (allowed[0] if allowed else RMM_NO_ROLE), allowed
 
 
-def delete_user_group(data_dir: Path, group_id: str) -> dict[str, Any]:
+def delete_user_group(data_dir: Path, group_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         groups = _ensure_user_groups(st)
         target = next((g for g in groups if g.get("id") == group_id), None)
         if not target:
-            return {"ok": False, "error": "User group not found"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "User group not found"}
         if target.get("builtin"):
-            return {"ok": False, "error": "Built-in user groups cannot be deleted (you can edit their permissions instead)."}
+            return {"ok": False, "error_key": "v90ErrBuiltinRole", "error": "Built-in roles cannot be deleted. Change their permissions instead."}
         st["user_groups"] = [g for g in groups if g.get("id") != group_id]
         _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "rmm_user_group_deleted", "group_id": group_id, "name": target.get("name"), "actor": actor})
         return {"ok": True, "deleted": True}
 
 
@@ -4501,7 +4636,7 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         role = str(ag.get("device_role") or "workstation").lower()
         unatt_cap = bool((ag.get("capabilities") or {}).get("allow_unattended_rd", False))
         # STRICT ZERO-TRUST GUARD: Workstations NEVER allow disabling user consent remotely!
@@ -4667,7 +4802,7 @@ def start_rd_session(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_k = os_kind(str(ag.get("os") or ""))
         if os_k == "macos":
             if "mac-rd" not in (ag.get("features") or []):
@@ -5280,26 +5415,26 @@ def list_log_alert_rules(data_dir: Path) -> dict[str, Any]:
         return {"ok": True, "rules": _private_copy(st.get("log_alert_rules") or [])}
 
 
-def save_log_alert_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_log_alert_rule(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     source_type = str(body.get("source_type") or "windows_event").strip().lower()
     if not name:
-        return {"ok": False, "error": "Alert rule name is required"}
+        return {"ok": False, "error_key": "v63ErrName", "error": "Alert rule name is required"}
     if source_type not in ("windows_event", "syslog", "custom_file"):
         return {"ok": False, "error": "source_type must be 'windows_event', 'syslog', or 'custom_file'"}
     pattern = str(body.get("pattern") or "").strip()[:240]
     event_id = str(body.get("event_id") or "").strip()[:32]
     log_path = str(body.get("log_path") or "").strip()[:260]
     if source_type == "custom_file" and not log_path:
-        return {"ok": False, "error": "log_path is required for custom_file alert rules"}
-    if not pattern and not event_id:
-        return {"ok": False, "error": "Provide a text/regex pattern or an Event ID to match."}
+        return {"ok": False, "error_key": "v90ErrLogPath", "error": "Enter the path of the log file."}
+    if not pattern and (not event_id or source_type == "custom_file"):  # a log file has no event IDs
+        return {"ok": False, "error_key": "v90ErrPattern", "error": "Enter the text to look for."}
     # Validate regex syntax safely
     if pattern:
         try:
             re.compile(pattern, re.IGNORECASE)
         except re.error as exc:
-            return {"ok": False, "error": f"Invalid regex pattern: {exc}"}
+            return {"ok": False, "error_key": "v90ErrRegex", "error_params": {"why": str(exc)}, "error": f"The search text is not a valid pattern: {exc}"}
     sev = str(body.get("severity") or "warn").strip().lower()
     if sev not in ("info", "warn", "critical"):
         sev = "warn"
@@ -5329,17 +5464,20 @@ def save_log_alert_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         rules[:] = [r for r in rules if r.get("id") != rid]
         rules.append(rec)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "log_alert_rule_saved", "rule_id": rid, "name": name, "source_type": source_type})
+        _append_audit(data_dir, {"actor": actor, "action": "log_alert_rule_saved", "rule_id": rid, "name": name, "source_type": source_type})
         return {"ok": True, "rule": rec}
 
 
-def delete_log_alert_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
+def delete_log_alert_rule(data_dir: Path, rule_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         before = len(st.get("log_alert_rules") or [])
         st["log_alert_rules"] = [r for r in (st.get("log_alert_rules") or []) if r.get("id") != rule_id]
-        _save_state(data_dir, st)
-        return {"ok": True, "deleted": len(st["log_alert_rules"]) < before}
+        gone = len(st["log_alert_rules"]) < before
+        if gone:
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "log_alert_rule_deleted", "rule_id": rule_id, "actor": actor})
+        return {"ok": True, "deleted": gone}
 
 
 def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: str, ag: dict[str, Any]) -> int:
@@ -5357,6 +5495,10 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
     ag_role = str(ag.get("device_role") or "workstation").lower()
     ag_os = str(ag.get("os") or "linux").lower()
     last_fired = ag.setdefault("log_rule_last_fired", {})
+    # The agent sends the same recent events at every check-in: each one counts once per rule.
+    counted = ag.setdefault("log_rule_seen", {})
+    for gone in set(counted) - {str(r.get("id") or "") for r in rules}:
+        counted.pop(gone)
     fired = 0
 
     for r in rules:
@@ -5383,7 +5525,7 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
         want_log = str(r.get("log_name") or "").strip().lower()
         want_lvl = str(r.get("level") or "").strip().lower()
 
-        matched_msg = ""
+        seen, matches = set(counted.get(rid) or []), []
         for ev in ev_logs:
             if not isinstance(ev, dict):
                 continue
@@ -5396,18 +5538,17 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
             hay = f"{ev.get('event_id', '')} {ev.get('source', '')} {ev.get('message', '')}"
             if pat_re and not pat_re.search(hay):
                 continue
-            matched_msg = f"[{ev.get('log', stype)} ID:{ev.get('event_id', '-')}] {str(ev.get('message') or '')[:220]}"
-            break
-        if not matched_msg and crit_ev:
+            matches.append((_sha256_hex(f"{ev.get('time')}|{ev.get('log')}|{hay}")[:16], f"[{ev.get('log', stype)} ID:{ev.get('event_id', '-')}] {str(ev.get('message') or '')[:220]}"))
+        if not matches and crit_ev:
             for line in crit_ev:
                 s = str(line)
                 if want_eid and want_eid not in s:
                     continue
                 if pat_re and not pat_re.search(s):
                     continue
-                matched_msg = s[:240]
-                break
+                matches.append((_sha256_hex(s)[:16], s[:240]))
 
+        matched_msg = next((msg for key, msg in matches if key not in seen), "")
         if matched_msg:
             alerts = ag.setdefault("alerts", [])
             title = f"[Log Rule] {r['name']}"
@@ -5425,6 +5566,7 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
             del alerts[30:]
             _psa_alert_ticket(data_dir, ag, rec["title"], str(rec["severity"]), rec)
             last_fired[rid] = now
+            counted[rid] = [key for key, _ in matches]
             fired += 1
 
     if fired:
@@ -5433,23 +5575,25 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
     return fired
 
 
-def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, actor: str = "admin") -> dict[str, Any]:
-    """Dispatch a signed custom log file tail/pattern scan onto an agent; raises Rmm-Alert if matched."""
+def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, actor: str = "admin", only_new: bool = False) -> dict[str, Any]:
+    """Dispatch a signed custom log file tail/pattern scan onto an agent; raises Rmm-Alert if matched. only_new: what was
+    written since the last scan (the endpoint remembers how far it got); else the last 400 lines."""
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
         if not rule:
-            return {"ok": False, "error": "Log alert rule not found"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Log alert rule not found"}
         os_name = str(ag.get("os") or "linux").lower()
     lpath = str(rule.get("log_path") or "").strip()
     pat = str(rule.get("pattern") or "").strip()
     if not lpath or not pat:
-        return {"ok": False, "error": "Rule requires both log_path and pattern for file scanning."}
+        return {"ok": False, "error_key": "v90ErrPattern", "error": "Enter the text to look for."}
     title = f"[Log Rule] {rule['name']}"
     sev = str(rule.get("severity") or "warn")
+    mark = "logscan-" + re.sub(r"[^A-Za-z0-9_]", "", str(rule_id))[:40]
 
     if os_name == "windows":
         p_esc = lpath.replace("'", "''")
@@ -5458,7 +5602,21 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
         scr = (
             f"$p = '{p_esc}'; $pat = '{pat_esc}'\n"
             "if (-not (Test-Path $p)) { Write-Output \"Log file not found: $p\"; exit 0 }\n"
-            "$hits = Get-Content -Path $p -Tail 400 -ErrorAction SilentlyContinue | Select-String -Pattern $pat | Select-Object -Last 5\n"
+            f"$mk = 'C:\\ProgramData\\LAN-NOC-Agent\\{mark}'; $onlyNew = {'$true' if only_new else '$false'}\n"
+            "New-Item -ItemType Directory -Force (Split-Path $mk) | Out-Null\n"
+            "$born = (Get-Item $p).CreationTimeUtc.Ticks\n"
+            "$was = @(); if (Test-Path $mk) { $was = ([string](Get-Content $mk -First 1)).Split(' ') }\n"
+            "$fs = [IO.File]::Open($p, 'Open', 'Read', [IO.FileShare]'ReadWrite, Delete')\n"
+            "try {\n"
+            "  $len = $fs.Length\n"
+            "  if ($onlyNew -and $was.Count -eq 2 -and $was[0] -eq [string]$born -and [int64]$was[1] -le $len) {\n"
+            "    $enc = [Text.Encoding]::UTF8; if ($fs.ReadByte() -eq 255 -and $fs.ReadByte() -eq 254) { $enc = [Text.Encoding]::Unicode }\n"
+            "    $fs.Position = [int64]$was[1]\n"
+            "    $lines = (New-Object IO.StreamReader($fs, $enc)).ReadToEnd() -split \"`r?`n\"; $len = $fs.Position\n"
+            "  } else { $lines = Get-Content -Path $p -Tail 400 }\n"
+            "} finally { $fs.Close() }\n"
+            "Set-Content -Path $mk -Value \"$born $len\" -Encoding ASCII\n"
+            "$hits = @($lines | Select-String -Pattern $pat | Select-Object -Last 5)\n"
             "if ($hits) {\n"
             "  $msg = ($hits | ForEach-Object { $_.Line }) -join ' | '\n"
             f"  Rmm-Alert '{t_esc}' $msg '{sev}'\n"
@@ -5473,7 +5631,16 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
     scr = (
         f"LOGP='{p_esc}'; PAT='{pat_esc}'\n"
         "if [ ! -f \"$LOGP\" ]; then echo \"Log file not found: $LOGP\"; exit 0; fi\n"
-        "HITS=$(tail -n 400 \"$LOGP\" | grep -Ei \"$PAT\" | tail -n 5 || true)\n"
+        "D=/var/lib/lannoc-agent; [ \"$(uname -s)\" = Darwin ] && D='/Library/Application Support/LAN-NOC'\n"
+        f"mkdir -p \"$D\"; MARK=\"$D/{mark}\"; ONLY_NEW={int(only_new)}\n"
+        "INODE=$(ls -i \"$LOGP\" | awk '{print $1}'); SIZE=$(wc -c < \"$LOGP\" | tr -d ' '); WAS=$(cat \"$MARK\" 2>/dev/null || true)\n"
+        "FROM=${WAS#* }; case \"$FROM\" in ''|*[!0-9]*) FROM=-1 ;; esac\n"
+        "if [ \"$ONLY_NEW\" = 1 ] && [ \"${WAS%% *}\" = \"$INODE\" ] && [ \"$FROM\" -ge 0 ] && [ \"$SIZE\" -ge \"$FROM\" ]; then NEW_LINES() { tail -c +$((FROM+1)) \"$LOGP\" | head -c $((SIZE-FROM)); }\n"
+        "else NEW_LINES() { tail -n 400 \"$LOGP\"; }; fi\n"
+        # -P knows \d and \w like the rule's own check does; some systems only have -E.
+        "G=-E; echo x | grep -P x >/dev/null 2>&1 && G=-P\n"
+        "HITS=$(NEW_LINES | grep -i $G -e \"$PAT\" | tail -n 5 || true)\n"
+        "printf '%s %s\\n' \"$INODE\" \"$SIZE\" > \"$MARK\"\n"
         "if [ -n \"$HITS\" ]; then\n"
         f"  rmm_alert '{t_esc}' \"$(echo \"$HITS\" | tr '\\n' ' ' | cut -c1-450)\" '{sev}'\n"
         "  echo \"Matched lines in $LOGP\"\n"
@@ -5486,7 +5653,7 @@ def _log_rule_targets(st: dict[str, Any], rule: dict[str, Any]) -> list[str]:
     """Online endpoints with remote execution that a custom-file rule applies to (customer / role filters)."""
     out = []
     for aid, ag in (st.get("agents") or {}).items():
-        if ag.get("revoked") or not ag.get("online", True) or not (ag.get("capabilities") or {}).get("remote_exec"):
+        if not is_agent_online(ag) or not (ag.get("capabilities") or {}).get("remote_exec"):
             continue
         if rule.get("customer_id") and str(rule["customer_id"]) != str(ag.get("customer_id") or ""):
             continue
@@ -5496,7 +5663,7 @@ def _log_rule_targets(st: dict[str, Any], rule: dict[str, Any]) -> list[str]:
     return out
 
 
-def run_custom_log_scan_all(data_dir: Path, rule_id: str, actor: str = "admin", agent_id: str = "") -> dict[str, Any]:
+def run_custom_log_scan_all(data_dir: Path, rule_id: str, actor: str = "admin", agent_id: str = "", only_new: bool = False) -> dict[str, Any]:
     """Scan a custom-file rule on one endpoint, or on every endpoint it applies to."""
     if agent_id:
         r = run_custom_log_scan_on_agent(data_dir, agent_id, rule_id, actor=actor)
@@ -5505,11 +5672,11 @@ def run_custom_log_scan_all(data_dir: Path, rule_id: str, actor: str = "admin", 
         st = _load_state(data_dir)
         rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
         if not rule:
-            return {"ok": False, "error": "Log alert rule not found"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Log alert rule not found"}
         targets = _log_rule_targets(st, rule)
     if not targets:
-        return {"ok": False, "error": "No online endpoint with remote execution matches this rule."}
-    sent = sum(1 for aid in targets if run_custom_log_scan_on_agent(data_dir, aid, rule_id, actor=actor).get("ok"))
+        return {"ok": False, "error_key": "v90ErrNoLogTargets", "error": "No endpoint that is online and allows remote control matches this rule."}
+    sent = sum(1 for aid in targets if run_custom_log_scan_on_agent(data_dir, aid, rule_id, actor=actor, only_new=only_new).get("ok"))
     with _STATE_LOCK:
         st = _load_state(data_dir)
         for r in st.get("log_alert_rules") or []:
@@ -5535,7 +5702,7 @@ def evaluate_due_log_file_scans(data_dir: Path) -> int:
             last = None
         if last and now - last < every:
             continue
-        res = run_custom_log_scan_all(data_dir, str(r.get("id")), actor="log-alert schedule")
+        res = run_custom_log_scan_all(data_dir, str(r.get("id")), actor="log-alert schedule", only_new=True)
         if not res.get("ok"):
             # Nothing to scan right now: still note the attempt so the loop does not retry every minute.
             with _STATE_LOCK:
@@ -5698,7 +5865,7 @@ def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin")
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
     if os_name == "windows":
         return dispatch_signed_command(data_dir, agent_id, _PROCS_PS, shell="powershell", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
@@ -5720,7 +5887,7 @@ def run_agent_service_or_kill(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
     if act == "kill_pid":
         if not tgt.isdigit() or int(tgt) <= 1:
@@ -6024,7 +6191,7 @@ def request_agent_report(data_dir: Path, agent_id: str, what: list[str] | None =
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if "report-now" not in (ag.get("features") or []):
             return {"ok": False, "error": "This agent is too old to report on request. Update the agent first."}
         ag["report_now"] = sorted(set(ag.get("report_now") or []) | set(kinds))
@@ -6040,7 +6207,7 @@ def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
     sh, scr, name, inject = _inventory_command(kind, escrow_recovery_key)
     return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name=script_name or name, timeout_sec=180, actor=actor, inject_sdk=inject)
@@ -6123,7 +6290,7 @@ def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "a
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
             return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         inv = ag.get("inventory") or {}
@@ -6178,7 +6345,7 @@ def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admi
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Agent not found"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         key = str(ag.get("escrow_recovery_key") or "")
         if not key:
             return {"ok": False, "error": "No recovery key escrowed for this endpoint."}
@@ -6217,14 +6384,20 @@ def list_maintenance_windows(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "windows": _mw.agent_view(data_dir)}
 
 
-def save_maintenance_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+def save_maintenance_window(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     import lannoc_maintenance as _mw
-    return _mw.save_agent_window(data_dir, body)
+    res = _mw.save_agent_window(data_dir, body)
+    if res.get("ok"):
+        _append_audit(data_dir, {"action": "maintenance_window_saved", "window_id": (res.get("window") or {}).get("id"), "actor": actor})
+    return res
 
 
-def delete_maintenance_window(data_dir: Path, win_id: str) -> dict[str, Any]:
+def delete_maintenance_window(data_dir: Path, win_id: str, actor: str = "admin") -> dict[str, Any]:
     import lannoc_maintenance as _mw
-    return {"ok": True, "deleted": bool(_mw.delete_window(data_dir, str(win_id or "")).get("ok"))}
+    gone = bool(_mw.delete_window(data_dir, str(win_id or "")).get("ok"))
+    if gone:
+        _append_audit(data_dir, {"action": "maintenance_window_deleted", "window_id": str(win_id), "actor": actor})
+    return {"ok": True, "deleted": gone}
 
 
 def migrate_agent_maintenance_windows(data_dir: Path) -> int | None:
@@ -6317,6 +6490,53 @@ def _dispatch_rolling_step(data_dir: Path, run: dict[str, Any], aid: str) -> dic
     return {"ok": False, "error": f"Unknown rolling action: {action}"}
 
 
+_REBOOT_WAIT_SEC = 900  # a restart starts a minute after the command, and a server can take many minutes
+
+
+def _roll_stop(st: dict[str, Any], run: dict[str, Any], step: dict[str, Any] | None, key: str, text: str, actor: str = "rolling run", **params: Any) -> None:
+    """Ends a run: the step gets the reason, what the endpoint has not fetched yet is cancelled, the rest is not run."""
+    if step:
+        _take_back(st, (st.get("commands") or {}).get(step.get("command_id") or ""), actor)
+        step.update(status="failed", note=text[:200], note_key=key, note_params=params)
+    for s in run.get("steps") or []:
+        if s.get("status") == "pending":
+            s["status"] = "aborted"
+    run.update(state="aborted", abort_reason=(f"{step.get('hostname') or step.get('agent_id')}: " if step else "") + text, updated_at=_now_iso(), finished_ts=time.time())
+
+
+def _roll_first_answer(st: dict[str, Any], run: dict[str, Any], step: dict[str, Any], res: dict[str, Any]) -> None:
+    """Notes whether the command for this step could be queued."""
+    if res.get("ok"):
+        cmd = res.get("command") or {}
+        step.update(status="running", command_id=str(res.get("cmd_id") or cmd.get("cmd_id") or ""), dispatched_ts=time.time())
+        run["updated_at"] = _now_iso()
+    else:
+        _roll_stop(st, run, step, str(res.get("error_key") or ""), str(res.get("error") or "Dispatch failed"), **(res.get("error_params") or {}))
+
+
+def _roll_restarted(ag: dict[str, Any], since: float) -> bool | None:
+    """Whether the endpoint has started again after `since`. None when the agent does not tell its uptime."""
+    tel = ag.get("telemetry") or {}
+    if tel.get("uptime_sec") is None:
+        return None
+    try:
+        told = datetime.datetime.fromisoformat(str(tel.get("reported_at") or "").replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        told = float(ag.get("last_seen_ts") or 0)
+    return told - float(tel["uptime_sec"]) > since
+
+
+def _roll_back_after_restart(run: dict[str, Any], ag: dict[str, Any], done_ts: float) -> bool:
+    """The endpoint is ready for the next one: restarted and checked in, or it needed no restart."""
+    restarted = _roll_restarted(ag, done_ts)
+    if restarted:
+        return True
+    settled = float(ag.get("last_seen_ts") or 0) > done_ts + 150  # it would have gone down by now
+    if run.get("action") == "reboot":
+        return settled and restarted is None
+    return settled and (ag.get("telemetry") or {}).get("reboot_pending") is not True
+
+
 def start_rolling_run(
     data_dir: Path,
     action: str,
@@ -6334,9 +6554,13 @@ def start_rolling_run(
     aids = [str(a).strip() for a in (agent_ids or []) if str(a).strip()]
     aids = list(dict.fromkeys(aids))
     if not aids:
-        return {"ok": False, "error": "Select at least one endpoint"}
+        return {"ok": False, "error_key": "epErrNoTargets", "error": "Select at least one endpoint"}
     if action not in ("patch", "updates", "reboot", "script"):
         return {"ok": False, "error": f"Unsupported rolling action: {action}"}
+    if action == "script":
+        too_long = _script_too_long(script, shell)
+        if too_long:
+            return too_long
 
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -6355,7 +6579,7 @@ def start_rolling_run(
                     "note": "",
                 })
         if not valid_steps:
-            return {"ok": False, "error": "No valid active endpoints selected"}
+            return {"ok": False, "error_key": "epErrNoTargets", "error": "No valid active endpoints selected"}
         run_id = f"roll_{secrets.token_hex(5)}"
         now = time.time()
         expects_reboot = (
@@ -6372,7 +6596,7 @@ def start_rolling_run(
             "expects_reboot": expects_reboot,
             "wait_timeout_sec": max(60, min(1800, int(wait_timeout_sec or 300))),
             "patch_policy": _normalize_patch_policy(patch_policy) if patch_policy else None,
-            "script": script[:20000] if action == "script" else "",
+            "script": script if action == "script" else "",
             "shell": shell if action == "script" else "",
             "script_name": script_name[:120],
             "actor": actor,
@@ -6393,21 +6617,10 @@ def start_rolling_run(
         st = _load_state(data_dir)
         cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
         if cur:
-            step0 = cur["steps"][0]
-            if d_res.get("ok"):
-                cid = str(d_res.get("cmd_id") or d_res.get("command_id") or (d_res.get("command") or {}).get("cmd_id") or (d_res.get("command") or {}).get("command_id") or "")
-                step0["status"] = "running"
-                step0["command_id"] = cid
-                step0["dispatched_ts"] = time.time()
-            else:
-                step0["status"] = "failed"
-                step0["note"] = str(d_res.get("error") or "Dispatch failed")[:200]
-                cur["state"] = "aborted"
-                cur["abort_reason"] = f"{step0['hostname']}: {step0['note']}"
-            cur["updated_at"] = _now_iso()
+            _roll_first_answer(st, cur, cur["steps"][0], d_res)
             _save_state(data_dir, st)
             run = cur
-    return {"ok": bool(d_res.get("ok")), "run": run, "error": str(d_res.get("error") or "")}
+    return {"ok": bool(d_res.get("ok")), "run": run, "error": str(d_res.get("error") or ""), **{k: d_res[k] for k in ("error_key", "error_params") if k in d_res}}
 
 
 def tick_rolling_runs(data_dir: Path) -> None:
@@ -6440,43 +6653,51 @@ def tick_rolling_runs(data_dir: Path) -> None:
             dispatched_ts = float(step.get("dispatched_ts") or run.get("started_ts") or now)
             timeout_s = float(run.get("wait_timeout_sec") or 300)
 
-            if now - dispatched_ts > timeout_s:
-                step["status"] = "failed"
-                step["note"] = f"Timed out after {int(timeout_s)}s waiting for node"
-                run["state"] = "aborted"
-                run["abort_reason"] = f"{step.get('hostname', aid)}: {step['note']}"
-                run["updated_at"] = _now_iso()
-                changed = True
-                continue
+            cst = str((cmd or {}).get("status") or "").lower()
+            fin_ts = float((cmd or {}).get("finished_ts") or dispatched_ts)
 
-            if cmd:
-                cst = str(cmd.get("status") or "").lower()
-                if cst in ("failed", "error", "timed_out", "cancelled") or (cst == "completed" and int(cmd.get("exit_code") or 0) != 0):
-                    step["status"] = "failed"
-                    step["note"] = f"Command {cst} (exit {cmd.get('exit_code')})"
-                    run["state"] = "aborted"
-                    run["abort_reason"] = f"{step.get('hostname', aid)}: {step['note']}"
-                    run["updated_at"] = _now_iso()
+            def _no_result() -> None:
+                _roll_stop(st, run, step, "v90RollNoResult", "No result in time")
+
+            if cst == "completed" and int(cmd.get("exit_code") or 0) == 0:
+                if run.get("expects_reboot") and not _roll_back_after_restart(run, ag, fin_ts):
+                    if now - fin_ts > max(timeout_s, _REBOOT_WAIT_SEC):
+                        _roll_stop(st, run, step, "v90RollNoReturn", "Did not come back after the restart")
+                    elif step.get("status") != "waiting_online":
+                        step["status"] = "waiting_online"
+                    else:
+                        continue
                     changed = True
                     continue
-                if cst == "completed":
-                    if run.get("expects_reboot"):
-                        step["status"] = "waiting_online"
-                        # Wait for a fresh heartbeat after reboot command finished
-                        fin_ts = float(cmd.get("finished_ts") or dispatched_ts)
-                        if float(ag.get("last_seen_ts") or 0.0) <= fin_ts + 5.0:
-                            changed = True
-                            continue
-                    # Step succeeded and node is healthy -> advance!
-                    step["status"] = "done"
-                    step["note"] = "Completed"
-                    run["current_idx"] = idx + 1
-                    run["updated_at"] = _now_iso()
+            elif cst in ("dispatched", "running"):
+                # It is at work: its own time limit counts, not the wait for the next check-in.
+                if run.get("expects_reboot") and _roll_restarted(ag, dispatched_ts):
+                    pass  # it went down before it could answer
+                elif now - dispatched_ts > max(timeout_s, float(cmd.get("timeout_sec") or 0) + 300):
+                    _no_result()
                     changed = True
-                    if idx + 1 >= len(steps):
-                        run["state"] = "completed"
-                    else:
-                        to_dispatch.append((run["id"], idx + 1, steps[idx + 1]["agent_id"], dict(run)))
+                    continue
+                else:
+                    continue
+            elif cst in ("failed", "error", "completed"):
+                code = cmd.get("exit_code")
+                _roll_stop(st, run, step, "v90RollFailed", f"The command failed (exit {code})", code=str(code))
+                changed = True
+                continue
+            elif cst in ("timed_out", "cancelled") or now - dispatched_ts > timeout_s:
+                _no_result()
+                changed = True
+                continue
+            else:
+                continue
+            step.update(status="done", note="Completed")
+            run["current_idx"] = idx + 1
+            run["updated_at"] = _now_iso()
+            changed = True
+            if idx + 1 >= len(steps):
+                run.update(state="completed", finished_ts=now)
+            else:
+                to_dispatch.append((run["id"], idx + 1, steps[idx + 1]["agent_id"], dict(run)))
         if changed:
             _save_state(data_dir, st)
 
@@ -6486,17 +6707,7 @@ def tick_rolling_runs(data_dir: Path) -> None:
             st = _load_state(data_dir)
             cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
             if cur and cur.get("state") == "running" and next_idx < len(cur.get("steps") or []):
-                st_step = cur["steps"][next_idx]
-                if d_res.get("ok"):
-                    st_step["status"] = "running"
-                    st_step["command_id"] = str(d_res.get("cmd_id") or d_res.get("command_id") or (d_res.get("command") or {}).get("cmd_id") or (d_res.get("command") or {}).get("command_id") or "")
-                    st_step["dispatched_ts"] = time.time()
-                else:
-                    st_step["status"] = "failed"
-                    st_step["note"] = str(d_res.get("error") or "Dispatch failed")[:200]
-                    cur["state"] = "aborted"
-                    cur["abort_reason"] = f"{st_step.get('hostname', next_aid)}: {st_step['note']}"
-                cur["updated_at"] = _now_iso()
+                _roll_first_answer(st, cur, cur["steps"][next_idx], d_res)
                 _save_state(data_dir, st)
 
 
@@ -6512,13 +6723,14 @@ def abort_rolling_run(data_dir: Path, run_id: str, actor: str = "admin") -> dict
         st = _load_state(data_dir)
         cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
         if not cur:
-            return {"ok": False, "error": "Rolling run not found"}
-        cur["state"] = "aborted"
-        cur["abort_reason"] = f"Aborted by {actor}"
-        cur["updated_at"] = _now_iso()
-        for s in cur.get("steps") or []:
-            if s.get("status") == "pending":
-                s["status"] = "aborted"
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Rolling run not found"}
+        if cur.get("state") == "running":
+            steps = cur.get("steps") or []
+            step = steps[int(cur.get("current_idx") or 0)] if int(cur.get("current_idx") or 0) < len(steps) else None
+            if step and _take_back(st, (st.get("commands") or {}).get(step.get("command_id") or ""), actor):
+                step["status"] = "aborted"
+            _roll_stop(st, cur, None, "v90RollStoppedBy", f"Stopped by {actor}")
+            cur.update(abort_key="v90RollStoppedBy", abort_params={"who": actor})
         _save_state(data_dir, st)
         _append_audit(data_dir, {"action": "rolling_run_aborted", "run_id": run_id, "actor": actor})
         return {"ok": True, "run": cur}
@@ -6531,7 +6743,7 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
     agent_ids = list(dict.fromkeys(agent_ids))[:100]
     rolling = bool(body.get("rolling", False))
     if not agent_ids:
-        return {"ok": False, "error": "Select at least one endpoint"}
+        return {"ok": False, "error_key": "epErrNoTargets", "error": "Select at least one endpoint"}
     if action not in ("updates", "script", "force_update", "assign_location", "reboot"):
         return {"ok": False, "error": f"Unknown bulk action: {action}"}
 
@@ -6660,7 +6872,7 @@ if command -v systemctl >/dev/null 2>&1; then
   systemctl disable --now lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
 fi
 [ -x /etc/init.d/lannoc-rmm ] && /etc/init.d/lannoc-rmm stop 2>/dev/null || true
-pkill -f "lannoc-agent.py run" 2>/dev/null || true
+pkill -f "lannoc-agent[.]py run" 2>/dev/null || true
 
 mv "$TMP" "$AGENT"; chmod 755 "$AGENT"
 mkdir -p "$CFG_DIR"; chmod 700 "$CFG_DIR"
@@ -6702,9 +6914,13 @@ INIT
   /etc/init.d/lannoc-rmm start
   echo "[Z9] Python agent enrolled and running (procd: /etc/init.d/lannoc-rmm)."
 else
-  (crontab -l 2>/dev/null | grep -v lannoc-agent.py; echo "@reboot $RUN >/dev/null 2>&1") | crontab -
   nohup $RUN >/dev/null 2>&1 &
-  echo "[Z9] Python agent enrolled and running (started now and from cron @reboot)."
+  if (crontab -l 2>/dev/null | grep -v lannoc-agent.py; echo "@reboot $RUN >/dev/null 2>&1") | crontab - 2>/dev/null; then
+    echo "[Z9] Python agent enrolled and running (started now and from cron @reboot)."
+  else
+    echo "[Z9] Python agent enrolled and running, but it will not start after a reboot: there is no systemd, procd or cron here."
+    echo "[Z9] Have your system start this at boot: $RUN"
+  fi
 fi
 """
 
@@ -7225,7 +7441,7 @@ def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin"
     with _STATE_LOCK:
         ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if str(ag.get("os") or "").lower() not in ("macos", "darwin"):
             return {"ok": False, "error": "Only for macOS endpoints."}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
@@ -7263,7 +7479,7 @@ def start_pty_session(
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         os_l = str(ag.get("os") or "").lower()
         is_win = os_l.startswith("win")
         if not is_win and os_l not in ("linux", "macos", "darwin"):
@@ -7553,15 +7769,19 @@ def _norm_mac_hex(v: Any) -> str:
     return re.sub(r"[^0-9a-f]", "", str(v or "").lower())
 
 
+def _topology_nodes(topology_path: Path) -> list[dict[str, Any]] | None:
+    """The devices on the map, None when it cannot be read."""
+    try:
+        topo = json.loads(topology_path.read_text(encoding="utf-8"))
+        return [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id")]
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any]:
     """Return linked node->RMM summaries plus suggested auto-matches for unlinked endpoints."""
-    nodes: list[dict[str, Any]] = []
-    try:
-        if topology_path.exists():
-            topo = json.loads(topology_path.read_text(encoding="utf-8"))
-            nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id")]
-    except Exception:
-        nodes = []
+    nodes = _topology_nodes(topology_path) or []
+    on_map = {str(n["id"]) for n in nodes}
 
     res = list_rmm_agents(data_dir)
     agents = [a for a in (res.get("agents") or []) if isinstance(a, dict) and not a.get("revoked")]
@@ -7569,7 +7789,8 @@ def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any
     used_nodes: set[str] = set()
 
     def _summary(ag: dict[str, Any]) -> dict[str, Any]:
-        m = ag.get("metrics") or {}
+        m = ag.get("telemetry") or {}
+        blocked = ag.get("blocked_updates") or []
         inv = ag.get("inventory") or {}
         war = ag.get("warranty") or {}
         return {
@@ -7581,10 +7802,10 @@ def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any
             "ip": str(ag.get("ip") or ""),
             "cpu_pct": m.get("cpu_pct"),
             "mem_pct": m.get("mem_pct"),
-            "updates_count": len(ag.get("available_updates") or []),
-            "reboot_required": bool(ag.get("reboot_required")),
+            "updates_count": sum(1 for u in m.get("available_updates") or [] if u.get("id") not in blocked),
+            "reboot_required": m.get("reboot_pending") is True,
             "warranty_status": str(war.get("status") or ""),
-            "warranty_end_date": str(war.get("end_date") or ""),
+            "warranty_end_date": str(war.get("warranty_end") or ""),
             "manufacturer": str(ag.get("manufacturer") or ""),
             "model": str(ag.get("model") or ""),
             "os_build": str(inv.get("os_build") or ""),
@@ -7592,7 +7813,7 @@ def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any
 
     for ag in agents:
         nid = str(ag.get("linked_topology_node_id") or "").strip()
-        if nid:
+        if nid in on_map:
             linked[nid] = _summary(ag)
             used_nodes.add(nid)
 
@@ -7622,7 +7843,7 @@ def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any
 
     suggested_nodes: set[str] = set()
     for ag in agents:
-        if ag.get("linked_topology_node_id"):
+        if str(ag.get("linked_topology_node_id") or "") in on_map:
             continue
         match_node = None
         reason = ""
@@ -7765,7 +7986,7 @@ def append_command_chunk(data_dir: Path, agent_id: str, body: dict[str, Any]) ->
         st = _load_state(data_dir)
         cmd = (st.get("commands") or {}).get(cid)
         if not cmd or cmd.get("agent_id") != agent_id:
-            return {"ok": False, "error": "Unknown command"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown command"}
         if cmd.get("status") in ("completed", "failed", "cancelled", "timed_out"):
             return {"ok": True, "ignored": True}
         cmd["status"] = "running"
@@ -7835,7 +8056,7 @@ def save_fim_paths(
             return {"ok": True, "group_id": group_id, "paths": clean_paths}
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if clean_paths:
             ag["fim_paths"] = clean_paths
         else:
@@ -7852,7 +8073,7 @@ def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None,
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
             return {"ok": False, "error": "Remote execution must be enabled on this endpoint"}
         kind = os_kind(str(ag.get("os") or ""))
@@ -8095,21 +8316,21 @@ def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90, only_agent
 
 
 def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
-    """Refresh warranties expiring within 90 days (or unchecked >30d) at most once per 7 days."""
+    """Looks up the warranties that end within 90 days or are unknown, each endpoint once per 7 days and a few per call."""
     now = time.time()
     with _STATE_LOCK:
         st = _load_state(data_dir)
-        last_ts = float(st.get("warranty_weekly_refresh_ts") or 0)
-        if (now - last_ts) < 7 * 86400.0:
+        agents: list[dict[str, Any]] = []
+        for a in (st.get("agents") or {}).values():
+            if len(agents) < max_per_tick and isinstance(a, dict) and not a.get("revoked") and now - float(a.get("warranty_refresh_ts") or 0) >= 7 * 86400.0:
+                a["warranty_refresh_ts"] = now
+                agents.append(dict(a))
+        if not agents:
             return 0
-        st["warranty_weekly_refresh_ts"] = now
-        agents = [dict(a) for a in (st.get("agents") or {}).values() if isinstance(a, dict) and not a.get("revoked")]
         _save_state(data_dir, st)
     today = datetime.date.today()
     refreshed = 0
     for ag in agents:
-        if refreshed >= max_per_tick:
-            break
         ser = str(ag.get("serial_number") or ag.get("serial") or "").strip()
         mfg = str(ag.get("manufacturer") or "").strip()
         if not ser or not mfg:

@@ -1,7 +1,7 @@
 """
 Z9 Control Center — Zero-Dependency MySQL / MariaDB Wire-Protocol Client (v10) for Business Mode.
 Drop-in compatible with PGWireClient's context-manager + .query(sql) interface.
-Supports mysql_native_password & caching_sha2_password fast auth + optional TLS.
+Supports mysql_native_password & caching_sha2_password + optional TLS.
 """
 from __future__ import annotations
 
@@ -14,10 +14,14 @@ import struct
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
+from lannoc_common import KeyedError
+from pg_client import translate_outside_literals
+
 _JSON_COLS = {"permissions", "data", "prefs", "details"}
 _BOOL_COLS = {"is_active"}
 
 _CLIENT_LONG_PASSWORD = 0x00000001
+_CLIENT_FOUND_ROWS = 0x00000002
 _CLIENT_LONG_FLAG = 0x00000004
 _CLIENT_CONNECT_WITH_DB = 0x00000008
 _CLIENT_PROTOCOL_41 = 0x00000200
@@ -27,6 +31,11 @@ _CLIENT_SECURE_CONNECTION = 0x00008000
 _CLIENT_MULTI_STATEMENTS = 0x00010000
 _CLIENT_MULTI_RESULTS = 0x00020000
 _CLIENT_PLUGIN_AUTH = 0x00080000
+_MAX_PACKET = 0xFFFFFF
+
+
+def _no_tls() -> KeyedError:
+    return KeyedError("v90DbNoTls", "This sign-in needs an encrypted connection (TLS) to the database, but it is not available.")
 
 
 def _read_lenenc_int(buf: bytes, pos: int) -> tuple[int, int]:
@@ -63,14 +72,25 @@ def _scramble_sha256(password: str, salt: bytes) -> bytes:
     return bytes(a ^ b for a, b in zip(h1, h3))
 
 
-def _translate_pg_to_mysql(sql: str) -> tuple[str, bool]:
-    """Translate business_mode.py PG SQL idioms to MySQL/MariaDB SQL. Returns (sql, had_returning_id)."""
-    s = sql.strip()
-    if "SELECT version() AS ver" in s:
-        return "SELECT VERSION() AS ver, DATABASE() AS db, CURRENT_USER() AS usr", False
+def _translate_pg_to_mysql(sql: str) -> tuple[str, str]:
+    """Translate business_mode.py PG SQL idioms to MySQL/MariaDB SQL. Returns (sql, the column that RETURNING asked for)."""
+    returning = ""
 
-    had_ret = bool(re.search(r"\bRETURNING\s+id\b", s, flags=re.I))
-    s = re.sub(r"\bRETURNING\s+id\b", "", s, flags=re.I)
+    def change(s: str) -> str:
+        nonlocal returning
+        m = re.search(r"\s*\bRETURNING\s+(id|version)\b", s, flags=re.I)
+        if m:
+            returning = m[1].lower()
+            s = s[:m.start()] + s[m.end():]
+        return _to_mysql(s)
+    if sql.lstrip().startswith("SELECT version() AS ver"):
+        return "SELECT VERSION() AS ver, DATABASE() AS db, CURRENT_USER() AS usr", ""
+    out = translate_outside_literals(sql, change)
+    return out, returning
+
+
+def _to_mysql(s: str) -> str:
+    # The texts are \x01number\x01 here: see translate_outside_literals()
 
     # DDL
     s = re.sub(r"\bBIGSERIAL\s+PRIMARY\s+KEY\b", "BIGINT AUTO_INCREMENT PRIMARY KEY", s, flags=re.I)
@@ -78,11 +98,11 @@ def _translate_pg_to_mysql(sql: str) -> tuple[str, bool]:
     s = re.sub(r"\bTEXT\s+UNIQUE\s+NOT\s+NULL\b", "VARCHAR(191) UNIQUE NOT NULL", s, flags=re.I)
     s = re.sub(r"\btoken_hash\s+TEXT\s+PRIMARY\s+KEY\b", "token_hash VARCHAR(128) PRIMARY KEY", s, flags=re.I)
     s = re.sub(r"::jsonb\b", "", s, flags=re.I)
-    s = re.sub(r"\bJSONB\s+NOT\s+NULL\s+DEFAULT\s+'[^']*'", "LONGTEXT NOT NULL", s, flags=re.I)
+    s = re.sub(r"\bJSONB\s+NOT\s+NULL\s+DEFAULT\s+\x01\d+\x01", "LONGTEXT NOT NULL", s, flags=re.I)
     s = re.sub(r"\bJSONB\b", "LONGTEXT", s, flags=re.I)
     s = re.sub(r"\bTIMESTAMPTZ\s+NOT\s+NULL\s+DEFAULT\s+NOW\(\)", "DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP", s, flags=re.I)
     s = re.sub(r"\bTIMESTAMPTZ\b", "DATETIME", s, flags=re.I)
-    s = re.sub(r"\bTEXT\s+NOT\s+NULL\s+DEFAULT\s+'([^']*)'", r"VARCHAR(255) NOT NULL DEFAULT '\1'", s, flags=re.I)
+    s = re.sub(r"\bTEXT\s+NOT\s+NULL\s+DEFAULT\s+(\x01\d+\x01)", r"VARCHAR(255) NOT NULL DEFAULT \1", s, flags=re.I)
 
     # Expressions
     s = re.sub(r"NOW\(\)\s*\+\s*INTERVAL\s*'(\d+)\s+hours?'", r"DATE_ADD(NOW(), INTERVAL \1 HOUR)", s, flags=re.I)
@@ -95,7 +115,7 @@ def _translate_pg_to_mysql(sql: str) -> tuple[str, bool]:
         s = re.sub(r"\bON\s+CONFLICT\s*\([^)]+\)\s*DO\s+UPDATE\s+SET\b", "ON DUPLICATE KEY UPDATE", s, flags=re.I)
         s = re.sub(r"\bEXCLUDED\.([a-zA-Z0-9_]+)", r"VALUES(\1)", s, flags=re.I)
 
-    return s.strip(), had_ret
+    return s
 
 
 def _split_stmts(sql: str) -> list[str]:
@@ -139,6 +159,7 @@ class MySQLWireClient:
         self.sslmode = (qs.get("sslmode") or ["prefer"])[0].lower()
         self.timeout = timeout
         self._sock: socket.socket | None = None
+        self._matched = 0
 
     def _recv_exact(self, n: int) -> bytes:
         assert self._sock is not None
@@ -157,13 +178,17 @@ class MySQLWireClient:
         length = hdr[0] | (hdr[1] << 8) | (hdr[2] << 16)
         seq = hdr[3]
         payload = self._recv_exact(length) if length else b""
+        if length == _MAX_PACKET:  # a large map comes in several pieces
+            seq, more = self._read_packet()
+            payload += more
         return seq, payload
 
     def _write_packet(self, seq: int, payload: bytes) -> None:
         assert self._sock is not None
-        n = len(payload)
-        hdr = bytes([n & 0xFF, (n >> 8) & 0xFF, (n >> 16) & 0xFF, seq & 0xFF])
-        self._sock.sendall(hdr + payload)
+        for at in range(0, len(payload) + 1, _MAX_PACKET):
+            part = payload[at:at + _MAX_PACKET]
+            self._sock.sendall(len(part).to_bytes(3, "little") + bytes([seq & 0xFF]) + part)
+            seq += 1
 
     def connect(self) -> None:
         s = socket.create_connection((self.host, self.port), timeout=self.timeout)
@@ -190,17 +215,22 @@ class MySQLWireClient:
         plugin = pkt[pos:].split(b"\x00", 1)[0].decode("ascii", "ignore") if pos < len(pkt) else "mysql_native_password"
 
         caps = (
-            _CLIENT_LONG_PASSWORD | _CLIENT_LONG_FLAG | _CLIENT_CONNECT_WITH_DB
+            _CLIENT_LONG_PASSWORD | _CLIENT_FOUND_ROWS | _CLIENT_LONG_FLAG | _CLIENT_CONNECT_WITH_DB
             | _CLIENT_PROTOCOL_41 | _CLIENT_TRANSACTIONS | _CLIENT_SECURE_CONNECTION
             | _CLIENT_MULTI_RESULTS | _CLIENT_PLUGIN_AUTH
         )
-        if self.sslmode in ("require", "verify-ca", "verify-full") and (server_caps & _CLIENT_SSL):
+        must = self.sslmode in ("require", "verify-ca", "verify-full")
+        if must and not server_caps & _CLIENT_SSL:
+            raise _no_tls()
+        # MySQL 8 takes the password of an account it has not seen since its start only over an encrypted connection.
+        encrypted = must or (self.sslmode != "disable" and plugin == "caching_sha2_password" and bool(server_caps & _CLIENT_SSL))
+        if encrypted:
             caps |= _CLIENT_SSL
             ssl_req = struct.pack("<IIB", caps, 16777216, 45) + b"\x00" * 23
             self._write_packet(seq + 1, ssl_req)
             seq += 1
             ctx = ssl.create_default_context()
-            if self.sslmode == "require":
+            if self.sslmode not in ("verify-ca", "verify-full"):
                 ctx.check_hostname = False
                 ctx.verify_mode = ssl.CERT_NONE
             self._sock = ctx.wrap_socket(self._sock, server_hostname=self.host)
@@ -223,17 +253,19 @@ class MySQLWireClient:
             sw_resp = _scramble_sha256(self.password, sw_salt) if sw_plugin == "caching_sha2_password" else _scramble_native(self.password, sw_salt)
             self._write_packet(seq + 1, sw_resp)
             seq, resp = self._read_packet()
-        if resp and resp[0] == 0x01 and len(resp) >= 2 and resp[1] == 0x03:
+        if resp[:2] == b"\x01\x04":  # the server wants the password itself
+            if not encrypted:
+                raise _no_tls()
+            self._write_packet(seq + 1, self.password.encode("utf-8") + b"\x00")
+            seq, resp = self._read_packet()
+        elif resp[:2] == b"\x01\x03":
             # caching_sha2_password fast auth success -> read final OK packet
             seq, resp = self._read_packet()
         if not resp or resp[0] == 0xFF:
             msg = resp[9:].decode("utf-8", "replace") if resp and len(resp) > 9 else "Authentication failed"
             raise RuntimeError(f"MySQL auth error: {msg}")
-        # Enforce NO_BACKSLASH_ESCAPES so sql_lit() matches PostgreSQL standard_conforming_strings
-        try:
-            self._exec_single("SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_BACKSLASH_ESCAPES')")
-        except Exception:
-            pass
+        # sql_lit() doubles only the quotes. Without this a backslash in a text would end it early, so a failure must stop here.
+        self._exec_single("SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_BACKSLASH_ESCAPES')")
 
     def close(self) -> None:
         if self._sock is not None:
@@ -263,6 +295,7 @@ class MySQLWireClient:
             msg = first[9:].decode("utf-8", "replace") if len(first) > 9 else "MySQL query error"
             raise RuntimeError(f"MySQL error: {msg}")
         if first[0] == 0x00:
+            self._matched = _read_lenenc_int(first, 1)[0]
             return []  # OK packet
 
         col_count, _ = _read_lenenc_int(first, 0)
@@ -313,10 +346,12 @@ class MySQLWireClient:
     def query(self, sql: str) -> list[dict[str, Any]]:
         if self._sock is None:
             self.connect()
-        translated, had_ret = _translate_pg_to_mysql(sql)
+        translated, returning = _translate_pg_to_mysql(sql)
         last: list[dict[str, Any]] = []
         for stmt in _split_stmts(translated):
             last = self._exec_single(stmt)
-        if had_ret:
+        if returning == "id":
             last = self._exec_single("SELECT LAST_INSERT_ID() AS id")
+        elif returning:  # an UPDATE: the caller asks whether it met the row
+            last = [{returning: None}] if self._matched else []
         return last

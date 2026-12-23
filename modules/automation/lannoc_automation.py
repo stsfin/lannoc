@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_automation_locks import block_lock
-from lannoc_common import KeyedError, NumberError, first_node_ip, list_full, node_ips, now_iso, number_between, read_json, to_float, url_without_secrets, write_json
+from lannoc_common import KeyedError, NumberError, clean_mac, first_node_ip, is_node_online, list_full, node_ips, node_macs, now_iso, number_between, read_json, to_float, url_without_secrets, write_json
 
 
 # ============================================================================
@@ -602,6 +602,7 @@ _PAGE_ALERTS: dict[str, tuple[str, str, str, str, str, str]] = {
     "critical_offline": ("notifyCriticalOffline", "v43EvOffline", "{name} is offline", "", "", "critical"),
     "rogue_arp": ("notifyRogueArp", "v43EvMac", "{ip} ({name}) answers from an unknown device: {mac}", "", "", "critical"),
     "flow": ("notifyFlowTrigger", "v43EvFlow", "A webhook started the flow {name}", "v43EvFlowMsg", "From {ip}, steps: {n}", "info"),
+    "config_drift": ("", "v43EvDrift", "The configuration of {name} has changed", "", "", "warn"),
 }
 
 
@@ -1148,7 +1149,7 @@ FLOW_TEMPLATES: list[dict[str, Any]] = [
         "name": "Honeypot Alert → Circuit-Breaker → Approval → Quarantine",
         "description": "Guard against flapping, request Admin approval, then quarantine rogue host and open a P1 ticket.",
         "nodes": [
-            {"id": "n1", "type": "trigger_webhook", "label": "Honeypot / ARP Alert", "x": 30, "y": 120, "cfg": {"target": "192.168.0.99"}},
+            {"id": "n1", "type": "trigger_webhook", "label": "Honeypot / ARP Alert", "x": 30, "y": 120, "cfg": {"target": "192.168.1.99"}},
             {"id": "n2", "type": "logic_circuit_breaker", "label": "Flap Guard (3/hr)", "x": 260, "y": 120, "cfg": {"maxPerHour": 3, "cooldownSec": 300}},
             {"id": "n3", "type": "logic_approval", "label": "Admin Approval Gate", "x": 500, "y": 120, "cfg": {"prompt": "Quarantine suspicious host {{node.ip}}?"}},
             {"id": "n4", "type": "act_quarantine", "label": "Quarantine Host", "x": 750, "y": 60, "cfg": {"target": "{{node.ip}}", "reason": "Honeypot tripwire"}},
@@ -1568,7 +1569,10 @@ def execute_flow(
             mode = str(cfg.get("mode") or "triage")
             instr = _rv(cfg.get("instruction") or "Classify severity and summarize")
             inp = _rv(cfg.get("input") or ctx.get("prev.output") or ctx.get("item.body") or "")
-            if dry_run:
+            if not get_v51_ai_options(saved)["enableFlowTriage"]:
+                branch = "fail"
+                detail = "The AI step is turned off in Settings (Local AI & Copilot)"
+            elif dry_run:
                 ctx["ai.summary"] = f"[Dry-Run AI {mode}] {inp[:120]}"
                 ctx["ai.severity"] = "warn"
                 detail = f"Dry-run Local AI ({mode}): {instr[:80]}"
@@ -3190,7 +3194,6 @@ def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:
         "ok": True,
         "aiConfigured": bool(base["enabled"] and base["endpoint"]),
         "model": base["model"],
-        "autoDraftIncidents": bool(cfg.get("autoDraftIncidents", False)),
         "includeInExecReports": bool(cfg.get("includeInExecReports", True)),
         "enableFlowTriage": bool(cfg.get("enableFlowTriage", True)),
         "defaultLang": str(cfg.get("defaultLang") or "en"),
@@ -3200,7 +3203,7 @@ def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:
 def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     cur = (saved or {}).get("v51AiOpts")
     cfg = dict(cur) if isinstance(cur, dict) else {}
-    for k in ("autoDraftIncidents", "includeInExecReports", "enableFlowTriage"):
+    for k in ("includeInExecReports", "enableFlowTriage"):
         if k in body:
             cfg[k] = bool(body.get(k))
     if "defaultLang" in body:
@@ -3583,11 +3586,16 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
 # ── 3. AI-Enhanced Executive NOC Report Narrative ────────────────────────────
 
+def _is_down(node: dict[str, Any]) -> bool:
+    """Known to be offline. A device that was never checked is neither online nor offline."""
+    return not is_node_online(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
+
+
 def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, lang: str = "") -> dict[str, Any]:
     lang = _ai_effective_lang(saved, lang)
     nodes = (topology or {}).get("nodes") or []
-    online = sum(1 for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online")
-    offline = [str(n.get("label") or first_node_ip(n) or n.get("id")) for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
+    online = sum(1 for n in nodes if is_node_online(n))
+    offline = [str(n.get("label") or first_node_ip(n) or n.get("id")) for n in nodes if _is_down(n)]
     watts = 0.0
     try:
         from lannoc_automation import build_power_cost_summary
@@ -3597,80 +3605,68 @@ def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], da
     except Exception:
         pass
     facts = f"Total devices: {len(nodes)}, Online: {online}, Offline ({len(offline)}): {', '.join(offline[:8]) or 'none'}, Estimated Rack Load: {watts}W."
-    sys_p = f"You are a senior Network Operations Director. Write a concise executive NOC summary in language '{lang}' with 3 short sections: Health Overview, Top Risks, and Recommended Actions."
+    sys_p = f"You are a senior Network Operations Director. Write a concise executive NOC summary in language '{lang}' with 3 short sections: Health Overview, Top Risks, and Recommended Actions. Use only the facts you are given and make nothing up."
     ans, src = _call_local_llm(saved, sys_p, facts, timeout=30, lang=lang)
+    unknown = len(nodes) - online - len(offline)
     if not ans:
-        ans = (
-            f"### Health Overview\n"
-            f"- Monitored **{len(nodes)}** network devices (**{online}** online, **{len(offline)}** offline).\n"
-            f"- Estimated infrastructure power load: **{watts} W**.\n\n"
-            f"### Top Risks\n"
-            f"- {'Offline devices requiring review: ' + ', '.join(offline[:6]) if offline else 'No currently offline devices detected.'}\n"
-            f"- Verify 3-2-1 backup integrity via the DR Backup Drill in Audit.\n\n"
-            f"### Recommended Next Actions\n"
-            f"- Review SSL/TLS & SSH Weak-Cipher Scanner findings.\n"
-            f"- Confirm critical gateways have automated Self-Healing Flows enabled."
-        )
-    return {"ok": True, "source": src, "lang": lang, "facts": facts, "narrative": ans, "generatedAt": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
+        ans = "\n".join([
+            f"Devices: {len(nodes)}. Online: {online}. Offline: {len(offline)}." + (f" Not checked: {unknown}." if unknown > 0 else ""),
+            *([f"Offline now: {', '.join(offline[:20])}{' …' if len(offline) > 20 else ''}"] if offline else []),
+            *([f"Power use of the racks: {watts:g} W"] if watts > 0 else []),
+        ])
+    return {"ok": True, "source": src, "lang": lang, "facts": facts, "narrative": ans,
+            "counts": {"total": len(nodes), "online": online, "offline": len(offline), "unknown": unknown, "offlineNames": offline[:20], "watts": watts},
+            "generatedAt": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
 
 
 # ── 4. AI Incident Write-Up & Full Client-Ready Incident Report (Opt-In) ─────
 
-def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
-    title = str(body.get("title") or "Network Incident Report").strip()[:120]
-    device = str(body.get("device") or body.get("nodeId") or "Core Gateway").strip()[:80]
-    duration_min = max(1, int(body.get("durationMin") or 15))
+def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, body: dict[str, Any], events: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """An incident report from what Z9 knows. events: what was recorded of the device, oldest first ({ts, field, from, to}).
+    Without a model the parts nobody has filled in stay empty: a report for a customer must not state what nobody saw."""
+    device = str(body.get("device") or body.get("nodeId") or "").strip()[:80]
+    if not device:
+        raise KeyedError("aiErrDevice", "Enter the device the incident was about.")
+    title = str(body.get("title") or "").strip()[:120] or f"Incident report: {device}"
+    duration_min = int(number_between("durationMin", body.get("durationMin") or 15, 1, 525600))
     notes = str(body.get("notes") or "").strip()[:1500]
     lang = _ai_effective_lang(saved, str(body.get("lang") or "").strip()[:8])
 
-    nodes = (topology or {}).get("nodes") or []
-    edges = (topology or {}).get("links") or []
+    nodes = [n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict)]
     node_map = {str(n.get("id")): n for n in nodes}
-    matched = next((n for n in nodes if device.lower() in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), *node_ips(n))), None)
-    dev_ip = first_node_ip(matched or {}) or "-"
-    dev_lbl = str((matched or {}).get("label") or device)
-
-    adj: dict[str, list[str]] = {}
-    for e in edges:
-        a, b = str(e.get("from") or e.get("source") or ""), str(e.get("to") or e.get("target") or "")
-        if a and b:
-            adj.setdefault(a, []).append(b)
-            adj.setdefault(b, []).append(a)
-    blast = [f"{node_map[nb].get('label') or nb} ({first_node_ip(node_map[nb]) or '-'})" for nb in (adj.get(str((matched or {}).get("id") or ""), [])[:10]) if nb in node_map]
+    matched = next((n for n in nodes if device.lower() in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), *node_ips(n))), None) or {}
+    dev_ip = first_node_ip(matched) or "-"
+    dev_lbl = str(matched.get("label") or device)
+    mid = str(matched.get("id") or "")
+    joined: list[str] = []
+    for e in (topology or {}).get("links") or []:
+        ends = [str(e.get("from") or e.get("source") or ""), str(e.get("to") or e.get("target") or "")]
+        if mid and mid in ends:
+            joined += [x for x in ends if x != mid and x in node_map and x not in joined]
+    near = [f"{node_map[x].get('label') or x} ({first_node_ip(node_map[x]) or '-'})" for x in joined[:10]]
     sla_pct = round((duration_min / (30.0 * 24.0 * 60.0)) * 100.0, 4)
+    timeline = [f"{e.get('ts')}: {e.get('field')} {e.get('from') + ' -> ' if e.get('from') else ''}{e.get('to')}" for e in events or []]
 
     sys_p = (
         f"You are a senior SRE/NOC Incident Commander writing in language '{lang}'. "
-        "Draft a complete, client-ready Incident Report in Markdown with sections: "
-        "1) Executive Summary, 2) Chronological Timeline, 3) Downstream Blast Radius & SLA Impact, "
-        "4) Root-Cause Hypothesis & Preventive Follow-Ups, 5) Customer / Management Update Email Draft."
+        "Draft a client-ready Incident Report in Markdown with sections: "
+        "1) Summary, 2) Timeline, 3) Impact, 4) Possible causes and follow-ups, 5) Update email to the customer. "
+        "Use only the facts below. Do not make up times, causes, actions or a recovery: where a fact is missing, write [to fill in]."
     )
-    user_p = f"Title: {title}\nPrimary Device: {dev_lbl} ({dev_ip})\nDuration: {duration_min} min (30-day SLA impact: {sla_pct}%)\nAdjacent/Downstream: {', '.join(blast) or 'none mapped'}\nOperator Notes: {notes or 'None provided'}"
+    user_p = (f"Title: {title}\nDevice: {dev_lbl} ({dev_ip})\nDuration: {duration_min} min ({sla_pct}% of 30 days)\n"
+              f"Connected directly to it: {', '.join(near) or 'nothing on the map'}\nRecorded events: {'; '.join(timeline) or 'none'}\nNotes: {notes or 'none'}")
     ans, src = _call_local_llm(saved, sys_p, user_p, timeout=35, lang=lang)
-    now_iso = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    now_txt = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
     if not ans:
-        ans = (
-            f"# {title}\n"
-            f"- **Date**: {now_iso} · **Device**: {dev_lbl} (`{dev_ip}`) · **Duration**: {duration_min} min · **SLA Impact**: {sla_pct}%\n\n"
-            f"## 1. Executive Summary\n"
-            f"A service disruption affected **{dev_lbl}** (`{dev_ip}`) for approximately **{duration_min} minutes**. {notes or 'Connectivity has been restored and verified.'}\n\n"
-            f"## 2. Chronological Timeline\n"
-            f"- **T+0m**: Monitoring detected unavailability on {dev_lbl}.\n"
-            f"- **T+{max(1, duration_min // 3)}m**: Diagnostics and automated recovery checks initiated.\n"
-            f"- **T+{duration_min}m**: Service restored and confirmed stable.\n\n"
-            f"## 3. Downstream Blast Radius & SLA Impact\n"
-            + ("\n".join(f"- {b}" for b in blast) if blast else "- No directly linked downstream devices mapped.")
-            + f"\n- Estimated 30-day SLA impact: **{sla_pct}%**.\n\n"
-            f"## 4. Root-Cause Hypothesis & Preventive Follow-Ups\n"
-            f"- [ ] Inspect device syslog/SNMP traps and config drift history around T+0m.\n"
-            f"- [ ] Validate redundant uplink / failover path in Chaos Simulator.\n"
-            f"- [ ] Add or tune a Self-Healing Visual Flow with Flap-Damping.\n\n"
-            f"## 5. Stakeholder / Client Update Email Draft\n"
-            f"Subject: [Resolved] {title} ({dev_lbl})\n\n"
-            f"Hello,\n\nWe experienced a {duration_min}-minute interruption affecting {dev_lbl}. Services are now fully operational. "
-            f"We are completing our root-cause review and preventive hardening.\n\nBest regards,\nNetwork Operations"
-        )
+        ans = "\n".join([
+            f"# {title}", "",
+            f"- Device: {dev_lbl} ({dev_ip})", f"- Duration: {duration_min} min ({sla_pct}% of 30 days)", f"- Written: {now_txt}", "",
+            "## 1. Summary", notes or "[to fill in]", "",
+            "## 2. Timeline", *([f"- {x}" for x in timeline] or ["[to fill in: Z9 recorded nothing about this device in the last 24 hours]"]), "",
+            "## 3. Connected directly to the device", *([f"- {x}" for x in near] or ["- nothing on the map"]), "",
+            "## 4. Cause and follow-ups", "[to fill in]",
+        ])
 
     brand_name = "Z9 Control Center"
     logo_html = ""
@@ -3688,7 +3684,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
 <style>body{{font-family:system-ui,-apple-system,sans-serif;max-width:840px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.55}}
 .hdr{{display:flex;align-items:center;border-bottom:2px solid #0ea5e9;padding-bottom:10px;margin-bottom:18px}}
 pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:16px;border-radius:8px;font-family:inherit}}</style></head>
-<body><div class="hdr">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(title)}</h1><div style="color:#64748b;font-size:12px">{_html.escape(brand_name)} · {_html.escape(now_iso)} · Source: {_html.escape(src)}</div></div></div>
+<body><div class="hdr">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(title)}</h1><div style="color:#64748b;font-size:12px">{_html.escape(brand_name)} · {_html.escape(now_txt)}</div></div></div>
 <pre>{_html.escape(ans)}</pre></body></html>"""
 
     return {
@@ -3696,96 +3692,88 @@ pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:16
         "id": "air_" + secrets.token_hex(4),
         "title": title,
         "device": dev_lbl,
-        "ip": dev_ip,
+        "ip": dev_ip if matched else "",
         "durationMin": duration_min,
         "slaImpactPct": sla_pct,
         "source": src,
         "markdown": ans,
         "html": html_doc,
-        "createdAt": now_iso,
+        "createdAt": now_txt,
     }
 
 
 # ── 5. AI-Assisted Data Import Column Mapping & Fuzzy Device Matching ────────
 
 COLUMN_SYNONYMS: dict[str, tuple[str, ...]] = {
-    "name": ("name", "hostname", "host", "device", "label", "asset", "computer", "title"),
-    "ip": ("ip", "ipaddr", "ip_address", "primary_ip", "primary-ip", "address", "ipv4"),
-    "mac": ("mac", "mac_address", "macaddress", "hwaddr", "ethernet"),
-    "serial": ("serial", "sn", "serial_number", "serial-number", "service_tag"),
+    "mac": ("mac", "macaddress", "macaddr", "hwaddr", "ethernet", "physicaladdress"),
+    "ip": ("ip", "ips", "ipaddr", "ipaddress", "ipv4", "primaryip", "address"),
+    "serial": ("serial", "sn", "serialno", "serialnumber", "servicetag"),
     "vendor": ("vendor", "manufacturer", "make", "brand"),
     "room": ("room", "location", "site", "rack", "floor"),
+    "name": ("name", "hostname", "host", "label", "computer", "title", "asset", "device"),
 }
+IMPORT_ROWS = 50
+
+
+def _column_map(columns: list[str]) -> dict[str, str]:
+    """Which column holds what: whole names first ("Host"), then names with the word in them ("Primary IP"). Each kind once."""
+    out: dict[str, str] = {}
+    for whole in (True, False):
+        for col in columns:
+            words = re.findall(r"[a-z0-9]+", re.sub(r"(?<=[a-z0-9])(?=[A-Z][a-z])|(?<=[a-z])(?=[A-Z])", " ", col).lower())
+            asked = {"".join(words)} if whole else set(words)
+            kind = next((k for k, syns in COLUMN_SYNONYMS.items() if k not in out.values() and asked & set(syns)), "")
+            if kind and col not in out:
+                out[col] = kind
+    return out
+
+
+def _import_rows(txt: str) -> list[dict[str, Any]]:
+    bad = KeyedError("fzErrRows", "Z9 could not read the rows. Paste CSV with a header row, or a JSON list of objects.")
+    if txt[:1] in "[{":
+        try:
+            parsed = json.loads(txt)
+        except ValueError:
+            raise bad from None
+        rows = parsed if isinstance(parsed, list) else [parsed]
+    else:
+        head = txt.splitlines()[0]
+        sep = max(",;\t|", key=head.count)  # a spreadsheet in Finnish or German saves CSV with semicolons
+        rows = [{k: v for k, v in r.items() if k} for r in csv.DictReader(io.StringIO(txt), delimiter=sep)]
+    rows = [r for r in rows if isinstance(r, dict)]
+    if not rows:
+        raise bad
+    return rows
 
 
 def ai_fuzzy_match_import(saved: dict[str, Any], topology: dict[str, Any], raw_text: str) -> dict[str, Any]:
-    txt = str(raw_text or "").strip()
+    txt = str(raw_text or "").strip().lstrip("\ufeff")
     if not txt:
-        raise ValueError("Paste CSV or JSON rows to match")
-
-    rows: list[dict[str, Any]] = []
-    if txt.startswith("[") or txt.startswith("{"):
-        parsed = json.loads(txt)
-        rows = parsed if isinstance(parsed, list) else [parsed]
-    else:
-        reader = csv.DictReader(io.StringIO(txt))
-        rows = [dict(r) for r in reader]
-
-    # Auto-map columns
-    col_map: dict[str, str] = {}
-    if rows and isinstance(rows[0], dict):
-        for orig_col in rows[0].keys():
-            norm = re.sub(r"[^a-z0-9_-]", "", str(orig_col or "").lower())
-            for target, syns in COLUMN_SYNONYMS.items():
-                if norm in syns or any(s in norm for s in syns):
-                    col_map[orig_col] = target
-                    break
-
-    nodes = (topology or {}).get("nodes") or []
+        raise KeyedError("errFillIn", "Fill in the field first.")
+    rows = _import_rows(txt)
+    col_map = _column_map(list(dict.fromkeys(str(k) for r in rows for k in r)))
+    nodes = [n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict)]
     matches: list[dict[str, Any]] = []
-    for row in rows[:50]:
-        if not isinstance(row, dict):
-            continue
-        mapped = {col_map.get(k, k): str(v or "").strip() for k, v in row.items()}
-        r_name = mapped.get("name", "")
-        r_ip = mapped.get("ip", "")
-        r_mac = mapped.get("mac", "").lower()
-
-        best_node = None
-        best_score = 0.0
-        reason = "No match (new device)"
+    for row in rows[:IMPORT_ROWS]:
+        mapped = {col_map.get(str(k), str(k)): str(v if v is not None else "").strip() for k, v in row.items()}
+        r_name, r_ip, r_mac = mapped.get("name", "").lower(), mapped.get("ip", "").split("/")[0], clean_mac(mapped.get("mac"))
+        best, node, how = 0.0, None, "none"
         for n in nodes:
-            score = 0.0
-            n_ips = node_ips(n)
-            n_mac = str(n.get("mac") or "").strip().lower()
-            n_lbl = str(n.get("label") or n.get("id") or "").strip()
-            if r_mac and n_mac and r_mac == n_mac:
-                score, rsn = 1.0, "Exact MAC match"
-            elif r_ip and r_ip in n_ips:
-                score, rsn = 0.96, "Exact IP match"
-            elif r_name and n_lbl:
-                ratio = difflib.SequenceMatcher(None, r_name.lower(), n_lbl.lower()).ratio()
-                if ratio > 0.55:
-                    score, rsn = round(ratio * 0.92, 2), f"Fuzzy hostname ({int(ratio * 100)}%)"
-                else:
-                    rsn = ""
-            else:
-                rsn = ""
-            if score > best_score:
-                best_score = score
-                best_node = n
-                reason = rsn
-
+            name = str(n.get("label") or n.get("id") or "").strip().lower()
+            alike = difflib.SequenceMatcher(None, r_name, name).ratio() if r_name and name else 0.0
+            score, why = ((1.0, "mac") if r_mac and r_mac in node_macs(n) else (0.96, "ip") if r_ip and r_ip in node_ips(n)
+                          else (round(alike * 0.92, 2), "name") if alike > 0.55 else (0.0, ""))
+            if score > best:
+                best, node, how = score, n, why
         matches.append({
             "imported": mapped,
-            "matchedNodeId": str(best_node.get("id") or "") if best_node else "",
-            "matchedLabel": str(best_node.get("label") or "") if best_node else "",
-            "matchedIp": first_node_ip(best_node) if best_node else "",
-            "confidencePct": int(round(best_score * 100)),
-            "reason": reason,
+            "matchedNodeId": str(node.get("id") or "") if node else "",
+            "matchedLabel": str(node.get("label") or node.get("id") or "") if node else "",
+            "matchedIp": first_node_ip(node) if node else "",
+            "confidencePct": int(round(best * 100)),
+            "matchedBy": how,
         })
-
-    return {"ok": True, "columnMap": col_map, "rowCount": len(matches), "matches": matches}
+    return {"ok": True, "columnMap": col_map, "rowCount": len(matches), "total": len(rows), "matches": matches}
 
 
 # ── 6. AI Config-Drift Diff & CVE Remediation Explainer ──────────────────────
@@ -3793,65 +3781,65 @@ def ai_fuzzy_match_import(saved: dict[str, Any], topology: dict[str, Any], raw_t
 def ai_explain_diff_or_cve(saved: dict[str, Any], content: str, kind: str = "diff", lang: str = "") -> dict[str, Any]:
     raw = str(content or "").strip()[:4000]
     if not raw:
-        raise ValueError("Paste a config diff or CVE finding to explain")
+        raise KeyedError("errFillIn", "Fill in the field first.")
     lang = _ai_effective_lang(saved, lang)
     sys_p = f"You are a network security engineer writing in '{lang}'. Explain the security/operational impact of this {kind} in 3 bullets and provide a concise remediation checklist or Ansible/CLI fix."
     ans, src = _call_local_llm(saved, sys_p, raw, timeout=30, lang=lang)
-    if not ans:
-        ans = (
-            f"### Security & Operational Impact ({kind.upper()})\n"
-            f"- Review the pasted `{kind}` excerpt ({len(raw)} chars) for exposed ports, weak ciphers, or unauthorized ACL/routing changes.\n"
-            f"- Verify whether the change occurred inside a Planned Maintenance Window.\n\n"
-            f"### Recommended Remediation\n"
-            f"- Snapshot current running-config before applying updates.\n"
-            f"- Apply vendor firmware/security patch or revert unauthorized diff via Ansible / SSH Console.\n"
-            f"- *(Configure Local Ollama in Settings → 🧠 Local AI & Copilot for deep LLM line-by-line analysis.)*"
-        )
+    if not ans:  # only a model can explain it: no ready-made text that looks like an analysis
+        raise KeyedError("aiErrOff", "The local AI is not set up or did not answer. Check it in Settings.")
     return {"ok": True, "source": src, "kind": kind, "explanation": ans}
 
 
 # ── 7. Natural-Language Topology Map Filter & Search ─────────────────────────
 
+_DOWN_WORDS = {"offline", "down", "unreachable", "alhaalla", "poissa"}
+_UP_WORDS = {"online", "up", "päällä", "verkossa"}
+_FILLER = {"show", "find", "all", "highlight", "the", "a", "an", "device", "devices", "host", "hosts", "node", "nodes", "with", "that", "are", "is", "in", "on",
+           "of", "and", "me", "every", "vlan", "näytä", "etsi", "kaikki", "laite", "laitteet", "korosta", "jotka", "ovat", "ja"}
+_KINDS = (("switch", "switch"), ("kytki", "switch"), ("router", "router"), ("reitit", "router"), ("tukiasem", "ap"), ("palveli", "server"), ("server", "server"),
+          ("camera", "camera"), ("kamera", "kamera"), ("printer", "printer"), ("tulosti", "tulosti"))
+
+
+def _word_fits(word: str, hay: str, tokens: set[str]) -> bool:
+    if word in tokens:
+        return True
+    forms = {word, *(word[:-n] for n in (1, 2) if word.endswith("s" if n == 1 else "es")), *(to for start, to in _KINDS if word.startswith(start))}
+    return any(f in tokens or (len(f) > 3 and f in hay) for f in forms)
+
+
 def ai_nl_map_query(saved: dict[str, Any], topology: dict[str, Any], query: str) -> dict[str, Any]:
     q = str(query or "").strip()
     if not q:
-        raise ValueError("Enter a natural-language query")
-    nodes = (topology or {}).get("nodes") or []
-    low = q.lower()
-
-    matched_ids: list[str] = []
-    # Try deterministic fast filters first + keyword matching
-    want_offline = any(k in low for k in ("offline", "down", "unreachable", "pois", "alhaalla"))
-    want_online = any(k in low for k in ("online", "up", "päällä")) and not want_offline
+        raise KeyedError("errFillIn", "Fill in the field first.")
+    nodes = [n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict)]
+    low = q.lower().replace("access point", "ap ").replace("pois päältä", "offline")
     vlan_m = re.search(r"vlan\s*(\d+)", low)
-    want_vlan = vlan_m.group(1) if vlan_m else ""
-    keywords = [w for w in re.findall(r"[a-z0-9._-]+", low) if len(w) >= 3 and w not in ("show", "find", "all", "highlight", "the", "devices", "hosts", "nodes", "with", "that", "are", "offline", "online", "down", "vlan", "näytä", "kaikki", "laitteet")]
+    low = re.sub(r"vlan\s*\d+", " ", low)
+    words = [w.strip(".-:") for w in re.findall(r"[\w.:-]+", low)]
+    want_down, want_up = bool(_DOWN_WORDS & set(words)), bool(_UP_WORDS & set(words))
+    ips = {w for w in words if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", w)}
+    wanted = [w for w in words if w and w not in _FILLER | _DOWN_WORDS | _UP_WORDS | ips]
 
+    found: list[tuple[dict[str, Any], int]] = []
     for n in nodes:
-        nid = str(n.get("id") or "")
-        is_up = n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
-        if want_offline and is_up:
+        if (want_down and not _is_down(n)) or (want_up and not want_down and not is_node_online(n)):
             continue
-        if want_online and not is_up:
+        if (vlan_m and str(n.get("vlan") or "") != vlan_m.group(1)) or (ips and not ips & set(node_ips(n))):
             continue
-        if want_vlan and str(n.get("vlan") or "") != want_vlan:
-            continue
-        hay = " ".join(str(n.get(k) or "") for k in ("id", "label", "ip", "mac", "vendor", "type", "category", "room", "notes", "vlan")).lower()
-        if keywords and not any(kw in hay for kw in keywords):
-            continue
-        matched_ids.append(nid)
+        hay = " ".join([*(str(n.get(k) or "") for k in ("id", "label", "vendor", "model", "type", "category", "room", "site", "notes")), *node_ips(n), *node_macs(n)]).lower()
+        found.append((n, sum(_word_fits(w, hay, set(re.findall(r"\w+", hay)) | set(hay.split())) for w in wanted)))
+    every = [n for n, hits in found if hits == len(wanted)]
+    matched = every or [n for n, hits in found if hits]  # no device has all the words: those with some of them
+    ids = [str(n.get("id") or "") for n in matched]
 
-    # Optional concise AI summary of matching nodes
-    summary = f"Matched {len(matched_ids)} of {len(nodes)} topology node(s) for \"{q}\"."
     ans, src = _call_local_llm(
         saved,
         "Reply in 1 short sentence summarizing the matched LAN devices.",
-        f"Query: {q}\nMatched ({len(matched_ids)}): {', '.join(matched_ids[:15])}",
+        f"Query: {q}\nMatched ({len(ids)}): {', '.join(str(n.get('label') or n.get('id')) for n in matched[:15])}",
         timeout=12,
-    )
-    if ans:
-        summary = ans[:260]
-    return {"ok": True, "source": src, "query": q, "matchedIds": matched_ids, "count": len(matched_ids), "summary": summary}
+    ) if ids else ("", "")
+    return {"ok": True, "source": src, "query": q, "matchedIds": ids, "count": len(ids), "total": len(nodes), "partly": bool(ids and not every),
+            "labels": [str(n.get("label") or n.get("id")) for n in matched[:15]], "summary": ans[:260]}
 
 
 # ── Feature router handlers (/api/v50/*) ─────────────────────────────────────
@@ -4179,10 +4167,27 @@ def _route_ai_exec_summary(req: Any) -> None:
     req.send(200, generate_ai_exec_summary(cur, req.topology(), req.data_dir, lang=str(body.get("lang") or "")))
 
 
+def _device_events(req: Any, topo: dict[str, Any], device: str) -> list[dict[str, Any]]:
+    """What was recorded of a device in the last 24 hours, oldest first, at most 12."""
+    want = device.strip().lower()
+    node = next((n for n in topo.get("nodes") or [] if want and want in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), *node_ips(n))), None)
+    if node is None:
+        return []
+    from lannoc_health_history import get_device_history
+    since, out = time.time() - 86400, []
+    for e in get_device_history(req.data_dir, str(node.get("id")), req.service("history").get_payload())["entries"]:
+        try:
+            if _dt.datetime.fromisoformat(str(e.get("ts")).replace("Z", "+00:00")).timestamp() >= since:
+                out.append(e)
+        except ValueError:
+            continue
+    return out[:12][::-1]
+
+
 def _route_ai_incident_report(req: Any) -> None:
     body = req.body(allow_empty=True)
-    cur = req.settings()
-    req.send(200, draft_ai_incident_report(cur, req.topology(), req.data_dir, body))
+    topo = req.topology()
+    req.send(200, draft_ai_incident_report(req.settings(), topo, req.data_dir, body, events=_device_events(req, topo, str(body.get("device") or ""))))
 
 
 def _route_ai_fuzzy_match(req: Any) -> None:

@@ -1047,6 +1047,7 @@
 
     // 4. Checkmk REST API v1 Integration Card (Phase 19.1)
     if (!document.getElementById("p19-checkmk-card")) {
+      const core = window.LanMapCore;
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p19-checkmk-card";
@@ -1074,63 +1075,61 @@
         <div id="p19-cmk-problems" class="hint"></div>`;
       grid.appendChild(card);
 
-      const loadCmk = async () => {
-        const res = await apiGet("/api/v59/checkmk/status").catch(() => null);
-        if (!res) return;
-        const c = res.config || {};
-        document.getElementById("p19-cmk-url").value = c.url || "";
-        document.getElementById("p19-cmk-site").value = c.site || "";
-        document.getElementById("p19-cmk-user").value = c.username || "";
-        document.getElementById("p19-cmk-en").checked = Boolean(c.enabled);
-        document.getElementById("p19-cmk-insec").checked = Boolean(c.insecure);
-        const cts = res.counts || {};
-        const box = document.getElementById("p19-cmk-problems");
-        if (res.enabled && res.ok) {
-          document.getElementById("p19-cmk-badge").textContent = `${cts.hosts || 0} hosts · ${cts.crit || 0} CRIT / ${cts.warn || 0} WARN`;
-          const probs = (res.problems || []).slice(0, 12);
-          box.innerHTML = probs.length
-            ? probs.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
-                <span><b style="color:${p.state === 2 ? "#ef4444" : "#f59e0b"}">${esc(p.state_label)}</b> ${esc(p.host_name)} / ${esc(p.service)}</span>
-                <span style="display:flex;gap:4px">
-                  <button type="button" class="btn xs" data-cmk-ack="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">${esc(t("ui.p19CmkAck", "Ack"))}</button>
-                  <button type="button" class="btn xs" data-cmk-dt="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">${esc(t("ui.p19CmkDowntime", "1h Downtime"))}</button>
-                </span>
-              </div>`).join("")
-            : esc(t("ui.p19CmkNoProbs", "No active Checkmk problems."));
-          box.querySelectorAll("[data-cmk-ack]").forEach((b) => b.addEventListener("click", async () => {
-            await apiPost("/api/v59/checkmk/acknowledge", { host_name: b.getAttribute("data-cmk-ack"), service: b.getAttribute("data-cmk-svc") });
-            loadCmk();
-          }));
-          box.querySelectorAll("[data-cmk-dt]").forEach((b) => b.addEventListener("click", async () => {
-            await apiPost("/api/v59/checkmk/downtime", { host_name: b.getAttribute("data-cmk-dt"), service: b.getAttribute("data-cmk-svc"), duration_min: 60 });
-            loadCmk();
-          }));
-        }
+      const el = (id) => document.getElementById(id);
+      const say = (text) => { el("p19-cmk-msg").textContent = text; };
+      const showCmk = (res) => {
+        const c = res.counts || {}, box = el("p19-cmk-problems");
+        const names = { DOWN: t("ui.offlineWord", "Offline"), UNREACH: t("ui.offlineWord", "Offline"), CRIT: t("ui.v28SevCrit", "Critical"), WARN: t("ui.v28SevWarn", "Warning"), UNKNOWN: t("ui.v69StUnknown", "Unknown") };
+        el("p19-cmk-badge").textContent = core.t("cmkCounts", "Hosts: {hosts} ({down} down) · critical: {crit} · warning: {warn}", c);
+        const rows = (res.problems || []).slice(0, 12);
+        box.innerHTML = rows.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+            <span style="min-width:0;overflow-wrap:anywhere;${p.acknowledged || p.in_downtime ? "opacity:.6" : ""}"><b style="color:${["DOWN", "CRIT"].includes(p.state_label) ? "#ef4444" : "#f59e0b"}">${esc(names[p.state_label] || p.state_label)}</b> ${esc(p.host_name)}${p.service ? ` / ${esc(p.service)}` : ""}</span>
+            <span style="display:flex;gap:4px;flex-shrink:0" data-cmk-host="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">
+              ${p.acknowledged ? "" : `<button type="button" class="btn xs" data-cmk-do="acknowledge">${esc(t("ui.p19CmkAck", "Ack"))}</button>`}
+              ${p.in_downtime ? "" : `<button type="button" class="btn xs" data-cmk-do="downtime">${esc(t("ui.p19CmkDowntime", "1h Downtime"))}</button>`}
+            </span>
+          </div>`).join("") || esc(t("ui.p19CmkNoProbs", "No active Checkmk problems."));
+        const more = (res.problem_total || 0) - rows.length;
+        if (more > 0) box.insertAdjacentHTML("beforeend", `<div style="padding-top:4px">${esc(core.t("listMore", "+{n} more", { n: more }))}</div>`);
+        box.querySelectorAll("[data-cmk-do]").forEach((b) => b.addEventListener("click", async () => {
+          b.disabled = true;
+          const at = b.parentElement.dataset;
+          try {
+            await core.postJson(`/api/v59/checkmk/${b.dataset.cmkDo}`, { host_name: at.cmkHost, service: at.cmkSvc, duration_min: 60 });
+            setTimeout(loadCmk, 1500);  // Checkmk needs a moment before its lists show it
+          } catch (e) { b.disabled = false; core.toast(e.message, "err"); }
+        }));
       };
+      const loadCmk = async () => {
+        try {
+          const res = await core.fetchJson("/api/v59/checkmk/status", { headers: core.rmmHeaders() });
+          const c = res.config || {};
+          for (const [id, v] of [["url", c.url], ["site", c.site], ["user", c.username]]) if (document.activeElement !== el(`p19-cmk-${id}`)) el(`p19-cmk-${id}`).value = v || "";
+          el("p19-cmk-en").checked = Boolean(c.enabled);
+          el("p19-cmk-insec").checked = Boolean(c.insecure);
+          if (res.enabled && res.ok) showCmk(res);
+          else {
+            el("p19-cmk-badge").textContent = t("ui.p19CmkBadge", "Monitoring");
+            el("p19-cmk-problems").textContent = res.ok ? "" : core.errorText(res);
+          }
+        } catch (e) { el("p19-cmk-problems").textContent = e.message; }
+      };
+      const form = () => ({ enabled: el("p19-cmk-en").checked, url: el("p19-cmk-url").value.trim(), site: el("p19-cmk-site").value.trim(), username: el("p19-cmk-user").value.trim(), secret: el("p19-cmk-sec").value.trim(), insecure: el("p19-cmk-insec").checked });
       loadCmk();
-      document.getElementById("p19-cmk-save").addEventListener("click", async () => {
-        const res = await apiPost("/api/v59/checkmk/config", {
-          enabled: document.getElementById("p19-cmk-en").checked,
-          url: document.getElementById("p19-cmk-url").value.trim(),
-          site: document.getElementById("p19-cmk-site").value.trim(),
-          username: document.getElementById("p19-cmk-user").value.trim(),
-          secret: document.getElementById("p19-cmk-sec").value.trim(),
-          insecure: document.getElementById("p19-cmk-insec").checked,
-        });
-        document.getElementById("p19-cmk-msg").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
-        if (res.ok) loadCmk();
+      el("p19-cmk-save").addEventListener("click", async () => {
+        try {
+          await core.postJson("/api/v59/checkmk/config", form());
+          el("p19-cmk-sec").value = "";
+          say(t("ui.v24SavedOk", "✓ Saved."));
+          loadCmk();
+        } catch (e) { say(e.message); }
       });
-      document.getElementById("p19-cmk-test").addEventListener("click", async () => {
-        const msg = document.getElementById("p19-cmk-msg");
-        msg.textContent = "Testing...";
-        const res = await apiPost("/api/v59/checkmk/test", {
-          url: document.getElementById("p19-cmk-url").value.trim(),
-          site: document.getElementById("p19-cmk-site").value.trim(),
-          username: document.getElementById("p19-cmk-user").value.trim(),
-          secret: document.getElementById("p19-cmk-sec").value.trim(),
-          insecure: document.getElementById("p19-cmk-insec").checked,
-        });
-        msg.textContent = res.ok ? `OK (${res.edition || "Checkmk"} ${res.version || ""} · ${res.host_count} hosts)` : (res.error || "Failed");
+      el("p19-cmk-test").addEventListener("click", async () => {
+        say(t("ui.v24Loading", "Loading…"));
+        try {
+          const res = await core.postJson("/api/v59/checkmk/test", form());
+          say(core.t("cmkTestOk", "Connected to Checkmk {version}. Hosts: {n}", { version: res.version, n: res.host_count }));
+        } catch (e) { say(e.message); }
       });
     }
   }

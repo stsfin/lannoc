@@ -350,11 +350,12 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertTrue(ex.get("ok"))
         inc = self._post_json("/api/v51/ai/incident-report", {"title": "Core Outage", "device": "Router", "durationMin": 12})
         self.assertTrue(inc.get("ok"))
-        self.assertIn("Executive Summary", inc.get("markdown") or "")
+        self.assertIn("[to fill in]", inc.get("markdown") or "", "without AI nothing is made up")
         fz = self._post_json("/api/v51/ai/fuzzy-match", {"rawText": "Host,IPAddr\nASUS Router,192.168.0.1\n"})
         self.assertEqual(fz.get("rowCount"), 1)
-        exp = self._post_json("/api/v51/ai/explain", {"kind": "diff", "content": "+ permit ip any any"})
-        self.assertTrue(exp.get("ok"))
+        with self.assertRaises(urllib.error.HTTPError) as no_ai:
+            self._post_json("/api/v51/ai/explain", {"kind": "diff", "content": "+ permit ip any any"})
+        self.assertEqual(no_ai.exception.code, 400, "only a model can explain it")
         nlq = self._post_json("/api/v51/ai/map-query", {"query": "Show offline devices"})
         self.assertTrue(nlq.get("ok"))
 

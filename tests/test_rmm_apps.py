@@ -7,6 +7,7 @@ import _paths  # noqa: F401
 import datetime
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -191,9 +192,9 @@ class MacShellSdkTests(unittest.TestCase):
 
     def test_log_rules_include_macs(self):
         st = {"agents": {
-            "mac": {"os": "macOS 15.2", "online": True, "capabilities": {"remote_exec": True}},
-            "lin": {"os": "Debian 12", "online": True, "capabilities": {"remote_exec": True}},
-            "off": {"os": "macOS 14", "online": False, "capabilities": {"remote_exec": True}},
+            "mac": {"os": "macOS 15.2", "last_seen_ts": time.time(), "capabilities": {"remote_exec": True}},
+            "lin": {"os": "Debian 12", "last_seen_ts": time.time(), "capabilities": {"remote_exec": True}},
+            "off": {"os": "macOS 14", "last_seen_ts": 0, "capabilities": {"remote_exec": True}},
         }}
         self.assertEqual(sorted(R._log_rule_targets(st, {"id": "r"})), ["lin", "mac"])
 
