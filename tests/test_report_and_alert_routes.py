@@ -152,7 +152,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         self.assertTrue(raw.startswith(b"%PDF-") and b"Synthetic camera" in raw)
         self.assertEqual(int(hdr["Content-Length"]), len(raw))
         st, raw, hdr = self.raw("GET", '/api/reports/download?format=xml&mode=inventory%22%0d%0aX-Bad:1')
-        self.assertEqual((st, hdr["Content-Disposition"], hdr["X-Bad"]), (200, 'attachment; filename="lannoc-inventoryx-bad1-report.xml"', None))
+        self.assertEqual((st, hdr["Content-Disposition"], hdr["X-Bad"]), (200, 'attachment; filename="lannoc-executive-report.xml"', None))
         self.assertIn(b"Synthetic server", self.raw("GET", "/api/reports/download?format=xml&mode=inventory")[1])
 
     def test_send_now(self) -> None:
@@ -215,7 +215,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         cb = "/api/reports/oauth-callback?code=syn-code&state=" + q["state"][0]
         with mock.patch.object(urllib.request, "urlopen", google):
             st, page, _ = self.raw("GET", cb, token=False)
-        self.assertEqual((st, b"Connected!" in page), (200, True), page)
+        self.assertEqual((st, b"lanmap-report-oauth-ok" in page), (200, True), page)
         self.assertEqual(lock_free, [True], "the settings lock was held while waiting for Google")
         rep = self.stored()
         self.assertEqual((rep["refreshToken"], rep["provider"], rep["to"]), ("syn-refresh", "gmail", "new@example.com"))
@@ -246,7 +246,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
 
         def deliver(cfg, kind, node_id, label, title, message, ts):
             out.append((cfg.get("provider"), cfg.get("webhookUrl"), kind))
-            return (False, "Synthetic webhook refused") if "bad" in str(cfg.get("webhookUrl")) else (True, "sent")
+            return {"ok": False, "error": "Synthetic webhook refused", "again": True} if "bad" in str(cfg.get("webhookUrl")) else {"ok": True, "detail": "sent"}
         with mock.patch.object(self.sm._alerts, "_deliver", deliver):
             hook = "https://hooks.example.com/syn"
             self.assertEqual(self.call("POST", "/api/alerts/test", {"provider": "slack", "webhookUrl": hook}), (200, {"ok": True, "detail": "sent"}))
@@ -255,9 +255,16 @@ class ReportAndAlertRouteTests(unittest.TestCase):
             self.assertEqual(self.call("POST", "/api/alerts/test", ["x"]), (400, {"ok": False, "error": "Invalid alerts JSON"}))
         self.assertEqual(out, [("slack", hook, "test"), ("slack", hook + "/bad", "test")])
         said = []
-        with mock.patch.object(self.sm._alerts, "notify", lambda *a: said.append(a)):
-            st, res = self.call("POST", "/api/alerts/digest", {})
-        self.assertEqual((st, res["ok"], said[0][:3], said[0][3]), (200, True, ("digest", "digest", "LanMap Homelab Digest"), res["summary"]))
+
+        def deliver(cfg, kind, node_id, label, title, message, ts):
+            said.append((kind, title, message))
+            return {"ok": len(said) < 3, "error": "Synthetic webhook refused", "again": True}
+        with mock.patch.object(self.sm._alerts, "_deliver", deliver):
+            for want in (200, 200, 400):  # as often as asked for, and never "sent" when it was not
+                st, res = self.call("POST", "/api/alerts/digest", {})
+                self.assertEqual((st, res["ok"], said[-1]), (want, want == 200, ("digest", "[Z9] Digest: Z9 Control Center", res["summary"])))
+        self.assertEqual((res["digest"]["offline"], res["digest"]["online"], res["digest"]["total"]), (["Synthetic camera"], 1, 2))
+        self.assertEqual(self.sm._alerts._history.get_alerts()[0]["ok"], False)
 
 
 if __name__ == "__main__":

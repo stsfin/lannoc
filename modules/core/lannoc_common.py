@@ -113,6 +113,25 @@ def service_refused(service: str, status: int, detail: Any) -> KeyedError:
     return KeyedError("errServiceAnswer", f"{service} answered HTTP {status}: {detail}", {"service": service, "status": status, "detail": detail})
 
 
+def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[str, Any]:
+    """The JSON answer of a cloud service such as Google or Microsoft, or a KeyedError with its own reason."""
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace")
+        try:
+            data = json.loads(raw)
+            err = data.get("error")  # an API: {"error": {"message"}}, a sign-in: {"error", "error_description"}
+            why = err.get("message") if isinstance(err, dict) else data.get("error_description") or err
+        except (ValueError, AttributeError):
+            why = ""
+        raise service_refused(service, exc.code, why or exc.reason) from exc
+    except OSError as exc:
+        why = getattr(exc, "reason", None) or exc
+        raise KeyedError("v60WrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": str(why)}) from exc
+
+
 def _origin(url: Any) -> tuple[str, str, int]:
     s = str(url or "").strip()
     try:

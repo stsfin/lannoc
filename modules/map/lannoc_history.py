@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import collections
 import json
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -118,16 +119,26 @@ class HistoryStore:
         with self._lock:
             return {k: [dict(x) for x in v] for k, v in self._service_history.items()}
 
-    def record_alert(self, entry: dict[str, Any]) -> None:
+    def record_alert(self, entry: dict[str, Any]) -> str:
+        """Adds an alert to the history. Returns its id."""
         with self._lock:
             item = dict(entry)
-            item.setdefault("id", f"al-{int(time.time() * 1000)}-{len(self._alerts)}")
+            item.setdefault("id", f"al-{int(time.time() * 1000)}-{secrets.token_hex(3)}")
             item.setdefault("ts", _now_iso())
             item.setdefault("acked", False)
             self._alerts.insert(0, item)
             if len(self._alerts) > 150:
                 del self._alerts[150:]
             self._save_locked()
+            return str(item["id"])
+
+    def update_alert(self, alert_id: str, changes: dict[str, Any]) -> None:
+        with self._lock:
+            for item in self._alerts:
+                if item.get("id") == alert_id:
+                    item.update(changes)
+                    self._save_locked()
+                    return
 
     def acknowledge_alert(self, alert_id: str) -> bool:
         with self._lock:

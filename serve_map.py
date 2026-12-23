@@ -140,10 +140,9 @@ from lannoc_ops import (
     run_isp_speedtest,
     fetch_speedtest_tracker,
 )
-from report_mailer import (
-    build_pdf_report,
-    send_report_email,
-)
+import report_mailer as _report_mailer
+from report_mailer import build_pdf_report
+from lannoc_alerts import token_for
 from lannoc_services import (
     ALERT_PROVIDERS,
     AlertDispatcher,
@@ -2728,7 +2727,7 @@ _alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
 _orig_alerts_notify = _alerts.notify
 
 
-def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str, ts: str) -> None:
+def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str = "", ts: str | None = None) -> None:
     room = ""
     if kind != "test":
         try:  # name / room windows (Ops Advisor card) need the device's room
@@ -2742,9 +2741,32 @@ def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str,
                           lambda: _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"))
 
 
+_wan_alert_up: bool | None = None
+_wan_down_since = ""
+
+
+def _wan_changed(up: bool, detail: str, now_iso: str) -> None:
+    """The alert for an internet connection that went down or came back. A scan, the latency check and the router sync
+    can all notice it; the first one tells."""
+    global _wan_alert_up, _wan_down_since
+    if up == _wan_alert_up:
+        return
+    _wan_alert_up = up
+    if not up:
+        _wan_down_since = now_iso
+    elif _wan_down_since:
+        detail += f" (down since {_wan_down_since})"
+    _alerts.notify("wan_restored" if up else "wan_down", "wan", "WAN Uplink", detail, now_iso)
+    if up:
+        _alerts.retry_now()
+
+
 def _saved_settings() -> dict[str, Any]:
     with _settings_lock:
         return _read_settings_file()
+
+
+_report_mailer.on_new_refresh_token = lambda old, new: _lannoc_report_mail_routes_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
 
 
 def _baseline_drift_wanted() -> bool:
@@ -3952,10 +3974,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             elif "webhookUrl" in inc_a and inc_a["webhookUrl"] is not None and str(inc_a["webhookUrl"]).strip() != "":
                 sa_a["webhookUrl"] = str(inc_a["webhookUrl"]).strip()
 
-            if inc_a.get("clearAuthToken") is True:
-                sa_a["authToken"] = ""
-            elif "authToken" in inc_a and inc_a["authToken"] is not None and str(inc_a["authToken"]).strip() != "":
-                sa_a["authToken"] = str(inc_a["authToken"]).strip()
+            sa_a["authToken"] = "" if inc_a.get("clearAuthToken") is True else token_for(sa_a, inc_a.get("authToken"), cur_a)
 
             saved["alerts"] = sa_a
 
@@ -4835,9 +4854,10 @@ def apply_asus_snapshot(
     if new_wan is False:
         if prev_wan is not False:
             _history.add_event("wan", "wan", "WAN Uplink", "Router WAN disconnected", now_iso, persist=False)
-        _alerts.notify("wan_down", "wan", "WAN Uplink", "ASUS router WAN link went down", now_iso)
+            _wan_changed(False, "The router's WAN link went down", now_iso)
     elif prev_wan is False and new_wan is True:
         _history.add_event("wan", "wan", "WAN Uplink", "Router WAN reconnected", now_iso, persist=False)
+        _wan_changed(True, "The router's WAN link is up again", now_iso)
 
     _last_asus_status.update({
         "connected": True,
@@ -5131,12 +5151,14 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         came_online.append(label)
                         detail = f"Internet connected ({wan_rtt}ms)" if wan_rtt is not None else "Internet connected"
                         _history.add_event("online", nid, label, detail, now_iso, persist=False)
+                        _wan_changed(True, "Internet connection restored", now_iso)
                 else:
                     node["online"] = False
                     offline_count += 1
                     if prev_status.get(nid) is True:
                         went_offline.append(label)
                         _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
+                        _wan_changed(False, "Internet connection lost", now_iso)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
                             _page_alert("critical_offline", label)
@@ -6210,7 +6232,7 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
         rep["to"] = ", ".join(sc["recipients"])
     if not str(rep.get("to") or "").strip():
         res = {"ok": False, "error": "No recipients: add them to the schedule or set the report e-mail recipients."}
-    elif not (rep.get("smtpHost") or rep.get("refreshToken")):
+    elif not _report_mailer.mail_ready(rep):
         res = {"ok": False, "error": "E-mail delivery is not set up (Settings, Automated Reports & Email)."}
     else:
         atts, lines = _report_schedule_attachments(sc)
@@ -6220,10 +6242,7 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
             body = (f"{sc.get('name') or 'Z9 Control Center reports'} ({sc.get('frequency')}"
                     + (f", customer {sc.get('customer_id')}" if sc.get("customer_id") else "") + ")\n\n"
                     + "\n".join(lines) + "\n\nThe reports are attached.")
-            try:
-                res = send_report_email(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
-            except Exception as exc:
-                res = {"ok": False, "error": str(exc)}
+            res = _lannoc_report_mail_routes_mod.send(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
     mark_report_schedule_run(DATA_DIR, str(sc.get("id") or ""), bool(res.get("ok")), str(res.get("error") or ""), manual=manual)
     if not res.get("ok"):
         log(f"Report schedule '{sc.get('name')}' failed: {res.get('error')}")
@@ -6237,7 +6256,7 @@ def _maybe_run_scheduled_report_locked() -> None:
         rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
         if not rep.get("enabled"):
             return
-        hours = int(rep.get("scheduleHours") or 0)
+        hours = _report_mailer.number_or(rep.get("scheduleHours"), 0)
         if hours not in (24, 168):
             return
         now = time.time()
@@ -6246,18 +6265,22 @@ def _maybe_run_scheduled_report_locked() -> None:
                 _last_sched_report_ts = datetime.datetime.fromisoformat(str(rep["lastSentAt"])).timestamp()
             except Exception:
                 _last_sched_report_ts = 0.0
-        if (now - _last_sched_report_ts) < hours * 3600:
+        if 0 <= now - _last_sched_report_ts < hours * 3600:  # in the future: the clock was ahead when the last one went out
             return
-        _last_sched_report_ts = now
         mode = str(rep.get("mode") or "executive").strip().lower()
         fmt = str(rep.get("format") or "pdf").strip().lower()
         rm = _lannoc_report_mail_routes_mod
-        atts = rm.attachments(fmt, mode, load_topology(), _history.get_payload(), saved, _wan_latency.snapshot() or None, TOPOLOGY_PATH)
-        res = rm.send(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
-        if not res.get("ok"):
+        # Try again in an hour instead of waiting a whole day / week after a failure.
+        _last_sched_report_ts = now - hours * 3600 + 3600
+        try:
+            atts = rm.attachments(fmt, mode, load_topology(), _history.get_payload(), saved, _wan_latency.snapshot() or None, TOPOLOGY_PATH)
+            res = rm.send(rep, f"[Z9 Control Center] Scheduled {mode.title()} Report", f"Attached is your scheduled Z9 Control Center {mode} report.", atts)
+        except Exception as exc:  # the report itself could not be made
+            res = rm.refusal(exc)
+        if res.get("ok"):
+            _last_sched_report_ts = now
+        else:
             log(f"Scheduled report could not be sent: {res.get('error')}")
-            # Try again in an hour instead of waiting a whole day / week after a failed send.
-            _last_sched_report_ts = now - hours * 3600 + 3600
         rm.remember_result(_update_settings_under_lock, res)
     except Exception as exc:
         log(f"Scheduled report error: {exc}")
@@ -6292,7 +6315,6 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         if not any(n.get("online") is not internet_online for n in wan_nodes):
             return
 
-        any_went_down = False
         for node in wan_nodes:
             nid = str(node.get("id") or "")
             label = node.get("label", nid)
@@ -6305,16 +6327,14 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
                 if prev_val is False:
                     detail = f"Internet connected ({wan_rtt}ms)" if wan_rtt is not None else "Internet connected"
                     _history.add_event("online", nid, label, detail, now_iso, persist=False)
+                    _wan_changed(True, "Internet connection restored", now_iso)
             else:
                 if prev_val is True:
-                    any_went_down = True
+                    _wan_changed(False, "Internet connection lost", now_iso)
                     _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
                     if node.get("critical") is True:
                         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
                         _page_alert("critical_offline", label)
-
-        if any_went_down:
-            _alerts.notify("wan_down", "wan", "WAN Uplink", "Internet connection lost", now_iso)
 
         _history.flush()
         meta = topo.setdefault("meta", {})

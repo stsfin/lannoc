@@ -1198,11 +1198,30 @@
     const oauthEl = byId("set-rep-oauth-fields");
     if (smtpEl) smtpEl.style.display = isOauth ? "none" : "";
     if (oauthEl) oauthEl.style.display = isOauth ? "" : "none";
+    const port = byId("set-rep-smtp-port");  // the usual port of the other kind; an own port stays
+    if (port && prov === "smtps" && port.value === "587") port.value = "465";
+    if (port && prov === "smtp" && port.value === "465") port.value = "587";
+  }
+
+  function showReportMsg(kind, text) {
+    const el = byId("set-reports-msg");
+    if (el) { el.textContent = text; el.className = `settings-msg ${kind}`; }
+  }
+
+  // When the last report went out, and why the newest one did not (also a scheduled one that nobody watched).
+  function renderReportLast(rep) {
+    const el = byId("set-reports-last");
+    if (!el) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const why = rep.lastError ? window.LanMapCore.serverText(rep.lastErrorKey, rep.lastError, rep.lastErrorParams) : "";
+    const when = rep.lastSentAt ? `${t("ui.v69LastSent", "Last sent")}: ${window.LanMapI18n?.formatDateTime?.(rep.lastSentAt) || rep.lastSentAt}` : "";
+    el.innerHTML = [when ? esc(when) : "", why ? `<span style="color:var(--red)">⚠ ${esc(why)}</span>` : ""].filter(Boolean).join("<br>");
+    el.style.display = when || why ? "" : "none";
   }
 
   async function loadReportSettings() {
     try {
-      const resp = await fetch(apiUrl("/api/reports/settings"));
+      const resp = await apiFetch("/api/reports/settings");
       if (!resp.ok) return;
       const res = await resp.json();
       const rep = res?.reports;
@@ -1224,13 +1243,18 @@
       const b = byId("set-reports-badge");
       if (b) {
         b.className = "badge";
-        if (rep.enabled && (rep.hasRefreshToken || rep.smtpHost)) {
+        if (rep.ready) {
           b.classList.add("ok");
           b.textContent = t("ui.configuredLabel", "Configured");
         } else {
           b.textContent = t("ui.notConfiguredLabel", "Not Configured");
         }
       }
+      for (const [id, saved] of [["set-rep-pass", rep.hasPassword], ["set-rep-csec", rep.hasClientSecret]]) {
+        const el = byId(id);
+        if (el) { el.value = ""; el.placeholder = saved ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : ""; }
+      }
+      renderReportLast(rep);
     } catch {}
   }
 
@@ -1330,7 +1354,8 @@
             <b>${esc(al.label || al.kind || "")}</b>
             <span class="hint">${esc(tsStr)}</span>
           </div>
-          <div class="hint" style="margin-top:2px">${esc(al.message || al.info || "")}</div>
+          <div class="hint" style="margin-top:2px">${esc(al.message || "")}</div>
+          ${al.ok || !al.info ? "" : `<div class="hint" style="color:var(--red)">${esc(window.LanMapCore.serverText(al.infoKey, al.info, al.infoParams))}</div>`}
         </div>
         <div style="flex-shrink:0">${ackBtn}</div>
       </div>`;
@@ -1338,10 +1363,10 @@
     el.querySelectorAll(".btn-ack-alert").forEach(btn => {
       btn.addEventListener("click", async () => {
         try {
-          await authFetch("/api/alerts/ack", { method: "POST", body: JSON.stringify({ id: btn.dataset.aid }) });
+          await window.LanMapCore.postJson(apiUrl("/api/alerts/ack"), { id: btn.dataset.aid });
           await fetchAlertHistory();
         } catch (err) {
-          app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4000);
+          app?.flashBanner?.(`⚠ ${err.message}`, 4000);
         }
       });
     });
@@ -2040,22 +2065,15 @@
   }
 
   async function saveAlertSettings() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     showBoxMsg("set-alerts-msg", "", "");
     const btn = byId("btn-save-alerts");
     if (btn) btn.disabled = true;
     try {
-      const payload = readAlertPayloadFromForm();
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alerts: payload })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoadedAll(res);
-      showBoxMsg("set-alerts-msg", "ok", window.LanMapI18n?.t?.("ui.alertsSaved", "✓ Webhook alert settings saved.") || "✓ Webhook alert settings saved.");
+      onSettingsLoadedAll(await window.LanMapCore.postJson(apiUrl("/api/settings"), { alerts: readAlertPayloadFromForm() }));
+      showBoxMsg("set-alerts-msg", "ok", t("ui.alertsSaved", "✓ Webhook alert settings saved."));
     } catch (err) {
-      showBoxMsg("set-alerts-msg", "err", `${window.LanMapI18n?.t?.("ui.saveFailed", "Failed to save alert settings") || "Failed to save alert settings"}: ${err.message}`);
+      showBoxMsg("set-alerts-msg", "err", `${t("ui.saveFailed", "Failed to save alert settings")}: ${err.message}`);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -2067,42 +2085,47 @@
     const btn = byId("btn-test-alerts");
     if (btn) btn.disabled = true;
     try {
-      const payload = readAlertPayloadFromForm();
-      const resp = await fetch(apiUrl("/api/alerts/test"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alerts: payload })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      showBoxMsg("set-alerts-msg", "ok", `✓ ${res.detail || "Test alert sent successfully."}`);
+      await window.LanMapCore.postJson(apiUrl("/api/alerts/test"), { alerts: readAlertPayloadFromForm() });
+      showBoxMsg("set-alerts-msg", "ok", `✓ ${t("ui.v43PushTestSent", "Test alert sent")}`);
     } catch (err) {
-      const rawErr = String(err?.message || err);
-      const errTxt = /Discord webhook URL must start with http:\/\/ or https:\/\//i.test(rawErr)
-        ? t("ui.discordUrlHttpErr", rawErr)
-        : rawErr;
-      showBoxMsg("set-alerts-msg", "err", `${t("ui.alertsTestFailed", "Test alert failed")}: ${errTxt}`);
+      showBoxMsg("set-alerts-msg", "err", `${t("ui.alertsTestFailed", "Test alert failed")}: ${err.message}`);
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
-  async function clearAlertSecret(fieldKey, label) {
+  async function sendDigest() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.clearSavedConfirm", "Clear saved {label} from server settings?").replace("{label}", label))) return;
+    const btn = byId("btn-send-digest");
+    if (btn) btn.disabled = true;
+    try {
+      const d = (await window.LanMapCore.postJson(apiUrl("/api/alerts/digest"), {})).digest;
+      const list = (items) => items.slice(0, 8).join(", ") + (items.length > 8 ? ` +${items.length - 8}` : "");
+      showBoxMsg("set-alerts-msg", "ok", `${t("ui.digestSentPrefix", "✓ Digest sent:")} ${[
+        `${d.online}/${d.total} ${t("ui.onlineWord", "online")}`,
+        d.wanMs === null ? "" : `${t("ui.digestWanLatency", "WAN Latency:")} ${d.wanMs} ms (${t("ui.digestLossWord", "loss")} ${d.lossPct}%)`,
+        d.offline.length ? `${t("ui.digestOfflineLabel", "Offline:")} ${list(d.offline)}` : "",
+        d.pools.length ? `${t("ui.digestPoolWarnings", "Pool Warnings:")} ${list(d.pools)}` : "",
+        d.certs.length ? `${t("ui.digestCerts", "Expiring certificates:")} ${list(d.certs)}` : "",
+      ].filter(Boolean).join(" | ")}`);
+    } catch (err) {
+      showBoxMsg("set-alerts-msg", "err", `⚠ ${err.message}`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+    fetchAlertHistory();
+  }
+
+  async function clearAlertSecret(fieldKey, inputId) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const label = byId(inputId)?.closest(".field")?.querySelector("label")?.textContent.replace(/\s*\(.*\)\s*$/, "") || fieldKey;
+    if (!await window.LanMapUI.confirm(t("ui.clearSavedConfirm", "Clear saved {label} from server settings?").replace("{label}", label), { danger: true })) return;
     showBoxMsg("set-alerts-msg", "", "");
     try {
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alerts: { [fieldKey]: true } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoaded(res);
-      showBoxMsg("set-alerts-msg", "ok", `✓ Saved ${label} cleared.`);
+      onSettingsLoaded(await window.LanMapCore.postJson(apiUrl("/api/settings"), { alerts: { [fieldKey]: true } }));
+      showBoxMsg("set-alerts-msg", "ok", t("ui.alSecretCleared", "✓ {label}: removed from the server.").replace("{label}", label));
     } catch (err) {
-      showBoxMsg("set-alerts-msg", "err", `Failed to clear ${label}: ${err.message}`);
+      showBoxMsg("set-alerts-msg", "err", `${t("ui.saveFailed", "Failed to save alert settings")}: ${err.message}`);
     }
   }
 
@@ -2737,74 +2760,75 @@
       });
 
       byId("set-rep-provider")?.addEventListener("change", toggleReportProviderFields);
+      const saveReports = () => window.LanMapCore.postJson(apiUrl("/api/reports/settings"), {
+        enabled: Boolean(byId("set-rep-enabled")?.checked),
+        mode: byId("set-rep-mode")?.value || "executive",
+        format: byId("set-rep-format")?.value || "pdf",
+        scheduleHours: Number(byId("set-rep-sched")?.value || 0),
+        provider: byId("set-rep-provider")?.value || "smtp",
+        to: byId("set-rep-to")?.value || "",
+        from: byId("set-rep-from")?.value || "",
+        smtpHost: byId("set-rep-smtp-host")?.value || "",
+        smtpPort: Number(byId("set-rep-smtp-port")?.value || 587),
+        username: byId("set-rep-user")?.value || "",
+        password: byId("set-rep-pass")?.value || "",
+        clientId: byId("set-rep-cid")?.value || "",
+        clientSecret: byId("set-rep-csec")?.value || "",
+        tenantId: byId("set-rep-tenant")?.value || "common",
+      });
+      const repT = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       byId("btn-save-reports")?.addEventListener("click", async () => {
-        const msgEl = byId("set-reports-msg");
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         try {
-          const payload = {
-            enabled: Boolean(byId("set-rep-enabled")?.checked),
-            mode: byId("set-rep-mode")?.value || "executive",
-            format: byId("set-rep-format")?.value || "pdf",
-            scheduleHours: Number(byId("set-rep-sched")?.value || 0),
-            provider: byId("set-rep-provider")?.value || "smtp",
-            to: byId("set-rep-to")?.value || "",
-            from: byId("set-rep-from")?.value || "",
-            smtpHost: byId("set-rep-smtp-host")?.value || "",
-            smtpPort: Number(byId("set-rep-smtp-port")?.value || 587),
-            username: byId("set-rep-user")?.value || "",
-            password: byId("set-rep-pass")?.value || "",
-            clientId: byId("set-rep-cid")?.value || "",
-            clientSecret: byId("set-rep-csec")?.value || "",
-            tenantId: byId("set-rep-tenant")?.value || "common",
-          };
-          await authFetch("/api/reports/settings", { method: "POST", body: JSON.stringify(payload) });
-          if (msgEl) { msgEl.textContent = t("ui.reportsSaved", "✓ Report settings saved."); msgEl.className = "settings-msg ok"; }
+          await saveReports();
+          showReportMsg("ok", repT("ui.reportsSaved", "✓ Report settings saved."));
           loadReportSettings();
         } catch (err) {
-          if (msgEl) { msgEl.textContent = `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`; msgEl.className = "settings-msg err"; }
+          showReportMsg("err", `⚠ ${err.message}`);
         }
       });
       byId("btn-send-report-now")?.addEventListener("click", async () => {
-        const msgEl = byId("set-reports-msg");
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        showReportMsg("ok", repT("ui.sendingReport", "⏳ Sending report…"));
         try {
-          if (msgEl) { msgEl.textContent = t("ui.sendingReport", "⏳ Sending report…"); msgEl.className = "settings-msg ok"; }
-          const res = await authFetch("/api/reports/send", {
-            method: "POST",
-            body: JSON.stringify({
-              mode: byId("set-rep-mode")?.value || "executive",
-              format: byId("set-rep-format")?.value || "pdf",
-            }),
-          });
-          if (msgEl) {
-            msgEl.textContent = res.ok ? t("ui.reportSent", "✓ Report sent.") : `⚠ ${res.error || "Failed"}`;
-            msgEl.className = `settings-msg ${res.ok ? "ok" : "err"}`;
-          }
+          await saveReports();  // send with what the card shows, not with what was saved before
+          const res = await window.LanMapCore.postJson(apiUrl("/api/reports/send"), {});
+          const w = res.warning;
+          showReportMsg(w ? "err" : "ok", repT("ui.reportSent", "✓ Report sent.")
+            + (w ? ` ⚠ ${window.LanMapCore.serverText(w.error_key, w.error, w.error_params)}` : ""));
         } catch (err) {
-          if (msgEl) { msgEl.textContent = `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`; msgEl.className = "settings-msg err"; }
+          showReportMsg("err", `⚠ ${err.message}`);
         }
+        loadReportSettings();
       });
       byId("btn-rep-oauth-connect")?.addEventListener("click", async () => {
-        const prov = byId("set-rep-provider")?.value || "gmail";
-        const cid = encodeURIComponent(byId("set-rep-cid")?.value || "");
-        const ten = encodeURIComponent(byId("set-rep-tenant")?.value || "common");
-        const orig = encodeURIComponent(location.origin);
         try {
-          const r = await (await fetch(apiUrl(`/api/reports/oauth-url?provider=${encodeURIComponent(prov)}&clientId=${cid}&tenantId=${ten}&origin=${orig}`))).json();
-          if (r.ok && r.url) window.open(r.url, "_blank", "width=560,height=680");
-          else app?.flashBanner?.(`⚠ ${r.error || "OAuth error"}`, 5000);
+          await saveReports();  // the provider's answer is checked with the saved client ID and secret
+          const res = await window.LanMapCore.fetchJson(apiUrl(`/api/reports/oauth-url?provider=${encodeURIComponent(byId("set-rep-provider")?.value || "gmail")}&origin=${encodeURIComponent(location.origin)}`));
+          if (!/^https:\/\//i.test(String(res.url || ""))) throw window.LanMapCore.errorFrom(res, "");
+          window.open(res.url, "lanmap_report_oauth", "width=560,height=680");
         } catch (err) {
-          app?.flashBanner?.(`⚠ ${err.message}`, 5000);
+          showReportMsg("err", `⚠ ${err.message}`);
         }
       });
-      byId("btn-dl-report-pdf")?.addEventListener("click", () => {
-        const mode = byId("set-rep-mode")?.value || "executive";
-        window.open(apiUrl(`/api/reports/download?format=pdf&mode=${encodeURIComponent(mode)}`), "_blank");
+      window.addEventListener("message", (ev) => {
+        if (ev.origin !== window.location.origin) return;
+        if (ev?.data?.type === "lanmap-report-oauth-fail") showReportMsg("err", `⚠ ${window.LanMapCore.errorFrom(ev.data, "").message}`);
+        if (ev?.data?.type === "lanmap-report-oauth-ok") {
+          showReportMsg("ok", repT("ui.emlConnected", "✓ Mailbox connected."));
+          loadReportSettings();
+        }
       });
-      byId("btn-dl-report-xml")?.addEventListener("click", () => {
-        const mode = byId("set-rep-mode")?.value || "executive";
-        window.open(apiUrl(`/api/reports/download?format=xml&mode=${encodeURIComponent(mode)}`), "_blank");
-      });
+      for (const fmt of ["pdf", "xml"]) {
+        byId(`btn-dl-report-${fmt}`)?.addEventListener("click", async () => {
+          const mode = byId("set-rep-mode")?.value || "executive";
+          try {
+            const resp = await apiFetch(`/api/reports/download?format=${fmt}&mode=${encodeURIComponent(mode)}`);
+            if (!resp.ok) throw window.LanMapCore.errorFrom(await resp.json().catch(() => ({})), resp.status);
+            window.LanMapCore.saveFile(`lannoc-${mode}-report.${fmt}`, await resp.blob());
+          } catch (err) {
+            showReportMsg("err", `⚠ ${err.message}`);
+          }
+        });
+      }
       loadReportSettings();
 
       const evList = byId("stats-events-list");
@@ -2837,10 +2861,10 @@
       if (testAlertsBtn) testAlertsBtn.addEventListener("click", testAlertSettings);
 
       const clearUrlBtn = byId("btn-clear-alert-url");
-      if (clearUrlBtn) clearUrlBtn.addEventListener("click", () => clearAlertSecret("clearWebhookUrl", "webhook URL"));
+      if (clearUrlBtn) clearUrlBtn.addEventListener("click", () => clearAlertSecret("clearWebhookUrl", "set-alert-url"));
 
       const clearTokBtn = byId("btn-clear-alert-token");
-      if (clearTokBtn) clearTokBtn.addEventListener("click", () => clearAlertSecret("clearAuthToken", "auth/bot token"));
+      if (clearTokBtn) clearTokBtn.addEventListener("click", () => clearAlertSecret("clearAuthToken", "set-alert-token"));
 
       const saveMacBtn = byId("btn-save-mac");
       if (saveMacBtn) saveMacBtn.addEventListener("click", saveMacSettings);
@@ -3322,29 +3346,7 @@
       refreshIspSpeedFn = refreshIspSpeedCard;
       refreshIspSpeedCard(false);
       byId("btn-run-isp-speed")?.addEventListener("click", () => refreshIspSpeedCard(true));
-      byId("btn-send-digest")?.addEventListener("click", async () => {
-        const msgEl = byId("set-alerts-msg");
-        try {
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-          const resp = await apiFetch("/api/alerts/digest", { method: "POST" });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw new Error(res.error || "Digest failed");
-          let sum = String(res.summary || "");
-          if (window.LanMapI18n?.getLang?.() === "fi") {
-            sum = sum
-              .replace(/^LanMap Digest:/, t("ui.digestSummaryTitle", "LanMap-yhteenveto:"))
-              .replace(/\bonline\b/g, t("ui.onlineWord", "linjoilla"))
-              .replace(/(\d+)\s+offline\b/g, "$1 offline")
-              .replace(/WAN Latency:/g, t("ui.digestWanLatency", "WAN-viive:"))
-              .replace(/\(loss\s+/g, `(${t("ui.digestLossWord", "häviö")} `)
-              .replace(/\|\s*Offline:/g, `| ${t("ui.digestOfflineLabel", "Poissa verkosta:")}`)
-              .replace(/\|\s*Pool Warnings:/g, `| ${t("ui.digestPoolWarnings", "Varantovaroitukset:")}`);
-          }
-          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `${t("ui.digestSentPrefix", "✓ Digest sent:")} ${sum}`; }
-        } catch (err) {
-          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`; }
-        }
-      });
+      byId("btn-send-digest")?.addEventListener("click", sendDigest);
 
       const runCloudBackup = async (btn, msgElId, resetText) => {
         const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);

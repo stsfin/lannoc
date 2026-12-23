@@ -1554,7 +1554,7 @@
       </div>
       <div class="row-2">
         <div class="field"><label>Recipient Email(s)</label><input type="text" id="set-rep-to" placeholder="admin@example.com" /></div>
-        <div class="field"><label>From Email</label><input type="text" id="set-rep-from" placeholder="lanmap@example.com" /></div>
+        <div class="field"><label>From Email</label><input type="text" id="set-rep-from" placeholder="z9@example.com" /></div>
       </div>
       <div id="set-rep-smtp-fields">
         <div class="row-2">
@@ -1583,6 +1583,7 @@
         <button type="button" class="btn" id="btn-dl-report-xml">⬇ Download XML</button>
       </div>
       <div class="settings-msg hidden" id="set-reports-msg"></div>
+      <div class="hint" id="set-reports-last" style="display:none"></div>
     </div>
 
     <div class="settings-card" id="settings-networks-card">
@@ -1742,7 +1743,7 @@
         <label class="check-row"><input type="checkbox" id="set-alert-enabled" /> Enable Webhook Notifications</label>
       </div>
       <p class="hint">
-        Receive notifications via Discord, Telegram, Home Assistant, or generic JSON webhook on new unmapped devices, critical device outages, WAN drops, AiMesh roaming, or failed service probes. Secrets stay server-side and are never returned in plaintext.
+        Receive notifications via Discord, Slack, Pushover, Telegram, Home Assistant, or generic JSON webhook on new unmapped devices, critical device outages, WAN drops, AiMesh roaming, or failed service probes. Secrets stay server-side and are never returned in plaintext.
       </p>
       <div class="row-2">
         <div class="field">

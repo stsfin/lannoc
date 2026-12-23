@@ -442,8 +442,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             def send_message(self, m): pass
         with mock.patch.object(smtplib, "SMTP", NoTls):
             cfg = {"provider": "smtp", "smtpHost": "mail.local", "smtpPort": 587, "username": "u", "password": "p", "to": "a@b.co"}
-            with self.assertRaises(RuntimeError):
-                report_mailer.send_report_email(cfg, "s", "b", [])
+            self.assertEqual(report_mailer.send_report_email(cfg, "s", "b", [])["error_key"], "emlErrNoTls")
             cfg.pop("password")
             self.assertTrue(report_mailer.send_report_email(cfg, "s", "b", [])["ok"])  # unauthenticated relay is allowed
 

@@ -12,15 +12,14 @@ import shutil
 import subprocess
 import tempfile
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from html import escape
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import KeyedError, read_json, service_refused, write_json
+from lannoc_common import KeyedError, ask_json, read_json, write_json
+from lannoc_oauth_window import send_sign_in_page
 
 
 def _not_configured() -> KeyedError:
@@ -28,22 +27,7 @@ def _not_configured() -> KeyedError:
 
 
 def _ask_google(req: urllib.request.Request, timeout: float) -> dict[str, Any]:
-    """The JSON answer, or a KeyedError with Google's own reason."""
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8", errors="replace"))
-    except urllib.error.HTTPError as exc:
-        raw = exc.read().decode("utf-8", errors="replace")
-        try:
-            data = json.loads(raw)
-            err = data.get("error")  # Drive: {"error": {"message"}}, the sign-in: {"error", "error_description"}
-            why = err.get("message") if isinstance(err, dict) else data.get("error_description") or err
-        except (ValueError, AttributeError):
-            why = ""
-        raise service_refused("Google", exc.code, why or exc.reason) from exc
-    except OSError as exc:
-        why = getattr(exc, "reason", None) or exc
-        raise KeyedError("v60WrFailed", f"Google did not answer: {why}", {"vendor": "Google", "detail": str(why)}) from exc
+    return ask_json("Google", req, timeout)
 
 
 def _refusal(exc: Exception) -> dict[str, Any]:
@@ -292,17 +276,7 @@ def _route_oauth_url(req: Any) -> None:
 
 
 def _send_page(req: Any, title: str, refusal: dict[str, Any] | None = None, status: int = 200) -> None:
-    """The small sign-in window. It hands the result to the Settings page, which says it in the user's language, and
-    closes; its own English text only stays when that page is gone."""
-    msg = {"type": "lanmap-gdrive-oauth-ok"} if refusal is None else {**refusal, "type": "lanmap-gdrive-oauth-fail"}
-    text = "You can close this window." if refusal is None else str(refusal["error"])[:500]
-    page = (
-        "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'>"
-        f"<h3>{escape(title)}</h3><p>{escape(text)}</p><button onclick='window.close()'>Close</button>"
-        "<script>try{if(window.opener){window.opener.postMessage(" + json.dumps(msg).replace("<", "\\u003c")
-        + ",location.origin);setTimeout(()=>window.close(),800);}}catch(e){}</script></body></html>"
-    )
-    req.send_bytes(status, "text/html; charset=utf-8", page.encode("utf-8"))
+    send_sign_in_page(req, "gdrive", title, refusal, status)
 
 
 def _route_oauth_callback(req: Any) -> None:

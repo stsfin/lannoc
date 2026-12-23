@@ -189,7 +189,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
         def fake_send(cfg, subject, body, atts):
             sent.update(to=cfg["to"], subject=subject, body=body, names=[a[0] for a in atts])
             return {"ok": True}
-        with mock.patch.object(serve_map, "send_report_email", side_effect=fake_send):
+        with mock.patch.object(serve_map._lannoc_report_mail_routes_mod, "send_report_email", side_effect=fake_send):
             res = self._post_json("/api/v57/reports/schedules/run", {"id": sc["id"]})
         self.assertTrue(res["ok"], res)
         self.assertEqual(sent["to"], "ops@example.com")

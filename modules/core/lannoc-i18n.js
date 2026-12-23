@@ -881,7 +881,6 @@
       [/Invalid PIN/gi, t("ui.invalidPin", "Virheellinen PIN")],
       [/Failed to fetch/gi, t("ui.failedToFetch", "Verkkovirhe: palvelimeen ei saatu yhteyttä")],
       [/Enter a .* IP or URL first\.?/gi, t("ui.enterWinIpFirst", "Syötä isäntänimi tai IP-osoite ensin.").replace(/^⚠\s*/, "")],
-      [/Discord webhook URL must start with http:\/\/ or https:\/\//gi, t("ui.discordUrlHttpErr", "Discord-webhook-URL:n täytyy alkaa http:// tai https://")],
       [/Google Drive not configured — add OAuth2 credentials in Settings → Google Drive\.?/gi, t("ui.gdriveNotConfiguredErr", "Google Drive ei ole määritetty — lisää OAuth2-tunnukset kohdassa Asetukset → Google Drive.")],
       [/Google Drive OAuth2 credentials are not configured/gi, t("ui.gdriveNotConfiguredErr", "Google Drive ei ole määritetty — lisää OAuth2-tunnukset kohdassa Asetukset → Google Drive.")],
       [/HP iLO host\/IP is required/gi, t("ui.iloHostRequired", "HP iLO -isäntä/IP vaaditaan")],
