@@ -7,6 +7,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Fixed
 - **Two Versions of the Agent on One Mac**: The agent's update replaced the link in `/usr/local/bin` with a file of its own, so the program in the app folder stayed old for good, and Remote Desktop kept using it. The update now follows the link, and an agent that finds an old program in the app folder renews it when it starts. macOS then asks for *Screen Recording* and *Accessibility* again.
 - **An Isolated Endpoint Could Take Long to Come Back**: The agent searched for updates during every check-in on a Mac and on Linux. Without a network such a search can hang, and *Restore network* waited behind it. The search now runs in the background, every 15 minutes and after a command.
+- **Permissions for Remote Desktop on a Mac**: The settings window covered macOS' question about *Accessibility*. It now opens after that is answered. The steps on the technician's screen named an old program and its path, and a switch there had no effect. They name *LAN NOC Agent* now, and say to remove the old entry.
+- **Remote Desktop Helper on a Mac Outlived Its Server**: While it waited for the permissions it kept running for up to 15 minutes after the server had gone. It now ends after about a minute without an answer.
 - **Restore Network on a Mac**: It reported success even when the firewall could not be restored. It now fails and says so.
 
 ## [5.28.1] — 2026-12-23

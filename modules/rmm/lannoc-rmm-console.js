@@ -4371,8 +4371,9 @@
             <div style="margin-bottom:6px">${esc(t("v76MacGuideIntro", "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):"))}</div>
             <ol style="margin:0 0 6px 18px;padding:0;line-height:1.55">
               <li>${esc(t("v76MacGuide1", "Open the Apple menu > System Settings > Privacy & Security (on macOS 12 and older: System Preferences > Security & Privacy > Privacy)."))}</li>
-              ${macPerm.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on lannoc-agent.").replace("{0}", perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")))} <span class="hint" style="margin:0">(${esc(step(perm))})</span></li>`).join("")}
-              <li>${esc(t("v76MacGuide3", "If lannoc-agent is not in the list: click +, press Cmd+Shift+G, type /usr/local/bin/lannoc-agent and click Open."))}</li>
+              ${macPerm.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on LAN NOC Agent.").replace("{0}", perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")))} <span class="hint" style="margin:0">(${esc(step(perm))})</span></li>`).join("")}
+              <li>${esc(t("v76MacGuide3", "If LAN NOC Agent is not in the list: click +, press Cmd+Shift+G, type /Library/Application Support/LAN-NOC/LAN NOC Agent.app and click Open."))}</li>
+              <li>${esc(t("v76MacGuideOld", "An entry called lannoc-agent is from an older version and no longer counts: remove it with −."))}</li>
               <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. Z9 Control Center notices the change by itself within a few seconds and the picture appears."))}</li>
             </ol>
             <div style="margin:0 0 6px">${esc(t("v76MacGuideStuck", "Everything is switched on but no picture after 30 seconds? Click Disconnect and start Remote Desktop again."))}</div>

@@ -91,6 +91,22 @@ class MacScriptTests(unittest.TestCase):
                 self.assertTrue(part.startswith("fn scan_updates("), part[:80])
         self.assertEqual(len(re.findall(r"(?<!fn )\bscan_updates\(\)", src)), 1)  # only the thread calls it
 
+    def test_the_guide_names_the_app_that_asks_for_the_permissions(self):
+        # macOS lists the app bundle; a switch for the old program has no effect.
+        root = Path(__file__).resolve().parents[1]
+        app = "/Library/Application Support/LAN-NOC/LAN NOC Agent.app"
+        for pack in sorted((root / "lang").glob("lannoc-i18n-??.js")):
+            texts = dict(re.findall(r'"(v76MacGuide\w+)": "(.*)",', pack.read_text(encoding="utf-8")))
+            self.assertIn("LAN NOC Agent", texts["v76MacGuide2"], pack.name)
+            self.assertIn(app, texts["v76MacGuide3"], pack.name)
+            self.assertIn("lannoc-agent", texts["v76MacGuideOld"], pack.name)
+
+    def test_the_settings_window_does_not_cover_the_question(self):
+        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "mac_rd.rs").read_text(encoding="utf-8")
+        ask = src[src.index("fn missing_permissions("):src.index("fn open_screen_recording_settings(")]
+        self.assertNotIn("Privacy_ScreenCapture", ask)
+        self.assertRegex(src, r'any\(\|x\| x == "screen"\) && !last\.iter\(\)\.any\(\|x\| x == "accessibility"\) \{\s+open_screen_recording_settings\(\);')
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -814,6 +814,9 @@ Audit progress:
     - `renew_app_copy()` brings an old program in the app bundle to the version of the agent that starts. It compares versions, because signing the app changes its bytes.
     - *Restore network* on a Mac always reported success.
     - `softwareupdate --no-scan` does use the network. It hung on an isolated Mac, and the check-in with it. `update_cache()` searches in the background on every system now, not only on Windows.
+    - The helper opened the *Screen Recording* settings over macOS' question about *Accessibility*. The settings now open after that is answered.
+    - The Remote Desktop guide named `/usr/local/bin/lannoc-agent`; macOS wants the app bundle.
+    - A helper waiting for permissions ends about a minute after its server is gone.
   - *Tests*: `test_mac_agent`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
