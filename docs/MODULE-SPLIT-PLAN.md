@@ -804,7 +804,11 @@ Audit progress:
   - *For developers*:
     - The Remote Desktop helper on a Mac runs as the signed-in user, who may not read the config. The start script gives it the certificate pin.
     - A script for a Mac keeps lists in variables, or uses `mktemp`. `test_mac_agent` checks this.
-  - *Not tried*: everything that needs root or a click on the Mac: Remote Desktop, isolation, accounts, starting and stopping services, Homebrew (tried with a made-up one), installing and removing the agent.
+  - *Tried with root (v5.28.1)*: starting, stopping and restarting a service and its start type, accounts, the alert for a new administrator, owner and rights of a replaced file, the terminal, isolation and restoring, Remote Desktop (consent, picture, end of the session).
+  - *Good to know*:
+    - A Mac that runs a newer macOS through OpenCore Legacy Patcher (`amfi=0x80`) never asks for *Screen Recording*: the app is not in the list, and has to be added with **+**.
+    - macOS holds the program that started the agent responsible for the permissions. An agent started from Terminal needs them for Terminal, so a test starts it through launchd.
+  - *Not tried*: the fixes after v5.28.1 on a Mac, mouse and keyboard in Remote Desktop, a Mac without the patcher, Homebrew (tried with a made-up one), installing and removing the agent.
   - *Fixed after v5.28.1*:
     - The agent's update replaced the link `/usr/local/bin/lannoc-agent` with a file, because macOS names the link and not the program behind it. `program_file()` follows it now.
     - `renew_app_copy()` brings an old program in the app bundle to the version of the agent that starts. It compares versions, because signing the app changes its bytes.
