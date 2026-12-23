@@ -7,6 +7,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Security
 - **The Admin PIN Could Be Guessed From Inside**: The question for the PIN before a script, a restart or an account change took any number of tries, so a signed-in user with a small role could try them all. After five wrong ones there is now a growing wait, as at the sign-in.
 - **Support Requests Had No Limit**: Anyone who can reach the server could raise any number of alerts and tickets, and the answer gave away the endpoint's id. An endpoint can now send 5 in 10 minutes, all together 40.
+- **Offsite Backup Password Sent to a New Address**: After changing the WebDAV or S3 address without typing the password again, the saved one went to the new server. It is now used only for the server it was saved for, and no redirect gets it.
+- **Offsite Backup Settings Visible to Everyone**: Any signed-in user could read the addresses, user name and access key ID. They need an administrator now.
 
 ### Added & Changed
 - **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
@@ -19,6 +21,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Hub Messages in Your Language**: Errors, states and hints of DIRIGERA, Hue, Homey and Home Assistant are translated in all 31 languages and say what to do. The Matter and Thread scan shows device names instead of raw text.
 - **Drift Alert for All Hubs**: A sync of Hue, Homey and Home Assistant now checks the golden baseline too, and a critical device that goes offline during any hub sync raises its alert.
 - **New Name in Home Assistant and the IKEA App**: Pushed sensors are called *Z9 …*, with the same entity ids as before. New pairings show up as *Z9 Control Center*.
+- **Restore From Offsite Backup**: There was no way to open an encrypted offsite copy again. The card now takes the file and its passphrase, shows what is in it, and brings back the map, with the settings and endpoints if you want. The current map is backed up first and the Admin PIN stays.
+- **Offsite Backup Has Its Own Schedule**: It only ran when *Local Auto* was on too. It now runs every 24 hours by itself, or every 7 days if *Local Auto* does. **If you had it switched on without Local Auto, uploads start after this update.**
+- **Failed Backups Raise an Alert**: An offsite or Google Drive backup that fails is tried again and sends one alert, with the reason on its card.
 
 ### Fixed
 - **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
@@ -49,6 +54,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Map Sync Off Means Off**: With *Sync devices as child nodes on map* switched off, a sync or a scan still put the DIRIGERA, Hue or Homey hub itself on the map. Now nothing new appears there.
 - **No Second Hub**: A hub whose address was saved in the older map format was not recognised, so a sync could add it again. A DIRIGERA is now also known by its name when its address has changed.
 - **Smaller Hub Fixes**: A test of another Home Assistant address no longer marks the saved one as disconnected, the minimap shows Matter devices of every hub, and a device without a place on the map no longer stops a sync.
+- **Offsite Copies Were Never Removed on WebDAV and S3**: *Keep Last N* only worked for a folder. There it also deleted the copies of another Z9 server that used the same folder. Each server now removes only its own.
+- **Offsite Backup to a New WebDAV Folder**: It failed when the folder did not exist. The folder is now created.
+- **S3 Prefix With Spaces or Letters Like ä**: The upload was refused.
+- **Offsite Backups With Parts Missing**: When the settings or endpoints could not be read, the backup was made without them and called a success. It now fails and says which file.
+- **Google Drive Backup Although It Is Off**: *Cloud Auto* uploaded even with *Enable Integration* off.
+- **Local Backups That Stopped**: A last backup with a time in the future, for example after the clock was wrong, held the schedule until that time.
+- **Downloading a Map Backup in Business Mode**: Administrators were refused.
+- **Backup Messages in Your Language**: Errors of map backups, the offsite backup and Google Drive, with Google's own reason, were English or missing.
 
 ## [5.28.1] — 2026-12-23
 

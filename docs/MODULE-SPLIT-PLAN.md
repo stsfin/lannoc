@@ -873,6 +873,33 @@ Audit progress:
     - Made-up hubs for the rest, and the pages in a browser in Finnish.
   - *Not tried*: a real DIRIGERA, Hue Bridge or Homey, a real thermostat, pushing sensors to a real Home Assistant.
   - *Tests*: `test_smart_home_hubs`, `test_smart_home_routes`, `test_new_device_names`.
+- **Batch 25 (backups: map backups, offsite copy, Google Drive)**
+  - *Result* (14 features):
+    - 4 worked: listing and making map backups, restoring one, the encryption, the Google Drive test.
+    - 9 in part: download, *Local Auto*, the offsite copy to a folder, WebDAV and S3, its schedule, Google Drive upload, *Cloud Auto*, the Google sign-in.
+    - 1 was missing: opening an offsite copy again.
+  - *Fixed*:
+    - `POST /api/backups/offsite-restore` reads a copy back in. With `check` it only says what is in it.
+    - *Keep Last N* did nothing on WebDAV and S3, and in a folder it also deleted the copies of other servers.
+    - WebDAV: a missing folder gave a 409. S3: a prefix with a space or ä broke the signature.
+    - The saved password went to a changed address, and any signed-in user could read the settings.
+    - Offsite copies ran only together with *Local Auto*, without a retry or an alert.
+    - Unreadable `settings.json` or `rmm_agents.json` were left out without a word.
+    - *Cloud Auto* ignored *Enable Integration*. Business Mode administrators could not download a map backup.
+  - *For developers*:
+    - `lannoc_backup_offsite.py` has one class per place, each with `put()` and `delete()`. The config's `uploaded` list says which copies are this server's own.
+    - `secret_for()` gives a saved password only for the server it was saved for.
+    - Raise `KeyedError`. The status keeps `last_sync_error_key` and `last_sync_error_params`, and the page passes them to `serverText()`.
+    - The Google sign-in window hands its result to the page with `postMessage`.
+  - *Tried*:
+    - A made-up WebDAV server and an S3 server that checks the signature.
+    - In a browser in Finnish: copy to a folder, change the map, restore the copy.
+  - *Not tried*: a real Google Drive, Nextcloud, S3 or MinIO, and a mounted SMB folder.
+  - *Left*:
+    - Every save makes a map backup and only 10 are kept, so many saves in a row push out the older ones.
+    - Google Drive keeps every upload.
+    - The offsite copy holds the map, settings and endpoints, not tickets, racks, images or history.
+  - *Tests*: `test_offsite_backup_targets`, `test_backup_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
