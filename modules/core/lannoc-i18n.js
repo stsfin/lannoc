@@ -727,7 +727,7 @@
     const dict = getDict(currentLang);
     const map = dict.textMap || {};
     translateElementsByTextMap(
-      "#insp-body label, #insp-body button.btn, #insp-body .kv-box > div, #insp-body .kv-row > span:first-child, #insp-body .hint, #insp-body .patch-head > span, #insp-body div[style*='text-transform:uppercase'], #insp-body span[style*='text-transform:uppercase']",
+      "#insp-body label, #insp-body summary > span, #insp-body button.btn, #insp-body .kv-box > div, #insp-body .kv-row > span:first-child, #insp-body .hint, #insp-body .patch-head > span, #insp-body div[style*='text-transform:uppercase'], #insp-body span[style*='text-transform:uppercase']",
       map
     );
     const phMap = dict.placeholderMap || {};

@@ -474,6 +474,9 @@
   }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .field label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; }
+  .insp-fold > summary { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; cursor: pointer; padding: 4px 0; }
+  .insp-fold > summary:hover { color: var(--text); }
+  .insp-fold[open] > summary { margin-bottom: 4px; }
   /* Universal themed form controls across all views, modals, popovers, and dynamic panels */
   input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]),
   select:not(.btn),
@@ -2562,7 +2565,7 @@
       <div style="display:flex;flex-wrap:wrap;gap:12px 20px">
         <label class="check-row"><input type="checkbox" id="set-st-https" /> Use HTTPS</label>
         <label class="check-row"><input type="checkbox" id="set-st-autoscan" checked /> Auto-sync during Check Online Status scans</label>
-        <label class="check-row"><input type="checkbox" id="set-st-use-isp" /> Use Speedtest Tracker API for ISP Speedtest button</label>
+        <label class="check-row"><input type="checkbox" id="set-st-use-isp" /> Use Speedtest Tracker for every speed test (its token needs the right to run tests)</label>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn primary" id="btn-st-save">💾 Save Settings</button>
@@ -4053,6 +4056,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (data.meta?.subnet) document.getElementById("subnet-badge").textContent = data.meta.subnet;
   }
 
+  /** A list of the side panel that opens and closes: as last chosen, else only a short one is open. */
+  function foldHtml(name, title, count, body, color = "") {
+    let chosen = "";
+    try { chosen = localStorage.getItem(`lanmap_insp_${name}_v1`) || ""; } catch (_) {}
+    const open = chosen ? chosen === "open" : count <= 6;
+    return `
+        <details class="field insp-fold" data-fold="${name}" ${open ? "open" : ""}>
+          <summary${color ? ` style="color:${color}"` : ""}><span>${escapeHtml(title)}</span> (${count})</summary>
+          <div class="link-list">${body}</div>
+        </details>`;
+  }
+
   function getCardSize() {
     return window.LanMapViz?.isCompact?.() ? { w: 138, h: 34 } : { w: CARD_W, h: CARD_H };
   }
@@ -5331,6 +5346,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     renderInspector();
   }
 
+  inspBody.addEventListener("click", (e) => {
+    const fold = e.target.closest?.("[data-fold] > summary")?.parentElement;
+    if (!fold) return;
+    // Before the browser opens or closes it. The choice holds for every device.
+    try { localStorage.setItem(`lanmap_insp_${fold.dataset.fold}_v1`, fold.open ? "closed" : "open"); } catch (_) {}
+  });
+
   function renderInspector() {
     document.body.classList.toggle("mobile-insp-open", Boolean(selected && window.innerWidth <= 768));
     if (!selected) {
@@ -5383,15 +5405,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           <div class="kv-row"><span>Unconfirmed Links</span><span>${unconf}</span></div>
         </div>
         ${routerBoxHtml}
-        ${offlineNodes.length ? `
-        <div class="field">
-          <label style="color:#f87171">${escapeHtml(t("ui.offlineSinceScan", "Offline Since Last Scan"))} (${offlineNodes.length})</label>
-          <div class="link-list">${offlineChips}</div>
-        </div>` : ""}
-        <div class="field">
-          <label>Devices by Room (click to filter)</label>
-          <div class="link-list">${roomChips}</div>
-        </div>
+        ${offlineNodes.length ? foldHtml("offline", t("ui.offlineSinceScan", "Offline Since Last Scan"), offlineNodes.length, offlineChips, "#f87171") : ""}
+        ${foldHtml("rooms", "Devices by Room (click to filter)", Object.keys(byRoom).length, roomChips)}
         <p class="hint" id="insp-overview-tip">
           Click <b>🔄 Scan</b> to see what is online and to find new devices. Drag devices or edit their details, then click <b>💾 Save</b>.
         </p>
@@ -5533,10 +5548,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           <div class="kv-row"><span>Open Ports</span><span>${escapeHtml((node.ports||[]).filter(p => typeof p === "number" || typeof p === "string").join(", ") || "—")}</span></div>
           <div class="kv-row"><span>Ping</span><span>${node.pingMs !== null && node.pingMs !== undefined ? node.pingMs + " ms" : "—"}</span></div>
         </div>
-        <div class="field">
-          <label>${escapeHtml(window.LanMapI18n?.t?.("ui.connectionsLabel", "Connections") || "Connections")} (${connectedLinks.length})</label>
-          <div class="link-list">${linkChips || '<span class="hint">No connections yet.</span>'}</div>
-        </div>
+        ${foldHtml("connections", window.LanMapI18n?.t?.("ui.connectionsLabel", "Connections") || "Connections", connectedLinks.length, linkChips || '<span class="hint">No connections yet.</span>')}
         <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
           <button class="btn" id="btn-rewire-from" style="flex:1">🔗 Connect From Here</button>
           ${hasMac ? `<button class="btn wol" id="btn-wol" title="Send Wake-on-LAN magic packet">⚡ Wake</button>` : ""}
