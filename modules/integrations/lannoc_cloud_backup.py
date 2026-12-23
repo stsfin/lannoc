@@ -290,7 +290,7 @@ class _DrivePlace:
                   {"Authorization": f"Bearer {self.token}"})
 
 
-def _drop_old(place: Any, uploaded: List[Dict[str, str]], keep: int) -> List[Dict[str, str]]:
+def drop_old(place: Any, uploaded: List[Dict[str, str]], keep: int) -> List[Dict[str, str]]:
     """Deletes the oldest uploads to this place beyond the newest `keep`; one that cannot be deleted is tried again next time."""
     here = [u for u in uploaded if u.get("place") == place.place]  # newest first
     gone = []
@@ -316,7 +316,7 @@ def _run(data_dir: Path, target: str) -> Dict[str, Any]:
         place = _DrivePlace(cfg) if target == "gdrive" else _SftpPlace(cfg) if mode == "sftp" else _HttpPlace(cfg, mode)
         file_id = place.put(fname, payload)
         uploaded = [{"target": target, "place": place.place, "name": fname, "id": file_id}, *(cfg.get("uploaded") or [])]
-        uploaded = _drop_old(place, uploaded, int(cfg.get("retentionCount") or 14))
+        uploaded = drop_old(place, uploaded, int(cfg.get("retentionCount") or 14))
         msg = f"Uploaded {fname}."
         _record_backup_run(data_dir, target, True, msg, fname, len(payload), uploaded=uploaded)
         return {"ok": True, "message": msg, "message_key": "cbUploaded", "file": fname, "bytes": len(payload)}

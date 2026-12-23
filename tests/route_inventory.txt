@@ -391,6 +391,7 @@ POST /api/auth/setup
 POST /api/auth/unlock
 POST /api/backups
 POST /api/backups/offsite-config
+POST /api/backups/offsite-restore
 POST /api/backups/offsite-sync
 POST /api/backups/restore
 POST /api/baseline

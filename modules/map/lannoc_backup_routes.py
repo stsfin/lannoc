@@ -8,10 +8,9 @@ in the background monitor.
 """
 from __future__ import annotations
 
-import re
 from typing import Any
 
-from lannoc_backup import BackupValidationError
+from lannoc_common import KeyedError
 from lannoc_backup_offsite import load_offsite_config, save_offsite_config, sync_backup_offsite
 
 
@@ -37,23 +36,30 @@ def _route_create(req: Any) -> None:
         req.send(200, {"ok": True, "backup": created, "backups": items})
     except Exception as exc:
         log(f"Backup create error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        raise
+
+
+def _administrator(req: Any) -> bool:
+    """Reads are open to every signed-in user by default; these show where the copies go and what is in them."""
+    if req.is_admin():
+        return True
+    req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
+    return False
+
+
+def _gone() -> dict[str, Any]:
+    return KeyedError("bakErrGone", "Backup not found").refusal()
 
 
 def _route_download(req: Any) -> None:
-    if req.service("is_pin_enabled") and not req.service("admin_token_valid")(req.headers.get("X-LanMap-Token")):
-        req.send(401, {"ok": False, "error": "Admin PIN required"})
+    if not _administrator(req):
         return
     name = str(req.query("name")).strip()
-    if not name or not re.fullmatch(r"[A-Za-z0-9._-]+\.json", name):
-        req.send(400, {"ok": False, "error": "Invalid backup name"})
+    try:
+        raw = req.service("backups").path_of(name).read_bytes()
+    except FileNotFoundError:
+        req.send(404, _gone())
         return
-    bak_dir = (req.data_dir / "backups").resolve()
-    bak_path = (bak_dir / name).resolve()
-    if bak_path.parent != bak_dir or not bak_path.is_file():
-        req.send(404, {"ok": False, "error": "Backup not found"})
-        return
-    raw = bak_path.read_bytes()
     http = req.http
     http.send_response(200)
     http.send_header("Content-Type", "application/json; charset=utf-8")
@@ -66,12 +72,8 @@ def _route_download(req: Any) -> None:
 
 def _route_restore(req: Any) -> None:
     log, backups = req.service("log"), req.service("backups")
+    name = str(req.body().get("name") or "").strip()
     try:
-        body = req.body()
-        if not body.get("name"):
-            req.send(400, {"ok": False, "error": "Backup name is required"})
-            return
-        name = str(body["name"]).strip()
         with req.service("scan_lock"):
             restored = backups.restore_backup(name, req.topology())
             (restored.get("meta") or {}).pop("pgVersion", None)
@@ -81,19 +83,13 @@ def _route_restore(req: Any) -> None:
             ver = int((restored.get("meta") or {}).get("version") or 1)
         log(f"Restored topology v{ver} from backup {name}")
         req.send(200, {"ok": True, "version": ver, "restoredFrom": name, "topology": restored, "backups": items})
-    except BackupValidationError as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
-    except FileNotFoundError as exc:
-        req.send(404, {"ok": False, "error": str(exc)})
-    except ValueError as exc:  # a malformed JSON body too
-        req.send(400, {"ok": False, "error": str(exc)})
-    except Exception as exc:
-        log(f"Backup restore error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+    except FileNotFoundError:
+        req.send(404, _gone())
 
 
 def _route_offsite_config(req: Any) -> None:
-    req.send(200, {"ok": True, "config": load_offsite_config(req.data_dir, redact=True)})
+    if _administrator(req):
+        req.send(200, {"ok": True, "config": load_offsite_config(req.data_dir, redact=True)})
 
 
 def _route_offsite_config_save(req: Any) -> None:

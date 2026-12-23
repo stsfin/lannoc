@@ -15,14 +15,17 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import replace_file
+from lannoc_common import KeyedError, replace_file
 
 BACKUP_NAME_RE = re.compile(r"^topology-v\d+-[0-9T-]+\.json$")
 BACKUP_VER_RE = re.compile(r"^topology-v(\d+)-")
 
 
-class BackupValidationError(ValueError):
-    """Raised when a backup filename or snapshot payload fails validation."""
+class BackupValidationError(KeyedError):
+    """A name that is no backup of the map, or a file that holds none."""
+
+    def __init__(self, text: str, key: str = "bakErrName") -> None:
+        super().__init__(key, text)
 
 
 def _now_iso() -> str:
@@ -66,7 +69,8 @@ class BackupManager:
         self.max_keep = max(1, int(max_keep))
         self._lock = threading.Lock()
 
-    def _validate_name(self, name: str) -> Path:
+    def path_of(self, name: str) -> Path:
+        """Where the backup of this name is; raises for anything that is not the name of one."""
         if not isinstance(name, str) or not BACKUP_NAME_RE.match(name):
             raise BackupValidationError("Invalid backup filename")
         base_resolved = self.backups_dir.resolve()
@@ -172,21 +176,21 @@ class BackupManager:
 
     def restore_backup(self, name: str, current_topo: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
-            target = self._validate_name(name)
+            target = self.path_of(name)
             if not target.exists() or not target.is_file():
                 raise FileNotFoundError(f"Backup not found: {name}")
 
             try:
                 restored = json.loads(target.read_text(encoding="utf-8-sig"))
-            except json.JSONDecodeError as exc:
-                raise BackupValidationError(f"Corrupt backup JSON: {exc}") from exc
+            except ValueError as exc:
+                raise BackupValidationError(f"Corrupt backup JSON: {exc}", "bakErrBroken") from exc
 
             if (
                 not isinstance(restored, dict)
                 or not isinstance(restored.get("nodes"), list)
                 or not isinstance(restored.get("links"), list)
             ):
-                raise BackupValidationError("Backup file does not contain valid topology nodes and links")
+                raise BackupValidationError("Backup file does not contain valid topology nodes and links", "bakErrBroken")
 
             if (
                 isinstance(current_topo, dict)

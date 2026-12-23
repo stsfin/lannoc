@@ -1862,7 +1862,7 @@
           </select>
           <button type="button" class="btn primary" id="btn-create-backup">📸 Create Snapshot</button>
           <button type="button" class="btn" id="btn-backup-import-json" title="Import topology from a .json file">⬆ Import JSON</button>
-          <button type="button" class="btn" id="btn-cloud-backup" title="Upload backup zip to Google Drive (requires gdrive CLI)">☁ Cloud Backup (Google Drive)</button>
+          <button type="button" class="btn" id="btn-cloud-backup">☁ Cloud Backup (Google Drive)</button>
         </div>
       </div>
       <p class="hint">
@@ -1880,6 +1880,7 @@
           </div>
           <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-enabled" /> <span id="v78-offsite-en-lbl">Enable Offsite Sync</span></label>
         </div>
+        <p class="hint" style="margin:0">Runs by itself: every 24 hours, or every 7 days if the local backup does. Holds the map, the settings and the endpoints. Keep the passphrase somewhere else too: without it, nobody can open the backup.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;align-items:end">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
             <span id="v78-offsite-type-lbl">Target Type</span>
@@ -1950,6 +1951,13 @@
           <button type="button" class="btn" id="v78-offsite-sync">⬆ Sync Offsite Now</button>
           <span class="hint" id="v78-offsite-last" style="margin:0;font-size:11.5px"></span>
         </div>
+        <div style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--border);padding-top:10px">
+          <button type="button" class="btn" id="v78-offsite-restore">Restore from Offsite Backup</button>
+          <input type="file" id="v78-offsite-restore-file" accept=".enc,.gz" hidden />
+          <input type="password" id="v78-offsite-restore-pass" placeholder="Passphrase (empty: the saved one)" autocomplete="off" style="flex:1 1 220px;min-width:180px;max-width:320px" />
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-restore-set" /> <span>Settings too (the Admin PIN stays)</span></label>
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-restore-ep" /> <span>Endpoints too</span></label>
+        </div>
         <div class="settings-msg hidden" id="v78-offsite-msg"></div>
       </div>
     </div>
@@ -1965,6 +1973,7 @@
       <p class="hint">
         Connect directly to Google Drive v3 API using OAuth2 credentials so cloud backups work inside Docker without the external <code>gdrive</code> CLI.
       </p>
+      <p class="hint">The ZIP also holds saved passwords and keys, so keep it in a private place.</p>
       <div class="row-2">
         <div class="field">
           <label>OAuth2 Client ID</label>

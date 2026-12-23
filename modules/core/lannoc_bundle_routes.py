@@ -26,7 +26,7 @@ _IMAGE_NAME = re.compile(r"[a-zA-Z0-9._-]+")
 
 def _route_export(req: Any) -> None:
     if not req.http._report_admin_ok():  # hosts, users and the like: not for read-only users and guests
-        req.send(403, {"ok": False, "error": "Admin PIN or API Key required"})
+        req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
         return
     secrets = str(req.query("secrets")).lower() in ("1", "true", "yes")
     if secrets and not req.http._post_session_ok():
@@ -51,8 +51,8 @@ def _route_import(req: Any) -> None:
 
 
 def _route_export_zip(req: Any) -> None:
-    if req.service("is_pin_enabled") and not req.service("admin_token_valid")(req.headers.get("X-LanMap-Token")):
-        req.send(401, {"ok": False, "error": "Admin PIN required"})
+    if not req.is_admin():
+        req.send(403, {"ok": False, "error": "Admin PIN or API Key required", "error_key": "baselineAuthReq"})
         return
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:

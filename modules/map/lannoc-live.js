@@ -2369,8 +2369,6 @@
     }).join("");
   }
 
-  // A refusal of the offsite backup in the screen's language
-  const offsiteErr = (key, text) => (key && window.LanMapI18n?.t?.(key, text)) || text || "";
   const offsiteT = (key, fb) => window.LanMapI18n?.t?.(key, fb) || fb;
 
   async function loadOffsiteBackupConfig() {
@@ -2397,7 +2395,7 @@
       const stEl = byId("v78-offsite-status");
       if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? offsiteT("errorLabel", "Error") : offsiteT("v48Enabled", "Enabled")) : offsiteT("v75Off", "Off");
       const lastEl = byId("v78-offsite-last");
-      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${offsiteErr(c.last_sync_error_key, c.last_sync_error)}` : ""}` : "";
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${window.LanMapCore.serverText(c.last_sync_error_key, c.last_sync_error, c.last_sync_error_params)}` : ""}` : "";
       toggleOffsiteTargetFields();
     } catch (_) {}
   }
@@ -2437,7 +2435,7 @@
         body: JSON.stringify(body),
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSaved", "Offsite backup settings saved.")}`);
       loadOffsiteBackupConfig();
     } catch (err) {
@@ -2452,7 +2450,7 @@
     try {
       const resp = await fetch(apiUrl("/api/backups/offsite-sync"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(offsiteErr(res.error_key, res.error) || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSynced", "Offsite backup uploaded")}: ${res.file || ""} (${res.bytes || 0} B)`);
       loadOffsiteBackupConfig();
     } catch (err) {
@@ -2462,11 +2460,47 @@
     }
   }
 
+  // A backup file from the folder, WebDAV or S3 back in: first a look at what is in it, then a question, then the restore
+  async function restoreFromOffsiteFile(file) {
+    const core = window.LanMapCore;
+    const label = offsiteT("offsiteRestoreBtn", "Restore from Offsite Backup");
+    const btn = byId("v78-offsite-restore");
+    btn.disabled = true;
+    showBoxMsg("v78-offsite-msg", "", "");
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(String(rd.result).split(",")[1] || "");
+        rd.onerror = () => reject(rd.error);
+        rd.readAsDataURL(file);
+      });
+      const body = { data, passphrase: byId("v78-offsite-restore-pass").value };
+      const found = await core.postJson("/api/backups/offsite-restore", { ...body, check: true });
+      const when = window.LanMapI18n?.formatDateTime?.(found.createdAt) || found.createdAt;
+      const ask = core.serverText("offsiteRestoreAsk", "Backup from {when} with {n} devices. Replace the map of this server with it? The current map is backed up first.", { when, n: found.devices });
+      if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
+      const headers = await core.stepUpHeaders(label);
+      if (!headers) return;
+      await core.postJson("/api/backups/offsite-restore", { ...body, settings: byId("v78-offsite-restore-set").checked, endpoints: byId("v78-offsite-restore-ep").checked }, headers);
+      window.location.reload();
+    } catch (err) {
+      showBoxMsg("v78-offsite-msg", "err", err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   if (!window._v78OffsiteBound) {
     window._v78OffsiteBound = true;
     byId("v78-offsite-type")?.addEventListener("change", toggleOffsiteTargetFields);
     byId("v78-offsite-save")?.addEventListener("click", saveOffsiteBackupConfig);
     byId("v78-offsite-sync")?.addEventListener("click", runOffsiteBackupSyncNow);
+    byId("v78-offsite-restore")?.addEventListener("click", () => byId("v78-offsite-restore-file")?.click());
+    byId("v78-offsite-restore-file")?.addEventListener("change", (ev) => {
+      const file = ev.target.files?.[0];
+      ev.target.value = "";
+      if (file) restoreFromOffsiteFile(file);
+    });
   }
 
   async function loadBackupsList() {
@@ -2494,11 +2528,11 @@
     try {
       const resp = await fetch(apiUrl("/api/backups"), { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       renderBackupsList(res.backups || []);
       showBoxMsg("set-backups-msg", "ok", `${t("ui.createdSnapshot", "✓ Created snapshot")} ${res.backup?.name || ""}.`);
     } catch (err) {
-      showBoxMsg("set-backups-msg", "err", `Backup failed: ${err.message}`);
+      showBoxMsg("set-backups-msg", "err", err.message);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -2510,29 +2544,20 @@
       const resp = await fetch(apiUrl(`/api/backups/download?name=${encodeURIComponent(name)}`));
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
-        throw new Error(err.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(err, resp.status);
       }
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      window.LanMapCore.saveFile(name, await resp.blob());
     } catch (err) {
-      showBoxMsg("set-backups-msg", "err", `Download failed: ${err.message}`);
+      showBoxMsg("set-backups-msg", "err", err.message);
     }
   }
 
   async function restoreBackupByName(name) {
     if (!name) return;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.confirmRestoreBackup", 'Restore topology snapshot "{name}"? Your current topology.json will be backed up automatically first.').replace("{name}", name))) {
+    if (!(await window.LanMapUI.confirm(t("ui.confirmRestoreBackup", 'Restore topology snapshot "{name}"? Your current topology.json will be backed up automatically first.').replace("{name}", name), { danger: true }))) {
       return;
     }
-    showBoxMsg("set-backups-msg", "info", `Restoring ${name}…`);
     try {
       const resp = await fetch(apiUrl("/api/backups/restore"), {
         method: "POST",
@@ -2541,7 +2566,7 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.topology) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       if (!res.topology.customIcons || typeof res.topology.customIcons !== "object") {
         res.topology.customIcons = {};
@@ -2555,10 +2580,11 @@
       app?.renderCustomIconsGallery();
       if (Array.isArray(res.backups)) renderBackupsList(res.backups);
       else await loadBackupsList();
-      showBoxMsg("set-backups-msg", "ok", `✓ Restored v${res.version} from ${res.restoredFrom || name} (previous state backed up).`);
-      app?.flashBanner((window.LanMapI18n?.t?.("ui.restoredTopoBanner", "↺ Restored topology v{ver} from {name}") || "↺ Restored topology v{ver} from {name}").replace("{ver}", String(res.version)).replace("{name}", name), 5500);
+      const done = t("ui.restoredTopoBanner", "↺ Restored topology v{ver} from {name}").replace("{ver}", String(res.version)).replace("{name}", name);
+      showBoxMsg("set-backups-msg", "ok", done);
+      app?.flashBanner(done, 5500);
     } catch (err) {
-      showBoxMsg("set-backups-msg", "err", `Restore failed: ${err.message}`);
+      showBoxMsg("set-backups-msg", "err", err.message);
     }
   }
 
@@ -3327,7 +3353,7 @@
         try {
           const resp = await apiFetch("/api/cloud-backup", { method: "POST" });
           const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw new Error(res.error || "Cloud backup failed");
+          if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
           if (msgEl) {
             msgEl.classList.remove("hidden", "err", "info");
             msgEl.classList.add("ok");
@@ -3338,9 +3364,7 @@
             msgEl.classList.remove("hidden", "ok", "info");
             msgEl.classList.add("err");
             const rawErr = String(err?.message || "");
-            const errTxt = /Google Drive not configured/i.test(rawErr)
-              ? t("ui.gdriveNotConfiguredErr", rawErr)
-              : (/failed to fetch/i.test(rawErr) ? t("ui.failedToFetch", rawErr) : rawErr);
+            const errTxt = /failed to fetch/i.test(rawErr) ? t("ui.failedToFetch", rawErr) : rawErr;
             msgEl.textContent = `⚠ ${errTxt}`;
           }
         } finally {
@@ -3417,12 +3441,11 @@
             body: JSON.stringify({ googleDrive: readGdrivePayload() })
           });
           const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+          if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
           const who = [res.user, res.email].filter(Boolean).join(" · ");
           showGdriveMsg("ok", `${t("ui.gdriveConnected", "✓ Google Drive connected")}${who ? `: ${who}` : ""}`);
         } catch (err) {
-          const rawErr = String(err?.message || err);
-          showGdriveMsg("err", /Google Drive OAuth2 credentials are not configured/i.test(rawErr) ? t("ui.gdriveNotConfiguredErr", rawErr) : rawErr);
+          showGdriveMsg("err", String(err?.message || err));
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = t("ui.testConnBtn", "🔌 Test Connection"); }
         }
@@ -3455,8 +3478,7 @@
           }
           const resp = await apiFetch(`/api/cloud-backup/oauth-url?origin=${encodeURIComponent(location.origin)}&clientId=${encodeURIComponent(payload.clientId)}`);
           const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok || !res.url) throw new Error(res.error || "Failed to build Google OAuth2 URL");
-          if (!/^https?:\/\//i.test(String(res.url || ""))) throw new Error("Invalid OAuth2 redirect URL");
+          if (!resp.ok || !res.ok || !/^https:\/\//i.test(String(res.url || ""))) throw window.LanMapCore.errorFrom(res, resp.status);
           window.open(res.url, "lanmap_gdrive_oauth", "width=540,height=680");
         } catch (err) {
           showGdriveMsg("err", err.message || String(err));
@@ -3464,6 +3486,7 @@
       });
       window.addEventListener("message", async (ev) => {
         if (ev.origin !== window.location.origin) return;
+        if (ev?.data?.type === "lanmap-gdrive-oauth-fail") showGdriveMsg("err", window.LanMapCore.errorFrom(ev.data, "").message);
         if (ev?.data?.type === "lanmap-gdrive-oauth-ok") {
           try {
             const resp = await apiFetch("/api/settings");

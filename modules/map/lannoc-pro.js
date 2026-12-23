@@ -2021,8 +2021,7 @@
       cloudLastEl.style.color = last && !last.ok ? "var(--danger, #f87171)" : "";
       cloudLastEl.textContent = !last ? "" : last.ok
         ? tr("gdriveAutoLastOk", "Last scheduled Google Drive backup: {when}").replace("{when}", () => window.LanMapI18n?.formatDateTime?.(last.at) || new Date(last.at).toLocaleString())
-        : tr("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => /Google Drive not configured/i.test(last.error)
-            ? tr("ui.gdriveNotConfiguredErr", last.error) : (window.LanMapI18n?.translateMsg?.(last.error) ?? last.error));
+        : tr("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => window.LanMapCore.serverText(last.errorKey, last.error, last.errorParams));
     }
 
     const wanMonChk = byId("set-wan-monitor");

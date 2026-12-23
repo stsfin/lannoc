@@ -108,6 +108,10 @@ class BackupRouteTests(unittest.TestCase):
         st, raw, _ = self.raw(method, path, json.dumps(body).encode("utf-8") if body is not None else None, token)
         return st, json.loads(raw.decode("utf-8") or "{}")
 
+    def refused(self, method: str, path: str, body: object = None) -> tuple[int, str]:
+        st, res = self.call(method, path, body)
+        return st, res.get("error_key", "")
+
     def labels(self) -> list[str]:
         return [n["label"] for n in self.sm.load_topology()["nodes"]]
 
@@ -134,12 +138,16 @@ class BackupRouteTests(unittest.TestCase):
         self.sm._last_new_macs = []
 
     def test_refusals(self) -> None:
-        self.assertEqual(self.call("POST", "/api/backups/restore", {}), (400, {"ok": False, "error": "Backup name is required"}))
+        self.assertEqual(self.refused("POST", "/api/backups/restore", {}), (400, "bakErrName"))
         self.assertEqual(self.call("POST", "/api/backups/restore", ["x"])[0], 400)
-        self.assertEqual(self.call("POST", "/api/backups/restore", {"name": "../settings.json"}), (400, {"ok": False, "error": "Invalid backup filename"}))
-        self.assertEqual(self.call("POST", "/api/backups/restore", {"name": "topology-v1-20260101T000000.json"})[0], 404)
-        self.assertEqual(self.call("GET", "/api/backups/download?name=..%2Fsettings.json")[0], 400)
-        self.assertEqual(self.call("GET", "/api/backups/download?name=nope.json"), (404, {"ok": False, "error": "Backup not found"}))
+        self.assertEqual(self.refused("POST", "/api/backups/restore", {"name": "../settings.json"}), (400, "bakErrName"))
+        self.assertEqual(self.refused("POST", "/api/backups/restore", {"name": "topology-v1-20260101T000000.json"}), (404, "bakErrGone"))
+        self.assertEqual(self.refused("GET", "/api/backups/download?name=..%2Fsettings.json"), (400, "bakErrName"))
+        self.assertEqual(self.refused("GET", "/api/backups/download?name=topology-v1-20260101T000000.json"), (404, "bakErrGone"))
+        for text in ("half {", '{"nodes": 1}'):
+            (self.d / "backups").mkdir(exist_ok=True)
+            (self.d / "backups" / "topology-v2-20260101T000000.json").write_text(text, encoding="utf-8")
+            self.assertEqual(self.refused("POST", "/api/backups/restore", {"name": "topology-v2-20260101T000000.json"}), (400, "bakErrBroken"))
         for method, path in (("POST", "/api/backups"), ("POST", "/api/backups/restore"), ("GET", "/api/backups/download?name=nope.json"),
                              ("POST", "/api/backups/offsite-config"), ("POST", "/api/backups/offsite-sync"), ("POST", "/api/cloud-backup"),
                              ("POST", "/api/cloud-backup/test")):
@@ -214,7 +222,7 @@ class BackupRouteTests(unittest.TestCase):
                     if fails:
                         raise OSError("Synthetic upload failure")
                     return FakeResponse(b"")
-                with mock.patch.object(lannoc_backup_offsite.urllib.request, "urlopen", upload):
+                with mock.patch.object(lannoc_backup_offsite, "open_url", upload):
                     res = lannoc_backup_offsite.sync_backup_offsite(self.d, topo("x"), force=True)
                 cur = lannoc_backup_offsite.load_offsite_config(self.d, redact=False)
                 self.assertEqual((res["ok"], cur["last_sync_ok"]), (not fails, not fails))
@@ -254,18 +262,42 @@ class BackupRouteTests(unittest.TestCase):
 
         def down(data_dir, cfg):
             calls.append(1)
-            return {"ok": False, "error": "Synthetic Drive outage"}
+            return {"ok": False, "error": "Synthetic Drive outage", "error_key": "synKey", "error_params": {"a": 1}}
         import lannoc_gdrive_backup as gd
-        with mock.patch.object(gd, "cloud_backup_gdrive", down):
+        told = []
+        with mock.patch.object(gd, "cloud_backup_gdrive", down), mock.patch.object(self.sm._alerts, "notify", lambda *a: told.append(a[:2])):
             self.run_scheduled()
+            gd.run_auto_backup(self.d, self.d, {}, lambda m: None, self.sm._alerts.notify)  # an hour later: still down
+            self.assertEqual((told, calls.pop()), ([("backup_failed", "gdrive-auto-backup")], 1))
             self.run_scheduled()
             self.assertEqual(len(calls), 1)
             last = self.call("GET", "/api/settings")[1]["cloudAutoBackupLast"]
-            self.assertEqual((last["ok"], last["error"]), (False, "Synthetic Drive outage"))
+            self.assertEqual((last["ok"], last["error"], last["errorKey"], last["errorParams"]), (False, "Synthetic Drive outage", "synKey", {"a": 1}))
             saved = self.sm._read_settings_file()
             self.assertFalse(gd.auto_backup_due(self.d, saved, time.time() + 1800))
             self.assertTrue(gd.auto_backup_due(self.d, saved, time.time() + 3700))
             self.assertTrue(gd.auto_backup_due(self.d, saved, 1000.0))  # the clock was ahead when it last ran
+
+    def test_scheduled_upload_respects_the_switch_and_says_so(self) -> None:
+        import lannoc_gdrive_backup as gd
+        google = FakeGoogle()
+        with mock.patch.object(urllib.request, "urlopen", google):
+            res = gd.run_auto_backup(self.d, self.d, {"googleDrive": {"enabled": False, "accessToken": "syn"}}, lambda m: None)
+        self.assertEqual((res["ok"], res["error_key"], google.requests), (False, "gdriveErrOff", []))
+        self.assertEqual(gd.auto_backup_status(self.d)["errorKey"], "gdriveErrOff")
+
+    def test_google_says_why_it_refused(self) -> None:
+        import lannoc_gdrive_backup as gd
+        for body, why in ((b'{"error": {"code": 403, "message": "The user\'s Drive storage quota has been exceeded."}}', "The user's Drive storage quota has been exceeded."),
+                          (b'{"error": "invalid_grant", "error_description": "Token has been expired or revoked."}', "Token has been expired or revoked."),
+                          (b"<html>", "Forbidden")):
+            def refuse(req, timeout=0):
+                raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, io.BytesIO(body))
+            with mock.patch.object(urllib.request, "urlopen", refuse):
+                for res in (gd.cloud_backup_gdrive(str(self.d), {"accessToken": "syn"}), gd.test_gdrive_connection({"accessToken": "syn"})):
+                    self.assertEqual((res["error_key"], res["error_params"]), ("errServiceAnswer", {"service": "Google", "status": 403, "detail": why}))
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urllib.error.URLError("no route")):
+            self.assertEqual(gd.test_gdrive_connection({"accessToken": "syn"})["error_key"], "v60WrFailed")
 
     def test_google_drive_sign_in_test_and_upload(self) -> None:
         google = FakeGoogle()
@@ -282,9 +314,13 @@ class BackupRouteTests(unittest.TestCase):
             cb = "/api/cloud-backup/oauth-callback?"
             self.assertEqual(self.raw("GET", cb + "code=x&state=gdrive_forged", token=False)[0], 400)
             self.assertEqual(self.raw("GET", cb + "state=" + state, token=False)[1], b"Missing authorization code")
-            self.assertIn(b"&lt;b&gt;", self.raw("GET", cb + "error=%3Cb%3E", token=False)[1])
+            page = self.raw("GET", cb + "error=%3Cb%3E", token=False)[1]
+            self.assertIn(b"&lt;b&gt;", page)
+            self.assertNotIn(b"<b>", page)
+            self.assertIn(b"gdriveErrCancelled", page)
             st, page, _ = self.raw("GET", cb + "code=syn-code&state=" + state, token=False)
             self.assertIn(b"Google Drive Connected", page)
+            self.assertNotIn(b"LanMap", page)
             self.assertIn(b"code=syn-code", google.requests[-1][1])
             self.assertEqual(self.raw("GET", cb + "code=syn-code&state=" + state, token=False)[0], 400)
             saved = json.loads((self.d / "settings.json").read_text(encoding="utf-8"))["googleDrive"]

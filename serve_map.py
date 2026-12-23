@@ -862,7 +862,9 @@ import lannoc_rmm_step_up_routes as _lannoc_rmm_step_up_routes_mod  # noqa: E402
 import lannoc_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E402
 import lannoc_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
 import lannoc_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
+import lannoc_offsite_restore as _lannoc_offsite_restore_mod  # noqa: E402
 import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
+import lannoc_backup_offsite as _lannoc_backup_offsite_mod  # noqa: E402
 import lannoc_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
 import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
 import lannoc_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
@@ -1115,6 +1117,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_rmm_dispatch_routes_mod,
     _lannoc_smart_home_routes_mod,
     _lannoc_backup_routes_mod,
+    _lannoc_offsite_restore_mod,
     _lannoc_gdrive_backup_mod,
     _lannoc_report_mail_routes_mod,
     _lannoc_alert_routes_mod,
@@ -1505,6 +1508,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/backups/restore",
     "/api/backups/offsite-config",
     "/api/backups/offsite-sync",
+    "/api/backups/offsite-restore",
     "/api/import-bundle",
     "/api/images",
     "/api/images/delete",
@@ -6029,47 +6033,54 @@ def _maybe_run_auto_backup() -> None:
                         _last_auto_backup_ts = newest_path.stat().st_mtime
             except Exception:
                 pass
-        if (now - _last_auto_backup_ts) >= hours * 3600:
+        if not 0 <= now - _last_auto_backup_ts < hours * 3600:  # a time in the future (the clock was wrong) must not hold backups back
             with _scan_lock:
                 topo = load_topology()
                 created = _backups.create_backup(topo, label="auto-sched")
                 _last_auto_backup_ts = time.time()
             log(f"Scheduled auto-backup ({hours}h) created {created['name']}")
-            try:
-                from lannoc_backup_offsite import sync_backup_offsite
-                off = sync_backup_offsite(DATA_DIR, topo, force=False)
-                if not off.get("ok"):
-                    log(f"Offsite backup sync failed: {off.get('error')}")
-            except Exception as exc:
-                log(f"Offsite backup sync error: {exc}")
 
 
 _cloud_auto_backup_lock = threading.Lock()
+_offsite_backup_lock = threading.Lock()
+
+
+def _start_upload(lock: threading.Lock, name: str, due: Callable[[], bool], job: Callable[[], Any]) -> None:
+    """Starts a scheduled upload when it is due, in its own thread: it can take a minute."""
+    if not lock.acquire(blocking=False):
+        return  # one is still running
+    started = False
+
+    def _run() -> None:
+        try:
+            job()
+        except Exception as exc:
+            log(f"Scheduled {name} backup error: {exc}")
+        finally:
+            lock.release()
+
+    try:
+        if due():
+            threading.Thread(target=_run, name=f"lannoc-{name}-auto-backup", daemon=True).start()
+            started = True
+    finally:
+        if not started:
+            lock.release()
 
 
 def _maybe_run_cloud_auto_backup() -> None:
-    """Starts the scheduled Google Drive upload when it is due, in its own thread: an upload can take a minute."""
-    if not _cloud_auto_backup_lock.acquire(blocking=False):
-        return  # one is still running
-    started = False
-    try:
-        saved = _read_settings_under_lock()
-        if not _lannoc_gdrive_backup_mod.auto_backup_due(DATA_DIR, saved):
-            return
+    saved = _read_settings_under_lock()
+    gd = _lannoc_gdrive_backup_mod
+    _start_upload(_cloud_auto_backup_lock, "gdrive", lambda: gd.auto_backup_due(DATA_DIR, saved),
+                  lambda: gd.run_auto_backup(DATA_DIR, Path(TOPOLOGY_PATH).parent, saved, log, _alerts.notify))
 
-        def _run() -> None:
-            try:
-                _lannoc_gdrive_backup_mod.run_auto_backup(DATA_DIR, Path(TOPOLOGY_PATH).parent, saved, log)
-            except Exception as exc:
-                log(f"Scheduled Google Drive backup error: {exc}")
-            finally:
-                _cloud_auto_backup_lock.release()
 
-        threading.Thread(target=_run, name="lannoc-gdrive-auto-backup", daemon=True).start()
-        started = True
-    finally:
-        if not started:
-            _cloud_auto_backup_lock.release()
+def _maybe_run_offsite_backup() -> None:
+    def _job() -> None:
+        with _scan_lock:
+            topo = load_topology()
+        _lannoc_backup_offsite_mod.run_scheduled_offsite(DATA_DIR, topo, _alerts.notify, log)
+    _start_upload(_offsite_backup_lock, "offsite", lambda: _lannoc_backup_offsite_mod.offsite_due(DATA_DIR, _auto_backup_hours), _job)
 
 
 _last_sched_report_ts: float = 0.0
@@ -6362,6 +6373,10 @@ def background_ops_monitor() -> None:
             _maybe_run_cloud_auto_backup()
         except Exception as exc:
             log(f"Scheduled Google Drive backup check failed: {exc}")
+        try:
+            _maybe_run_offsite_backup()
+        except Exception as exc:
+            log(f"Offsite backup check failed: {exc}")
         try:
             lannoc_config_drift.check_if_due(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, load_topology)
         except Exception as exc:

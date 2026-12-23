@@ -48,7 +48,7 @@ def check_ha_sync_snapshot(snapshot: Any) -> dict[str, Any] | None:
     return None
 
 
-def _load_into(req: Any, files: dict[str, Any]) -> list[str]:
+def load_into(req: Any, files: dict[str, Any]) -> list[str]:
     """Each file is replaced under the lock of the feature that writes it."""
     import lannoc_golden_templates as golden
     import lannoc_msp_ops as desk
@@ -101,7 +101,7 @@ def _route_apply(req: Any) -> None:
     if refused:
         req.send(400, refused)
         return
-    applied = _load_into(req, body["files"])
+    applied = load_into(req, body["files"])
     append_audit(req.data_dir, "ha_snapshot_loaded", actor=actor, detail=", ".join(applied))
     req.send(200, {"ok": True, "applied_files": applied, "applied_at": now_iso()})
 
