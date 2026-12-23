@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.29.1] — 2026-12-23
+
 ### Security
 - **Webhooks Told Strangers Which Flows Exist**: A call with a wrong secret could tell an unknown flow from a known one, and whether its webhook was turned off. Without the right secret every answer is now the same.
 - **Sender in the Webhook Log Could Be Faked**: The log took the address from a header anyone can write. It now shows the address of the connection, and behind it the one a proxy names.
