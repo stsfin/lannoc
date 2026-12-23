@@ -9,6 +9,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Sender in the Webhook Log Could Be Faked**: The log took the address from a header anyone can write. It now shows the address of the connection, and behind it the one a proxy names.
 - **Remote Site Agents Are Checked**: What a site agent reports must be a real IP address, and names are cut to 64 characters.
 - **Speedtest Tracker Token**: The saved token was sent to any address typed in the test box. It now goes only to the address it was saved with.
+- **Test Buttons of PrusaLink, TrueNAS and Windows Server**: They sent the saved key or password to any address typed in the box. It now goes only to the address it was saved with.
+- **Update Webhook**: After changing the address, the saved token went to the new one, and a redirect could carry it on to another server. A new address now needs the token again.
+- **Settings Shown to Everyone Signed In**: Users who may not change the settings could read addresses, user names and account IDs of your services. They now get only what the page needs.
+- **New Devices Counted for Strangers**: `/api/ping` told anyone without a sign-in how many unknown devices the network has.
 
 ### Added & Changed
 - **API Description**: `/api/docs` was not valid OpenAPI and used an old product name. It now lists the sign-in, the fields and the answers of every call, and also the flow webhooks and the ticket inbox. The manual has a new page for them.
@@ -36,6 +40,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **VPN List**: Tailscale devices were called WireGuard, and a tunnel was online when only one end was.
 - **Enterprise Demo**: It replaced your own internet lines and went on without a backup. Your lines stay now, and the demo's own go away with it. Loading a standby copy also stops when the map cannot be backed up.
 - **Internet Outages the Router Reports** were missing from the filters and from the ISP report.
+- **Save After a Scan Could Delete Devices**: What the server had added while the page was open, for example from Homey, Home Assistant or a probe, was missing on the page, and the next *Save* removed it. A scan or a sync now brings it to the page.
+- **More Windows Servers**: The extra servers under *Windows Server* were saved but never read, disappeared from the page, and the next save erased them with their passwords. They are now measured and can be restarted from the map.
+- **Switches of PrusaLink, TrueNAS and Windows Server**: Turning one off did nothing, and it showed as on again. It now stops the readings. **Whatever an older version saved here counts as on**, as the page showed it: turn off again what you don't want.
+- **Damaged Settings File**: It was treated as empty, and the next save erased all settings, the Admin PIN too. Z9 now keeps the damaged file as `settings.damaged-….json`, and saves nothing when the file cannot be read.
+- **Password of an Older SwOS Switch, Address of the DNS Blocker**: Saving something else on the same card could erase them.
+- **Internet Latency**: Without a known router Z9 pinged a made-up address, a computer without the `ping` program showed 100 % loss, and Prometheus and reports got hours-old values as current.
+- **Quick Scan**: With no network on the map it scanned a made-up one, and a wrong one gave a server error. It now takes the network the server is in, or says what is missing. A device that went offline no longer keeps its last ping.
+- **Map That Broke Every Scan**: A map with a device that has no ID could be saved. It is now refused.
+- **Update Check**: A failed check said *Up to date*. An update with Git failed for good once a release tag had been moved.
+- **Who Is Online** and several messages about saving, updating and testing were only in English.
 
 ## [5.29.0] — 2026-12-23
 

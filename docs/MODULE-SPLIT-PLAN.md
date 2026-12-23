@@ -1083,6 +1083,27 @@ Audit progress:
   - *Good to know*: Cloudflare allows each address only so much data per hour. A run moves at most 160 MB each way, and a refusal is said in plain words.
   - *Not tried*: a real Speedtest Tracker.
   - *Tests*: `test_speed_tests`, `test_wan_speedtest_merge`.
+- **Batch 33 (the map, settings and updates)**
+  - *Result*, 13 features:
+    - 2 worked as promised: the live stream, the check of guest links.
+    - 11 worked in part: loading the map, saving it, quick scan, who is online, settings, ping, update check, self-update, internet latency, Prometheus metrics, integration test.
+  - *Fixed*:
+    - Security: saved keys went to a typed address or a new webhook, settings details were shown to every signed-in user, the number of new devices to anyone.
+    - Map: devices the server added were lost with the next save, a device without an ID broke every scan, a map without a version number stayed empty on the page.
+    - Quick scan: a made-up network, a server error for a wrong one, old ping times on offline devices.
+    - Settings: a damaged file was overwritten, extra Windows servers were erased and never read, three switches did nothing, two part-saves erased a password or an address.
+    - Internet latency: a made-up router address, 100 % loss without the `ping` program, old values shown as current.
+    - Updates: a failed check said *Up to date*, a moved tag stopped every update with Git.
+  - *For developers*:
+    - Change the settings only through `req.update_settings()` or `_update_settings_under_lock()`. Both read with `_read_settings_for_change()`, which refuses an unreadable file and keeps a damaged one.
+    - `windows_logins()` and `switched_on()` in `lannoc_metrics_probes.py` say which Windows computers are set up, with which sign-in, and whether a card is on.
+    - A new setting that holds an address, a user name or an ID belongs in `_DETAILS` in `lannoc_settings_routes.py`.
+    - The page sends `lanmap:signed-in` after a sign-in. A form filled from `/api/settings` must be filled again then.
+    - `mergeServerSnapshot()` in `network-map.html` remembers what the server had (`lanmap_server_ids_v1`), so a device deleted on the page does not come back.
+  - *Tried*: made-up settings, maps, a webhook with a redirect and a Git copy with a moved tag. In a browser in Finnish: a device added by the server during a scan, one deleted on the page, the switches, signing in on an open page.
+  - *Not tried*: a real TrueNAS, two real Windows servers at once, a real update of an installed server.
+  - *Left*: a device removed on one page comes back when another open page saves (on the roadmap with *open pages that follow the map*).
+  - *Tests*: `test_map_and_settings_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
