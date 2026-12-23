@@ -6,7 +6,6 @@ import base64
 import csv
 import datetime as _dt
 import difflib
-import hmac
 import html as _html
 import io
 import ipaddress
@@ -27,7 +26,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_automation_locks import block_lock
-from lannoc_common import KeyedError, NumberError, clean_mac, first_node_ip, is_node_online, list_full, node_ips, node_macs, now_iso, number_between, read_json, to_float, url_without_secrets, write_json
+from lannoc_common import KeyedError, NumberError, caller_address, clean_mac, first_node_ip, is_node_online, list_full, node_ips, node_macs, now_iso, number_between, read_json, same_secret, to_float, url_without_secrets, write_json
 
 
 # ============================================================================
@@ -129,20 +128,18 @@ def trigger_flow_webhook(
     fid = str(flow_id or "").strip()
     flows = list_flows(saved)
     flow = next((f for f in flows if str(f.get("id")) == fid), None)
-    if not flow:
-        raise ValueError("Flow not found")
-    wh = ensure_flow_webhook(saved, fid, rotate=False)
+    hooks = saved.get("v43FlowWebhooks") if isinstance(saved.get("v43FlowWebhooks"), dict) else {}
+    wh = hooks.get(fid) if isinstance(hooks.get(fid), dict) else {}
+    # The secret comes first: without it, nobody learns which flows there are or which are turned off.
+    if not flow or not same_secret(provided_secret, wh.get("secret")):
+        raise PermissionError("Invalid webhook secret")
     if not wh.get("enabled", True):
         raise PermissionError("Webhook is disabled for this flow")
-    expected = str(wh.get("secret") or "")
-    given = str(provided_secret or "").strip()
-    if not expected or not given or not hmac.compare_digest(expected, given):
-        raise PermissionError("Invalid webhook secret")
     if not flow.get("enabled", True):
         raise PermissionError("This flow is turned off")
 
     body = payload if isinstance(payload, dict) else {}
-    dry_run = bool(body.get("dryRun", False))
+    dry_run = str(body.get("dryRun") or "").strip().lower() in ("true", "1", "yes", "on")  # a form or a script may send "false"
     # Hand the caller's payload to the flow as {{webhook.<field>}} (and node.ip / node.label when given).
     wctx: dict[str, Any] = {"trigger.reason": "Inbound webhook" + (f" from {source_ip}" if source_ip else "")}
     for k, v in list(body.items())[:40]:
@@ -4219,7 +4216,7 @@ def _route_flow_webhook(req: Any) -> None:
     bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
     secret = str(req.headers.get("X-Webhook-Secret") or "").strip() or bearer or str(req.query("secret")).strip() or str(body.get("secret") or "").strip()
     peer = getattr(req.http, "client_address", None)
-    src_ip = str(req.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or (peer[0] if peer else "")
+    src_ip = caller_address(req.headers, str(peer[0]) if peer else "")
     try:
         req.send(200, run_flow_webhook(req.settings, req.update_settings, req.topology(), req.data_dir, fid, secret, body, src_ip))
     except PermissionError as exc:

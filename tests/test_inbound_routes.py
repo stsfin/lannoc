@@ -51,6 +51,31 @@ class InboundRouteTests(LiveServerCase):
         for path in ("scan", "webhook/event"):
             self.assertEqual(self.call("POST", "/api/v1/" + path, {}, token=False)[0], 401, path)
 
+    def test_events_are_kept_short_and_need_a_text(self) -> None:
+        url = "/api/v1/webhook/event"
+        for body in ({}, ["x"], {"kind": "info"}):
+            self.assertEqual(self.call("POST", url, body)[0], 400, body)
+        self.assertEqual(self.call("POST", url, {"title": "T" * 5000, "detail": "D" * 9000, "nodeId": "n" * 900, "kind": "<b>odd"})[0], 200)
+        e = self.sm._history.get_payload()["events"][0]
+        self.assertEqual((len(e["label"]), len(e["detail"]), len(e["nodeId"]), e["kind"]), (180, 2000, 120, "info"))
+
+    def test_description_of_the_api(self) -> None:
+        spec = self.call("GET", "/api/docs")[1]
+        self.assertEqual(spec["info"]["title"], "Z9 Control Center API")
+        schemes = spec["components"]["securitySchemes"]
+        for path, ops in spec["paths"].items():
+            for method, op in ops.items():
+                self.assertTrue(op["responses"]["200"]["description"], path)  # OpenAPI asks for the answers of every call
+                self.assertTrue(all(name in schemes for sec in op.get("security", spec["security"]) for name in sec), path)
+                self.assertEqual("{" in path, bool(op.get("parameters")), path)
+                url = path.replace("{id}", "pc").replace("{flowId}", "none")
+                self.assertNotEqual(self.raw(method.upper(), url, {} if method == "post" else None, token=False)[0], 404, path)
+
+    def test_devices_with_one_address_field(self) -> None:
+        self.save_map({"meta": {"version": 1}, "links": [], "nodes": [{"id": "x", "label": "X", "ip": "192.0.2.8", "macs": [A, B], "online": True}]})
+        dev = self.call("GET", "/api/v1/devices")[1]["devices"][0]
+        self.assertEqual((dev["ips"], dev["mac"]), (["192.0.2.8"], f"{A} / {B}"))
+
     def test_wake_a_device(self) -> None:
         import lannoc_public_api
         sent = []
@@ -95,7 +120,7 @@ class InboundRouteTests(LiveServerCase):
             url = "/api/v41/flows/webhook/f1"
             self.assertEqual(self.raw("POST", url, {"secret": "wrong"}, token=False)[0], 401)
             self.assertEqual(self.raw("POST", url, {}, token=False)[0], 401)
-            self.assertEqual((seen, self.raw("POST", "/api/v41/flows/webhook/none", {"secret": secret}, token=False)[0]), ({}, 400))
+            self.assertEqual((seen, self.raw("POST", "/api/v41/flows/webhook/none", {"secret": secret}, token=False)[0]), ({}, 401))
             st, res = self.call("POST", url, {"secret": secret, "ip": "192.0.2.5", "event": "Synthetic"}, token=False)
             self.assertEqual((st, res["flowName"], len(res["trace"]), seen["node.ip"], seen["dry"]), (200, "Synthetic flow", 1, "192.0.2.5", False), res)
             self.assertEqual(self.raw("POST", url, {}, token=False, headers={"X-Webhook-Secret": secret})[0], 200)
@@ -103,6 +128,22 @@ class InboundRouteTests(LiveServerCase):
         self.assertEqual(free, [True] * 3, "the settings lock was held while the flow ran")
         now = self.sm._read_settings_file()
         self.assertEqual((now["synOther"], now["synFlow"], [e["event"] for e in now["v43WebhookLog"]], len(now["v43Push"]["inbox"])), (1, "written by the flow", ["webhook", "webhook", "Synthetic"], 3))
+
+    def test_flow_webhook_with_odd_input(self) -> None:
+        import lannoc_automation as au
+        secret, url, dry = self.flow(), "/api/v41/flows/webhook/f1", []
+        with mock.patch.object(au, "execute_flow", lambda *a, dry_run=False, **k: dry.append(dry_run) or {"trace": []}):
+            self.assertEqual(self.raw("POST", url, {"secret": "v\u00e4\u00e4r\u00e4"}, token=False)[0], 401)
+            for said in ("false", "0", False, None, "true", True, 1):
+                self.assertEqual(self.raw("POST", url, {"secret": secret, "dryRun": said}, token=False)[0], 200)
+            self.assertEqual(dry, [False] * 4 + [True] * 3)
+            for named in ("203.0.113.9, 192.0.2.1", "<b>" + "x" * 400):
+                self.raw("POST", url, {"secret": secret}, token=False, headers={"X-Forwarded-For": named})
+            self.assertEqual([e["sourceIp"] for e in self.sm._read_settings_file()["v43WebhookLog"][:2]], ["127.0.0.1", "127.0.0.1 \u2190 203.0.113.9"])
+            # turned off: only who has the secret is told
+            self.sm._update_settings_under_lock(lambda cur: au.set_flow_webhook_enabled(cur, "f1", False))
+            told = [self.raw("POST", url, {"secret": s}, token=False)[1] for s in ("wrong", secret)]
+        self.assertEqual([b"disabled" in t for t in told], [False, True])
 
     # --- ticket inbox ---------------------------------------------------------------------------------------------
     def test_ticket_inbox(self) -> None:
@@ -117,6 +158,38 @@ class InboundRouteTests(LiveServerCase):
         st, raw, _ = self.raw("POST", url, {"title": "Synthetic ticket", "external_id": "E1"}, token=False, headers={"X-PSA-Secret": "syn-psa"})
         self.assertEqual((st, b"Synthetic ticket" in raw, b"_status" in raw), (200, True, False), raw)
         self.assertEqual(self.raw("POST", url, {"external_id": "E1", "status": "resolved"}, token=False, headers={"Authorization": "Bearer syn-psa"})[0], 200)
+
+    def test_ticket_inbox_with_the_numbers_of_the_helpdesk(self) -> None:
+        import lannoc_msp_ops as ops
+        url, pushed = "/api/v57/tickets/webhook-inbound", []
+        with ops._STATE_LOCK:
+            st = ops._load_state(self.d)
+            st["tickets"], st["psa_config"] = [], {"enabled": True, "webhook_url": "http://192.0.2.200/in", "inbound_secret": "syn-psa", "auto_push_on_create": True, "auto_push_on_update": True}
+            ops._save_state(self.d, st)
+
+        def send(body, **headers):
+            return self.call("POST", url, body, token=False, headers=headers or {"X-PSA-Secret": "syn-psa"})
+        with mock.patch.object(ops, "_push_psa_webhook", lambda psa, event, ticket: pushed.append(event) or {"pushed": True}):
+            st, res = send({"id": 4711, "title": "From the desk"})  # its own number, not one of Z9
+            first = res["ticket"]
+            self.assertEqual((st, first["external_id"], first["title"]), (200, "4711", "From the desk"))
+            self.assertEqual([send({"id": 4711, "status": s})[1]["ticket"]["status"] for s in ("In progress", "On hold", "Solved", "nonsense")],
+                             ["in_progress", "pending", "resolved", "resolved"])
+            # the helpdesk keeps Z9's number as its outside number
+            mine = ops.create_ticket(self.d, {"title": "Made in Z9"}, actor="admin")["ticket"]
+            res = send({"id": 88, "external_id": mine["id"], "status": "closed"}, Authorization="bearer syn-psa")[1]
+            self.assertEqual((res["ticket"]["id"], res["ticket"]["external_id"], res["ticket"]["status"]), (mine["id"], "88", "closed"))
+            self.assertEqual(send({"id": 99, "title": "Late", "status": "resolved"})[1]["ticket"]["status"], "resolved")
+            self.assertEqual(send({"ticket_id": "TKT-GONE00", "status": "closed"}), (400, {"ok": False, "error": "Ticket not found"}))
+            self.assertEqual(pushed, ["ticket.created"], "what the helpdesk sent went back to it")
+            # the same new ticket five times at once
+            ts = [threading.Thread(target=send, args=({"external_id": "E9", "title": "Once"},)) for _ in range(5)]
+            for t in ts:
+                t.start()
+            for t in ts:
+                t.join()
+        self.assertEqual(len([t for t in ops._load_state(self.d)["tickets"] if t["external_id"] == "E9"]), 1)
+        self.assertEqual(self.call("POST", url, {}, token=False, headers={"X-PSA-Secret": "v\u00e4"})[0], 401)
 
     def test_custom_probes_poll_now(self) -> None:
         self.assertEqual(self.call("POST", "/api/v81/noc-pro/probes/poll-now", {})[1]["ok"], True)
@@ -135,6 +208,18 @@ class InboundRouteTests(LiveServerCase):
         self.assertEqual((st, res["added"], res["updated"], set(self.nodes())), (200, 1, 2, {"pc", "cam 1", "agent-cabin-192-0-2-77"}), res)
         self.assertEqual(self.call("POST", url, body)[1]["added"], 0)
         self.assertEqual(self.raw("POST", url, body, token=False, headers=self.user("map:write"))[0], 200)
+
+    def test_site_agent_report_reaches_the_browser(self) -> None:
+        url, version = "/api/v38/agent/report", lambda: self.sm.load_topology()["meta"]["version"]
+        self.assertEqual(self.call("POST", url, ["x"])[0], 200)
+        body = {"site": "C", "hosts": [{"ip": "<img src=x>", "hostname": "bad"}, {"ip": "192.0.2.91", "hostname": "H" * 900}]}
+        self.assertEqual(self.call("POST", url, body)[1]["added"], 1)
+        self.assertEqual(len(self.nodes()["agent-c-192-0-2-91"]["label"]), 64)
+        self.assertEqual(version(), 2)  # a browser keeps its own copy of the map until it goes up
+        self.call("POST", url, body)
+        self.assertEqual(version(), 2)  # nothing new
+        self.call("POST", url, {"site": "C", "hosts": []})
+        self.assertEqual(version(), 3)  # it went offline
 
     def test_site_agent_report_waits_for_a_running_scan(self) -> None:
         self.sm._scan_lock.acquire()

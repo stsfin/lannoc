@@ -545,24 +545,6 @@ def format_prometheus_metrics(topo: dict[str, Any], wan_lat: dict[str, Any] | No
     return "".join(f"# HELP {name} {about}\n# TYPE {name} gauge\n" + "\n".join(rows) + "\n" for name, (about, rows) in series.items())
 
 
-def build_openapi_spec() -> dict[str, Any]:
-    """Return a concise OpenAPI 3.0.3 JSON specification for LanMap External API v1."""
-    return {
-        "openapi": "3.0.3",
-        "info": {"title": "LAN Network Map API", "version": "1.0.0", "description": "Self-hosted homelab topology, telemetry, WoL, and webhook automation API."},
-        "paths": {
-            "/api/v1/summary": {"get": {"summary": "Topology & WAN summary"}},
-            "/api/v1/devices": {"get": {"summary": "List all devices"}},
-            "/api/v1/devices/{id}": {"get": {"summary": "Get single device by ID"}},
-            "/api/v1/devices/{id}/wol": {"post": {"summary": "Send Wake-on-LAN magic packet to device"}},
-            "/api/v1/scan": {"post": {"summary": "Trigger immediate LAN quick-scan"}},
-            "/api/v1/webhook/event": {"post": {"summary": "Push external event into LanMap timeline"}},
-            "/metrics": {"get": {"summary": "Prometheus metrics exposition endpoint"}},
-            "/api/docs": {"get": {"summary": "OpenAPI 3.0.3 JSON specification"}},
-        },
-    }
-
-
 def discover_ssdp_services(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
     """Send SSDP M-SEARCH multicast discovery to 239.255.255.250:1900."""
     msg = (

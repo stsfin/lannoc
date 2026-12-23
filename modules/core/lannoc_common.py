@@ -5,7 +5,9 @@ topology node helpers so feature modules do not duplicate boilerplate.
 """
 from __future__ import annotations
 
+import hmac
 import http.client
+import ipaddress
 import json
 import math
 import os
@@ -351,6 +353,23 @@ def main_ip_follows(topo: dict[str, Any]) -> None:
     for node in topo.get("nodes") or []:
         if isinstance(node, dict) and node.get("ip") and isinstance(node.get("ips"), list) and node["ip"] not in node["ips"]:
             node["ip"] = next((ip for ip in node["ips"] if ip and (":" in str(ip)) == (":" in str(node["ip"]))), node["ip"])
+
+
+def same_secret(given: Any, expected: Any) -> bool:
+    """Whether a caller knows the secret. As bytes: compare_digest() raises on text with letters outside ASCII. Without an
+    expected secret nobody does."""
+    want = str(expected or "").encode("utf-8", "replace")
+    return bool(want) and hmac.compare_digest(str(given or "").strip().encode("utf-8", "replace"), want)
+
+
+def caller_address(headers: Any, connection: str) -> str:
+    """Who called, for a log: the address of the connection, and behind it the one a proxy names. That header can be
+    written by anyone, so it never stands alone."""
+    try:
+        named = str(ipaddress.ip_address(str(headers.get("X-Forwarded-For") or "").split(",")[0].strip()))
+    except ValueError:
+        named = ""
+    return f"{connection} \u2190 {named}" if named and named != connection else connection
 
 
 def url_without_secrets(url: Any) -> str:
