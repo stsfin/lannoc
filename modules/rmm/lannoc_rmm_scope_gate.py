@@ -150,12 +150,27 @@ def own_rows(req: Any, rows: list[dict[str, Any]], kind: str = "customer") -> li
         return [r for r in rows if str(r.get("customer_id") or "") in own.customers]
 
 
-def session_allowed(req: Any, session: dict[str, Any] | None, permission: str) -> bool:
-    """Answers 403 and returns False when the caller's role could not have started this live session: it needs the same
+def session_refusal(req: Any, session: dict[str, Any] | None, permission: str) -> dict[str, Any] | None:
+    """The answer (403) when the caller's role could not have started this live session, else None: it needs the same
     permission and customer. A WebSocket cannot send the role header, so the address carries it (?role=); the server
     still decides which roles the caller has."""
     if not session:
-        return True
+        return None
+    role = req.group(str(req.query("role")).strip() or None)
+    ok, err = _rmm.check_rmm_permission(req.data_dir, role, permission)
+    if not ok:
+        return _rmm.rmm_permission_error(err)
+    why = _rmm.rmm_scope_refusal(req.data_dir, role, [str(session.get("agent_id") or "")])
+    return {"ok": False, "error_key": "epErrScope", "error": why} if why else None
+
+
+def session_allowed(req: Any, session: dict[str, Any] | None, permission: str) -> bool:
+    """Answers 403 and returns False when session_refusal has something against it."""
+    refusal = session_refusal(req, session, permission)
+    if refusal:
+        req.send(403, refusal)
+        return False
+    return True
     role = req.group(str(req.query("role")).strip() or None)
     ok, err = _rmm.check_rmm_permission(req.data_dir, role, permission)
     if not ok:

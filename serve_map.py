@@ -629,7 +629,7 @@ from lannoc_tls import (
 )
 import lannoc_session_log
 import lannoc_status_history
-import lannoc_file_relay
+import lannoc_live_session_sweep
 import lannoc_noc_features as _nocf  # noqa: E402  (see the note below)
 import lannoc_ops_features as _v38f  # noqa: E402
 import lannoc_ops_features as _v40f  # noqa: E402
@@ -6392,9 +6392,12 @@ def background_ops_monitor() -> None:
         now_mono = time.monotonic()
         try:
             lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
-            lannoc_file_relay.sweep_idle()  # end file manager sessions nobody uses any more
         except Exception as exc:
             log(f"Status history sample error: {exc}")
+        try:
+            lannoc_live_session_sweep.sweep(DATA_DIR)  # sessions whose window or endpoint is gone
+        except Exception as exc:
+            log(f"Live session check failed: {exc}")
         if _get_wan_monitor_enabled() and (last_wan_mono == 0.0 or (now_mono - last_wan_mono) >= 58.0):
             try:
                 sample = _wan_latency.sample_now()

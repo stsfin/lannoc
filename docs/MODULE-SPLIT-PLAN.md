@@ -764,6 +764,36 @@ Audit progress:
   - *Not tried*: a real Mac, Podman, a real Safe Mode restart, isolation through a real agent.
   - *Left*: the start type of a service can only be changed through the API.
   - *Tests*: `test_rmm_endpoint_actions`, `test_rmm_services`, `test_fleet_ops`, `test_rmm_ops_routes`.
+- **Batch 22 (live sessions)**
+  - *Result*: of 13 features,
+    - 3 worked: sessions without consent on servers, the shared clipboard, the chat.
+    - 7 in part: picture and input, consent, privacy curtain, *Fix Headless*, web terminal, file manager, session log.
+    - 3 did not work: WebRTC, dropping a small file, the shortcuts for the screens.
+  - *Fixed*:
+    - `stopped` did not exist in `startRdWebRtc()`, and the error was swallowed.
+    - `rd_agent_sync()` took a late picture as a sign of life and made an ended session active again.
+    - Input was queued before the user had agreed.
+    - The command that starts a session stayed in the queue after the window was closed.
+    - Nothing ended a session whose browser was gone.
+    - The server kept only the last changed parts of the picture.
+  - *For developers*:
+    - `lannoc_live_session_sweep.py` runs once a minute and ends sessions by `operator_seen_ts` and `agent_seen_ts`. The limits are at its top.
+    - A session ends once: `ended_ts` is set, and nothing changes its status afterwards.
+    - `tiles` of a Remote Desktop session holds each changed part with its number. A poll gives the last whole picture and what is newer than the page has.
+    - `session_refusal()` in `lannoc_rmm_scope_gate.py` asks again whether the caller may see a session. An open WebSocket does so every 20 seconds.
+    - `_live_launch_failed()` tells all three kinds of session that their helper did not start.
+    - The agent feature `fs-own-config` means that `fs-helper` reads the address and token from the agent's config.
+  - *Removed*: the hidden Remote Desktop script for Linux. It was never offered on the page and did not ask for consent.
+  - *Tried*:
+    - A Raspberry Pi with its own config folder: terminal, file manager, links, owners and rights, a helper that cannot start.
+    - Windows Server 2025 with the agent program of v5.28.0: terminal, file manager, Remote Desktop on the sign-in screen, privacy curtain.
+    - The page in a browser in Finnish, with a made-up endpoint. WebRTC with a made-up partner in the same page.
+  - *Not tried*: WebRTC with a real agent, a real Mac, the change to the agent program (built by CI only).
+  - *Left*:
+    - The consent question and the chat window on the endpoint are in English.
+    - The Mac helper still gets the token on its command line, because it runs as the user, who may not read the config.
+    - No agent reports the signed-in Windows sessions, so the list to pick one never appears.
+  - *Tests*: `test_live_sessions`, `test_rd_webrtc`, `test_rmm_session_routes`, `test_session_replays_routes`, `test_lannoc_core`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

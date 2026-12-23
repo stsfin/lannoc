@@ -8,6 +8,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Maintenance windows](maintenance-windows.md) | Tools → Operations Suite → Maintenance & Uptime, and RMM → Ops & Radars → Maintenance Windows |
 | [Configuration drift](config-drift.md) | Audit → Config drift alerts |
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
+| [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
 | [Prometheus and Grafana](prometheus.md) | Settings → Telemetry & Metrics → Prometheus & Grafana |
 | [Incident timeline & post-mortem log](incident-log.md) | Audit → Incident Timeline & Post-Mortem Log |
 | [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |

@@ -8,12 +8,17 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **SQL Server From Linux Was Not Encrypted**: Z9 on Linux with the `pymssql` package talked to SQL Server without encryption, and did not follow `trustServerCertificate=false`. The connection is now always encrypted, and the certificate is checked when you ask for it.
 - **Isolate Host Did Not Isolate Everything**: On Windows, programs with a firewall rule of their own still got out, and open ports such as file sharing and Remote Desktop stayed open. On Linux, incoming traffic and IPv6 were not blocked. Both directions are closed now, and if the endpoint cannot reach Z9 afterwards, it puts the network back by itself.
 - **Watched Password Files Were Sent to Z9**: File integrity checks copied the text of every watched file to the server, also of `/etc/shadow` or a private key if you watched one. Of files like these only the checksum is sent now.
+- **Keys Typed Before Consent**: Clicks and keys sent while a Remote Desktop session still waited for the user's permission were kept, and played on their computer once they agreed. They are refused now.
+- **Sessions Ended for Good**: An ended or refused Remote Desktop session came back when a last picture arrived late. A technician who signs out or loses the role is now cut off within about 20 seconds, also in the middle of a session.
+- **Files Copied to an Endpoint Keep Their Rights**: Replacing a file through the file manager gave it new rights and another owner on Linux and macOS, so a private file could become readable. A linked file was replaced by a copy.
+- **Agent Token and Logs on Linux and macOS**: The agent's token no longer stands on the command line of the file manager's helper (with the next agent version), and the helpers' logs have no guessable names in `/tmp`.
 
 ### Added & Changed
 - **SQL Server From Docker and Linux**: The Docker image has the driver for SQL Server, `pymssql`, and the Linux packages install it where the system offers it. When it is missing, Z9 says how to install it. The *About* card lists its licence. The untested way over `pyodbc` is gone.
 - **Buttons on an Endpoint Say How It Went**: Services, logs, registry, accounts, isolation, canary, containers and *Wake-on-LAN* now follow the command until the endpoint has done it, and show the endpoint's own reason when it could not.
 - **Checks That Repeat by Themselves**: Watched services are checked every 5 minutes and watched files every hour. Isolation is set again after a Linux or macOS endpoint restarts. The checks stay out of the command history unless they fail.
 - **Containers From the Fleet Page**: *Look for containers* scans the endpoint you choose, stopped containers can be started, and logs open in a window.
+- **The Session Log Says How a Session Ended**: In your language, and also when the window was just closed, the user did not answer, or the endpoint never connected.
 - **Registry**: Click through the keys, change and delete values, and write `QWord` and `ExpandString` values.
 
 ### Fixed
@@ -25,6 +30,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Deleted Files Went Unnoticed**: File integrity now also reports a watched file that is deleted, appears or cannot be read, and gives one alert for one change.
 - **Local Accounts**: Disabling, enabling or resetting an account that does not exist was reported as done. Names with spaces or letters such as ä work.
 - **The Page Kept Old Data**: After a scan, or after saving a customer, a group or a watchlist, the RMM page showed the old data until you refreshed it.
+- **Direct Connection (WebRTC) Never Worked**: An error in the page stopped it each time, so Remote Desktop always used the normal connection. The video now appears once it is connected, and the normal picture comes back when the direct connection breaks.
+- **Dropping a Small File Did Nothing**: A file under 12 KB dropped on the remote screen went to an address that does not exist. The page now also waits until the endpoint has saved the file.
+- **Consent Box Hours Later**: Closing Remote Desktop while the endpoint was offline left the request in the queue, so its user was asked when the computer started again. It is now taken back, also for the terminal and the file manager.
+- **Sessions That Never Ended**: A closed browser left the session running on the endpoint. It ends after 3 minutes now.
+- **Holes in the Remote Picture**: A slow browser missed changed parts of the screen until the next full picture.
+- **Empty Task Manager Panel**: It was open in every Remote Desktop and terminal window and took a third of the picture. It opens with its button now.
+- **Privacy Curtain** shows *ON* only when the endpoint confirms it, and is not offered on Macs, which do not have it. *Ctrl+Alt+1…9* switches the screen, as the page has always said.
+- **File Manager**: A download is not saved when you close the window halfway, a copy that timed out is not carried out later, half copies are deleted, and a folder with more than 5,000 items says so.
+- **Could Not Start**: Remote Desktop and the file manager show the endpoint's reason, instead of waiting for ever.
 - **English Words in Other Languages**: About 180 older texts, such as tab names, flow settings and backup buttons, were still English in up to 29 languages. They are translated now, and a test finds new ones. Words with the wrong meaning are fixed too: *Redfish* had become a fish, and a VLAN *Trunk* the back of a car.
 - **SQL Server Was Very Slow**: Business Mode started a new helper program for every question to the database, which took about a second each time. The helper now stays open, and a question takes a few thousandths of a second. Tried on SQL Server 2022 Express.
 - **SQL Server Passwords With Special Characters**: A password with a semicolon, a quotation mark or braces did not work on Windows.

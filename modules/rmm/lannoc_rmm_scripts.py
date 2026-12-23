@@ -6,7 +6,6 @@ from core control-plane state logic. Re-exported by lannoc_rmm_agent.py for comp
 """
 from __future__ import annotations
 
-import json
 from typing import Any
 
 BUILTIN_RMM_SCRIPTS: list[dict[str, Any]] = [
@@ -91,62 +90,3 @@ BUILTIN_RMM_SCRIPTS: list[dict[str, Any]] = [
         "builtin": True,
     },
 ]
-
-
-def _build_linux_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
-    """Phase 23.9 / 24.9: Lightweight Linux Desktop Remote Desktop relay (VP9 via ffmpeg or X11/Wayland JPEG + xdotool)."""
-    sid = json.dumps(session_id)
-    return (
-        "python3 - <<'PYLRD' </dev/null >/tmp/lannoc-linux-rd.log 2>&1 &\n"
-        "import base64, json, os, shutil, subprocess, time, urllib.request\n"
-        f"SID = {sid}\n"
-        "cfg_p = '/etc/lannoc-agent/config.json'\n"
-        "cfg = json.load(open(cfg_p))\n"
-        "srv = cfg['server'].rstrip('/'); tok = cfg['agent_token']\n"
-        "url = srv + '/api/v56/rmm-agent/rd/agent-sync'\n"
-        "env = dict(os.environ); env.setdefault('DISPLAY', ':0')\n"
-        "def post(body):\n"
-        "    req = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST', headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})\n"
-        "    with urllib.request.urlopen(req, timeout=15) as r: return json.loads(r.read().decode())\n"
-        "def grab():\n"
-        "    tmp = '/tmp/lannoc-rd-frame.jpg'\n"
-        "    if shutil.which('scrot'): subprocess.run(['scrot', '-o', '-q', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-        "    elif shutil.which('grim'): subprocess.run(['grim', '-t', 'jpeg', '-q', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-        "    elif shutil.which('import'): subprocess.run(['import', '-window', 'root', '-quality', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-        "    return open(tmp, 'rb').read() if os.path.isfile(tmp) else b''\n"
-        "def grab_vp9():\n"
-        "    if not shutil.which('ffmpeg'): return b''\n"
-        "    p = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'x11grab', '-i', env.get('DISPLAY', ':0'), '-frames:v', '1', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '1200k', '-f', 'ivf', 'pipe:1'], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)\n"
-        "    return p.stdout[44:] if p.returncode == 0 and len(p.stdout) > 44 and p.stdout[:4] == b'DKIF' else b''\n"
-        "pref_codec = 'tiles'\n"
-        "def apply_in(ev):\n"
-        "    if not shutil.which('xdotool'): return\n"
-        "    k = ev.get('type', ''); x = str(int(ev.get('x', 0))); y = str(int(ev.get('y', 0)))\n"
-        "    if k == 'click': subprocess.run(['xdotool', 'mousemove', x, y, 'click', '1'], env=env)\n"
-        "    elif k == 'rclick': subprocess.run(['xdotool', 'mousemove', x, y, 'click', '3'], env=env)\n"
-        "    elif k == 'dblclick': subprocess.run(['xdotool', 'mousemove', x, y, 'click', '--repeat', '2', '1'], env=env)\n"
-        "    elif k == 'move': subprocess.run(['xdotool', 'mousemove', x, y], env=env)\n"
-        "    elif k == 'text' and ev.get('text'): subprocess.run(['xdotool', 'type', '--delay', '5', str(ev['text'])], env=env)\n"
-        "    elif k == 'key' and ev.get('key'): subprocess.run(['xdotool', 'key', str(ev['key'])], env=env)\n"
-        "post({'session_id': SID, 'status': 'active', 'desktop': env.get('DISPLAY', ':0')})\n"
-        "deadline = time.time() + 3600\n"
-        "while time.time() < deadline:\n"
-        "    vp9 = grab_vp9() if pref_codec in ('vp9', 'auto') else b''\n"
-        "    if vp9:\n"
-        "        body = {'session_id': SID, 'status': 'active', 'capture_ok': True, 'video_chunk_b64': base64.b64encode(vp9).decode('ascii'), 'video_codec': 'vp9', 'video_keyframe': True, 'width': 1920, 'height': 1080}\n"
-        "    else:\n"
-        "        jpg = grab()\n"
-        "        body = {'session_id': SID, 'status': 'active', 'capture_ok': bool(jpg)}\n"
-        "        if jpg: body['frame_b64'] = base64.b64encode(jpg).decode('ascii'); body['width'] = 1920; body['height'] = 1080\n"
-        "        else: body['capture_error'] = 'Install scrot, grim, or ImageMagick (import) for Linux desktop capture'\n"
-        "    try:\n"
-        "        resp = post(body)\n"
-        "        if resp.get('stop'): break\n"
-        "        for ev in (resp.get('inputs') or []):\n"
-        "            if ev.get('type') == 'codec': pref_codec = str(ev.get('codec') or 'tiles')\n"
-        "            else: apply_in(ev)\n"
-        "    except Exception: time.sleep(1)\n"
-        "    time.sleep(0.35)\n"
-        "PYLRD\n"
-        "echo 'Linux desktop RD relay started.'\n"
-    )

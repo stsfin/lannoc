@@ -28,7 +28,7 @@ from typing import Any
 
 import lannoc_session_log as _slog
 from lannoc_rmm_intel import _OS_EOL_RULES, evaluate_os_eol, record_disk_trend_and_forecast  # noqa: F401
-from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS, _build_linux_rd_relay_script  # noqa: F401
+from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
 
 _STATE_LOCK = threading.RLock()
 # Automatic scans on endpoints with remote exec on (queued at check-in when due).
@@ -2463,7 +2463,7 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
     except Exception as exc:
         _append_audit(data_dir, {"action": "command_effect_failed", "cmd_id": cmd_id, "agent_id": agent_id, "error": str(exc)[:300]})
     if exit_code != 0:
-        _pty_launch_failed(cmd_id, cmd["stderr"] or cmd["stdout"])
+        _live_launch_failed(data_dir, cmd_id, cmd["stderr"] or cmd["stdout"])
     _app_uninstall_finished(data_dir, agent_id, cmd_id, exit_code, cmd.get("stderr") or cmd.get("stdout") or "")
     try:
         _maybe_auto_remediate(data_dir, agent_id, cmd, exit_code)
@@ -2476,8 +2476,18 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
     return result
 
 
+def _live_launch_failed(data_dir: Path, cmd_id: str, detail: str) -> None:
+    """The helper of a live session could not start on the endpoint: end the waiting session and say why."""
+    _pty_launch_failed(cmd_id, detail)
+    with _RD_LOCK:
+        rd = [sid for sid, s in _RD_SESSIONS.items() if s.get("launch_cmd_id") == cmd_id and not s.get("agent_seen_ts") and not _rd_over(s)]
+    for sid in rd:
+        stop_rd_session(data_dir, sid, actor="agent", status="failed", error=(detail or "").strip()[-1500:])
+    from lannoc_file_relay import launch_failed
+    launch_failed(cmd_id, detail)
+
+
 def _pty_launch_failed(cmd_id: str, detail: str) -> None:
-    """The Web Terminal launch failed on the endpoint: end the waiting session and say why."""
     with _PTY_LOCK:
         for s in _PTY_SESSIONS.values():
             if s.get("launch_cmd_id") != cmd_id or s.get("stop") or s.get("next_seq", 1) > 1:
@@ -4656,6 +4666,24 @@ _RD_SESSIONS: dict[str, dict[str, Any]] = {}
 _RD_LOCK = threading.Lock()
 _RD_COND = threading.Condition(_RD_LOCK)
 
+SESSION_NOT_ACTIVE = {"ok": False, "error_key": "liveErrNotActive", "error": "This session has ended. Open it again."}
+_RD_REFUSED = ("denied", "locked")
+
+
+def _rd_over(s: dict[str, Any]) -> bool:
+    """Ended for good: nothing the endpoint or the page sends later brings it back."""
+    return bool(s.get("stop") or s.get("ended_ts")) or s.get("status") in (*_RD_REFUSED, "ended")
+
+
+def _dispatch_refusal(res: dict[str, Any]) -> dict[str, Any]:
+    """The answer when the command that starts a session could not be queued."""
+    return {"ok": False, "error": "Could not send the start command to the agent.",
+            **{k: res[k] for k in ("error", "error_key", "error_params") if res.get(k)}}
+
+
+def _sent_cmd_id(res: dict[str, Any]) -> str:
+    return str(res.get("cmd_id") or (res.get("command") or {}).get("cmd_id") or "")
+
 
 def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, group_id: str = "ugrp_admins") -> dict[str, Any]:
     if not require_consent:
@@ -4673,6 +4701,7 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
         if not require_consent and (role != "server" or not unatt_cap):
             return {
                 "ok": False,
+                "error_key": "rdErrUnattended",
                 "error": "Unattended Remote Desktop override is only permitted on Server agents enrolled with allow_unattended_rd enabled. Workstation consent is hard-enforced ON.",
             }
         ag["rd_require_consent"] = bool(require_consent)
@@ -4714,6 +4743,8 @@ def _agent_outdated_error(ag: dict[str, Any], what: str) -> dict[str, Any]:
         "ok": False,
         "error_code": "agent_outdated",
         "min_agent_version": MIN_INTERACTIVE_AGENT_VERSION,
+        "error_key": "liveErrOutdated",
+        "error_params": {"have": str(ag.get("agent_version") or "?"), "need": MIN_INTERACTIVE_AGENT_VERSION},
         "error": (
             f"{what} is disabled for this endpoint: its agent is v{ag.get('agent_version') or '?'}, "
             f"and {what.lower()} needs agent v{MIN_INTERACTIVE_AGENT_VERSION} or newer. Update the agent first."
@@ -4811,14 +4842,13 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
         'UIDN="$(/usr/bin/id -u "$U")"\n'
         # No nohup: under launchd it fails with "can't detach from console". Output goes to a file so the
         # agent's script runner does not wait for the helper (it runs as long as the session).
-        f'/bin/launchctl asuser "$UIDN" /usr/bin/sudo -u "$U" "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn}{req} </dev/null >/tmp/lannoc-rd.log 2>&1 &\n'
+        'LOG="$(mktemp /tmp/lannoc-rd.XXXXXX)" || exit 1\n'
+        f'/bin/launchctl asuser "$UIDN" /usr/bin/sudo -u "$U" "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn}{req} </dev/null >"$LOG" 2>&1 &\n'
         'RP=$!; sleep 2\n'
-        'if ! kill -0 "$RP" 2>/dev/null; then echo "The remote desktop helper stopped right after it started:" >&2; tail -n 15 /tmp/lannoc-rd.log >&2; exit 1; fi\n'
+        'if ! kill -0 "$RP" 2>/dev/null; then echo "The remote desktop helper stopped right after it started:" >&2; tail -n 15 "$LOG" >&2; rm -f "$LOG"; exit 1; fi\n'
+        'rm -f "$LOG"\n'
         'echo "Remote desktop helper started in the session of $U (pid $RP)"\n'
     )
-
-
-# _build_linux_rd_relay_script is imported from lannoc_rmm_scripts.py (Phase 24.4).
 
 
 def start_rd_session(
@@ -4838,8 +4868,8 @@ def start_rd_session(
             if "mac-rd" not in (ag.get("features") or []):
                 return {"ok": False, "error_code": "agent_outdated", "error_key": "rmmErrMacRdAgentOutdated",
                         "error": "Remote Desktop on a Mac needs the native Z9 Control Center agent v5.13.1 or newer. Update the agent first."}
-        elif os_k not in ("windows", "linux"):
-            return {"ok": False, "error": "Remote Desktop is available for Windows, macOS, and Linux desktop endpoints."}
+        elif os_k != "windows":
+            return {"ok": False, "error_key": "rdErrOs", "error": "Remote Desktop works on Windows and macOS. Use the Web Terminal for this endpoint."}
         if agent_too_old_for_interactive(ag):
             return _agent_outdated_error(ag, "Remote Desktop")
         cust_id = str(ag.get("customer_id") or "")
@@ -4871,6 +4901,9 @@ def start_rd_session(
         "created_at": _now_iso(),
         "created_ts": now,
         "updated_ts": now,
+        "operator_seen_ts": now,
+        "agent_seen_ts": 0.0,
+        "data_dir": str(data_dir),
         "width": 0,
         "height": 0,
         "frame_b64": "",
@@ -4881,11 +4914,8 @@ def start_rd_session(
         "stop": False,
     }
     is_mac = os_k == "macos"
-    is_linux = os_k == "linux"
     if is_mac:
         scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
-    elif is_linux:
-        scr = _build_linux_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
     else:
         scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent,
                                              pass_pin="rd-pin-arg" in (ag.get("features") or []))
@@ -4893,19 +4923,17 @@ def start_rd_session(
         data_dir,
         agent_id,
         scr,
-        shell="bash" if (is_mac or is_linux) else "powershell",
+        shell="bash" if is_mac else "powershell",
         script_name=f"[Remote Desktop] {rec['operator']} ({'consent' if require_consent else 'unattended'})",
         timeout_sec=600,
         actor=rec["operator"],
         inject_sdk=False,
     )
     if not disp.get("ok"):
-        return {"ok": False, "error": str(disp.get("error") or "Failed to dispatch Remote Desktop session")}
+        return _dispatch_refusal(disp)
+    rec["launch_cmd_id"] = _sent_cmd_id(disp)
 
     with _RD_LOCK:
-        # Prune stale sessions (> 30m)
-        for k in [k for k, v in _RD_SESSIONS.items() if (now - float(v.get("updated_ts", 0))) > 1800]:
-            _RD_SESSIONS.pop(k, None)
         _RD_SESSIONS[sid] = rec
     _slog.log_start(data_dir, sid, "rd", agent_id, hostname, rec["operator"], status=rec["status"],
                     reason=rec["reason"], require_consent=require_consent)
@@ -4917,7 +4945,7 @@ def start_rd_session(
         "operator": rec["operator"],
         "require_consent": require_consent,
     })
-    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs", "clipboard")}}
+    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs", "clipboard", "data_dir")}}
 
 
 def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -4934,6 +4962,9 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
         s = _RD_SESSIONS.get(sid)
         if not s or s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Unknown session", "stop": True}
+        if _rd_over(s):  # a frame that was still on its way
+            return {"ok": True, "inputs": [], "stop": True}
+        s["agent_seen_ts"] = time.time()
         changed = False
         st_in = str(body.get("status") or "").strip().lower()
         st_changed = ""
@@ -4941,12 +4972,17 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             s["status"] = st_in
             st_changed = st_in
             changed = True
+            if st_in != "active":
+                s["ended_ts"] = time.time()
+                s["inputs"] = []
+        # A picture is the last whole one (a JPEG or a video keyframe) and the parts that changed since. Each part keeps
+        # the number of its update, so a page that missed some updates gets what it does not have yet.
         if body.get("frame_b64"):
             s["frame_b64"] = str(body["frame_b64"])[:4_000_000]
             s["frame_kind"] = "full"
-            s["tiles"] = []
+            s["tiles"] = {}
             s["video_chunk_b64"] = ""
-            s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+            s["base_seq"] = s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
             changed = True
         elif isinstance(body.get("tiles"), list) and body["tiles"]:
             clean_tiles = [
@@ -4962,17 +4998,20 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             ]
             if clean_tiles:
                 s["frame_kind"] = "tiles"
-                s["tiles"] = clean_tiles
-                s["video_chunk_b64"] = ""
                 s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+                parts = s["tiles"] if isinstance(s.get("tiles"), dict) else {}
+                for tl in clean_tiles:
+                    parts[(tl["x"], tl["y"])] = (s["frame_seq"], tl)
+                s["tiles"] = dict(list(parts.items())[-4096:])
                 changed = True
         elif body.get("video_chunk_b64"):
             s["frame_kind"] = "video"
             s["video_codec"] = str(body.get("video_codec") or "h264")[:16]
             s["video_keyframe"] = bool(body.get("video_keyframe"))
             s["video_chunk_b64"] = str(body["video_chunk_b64"])[:2_000_000]
-            s["tiles"] = []
-            s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+            s["tiles"] = {}
+            s["frame_b64"] = ""
+            s["base_seq"] = s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
             changed = True
         if body.get("width"):
             s["width"] = int(body["width"])
@@ -5055,7 +5094,8 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                 _RD_COND.wait_for(lambda: bool(s.get("inputs")) or bool(s.get("stop")), timeout=wait)
             out_inputs = list(s.get("inputs") or [])
             s["inputs"] = []
-        stop_flag = bool(s.get("stop")) or s["status"] in ("denied", "locked", "ended")
+        s["agent_seen_ts"] = time.time()
+        stop_flag = _rd_over(s)
     if st_changed == "active":
         _slog.log_update(data_dir, sid, status="active", connected_at=_now_iso())
     elif st_changed in ("denied", "locked", "ended"):
@@ -5072,7 +5112,8 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
         if not s:
-            return {"ok": False, "error": "Session not found"}
+            return dict(SESSION_NOT_ACTIVE)
+        s["operator_seen_ts"] = time.time()
         st0 = s["status"]
         eff_wait = min(wait, 8.0) if st0 == "active" else wait
         if eff_wait and since_frame >= 0 and s["frame_seq"] <= since_frame and not s["stop"]:
@@ -5081,10 +5122,13 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
                 or (since_clip >= 0 and int(s.get("clip_seq") or 0) > since_clip),
                 timeout=eff_wait,
             )
+        s["operator_seen_ts"] = time.time()
         try:
             last_sync_ts = float(s.get("updated_ts") or s.get("created_ts") or time.time())
         except (TypeError, ValueError):
             last_sync_ts = time.time()
+        parts = s["tiles"] if isinstance(s.get("tiles"), dict) else {}
+        whole = int(s.get("base_seq") or 0) > since_frame
         out = {
             "ok": True,
             "session_id": s["session_id"],
@@ -5097,13 +5141,14 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "out_height": int(s.get("out_height") or s["height"] or 0),
             "frame_seq": s["frame_seq"],
             "frame_kind": s.get("frame_kind") or "full",
-            "frame_b64": s["frame_b64"] if (s["frame_seq"] > since_frame and (s.get("frame_kind") or "full") == "full") else "",
-            "tiles": (s.get("tiles") or []) if (s["frame_seq"] > since_frame and s.get("frame_kind") == "tiles") else [],
-            "video_chunk_b64": (s.get("video_chunk_b64") or "") if (s["frame_seq"] > since_frame and s.get("frame_kind") == "video") else "",
+            "frame_b64": s["frame_b64"] if whole else "",
+            "tiles": [tl for n, tl in parts.values() if n > since_frame],
+            "video_chunk_b64": (s.get("video_chunk_b64") or "") if whole else "",
             "video_codec": str(s.get("video_codec") or ""),
             "video_keyframe": bool(s.get("video_keyframe")),
             "clip_seq": int(s.get("clip_seq") or 0),
             "stop": s["stop"],
+            "error": s.get("error") or "",
             "capture_ok": s.get("capture_ok"),
             "as_system": s.get("as_system"),
             "desktop": s.get("desktop") or "",
@@ -5145,8 +5190,8 @@ def rd_send_chat(
     auth_lbl = str(author or ("User" if snd == "user" else "Technician")).strip()[:64]
     with _RD_LOCK:
         s = _RD_SESSIONS.get(sid)
-        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
-            return {"ok": False, "error": "Session is not active"}
+        if not s or _rd_over(s):
+            return dict(SESSION_NOT_ACTIVE)
         if snd == "user" and agent_id and s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Session does not belong to this agent"}
         seq = int(s.get("chat_seq") or 0) + 1
@@ -5189,11 +5234,11 @@ def rd_get_chat(session_id: str, since_seq: int = 0, agent_id: str = "") -> dict
     with _RD_LOCK:
         s = _RD_SESSIONS.get(sid)
         if not s:
-            return {"ok": False, "error": "Session not found", "stop": True}
+            return {**SESSION_NOT_ACTIVE, "stop": True}
         if agent_id and s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Session does not belong to this agent", "stop": True}
         msgs = [m for m in (s.get("chat_messages") or []) if int(m.get("seq") or 0) > since]
-        stop_flag = bool(s.get("stop")) or s.get("status") in ("denied", "ended")
+        stop_flag = _rd_over(s)
         return {
             "ok": True,
             "session_id": sid,
@@ -5255,8 +5300,8 @@ def rd_rtc_signal(
         return {"ok": False, "error": "kind must be offer, answer, ice, or state"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(sid)
-        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
-            return {"ok": False, "error": "Session is not active"}
+        if not s or _rd_over(s):
+            return dict(SESSION_NOT_ACTIVE)
         if r == "agent" and agent_id and s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Session does not belong to this agent"}
         if kind == "offer" and r == "operator":
@@ -5318,7 +5363,7 @@ def rd_rtc_poll(
     with _RD_LOCK:
         s = _RD_SESSIONS.get(sid)
         if not s:
-            return {"ok": False, "error": "Session not found", "stop": True}
+            return {**SESSION_NOT_ACTIVE, "stop": True}
         if r == "agent" and agent_id and s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Session does not belong to this agent", "stop": True}
         peer_ice_key = "rtc_ice_op" if r == "agent" else "rtc_ice_ag"
@@ -5332,11 +5377,12 @@ def rd_rtc_poll(
             "answer": s.get("rtc_answer") if r == "operator" else None,
             "ice_candidates": peer_ice,
             "ice_servers": get_rd_ice_servers(data_dir),
-            "stop": bool(s.get("stop")) or s.get("status") in ("denied", "ended"),
+            "stop": _rd_over(s),
         }
 
 
 _RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor", "codec", "fps", "transport", "privacy", "session")
+_RD_SETTINGS = ("quality", "codec", "fps", "transport")  # how the picture is sent: may be chosen before the session runs
 
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -5345,8 +5391,11 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
         return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
-        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
-            return {"ok": False, "error": "Session is not active"}
+        if not s or _rd_over(s):
+            return dict(SESSION_NOT_ACTIVE)
+        if s.get("status") != "active" and ev_type not in _RD_SETTINGS:
+            # It would be kept and then played on the remote computer the moment its user agrees.
+            return {"ok": False, "error_key": "liveErrWaiting", "error": "The remote computer has not started the session yet."}
         ev: dict[str, Any] = {"type": ev_type}
         if ev_type == "text":
             ev["text"] = str(body.get("text") or "")[:2000]
@@ -5385,8 +5434,7 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
                 s["transport_mode"] = "ws"
         elif ev_type == "privacy":
             en = bool(body.get("enabled"))
-            ev["enabled"] = en
-            s["privacy_curtain"] = en
+            ev["enabled"] = en  # shown as on when the endpoint reports it
         elif ev_type == "session":
             try:
                 ws_id = max(0, min(65535, int(body.get("wts_session_id"))))
@@ -5421,19 +5469,34 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
         return {"ok": True}
 
 
-def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> dict[str, Any]:
+def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin", status: str = "ended", error: str = "") -> dict[str, Any]:
+    """Ends a session. status: how it ended, for the session log (the page shows its own words for each)."""
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
         if not s:
             return {"ok": True, "stopped": False}
         s["stop"] = True
-        s["status"] = "ended"
+        if not s.get("ended_ts"):
+            s["ended_ts"] = time.time()
+            s["status"] = status
+            s["error"] = error
+        s["inputs"] = []
         _RD_COND.notify_all()
         dur = round(time.time() - float(s.get("created_ts") or time.time()), 1)
-        aid = s.get("agent_id", "")
-    _slog.log_update(data_dir, session_id, ended=True, status="ended", ended_by=actor)
-    _append_audit(data_dir, {"action": "rd_session_stopped", "session_id": session_id, "agent_id": aid, "actor": actor, "duration_sec": dur})
+        aid, cmd_id = s.get("agent_id", ""), str(s.get("launch_cmd_id") or "")
+    _take_back_launch(data_dir, cmd_id, actor)
+    _slog.log_update(data_dir, session_id, ended=True, status=status, ended_by=actor)
+    _append_audit(data_dir, {"action": "rd_session_stopped", "session_id": session_id, "agent_id": aid, "actor": actor, "duration_sec": dur, "status": status})
     return {"ok": True, "stopped": True, "duration_sec": dur}
+
+
+def _take_back_launch(data_dir: Path, cmd_id: str, actor: str) -> None:
+    """An endpoint that was offline would otherwise start the helper (and ask its user) when it comes back."""
+    with _STATE_LOCK:
+        cmd = (_load_state_ro(data_dir).get("commands") or {}).get(cmd_id)
+        waiting = bool(cmd) and cmd.get("status") == "queued"
+    if waiting:
+        cancel_queued_command(data_dir, cmd_id=cmd_id, actor=actor)
 
 
 # ---------------------------------------------------------------------------
@@ -6331,7 +6394,7 @@ def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "a
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         inv = ag.get("inventory") or {}
         app = next((x for x in (inv.get("software") or []) if x.get("uid") == uid), None)
         if not app:
@@ -7488,7 +7551,7 @@ def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin"
         if str(ag.get("os") or "").lower() not in ("macos", "darwin"):
             return {"ok": False, "error": "Only for macOS endpoints."}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
     res = dispatch_signed_command(
         data_dir,
         agent_id,
@@ -7501,8 +7564,8 @@ def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin"
         log_as_script=True,
     )
     if not res.get("ok"):
-        return {"ok": False, "error": res.get("error") or "Could not queue the install"}
-    cmd_id = res.get("cmd_id") or (res.get("command") or {}).get("cmd_id") or ""
+        return _dispatch_refusal(res)
+    cmd_id = _sent_cmd_id(res)
     _append_audit(data_dir, {"action": "python_install_queued", "agent_id": agent_id, "operator": operator, "cmd_id": cmd_id})
     return {"ok": True, "cmd_id": cmd_id}
 
@@ -7530,7 +7593,7 @@ def start_pty_session(
         if agent_too_old_for_interactive(ag):
             return _agent_outdated_error(ag, "Web Terminal")
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         hostname = str(ag.get("hostname") or agent_id)
     idle_sec = max(60, min(1800, int(idle_timeout_sec or 300)))
     sid = "pty_" + secrets.token_hex(8)
@@ -7545,6 +7608,8 @@ def start_pty_session(
         "stop": False,
         "started_ts": now_ts,
         "last_activity_ts": now_ts,
+        "operator_seen_ts": now_ts,
+        "agent_seen_ts": 0.0,
         "idle_timeout_sec": idle_sec,
         "input_queue": [],
         "line_buf": "",
@@ -7573,9 +7638,9 @@ def start_pty_session(
         if not win_res.get("ok"):
             with _PTY_LOCK:
                 _PTY_SESSIONS.pop(sid, None)
-            return {"ok": False, "error": win_res.get("error") or "Failed to dispatch the terminal relay to the agent"}
+            return _dispatch_refusal(win_res)
         with _PTY_LOCK:
-            sess["launch_cmd_id"] = str(win_res.get("cmd_id") or (win_res.get("command") or {}).get("cmd_id") or "")
+            sess["launch_cmd_id"] = _sent_cmd_id(win_res)
         _slog.log_start(data_dir, sid, "pty", agent_id, hostname, sess["operator"], status="active")
         _append_audit(data_dir, {"action": "pty_session_started", "session_id": sid, "agent_id": agent_id, "hostname": hostname,
                                  "operator": sess["operator"], "idle_timeout_sec": idle_sec, "shell": sess["shell"]})
@@ -7596,11 +7661,12 @@ def start_pty_session(
         "fi; "
         # No nohup: under launchd (the macOS agent) it fails with "can't detach from console". The relay
         # ignores SIGHUP itself, which is all nohup did.
-        f"\"$PY\" -c \"import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN); import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 & "
+        "LOG=\"$(mktemp /tmp/lannoc-pty.XXXXXX)\" || exit 1; "
+        f"\"$PY\" -c \"import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN); import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >\"$LOG\" 2>&1 & "
         # A relay that stops at once (no config access, no route to the server, ...) would leave the operator
         # waiting forever: report its log instead.
         "RP=$!; sleep 3; "
-        "if ! kill -0 \"$RP\" 2>/dev/null; then echo 'RELAY_EXITED: the terminal relay stopped right after it started:' >&2; tail -n 15 /tmp/lannoc-pty.log >&2; exit 1; fi; "
+        "if ! kill -0 \"$RP\" 2>/dev/null; then echo 'RELAY_EXITED: the terminal relay stopped right after it started:' >&2; tail -n 15 \"$LOG\" >&2; rm -f \"$LOG\"; exit 1; fi; rm -f \"$LOG\"; "
         "echo \"PTY relay running with $PY (pid $RP)\""
     )
     dispatch_res = dispatch_signed_command(
@@ -7614,9 +7680,11 @@ def start_pty_session(
         inject_sdk=False,
     )
     if not dispatch_res.get("ok"):
-        return {"ok": False, "error": dispatch_res.get("error") or "Failed to dispatch PTY relay to agent"}
+        with _PTY_LOCK:
+            _PTY_SESSIONS.pop(sid, None)
+        return _dispatch_refusal(dispatch_res)
     with _PTY_LOCK:
-        sess["launch_cmd_id"] = str(dispatch_res.get("cmd_id") or (dispatch_res.get("command") or {}).get("cmd_id") or "")
+        sess["launch_cmd_id"] = _sent_cmd_id(dispatch_res)
     _slog.log_start(data_dir, sid, "pty", agent_id, hostname, sess["operator"], status="active")
     _append_audit(data_dir, {
         "action": "pty_session_started",
@@ -7648,6 +7716,7 @@ def _pty_session_live(s: dict[str, Any] | None) -> bool:
 
 
 def _pty_log_end(s: dict[str, Any]) -> None:
+    s.setdefault("ended_ts", time.time())
     if s.get("logged_end") or not s.get("data_dir"):
         return
     s["logged_end"] = True
@@ -7692,8 +7761,8 @@ def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> di
         s = _PTY_SESSIONS.get(session_id)
         if not _pty_session_live(s):
             if s and s.get("status") == "idle_timeout":
-                return {"ok": False, "error": "PTY session expired due to inactivity"}
-            return {"ok": False, "error": "PTY session is not active"}
+                return {"ok": False, "error_key": "v56PtyIdle", "error": "PTY session expired due to inactivity"}
+            return dict(SESSION_NOT_ACTIVE)
         if txt:
             s["last_activity_ts"] = time.time()
             s["input_queue"].append(txt)
@@ -7718,7 +7787,7 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
         s = _PTY_SESSIONS.get(sid)
         if not s or s.get("agent_id") != agent_id:
             return {"ok": False, "error": "PTY session not found", "stop": True}
-        now_ts = time.time()
+        now_ts = s["agent_seen_ts"] = time.time()
         _pty_session_live(s)
         out_txt = str(body.get("output") or "")[:65536]
         if out_txt:
@@ -7755,10 +7824,12 @@ def pty_operator_poll(session_id: str, since_seq: int = 0, wait: float = 0) -> d
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(session_id)
         if not s:
-            return {"ok": False, "error": "PTY session not found"}
+            return dict(SESSION_NOT_ACTIVE)
+        s["operator_seen_ts"] = time.time()
         _pty_session_live(s)
         if wait and (s["next_seq"] - 1) <= since_seq and not s["stop"]:
             _PTY_COND.wait_for(lambda: (s["next_seq"] - 1) > since_seq or bool(s["stop"]), timeout=wait)
+            s["operator_seen_ts"] = time.time()
             _pty_session_live(s)
         elapsed_idle = time.time() - s["last_activity_ts"]
         chunks = [c for c in s["chunks"] if c["seq"] > since_seq]
@@ -7775,14 +7846,14 @@ def pty_operator_poll(session_id: str, since_seq: int = 0, wait: float = 0) -> d
         }
 
 
-def stop_pty_session(data_dir: Path, session_id: str) -> dict[str, Any]:
+def stop_pty_session(data_dir: Path, session_id: str, actor: str = "admin", status: str = "ended") -> dict[str, Any]:
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(session_id)
         if not s:
             return {"ok": True, "stopped": False}
         s["stop"] = True
         if s.get("status") == "active":
-            s["status"] = "ended"
+            s["status"] = status
         _PTY_COND.notify_all()
         _pty_log_end(s)
         dur = round(time.time() - s["started_ts"], 1)
@@ -7797,6 +7868,8 @@ def stop_pty_session(data_dir: Path, session_id: str) -> dict[str, Any]:
             "transcript_lines": len(s.get("transcript") or []),
             "transcript_tail": transcript_tail,
         }
+        cmd_id = str(s.get("launch_cmd_id") or "")
+    _take_back_launch(data_dir, cmd_id, actor)
     _append_audit(data_dir, meta)
     return {"ok": True, "stopped": True, "duration_sec": dur, "transcript_lines": meta["transcript_lines"]}
 
