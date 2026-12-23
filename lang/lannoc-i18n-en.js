@@ -5489,6 +5489,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v88ProbeCritPh": "Critical at",
   "v88ProbeHint": "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again.",
   "v90DbNoTls": "This sign-in needs an encrypted connection (TLS) to the database, but it is not available.",
+  "v90DbNoMssql": "SQL Server needs the Python package pymssql on this server. Install it, for example with: {cmd}",
+  "v90DbCert": "SQL Server is there, but no safe connection came about: its certificate was not accepted, or it offers no encryption.",
   "v90ProbeNoNum": "the answer is not a number",
   "v90ProbeAlertNoNum": "Probe {name}: {host} answered, but the OID gives no number",
   "v90ErrFlow": "Pick an automation flow.",

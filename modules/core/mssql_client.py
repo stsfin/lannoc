@@ -2,24 +2,30 @@
 Z9 Control Center — Microsoft SQL Server (MSSQL) Client for Business Mode.
 Drop-in compatible with PGWireClient's context-manager + .query(sql) interface.
 
-Backend priority (zero external pip installs required on Windows):
-  1. Optional `pyodbc` or `pymssql` if installed in Python
-  2. Windows' own `.NET System.Data.SqlClient`, through a PowerShell that stays open between queries
+How it reaches the server:
+  - Windows: the system's own `.NET System.Data.SqlClient`, through a PowerShell that stays open between queries. Nothing to install.
+  - Elsewhere: `pymssql` (FreeTDS). The Docker image has it, the Linux packages ask for it.
 """
 from __future__ import annotations
 
 import atexit
 import base64
+import contextlib
+import datetime
 import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
+import tempfile
 import threading
-from typing import Any
+from pathlib import Path
+from typing import Any, Iterator
 from urllib.parse import parse_qs, unquote, urlparse
 
+from lannoc_common import KeyedError
 from pg_client import translate_outside_literals
 
 _JSON_COLS = {"permissions", "data", "prefs", "details"}
@@ -166,8 +172,37 @@ def close_workers() -> None:
         _end_worker(worker)
 
 
+_tds_turn = threading.Condition()
+_tds_now: dict[str, Any] = {"trust": True, "users": 0}
+
+
+@contextlib.contextmanager
+def _freetds(trust_cert: bool) -> Iterator[None]:
+    """FreeTDS goes on without encryption, and without checking the certificate, unless its settings file says otherwise.
+    It reads the file named in the environment at every sign-in, so sign-ins with the other setting wait for their turn."""
+    with _tds_turn:
+        _tds_turn.wait_for(lambda: not _tds_now["users"] or _tds_now["trust"] == trust_cert)
+        _tds_now["trust"], _tds_now["users"] = trust_cert, _tds_now["users"] + 1
+        if _tds_now["users"] == 1:
+            conf = "[global]\n\tencryption = require\n"
+            if not trust_cert:
+                paths = ssl.get_default_verify_paths()
+                conf += f"\tca file = {paths.cafile or paths.openssl_cafile}\n\tcheck certificate hostname = yes\n"
+            _tds_now["dir"] = tempfile.TemporaryDirectory(prefix="z9_tds_")
+            os.environ["FREETDSCONF"] = str(Path(_tds_now["dir"].name, "freetds.conf"))
+            Path(os.environ["FREETDSCONF"]).write_text(conf, encoding="utf-8")
+    try:
+        yield
+    finally:
+        with _tds_turn:
+            _tds_now["users"] -= 1
+            if not _tds_now["users"]:
+                _tds_now.pop("dir").cleanup()
+                _tds_turn.notify_all()
+
+
 class MSSQLWireClient:
-    """Microsoft SQL Server client using pyodbc/pymssql or Windows .NET System.Data.SqlClient."""
+    """Microsoft SQL Server client: .NET on Windows, pymssql elsewhere."""
 
     def __init__(self, dsn: str, timeout: float = 10.0) -> None:
         u = urlparse(dsn)
@@ -183,12 +218,9 @@ class MSSQLWireClient:
         self.timeout = int(timeout)
         self._py_conn: Any = None
 
-    def _conn_str(self, odbc: bool = False) -> str:
+    def _conn_str(self) -> str:
         def _esc(val: str) -> str:
-            v = str(val or "")
-            if odbc:  # ODBC puts odd characters in braces, .NET in quotation marks
-                return "{" + v.replace("}", "}}") + "}" if any(c in v for c in ";{}'\"=") or v != v.strip() else v
-            return '"' + v.replace('"', '""') + '"'
+            return '"' + str(val or "").replace('"', '""') + '"'
         return (
             f"Server={_esc(f'{self.host},{self.port}')};Database={_esc(self.database)};"
             f"User Id={_esc(self.user)};Password={_esc(self.password)};"
@@ -197,25 +229,38 @@ class MSSQLWireClient:
         )
 
     def connect(self) -> None:
+        if sys.platform == "win32":
+            return  # .NET, in query()
         try:
             import pymssql  # type: ignore
-            self._py_conn = ("pymssql", pymssql.connect(server=self.host, port=self.port, user=self.user, password=self.password, database=self.database, login_timeout=self.timeout, autocommit=True))
-            return
         except ImportError:
-            pass
+            if shutil.which("pwsh"):
+                return
+            raise KeyedError("v90DbNoMssql", "SQL Server needs the Python package pymssql on this server. Install it, for example with: "
+                             "sudo apt install python3-pymssql", {"cmd": "sudo apt install python3-pymssql"}) from None
         try:
-            import pyodbc  # type: ignore
-            self._py_conn = ("pyodbc", pyodbc.connect(f"DRIVER={{ODBC Driver 18 for SQL Server}};{self._conn_str(odbc=True)}", autocommit=True))
-            return
-        except ImportError:
-            pass
-        if sys.platform != "win32" and not shutil.which("pwsh"):
-            raise RuntimeError("MSSQL on Linux/Docker requires pymssql or pyodbc (or run Z9 Control Center on Windows where .NET SqlClient is built in).")
+            with _freetds(self.trust_cert):
+                self._py_conn = pymssql.connect(server=self.host, port=self.port, user=self.user, password=self.password, database=self.database,
+                                                login_timeout=self.timeout, timeout=self.timeout + 5, autocommit=True)
+        except pymssql.Error as exc:
+            raise self._plain(exc) from None
+
+    def _plain(self, exc: Exception) -> Exception:
+        """What went wrong without the driver's own lines around it."""
+        text: Any = exc
+        while isinstance(text, (Exception, tuple)):  # a refused sign-in comes as ((number, text),), and older versions keep the number of an earlier error
+            args = text.args if isinstance(text, Exception) else text
+            text = args[-1] if args else ""
+        text = text.decode("utf-8", "replace") if isinstance(text, bytes) else str(text)
+        said, _, driver = text.partition("DB-Lib error message")
+        if not said.strip() and not self._py_conn and not self.trust_cert and "20009" not in driver and "20002" in driver:  # the server was there, but the two could not agree
+            return KeyedError("v90DbCert", "SQL Server is there, but no safe connection came about: its certificate was not accepted, or it offers no encryption.")
+        return RuntimeError((said.strip() or driver.partition(":\n")[2].split("\n")[0] or text).strip()[:220])
 
     def close(self) -> None:
         if self._py_conn:
             try:
-                self._py_conn[1].close()
+                self._py_conn.close()
             except Exception:
                 pass
             self._py_conn = None
@@ -235,6 +280,8 @@ class MSSQLWireClient:
                     v = json.loads(v)
                 except Exception:
                     pass
+            elif isinstance(v, datetime.datetime):
+                v = v.isoformat()
             elif k in _BOOL_COLS and isinstance(v, (int, str)):
                 v = str(v).lower() in ("1", "true")
             out[k] = v
@@ -243,13 +290,15 @@ class MSSQLWireClient:
     def query(self, sql: str) -> list[dict[str, Any]]:
         tsql = _translate_pg_to_mssql(sql)
         if self._py_conn:
-            _, conn = self._py_conn
-            cur = conn.cursor()
-            cur.execute(tsql)
-            if not cur.description:
-                return []
-            cols = [d[0] for d in cur.description]
-            return [self._normalize_row(dict(zip(cols, r))) for r in cur.fetchall()]
+            cur = self._py_conn.cursor()
+            try:
+                cur.execute(tsql)
+                if not cur.description:
+                    return []
+                cols = [d[0] for d in cur.description]
+                return [self._normalize_row(dict(zip(cols, r))) for r in cur.fetchall()]
+            except Exception as exc:
+                raise self._plain(exc) from None
 
         data = json.loads(_ask_worker(self._conn_str(), tsql, self.timeout + 20))
         return [self._normalize_row(r) for r in (data if isinstance(data, list) else [data]) if isinstance(r, dict)]

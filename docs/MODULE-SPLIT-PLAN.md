@@ -732,7 +732,8 @@ Audit progress:
   - *Tried later*:
     - SQL Server 2022 Express with the Business Mode tests. Each query started a PowerShell of its own (1.1 s); `_ask_worker()` in `mssql_client.py` now keeps one open.
     - The network probe as a systemd service on an x64 Ubuntu server: enrol, restart, update itself, revoke.
-  - *Not tried*: SQL Server from Linux (`pymssql`, `pyodbc`), AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
+    - SQL Server from Linux, with `pymssql` 2.4 on Alpine and 2.3 on Debian. `_freetds()` writes the settings file that makes FreeTDS encrypt and check the certificate.
+  - *Not tried*: AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
   - *Tests*: `test_rmm_fleet_admin`, `test_rmm_agent_removal`, `test_database_engines`, `test_probe_alert_tickets`, `test_rmm_admin_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.

@@ -4,6 +4,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **SQL Server From Linux Was Not Encrypted**: Z9 on Linux with the `pymssql` package talked to SQL Server without encryption, and did not follow `trustServerCertificate=false`. The connection is now always encrypted, and the certificate is checked when you ask for it.
+
+### Added & Changed
+- **SQL Server From Docker and Linux**: The Docker image has the driver for SQL Server, `pymssql`, and the Linux packages install it where the system offers it. When it is missing, Z9 says how to install it. The *About* card lists its licence. The untested way over `pyodbc` is gone.
+
 ### Fixed
 - **SQL Server Was Very Slow**: Business Mode started a new helper program for every question to the database, which took about a second each time. The helper now stays open, and a question takes a few thousandths of a second. Tried on SQL Server 2022 Express.
 - **SQL Server Passwords With Special Characters**: A password with a semicolon, a quotation mark or braces did not work on Windows.

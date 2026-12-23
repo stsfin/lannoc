@@ -27,7 +27,8 @@ The connection to SQL Server is always encrypted. Add `?trustServerCertificate=f
 ### SQL Server
 
 - Z9 on Windows needs nothing extra.
-- Z9 on Linux needs the Python package `pymssql` or `pyodbc`. The Docker image has neither, so choose PostgreSQL or MySQL / MariaDB there.
+- The Docker image has the driver.
+- The `.deb` and `.rpm` packages install the driver `python3-pymssql` when the system offers it. If it is missing, install it with `sudo apt install python3-pymssql` and start Z9 again.
 - Turn on TCP/IP for the server in *SQL Server Configuration Manager*. SQL Server Express has it off at first.
 - Create the database yourself first. Z9 makes only the tables.
 
