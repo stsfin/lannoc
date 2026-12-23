@@ -1374,7 +1374,7 @@
   function layoutHierarchicalTree(nodes, links) {
     let showZbInline = false;
     try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
-    const hideZb = Boolean(window.LanMapDirigera?.isZigbeeHidden?.()) || !showZbInline;
+    const hideZb = !showZbInline;
     const isZbChild = (n) => (typeof app?.isZigbeeChildNode === "function") ? app.isZigbeeChildNode(n) : Boolean(n?.zigbee || n?.matter);
     const activeNodes = hideZb ? nodes.filter((n) => !isZbChild(n)) : nodes;
     const hiddenZbNodes = hideZb ? nodes.filter((n) => isZbChild(n)) : [];

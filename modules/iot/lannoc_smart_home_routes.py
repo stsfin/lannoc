@@ -21,7 +21,9 @@ from ha_client import HaConfig, HomeAssistantClient, apply_ha_snapshot, discover
 from homey_client import apply_homey_snapshot, remove_homey_map_nodes
 from hue_client import apply_hue_snapshot, remove_hue_map_nodes, validate_hue_host
 from hue_client import discover_bridges as discover_hue_bridges
+from lannoc_hub_map import setup_error
 import lannoc_alert_followup
+from lannoc_router import error_answer
 from lannoc_ops import diff_golden_baseline, discover_ssdp_services
 
 
@@ -53,17 +55,50 @@ def _bump_and_save(req: Any, topo: dict[str, Any]) -> dict[str, Any]:
     return meta
 
 
-def _sync_history(rt: dict[str, Any], res: dict[str, Any], source: str, now_iso: str) -> None:
+def _sync_history(rt: dict[str, Any], topo: dict[str, Any], res: dict[str, Any], source: str, now_iso: str) -> None:
     hist = rt["history"]
+    critical = {n.get("id") for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("critical") is True}
     for ev in res.get("cameOnline") or []:
         hist.add_event("online", ev["id"], ev["label"], f"Reachable ({source})", now_iso, persist=False)
     for ev in res.get("wentOffline") or []:
         hist.add_event("offline", ev["id"], ev["label"], f"Unreachable ({source})", now_iso, persist=False)
+        if ev["id"] in critical:  # the next scan no longer sees it as a change
+            rt["notify_alert"]("critical_offline", ev["id"], ev["label"], f"Critical device {ev['label']} went offline", now_iso)
+            rt["page_alert"]("critical_offline", ev["label"])
     if res.get("cameOnline") or res.get("wentOffline"):
         hist.flush()
 
 
-def _clear_nodes(req: Any, remove_fn: Any, name: str) -> None:
+def _check_baseline(req: Any, topo: dict[str, Any], now_iso: str) -> None:
+    rt = req.service("smart_home")
+    if not (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
+        return
+    try:
+        base_path = str(Path(req.topology_path()).parent / "baseline.json")
+        if os.path.exists(base_path):
+            diff = diff_golden_baseline(base_path, topo)
+            miss_n, add_n, miss_l = (len(diff.get(k) or []) for k in ("missingNodes", "addedNodes", "missingLinks"))
+            if miss_n or add_n or miss_l:
+                rt["notify_alert"]("baseline_drift", "baseline", "Golden Baseline Drift",
+                                   f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)", now_iso)
+    except Exception as exc:
+        rt["log"](f"Baseline check after a smart-home sync failed: {exc}")
+
+
+def _stay_off(rt: dict[str, Any], kind: str, client: Any) -> bool:
+    """After "remove from the map": without this the next status scan put every device back. True when a switch changed."""
+    setting, on = ("autoSyncOnScan", "auto_on_scan") if kind == "homeAssistant" else ("syncToMap", "sync_to_map")
+    if not getattr(client.cfg, on, False):
+        return False
+
+    def _mut(saved: dict[str, Any]) -> None:
+        saved[kind] = {**(saved[kind] if isinstance(saved.get(kind), dict) else {}), setting: False}
+
+    rt["save_settings"](_mut)
+    return True
+
+
+def _clear_nodes(req: Any, remove_fn: Any, name: str, kind: str) -> None:
     rt = req.service("smart_home")
     try:
         with req.service("scan_lock"):
@@ -73,13 +108,12 @@ def _clear_nodes(req: Any, remove_fn: Any, name: str) -> None:
             if removed > 0:
                 meta["version"] = int(meta.get("version") or 1) + 1
                 req.service("save_topology")(topo)
-        if name:
-            rt["log"](f"Removed {removed} synced {name} map node(s)")
-        req.send(200, {"ok": True, "removedCount": removed, "version": int(meta.get("version") or 1), "topology": topo})
+        rt["log"](f"Removed {removed} synced {name} map node(s)")
+        sync_off = _stay_off(rt, kind, rt["ha" if kind == "homeAssistant" else kind])
+        req.send(200, {"ok": True, "removedCount": removed, "syncOff": sync_off, "version": int(meta.get("version") or 1), "topology": topo})
     except Exception as exc:
-        if name:
-            rt["log"](f"{name} clear-nodes error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        rt["log"](f"{name} clear-nodes error: {exc}")
+        req.send(500, error_answer(exc, req.path))
 
 
 # --- IKEA DIRIGERA and Philips Hue ------------------------------------------------------------------------------
@@ -88,11 +122,11 @@ def _clear_nodes(req: Any, remove_fn: Any, name: str) -> None:
 _HUB = {
     "dirigera": {"name": "DIRIGERA", "hub": "DIRIGERA Hub", "model": "DIRIGERA Hub for smart products", "secret": "token",
                  "secret_cfg": "token", "has": "hasToken", "apply": apply_dirigera_snapshot, "validate": validate_dirigera_host,
-                 "remove": remove_dirigera_map_nodes, "unpaired": "IKEA DIRIGERA hub not paired / configured (pair in Settings)",
+                 "remove": remove_dirigera_map_nodes,
                  "log_name": "DIRIGERA", "history": "DIRIGERA"},
     "hue": {"name": "Philips Hue", "hub": "Philips Hue Bridge", "model": "Hue Bridge", "secret": "appKey",
             "secret_cfg": "app_key", "has": "hasAppKey", "apply": apply_hue_snapshot, "validate": validate_hue_host,
-            "remove": remove_hue_map_nodes, "unpaired": "Philips Hue Bridge not paired / configured (pair in Settings)",
+            "remove": remove_hue_map_nodes,
             "log_name": "Philips Hue", "history": "Philips Hue"},
 }
 
@@ -125,34 +159,21 @@ def run_hub_sync(req: Any, kind: str, sync_to_map: bool | None = None) -> dict[s
     rt = req.service("smart_home")
     client, last, h = rt[kind], rt[kind + "_status"], _HUB[kind]
     if not client.is_configured:
-        return {"ok": False, "configured": False, "error": h["unpaired"]}
+        return {**setup_error(h["name"]).refusal(), "configured": False}
     use_sync_to_map = bool(client.cfg.sync_to_map) if sync_to_map is None else bool(sync_to_map)
     now_iso = _now_iso()
     t0 = time.monotonic()
+    try:
+        snap = client.fetch_snapshot()  # before the lock: a hub that is switched off would hold up every scan
+    except Exception as exc:
+        last.update({"connected": False, "lastError": str(exc)})
+        raise
     with req.service("scan_lock"):
-        try:
-            snap = client.fetch_snapshot()
-        except Exception as exc:
-            last.update({"connected": False, "lastError": str(exc)})
-            raise
         topo = req.topology()
         res = h["apply"](topo, snap, now_iso, host=client.cfg.host, sync_to_map=use_sync_to_map)
-        _sync_history(rt, res, h["history"], now_iso)
+        _sync_history(rt, topo, res, h["history"], now_iso)
         meta = _bump_and_save(req, topo)
-        if kind == "dirigera" and (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
-            # Only the DIRIGERA sync checks the golden baseline (as it did before the move).
-            try:
-                base_path = str(Path(req.topology_path()).parent / "baseline.json")
-                if os.path.exists(base_path):
-                    diff = diff_golden_baseline(base_path, topo)
-                    miss_n = len(diff.get("missingNodes") or [])
-                    add_n = len(diff.get("addedNodes") or [])
-                    miss_l = len(diff.get("missingLinks") or [])
-                    if miss_n or add_n or miss_l:
-                        rt["notify_alert"]("baseline_drift", "baseline", "Golden Baseline Drift",
-                                           f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)", now_iso)
-            except Exception:
-                pass
+        _check_baseline(req, topo, now_iso)
         rt["record_" + kind](snap, now_iso)
     duration_ms = int((time.monotonic() - t0) * 1000)
     rt["log"](f"{h['log_name']} sync v{meta['version']} done in {duration_ms}ms: "
@@ -279,7 +300,7 @@ def _route_dirigera_pair_complete(req: Any) -> None:
     body = _json_object(req)
     if body is None:
         return
-    client_name = str(body.get("name") or "LanMap").strip() or "LanMap"
+    client_name = str(body.get("name") or "").strip() or "Z9 Control Center"
     _paired(req, "dirigera", req.service("smart_home")["dirigera"].complete_pairing(client_name=client_name))
 
 
@@ -292,7 +313,7 @@ def _route_dirigera_sync(req: Any) -> None:
 
 
 def _route_dirigera_clear_nodes(req: Any) -> None:
-    _clear_nodes(req, remove_dirigera_map_nodes, "DIRIGERA")
+    _clear_nodes(req, remove_dirigera_map_nodes, "DIRIGERA", "dirigera")
 
 
 def _route_hue_status(req: Any) -> None:
@@ -315,7 +336,7 @@ def _route_hue_discover(req: Any) -> None:
                 pass
         req.send(200, {"ok": True, "bridges": bridges})
     except Exception as exc:
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, req.path))
 
 
 def _route_hue_pair(req: Any) -> None:
@@ -325,7 +346,7 @@ def _route_hue_pair(req: Any) -> None:
     client = req.service("smart_home")["hue"]
     host = body.get("host") if "host" in body and body.get("host") is not None else client.cfg.host
     port = body.get("port") if "port" in body and body.get("port") is not None else client.cfg.port
-    app_name = str(body.get("appName") or "lanmap#server").strip() or "lanmap#server"
+    app_name = str(body.get("appName") or "").strip() or "z9#server"
     _paired(req, "hue", client.pair(host, port, app_name=app_name))
 
 
@@ -338,7 +359,7 @@ def _route_hue_sync(req: Any) -> None:
 
 
 def _route_hue_clear_nodes(req: Any) -> None:
-    _clear_nodes(req, remove_hue_map_nodes, "Philips Hue")
+    _clear_nodes(req, remove_hue_map_nodes, "Philips Hue", "hue")
 
 
 # --- Homey ----------------------------------------------------------------------------------------------------
@@ -360,29 +381,26 @@ def _route_homey_sync(req: Any) -> None:
     homey, last = rt["homey"], rt["homey_status"]
     try:
         if not homey.is_configured:
-            req.send(400, {"ok": False, "error": "Homey not configured (enable and enter host + Bearer token in Settings)"})
+            req.send(400, setup_error("Homey").refusal())
             return
         now_iso = _now_iso()
         t0 = time.monotonic()
+        snap = homey.fetch_snapshot()
         with req.service("scan_lock"):
-            snap = homey.fetch_snapshot()
             topo = req.topology()
             res = apply_homey_snapshot(topo, snap, now_iso, host=homey.cfg.host, sync_to_map=homey.cfg.sync_to_map)
+            _sync_history(rt, topo, res, "Homey", now_iso)
             meta = _bump_and_save(req, topo)
             last.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
+            _check_baseline(req, topo, now_iso)
         req.send(200, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, **res, "topology": topo})
     except Exception as exc:
         last.update({"connected": False, "lastError": str(exc)})
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, error_answer(exc, req.path))
 
 
 def _route_homey_clear_nodes(req: Any) -> None:
-    # Unlike the other hubs, this always bumps the map version and answers "removed" (as it did before the move).
-    with req.service("scan_lock"):
-        topo = req.topology()
-        removed = remove_homey_map_nodes(topo)
-        meta = _bump_and_save(req, topo)
-    req.send(200, {"ok": True, "removed": removed, "version": meta["version"], "topology": topo})
+    _clear_nodes(req, remove_homey_map_nodes, "Homey", "homey")
 
 
 # --- Home Assistant -------------------------------------------------------------------------------------------
@@ -394,30 +412,34 @@ def _route_ha_status(req: Any) -> None:
 def _route_ha_test(req: Any) -> None:
     rt = req.service("smart_home")
     last = rt["ha_status"]
+    saved_one = True  # only a test of the saved address says something about its status
     try:
         body = req.http._read_json_body(allow_empty=True)
         cfg = rt["ha"].cfg
         if isinstance(body, dict) and body:
+            saved_one = False
             host_v = validate_ha_host(str(body.get("host") or cfg.host))
             port_v = _port(body.get("port"), cfg.port or 8123)
             https_v = bool(body["https"]) if "https" in body and body["https"] is not None else cfg.https
             tok_v = str(body.get("token") or "").strip() or cfg.token
-            client = HomeAssistantClient(HaConfig(enabled=True, host=host_v, port=port_v, https=https_v, token=tok_v))
+            saved_one = (host_v, port_v, https_v) == (cfg.host, cfg.port, cfg.https)
+            client = HomeAssistantClient(HaConfig(enabled=True, host=host_v, port=port_v, https=https_v, verify_ssl=cfg.verify_ssl, token=tok_v))
         else:
             client = rt["ha"]
         res = client.test_connection()
-        last.update({
-            "connected": True,
-            "lastError": None,
-            "locationName": res.get("locationName", ""),
-            "version": res.get("version", ""),
-            "climateCount": int(res.get("climateCount") or 0),
-        })
+        if saved_one:
+            last.update({
+                "connected": True,
+                "lastError": None,
+                "locationName": res.get("locationName", ""),
+                "version": res.get("version", ""),
+                "climateCount": int(res.get("climateCount") or 0),
+            })
         req.send(200, res)
     except Exception as exc:
-        last["connected"] = False
-        last["lastError"] = str(exc)
-        req.send(400, {"ok": False, "error": str(exc)})
+        if saved_one:
+            last.update({"connected": False, "lastError": str(exc)})
+        req.send(400, error_answer(exc, req.path))
 
 
 def _route_ha_sync(req: Any) -> None:
@@ -429,14 +451,16 @@ def _route_ha_sync(req: Any) -> None:
         with req.service("scan_lock"):
             topo = req.topology()
             summary = apply_ha_snapshot(topo, climates, rt["ha"].cfg.host)
+            _sync_history(rt, topo, summary, "Home Assistant", now_iso)
             meta = _bump_and_save(req, topo)
+            _check_baseline(req, topo, now_iso)
         last.update({"connected": True, "lastSyncAt": now_iso, "lastError": None, "climateCount": len(climates)})
         req.send(200, {"ok": True, "version": int(meta["version"]), "climates": climates, "summary": summary,
                        "topology": topo, "homeAssistant": rt["ha_settings"]()})
     except Exception as exc:
         last["connected"] = False
         last["lastError"] = str(exc)
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, error_answer(exc, req.path))
 
 
 def _route_ha_publish_sensors(req: Any) -> None:
@@ -444,14 +468,52 @@ def _route_ha_publish_sensors(req: Any) -> None:
 
 
 def _route_ha_clear_nodes(req: Any) -> None:
-    _clear_nodes(req, remove_ha_map_nodes, "")
+    _clear_nodes(req, remove_ha_map_nodes, "Home Assistant", "homeAssistant")
 
 
 def _route_ha_mdns(req: Any) -> None:
     try:
         req.send(200, {"ok": True, "devices": discover_matter_mdns(1.5)})
     except Exception as exc:
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, req.path))
+
+
+# --- the status scan --------------------------------------------------------------------------------------------
+
+def sync_on_scan(rt: dict[str, Any], topo: dict[str, Any], now_iso: str) -> dict[str, dict[str, Any]]:
+    """Reads every hub whose card asks for it during a status scan, and writes into the scan's map. The scan itself notes in
+    the history what changed. A hub that does not answer costs its timeout and nothing else."""
+    out: dict[str, dict[str, Any]] = {}
+    for kind in ("dirigera", "hue", "homey", "homeAssistant"):
+        client = rt["ha" if kind == "homeAssistant" else kind]
+        last = rt["ha_status" if kind == "homeAssistant" else kind + "_status"]
+        cfg = client.cfg
+        info = out[kind] = {"configured": bool(client.is_configured), "synced": False, "error": None}
+        auto = cfg.auto_on_scan if kind == "homeAssistant" else cfg.auto_sync_on_scan
+        if not (cfg.enabled and client.is_configured and auto):
+            continue
+        try:
+            if kind == "homeAssistant":
+                climates = client.fetch_climate_devices()
+                res = apply_ha_snapshot(topo, climates, cfg.host)
+                last.update({"connected": True, "lastSyncAt": now_iso, "lastError": None, "climateCount": len(climates)})
+                info.update({"addedCount": res["added"], "updatedCount": res["updated"], "totalDevices": res["total"]})
+            elif kind == "homey":
+                snap = client.fetch_snapshot()
+                res = apply_homey_snapshot(topo, snap, now_iso, host=cfg.host, sync_to_map=bool(cfg.sync_to_map))
+                last.update({"connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
+                info.update({"addedCount": res["added"], "updatedCount": res["updated"], "totalDevices": res["deviceCount"]})
+            else:
+                snap = client.fetch_snapshot()
+                res = _HUB[kind]["apply"](topo, snap, now_iso, host=cfg.host, sync_to_map=bool(cfg.sync_to_map))
+                rt["record_" + kind](snap, now_iso)
+                info.update({k: res[k] for k in ("totalDevices", "reachableDevices", "lowBatteryCount", "addedCount", "updatedCount")})
+            info["synced"] = True
+        except Exception as exc:
+            info["error"] = str(exc)
+            last.update({"connected": False, "lastError": str(exc)})
+            rt["log"](f"{kind} skipped in the status scan: {exc}")
+    return out
 
 
 ROUTES = [

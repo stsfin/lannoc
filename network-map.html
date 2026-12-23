@@ -2805,11 +2805,12 @@
         </div>
         <div class="hint" id="set-ha-token-hint">Paste a Home Assistant Long-Lived Access Token from your HA Profile page.</div>
       </div>
+      <label class="check-row"><input type="checkbox" id="set-ha-autoscan" /> Auto-sync during status scans</label>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn primary" id="btn-ha-save">💾 Save HA Settings</button>
         <button type="button" class="btn" id="btn-ha-test">🔌 Test HA</button>
         <button type="button" class="btn" id="btn-ha-sync">🌡️ Sync Thermostats</button>
-        <button type="button" class="btn" id="btn-ha-publish">📡 Push LanMap Sensors</button>
+        <button type="button" class="btn" id="btn-ha-publish">📡 Push Z9 Sensors</button>
         <button type="button" class="btn" id="btn-ha-mdns">📡 Matter / Thread mDNS Scan</button>
         <button type="button" class="btn danger" id="btn-ha-clear-nodes">🗑 Remove Synced HA Nodes</button>
       </div>
@@ -3333,6 +3334,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/security/lannoc-dns-control.js"></script>
 <script src="modules/iot/lannoc-media.js"></script>
 <script src="modules/iot/lannoc-dirigera.js"></script>
+<script src="modules/iot/lannoc-hub-state.js"></script>
 <script src="modules/iot/lannoc-hue.js"></script>
 <script src="modules/iot/lannoc-ha.js"></script>
 <script src="modules/iot/lannoc-prusa.js"></script>
@@ -4259,14 +4261,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     zonesLayer.innerHTML = "";
     if (!showZones) return;
     const { w: cw, h: ch } = getCardSize();
-    const hideZigbee = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const visibleCheck = typeof isVisibleFn === "function"
       ? isVisibleFn
       : (n => (protocolSubMap ? getNodeProtocolKind(n) === protocolSubMap : (showZigbeeInline || !isZigbeeChildNode(n))));
     const byRoom = {};
     for (const n of data.nodes) {
       if (!visibleCheck(n)) continue;
-      if (hideZigbee && !protocolSubMap && isZigbeeChildNode(n)) continue;
       if (isolatedIds && !isolatedIds.has(n.id)) continue;
       const r = (n.room || "").trim();
       if (!r || r === "Mobile") continue;
@@ -4506,7 +4506,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
     const { w: cw, h: ch } = getCardSize();
     const compact = Boolean(window.LanMapViz?.isCompact?.());
-    const hideZigbee = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const focusSets = window.LanMapViz?.getFocusSets?.(data) || null;
     const multiIds = window.LanMapMedia?.getSelectedIds?.() || null;
     const isolatedIds = getIsolatedVisibleIds();
@@ -4579,7 +4578,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (!a || !b) continue;
       if (!isVisibleInSubMap(a) || !isVisibleInSubMap(b)) continue;
       if (hideWifi && (link.type === "wifi" || (!link.confirmed && link.type === "inferred") || isWifiOrUnconfirmedNode(a) || isWifiOrUnconfirmedNode(b))) continue;
-      if (hideZigbee && !protocolSubMap && (link.type === "zigbee" || isZigbeeChildNode(a) || isZigbeeChildNode(b))) continue;
       if (isolatedIds && (!isolatedIds.has(a.id) || !isolatedIds.has(b.id))) continue;
 
       const style = LINK_STYLE[link.type] || LINK_STYLE.inferred;
@@ -4674,7 +4672,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     for (const node of data.nodes) {
       if (!isVisibleInSubMap(node)) continue;
       if (hideWifi && isWifiOrUnconfirmedNode(node)) continue;
-      if (hideZigbee && !protocolSubMap && isZigbeeChildNode(node)) continue;
       if (isolatedIds && !isolatedIds.has(node.id)) continue;
       const st = CAT_STYLE[node.category] || CAT_STYLE.unknown;
       const wanLike = isWanNode(node);
@@ -4880,7 +4877,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     window.LanMapV29?.renderAnnotationsOnMap?.();
 
     // On Main Map, render clickable Zigbee & Matter summary group boxes attached per hub/bridge
-    if (!protocolSubMap && !showZigbeeInline && !hideZigbee && !isolatedIds) {
+    if (!protocolSubMap && !showZigbeeInline && !isolatedIds) {
       const fallbackHub = data.nodes.find(n => n.category === "smarthome") || data.nodes.find(n => n.category === "router") || data.nodes[0];
       const findHubFor = (node) => {
         const directId = node.bridgeId || node.hubId || node.parentId || "";
@@ -5295,11 +5292,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (ra !== rb) return ra.localeCompare(rb);
       return (a.label || "").localeCompare(b.label || "");
     });
-    let zigbeeCount = 0, matterCount = 0, onlineCount = 0, offlineCount = 0;
+    // "" when the hub does not say: a thermostat behind Home Assistant can be anything
+    const protoOf = (n) => ({ matter: "Matter", zigbee: "Zigbee", zwave: "Z-Wave", thread: "Thread" }[n.protocol] || (n.dirigeraId || n.hueId ? "Zigbee" : ""));
+    let onlineCount = 0, offlineCount = 0;
+    const byProto = {};
     rows.forEach(n => {
-      const proto = getNodeProtocolKind(n);
-      if (proto === "matter") matterCount++;
-      else zigbeeCount++;
+      if (protoOf(n)) byProto[protoOf(n)] = (byProto[protoOf(n)] || 0) + 1;
       const st = getNodeOnlineState(n);
       if (st === true) onlineCount++;
       else if (st === false) offlineCount++;
@@ -5309,15 +5307,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const devWord = rows.length === 1 ? tt("ui.device", "device") : tt("ui.devices", "devices");
       const onWord = tt("ui.onlineLower", "online");
       const offWord = tt("ui.offlineLower", "offline");
-      summary.textContent = `${rows.length} ${devWord} (${zigbeeCount} Zigbee · ${matterCount} Matter · ${onlineCount} ${onWord}${offlineCount ? ` · ${offlineCount} ${offWord}` : ""})`;
+      summary.textContent = `${rows.length} ${devWord} (${Object.entries(byProto).map(([p, c]) => `${c} ${p} · `).join("")}${onlineCount} ${onWord}${offlineCount ? ` · ${offlineCount} ${offWord}` : ""})`;
     }
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">${escapeHtml(window.LanMapI18n?.t?.("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet.") || "No paired Zigbee/Matter devices reported yet.")}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows.map(n => {
-      const proto = getNodeProtocolKind(n);
-      const protoLabel = proto === "matter" ? "Matter" : "Zigbee";
+      const protoLabel = protoOf(n);
       const up = (data.links || []).find(l => l.to === n.id);
       const upNode = up ? getNode(up.from) : null;
       const hubLabel = n.zigbee?.hub || n.matter?.hub || n.source || (upNode ? upNode.label : "") || "";
@@ -5334,13 +5331,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         : `<span style="color:var(--muted)">—</span>`;
       const infoParts = [];
       const liveState = n.state || n.zigbee?.state || n.matter?.state || n.dirigeraMeta?.stateSummary || n.hueMeta?.stateSummary || n.haClimate?.summary;
-      if (liveState) infoParts.push(String(liveState));
+      if (liveState) infoParts.push(window.LanMapHubState.text(liveState));
       if (n.zigbee?.lqi != null) infoParts.push(`LQI ${n.zigbee.lqi}`);
       if (n.model) infoParts.push(String(n.model));
       const infoText = infoParts.length ? infoParts.join(" · ") : (n.notes || "—");
       return `<tr class="${onlineState === false ? "row-offline" : ""}" data-nid="${escapeHtml(n.id)}">
         <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${escapeHtml(n.label)}</span></div><div style="font-size:11px;color:var(--muted);margin-left:21px">${escapeHtml(n.vendor || "")}</div></td>
-        <td><span style="font-weight:600">${escapeHtml(protoLabel)}</span>${hubLabel ? ` <span style="color:var(--muted)">· ${escapeHtml(hubLabel)}</span>` : ""}</td>
+        <td><span style="font-weight:600">${escapeHtml(protoLabel)}</span>${hubLabel ? ` <span style="color:var(--muted)">${protoLabel ? "· " : ""}${escapeHtml(hubLabel)}</span>` : ""}</td>
         <td>${escapeHtml(n.room || "—")}</td>
         <td>${statusHtml}</td>
         <td>${batHtml}</td>
@@ -6054,7 +6051,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   function fitView() {
     window.LanMapMedia?.relayoutForViewport?.();
     if (!data.nodes.length) return;
-    const hideZigbee = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const isolatedIds = getIsolatedVisibleIds();
     const subMapHubIds = new Set();
     if (protocolSubMap) {
@@ -6070,7 +6066,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const baseVisible = data.nodes.filter(n => {
       if (isolatedIds && !isolatedIds.has(n.id)) return false;
       if (protocolSubMap) return getNodeProtocolKind(n) === protocolSubMap || subMapHubIds.has(n.id);
-      if (hideZigbee && isZigbeeChildNode(n)) return false;
       if (!showZigbeeInline && isZigbeeChildNode(n)) return false;
       return true;
     });
@@ -8250,6 +8245,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       matter: data.nodes.filter(n => getNodeProtocolKind(n) === "matter").length
     }),
     isZigbeeChildNode,
+    getNodeProtocolKind,
     setRoomFilter,
     getIsolateRoom: () => isolateRoom,
     setIsolateRoom,

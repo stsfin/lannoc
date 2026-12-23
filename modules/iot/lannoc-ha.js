@@ -68,6 +68,7 @@
     if (portEl && document.activeElement !== portEl) portEl.value = String(ha.port || 8123);
     const httpsEl = byId("set-ha-https");
     if (httpsEl) httpsEl.checked = Boolean(ha.https);
+    if (byId("set-ha-autoscan")) byId("set-ha-autoscan").checked = Boolean(ha.autoSyncOnScan);
     const tokHint = byId("set-ha-token-hint");
     if (tokHint) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -85,7 +86,7 @@
       host: (byId("set-ha-host")?.value || "").trim(),
       port: Number(byId("set-ha-port")?.value) || 8123,
       https: Boolean(byId("set-ha-https")?.checked),
-      syncToMap: true
+      autoSyncOnScan: Boolean(byId("set-ha-autoscan")?.checked)
     };
     const tok = (byId("set-ha-token")?.value || "").trim();
     if (includeToken && tok) p.token = tok;
@@ -101,7 +102,7 @@
         body: JSON.stringify({ homeAssistant: gatherHaPayload(true) })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       const tokEl = byId("set-ha-token");
       if (tokEl) tokEl.value = "";
       applySettingsUi(res);
@@ -123,12 +124,10 @@
         body: JSON.stringify(gatherHaPayload(true))
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       showHaMsg("ok", `✓ ${t("ui.connectedLabel", "Connected")}: ${res.locationName || "Home Assistant"} (v${res.version || "?"}) · ${res.climateCount || 0} ${t("ui.climateWord", "climate")} / ${res.totalEntities || 0} ${t("ui.entitiesWord", "entities")}`);
     } catch (err) {
-      const rawErr = String(err?.message || err);
-      const errMsg = rawErr.includes("Long-Lived Access Token is not configured") ? t("ui.haNotConfiguredErr", rawErr) : rawErr;
-      showHaMsg("err", `${t("ui.connFailedPrefix", "Connection failed")}: ${errMsg}`);
+      showHaMsg("err", `${t("ui.connFailedPrefix", "Connection failed")}: ${err.message}`);
     } finally {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       if (btn) { btn.disabled = false; btn.textContent = t("ui.haTestBtn", "🔌 Test HA"); }
@@ -146,7 +145,7 @@
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       if (res.topology) {
         // take over the synced topology (the partial merge kept stale climate setpoints / hvac state)
         if (app?.applyLiveTopology) app.applyLiveTopology(res.topology);
@@ -162,9 +161,7 @@
       else showHaMsg("ok", msg);
     } catch (err) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      const rawErr = String(err?.message || err);
-      const errMsg = /Long-Lived Access Token is not configured/i.test(rawErr) ? t("ui.haNotConfiguredErr", rawErr) : (window.LanMapI18n?.translateMsg?.(rawErr) || rawErr);
-      const errTxt = `${t("ui.haSyncFailed", "HA sync failed:")} ${errMsg}`;
+      const errTxt = `${t("ui.haSyncFailed", "HA sync failed:")} ${err.message}`;
       if (fromToolbar) app?.flashBanner?.(`⚠ ${errTxt}`, 5000);
       else showHaMsg("err", errTxt);
     } finally {
@@ -179,7 +176,7 @@
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/clear-nodes`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       const d = app?.getData?.();
       if (d) {
         const haIds = new Set((d.nodes || []).filter((n) => n.haEntityId).map((n) => n.id));
@@ -189,7 +186,7 @@
         app?.render?.();
         app?.renderInspector?.();
       }
-      showHaMsg("ok", t("ui.haRemovedNodes", "✓ Removed {n} synced Home Assistant node(s).").replace("{n}", String(res.removedCount || 0)));
+      showHaMsg("ok", t("ui.haRemovedNodes", "✓ Removed {n} synced Home Assistant node(s).").replace("{n}", String(res.removedCount || 0)) + window.LanMapDirigera.syncOffNote(res, "set-ha-autoscan"));
     } catch (err) {
       showHaMsg("err", `${t("ui.removeNodesFailed", "Failed to remove nodes:")} ${err?.message || err}`);
     }
@@ -203,11 +200,11 @@
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/mdns-discover`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       const devs = res.devices || [];
       if (out) {
         out.innerHTML = devs.length
-          ? devs.map((d) => `<div class="merge-item-row"><div><b>${esc(d.kind)}</b> · <code>${esc(d.ip)}</code></div><div class="hint">${esc(d.sample || "")}</div></div>`).join("")
+          ? devs.map((d) => `<div class="merge-item-row"><div><b>${esc(d.kind)}</b> · <code>${esc(d.ip)}</code></div><div class="hint">${esc(d.name || "")}</div></div>`).join("")
           : `<div class="hint">${esc(t("ui.haMdnsEmpty", "No Matter / Thread border-router mDNS responses heard within 1.5s (requires Linux/Docker host network or local subnet multicast)."))}</div>`;
       }
     } catch (err) {
@@ -223,8 +220,8 @@
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     return `<div class="kv-box">
       <div class="kv-row"><span>${esc(t("ui.haEntityLabel", "HA Entity"))}</span><span><code>${esc(node.haEntityId || "")}</code></span></div>
-      <div class="kv-row"><span>${esc(t("ui.haClimateLabel", "Climate"))}</span><span style="font-weight:600;color:#38bdf8">${esc(hc.summary || hc.state || "—")}</span></div>
-      ${hc.hvacAction ? `<div class="kv-row"><span>${esc(t("ui.haHvacActionLabel", "HVAC Action"))}</span><span>${esc(hc.hvacAction)}</span></div>` : ""}
+      <div class="kv-row"><span>${esc(t("ui.haClimateLabel", "Climate"))}</span><span style="font-weight:600;color:#38bdf8">${esc(window.LanMapHubState.text(hc.summary || hc.state || "—"))}</span></div>
+      ${hc.hvacAction ? `<div class="kv-row"><span>${esc(t("ui.haHvacActionLabel", "HVAC Action"))}</span><span>${esc(window.LanMapHubState.text(hc.hvacAction))}</span></div>` : ""}
     </div>`;
   }
 
@@ -239,12 +236,12 @@
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const btn = byId("btn-ha-publish");
       if (btn) btn.disabled = true;
-      showHaMsg("info", t("ui.publishingHaSensors", "📡 Publishing LanMap sensors to Home Assistant…"));
+      showHaMsg("info", t("ui.publishingHaSensors", "📡 Publishing Z9 sensors to Home Assistant…"));
       try {
         const resp = await authFetch(`${apiBase()}/api/ha/publish-sensors`, { method: "POST" });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-        const tpl = t("ui.publishedHaSensors", "📡 Published {n} LanMap sensor(s) to Home Assistant.");
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        const tpl = t("ui.publishedHaSensors", "📡 Published {n} Z9 sensor(s) to Home Assistant.");
         showHaMsg("ok", tpl.replace("{n}", String(res.published || 0)));
       } catch (err) {
         showHaMsg("err", `⚠ ${t("ui.publishHaFailed", "Publish failed")}: ${err.message}`);
@@ -255,15 +252,18 @@
     byId("btn-ha-clear-token")?.addEventListener("click", async () => {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       if (!confirm(t("ui.haConfirmClearToken", "Clear saved Home Assistant access token?"))) return;
-      const resp = await authFetch(`${apiBase()}/api/settings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ homeAssistant: { clearToken: true } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (resp.ok && res.ok) {
+      try {
+        const resp = await authFetch(`${apiBase()}/api/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ homeAssistant: { clearToken: true } })
+        });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
         applySettingsUi(res);
-        showHaMsg("ok", "✓ Saved Home Assistant token cleared.");
+        showHaMsg("ok", t("ui.shKeyCleared", "The saved key was removed."));
+      } catch (err) {
+        showHaMsg("err", err.message);
       }
     });
   }

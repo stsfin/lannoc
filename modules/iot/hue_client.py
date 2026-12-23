@@ -24,6 +24,11 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from lannoc_common import KeyedError
+from lannoc_hub_map import (
+    add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, port_error, repair_error, request_error, setup_error,
+)
+
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
 
@@ -36,32 +41,32 @@ def _env_bool(name: str, default: bool) -> bool:
 
 def _parse_port(val: Any, default_port: int = 443) -> int:
     if isinstance(val, bool):
-        raise ValueError("Invalid Philips Hue port")
+        raise port_error()
     try:
         p = int(val)
     except (TypeError, ValueError) as exc:
-        raise ValueError("Invalid Philips Hue port") from exc
+        raise port_error() from exc
     if p < 1 or p > 65535:
-        raise ValueError("Philips Hue port must be between 1 and 65535")
+        raise port_error()
     return p
 
 
 def validate_hue_host(raw_host: Any) -> str:
     """Validate and return a clean IPv4 address or RFC-1123 hostname (without scheme/port/path)."""
     if not isinstance(raw_host, str):
-        raise ValueError("Valid Philips Hue Bridge host / IP is required")
+        raise host_error("Philips Hue Bridge")
     host = raw_host.strip()
     if not host:
-        raise ValueError("Philips Hue Bridge host / IP is required")
+        raise host_error("Philips Hue Bridge")
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
-        raise ValueError("Philips Hue host must be an IPv4 address or hostname (without http://, port, or path)")
+        raise host_error("Philips Hue Bridge")
     try:
         ipaddress.IPv4Address(host)
         return host
     except ValueError:
         pass
     if not HOSTNAME_RE.match(host) or ".." in host:
-        raise ValueError("Invalid Philips Hue hostname or IPv4 address")
+        raise host_error("Philips Hue Bridge")
     return host
 
 
@@ -221,8 +226,8 @@ class HueClient:
         return ctx
 
     def _base_url(self, host: str, port: int) -> str:
-        scheme = "http" if port == 80 else "https"
-        return f"{scheme}://{host}:{port}"
+        # CLIP API v2 only exists over HTTPS. Pairing used to fall back to port 80 and save it, and then nothing could be read.
+        return f"https://{host}:{443 if port == 80 else port}"
 
     def _request_json(
         self,
@@ -254,17 +259,19 @@ class HueClient:
                 pass
             raise HTTPErrorWithBody(int(exc.code), _redact(str(exc), secret_to_redact), err_body) from exc
         except Exception as exc:
-            raise RuntimeError(_redact(f"Philips Hue request failed: {exc}", secret_to_redact)) from exc
+            at = urllib.parse.urlsplit(url)
+            raise request_error("Philips Hue Bridge", at.hostname or "", at.port or 443, exc) from exc
 
-    def pair(self, host: Any, port: Any = 443, app_name: str = "lanmap#server") -> dict[str, Any]:
+    def pair(self, host: Any, port: Any = 443, app_name: str = "z9#server") -> dict[str, Any]:
         """Pair with the Hue Bridge after the user presses the physical top Link button."""
         clean_host = validate_hue_host(host)
         clean_port = _parse_port(port, 443)
+        clean_port = 443 if clean_port == 80 else clean_port
         with self._lock:
             verify_ssl = self.cfg.verify_ssl
             timeout_sec = self.cfg.timeout_sec
 
-        clean_name = re.sub(r"[^A-Za-z0-9#_.-]", "", str(app_name or "lanmap#server")).strip()[:40] or "lanmap#server"
+        clean_name = re.sub(r"[^A-Za-z0-9#_.-]", "", str(app_name or "z9#server")).strip()[:40] or "z9#server"
         if "#" not in clean_name:
             clean_name = f"{clean_name[:28]}#server"
         payload = json.dumps({"devicetype": clean_name, "generateclientkey": True}).encode("utf-8")
@@ -279,28 +286,11 @@ class HueClient:
                 verify_ssl=verify_ssl,
                 timeout_sec=timeout_sec,
             )
-        except RuntimeError as exc:
-            # Fallback to HTTP port 80 if HTTPS 443 failed at transport level
-            if clean_port == 443:
-                try:
-                    _status, parsed = self._request_json(
-                        f"http://{clean_host}:80/api",
-                        method="POST",
-                        headers={"Content-Type": "application/json"},
-                        data=payload,
-                        verify_ssl=False,
-                        timeout_sec=timeout_sec,
-                    )
-                    clean_port = 80
-                except Exception:
-                    raise exc
-            else:
-                raise
         except HTTPErrorWithBody as exc:
-            raise RuntimeError(f"Philips Hue Bridge HTTP {exc.code}: {exc.body[:200] or exc.msg}") from exc
+            raise pair_error("Philips Hue Bridge", f"HTTP {exc.code} {exc.body[:150] or exc.msg}") from exc
 
         if not isinstance(parsed, list) or not parsed or not isinstance(parsed[0], dict):
-            raise RuntimeError("Unexpected response from Philips Hue Bridge /api")
+            raise bad_answer("Philips Hue Bridge")
 
         first = parsed[0]
         if isinstance(first.get("error"), dict):
@@ -308,15 +298,12 @@ class HueClient:
             err_type = err.get("type")
             desc = str(err.get("description") or "Unknown Hue error")
             if err_type == 101:
-                raise RuntimeError(
-                    "Link button on top of the Philips Hue Bridge has not been pressed yet. "
-                    "Press the round Link button on top of the Hue Bridge, then click Pair within 30 seconds."
-                )
-            raise RuntimeError(f"Philips Hue pairing error ({err_type}): {desc}")
+                raise button_error("Philips Hue Bridge")
+            raise pair_error("Philips Hue Bridge", desc)
 
         success = first.get("success")
         if not isinstance(success, dict) or not str(success.get("username") or "").strip():
-            raise RuntimeError("Philips Hue Bridge did not return an application key")
+            raise pair_error("Philips Hue Bridge", "no key")
 
         app_key = str(success["username"]).strip()
         return {
@@ -344,7 +331,7 @@ class HueClient:
             secret_to_redact=app_key,
         )
         if not isinstance(parsed, dict) or not isinstance(parsed.get("data"), list):
-            return []
+            raise bad_answer("Philips Hue Bridge")
         return [d for d in parsed["data"] if isinstance(d, dict)]
 
     def fetch_snapshot(
@@ -362,15 +349,17 @@ class HueClient:
         raw_key = app_key_override if app_key_override is not None else cfg.app_key
         app_key = str(raw_key or "").strip()
         if not app_key:
-            raise ValueError("Philips Hue application key is required (pair the Bridge first)")
+            raise setup_error("Philips Hue Bridge")
 
         base_url = self._base_url(clean_host, clean_port)
         try:
             raw_devices = self._get_clip_v2(base_url, "device", app_key, cfg.verify_ssl, cfg.timeout_sec)
+            # without it every lamp would count as reachable
+            raw_conn = self._get_clip_v2(base_url, "zigbee_connectivity", app_key, cfg.verify_ssl, cfg.timeout_sec)
         except HTTPErrorWithBody as exc:
             if exc.code in (401, 403):
-                raise RuntimeError("Philips Hue Bridge rejected the application key (HTTP 401/403) — re-pair the Bridge") from exc
-            raise RuntimeError(_redact(f"Philips Hue CLIP v2 error (HTTP {exc.code})", app_key)) from exc
+                raise repair_error("Philips Hue Bridge") from exc
+            raise KeyedError("shErrHttp", f"Philips Hue Bridge answered with an error (HTTP {exc.code}).", {"name": "Philips Hue Bridge", "code": exc.code}) from exc
 
         def _safe_clip(res_name: str) -> list[dict[str, Any]]:
             try:
@@ -378,11 +367,14 @@ class HueClient:
             except Exception:
                 return []
 
-        raw_conn = _safe_clip("zigbee_connectivity")
         raw_power = _safe_clip("device_power")
         raw_lights = _safe_clip("light")
         raw_rooms = _safe_clip("room")
         raw_bridges = _safe_clip("bridge")
+        # what the sensors measure, and only where the bridge has such sensors
+        offered = {str(sv.get("rtype")) for d in raw_devices for sv in d.get("services") or [] if isinstance(sv, dict)}
+        sensed = {kind: {str((o.get("owner") or {}).get("rid")): o for o in _safe_clip(kind)}
+                  for kind in ("motion", "contact", "temperature") if kind in offered}
 
         # Index auxiliary resources by owner device rid or resource id
         conn_by_id: dict[str, dict[str, Any]] = {str(c.get("id") or ""): c for c in raw_conn if c.get("id")}
@@ -466,7 +458,7 @@ class HueClient:
             if isinstance(conn_obj, dict):
                 status_str = str(conn_obj.get("status") or "").strip().lower()
                 if status_str:
-                    reachable = status_str == "connected"
+                    reachable = status_str in ("connected", "unidirectional_incoming")  # the second: a switch that only sends
                 mac_addr = str(conn_obj.get("mac_address") or "").strip().upper()
 
             # Battery
@@ -489,17 +481,17 @@ class HueClient:
             # Light / plug state summary
             summary_parts: list[str] = []
             light_obj = light_by_owner.get(dev_id) or light_by_id.get(service_rids.get("light", ""))
-            if isinstance(light_obj, dict):
+            if not reachable:  # the bridge keeps the last state of a lamp without power
+                summary_parts.append("Unreachable")
+            elif isinstance(light_obj, dict):
                 is_on = bool(((light_obj.get("on") or {}).get("on")))
                 dim = _to_int(((light_obj.get("dimming") or {}).get("brightness")))
                 if is_on:
                     summary_parts.append(f"On ({dim}%)" if dim is not None else "On")
                 else:
                     summary_parts.append("Off")
-            elif not reachable:
-                summary_parts.append("Unreachable")
             else:
-                summary_parts.append("Connected")
+                summary_parts += _sensor_parts(sensed, dev_id) or ["Connected"]
 
             if battery_pct is not None:
                 summary_parts.append(f"Batt {battery_pct}%")
@@ -535,6 +527,28 @@ class HueClient:
         }
 
 
+def _sensor_parts(sensed: dict[str, dict[str, Any]], dev_id: str) -> list[str]:
+    """What a sensor measures. Bridges with older software put the value beside the report, with a flag that says if it holds."""
+    def value(kind: str) -> Any:
+        obj = sensed.get(kind, {}).get(dev_id) or {}
+        box = obj.get(kind) if isinstance(obj.get(kind), dict) else {}
+        if obj.get("enabled") is False:
+            return None
+        report = box.get(f"{kind}_report")
+        return report.get(kind) if isinstance(report, dict) else box.get(kind) if box.get(f"{kind}_valid") else None
+
+    parts = []
+    if isinstance(value("motion"), bool):
+        parts.append("Motion" if value("motion") else "Clear")
+    door = sensed.get("contact", {}).get(dev_id) or {}
+    state = (door.get("contact_report") or {}).get("state")
+    if door.get("enabled") is not False and state in ("contact", "no_contact"):
+        parts.append("Closed" if state == "contact" else "Open")
+    if isinstance(value("temperature"), (int, float)):
+        parts.append(f"{round(value('temperature'), 1):g}°C")
+    return parts
+
+
 def _hue_node_id(dev_id: str) -> str:
     slug = re.sub(r"[^A-Za-z0-9_-]", "", str(dev_id))[:24] or "dev"
     return f"hue-{slug}"
@@ -542,6 +556,7 @@ def _hue_node_id(dev_id: str) -> str:
 
 def _find_hue_hub_node(nodes: list[dict[str, Any]], host: str = "") -> dict[str, Any] | None:
     clean_host = str(host or "").strip()
+    nodes = [n for n in nodes if not is_child(n)]
     for n in nodes:
         if isinstance(n, dict) and isinstance(n.get("hue"), dict):
             return n
@@ -562,7 +577,7 @@ def _find_hue_hub_node(nodes: list[dict[str, Any]], host: str = "") -> dict[str,
 
 
 def _pick_free_slot(nodes: list[dict[str, Any]], hub_x: float, hub_y: float, idx: int) -> tuple[int, int]:
-    occupied = {(int(round(float(n.get("x", 0)))), int(round(float(n.get("y", 0))))) for n in nodes if isinstance(n, dict)}
+    occupied = {(round(coord(n, "x", 0)), round(coord(n, "y", 0))) for n in nodes if isinstance(n, dict)}
     cols = 4
     for attempt in range(idx, idx + 80):
         col = attempt % cols
@@ -590,28 +605,8 @@ def apply_hue_snapshot(
 
     hub_node = _find_hue_hub_node(nodes, host=host or snap.get("host") or "")
     if hub_node is None and (sync_to_map or host):
-        clean_ip = str(host or snap.get("host") or "").strip()
-        hub_node = {
-            "id": "smarthome-hue-bridge",
-            "label": hub_info.get("name") or "Philips Hue Bridge",
-            "category": "smarthome",
-            "discovered": False,
-            "confirmed": True,
-            "ips": [clean_ip] if clean_ip else [],
-            "mac": None,
-            "macs": [],
-            "macIpMap": {},
-            "vendor": hub_info.get("manufacturer") or "Signify Netherlands B.V.",
-            "ports": [int(snap.get("port") or 443)],
-            "pingMs": None,
-            "room": "",
-            "notes": "Philips Hue Bridge (synced via CLIP API v2).",
-            "x": 980,
-            "y": 660,
-            "online": True,
-            "lastSeen": now_iso,
-        }
-        nodes.append(hub_node)
+        hub_node = add_hub(topo, "smarthome-hue-bridge", str(hub_info.get("name") or "Philips Hue Bridge"),
+                           str(hub_info.get("manufacturer") or "Signify Netherlands B.V."), str(host or snap.get("host") or "").strip(), now_iso)
 
     summary_devices = [
         {
@@ -650,8 +645,8 @@ def apply_hue_snapshot(
 
     if sync_to_map and hub_node is not None:
         hub_id = str(hub_node.get("id") or "")
-        hub_x = float(hub_node.get("x", 980))
-        hub_y = float(hub_node.get("y", 660))
+        hub_x = coord(hub_node, "x", 980)
+        hub_y = coord(hub_node, "y", 660)
 
         by_hue_id: dict[str, dict[str, Any]] = {}
         by_node_id: dict[str, dict[str, Any]] = {}

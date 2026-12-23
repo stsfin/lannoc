@@ -1191,15 +1191,13 @@
     const links = data?.links || [];
     let showZbInline = false;
     try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
-    const hideZb = Boolean(window.LanMapDirigera?.isZigbeeHidden?.());
     const protocolSubMap = app.getProtocolSubMap?.() || null;
     const isZbChild = (n) => (typeof app.isZigbeeChildNode === "function") ? app.isZigbeeChildNode(n) : Boolean(n?.zigbee || n?.matter);
     const nodes = allNodes.filter(n => {
       if (protocolSubMap) {
-        const kind = n?.matter ? "matter" : (isZbChild(n) ? "zigbee" : null);
+        const kind = app.getNodeProtocolKind(n);
         return kind === protocolSubMap || n.category === "smarthome" || n.category === "router";
       }
-      if (hideZb && isZbChild(n)) return false;
       if (!showZbInline && isZbChild(n)) return false;
       return true;
     });

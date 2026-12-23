@@ -17,29 +17,29 @@ import socket
 import ssl
 import struct
 import threading
-import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
+
+from lannoc_common import KeyedError
+from lannoc_hub_map import (
+    CHILD_KEYS, add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, request_error, rights_error, setup_error,
+)
 
 
 def validate_ha_host(raw: str) -> str:
     host = (raw or "").strip()
     if not host:
         return ""
-    if any(c in host for c in ("/", "\\", "?", "#", "@", " ")):
-        raise ValueError("Invalid Home Assistant host")
-    if len(host) > 253:
-        raise ValueError("Host name too long")
     try:
         ip_obj = ipaddress.ip_address(host)
-        if ip_obj.is_multicast or ip_obj.is_unspecified:
-            raise ValueError("Invalid Home Assistant IP address")
-        return str(ip_obj)
     except ValueError:
-        if not re.match(r"^[a-zA-Z0-9.-]+$", host):
-            raise ValueError("Invalid Home Assistant hostname")
+        if len(host) > 253 or not re.fullmatch(r"[a-zA-Z0-9.-]+", host):
+            raise host_error("Home Assistant") from None
         return host
+    if ip_obj.is_multicast or ip_obj.is_unspecified:
+        raise host_error("Home Assistant")
+    return str(ip_obj)
 
 
 @dataclass
@@ -61,6 +61,7 @@ class HomeAssistantClient:
     def __init__(self, cfg: HaConfig) -> None:
         self.cfg = cfg
         self._lock = threading.Lock()
+        self._ask_areas = True
 
     @property
     def is_configured(self) -> bool:
@@ -69,6 +70,7 @@ class HomeAssistantClient:
     def update_config(self, cfg: HaConfig) -> None:
         with self._lock:
             self.cfg = cfg
+            self._ask_areas = True
 
     @property
     def base_url(self) -> str:
@@ -87,54 +89,65 @@ class HomeAssistantClient:
 
     def _get_json(self, path: str) -> Any:
         if not self.is_configured:
-            raise RuntimeError("Home Assistant host or Long-Lived Access Token is not configured")
+            raise setup_error("Home Assistant")
         url = f"{self.base_url}{path}"
         headers = {
             "Authorization": f"Bearer {self.cfg.token}",
             "Content-Type": "application/json",
-            "User-Agent": "LanMap-HA/1.0",
+            "User-Agent": "Z9-HA/1.0",
         }
         req = urllib.request.Request(url, headers=headers, method="GET")
-        ctx = self._ssl_context()
-        with urllib.request.urlopen(req, timeout=self.cfg.timeout_sec, context=ctx) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-            return json.loads(raw) if raw.strip() else {}
+        return self._send(req)
+
+    def _send(self, req: urllib.request.Request) -> Any:
+        try:
+            with urllib.request.urlopen(req, timeout=self.cfg.timeout_sec, context=self._ssl_context()) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                return json.loads(raw) if raw.strip() else {}
+        except Exception as exc:
+            raise request_error("Home Assistant", self.cfg.host, self.cfg.port, exc) from exc
 
     def _post_json(self, path: str, payload: dict[str, Any]) -> Any:
         if not self.is_configured:
-            raise RuntimeError("Home Assistant host or Long-Lived Access Token is not configured")
+            raise setup_error("Home Assistant")
         url = f"{self.base_url}{path}"
         headers = {
             "Authorization": f"Bearer {self.cfg.token}",
             "Content-Type": "application/json",
-            "User-Agent": "LanMap-HA/1.0",
+            "User-Agent": "Z9-HA/1.0",
         }
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers=headers, method="POST")
-        ctx = self._ssl_context()
-        with urllib.request.urlopen(req, timeout=self.cfg.timeout_sec, context=ctx) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-            return json.loads(raw) if raw.strip() else {}
+        return self._send(req)
 
     def publish_lanmap_sensors(self, topo: dict[str, Any]) -> dict[str, Any]:
-        """Publish LanMap summary sensors into Home Assistant via `/api/states`."""
+        """Publish the map's numbers into Home Assistant via `/api/states`. What Z9 does not know is sent as "unknown"."""
         nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
         online = sum(1 for n in nodes if n.get("online") is True)
         offline = sum(1 for n in nodes if n.get("online") is False)
         router_meta = (topo.get("meta") or {}).get("router") or {}
-        wan_up = router_meta.get("wanConnected") is not False
-        wan_mbps = round(float(router_meta.get("wanDownMbps") or 0.0) + float(router_meta.get("wanUpMbps") or 0.0), 2)
+        wan_up = router_meta.get("wanConnected")  # only some routers say; else what the last scan found
+        if not isinstance(wan_up, bool):
+            seen = [n["online"] for n in nodes if n.get("category") in ("wan", "modem") and isinstance(n.get("online"), bool)]
+            wan_up = any(seen) if seen else None
+        rates = [router_meta[k] for k in ("wanDownMbps", "wanUpMbps") if isinstance(router_meta.get(k), (int, float))]
+        wan_mbps = round(sum(rates), 2) if rates else "unknown"
         sensors = [
-            ("sensor.lanmap_online_nodes", online, {"unit_of_measurement": "devices", "friendly_name": "LanMap Online Devices", "icon": "mdi:lan-connect"}),
-            ("sensor.lanmap_offline_nodes", offline, {"unit_of_measurement": "devices", "friendly_name": "LanMap Offline Devices", "icon": "mdi:lan-disconnect"}),
-            ("sensor.lanmap_total_nodes", len(nodes), {"unit_of_measurement": "devices", "friendly_name": "LanMap Total Devices", "icon": "mdi:network"}),
-            ("sensor.lanmap_wan_mbps", wan_mbps, {"unit_of_measurement": "Mbps", "friendly_name": "LanMap WAN Throughput", "icon": "mdi:speedometer"}),
-            ("binary_sensor.lanmap_wan_connected", "on" if wan_up else "off", {"device_class": "connectivity", "friendly_name": "LanMap WAN Connected"}),
+            ("sensor.lanmap_online_nodes", online, {"unit_of_measurement": "devices", "friendly_name": "Z9 Online Devices", "icon": "mdi:lan-connect"}),
+            ("sensor.lanmap_offline_nodes", offline, {"unit_of_measurement": "devices", "friendly_name": "Z9 Offline Devices", "icon": "mdi:lan-disconnect"}),
+            ("sensor.lanmap_total_nodes", len(nodes), {"unit_of_measurement": "devices", "friendly_name": "Z9 Total Devices", "icon": "mdi:network"}),
+            ("sensor.lanmap_wan_mbps", wan_mbps, {"unit_of_measurement": "Mbps", "friendly_name": "Z9 WAN Throughput", "icon": "mdi:speedometer"}),
+            ("binary_sensor.lanmap_wan_connected", "unknown" if wan_up is None else "on" if wan_up else "off", {"device_class": "connectivity", "friendly_name": "Z9 WAN Connected"}),
         ]
         pushed = 0
         with self._lock:
             for eid, state_val, attrs in sensors:
-                self._post_json(f"/api/states/{eid}", {"state": str(state_val), "attributes": attrs})
+                try:
+                    self._post_json(f"/api/states/{eid}", {"state": str(state_val), "attributes": attrs})
+                except KeyedError as exc:
+                    if exc.key == "shErrToken" and self._get_json("/api/"):  # the token is good, but its user is no administrator
+                        raise rights_error("Home Assistant") from exc
+                    raise
                 pushed += 1
         return {"ok": True, "published": pushed}
 
@@ -153,11 +166,30 @@ class HomeAssistantClient:
             "climateCount": climate_cnt,
         }
 
+    def _areas(self, states: list[Any]) -> dict[str, str]:
+        """The rooms as Home Assistant has them. Only an administrator's token may ask, and Home Assistant counts a refusal as a
+        failed sign-in: after one, it is not asked again until the settings change."""
+        ids = [str(st.get("entity_id")) for st in states if isinstance(st, dict) and str(st.get("entity_id") or "").startswith("climate.")]
+        if not ids or not self._ask_areas:
+            return {}
+        template = "{% set ns = namespace(l=[]) %}{% for e in " + json.dumps(ids) + " %}{% set ns.l = ns.l + [area_name(e) or ''] %}{% endfor %}{{ ns.l | to_json }}"
+        try:
+            names = self._post_json("/api/template", {"template": template})
+        except Exception:
+            self._ask_areas = False
+            return {}
+        return {e: str(n) for e, n in zip(ids, names) if n} if isinstance(names, list) else {}
+
     def fetch_climate_devices(self) -> list[dict[str, Any]]:
         with self._lock:
+            cfg_info = self._get_json("/api/config")
             states = self._get_json("/api/states")
         if not isinstance(states, list):
-            return []
+            raise bad_answer("Home Assistant")
+        with self._lock:
+            areas = self._areas(states)
+        units = cfg_info.get("unit_system") if isinstance(cfg_info, dict) else None
+        unit = str((units or {}).get("temperature") or "°C")
 
         # Index battery sensors by base friendly name / slug
         batteries: dict[str, int] = {}
@@ -166,7 +198,8 @@ class HomeAssistantClient:
                 continue
             eid = str(st.get("entity_id") or "")
             attrs = st.get("attributes") or {}
-            if eid.startswith("sensor.") and (attrs.get("device_class") == "battery" or "battery" in eid):
+            is_battery = attrs["device_class"] == "battery" if attrs.get("device_class") else "battery" in eid and attrs.get("unit_of_measurement") == "%"
+            if eid.startswith("sensor.") and is_battery:
                 try:
                     val = int(round(float(st.get("state"))))
                 except (ValueError, TypeError):
@@ -191,12 +224,10 @@ class HomeAssistantClient:
             cur_t = attrs.get("current_temperature")
             tgt_t = attrs.get("temperature")
             hvac_act = str(attrs.get("hvac_action") or "").strip()
-            room = _guess_room_from_name(fname, slug)
-            bat = None
-            for bslug, bval in batteries.items():
-                if bslug in slug or slug in bslug:
-                    bat = bval
-                    break
+            room = areas.get(eid) or _guess_room_from_name(fname, slug)
+            # the battery sensor carries the thermostat's own name; "hall" is not "hallway_phone"
+            same = [b for b in batteries if b == slug or slug.startswith(f"{b}_")]
+            bat = batteries[max(same, key=len)] if same else None
             devices.append({
                 "entityId": eid,
                 "label": fname,
@@ -206,6 +237,7 @@ class HomeAssistantClient:
                 "hvacAction": hvac_act,
                 "currentTemp": cur_t,
                 "targetTemp": tgt_t,
+                "unit": unit,
                 "batteryPct": bat,
                 "lastChanged": str(st.get("last_changed") or ""),
             })
@@ -231,70 +263,42 @@ def _guess_room_from_name(fname: str, slug: str) -> str:
     return ""
 
 
-def _find_ha_hub_id(topo: dict[str, Any], ha_host: str) -> str:
-    nodes = topo.get("nodes") or []
-    for n in nodes:
-        ips = [str(ip) for ip in (n.get("ips") or [])]
-        if ha_host and ha_host in ips:
-            return str(n["id"])
-    for n in nodes:
-        if "home assistant" in str(n.get("label") or "").lower() or 8123 in (n.get("ports") or []):
-            return str(n["id"])
-    return "gw-1"
+def _find_ha_hub(topo: dict[str, Any], ha_host: str) -> dict[str, Any] | None:
+    nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and not is_child(n)]
+    return (next((n for n in nodes if ha_host and ha_host in [str(ip) for ip in (n.get("ips") or [])]), None)
+            or next((n for n in nodes if "home assistant" in str(n.get("label") or "").lower() or 8123 in (n.get("ports") or [])), None))
 
 
 def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_host: str = "") -> dict[str, Any]:
     """Merge Home Assistant climate/thermostat devices into `topology.json` safely."""
     nodes = topo.setdefault("nodes", [])
     links = topo.setdefault("links", [])
-    hub_id = _find_ha_hub_id(topo, ha_host)
-    hub_node = next((n for n in nodes if n.get("id") == hub_id), None)
-    hub_x = float(hub_node.get("x", 600)) if hub_node else 600.0
-    hub_y = float(hub_node.get("y", 900)) if hub_node else 900.0
-
-    by_ha_id = {str(n.get("haEntityId")): n for n in nodes if n.get("haEntityId")}
     now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    hub = _find_ha_hub(topo, ha_host) or add_hub(topo, "smarthome-home-assistant", "Home Assistant", "Home Assistant", ha_host, now_iso)
+    hub_id = str(hub["id"])
+    hub_x, hub_y = coord(hub, "x", 600), coord(hub, "y", 900)
+
+    by_ha_id = {str(n.get("haEntityId")): n for n in nodes if isinstance(n, dict) and n.get("haEntityId")}
     added = 0
     updated = 0
+    came: list[dict[str, str]] = []
+    went: list[dict[str, str]] = []
 
     for idx, dev in enumerate(climates):
         eid = dev["entityId"]
         nid = "ha-" + re.sub(r"[^a-zA-Z0-9_-]", "-", eid)
-        cur_t = dev.get("currentTemp")
-        tgt_t = dev.get("targetTemp")
+        cur_t, tgt_t, unit = dev.get("currentTemp"), dev.get("targetTemp"), dev.get("unit") or "°C"
         temp_parts = []
         if cur_t is not None:
-            temp_parts.append(f"{cur_t}°C")
+            temp_parts.append(f"{cur_t}{unit}")
         if tgt_t is not None:
-            temp_parts.append(f"→ {tgt_t}°C")
+            temp_parts.append(f"→ {tgt_t}{unit}")
         if dev.get("hvacAction"):
             temp_parts.append(dev["hvacAction"])
-        summary = " ".join(temp_parts) or dev.get("state", "")
 
-        existing = by_ha_id.get(eid) or next((n for n in nodes if n.get("id") == nid), None)
-        if existing:
-            existing["haEntityId"] = eid
-            existing["online"] = bool(dev.get("online"))
-            existing.setdefault("protocol", "zigbee")  # don't overwrite a protocol another sync knows better
-            existing["hubId"] = hub_id
-            if existing["online"]:
-                existing["lastSeen"] = now_iso
-            if dev.get("room") and not existing.get("room"):
-                existing["room"] = dev["room"]
-            if dev.get("batteryPct") is not None:
-                existing["batteryPct"] = dev["batteryPct"]
-            existing["haClimate"] = {
-                "state": dev.get("state"),
-                "hvacAction": dev.get("hvacAction"),
-                "currentTemp": cur_t,
-                "targetTemp": tgt_t,
-                "summary": summary,
-            }
-            updated += 1
-        else:
-            col = idx % 4
-            row = idx // 4
-            new_node = {
+        node = by_ha_id.get(eid) or next((n for n in nodes if isinstance(n, dict) and n.get("id") == nid), None)
+        if node is None:
+            node = {
                 "id": nid,
                 "label": dev["label"],
                 "category": "smarthome",
@@ -305,39 +309,45 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
                 "vendor": str(dev.get("manufacturer") or "Home Assistant"),
                 "ports": [],
                 "pingMs": None,
-                "room": dev.get("room") or "",
+                "room": "",
                 "notes": f"Synced from Home Assistant ({eid}).",
-                "x": round(hub_x - 160 + col * 175),
-                "y": round(hub_y + 135 + row * 95),
-                "online": bool(dev.get("online")),
-                "lastSeen": now_iso if dev.get("online") else None,
-                "haEntityId": eid,
-                "hubId": hub_id,
-                "protocol": "zigbee",
-                "haClimate": {
-                    "state": dev.get("state"),
-                    "hvacAction": dev.get("hvacAction"),
-                    "currentTemp": cur_t,
-                    "targetTemp": tgt_t,
-                    "summary": summary,
-                },
+                "x": round(hub_x - 160 + (idx % 4) * 175),
+                "y": round(hub_y + 135 + (idx // 4) * 95),
+                "lastSeen": None,
             }
-            if dev.get("batteryPct") is not None:
-                new_node["batteryPct"] = dev["batteryPct"]
-            nodes.append(new_node)
+            nodes.append(node)
             added += 1
+        else:
+            updated += 1
+        was, node["online"] = node.get("online"), bool(dev.get("online"))
+        note_change(node, was, came, went)
+        nid = str(node["id"])
+        node["haEntityId"] = eid
+        node["hubId"] = hub_id
+        if not any(node.get(k) for k in CHILD_KEYS if k != "haEntityId"):
+            node.pop("protocol", None)  # Home Assistant does not say; earlier syncs called every thermostat Zigbee
+        if node["online"]:
+            node["lastSeen"] = now_iso
+        if dev.get("room") and not node.get("room"):
+            node["room"] = dev["room"]
+        if dev.get("batteryPct") is not None:
+            node["batteryPct"] = dev["batteryPct"]
+        node["haClimate"] = {
+            "state": dev.get("state"),
+            "hvacAction": dev.get("hvacAction"),
+            "currentTemp": cur_t,
+            "targetTemp": tgt_t,
+            "summary": " ".join(temp_parts) or dev.get("state", ""),
+        }
 
-        if hub_node and not any((l.get("from") == hub_id and l.get("to") == nid) or (l.get("to") == hub_id and l.get("from") == nid) for l in links):
-            links.append({
-                "id": f"l-ha-{nid}",
-                "from": hub_id,
-                "to": nid,
-                "type": "zigbee",
-                "label": summary or "HA Thermostat",
-                "confirmed": True,
-            })
-
-    return {"added": added, "updated": updated, "total": len(climates), "hubId": hub_id}
+        link = next((lk for lk in links if isinstance(lk, dict) and (lk.get("id") == f"l-ha-{nid}" or {lk.get("from"), lk.get("to")} == {hub_id, nid})), None)
+        if link is None:
+            link = {"id": f"l-ha-{nid}", "to": nid, "type": "zigbee", "confirmed": True}
+            links.append(link)
+        if link.get("id") == f"l-ha-{nid}":  # ours: follows the hub, and carries no temperature that would soon be old
+            link["from"], link["label"] = hub_id, ""
+    missing_go_offline(nodes, "haEntityId", {str(d["entityId"]) for d in climates}, went)
+    return {"added": added, "updated": updated, "total": len(climates), "hubId": hub_id, "cameOnline": came, "wentOffline": went}
 
 
 def remove_ha_map_nodes(topo: dict[str, Any]) -> int:
@@ -355,6 +365,44 @@ def _encode_dns_ptr_query(service_name: str) -> bytes:
     header = struct.pack(">HHHHHH", 0, 0, 1, 0, 0, 0)
     qname = b"".join(bytes([len(p)]) + p.encode("ascii") for p in service_name.strip(".").split(".")) + b"\x00"
     return header + qname + struct.pack(">HH", 12, 1)  # QTYPE=PTR(12), QCLASS=IN(1)
+
+
+def _dns_name(pkt: bytes, at: int) -> tuple[list[str], int]:
+    """The labels of a DNS name, and where the text after it starts. A name may point back to an earlier one."""
+    labels: list[str] = []
+    end = -1
+    for _ in range(64):
+        size = pkt[at]
+        if size & 0xC0 == 0xC0:
+            end = at + 2 if end < 0 else end
+            at = (size & 0x3F) << 8 | pkt[at + 1]
+        elif size == 0:
+            return labels, at + 1 if end < 0 else end
+        else:
+            labels.append(pkt[at + 1:at + 1 + size].decode("utf-8", errors="replace"))
+            at += 1 + size
+    raise ValueError("a DNS name that never ends")
+
+
+def _ptr_answers(pkt: bytes) -> list[tuple[str, str]]:
+    """(service, instance name) for every PTR answer in an mDNS packet."""
+    out = []
+    try:
+        questions, *records = struct.unpack("!4H", pkt[4:12])
+        at = 12
+        for _ in range(questions):
+            at = _dns_name(pkt, at)[1] + 4
+        for _ in range(sum(records)):
+            owner, at = _dns_name(pkt, at)
+            rtype, _cls, _ttl, size = struct.unpack("!HHIH", pkt[at:at + 10])
+            at += 10
+            if rtype == 12:
+                target = _dns_name(pkt, at)[0]
+                out.append((".".join(owner), target[0] if target else ""))
+            at += size
+    except (IndexError, struct.error, ValueError):
+        pass  # a broken packet: keep what was read
+    return out
 
 
 def discover_matter_mdns(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
@@ -378,13 +426,10 @@ def discover_matter_mdns(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
                 continue
             except OSError:
                 break
-            src_ip = addr[0]
-            txt_ascii = re.findall(rb"[A-Za-z0-9._-]{4,}", pkt)
-            joined = " ".join(x.decode("ascii", errors="ignore") for x in txt_ascii[:12])
-            kind = "Matter" if "_matter" in joined.lower() else ("Thread Border Router" if "_meshcop" in joined.lower() else "mDNS")
-            key = (src_ip, kind)
-            if key not in found:
-                found[key] = {"ip": src_ip, "kind": kind, "sample": joined[:140]}
+            for svc, instance in _ptr_answers(pkt):
+                kind = {"_matter._tcp.local": "Matter", "_meshcop._udp.local": "Thread Border Router"}.get(svc.lower())
+                if kind:
+                    found[(addr[0], instance)] = {"ip": addr[0], "kind": kind, "name": instance}
     finally:
         sock.close()
     return list(found.values())

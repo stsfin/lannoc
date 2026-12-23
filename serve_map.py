@@ -73,16 +73,11 @@ except ImportError:
 from dirigera_client import (
     DirigeraClient,
     DirigeraConfig,
-    apply_dirigera_snapshot,
-    remove_dirigera_map_nodes,
     validate_dirigera_host,
 )
 from hue_client import (
     HueClient,
     HueConfig,
-    apply_hue_snapshot,
-    discover_bridges as discover_hue_bridges,
-    remove_hue_map_nodes,
     validate_hue_host,
 )
 from sagemcom_client import (
@@ -128,16 +123,11 @@ from aruba_central_client import (
 from homey_client import (
     HomeyClient,
     HomeyConfig,
-    apply_homey_snapshot,
-    remove_homey_map_nodes,
     validate_homey_host,
 )
 from ha_client import (
     HaConfig,
     HomeAssistantClient,
-    apply_ha_snapshot,
-    discover_matter_mdns,
-    remove_ha_map_nodes,
     validate_ha_host,
 )
 
@@ -997,6 +987,7 @@ def _smart_home_runtime() -> dict[str, Any]:
         "history": _history,
         "alert_settings": _get_raw_alert_settings,
         "notify_alert": lambda *a: _alerts.notify(*a),
+        "page_alert": _page_alert,
         "log": log,
     }
 
@@ -2671,6 +2662,27 @@ def resolve_hostname(ip: str) -> str:
         return ""
 
 
+_name_pool = concurrent.futures.ThreadPoolExecutor(max_workers=64, thread_name_prefix="names")
+_name_answers: dict[str, tuple[float, concurrent.futures.Future]] = {}  # address -> when asked, and the answer
+
+
+def name_new_devices(items: list[dict[str, Any]], wait_sec: float = 5.0) -> None:
+    """Fills in "hostname" where it is empty, asking for all of them at once. An address without a name can take 5-10 s to
+    say so: what is not there in time comes with a later scan, and nobody is asked again within 10 minutes."""
+    asked = []
+    for item in items:
+        ip = str((item.get("ips") or [""])[0])
+        if item.get("hostname") or not ip:
+            continue
+        if time.monotonic() - _name_answers.get(ip, (-600.0, None))[0] >= 600:
+            _name_answers[ip] = (time.monotonic(), _name_pool.submit(lambda ip=ip: "" if _stop_event.is_set() else resolve_hostname(ip)))
+        asked.append((item, _name_answers[ip][1]))
+    concurrent.futures.wait([f for _, f in asked], timeout=wait_sec)
+    for item, f in asked:
+        if f.done() and not f.cancelled() and not f.exception():
+            item["hostname"] = f.result()
+
+
 def send_wol(mac: str, subnet_str: str = "192.168.0.0/24") -> list[str]:
     """Send Wake-on-LAN 102-byte magic packet to broadcast addresses on UDP port 9."""
     nm = normalize_mac(mac)
@@ -2926,10 +2938,10 @@ def is_wan_node(node: dict[str, Any]) -> bool:
 
 
 def is_mesh_child_node(node: dict[str, Any]) -> bool:
-    """Return True if topology node is a Zigbee / Matter child managed via a smart-home hub."""
+    """A device behind a smart-home hub: the hub knows its state, a ping does not. One with an address of its own is pinged."""
     if not isinstance(node, dict):
         return False
-    if node.get("dirigeraId") or node.get("hueId"):
+    if node.get("dirigeraId") or node.get("hueId") or ((node.get("homeyId") or node.get("haEntityId")) and not node.get("ips")):
         return True
     return str(node.get("protocol") or "").strip().lower() in ("zigbee", "matter")
 
@@ -4737,7 +4749,7 @@ def apply_asus_snapshot(
                 "ips": ips,
                 "vendor": vendor,
                 "randomized": len(mac) >= 2 and mac[1].upper() in ("2", "6", "A", "E"),
-                "hostname": cl.get("nickName") or cl.get("name") or (resolve_hostname(cl_ip) if cl_ip else ""),
+                "hostname": cl.get("nickName") or cl.get("name") or "",
                 "pingMs": None,
                 "seenAt": now_iso,
                 "source": "asus-router",
@@ -4745,6 +4757,7 @@ def apply_asus_snapshot(
             if mac_info is not None:
                 item["macInfo"] = mac_info
             asus_new_macs.append(item)
+    name_new_devices(asus_new_macs)
 
     for nid in wired_online_ids - wireless_matched_ids:
         node_by_id[nid].pop("wifi", None)
@@ -4985,7 +4998,6 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                             if ricon and ricon != "unknown":
                                 matched["icon"] = ricon
             else:
-                first_ip = scanned_ips[0] if scanned_ips else ""
                 pings = [e["pingMs"] for e in entries if e.get("pingMs") is not None]
                 hint_vendor = next((str(e.get("vendor") or "").strip() for e in entries if e.get("vendor")), "")
                 hint_host = next((str(e.get("hostname") or "").strip() for e in entries if e.get("hostname")), "")
@@ -4995,7 +5007,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     host_name = hint_host
                 else:
                     vendor, mac_info = _lookup_new_mac_info(mac, hint_vendor)
-                    host_name = hint_host or (resolve_hostname(first_ip) if first_ip else "")
+                    host_name = hint_host
                 item: dict[str, Any] = {
                     "mac": mac,
                     "ips": scanned_ips,
@@ -5031,8 +5043,6 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             elif ip not in seen_new_ips:
                 seen_new_ips.add(ip)
                 hint_host = str(entry.get("hostname") or "").strip()
-                if not hint_host and not skip_mac_lookup:
-                    hint_host = resolve_hostname(ip)
                 new_macs.append({
                     "mac": "",
                     "ips": [ip],
@@ -5042,6 +5052,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     "pingMs": entry.get("pingMs"),
                     "seenAt": now_iso,
                 })
+
+        if not skip_mac_lookup:
+            name_new_devices(new_macs)
 
         came_online: list[str] = []
         went_offline: list[str] = []
@@ -5087,63 +5100,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             _read_settings_file(), topo, now_iso,
             {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}, log)
 
-        dirigera_info: dict[str, Any] = {
-            "configured": bool(_dirigera.is_configured),
-            "synced": False,
-            "error": None,
-        }
-        if _dirigera.cfg.enabled and _dirigera.is_configured and _dirigera.cfg.auto_sync_on_scan:
-            try:
-                dsnap = _dirigera.fetch_snapshot()
-                d_res = apply_dirigera_snapshot(
-                    topo,
-                    dsnap,
-                    now_iso,
-                    host=_dirigera.cfg.host,
-                    sync_to_map=bool(_dirigera.cfg.sync_to_map),
-                )
-                _record_dirigera_success(dsnap, now_iso)
-                dirigera_info.update({
-                    "synced": True,
-                    "totalDevices": d_res["totalDevices"],
-                    "reachableDevices": d_res["reachableDevices"],
-                    "lowBatteryCount": d_res["lowBatteryCount"],
-                    "addedCount": d_res["addedCount"],
-                    "updatedCount": d_res["updatedCount"],
-                })
-            except Exception as exc:
-                dirigera_info["error"] = str(exc)
-                _last_dirigera_status.update({"connected": False, "lastError": str(exc)})
-                log(f"DIRIGERA quick-scan sync skipped: {exc}")
-
-        hue_info: dict[str, Any] = {
-            "configured": bool(_hue.is_configured),
-            "synced": False,
-            "error": None,
-        }
-        if _hue.cfg.enabled and _hue.is_configured and _hue.cfg.auto_sync_on_scan:
-            try:
-                hsnap = _hue.fetch_snapshot()
-                h_res = apply_hue_snapshot(
-                    topo,
-                    hsnap,
-                    now_iso,
-                    host=_hue.cfg.host,
-                    sync_to_map=bool(_hue.cfg.sync_to_map),
-                )
-                _record_hue_success(hsnap, now_iso)
-                hue_info.update({
-                    "synced": True,
-                    "totalDevices": h_res["totalDevices"],
-                    "reachableDevices": h_res["reachableDevices"],
-                    "lowBatteryCount": h_res["lowBatteryCount"],
-                    "addedCount": h_res["addedCount"],
-                    "updatedCount": h_res["updatedCount"],
-                })
-            except Exception as exc:
-                hue_info["error"] = str(exc)
-                _last_hue_status.update({"connected": False, "lastError": str(exc)})
-                log(f"Philips Hue quick-scan sync skipped: {exc}")
+        hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
         if _sagemcom.cfg.enabled and _sagemcom.is_configured and _sagemcom.cfg.auto_sync_on_scan:
             try:
@@ -5185,12 +5142,12 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     online_count += 1
                     if prev_status.get(nid) is False:
                         came_online.append(label)
-                        _history.add_event("online", nid, label, "Reachable (Mesh/DIRIGERA)", now_iso, persist=False)
+                        _history.add_event("online", nid, label, "Reachable (smart-home hub)", now_iso, persist=False)
                 elif cur_on is False:
                     offline_count += 1
                     if prev_status.get(nid) is True:
                         went_offline.append(label)
-                        _history.add_event("offline", nid, label, "Unreachable (Mesh/DIRIGERA)", now_iso, persist=False)
+                        _history.add_event("offline", nid, label, "Unreachable (smart-home hub)", now_iso, persist=False)
                         if node.get("critical") is True:
                             _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
                             _page_alert("critical_offline", label)
@@ -5326,8 +5283,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             "ipChanges": ip_changes,
             "newMacs": new_macs,
             "asus": asus_info,
-            "dirigera": dirigera_info,
-            "hue": hue_info,
+            **hubs,
             "topology": topo,
         }
 
@@ -5988,6 +5944,7 @@ def _background_enrich_after_onboarding() -> None:
     try:
         with _scan_lock:
             items = list(_last_new_macs)
+        name_new_devices(items, 30)
         for item in items:
             if _stop_event.is_set():
                 return
@@ -6001,16 +5958,10 @@ def _background_enrich_after_onboarding() -> None:
                         item["macInfo"] = mac_info
                 except Exception:
                     pass
-            if not item.get("hostname"):
-                ips = item.get("ips") or []
-                if ips:
-                    try:
-                        hn = resolve_hostname(str(ips[0]))
-                        if hn:
-                            item["hostname"] = hn
-                    except Exception:
-                        pass
         # Also enrich auto-placed onboarding nodes in topology.json (hostnames + MAC info)
+        placed = [{"ips": [str(x) for x in n.get("ips") or [] if x]} for n in load_topology().get("nodes") or [] if str(n.get("id") or "").startswith("dev-")]
+        name_new_devices(placed, 30)  # before the lock: everything else on the map waits for it
+        names = {p["ips"][0]: p.get("hostname") for p in placed if p["ips"]}
         with _scan_lock:
             topo = load_topology()
             nodes = topo.get("nodes") or []
@@ -6024,13 +5975,9 @@ def _background_enrich_after_onboarding() -> None:
                 ips = [str(x) for x in (node.get("ips") or []) if x]
                 cur_lbl = str(node.get("label") or "").strip()
                 if ips and (not cur_lbl or cur_lbl == ips[0]):
-                    try:
-                        hn = resolve_hostname(ips[0])
-                        if hn:
-                            node["label"] = hn
-                            changed = True
-                    except Exception:
-                        pass
+                    if names.get(ips[0]):
+                        node["label"] = names[ips[0]]
+                        changed = True
             if changed:
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1

@@ -4475,7 +4475,7 @@
       try {
         const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: readHomeyPayload() }) });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         if (byId("set-homey-token")) byId("set-homey-token").value = "";
         onSettingsLoadedAll(res);
         showHomeyMsg("ok", window.LanMapI18n?.t?.("ui.homeySaved", "Homey settings saved.") || "Homey settings saved.");
@@ -4485,9 +4485,9 @@
       try {
         const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: { clearToken: true } }) });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         onSettingsLoadedAll(res);
-        showHomeyMsg("ok", "Homey API key cleared.");
+        showHomeyMsg("ok", window.LanMapI18n.t("ui.shKeyCleared", "The saved key was removed."));
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
     });
     byId("btn-homey-test")?.addEventListener("click", async () => {
@@ -4496,7 +4496,7 @@
       try {
         const resp = await apiFetch("/api/homey/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: readHomeyPayload() }) });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         showHomeyMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.name || "Homey"} (v${res.version || "?"} · ${res.reachableCount || 0}/${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} ${t("ui.onlineWord", "online")}).`);
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
     });
@@ -4506,7 +4506,7 @@
       try {
         const resp = await apiFetch("/api/homey/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         showHomeyMsg("ok", `${t("ui.swosSyncedWord", "Synced")} Homey: ${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} (+${res.added || 0} ${t("ui.addedWord", "added")}, ${res.updated || 0} ${t("ui.updatedWord", "updated")}).`);
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
@@ -4515,10 +4515,10 @@
       try {
         const resp = await apiFetch("/api/homey/clear-nodes", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const tpl = window.LanMapI18n?.t?.("ui.homeyRemovedMap", "Removed {n} Homey sub-device(s) from map.") || "Removed {n} Homey sub-device(s) from map.";
-        showHomeyMsg("ok", tpl.replace("{n}", String(res.removed || 0)));
+        showHomeyMsg("ok", tpl.replace("{n}", String(res.removedCount || 0)) + window.LanMapDirigera.syncOffNote(res, "set-homey-sync-map"));
       } catch (err) { showHomeyMsg("err", err.message || String(err)); }
     });
 
