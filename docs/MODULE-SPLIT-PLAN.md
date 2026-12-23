@@ -957,6 +957,31 @@ Audit progress:
   - *Not tried*: a real Sagemcom, iLO, RouterOS, SwOS sign-in, Nebula, Aruba switch or Aruba Central.
   - *Left*: Nebula's neighbours follow its published description and may be named differently on a real switch.
   - *Tests*: `test_network_client_answers`, `test_network_client_routes`, `test_network_devices`.
+- **Batch 28 (*Home / office router* and *Nokia SR OS*)**
+  - *Result*, 17 features:
+    - 4 worked: ASUS clients, ASUS roaming, the SR OS inventory, the SR OS services.
+    - 11 worked in part: UniFi, Omada, FRITZ!Box, OPNsense, the internet state, the list of fixed addresses and port forwards, the live figures, *Test*, Nokia NSP, SR Linux, alerts of SR OS.
+    - 2 did not work: the signal history of other brands, and a second ASUS beside the first.
+  - *Fixed*:
+    - ASUS: a wrong password was repeated until the router locked. Lists with encoded brackets, access point mode and the second internet line were misread.
+    - UniFi, Omada, FRITZ!Box, OPNsense: signal, access point and names went to fields nothing reads. Old figures stayed after a change of brand.
+    - OPNsense: expired and own addresses as clients, leases only from the oldest DHCP server.
+    - Omada: 200 clients, 3 sites, no access points. FRITZ!Box: 256 entries, typed port ignored.
+    - Nokia SR OS: no answer emptied the device and raised false alerts.
+    - Nokia SR Linux and NSP: errors shown as success, a token that always won.
+    - All: a saved password used for another address, redirects followed, reading inside the scan lock, English errors.
+  - *For developers*:
+    - `as_snapshot()` in `lannoc_alt_router.py` turns every brand's answer into the shape of `AsusClient.fetch_snapshot()`. There is one `run_sync()` and one `apply_asus_snapshot()` for all.
+    - `None` means that the router does not tell. It is not the same as `False` or an empty list.
+    - `apply_asus_snapshot(main=False)` is for further routers: they do not speak for the internet line.
+    - `forget_refusal()` comes before a sign-in that the user asked for. Everything else stops at the first refusal.
+    - `poll_sros_services()` lists tables without an answer in `failed`. `record_poll()` keeps their last known rows.
+  - *Tried*:
+    - Made-up routers of five brands, Nokia NSP, SR Linux and SR OS: right and wrong passwords, redirects, a stranger, silence.
+    - In a browser in Finnish: router sync, inspector, live figures, statistics, the Nokia card and *Services & LSPs*.
+  - *Not tried*: a real ASUS, Omada, FRITZ!Box, OPNsense or Nokia device after the change.
+  - *Left*: internet traffic of OPNsense. Omada's newer interface and the lease lists of Kea and dnsmasq follow their published descriptions.
+  - *Tests*: `test_home_router_answers`, `test_nokia_answers`, `test_router_client_routes`, `test_alt_router_client`, `test_nokia_sros`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

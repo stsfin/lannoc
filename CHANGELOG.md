@@ -13,6 +13,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Report Settings Visible to Everyone**: Any signed-in user could read the mail server, user name and client ID. They need an administrator now.
 - **Device Names Could Ping Everyone**: A device called *@everyone* pinged the whole Discord or Slack channel.
 - **Device Passwords Sent to Another Address**: A test of another address used the saved iLO or modem password there, and iLO, MikroTik, Aruba and Nebula followed redirects with the password or key. The saved one now stays with its device, and redirects are refused.
+- **Router and Nokia Passwords Sent to Another Address**: A test of another address used the saved password, token or SNMP community there, and ASUS and UniFi sign-ins followed redirects. The saved ones now stay with their device.
 
 ### Added & Changed
 - **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
@@ -37,6 +38,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Switches and Servers in the Status Scan**: *Auto-sync during status scans* only worked for the Sagemcom modem. It now works for MikroTik RouterOS and SwOS, HP Aruba, Aruba Central, HP iLO, Zyxel Nebula and SNMP too, and all are read at the same time. **Active devices of the *Network devices* list are now read by every scan.**
 - **What a Switch or Server Refused**: The test and sync of these devices say what is wrong in all 31 languages: a wrong password, something else at the address, or no answer. With several devices, each error has its device's name, and the badge of a card shows the last error.
 - **More From Your Devices**: PoE power of HP Aruba ports, clients of Aruba Central access points, all access points instead of the first 100, neighbours Nebula switches report, and the port speeds and models of SwOS and SwOS Lite.
+- **All Router Brands Fill the Map Alike**: UniFi, Omada, FRITZ!Box and OPNsense now give signal strength with its history, access point, band, roaming, *online* events, unknown devices and drift alerts as far as the brand tells them. Before, only ASUS did.
+- **Whole Networks From Omada and OPNsense**: All clients and sites of an Omada controller with their access points, where 200 clients and 3 sites were the limit, and the DHCP leases of OPNsense's newer servers Kea and dnsmasq.
+- **Router and Nokia Messages in Your Language**: Errors, states and results are translated in all 31 languages and say what to do, for example when an ASUS router is locked or somebody else is signed in to it.
+- **Nokia Services Show How Old They Are**: *Services & LSPs* says when a device or one of its tables did not answer, and keeps the last known state. Devices you removed from the settings leave the window.
 
 ### Fixed
 - **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
@@ -93,6 +98,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Scheduled Report That Never Came**: After the server's clock had been ahead, it waited until that time. When a report could not be made, nothing said so and it waited a whole day.
 - **Broken XML Report**: A control character in a device name made the file unreadable.
 - **Two Services of One Device**: When both went down, only the first one was reported.
+- **ASUS Router Locked by Z9**: With a wrong password the live figures tried again every few seconds, until the router locked its sign-in, after 10 tries for good. Z9 now stops after the first refusal and tries again only when you test, sync or save another password.
+- **False Internet Outages**: An unanswered question, an ASUS in access point mode or a line on its second internet port was reported as *WAN down*. The same unanswered question also removed the marks for fixed addresses and port forwards.
+- **A Second ASUS Router Took Over**: Its internet state, fixed addresses and port forwards replaced those of the main router at every scan. The old router's figures also stayed after a change of brand.
+- **Wrong Device Marked Online**: A new device that got the address of a known one was taken for it. OPNsense listed devices long gone, and its own addresses, as online.
+- **Fixed Addresses and Port Forwards of Some ASUS Firmware**: Lists with encoded brackets were read as empty, and a DNS server was shown as the device's name.
+- **Nokia Device Without an Answer**: It was marked offline, its details were emptied, and the sync still said it went well. A table that stopped halfway raised *gone* and *down* alerts.
+- **Nokia SR Linux and NSP**: An error of SR Linux was shown as a success, its name and model were never read, and internal interfaces counted as ports. An unknown state from NSP counted as *up*, and a saved token kept being used after you typed a password.
+- **Slow Routers Held Up the Map**: A router or Nokia sync blocked the scan and saving until the device answered.
 
 ## [5.28.1] — 2026-12-23
 
