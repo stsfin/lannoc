@@ -18,6 +18,8 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import KeyedError
+
 IMAGE_NAME_RE = re.compile(r"^[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp|svg)$")
 DATA_URL_RE = re.compile(
     r"^data:image/(jpeg|jpg|png|webp|svg\+xml)(?:;charset=[^;,]+)?(;base64)?,(.*)$",
@@ -51,8 +53,20 @@ IMAGE_MIME_TYPES: dict[str, str] = {
 }
 
 
-class ImageValidationError(ValueError):
+class ImageValidationError(KeyedError):
     """Raised when an image filename or payload fails validation."""
+
+
+def _no_picture() -> ImageValidationError:
+    return ImageValidationError("imgErrType", "This is no JPEG, PNG, WebP or SVG picture.")
+
+
+def _too_large() -> ImageValidationError:
+    return ImageValidationError("imgErrSize", "The picture is larger than 2 MB.")
+
+
+def _bad_name() -> ImageValidationError:
+    return ImageValidationError("imgErrName", "This is not the name of a picture.")
 
 
 class ImageStore:
@@ -66,13 +80,13 @@ class ImageStore:
 
     def _validate_filename(self, filename: str) -> Path:
         if not isinstance(filename, str) or not IMAGE_NAME_RE.match(filename) or ".." in filename:
-            raise ImageValidationError("Invalid image filename")
+            raise _bad_name()
         base_resolved = self.images_dir.resolve()
         candidate = self.images_dir / filename
         if candidate.is_symlink():
-            raise ImageValidationError("Image path cannot be a symlink")
+            raise _bad_name()
         if candidate.resolve().parent != base_resolved:
-            raise ImageValidationError("Invalid image path")
+            raise _bad_name()
         return candidate
 
     @staticmethod
@@ -84,95 +98,62 @@ class ImageStore:
         cleaned = SVG_ON_ATTR_RE.sub("", cleaned)
         cleaned = SVG_DANGEROUS_URI_RE.sub("#blocked:", cleaned)
         if not re.search(r"<\s*svg\b", cleaned, re.IGNORECASE):
-            raise ImageValidationError("SVG payload does not contain an <svg> element")
+            raise _no_picture()
         return cleaned
 
-    def save_data_url(self, data_url: Any, prefix: Any = "device") -> dict[str, Any]:
-        if not isinstance(data_url, str) or not data_url.strip():
-            raise ImageValidationError("dataUrl is required")
-
-        raw_url = data_url.strip()
-        m = DATA_URL_RE.match(raw_url)
-        if not m:
-            raise ImageValidationError("Unsupported image dataUrl format")
-
-        subtype = m.group(1).lower()
-        is_base64 = bool(m.group(2))
-        payload = m.group(3)
-
-        if is_base64:
-            compact = re.sub(r"\s+", "", payload)
-            if len(compact) > 3_000_000:
-                raise ImageValidationError("Image exceeds 2 MB limit")
+    def _checked(self, ext: str, raw: bytes) -> bytes:
+        """The picture as it may be stored, when its content is what its ending says."""
+        if not raw:
+            raise _no_picture()
+        if len(raw) > self.MAX_IMAGE_BYTES:
+            raise _too_large()
+        if ext == "svg":
             try:
-                raw_bytes = base64.b64decode(compact, validate=True)
-            except (binascii.Error, ValueError) as exc:
-                raise ImageValidationError("Invalid base64 image data") from exc
-        else:
-            if subtype != "svg+xml":
-                raise ImageValidationError("Non-SVG images must use base64 encoding")
-            if len(payload) > 3_000_000:
-                raise ImageValidationError("Image exceeds 2 MB limit")
-            raw_bytes = urllib.parse.unquote_to_bytes(payload)
-
-        if not raw_bytes or len(raw_bytes) > self.MAX_IMAGE_BYTES:
-            raise ImageValidationError("Decoded image must be between 1 byte and 2 MB")
-
-        if subtype in ("jpeg", "jpg"):
-            if not raw_bytes.startswith(b"\xff\xd8\xff"):
-                raise ImageValidationError("Invalid JPEG magic bytes")
-            ext = "jpg"
-        elif subtype == "png":
-            if not raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
-                raise ImageValidationError("Invalid PNG magic bytes")
-            ext = "png"
-        elif subtype == "webp":
-            if len(raw_bytes) < 12 or raw_bytes[:4] != b"RIFF" or raw_bytes[8:12] != b"WEBP":
-                raise ImageValidationError("Invalid WebP magic bytes")
-            ext = "webp"
-        elif subtype == "svg+xml":
-            try:
-                svg_text = raw_bytes.decode("utf-8")
+                raw = self._sanitize_svg(raw.decode("utf-8")).encode("utf-8")
             except UnicodeDecodeError as exc:
-                raise ImageValidationError("SVG image must be valid UTF-8") from exc
-            sanitized = self._sanitize_svg(svg_text)
-            raw_bytes = sanitized.encode("utf-8")
-            if len(raw_bytes) > self.MAX_IMAGE_BYTES:
-                raise ImageValidationError("Sanitized SVG exceeds 2 MB limit")
-            ext = "svg"
-        else:
-            raise ImageValidationError("Unsupported image type")
+                raise _no_picture() from exc
+        elif not {"jpg": raw.startswith(b"\xff\xd8\xff"), "png": raw.startswith(b"\x89PNG\r\n\x1a\n"),
+                  "webp": raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"}[ext]:
+            raise _no_picture()
+        return raw
 
-        raw_prefix = str(prefix).lower() if prefix is not None else "device"
-        clean_prefix = re.sub(r"[^a-z0-9_-]", "", raw_prefix)[:32] or "device"
-        filename = f"{clean_prefix}-{secrets.token_hex(4)}.{ext}"
-
+    def put(self, filename: str, raw: bytes) -> None:
+        """Stores a picture from a map bundle under its own name."""
+        dest = self._validate_filename(filename)
+        raw = self._checked(dest.suffix[1:].replace("jpeg", "jpg"), raw)
         with self._lock:
             self.images_dir.mkdir(parents=True, exist_ok=True)
-            dest = self._validate_filename(filename)
-            fd, tmp_name = tempfile.mkstemp(
-                prefix=f".{clean_prefix}.",
-                suffix=".tmp",
-                dir=str(self.images_dir),
-            )
+            fd, tmp_name = tempfile.mkstemp(prefix=".image.", suffix=".tmp", dir=str(self.images_dir))
             try:
                 with os.fdopen(fd, "wb") as f:
-                    f.write(raw_bytes)
+                    f.write(raw)
                 os.replace(tmp_name, dest)
             except Exception:
-                if os.path.exists(tmp_name):
-                    try:
-                        os.unlink(tmp_name)
-                    except OSError:
-                        pass
+                Path(tmp_name).unlink(missing_ok=True)
                 raise
 
-        return {
-            "ok": True,
-            "filename": filename,
-            "url": f"/api/images/{filename}",
-            "sizeBytes": len(raw_bytes),
-        }
+    def save_data_url(self, data_url: Any, prefix: Any = "device") -> dict[str, Any]:
+        m = DATA_URL_RE.match(data_url.strip()) if isinstance(data_url, str) else None
+        if not m:
+            raise _no_picture()
+        ext = {"jpeg": "jpg", "svg+xml": "svg"}.get(m.group(1).lower(), m.group(1).lower())
+        payload = m.group(3)
+        if len(payload) > 3_000_000:
+            raise _too_large()
+        if m.group(2):
+            try:
+                raw = base64.b64decode(re.sub(r"\s+", "", payload), validate=True)
+            except (binascii.Error, ValueError) as exc:
+                raise _no_picture() from exc
+        elif ext == "svg":
+            raw = urllib.parse.unquote_to_bytes(payload)
+        else:
+            raise _no_picture()
+        raw = self._checked(ext, raw)
+        clean_prefix = re.sub(r"[^a-z0-9_-]", "", str("device" if prefix is None else prefix).lower())[:32] or "device"
+        filename = f"{clean_prefix}-{secrets.token_hex(4)}.{ext}"
+        self.put(filename, raw)
+        return {"ok": True, "filename": filename, "url": f"/api/images/{filename}", "sizeBytes": len(raw)}
 
     def read_image(self, filename: str) -> tuple[bytes, str]:
         target = self._validate_filename(filename)
@@ -181,12 +162,12 @@ class ImageStore:
         suffix = target.suffix.lower()
         content_type = IMAGE_MIME_TYPES.get(suffix)
         if not content_type:
-            raise ImageValidationError("Unsupported image extension")
+            raise _bad_name()
         return target.read_bytes(), content_type
 
     def delete_image(self, filename: Any) -> bool:
         if not isinstance(filename, str) or not filename.strip():
-            raise ImageValidationError("filename is required")
+            raise _bad_name()
         target = self._validate_filename(filename.strip())
         with self._lock:
             if target.exists() and target.is_file() and not target.is_symlink():
@@ -197,15 +178,6 @@ class ImageStore:
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 # Sign-in and the admin check of the POST routes run in serve_map before the router.
-
-def _body(req: Any) -> dict[str, Any] | None:
-    """The JSON body, or None after answering 400 to one that is no object."""
-    body = req.http._read_json_body(allow_empty=False)
-    if isinstance(body, dict):
-        return body
-    req.send(400, {"ok": False, "error": "Invalid JSON body"})
-    return None
-
 
 def _route_get(req: Any) -> None:
     try:
@@ -218,40 +190,19 @@ def _route_get(req: Any) -> None:
             "X-Content-Type-Options": "nosniff",
             "Cross-Origin-Resource-Policy": "same-origin",
         })
-    except ImageValidationError as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
-    except FileNotFoundError as exc:
-        req.send(404, {"ok": False, "error": str(exc)})
-    except Exception as exc:
-        req.service("log")(f"Get image error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+    except FileNotFoundError:
+        req.send(404, KeyedError("imgErrGone", "This picture no longer exists.").refusal())
 
 
 def _route_upload(req: Any) -> None:
-    try:
-        body = _body(req)
-        if body is None:
-            return
-        res = req.service("images").save_data_url(body.get("dataUrl"), prefix=body.get("prefix", "device"))
-        req.service("log")(f"Uploaded image {res['filename']} ({res['sizeBytes']} bytes)")
-        req.send(200, res)
-    except ValueError as exc:  # ImageValidationError and a malformed JSON body too
-        req.send(400, {"ok": False, "error": str(exc)})
-    except Exception as exc:
-        req.service("log")(f"Image upload error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+    body = req.body()
+    res = req.service("images").save_data_url(body.get("dataUrl"), prefix=body.get("prefix", "device"))
+    req.service("log")(f"Uploaded image {res['filename']} ({res['sizeBytes']} bytes)")
+    req.send(200, res)
 
 
 def _route_delete(req: Any) -> None:
-    try:
-        body = _body(req)
-        if body is not None:
-            req.send(200, {"ok": True, "deleted": req.service("images").delete_image(body.get("filename"))})
-    except ValueError as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
-    except Exception as exc:
-        req.service("log")(f"Image delete error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+    req.send(200, {"ok": True, "deleted": req.service("images").delete_image(req.body().get("filename"))})
 
 
 ROUTES = [

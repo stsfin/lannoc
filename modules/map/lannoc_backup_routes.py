@@ -8,8 +8,9 @@ in the background monitor.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
+from lannoc_backup import map_version
 from lannoc_common import KeyedError
 from lannoc_backup_offsite import load_offsite_config, save_offsite_config, sync_backup_offsite
 
@@ -20,6 +21,35 @@ def backup_before_replacing(req: Any, what: str) -> None:
         req.service("backups").create_backup(req.topology(), label="pre-replace")
     except Exception as exc:
         req.service("log")(f"Backup before {what} failed: {exc}")
+
+
+def _back_up_first(req: Any, what: str) -> dict[str, Any] | None:
+    """The current map, now also in a backup. Raises when there is no room for one; None for a map that cannot be read, where
+    there is nothing to back up and a new map is what helps."""
+    try:
+        old = req.topology()
+    except Exception as exc:
+        req.service("log")(f"The map before {what} could not be read: {exc}")
+        return None
+    try:
+        req.service("backups").create_backup(old, label="pre-replace")
+    except OSError as exc:
+        raise KeyedError("bakErrFirst", f"The current map could not be backed up, so nothing was changed: {exc}", {"detail": str(exc)}) from exc
+    return old
+
+
+def replace_map(req: Any, topo: dict[str, Any], what: str, before_saving: Callable[[], Any] | None = None) -> None:
+    """Puts topo in the place of the map, which is backed up first. before_saving runs once that backup is there."""
+    with req.service("scan_lock"):
+        old = _back_up_first(req, what)
+        if before_saving:
+            before_saving()
+        meta = topo.setdefault("meta", {})
+        # Other browsers load the map when its version goes up, so it never goes back.
+        meta["version"] = max(map_version(old), map_version(topo)) + 1
+        meta.pop("pgVersion", None)
+        req.service("save_topology")(topo)
+        req.service("forget_new_macs_on_map")(topo)
 
 
 def _route_list(req: Any) -> None:

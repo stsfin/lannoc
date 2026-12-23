@@ -12,19 +12,17 @@ from __future__ import annotations
 
 import datetime
 import json
-import os
 import sys
 import threading
 import time
-from pathlib import Path
 from typing import Any
 
 from asus_client import AsusConfig
 import lannoc_alert_followup
 from lannoc_alt_router import BRANDS, as_snapshot, fetch_alt_router_sync
+from lannoc_baseline import alert_on_drift
 from lannoc_client_sync import failed, not_set_up, problem, test_secret
 from lannoc_common import KeyedError
-from lannoc_ops import diff_golden_baseline
 
 _LIVE_CACHE_SEC = 1.5  # viewers of the live figures share one request to the router
 
@@ -126,16 +124,7 @@ def read_router(rt: dict[str, Any], brand: str, now_iso: str, *, by_user: bool =
 def _alert_baseline_drift(req: Any, topo: dict[str, Any], now_iso: str) -> None:
     if not (req.service("alert_settings").get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
         return
-    try:
-        base_path = str(Path(req.topology_path()).parent / "baseline.json")
-        if os.path.exists(base_path):
-            diff = diff_golden_baseline(base_path, topo)
-            miss_n, add_n, miss_l = (len(diff.get(k) or []) for k in ("missingNodes", "addedNodes", "missingLinks"))
-            if miss_n or add_n or miss_l:
-                req.service("alerts").notify("baseline_drift", "baseline", "Golden Baseline Drift",
-                                             f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)", now_iso)
-    except Exception:
-        pass
+    alert_on_drift(req.topology_path(), topo, req.service("alerts").notify, now_iso)
 
 
 def remember_new_macs(req: Any, found: list[dict[str, Any]], now_iso: str) -> None:

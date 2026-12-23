@@ -126,13 +126,13 @@ class DnsBlockerTests(ServiceCase):
         self.assertEqual(self.key_of(dns._fetch_pihole, web.url, "syn pass"), "errServiceAnswer")
         self.assertEqual(web.calls[-1][0], "DELETE")  # it allows only a few sessions: none stays open
 
-    def test_pihole_5(self) -> None:
-        said = {"dns_queries_today": 100, "ads_blocked_today": 10, "ads_percentage_today": 10.0, "domains_being_blocked": 99, "status": "enabled",
-                "top_ads": {"ads.example": 5}, "top_sources": {"tv|192.0.2.4": 8}}
-        web = self.web(lambda m, p, b: (404, "no") if p.startswith("/api/") else (200, said if "auth=tok" in p else []))
-        res = dns.fetch_dns_guard_stats({"type": "pihole", "url": web.url, "token": "tok"})
-        self.assertEqual((res["version"], res["type"], res["blockedPct"], res["protectionEnabled"], res["topClients"]), ("v5", "pihole", 10.0, True, [{"ip": "192.0.2.4", "name": "tv", "queries": 8}]))
-        self.assertEqual(self.key_of(dns._fetch_pihole, web.url, "wrong"), "errTokenRefused")
+    def test_pihole_5_is_told_to_update(self) -> None:
+        """It takes its password only in the web address, where logs keep it, so it is not asked at all."""
+        for older in (lambda m, p, b: (404, "no"), lambda m, p, b: (200, "<html>Pi-hole</html>"), lambda m, p, b: (200, [])):
+            web = self.web(older)
+            self.assertEqual(self.key_of(dns.fetch_dns_guard_stats, {"type": "pihole", "url": web.url, "token": "syn-tok"}), "piholeErrVersion")
+            self.assertFalse([c[1] for c in web.calls if "syn-tok" in c[1] or "api.php" in c[1]])
+        self.assertEqual(self.key_of(dns._fetch_pihole, self.web(lambda m, p, b: (404, "no")).url, ""), "piholeErrVersion")
 
     def test_adguard(self) -> None:
         web = self.web(lambda m, p, b: (200, {"num_dns_queries": 10, "num_blocked_filtering": 4, "avg_processing_time": 0.012} if p.endswith("stats") else {"version": "v9", "protection_enabled": True}))

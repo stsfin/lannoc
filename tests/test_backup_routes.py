@@ -93,8 +93,8 @@ class BackupRouteTests(unittest.TestCase):
             (self.d / f).unlink(missing_ok=True)
         self.sm._update_settings_under_lock(lambda cur: cur.pop("googleDrive", None))
 
-    def raw(self, method: str, path: str, data: bytes | None = None, token: bool = True, ctype: str = "application/json"):
-        headers = {"Content-Type": ctype}
+    def raw(self, method: str, path: str, data: bytes | None = None, token: bool = True, ctype: str = "application/json", headers: dict | None = None):
+        headers = {"Content-Type": ctype, **(headers or {})}
         if token:
             headers["X-LanMap-Token"] = self.token
         req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
@@ -164,7 +164,8 @@ class BackupRouteTests(unittest.TestCase):
                                   ("/api/v26/bundle/import", json.dumps(export).encode("utf-8"), "application/json")):
             with self.subTest(path):
                 self.setUp()
-                st, raw, _ = self.raw("POST", path, data, ctype=ctype)
+                step_up = self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "backup-test-pin-1"})[1]["step_up_token"]
+                st, raw, _ = self.raw("POST", path, data, headers={"X-LanMap-StepUp-Token": step_up}, ctype=ctype)
                 self.assertEqual(st, 200, raw[:200])
                 self.assertEqual(self.labels(), ["Synthetic imported"])
                 saved = list((self.d / "backups").glob("*.json"))

@@ -11,9 +11,7 @@ routes run in serve_map before the router.
 from __future__ import annotations
 
 import datetime
-import os
 import time
-from pathlib import Path
 from typing import Any
 
 from dirigera_client import apply_dirigera_snapshot, remove_dirigera_map_nodes, validate_dirigera_host
@@ -21,10 +19,11 @@ from ha_client import HaConfig, HomeAssistantClient, apply_ha_snapshot, discover
 from homey_client import apply_homey_snapshot, remove_homey_map_nodes
 from hue_client import apply_hue_snapshot, remove_hue_map_nodes, validate_hue_host
 from hue_client import discover_bridges as discover_hue_bridges
+from lannoc_baseline import alert_on_drift
 from lannoc_hub_map import setup_error
 import lannoc_alert_followup
 from lannoc_router import error_answer
-from lannoc_ops import diff_golden_baseline, discover_ssdp_services
+from lannoc_ops import discover_ssdp_services
 
 
 def _now_iso() -> str:
@@ -73,16 +72,7 @@ def _check_baseline(req: Any, topo: dict[str, Any], now_iso: str) -> None:
     rt = req.service("smart_home")
     if not (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
         return
-    try:
-        base_path = str(Path(req.topology_path()).parent / "baseline.json")
-        if os.path.exists(base_path):
-            diff = diff_golden_baseline(base_path, topo)
-            miss_n, add_n, miss_l = (len(diff.get(k) or []) for k in ("missingNodes", "addedNodes", "missingLinks"))
-            if miss_n or add_n or miss_l:
-                rt["notify_alert"]("baseline_drift", "baseline", "Golden Baseline Drift",
-                                   f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)", now_iso)
-    except Exception as exc:
-        rt["log"](f"Baseline check after a smart-home sync failed: {exc}")
+    alert_on_drift(req.topology_path(), topo, rt["notify_alert"], now_iso)
 
 
 def _stay_off(rt: dict[str, Any], kind: str, client: Any) -> bool:

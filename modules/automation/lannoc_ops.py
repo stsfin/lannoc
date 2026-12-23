@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
 Extended operations helpers for Z9 Control Center (zero-dependency Python 3.12 stdlib):
-- Docker/TrueNAS apps, golden baseline diff, VPN peers, DNS guard stats, NUT UPS,
+- Docker/TrueNAS apps, VPN peers, DNS guard stats, NUT UPS,
   integration connectivity tester, remote power actions, Speedtest Tracker, Prometheus
   exposition, OpenAPI spec, SSDP discovery, and digest summaries.
 
 Compatibility re-exports (split into dedicated single-feature modules):
 - AuthManager -> modules/core/lannoc_auth.py
+- save_golden_baseline, diff_golden_baseline -> modules/map/lannoc_baseline.py
 - ImageStore, ImageValidationError -> modules/map/lannoc_image_store.py
 - validate_ipv4, run_ping_burst, run_diagnostics -> modules/map/lannoc_diagnostics.py
 - WanLatencyMonitor -> modules/automation/lannoc_wan_latency.py
@@ -39,6 +40,7 @@ from lannoc_alt_router import (  # noqa: F401
     fetch_alt_router_sync,
 )
 from lannoc_auth import AuthManager  # noqa: F401
+from lannoc_baseline import diff_golden_baseline, save_golden_baseline  # noqa: F401
 from lannoc_client_sync import device_said, refusal
 from lannoc_common import (  # noqa: F401
     KeyedError,
@@ -252,81 +254,6 @@ def fetch_docker_containers(raw_ip: Any = "", truenas_cfg: dict[str, Any] | None
             "ports": pub_ports,
         })
     return {"ok": True, "source": source, "containers": out}
-
-
-def save_golden_baseline(baseline_path: str, topo: dict[str, Any]) -> dict[str, Any]:
-    """Persist a golden baseline snapshot of nodes and links for drift comparison."""
-    snap = {
-        "savedAt": _now_iso(),
-        "nodes": [
-            {
-                "id": str(n.get("id") or ""),
-                "label": str(n.get("label") or n.get("id") or ""),
-                "ips": sorted(str(x) for x in (n.get("ips") or []) if x),
-                "mac": str(n.get("mac") or "").upper(),
-                "ports": sorted(int(p) for p in (n.get("ports") or []) if str(p).isdigit()),
-                "room": str(n.get("room") or ""),
-                "vlan": str(n.get("vlan") or ""),
-            }
-            for n in (topo.get("nodes") or [])
-            if isinstance(n, dict) and n.get("id")
-        ],
-        "links": sorted(
-            f"{l.get('from')}->{l.get('to')}:{l.get('type', 'ethernet')}"
-            for l in (topo.get("links") or [])
-            if isinstance(l, dict) and l.get("from") and l.get("to")
-        ),
-    }
-    with open(baseline_path, "w", encoding="utf-8") as fh:
-        json.dump(snap, fh, indent=2)
-    return {"ok": True, "savedAt": snap["savedAt"], "nodeCount": len(snap["nodes"]), "linkCount": len(snap["links"])}
-
-
-def diff_golden_baseline(baseline_path: str, topo: dict[str, Any]) -> dict[str, Any]:
-    """Compare current topology against the pinned golden baseline."""
-    if not os.path.exists(baseline_path):
-        return {"ok": False, "hasBaseline": False, "error": "No Golden Baseline pinned yet."}
-    with open(baseline_path, "r", encoding="utf-8") as fh:
-        base = json.load(fh)
-    base_nodes = {str(n["id"]): n for n in (base.get("nodes") or []) if n.get("id")}
-    cur_nodes = {str(n.get("id")): n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id")}
-
-    added_nodes = [{"id": nid, "label": str(n.get("label") or nid)} for nid, n in cur_nodes.items() if nid not in base_nodes]
-    missing_nodes = [{"id": nid, "label": str(n.get("label") or nid)} for nid, n in base_nodes.items() if nid not in cur_nodes]
-    changed_nodes: list[dict[str, Any]] = []
-    for nid, bn in base_nodes.items():
-        cn = cur_nodes.get(nid)
-        if not cn:
-            continue
-        diffs: list[str] = []
-        c_ips = sorted(str(x) for x in (cn.get("ips") or []) if x)
-        if c_ips != (bn.get("ips") or []):
-            diffs.append(f"IP: {','.join(bn.get('ips') or []) or '—'} → {','.join(c_ips) or '—'}")
-        c_mac = str(cn.get("mac") or "").upper()
-        if c_mac != (bn.get("mac") or ""):
-            diffs.append(f"MAC: {bn.get('mac') or '—'} → {c_mac or '—'}")
-        c_ports = sorted(int(p) for p in (cn.get("ports") or []) if str(p).isdigit())
-        if c_ports != (bn.get("ports") or []):
-            diffs.append(f"Ports: {bn.get('ports') or []} → {c_ports}")
-        if diffs:
-            changed_nodes.append({"id": nid, "label": str(cn.get("label") or nid), "changes": diffs})
-
-    base_links = set(base.get("links") or [])
-    cur_links = {
-        f"{l.get('from')}->{l.get('to')}:{l.get('type', 'ethernet')}"
-        for l in (topo.get("links") or [])
-        if isinstance(l, dict) and l.get("from") and l.get("to")
-    }
-    return {
-        "ok": True,
-        "hasBaseline": True,
-        "savedAt": base.get("savedAt"),
-        "addedNodes": added_nodes,
-        "missingNodes": missing_nodes,
-        "changedNodes": changed_nodes,
-        "addedLinks": sorted(cur_links - base_links),
-        "missingLinks": sorted(base_links - cur_links),
-    }
 
 
 from lannoc_vpn_peers import fetch_vpn_peers  # noqa: E402,F401  (one VPN peer lookup)

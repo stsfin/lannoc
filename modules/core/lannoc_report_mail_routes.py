@@ -11,14 +11,13 @@ runs in serve_map's background monitor, with attachments() and remember_result()
 from __future__ import annotations
 
 import datetime
-import os
 import re
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_baseline import report_diff
 from lannoc_common import KeyedError, secret_for
 from lannoc_oauth_window import send_sign_in_page
-from lannoc_ops import diff_golden_baseline
 from report_mailer import (
     MODES,
     SERVICE,
@@ -45,8 +44,7 @@ def report_file(fmt: str, mode: str, topo: dict[str, Any], history: dict[str, An
                 wan: dict[str, Any] | None, topology_path: Path) -> tuple[str, str, bytes]:
     """One network report as (file name, MIME type, content); fmt is "pdf" or "xml"."""
     tracked = settings.get("trackedDomainsCerts") if isinstance(settings.get("trackedDomainsCerts"), list) else []
-    base_path = str(Path(topology_path).parent / "baseline.json")
-    bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+    bdiff = report_diff(topology_path, topo)
     build, mime = (build_xml_report, "application/xml") if fmt == "xml" else (build_pdf_report, "application/pdf")
     return f"lannoc-{mode}-report.{'xml' if fmt == 'xml' else 'pdf'}", mime, build(topo, mode, history, bdiff, tracked, wan)
 

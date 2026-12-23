@@ -183,7 +183,7 @@
       <div class="settings-card-head">
         <h2>📦 ${esc(t("v26BundleTitle", "Migration Bundle (Export / Import All)"))}</h2>
       </div>
-      <p class="hint">${esc(t("v26BundleHint", "Export topology, settings, rack layouts, and WoL schedules into a single JSON file to migrate between Docker and Windows."))}"</p>
+      <p class="hint">${esc(t("v26BundleHint", "Export topology, settings, rack layouts, and WoL schedules into a single JSON file to migrate between Docker and Windows."))}</p>
       <div class="v24-row">
         <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
           <input type="checkbox" id="v26-bundle-secrets" />
@@ -197,15 +197,15 @@
       </div>
       <div class="hint" id="v26-bundle-msg"></div>
     `;
-    // Clean stray quote if any
-    card.querySelector("p.hint").textContent = t("v26BundleHint", "Export topology, settings, rack layouts, and WoL schedules into a single JSON file to migrate between Docker and Windows.");
     grid.appendChild(card);
 
     card.querySelector("#v26-bundle-export")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v26-bundle-msg");
       const incSec = !!card.querySelector("#v26-bundle-secrets")?.checked;
       try {
-        const j = await fetchJson(`/api/v26/bundle/export?secrets=${incSec ? "1" : "0"}`, { headers: adminHeaders() });
+        const headers = incSec ? await window.LanMapCore.stepUpHeaders(t("v26BundleExportBtn", "Export Bundle")) : adminHeaders();
+        if (!headers) return;
+        const j = await fetchJson(`/api/v26/bundle/export?secrets=${incSec ? "1" : "0"}`, { headers });
         const blob = new Blob([JSON.stringify(j, null, 2)], { type: "application/json;charset=utf-8" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
@@ -223,13 +223,18 @@
       if (!file) return;
       const msg = card.querySelector("#v26-bundle-msg");
       try {
-        const txt = await file.text();
-        const bundle = JSON.parse(txt);
-        await fetchJson("/api/v26/bundle/import", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify(bundle),
-        });
+        const core = window.LanMapCore;
+        const label = t("v26BundleImportBtn", "Import Bundle");
+        let bundle = null;
+        try { bundle = JSON.parse(await file.text()); } catch (_) {}
+        if (!bundle?.topology && !bundle?.settings) throw new Error(t("bundleErrFile", "This is no bundle from Z9 Control Center."));
+        const when = window.LanMapI18n?.formatDateTime?.(bundle.exportedAt) || bundle.exportedAt || "—";
+        const ask = core.t("bundleAskAll", "Bundle from {when} with {n} devices. Its map and settings replace the ones of this server. The current map is backed up first, the settings are not. The Admin PIN stays, and so do saved passwords the bundle does not hold, unless it names another address for them.", { when, n: bundle.topology?.nodes?.length || 0 });
+        if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
+        const headers = await core.stepUpHeaders(label);
+        if (!headers) return;
+        await core.postJson("/api/v26/bundle/import", bundle, headers);
+        try { localStorage.removeItem("lanmap_topology_v1"); } catch (_) {}
         if (msg) msg.textContent = t("v26BundleImportOk", "✓ Bundle imported! Reloading…");
         setTimeout(() => location.reload(), 1200);
       } catch (err) {
@@ -360,18 +365,18 @@
           <button type="button" class="btn xs primary" id="v28-dns-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v28DnsHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (v5/v6)."))}</p>
+      <p class="hint">${esc(t("v28DnsHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (6 or newer)."))}</p>
       <div class="v24-row">
         <select id="v28-dns-prov" class="btn xs">
           <option value="none">${esc(t("v28DnsDisabled", "Disabled"))}</option>
           <option value="adguard">AdGuard Home</option>
-          <option value="pihole">Pi-hole (v5 / v6)</option>
+          <option value="pihole">${esc(t("piholeNewer", "Pi-hole (6 or newer)"))}</option>
         </select>
         <input id="v28-dns-url" type="text" placeholder="${esc(t("v28DnsUrlPh", "http://192.168.0.10:3000 or http://192.168.0.11"))}" style="flex:1;min-width:200px" />
       </div>
       <div class="v24-row">
         <input id="v28-dns-user" type="text" placeholder="${esc(t("v28DnsUserPh", "Username (AdGuard Home)"))}" style="flex:1;min-width:140px" />
-        <input id="v28-dns-secret" type="password" placeholder="${esc(t("v28DnsSecretPh", "Password / Pi-hole API Token"))}" style="flex:1;min-width:160px" />
+        <input id="v28-dns-secret" type="password" placeholder="${esc(t("v28DnsSecretPh", "Password or app password"))}" style="flex:1;min-width:160px" />
       </div>
       <div class="hint" id="v28-dns-msg"></div>
     `;

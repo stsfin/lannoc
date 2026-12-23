@@ -12,17 +12,10 @@ from typing import Any
 
 from lannoc_backup_offsite import load_offsite_config, open_snapshot_archive
 from lannoc_common import KeyedError, append_audit
-from lannoc_core_features import merge_bundle_settings
+from lannoc_core_features import put_settings_back
 from lannoc_ha_snapshot import load_into
 from lannoc_msp_fleet_data import customer_scope
 from lannoc_rmm_endpoint_tools import confirmed_actor
-
-
-def _put_settings_back(current: dict[str, Any], saved: dict[str, Any]) -> None:
-    pin = (current.get("security") or {}).get("pinHash")
-    merge_bundle_settings(current, saved)
-    if pin:
-        current["security"] = {**(current.get("security") or {}), "pinHash": pin}
 
 
 def _route_restore(req: Any) -> None:
@@ -49,7 +42,7 @@ def _route_restore(req: Any) -> None:
         return
     files, done = {"topology.json": bundle["topology"]}, ["map"]
     if body.get("settings") and settings is not None:
-        req.service("update_and_apply_settings")(lambda cur: _put_settings_back(cur, settings))
+        req.service("update_and_apply_settings")(lambda cur: put_settings_back(cur, settings))
         done.append("settings")
     if body.get("endpoints") and agents is not None:
         files["rmm_agents.json"] = agents

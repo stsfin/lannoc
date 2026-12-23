@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import os
 import re
 import tempfile
@@ -59,6 +60,25 @@ def _atomic_write_json(target: Path, data: Any, *, mode: int | None = None) -> N
             except OSError:
                 pass
         raise
+
+
+def map_version(topo: Any) -> int:
+    try:
+        return max(0, int(topo["meta"]["version"]))
+    except (KeyError, TypeError, ValueError):
+        return 0
+
+
+def checked_map(topo: Any) -> dict[str, Any]:
+    """A map that came in a file, once it is sure that the page can draw it."""
+    if isinstance(topo, dict) and isinstance(topo.setdefault("meta", {}), dict):
+        nodes, links = topo.get("nodes"), topo.setdefault("links", [])
+        if all(isinstance(x, list) and all(isinstance(y, dict) for y in x) for x in (nodes, links)) and all(n.get("id") for n in nodes):
+            for i, n in enumerate(nodes):  # a device without a place would break the drawing: into a grid
+                if not all(type(n.get(k)) in (int, float) and math.isfinite(n[k]) for k in ("x", "y")):
+                    n["x"], n["y"] = 80 + i % 8 * 200, 80 + i // 8 * 120
+            return topo
+    raise KeyedError("bundleErrMap", "The map in this file is damaged or incomplete. Nothing was changed.")
 
 
 class BackupManager:

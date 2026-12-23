@@ -91,7 +91,7 @@ class LiveServerCase(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, e.read(), e.headers
 
-    def call(self, method: str, path: str, body: object = None, token: bool = True) -> tuple[int, dict]:
+    def call(self, method: str, path: str, body: object = None, token: bool = True, headers: dict[str, str] | None = None) -> tuple[int, dict]:
         """(status, JSON answer)"""
-        st, raw, _ = self.raw(method, path, body, token)
+        st, raw, _ = self.raw(method, path, body, token, headers)
         return st, json.loads(raw.decode("utf-8") or "{}")

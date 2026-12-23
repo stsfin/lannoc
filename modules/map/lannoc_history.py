@@ -74,6 +74,13 @@ class HistoryStore:
         except Exception:
             pass
 
+    def replace(self, data: dict[str, Any]) -> None:
+        """Puts the history of a map bundle in the place of this one."""
+        with self._lock:
+            _atomic_write_json(self.history_path, data)
+            self._events, self._rssi, self._service_history, self._alerts = [], {}, {}, []
+            self._load()
+
     def _save_locked(self) -> None:
         payload = {
             "events": self._events,

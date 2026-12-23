@@ -14,7 +14,12 @@ import re
 import threading
 from typing import Any
 
-from lannoc_backup_routes import backup_before_replacing
+from lannoc_backup import map_version
+from lannoc_backup_routes import replace_map
+from lannoc_baseline import baseline_path
+from lannoc_common import KeyedError
+from lannoc_msp_fleet_data import customer_scope
+from lannoc_rmm_endpoint_tools import confirmed_actor
 
 LANGS = frozenset("en fi sv de fr cs it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja".split())
 THEMES = frozenset(("charcoal", "dark", "navy", "slate", "paper", "light"))
@@ -35,51 +40,42 @@ def _hint_ips(req: Any) -> list[str]:
 def _route_status(req: Any) -> None:
     tools, saved = req.service("setup_tools"), req.settings()
     prefs = saved.get("uiPreferences") if isinstance(saved.get("uiPreferences"), dict) else {}
-    nets = tools["detect_networks"](hint_ips=_hint_ips(req))
     try:
         node_count = len(req.topology().get("nodes") or [])
     except Exception:
         node_count = 0
+    needed = not saved.get("onboardingComplete") and node_count <= 2
+    # Once Z9 is set up, only an administrator (who can open the wizard again) is told the networks of the server.
+    nets = tools["detect_networks"](hint_ips=_hint_ips(req)) if needed or req.is_admin() else []
     req.send(200, {
         "ok": True,
-        "needsOnboarding": not saved.get("onboardingComplete") and node_count <= 2,
-        "detectedSubnet": nets[0][0],
-        "detectedGateway": nets[0][1],
+        "needsOnboarding": needed,
+        "detectedSubnet": nets[0][0] if nets else "",
+        "detectedGateway": nets[0][1] if nets else "",
         "detectedSubnets": [{"subnet": s, "gateway": g} for s, g in nets],
         "hasDemo": tools["demo_path"].is_file(),
-        "isWindowsStandalone": False,
         "lang": str(prefs.get("lang") or "en"),
         "theme": str(prefs.get("theme") or "dark"),
     })
 
 
 def _route_reset(req: Any) -> None:
+    if customer_scope(req) is not None or not req.is_admin():
+        req.send(403, {"ok": False, "error_key": "obErrScope", "error": "Only an administrator who sees every customer can reset this server."})
+        return
+    if not confirmed_actor(req, req.body(allow_empty=True)):
+        return
     tools = req.service("setup_tools")
-    try:
-        req.body(allow_empty=True)
-        subnet, gateway = tools["detect_networks"](hint_ips=_hint_ips(req))[0]
+    subnet, gateway = tools["detect_networks"](hint_ips=_hint_ips(req))[0]
+
+    def _clear() -> None:
+        # Before the blank map is saved: with Business Mode off it goes to the file, and the shared one in the database stays.
         req.service("update_and_apply_settings")(lambda cur: cur.clear())
-        with req.service("scan_lock"):
-            req.service("new_macs")[1]([])
-            backup_before_replacing(req, "the factory reset")
-            topo = tools["blank_topology"](subnet_str=subnet, gw_ip=gateway, room_name="Network")
-            topo.setdefault("meta", {})["version"] = 1
-            req.service("save_topology")(topo)
-        req.service("log")("Factory reset completed via Settings -> Reset & Setup Wizard")
-        req.send(200, {"ok": True, "needsOnboarding": True})
-    except Exception as exc:
-        req.send(500, {"ok": False, "error": str(exc)})
-
-
-def _replace_map(req: Any, topo: dict[str, Any]) -> None:
-    with req.service("scan_lock"):
-        try:
-            prev = int((req.topology().get("meta") or {}).get("version") or 1)
-        except Exception:
-            prev = 1
-        topo.setdefault("meta", {})["version"] = max(2, prev + 1)
-        backup_before_replacing(req, "the setup wizard")
-        req.service("save_topology")(topo)
+        req.service("new_macs")[1]([])
+        baseline_path(req.topology_path()).unlink(missing_ok=True)  # of the map that is gone
+    replace_map(req, tools["blank_topology"](subnet_str=subnet, gw_ip=gateway, room_name="Network"), "the factory reset", _clear)
+    req.service("log")("Factory reset completed via Settings -> Reset & Setup Wizard")
+    req.send(200, {"ok": True, "needsOnboarding": True})
 
 
 def _new_node(item: dict[str, Any], ips: list[str], index: int, room: str, taken: set[str], infer: Any) -> dict[str, Any]:
@@ -130,8 +126,7 @@ def _place_found(req: Any, found: list[dict[str, Any]], room: str) -> None:
             placed += 1
             nodes.append(node)
             links.append({"id": f"link-router-{node['id']}", "from": "router-1", "to": node["id"], "type": "lan"})
-        meta = topo.setdefault("meta", {})
-        meta["version"] = int(meta.get("version") or 1) + 1
+        topo.setdefault("meta", {})["version"] = map_version(topo) + 1
         req.service("save_topology")(topo)
         req.service("new_macs")[1]([])
 
@@ -148,54 +143,65 @@ def _scan(req: Any, subnet: str, room: str, mac_lookup: bool) -> dict[str, Any]:
     if found:
         _place_found(req, found, room)
         res["newMacs"] = []
-    threading.Thread(target=tools["enrich_later"], daemon=True).start()
+    threading.Thread(target=tools["enrich_later"], args=(mac_lookup,), daemon=True).start()
     return res
 
 
+def _network(req: Any, body: dict[str, Any]) -> tuple[str, str]:
+    """The subnet and the router's address the wizard asked for, or else the detected ones."""
+    subnet, gateway = str(body.get("subnet") or "").strip(), str(body.get("gateway") or "").strip()
+    if subnet:
+        try:
+            net = ipaddress.IPv4Network(subnet, strict=False)
+        except ValueError:
+            net = None
+        if net is None or not 8 <= net.prefixlen <= 30:
+            raise KeyedError("obInvalidSubnet", "Invalid subnet CIDR (e.g. 192.168.0.0/24)")
+        subnet, found = str(net), str(net.network_address + 1)
+    else:
+        subnet, found = req.service("setup_tools")["detect_networks"](hint_ips=_hint_ips(req))[0]
+    if gateway:
+        try:
+            gateway = str(ipaddress.IPv4Address(gateway))
+        except ValueError:
+            raise KeyedError("obErrGateway", "The address of the router is not a valid IPv4 address.") from None
+    return subnet, gateway or found
+
+
+def _finish(req: Any, lang: str, theme: str) -> None:
+    def _mut(cur: dict[str, Any]) -> None:
+        cur["onboardingComplete"] = True
+        prefs = dict(cur["uiPreferences"]) if isinstance(cur.get("uiPreferences"), dict) else {}
+        if lang in LANGS:
+            prefs["lang"] = lang
+        if theme in THEMES:
+            prefs["theme"] = "charcoal" if theme == "dark" else theme
+        cur["uiPreferences"] = prefs
+    req.update_settings(_mut)
+
+
 def _route_complete(req: Any) -> None:
-    tools = req.service("setup_tools")
-    try:
-        body = req.body(allow_empty=True)
-        action = str(body.get("action") or "blank").strip().lower()
-        lang, theme = str(body.get("lang") or "").strip().lower(), str(body.get("theme") or "").strip().lower()
-
-        def _mut(cur: dict[str, Any]) -> None:
-            cur["onboardingComplete"] = True
-            prefs = cur.get("uiPreferences")
-            prefs = dict(prefs) if isinstance(prefs, dict) else {}
-            if lang in LANGS:
-                prefs["lang"] = lang
-            if theme in THEMES:
-                prefs["theme"] = "charcoal" if theme == "dark" else theme
-            cur["uiPreferences"] = prefs
-
-        req.update_settings(_mut)
-        if action == "demo":
-            if not tools["demo_path"].is_file():
-                req.send(404, {"ok": False, "error": "modules/demo/demo-topology.json not found"})
-                return
-            _replace_map(req, json.loads(tools["demo_path"].read_text(encoding="utf-8-sig")))
-            req.send(200, {"ok": True, "action": "demo"})
-            return
-        if action not in ("scan", "blank"):
-            req.send(400, {"ok": False, "error": "Invalid onboarding action"})
-            return
-        subnet, gateway = str(body.get("subnet") or "").strip(), str(body.get("gateway") or "").strip()
-        if subnet:
-            try:
-                net = ipaddress.IPv4Network(subnet, strict=False)
-            except ValueError:
-                req.send(400, {"ok": False, "error": "Invalid subnet CIDR (e.g. 192.168.0.0/24)"})
-                return
-            subnet, auto_gw = str(net), str(ipaddress.IPv4Address(int(net.network_address) + 1))
-        else:
-            subnet, auto_gw = tools["detect_networks"](hint_ips=_hint_ips(req))[0]
-        room = str(body.get("roomName") or "").strip() or tools["room_names"].get(lang, "Network")
-        _replace_map(req, tools["blank_topology"](subnet_str=subnet, gw_ip=gateway or auto_gw, room_name=room))
-        res = _scan(req, subnet, room, bool(body.get("macLookup"))) if action == "scan" else None
-        req.send(200, {"ok": True, "action": action, "scan": res})
-    except Exception as exc:
-        req.send(500, {"ok": False, "error": str(exc)})
+    """Checks everything first: the wizard counts as done only once the new map is there, or it would not come back."""
+    tools, body = req.service("setup_tools"), req.body(allow_empty=True)
+    action = str(body.get("action") or "blank").strip().lower()
+    lang, theme = str(body.get("lang") or "").strip().lower(), str(body.get("theme") or "").strip().lower()
+    if action not in ("demo", "scan", "blank"):
+        raise KeyedError("obErrAction", "Choose the demo, a scan or an empty map.")
+    res = None
+    if action == "demo":
+        try:
+            topo = json.loads(tools["demo_path"].read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            raise KeyedError("obErrDemo", "The demo network is missing from this installation.") from exc
+        replace_map(req, topo, "the setup wizard")
+    else:
+        subnet, gateway = _network(req, body)
+        room = str(body.get("roomName") or "").strip()[:60] or tools["room_names"].get(lang, "Network")
+        replace_map(req, tools["blank_topology"](subnet_str=subnet, gw_ip=gateway, room_name=room), "the setup wizard")
+        if action == "scan":
+            res = _scan(req, subnet, room, bool(body.get("macLookup")))
+    _finish(req, lang, theme)
+    req.send(200, {"ok": True, "action": action, **({"scan": res} if action != "demo" else {})})
 
 
 ROUTES = [

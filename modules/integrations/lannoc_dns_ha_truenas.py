@@ -110,20 +110,15 @@ def _fetch_adguard(base_url: str, username: str, password: str) -> dict[str, Any
     }
 
 
-def _pihole_result(base: str, version: str, enabled: bool | None, total: Any, blocked: Any, pct: Any, domains: Any, **lists: list[dict[str, Any]]) -> dict[str, Any]:
-    total_q, blocked_q = int(to_float(total) or 0), int(to_float(blocked) or 0)
-    share = to_float(pct)
-    return {
-        "ok": True, "provider": "pihole", "url": base, "version": version, "protectionEnabled": enabled, "totalQueries": total_q, "blockedQueries": blocked_q,
-        "blockedPct": round(share if share is not None else (blocked_q / total_q * 100.0 if total_q else 0.0), 1), "domainsBlocked": int(to_float(domains) or 0),
-        "avgProcessingMs": 0.0, "topBlocked": lists["top_blocked"], "topQueried": lists["top_queried"], "topClients": lists["top_clients"],
-        "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    }
+def _no_pihole_6() -> KeyedError:
+    return KeyedError("piholeErrVersion", "No Pi-hole 6 answered at this address. Z9 Control Center works with Pi-hole 6 and newer: update an older one, or check the address.")
 
 
-def _pihole_v6(base: str, password: str) -> dict[str, Any] | None:
-    """Pi-hole 6: signs in with the password (or an app password), reads and signs out, since it allows only a few sessions at a
-    time. None: this is no Pi-hole 6."""
+def _fetch_pihole(base_url: str, password: str) -> dict[str, Any]:
+    """Pi-hole 6 and newer: signs in with the password (or an app password), reads and signs out, since it allows only a few
+    sessions at a time. Version 5 is not supported: it takes its token only in the web address, where logs keep it."""
+    base, password = _blocker_base(base_url), (password or "").strip()
+
     def ask(path: str, sid: str = "", **kw: Any) -> dict[str, Any]:
         return _ask("Pi-hole", f"{base}/api/{path}", {"X-FTL-SID": sid} if sid else {}, **kw)
 
@@ -141,26 +136,35 @@ def _pihole_v6(base: str, password: str) -> dict[str, Any] | None:
     try:
         session = ask("auth", body={"password": password}, method="POST").get("session") if password else {}
         if not isinstance(session, dict):
-            return None
+            raise _no_pihole_6()
         if password and not session.get("valid"):
             raise login_refused()
         sid = str(session.get("sid") or "")
         summary = ask("stats/summary", sid)
         queries, gravity = summary.get("queries"), summary.get("gravity") or {}
         if not isinstance(queries, dict):
-            return None
+            raise _no_pihole_6()
         try:
             state = ask("dns/blocking", sid).get("blocking")
         except KeyedError:
             state = None
-        return _pihole_result(base, "v6", {"enabled": True, "disabled": False}.get(state) if not isinstance(state, bool) else state,
-                              queries.get("total"), queries.get("blocked"), queries.get("percent_blocked"), gravity.get("domains_being_blocked"),
-                              top_blocked=names(more("stats/top_domains?blocked=true&count=10", "domains")), top_queried=names(more("stats/top_domains?count=10", "domains")),
-                              top_clients=[{"ip": str(r.get("ip") or ""), "name": str(r.get("name") or r.get("ip") or ""), "queries": int(r.get("count") or 0)}
-                                       for r in more("stats/top_clients?count=20", "clients")])
+        total_q, blocked_q = int(to_float(queries.get("total")) or 0), int(to_float(queries.get("blocked")) or 0)
+        share = to_float(queries.get("percent_blocked"))
+        return {
+            "ok": True, "provider": "pihole", "url": base, "version": "v6",
+            "protectionEnabled": state if isinstance(state, bool) else {"enabled": True, "disabled": False}.get(state),
+            "totalQueries": total_q, "blockedQueries": blocked_q,
+            "blockedPct": round(share if share is not None else (blocked_q / total_q * 100.0 if total_q else 0.0), 1),
+            "domainsBlocked": int(to_float(gravity.get("domains_being_blocked")) or 0), "avgProcessingMs": 0.0,
+            "topBlocked": names(more("stats/top_domains?blocked=true&count=10", "domains")),
+            "topQueried": names(more("stats/top_domains?count=10", "domains")),
+            "topClients": [{"ip": str(r.get("ip") or ""), "name": str(r.get("name") or r.get("ip") or ""), "queries": int(r.get("count") or 0)}
+                           for r in more("stats/top_clients?count=20", "clients")],
+            "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
     except KeyedError as exc:
         if exc.key == "errNotThisService" or exc.params.get("status") in (400, 404, 405):  # version 5 answers so, with a page of its own
-            return None
+            raise _no_pihole_6() from exc
         raise
     finally:
         if sid:
@@ -168,32 +172,6 @@ def _pihole_v6(base: str, password: str) -> dict[str, Any] | None:
                 ask("auth", sid, method="DELETE")
             except KeyedError:
                 pass
-
-
-def _fetch_pihole(base_url: str, api_token: str) -> dict[str, Any]:
-    base, tok = _blocker_base(base_url), (api_token or "").strip()
-    # Version 6 first: it takes the password in the request's body. Version 5 only knows its token in the address.
-    res = _pihole_v6(base, tok)
-    if res:
-        return res
-    q_auth = f"&auth={urllib.parse.quote(tok)}" if tok else ""
-    data = ask_device_json("Pi-hole", urllib.request.Request(f"{base}/admin/api.php?summaryRaw&topItems=10&getQuerySources=15{q_auth}", headers={"Accept": "application/json"}), 4.5)
-    if data == []:  # what version 5 says to a missing or wrong token
-        raise KeyedError("errTokenRefused", "Pi-hole refused the token. Create or copy a new one and save it in Settings.", {"service": "Pi-hole"})
-    if not isinstance(data, dict) or not ("dns_queries_today" in data or "ads_blocked_today" in data):
-        raise not_this_service("Pi-hole")
-
-    def rows(key: str) -> list[tuple[str, int]]:
-        d = data.get(key)
-        return [(str(k), int(v or 0)) for k, v in d.items()][:25] if isinstance(d, dict) else []
-
-    clients = []
-    for who, n in rows("top_sources"):
-        name, _, ip = who.partition("|")
-        clients.append({"ip": (ip or name).strip(), "name": name.strip() or ip.strip(), "queries": n})
-    return _pihole_result(base, "v5", str(data.get("status") or "enabled").lower() == "enabled", data.get("dns_queries_today"), data.get("ads_blocked_today"),
-                          data.get("ads_percentage_today"), data.get("domains_being_blocked"), top_blocked=[{"domain": d, "count": n} for d, n in rows("top_ads")],
-                          top_queried=[{"domain": d, "count": n} for d, n in rows("top_queries")], top_clients=clients)
 
 
 def fetch_dns_guard_stats(cfg: dict[str, Any]) -> dict[str, Any]:

@@ -36,7 +36,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_backup import checked_map
+from lannoc_common import KeyedError, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 import lannoc_config_backup as _cfgstore
 from lannoc_noc_features import backup_device_config, diff_config_backups
 
@@ -303,21 +304,30 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
 SECRET_KEY_TOKENS = ("pass", "password", "secret", "token", "apikey", "api_key", "key", "webhook", "hash", "salt", "community", "credential", "cookie", "dsn")
 
 
+_SECRET_NAMES = frozenset(("pin", "auth", "authorization", "psk"))
+_NOT_SECRET = ("keyword", "keyboard", "hotkey")
+_URL_LOGIN = re.compile(r"(?<=://)[^/?#@\s]+@")
+_URL_SECRET = re.compile(r"([?&][^=&#\s]*(?:token|key|pass|secret|auth|sig)[^=&#\s]*=)[^&#\s]+", re.IGNORECASE)
+
+
 def _is_secret(name: Any) -> bool:
-    return any(tok in str(name).lower() for tok in SECRET_KEY_TOKENS)
+    low = str(name).lower()
+    return low in _SECRET_NAMES or (any(tok in low for tok in SECRET_KEY_TOKENS) and not any(x in low for x in _NOT_SECRET))
 
 
-def _strip_secrets(obj: Any) -> Any:
+def _clean_text(text: str) -> str:
+    """A text without the sign-in details that an address in it may hold."""
+    return _URL_SECRET.sub(r"\1", _URL_LOGIN.sub("", text)) if "://" in text else text
+
+
+def _strip_secrets(obj: Any, secret: bool = False) -> Any:
+    """obj without its secrets; secret: obj itself stands under the name of one."""
     if isinstance(obj, dict):
-        out: dict[str, Any] = {}
-        for k, v in obj.items():
-            if _is_secret(k) and isinstance(v, str) and v:
-                out[k] = ""
-            else:
-                out[k] = _strip_secrets(v)
-        return out
+        return {k: _strip_secrets(v, secret or _is_secret(k)) for k, v in obj.items()}
     if isinstance(obj, list):
-        return [_strip_secrets(x) for x in obj]
+        return [] if secret else [_strip_secrets(x) for x in obj]
+    if isinstance(obj, str):
+        return "" if secret else _clean_text(obj)
     return obj
 
 
@@ -330,8 +340,7 @@ def export_config_bundle(
 ) -> dict[str, Any]:
     racks_p = Path(data_dir) / "racks.json"
     wol_p = Path(data_dir) / "wol-automation.json"
-    racks = json.loads(racks_p.read_text(encoding="utf-8")) if racks_p.is_file() else None
-    wol = json.loads(wol_p.read_text(encoding="utf-8")) if wol_p.is_file() else None
+    racks, wol = _read_json(racks_p, None), _read_json(wol_p, None)
     safe_settings = dict(settings) if include_secrets else _strip_secrets(settings)
     return {
         "ok": True,
@@ -346,11 +355,36 @@ def export_config_bundle(
     }
 
 
-def _fill_secrets(new: Any, old: Any) -> Any:
+_ADDRESS = re.compile(r"^(?:host|ip|url|address|server|endpoint|domain|port)$|(?:Host|Ip|IP|Url|URL|Address|Server|Endpoint|Domain|_host|_ip|_url|_address|_server|_endpoint)$")
+
+
+def _moved(new: dict[str, Any], old: dict[str, Any], secret_name: str = "") -> bool:
+    """Whether an address in new is another one than in old. With secret_name only the address that shares its first letters
+    counts, as truenasUrl for truenasApiKey: the settings hold many services side by side."""
+    for k, v in new.items():
+        m = _ADDRESS.search(str(k))
+        if not m or isinstance(v, (dict, list, bool)) or v in ("", None) or (secret_name and not (m.start() and secret_name.startswith(str(k)[:m.start()]))):
+            continue
+        was = old.get(k)
+        if was not in ("", None) and str(v) not in (str(was), _clean_text(str(was))):
+            return True
+    return False
+
+
+def _fill_secrets(new: Any, old: Any, secret: bool = False, moved: bool = False, top: bool = False) -> Any:
     """new with the secrets that are empty in it taken from old: at any depth, and in lists from the entry with the same id
-    or else the same address and name."""
+    or else the same address and name. Never when the address beside a secret is a new one: the file could name any server,
+    and the saved password would be sent there."""
     if isinstance(new, dict) and isinstance(old, dict):
-        return {k: old[k] if v == "" and _is_secret(k) and old.get(k) else _fill_secrets(v, old.get(k)) for k, v in new.items()}
+        moved = moved or (not top and _moved(new, old))
+        out = {}
+        for k, v in new.items():
+            sec, was = secret or _is_secret(k), old.get(k)
+            if sec and v in ("", [], {}):
+                out[k] = v if not was or moved or (top and _moved(new, old, str(k))) else was
+            else:
+                out[k] = _fill_secrets(v, was, sec, moved)
+        return out
     if isinstance(new, list) and isinstance(old, list):
         entries = [x for x in old if isinstance(x, dict)]
 
@@ -359,33 +393,39 @@ def _fill_secrets(new: Any, old: Any) -> Any:
                 return next((x for x in entries if x.get("id") == item["id"]), None)
             who = [item.get(k) for k in ("host", "ip", "url", "target", "name")]
             return next((x for x in entries if any(who) and [x.get(k) for k in ("host", "ip", "url", "target", "name")] == who), None)
-        return [_fill_secrets(x, match(x)) if isinstance(x, dict) else x for x in new]
+        return [_fill_secrets(x, match(x), secret, moved) if isinstance(x, dict) else x for x in new]
+    if isinstance(new, str) and isinstance(old, str) and not moved and new != old and new == _clean_text(old):
+        return old
     return new
 
 
 def merge_bundle_settings(current: dict[str, Any], imported: dict[str, Any]) -> None:
     """Puts the settings of a bundle into the current ones. A bundle exported without secrets has them empty: those that are
-    saved here stay."""
-    for k, v in imported.items():
-        if v == "" and _is_secret(k) and current.get(k):
-            continue
-        if isinstance(v, dict) and isinstance(current.get(k), dict):
-            merged = dict(current[k])
-            merged.update({sk: sv for sk, sv in _fill_secrets(v, current[k]).items() if sv != "" or sk not in merged})
-            current[k] = merged
+    saved here stay, except where the bundle names another address for them."""
+    for k, v in _fill_secrets(imported, dict(current), top=True).items():
+        old = current.get(k)
+        if isinstance(v, dict) and isinstance(old, dict):
+            current[k] = {**old, **{sk: sv for sk, sv in v.items() if sv != "" or sk not in old or _is_secret(sk)}}
         else:
-            current[k] = _fill_secrets(v, current.get(k))
+            current[k] = v
 
 
-def validate_and_extract_bundle(bundle: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None, Any, Any]:
-    if not isinstance(bundle, dict):
-        raise ValueError("Invalid bundle payload")
-    topo = bundle.get("topology") if isinstance(bundle.get("topology"), dict) and isinstance(bundle["topology"].get("nodes"), list) else None
+def put_settings_back(current: dict[str, Any], saved: dict[str, Any]) -> None:
+    """merge_bundle_settings(), but the Admin PIN of this server stays: the one in the file may be long forgotten."""
+    pin = (current.get("security") or {}).get("pinHash")
+    merge_bundle_settings(current, saved)
+    if pin:
+        current["security"] = {**(current.get("security") or {}), "pinHash": pin}
+
+
+def validate_and_extract_bundle(bundle: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | None, Any, Any]:
+    """The map, the settings, the racks and the wake schedules of a bundle; None for what is not in it."""
+    if not isinstance(bundle, dict) or not any(isinstance(bundle.get(k), dict) for k in ("topology", "settings")):
+        raise KeyedError("bundleErrFile", "This is no bundle from Z9 Control Center.")
+    topo = checked_map(bundle["topology"]) if bundle.get("topology") is not None else None
     settings = bundle.get("settings") if isinstance(bundle.get("settings"), dict) else None
     racks = bundle.get("racks") if isinstance(bundle.get("racks"), (dict, list)) else None
     wol = bundle.get("wolAutomation") if isinstance(bundle.get("wolAutomation"), dict) else None
-    if topo is None and settings is None:
-        raise ValueError("Bundle must contain topology and/or settings")
     return topo, settings, racks, wol
 
 

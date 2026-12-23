@@ -260,7 +260,7 @@
     }
     if (!resp.ok) {
       const res = await resp.json().catch(() => ({}));
-      const err = new Error(res.error || `HTTP ${resp.status}`);
+      const err = window.LanMapCore.errorFrom(res, resp.status);
       err.httpStatus = resp.status;
       throw err;
     }
@@ -364,27 +364,9 @@
 
     const remBtn = container.querySelector("#btn-remove-photo");
     if (remBtn) {
-      remBtn.addEventListener("click", async () => {
+      remBtn.addEventListener("click", () => {
         if (isReadOnly()) return;
-        const oldUrl = String(node.photo || "").trim();
-        if (oldUrl.startsWith("/api/images/")) {
-          const filename = oldUrl.split("/").pop();
-          if (filename && /^[a-zA-Z0-9._-]+$/.test(filename)) {
-            try {
-              const resp = await apiFetch("/api/images/delete", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ filename })
-              });
-              if (resp.status === 401 || resp.status === 403) {
-                app?.flashBanner?.(window.LanMapI18n?.t?.("ui.adminPinDeletePhoto", "🔒 Admin PIN required to delete photo") || "🔒 Admin PIN required to delete photo", 4500);
-                return;
-              }
-            } catch {
-              // Offline / server unavailable: allow clearing local reference
-            }
-          }
-        }
+        // The file stays on the server: undo, an unsaved page and the map's backups still point to it.
         if (typeof app?.pushUndoState === "function") app.pushUndoState("Remove photo");
         else pushUndo("Remove photo");
         delete node.photo;
@@ -1035,35 +1017,18 @@
     );
   }
 
-  async function removeFloorplan() {
+  function removeFloorplan() {
     if (isReadOnly()) return;
     const fp = getFloorplanMeta();
     if (!fp || !fp.url) return;
     showFpMsg("", "");
 
-    const oldUrl = String(fp.url).trim();
-    if (oldUrl.startsWith("/api/images/")) {
-      const filename = oldUrl.split("/").pop();
-      if (filename && /^[a-zA-Z0-9._-]+$/.test(filename)) {
-        try {
-          const resp = await apiFetch("/api/images/delete", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ filename })
-          });
-          if (resp.status === 401 || resp.status === 403) {
-            showFpMsg("err", window.LanMapI18n?.t?.("ui.adminPinRemoveFp", "Admin PIN required to remove floorplan.") || "Admin PIN required to remove floorplan.");
-            return;
-          }
-        } catch {
-          // Allow removing locally if server unreachable
-        }
-      }
-    }
-
     pushUndo("Remove floorplan");
     const d = app?.getData?.();
-    if (d?.meta) delete d.meta.floorplan;
+    // The plan that is shown, which may be the one of a floor. Its file stays: undo and the map's backups point to it.
+    const floor = Object.keys(d.meta.floorplans || {}).find((k) => d.meta.floorplans[k] === fp);
+    if (floor !== undefined) delete d.meta.floorplans[floor];
+    else delete d.meta.floorplan;
     app?.saveData?.(true);
     renderFloorplan();
     syncFloorplanUi();

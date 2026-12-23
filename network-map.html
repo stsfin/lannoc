@@ -7305,7 +7305,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "customization", icon: "🧩", titleKey: "v82CatCustom", titleFb: "Customization & Modules", descKey: "v82CatCustomDesc", descFb: "Deployment profiles (Home Lite / SMB / Enterprise), modular feature flags, custom dashboards, and white-label branding." },
       { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
       { id: "network",    get icon() { return window.LanMapIcons?.svgIcon?.("ethernetPort", 16) || ""; }, titleKey: "v26CatNetwork",    titleFb: "Hardware", descKey: "v26CatNetworkDesc", descFb: "Set up your routers, switches, Wi-Fi and other network devices here." },
-      { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (v5/v6) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
+      { id: "dns",        icon: "🛡️", titleKey: "v34CatDns",        titleFb: "DNS & Ad-Blocking", descKey: "v34CatDnsDesc", descFb: "Pi-hole (6 or newer) and AdGuard Home live DNS query, block-rate, and top-client monitoring." },
       { id: "telemetry",  icon: "📊", titleKey: "v34CatTelemetry",  titleFb: "Telemetry & Metrics", descKey: "v34CatTelemetryDesc", descFb: "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard." },
       { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
       { id: "cloud",      icon: "☁️", titleKey: "v33CatCloud",      titleFb: "Cloud & Hybrid", descKey: "v33CatCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
@@ -7840,79 +7840,93 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   });
   document.getElementById("btn-import").addEventListener("click", () => document.getElementById("import-file").click());
   document.getElementById("btn-backup-import-json")?.addEventListener("click", () => document.getElementById("import-file").click());
+  const bundleText = (key, english, params) => window.LanMapCore.serverText(key, english, params);
+  function bundlesAllowed() {
+    if (!isReadOnly()) return true;
+    const why = bundleText("baselineAuthReq", "Admin PIN or API Key required");
+    if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.(why);
+    else flashBanner(`🔒 ${why}`, 3500);
+    return false;
+  }
+  function showImportedMap(topo) {
+    data = topo;
+    selected = null;
+    ensureCustomIcons();
+  }
+  function redrawImportedMap() {
+    window.LanMapMedia?.onDataLoaded?.();
+    window.LanMapMerge?.onDataLoaded?.();
+    render(); renderInspector(); fitView();
+    if (activeTab === "settings") renderCustomIconsGallery();
+  }
   document.getElementById("btn-export-bundle")?.addEventListener("click", async () => {
+    if (!bundlesAllowed()) return;
     try {
       const resp = await authFetch(`${apiBase()}/api/export-bundle`);
-      if (resp.status === 401) {
-        if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to export bundle.");
-        else flashBanner("🔒 Admin PIN required to export bundle", 3500);
-        return;
-      }
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
+      if (!resp.ok) throw window.LanMapCore.errorFrom(await resp.json().catch(() => ({})), resp.status);
+      const url = URL.createObjectURL(await resp.blob());
       const a = document.createElement("a");
       a.href = url;
       a.download = `lanmap-bundle-v${data?.meta?.version || 1}.zip`;
       a.click();
-      URL.revokeObjectURL(url);
-      flashBanner("📦 Exported portable .zip bundle", 4000);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      flashBanner(`📦 ${bundleText("mapBundleExported", "Map bundle exported")}`, 4000);
     } catch (err) {
-      flashBanner(`⚠ Bundle export failed: ${err.message}`, 4500);
+      flashBanner(`⚠ ${err.message}`, 4500);
     }
   });
   document.getElementById("btn-import-bundle")?.addEventListener("click", () => {
-    if (isReadOnly()) {
-      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to import bundle.");
-      else flashBanner("Read-Only mode active — switch to Admin mode to import bundle.", 3500);
-      return;
-    }
-    document.getElementById("import-bundle-file")?.click();
+    if (bundlesAllowed()) document.getElementById("import-bundle-file")?.click();
   });
   document.getElementById("import-bundle-file")?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const label = bundleText("v26BundleImportBtn", "Import Bundle");
+    const ask = bundleText("mapBundleAsk", "Load {file}? Its map, pictures and history replace the ones of this server. The current map is backed up first.", { file: file.name });
+    if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
     try {
-      const buf = await file.arrayBuffer();
       const resp = await authFetch(`${apiBase()}/api/import-bundle`, {
         method: "POST",
         headers: { "Content-Type": "application/zip" },
-        body: buf
+        body: file
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      if (res.topology) {
-        data = res.topology;
-        ensureCustomIcons();
-        setDirty(false);
-        saveData(false);
-        window.LanMapMedia?.onDataLoaded?.();
-        window.LanMapMerge?.onDataLoaded?.();
-        render(); renderInspector(); fitView();
-      }
-      flashBanner(`📥 Imported bundle v${res.version} (${res.restoredImages || 0} image(s) restored)`, 5500);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      showImportedMap(res.topology);
+      setDirty(false);
+      saveData(false);
+      redrawImportedMap();
+      const skipped = res.skippedImages ? ` ${bundleText("mapBundleSkipped", "Files left out because they are no pictures: {n}.", { n: res.skippedImages })}` : "";
+      flashBanner(`📥 ${bundleText("mapBundleImported", "Bundle loaded: {n} devices, {pics} pictures.", { n: res.topology.nodes.length, pics: res.restoredImages })}${skipped}`, 6500);
     } catch (err) {
-      flashBanner(`⚠ Bundle import failed: ${err.message}`, 5500);
+      flashBanner(`⚠ ${err.message}`, 5500);
     }
   });
-  document.getElementById("import-file").addEventListener("change", (e) => {
+  document.getElementById("import-file").addEventListener("change", async (e) => {
     const file = e.target.files[0];
+    e.target.value = "";
     if (!file) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        data = JSON.parse(r.result);
-        ensureCustomIcons();
-        selected = null;
-        saveData();
-        window.LanMapMedia?.onDataLoaded?.();
-        window.LanMapMerge?.onDataLoaded?.();
-        render(); renderInspector(); fitView();
-        if (activeTab === "settings") renderCustomIconsGallery();
-      } catch (err) { alert("Invalid JSON file: " + err.message); }
-    };
-    r.readAsText(file);
+    let topo = null;
+    try { topo = JSON.parse(await file.text()); } catch (_) {}
+    const entries = (x) => Array.isArray(x) && x.every((y) => y && typeof y === "object" && !Array.isArray(y));
+    if (topo && typeof topo === "object" && topo.links === undefined) topo.links = [];
+    if (!entries(topo?.nodes) || !entries(topo.links) || !topo.nodes.every((n) => n.id)) {
+      flashBanner(`⚠ ${bundleText("bundleErrMap", "The map in this file is damaged or incomplete. Nothing was changed.")}`, 5500);
+      return;
+    }
+    const ask = bundleText("mapFileAsk", "Show the map from {file} with {n} devices instead of the current one? The server keeps its map until you save.", { file: file.name, n: topo.nodes.length });
+    if (!(await window.LanMapUI.confirm(ask, { title: file.name, danger: true }))) return;
+    topo.nodes.forEach((n, i) => {
+      if (![n.x, n.y].every(Number.isFinite)) Object.assign(n, { x: 80 + (i % 8) * 200, y: 80 + Math.floor(i / 8) * 120 });
+    });
+    if (!topo.meta || typeof topo.meta !== "object") topo.meta = {};
+    // Saved over the current map: its place in the database, not that of the file.
+    if (data?.meta?.pgVersion) topo.meta.pgVersion = data.meta.pgVersion; else delete topo.meta.pgVersion;
+    pushUndoState("Import map");
+    showImportedMap(topo);
+    saveData();
+    redrawImportedMap();
   });
   document.getElementById("btn-reset").addEventListener("click", async () => {
     if (!confirm("Reset local browser edits and reload latest server / topology-data.js?")) return;

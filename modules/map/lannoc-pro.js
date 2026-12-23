@@ -2632,10 +2632,7 @@
         });
         const res = await resp.json().catch(() => ({}));
         if (!res.hasBaseline) {
-          const errMsg = /Admin PIN or API Key required/i.test(res.error || "")
-            ? t("ui.baselineAuthReq", "Admin PIN or API Key required")
-            : (res.error || t("ui.baselineNone", "No Golden Baseline pinned yet. Click Pin Current as Baseline below."));
-          bodyEl.innerHTML = `<div class="hint">${esc(errMsg)}</div>`;
+          bodyEl.innerHTML = `<div class="hint">${esc(window.LanMapCore.errorText(res))}</div>`;
           return;
         }
         const addedN = res.addedNodes || [];
@@ -2649,13 +2646,15 @@
           bodyEl.innerHTML = `<div style="color:var(--green);font-weight:600">${esc(t("ui.baselineZeroDrift", "✅ Zero drift since baseline"))} (${esc(tsStr)})</div>`;
           return;
         }
+        const names = { ips: "IP", mac: "MAC", ports: t("ui.v24ColPorts", "Ports"), room: t("ui.roomWord", "Room"), vlan: "VLAN" };
+        const change = (c) => `${names[c.what] || c.what}: ${c.from || "—"} → ${c.to || "—"}`;
         const sec = (title, items, col) => items.length
           ? `<div style="margin-top:6px"><b style="color:${col}">${esc(title)} (${items.length})</b><ul style="margin:3px 0 0 16px;padding:0">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`
           : "";
         bodyEl.innerHTML = `<div class="hint">${esc(t("ui.baselinePinnedAt", "Baseline pinned:"))} ${esc(tsStr)}</div>` +
           sec(t("ui.baselineMissingDev", "Missing Devices"), missN.map(n => n.label || n.id), "var(--red)") +
           sec(t("ui.baselineAddedDev", "Added Devices"), addedN.map(n => n.label || n.id), "var(--green)") +
-          sec(t("ui.baselineChangedDev", "Changed Devices"), chgN.map(n => `${n.label}: ${(n.changes || []).join("; ")}`), "var(--amber)") +
+          sec(t("ui.baselineChangedDev", "Changed Devices"), chgN.map(n => `${n.label}: ${n.details.map(change).join("; ")}`), "var(--amber)") +
           sec(t("ui.baselineMissingLink", "Missing Links"), missL, "var(--red)") +
           sec(t("ui.baselineAddedLink", "Added Links"), addedL, "var(--accent)");
       } catch (err) {
@@ -2875,7 +2874,7 @@
           body: JSON.stringify({ action: "save" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || "Save failed");
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
         const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         app?.flashBanner?.(`${t("ui.baselinePinnedBanner", "📌 Pinned Golden Baseline")} (${res.nodeCount || 0} ${t("ui.nodesUnit", "nodes")}, ${res.linkCount || 0} ${t("ui.linksUnit", "links")})`, 3500);
         await loadBaselineDiff();

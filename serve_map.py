@@ -18,6 +18,7 @@ import concurrent.futures
 import datetime
 import io
 import ipaddress
+import itertools
 import html
 from html import escape as _html_escape  # do_GET has a local named html
 import json
@@ -131,11 +132,11 @@ from ha_client import (
 )
 
 from lannoc_auth import AuthManager
+from lannoc_baseline import alert_on_drift, report_diff
 from lannoc_common import main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
-    diff_golden_baseline,
     run_isp_speedtest,
     fetch_speedtest_tracker,
 )
@@ -4912,10 +4913,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         subnet_str = (subnet_override or "").strip() or str((topo.get("meta") or {}).get("subnet") or "").strip() or SUBNET_OVERRIDE or "192.168.0.0/24"
         network = ipaddress.IPv4Network(subnet_str, strict=False)
-        hosts = [str(h) for h in network.hosts()]
-        # Safety cap: limit active sweep to /24 (254 hosts)
-        if len(hosts) > 254:
-            hosts = hosts[:254]
+        # At most 254 addresses. Never list(network.hosts()): a /8 has 16 million of them.
+        hosts = [str(h) for h in itertools.islice(network.hosts(), 254)]
 
         live_by_ip = get_local_host_entries(network)
         targets = [ip for ip in hosts if ip not in live_by_ip]
@@ -5264,23 +5263,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
-            try:
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                if os.path.exists(base_path):
-                    diff = diff_golden_baseline(base_path, topo)
-                    miss_n = len(diff.get("missingNodes") or [])
-                    add_n = len(diff.get("addedNodes") or [])
-                    miss_l = len(diff.get("missingLinks") or [])
-                    if miss_n or add_n or miss_l:
-                        _alerts.notify(
-                            "baseline_drift",
-                            "baseline",
-                            "Golden Baseline Drift",
-                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
-                            now_iso,
-                        )
-            except Exception:
-                pass
+            alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
 
         try:
             nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
@@ -5974,8 +5957,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
 
 
-def _background_enrich_after_onboarding() -> None:
-    """Enrich unmapped MACs and topology vendors asynchronously after onboarding completes."""
+def _background_enrich_after_onboarding(mac_lookup: bool = True) -> None:
+    """Enrich unmapped MACs and topology vendors asynchronously after onboarding completes. mac_lookup False: the wizard's
+    box was not ticked, so no MAC address goes to the lookup service."""
     if _stop_event.wait(0.8):
         return
     try:
@@ -5986,7 +5970,7 @@ def _background_enrich_after_onboarding() -> None:
             if _stop_event.is_set():
                 return
             mac = str(item.get("mac") or "")
-            if mac:
+            if mac and mac_lookup:
                 try:
                     vendor, mac_info = _lookup_new_mac_info(mac, str(item.get("vendor") or ""))
                     if vendor:
@@ -6196,8 +6180,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
         try:
             if rt.startswith("network_"):
                 mode = rt.split("_", 1)[1]
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+                bdiff = report_diff(TOPOLOGY_PATH, topo)
                 tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
                 atts.append((f"lannoc-{mode}-{stamp}.pdf", "application/pdf",
                              build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None)))
@@ -6345,23 +6328,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         _save_scanned_map(topo)
 
         if _baseline_drift_wanted():
-            try:
-                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
-                if os.path.exists(base_path):
-                    diff = diff_golden_baseline(base_path, topo)
-                    miss_n = len(diff.get("missingNodes") or [])
-                    add_n = len(diff.get("addedNodes") or [])
-                    miss_l = len(diff.get("missingLinks") or [])
-                    if miss_n or add_n or miss_l:
-                        _alerts.notify(
-                            "baseline_drift",
-                            "baseline",
-                            "Golden Baseline Drift",
-                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
-                            now_iso,
-                        )
-            except Exception:
-                pass
+            alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
 
 
 def background_ops_monitor() -> None:
