@@ -13,25 +13,26 @@ Supports HPE iLO 4 / iLO 5 / iLO 6 via standard Redfish endpoints:
 from __future__ import annotations
 
 import base64
-import ipaddress
-import json
 import os
-import ssl
+import re
 import threading
-import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import client_state, form, sync_one, typed
+from lannoc_client_sync import ask_device_json, client_state, find_node, form, not_set_up, not_this_service, only_one, sync_one, test_secret, typed
+from lannoc_common import KeyedError
+
+SERVICE = "HP iLO"
+_SERVER_WORDS = re.compile(r"\b(ilo|proliant|microserver)\b", re.I)
 
 
 def validate_ilo_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
-        raise ValueError("HP iLO host/IP is required")
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if len(h) > 253 or any(c.isspace() for c in h):
-        raise ValueError("Invalid HP iLO host")
+        raise KeyedError("shErrHost", "HP iLO: type only an IP address or a host name, without http://, a port or a path.", {"name": "HP iLO"})
     return h
 
 
@@ -90,16 +91,10 @@ class IloClient:
             },
             method="GET",
         )
-        ctx = ssl.create_default_context() if verify_ssl else ssl._create_unverified_context()
-        try:
-            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
-                data = json.loads(raw)
-                return data if isinstance(data, dict) else {}
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):
-                raise RuntimeError("HP iLO authentication failed (check username/password)") from exc
-            raise RuntimeError(f"HP iLO HTTP {exc.code} on {path}") from exc
+        data = ask_device_json(SERVICE, req, timeout, verify_ssl=verify_ssl)
+        if not isinstance(data, dict):
+            raise not_this_service(SERVICE)
+        return data
 
     def fetch_snapshot(
         self,
@@ -116,7 +111,7 @@ class IloClient:
         user = str(user_override if user_override not in (None, "") else cfg.user).strip() or "Administrator"
         password = str(password_override if password_override not in (None, "") else cfg.password)
         if not password:
-            raise ValueError("HP iLO password is required")
+            raise KeyedError("errPasswordMissing", f"Enter the password of {SERVICE}.", {"service": SERVICE})
         verify_ssl = bool(cfg.verify_ssl if verify_ssl_override is None else verify_ssl_override)
 
         base_url = f"https://{host}:{port}"
@@ -126,11 +121,14 @@ class IloClient:
         def _try_get(path: str) -> dict[str, Any]:
             try:
                 return self._get_json(base_url, path, auth_header, verify_ssl, cfg.timeout_sec)
-            except Exception:
+            except KeyedError:  # not every model has them
                 return {}
 
         root = self._get_json(base_url, "/redfish/v1/", auth_header, verify_ssl, cfg.timeout_sec)
-        sys_data = _try_get("/redfish/v1/Systems/1/")
+        if "RedfishVersion" not in root:
+            raise not_this_service(SERVICE)
+        # The page above answers to everybody: only this one shows that the sign-in is right.
+        sys_data = self._get_json(base_url, "/redfish/v1/Systems/1/", auth_header, verify_ssl, cfg.timeout_sec)
         mgr_data = _try_get("/redfish/v1/Managers/1/")
         therm_data = _try_get("/redfish/v1/Chassis/1/Thermal/")
         power_data = _try_get("/redfish/v1/Chassis/1/Power/")
@@ -162,13 +160,13 @@ class IloClient:
             "port": port,
             "redfishVersion": str(root.get("RedfishVersion") or ""),
             "iloVersion": str(mgr_data.get("FirmwareVersion") or ""),
-            "model": str(sys_data.get("Model") or "HPE ProLiant"),
+            "model": str(sys_data.get("Model") or ""),
             "manufacturer": str(sys_data.get("Manufacturer") or "HPE"),
             "serialNumber": str(sys_data.get("SerialNumber") or ""),
             "hostName": str(sys_data.get("HostName") or ""),
             "biosVersion": str(sys_data.get("BiosVersion") or ""),
             "powerState": str(sys_data.get("PowerState") or ""),
-            "health": str(sys_status.get("Health") or "OK"),
+            "health": str(sys_status.get("Health") or ""),
             "cpuCount": int(proc_sum.get("Count") or 0),
             "cpuModel": str(proc_sum.get("Model") or ""),
             "memoryGiB": mem_sum.get("TotalSystemMemoryGiB"),
@@ -190,26 +188,9 @@ def apply_ilo_snapshot(
     nodes = topo.setdefault("nodes", [])
     links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
-    snap_sn = str(snap.get("serialNumber") or "").strip().upper()
-    target = None
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        if snap_sn and str((n.get("ilo") or {}).get("serialNumber") or "").strip().upper() == snap_sn:
-            target = n
-            break
-        if clean_host and clean_host in (n.get("ips") or []):
-            target = n
-            break
-    if target is None:
-        hname = str(snap.get("hostName") or "").strip().lower()
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            blob = f"{n.get('label', '')} {n.get('vendor', '')}".lower()
-            if (hname and hname in blob) or "ilo" in blob or "proliant" in blob or "microserver" in blob:
-                target = n
-                break
+    name = str(snap.get("hostName") or "").strip()
+    target = find_node(nodes, "ilo", serial=snap.get("serialNumber"), host=clean_host, name=name) or find_node(nodes, "ilo", name=name.split(".")[0]) \
+        or only_one(nodes, lambda n: not n.get("ilo") and _SERVER_WORDS.search(f"{n.get('label', '')} {n.get('vendor', '')}"))
 
     matched = 1 if target is not None else 0
     imported = 0
@@ -246,19 +227,20 @@ def apply_ilo_snapshot(
             imported = 1
 
     if target is not None:
-        target["online"] = True
-        target["lastSeen"] = now_iso
+        target["online"] = snap.get("powerState") != "Off"  # iLO answers also while the server is off
+        if target["online"]:
+            target["lastSeen"] = now_iso
         if clean_host and clean_host not in (target.get("ips") or []):
             target.setdefault("ips", []).append(clean_host)
         target["ilo"] = {
             "host": clean_host,
-            "model": snap.get("model") or "HPE ProLiant",
+            "model": snap.get("model") or "",
             "iloVersion": snap.get("iloVersion") or "",
             "serialNumber": snap.get("serialNumber") or "",
             "hostName": snap.get("hostName") or "",
             "biosVersion": snap.get("biosVersion") or "",
             "powerState": snap.get("powerState") or "",
-            "health": snap.get("health") or "OK",
+            "health": snap.get("health") or "",
             "cpuCount": int(snap.get("cpuCount") or 0),
             "cpuModel": snap.get("cpuModel") or "",
             "memoryGiB": snap.get("memoryGiB"),
@@ -288,18 +270,22 @@ def _route_test(req: Any) -> None:
         return
     client = client_state(req, "ilo")["client"]
     cfg = client.cfg
+    host, port = typed(inc, "host", cfg.host), typed(inc, "port", cfg.port)
     req.send(200, client.fetch_snapshot(
-        host_override=typed(inc, "host", cfg.host),
-        port_override=typed(inc, "port", cfg.port),
+        host_override=host,
+        port_override=port,
         user_override=typed(inc, "user", cfg.user),
-        password_override=str(typed(inc, "password", cfg.password)),
+        password_override=test_secret(inc, "password", cfg.password, (True, host, port), (True, cfg.host, cfg.port)),
         verify_ssl_override=inc["verifySsl"] if "verifySsl" in inc else cfg.verify_ssl,
     ))
 
 
+def status_fields(s: dict[str, Any]) -> dict[str, Any]:
+    return {"model": s.get("model") or "", "iloVersion": s.get("iloVersion") or "", "health": s.get("health") or ""}
+
+
 def _route_sync(req: Any) -> None:
-    sync_one(req, "ilo", apply_ilo_snapshot, not_configured={"error": "HP iLO not configured (enable and enter host/password in Settings)"},
-             status=lambda s: {"model": s.get("model") or "HPE ProLiant", "iloVersion": s.get("iloVersion") or "", "health": s.get("health") or "OK"},
+    sync_one(req, "ilo", apply_ilo_snapshot, not_configured=not_set_up(SERVICE), status=status_fields,
              extra=lambda res: {"nodeId": res.get("nodeId")})
 
 

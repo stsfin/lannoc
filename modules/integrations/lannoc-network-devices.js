@@ -46,7 +46,7 @@
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.ok === false) {
       const text = j.error || `HTTP ${r.status}`;
-      throw new Error((j.error_key && t(j.error_key, text)) || window.LanMapI18n?.translateMsg?.(text) || text);
+      throw new Error(j.error_key ? window.LanMapCore.serverText(j.error_key, text, j.error_params) : window.LanMapI18n?.translateMsg?.(text) || text);
     }
     return j;
   }
@@ -72,7 +72,7 @@
     const note = notes[d.id];
     const color = !d.enabled ? "var(--muted)" : st ? (st.ok ? "var(--green,#34d399)" : "var(--danger-text,#f87171)") : "var(--border)";
     const line = !d.enabled ? t("paused", "Paused")
-      : st && !st.ok ? `${t("errorLabel", "Error")}: ${(st.errorKey && t(st.errorKey, st.error)) || window.LanMapI18n?.translateMsg?.(st.error) || st.error}`
+      : st && !st.ok ? `${t("errorLabel", "Error")}: ${(st.errorKey && window.LanMapCore.serverText(st.errorKey, st.error, st.errorParams)) || window.LanMapI18n?.translateMsg?.(st.error) || st.error}`
         : [summaryText(st?.summary), st?.at ? `${t("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(st.at) || st.at}` : ""].filter(Boolean).join(" · ");
     const chips = d.covers.map((c) => `<span class="badge ${d.enabled && st?.ok ? "ok" : ""}">${esc((COVERS[c] || (() => c))())}</span>`).join(" ");
     const btn = (act, icon, text, cls = "") => `<button type="button" class="btn xs ${cls}" data-act="${act}" ${busy ? "disabled" : ""}>${ico(icon)}${esc(text)}</button>`;

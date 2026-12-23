@@ -83,7 +83,6 @@ from hue_client import (
 from sagemcom_client import (
     SagemcomClient,
     SagemcomConfig,
-    apply_sagemcom_snapshot,
     validate_sagemcom_host,
 )
 from snmp_client import (
@@ -949,6 +948,7 @@ import routeros_client as _routeros_client_mod  # noqa: E402
 import aruba_client as _aruba_client_mod  # noqa: E402
 import nebula_client as _nebula_client_mod  # noqa: E402
 import aruba_central_client as _aruba_central_client_mod  # noqa: E402
+import lannoc_client_scan as _lannoc_client_scan_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _update_settings_and_apply(mutator: Any) -> Any:
@@ -1411,6 +1411,7 @@ _aruba = ArubaClient(ArubaConfig.from_env())
 _aruba_switches: list[dict[str, Any]] = []
 _last_aruba_status: dict[str, Any] = {"configured": False, "connected": False, "lastSyncAt": None, "lastError": None, "syncedCount": 0}
 _aruba_central = ArubaCentralClient(ArubaCentralConfig.from_env())
+_aruba_central.save_tokens = _aruba_central_client_mod.token_saver(lambda change: _update_settings_and_apply(change))
 _last_aruba_central_status: dict[str, Any] = {"configured": bool(_aruba_central.is_configured), "connected": False, "lastSyncAt": None, "lastError": None, "apCount": 0}
 _homey = HomeyClient(HomeyConfig.from_env())
 _last_homey_status: dict[str, Any] = {"configured": bool(_homey.is_configured), "connected": False, "lastSyncAt": None, "lastError": None, "deviceCount": 0}
@@ -3338,7 +3339,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         host=s_host,
         port=s_port,
         https=s_https,
-        verify_ssl=False,
+        verify_ssl=bool(ssag.get("verifySsl", False)),
         user=s_user,
         password=s_pass,
         encryption=s_enc,
@@ -3417,7 +3418,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         auto_sync_on_scan=bool(sswos.get("autoSyncOnScan", False)),
         timeout_sec=env_swos.timeout_sec,
     ))
-    _last_swos_status["configured"] = bool(_swos.cfg.enabled and any(s.get("host") and s.get("password") for s in _swos_switches))
+    _last_swos_status["configured"] = bool(_swos.cfg.enabled and any(s.get("host") for s in _swos_switches))
 
     sros = saved.get("routeros") if isinstance(saved.get("routeros"), dict) else {}
     _routeros_devices.clear()
@@ -3438,7 +3439,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         enabled=bool(sros.get("enabled", False)),
         auto_sync_on_scan=bool(sros.get("autoSyncOnScan", False)),
     ))
-    _last_routeros_status["configured"] = bool(_routeros.cfg.enabled and any(d.get("host") and d.get("password") for d in _routeros_devices))
+    _last_routeros_status["configured"] = bool(_routeros.cfg.enabled and any(d.get("host") for d in _routeros_devices))
 
     sneb = saved.get("nebula") if isinstance(saved.get("nebula"), dict) else {}
     env_neb = NebulaConfig.from_env()
@@ -3666,6 +3667,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_sagemcom_status.get("connected")),
             "lastSyncAt": _last_sagemcom_status.get("lastSyncAt"),
             "lastError": _last_sagemcom_status.get("lastError"),
+            "lastProblems": _last_sagemcom_status.get("lastProblems") or [],
             "model": _last_sagemcom_status.get("model") or "",
             "firmwareVersion": _last_sagemcom_status.get("firmwareVersion") or "",
             "dsCount": int(_last_sagemcom_status.get("dsCount") or 0),
@@ -3693,6 +3695,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             ],
             "lastSyncAt": _last_snmp_status.get("lastSyncAt"),
             "lastError": _last_snmp_status.get("lastError"),
+            "lastProblems": _last_snmp_status.get("lastProblems") or [],
             "polledDevices": int(_last_snmp_status.get("polledDevices") or 0),
         },
         "ilo": {
@@ -3707,6 +3710,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_ilo_status.get("connected")),
             "lastSyncAt": _last_ilo_status.get("lastSyncAt"),
             "lastError": _last_ilo_status.get("lastError"),
+            "lastProblems": _last_ilo_status.get("lastProblems") or [],
             "model": _last_ilo_status.get("model") or "",
             "iloVersion": _last_ilo_status.get("iloVersion") or "",
             "health": _last_ilo_status.get("health") or "",
@@ -3733,6 +3737,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_swos_status.get("connected")),
             "lastSyncAt": _last_swos_status.get("lastSyncAt"),
             "lastError": _last_swos_status.get("lastError"),
+            "lastProblems": _last_swos_status.get("lastProblems") or [],
             "board": _last_swos_status.get("board") or "",
             "version": _last_swos_status.get("version") or "",
             "upCount": int(_last_swos_status.get("upCount") or 0),
@@ -3745,6 +3750,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_routeros_status.get("connected")),
             "lastSyncAt": _last_routeros_status.get("lastSyncAt"),
             "lastError": _last_routeros_status.get("lastError"),
+            "lastProblems": _last_routeros_status.get("lastProblems") or [],
             "syncedCount": int(_last_routeros_status.get("syncedCount") or 0),
             "devices": [
                 {
@@ -3771,6 +3777,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_nebula_status.get("connected")),
             "lastSyncAt": _last_nebula_status.get("lastSyncAt"),
             "lastError": _last_nebula_status.get("lastError"),
+            "lastProblems": _last_nebula_status.get("lastProblems") or [],
             "deviceCount": int(_last_nebula_status.get("deviceCount") or 0),
         },
         "aruba": {
@@ -3780,6 +3787,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_aruba_status.get("connected")),
             "lastSyncAt": _last_aruba_status.get("lastSyncAt"),
             "lastError": _last_aruba_status.get("lastError"),
+            "lastProblems": _last_aruba_status.get("lastProblems") or [],
             "syncedCount": int(_last_aruba_status.get("syncedCount") or 0),
             "switches": [
                 {
@@ -3807,6 +3815,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_aruba_central_status.get("connected")),
             "lastSyncAt": _last_aruba_central_status.get("lastSyncAt"),
             "lastError": _last_aruba_central_status.get("lastError"),
+            "lastProblems": _last_aruba_central_status.get("lastProblems") or [],
             "apCount": int(_last_aruba_central_status.get("apCount") or 0),
         },
         "homey": {
@@ -4611,16 +4620,6 @@ def _sagemcom_status_fields(snap: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _record_sagemcom_success(snap: dict[str, Any], now_iso: str) -> None:
-    _last_sagemcom_status.update({
-        "configured": bool(_sagemcom.is_configured),
-        "connected": True,
-        "lastSyncAt": now_iso,
-        "lastError": None,
-        **_sagemcom_status_fields(snap),
-    })
-
-
 def apply_asus_snapshot(
     topo: dict[str, Any],
     snap: dict[str, Any],
@@ -5126,14 +5125,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
-        if _sagemcom.cfg.enabled and _sagemcom.is_configured and _sagemcom.cfg.auto_sync_on_scan:
-            try:
-                ssnap = _sagemcom.fetch_snapshot()
-                apply_sagemcom_snapshot(topo, ssnap, now_iso, host=_sagemcom.cfg.host)
-                _record_sagemcom_success(ssnap, now_iso)
-            except Exception as exc:
-                _last_sagemcom_status.update({"connected": False, "lastError": str(exc)})
-                log(f"Sagemcom quick-scan sync skipped: {exc}")
+        seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log)
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
         for node in topo.get("nodes", []):

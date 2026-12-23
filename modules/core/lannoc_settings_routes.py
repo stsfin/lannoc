@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from lannoc_router import error_answer
+
 
 def _route_get(req: Any) -> None:
     req.send(200, req.service("shown_settings")())
@@ -17,10 +19,10 @@ def _route_save(req: Any) -> None:
             return
         req.send(200, req.service("save_runtime_settings")(body))
     except ValueError as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+        req.send(400, error_answer(exc, "POST /api/settings"))
     except Exception as exc:
         req.service("log")(f"Settings update error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, "POST /api/settings"))
 
 
 ROUTES = [

@@ -25,6 +25,7 @@ import lannoc_asus_sync as _home_router
 from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
 from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont
+from lannoc_client_sync import problem
 from lannoc_common import KeyedError
 from lannoc_alt_router import fetch_alt_router_sync
 from lannoc_unifi import API_KEY_USER
@@ -103,7 +104,7 @@ def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | Non
         client = (runtime or {}).get("sagemcom")
         if "host" not in sec and client and client.cfg.enabled:
             c = client.cfg
-            sec = {"enabled": True, "host": c.host, "port": c.port, "https": c.https, "user": c.user, "password": c.password, "encryption": c.encryption}
+            sec = {"enabled": True, "host": c.host, "port": c.port, "https": c.https, "verifySsl": c.verify_ssl, "user": c.user, "password": c.password, "encryption": c.encryption}
         return _row("sagemcom:main", "sagemcom", sec, bool(sec.get("enabled"))) if sec.get("host") and (sec.get("enabled") or sec.get("password")) else None
     if home == "fw":
         if not sec.get("host"):
@@ -143,8 +144,7 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
     elif home == "fiber":
         sec.update({"model": "auto" if row["type"] == "gateway_auto" else row["type"], "snmpCommunity": row["snmpCommunity"], "user": row["user"] or "admin"})
     else:
-        sec["encryption"] = row["encryption"]
-        sec.setdefault("autoSyncOnScan", True)
+        sec.update({"encryption": row["encryption"], "autoSyncOnScan": True})
     settings[_SECTIONS[home]] = sec
 
 
@@ -216,8 +216,7 @@ def _place(settings: dict[str, Any], row: dict[str, Any]) -> str:
             items = []
         did = secrets.token_hex(5)
         items.append({"id": did, **{k: row[k] for k in _FIELDS}, "mode": row["mode"], "user": row["user"] or "admin"})
-        sec.update({key: items, "enabled": True})
-        sec.setdefault("autoSyncOnScan", True)
+        sec.update({key: items, "enabled": True, "autoSyncOnScan": True})  # the list has no switch for it: pausing a device is the way
         settings[home] = sec
         return f"{home}:{did}"
     if row["enabled"] and home in _SECTIONS:
@@ -312,7 +311,7 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
                                "user": user, "password": row["password"], "snmpCommunity": row["snmpCommunity"]})
     elif home == "sagemcom":
         res = SagemcomClient(SagemcomConfig(enabled=True, host=row["host"], port=row["port"], https=row["https"], user=user, password=row["password"],
-                                            encryption=row["encryption"])).fetch_snapshot()
+                                            verify_ssl=row["verifySsl"], encryption=row["encryption"])).fetch_snapshot()
     elif home == "routeros":
         res = RouterOsClient(RouterOsConfig()).fetch_snapshot(host=row["host"], port=row["port"], mode=row["mode"], https=row["https"],
                                                               verify_ssl=row["verifySsl"], user=user, password=row["password"])
@@ -375,10 +374,16 @@ def _read_for_map(row: dict[str, Any]) -> dict[str, Any]:
     return _read(row)
 
 
+def _said(error: Any) -> dict[str, Any]:
+    """An error for the list: its text, and the key and values of the translated one."""
+    out = problem(error) if isinstance(error, Exception) else {"error": str(error)}
+    return {"error": out["error"], "errorKey": out.get("error_key") or "", "errorParams": out.get("error_params") or {}}
+
+
 def _remember(rid: str, ok: bool, error: Any = "", summary: dict[str, Any] | None = None) -> None:
     with _status_lock:
         old = _status.get(rid) or {}
-        _status[rid] = {"ok": ok, "error": str(error), "errorKey": str(getattr(error, "key", "")), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        _status[rid] = {"ok": ok, **_said(error), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                         "summary": summary if summary is not None else old.get("summary") or {}}
 
 
@@ -414,7 +419,9 @@ def _home_status(req: Any, row: dict[str, Any]) -> dict[str, Any]:
         return {}  # one status for the whole list says nothing about this device
     if not (last.get("lastSyncAt") or last.get("lastError")):
         return {}
-    return {"ok": bool(last.get("connected")), "error": str(last.get("lastError") or ""), "at": last.get("lastSyncAt") or "", "summary": {}}
+    said = next(iter(last.get("lastProblems") or []), {})
+    return {"ok": bool(last.get("connected")), "error": str(said.get("error") or last.get("lastError") or ""), "errorKey": said.get("error_key") or "",
+            "errorParams": said.get("error_params") or {}, "at": last.get("lastSyncAt") or "", "summary": {}}
 
 
 def public(req: Any) -> dict[str, Any]:
@@ -524,8 +531,8 @@ def _route_sync(req: Any) -> None:
             summary, out = _summary(row, _read(row)), {}  # nothing for the map yet
         else:
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            snap = _read_for_map(row)  # before the lock: a slow device must not hold up the scan
             with req.service("scan_lock"):
-                snap = _read_for_map(row)
                 topo = req.topology()
                 res = _merge(row, snap, topo, now_iso, req.service("home_router"), bool(body.get("importUnmatched")))
                 meta = topo.setdefault("meta", {})

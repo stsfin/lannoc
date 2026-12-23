@@ -16,54 +16,51 @@ import json
 import os
 import random
 import re
-import ssl
 import threading
-import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import client_state, form, sync_one, typed
+from lannoc_client_sync import (ask_device, client_state, device_said, find_node, form, http_status, login_refused, not_set_up,
+                                not_this_service, only_one, sync_one, test_secret, typed)
+from lannoc_common import KeyedError
+
+SERVICE = "Sagemcom"
+_METHODS: dict[tuple[str, int, str], str] = {}  # which hash a modem took: a second guess counts as a wrong password there
+_NAMES = ("sagemcom", "f-3896", "3896", "f-266", "f@st 266", "fast 266", "f-5670", "5670", "f@st 5670", "fast 5670")
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
 
 def validate_sagemcom_host(raw_host: Any) -> str:
     if not isinstance(raw_host, str):
-        raise ValueError("Valid Sagemcom host / IP is required")
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     host = raw_host.strip()
     if not host:
-        raise ValueError("Sagemcom host / IP is required")
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if any(ch.isspace() for ch in host) or any(ch in host for ch in ("/", "?", "#", "@", "\\", ":")):
-        raise ValueError("Sagemcom host must be an IPv4 address or hostname (without http://, port, or path)")
+        raise KeyedError("shErrHost", "Sagemcom: type only an IP address or a host name, without http://, a port or a path.", {"name": "Sagemcom"})
     try:
         ipaddress.IPv4Address(host)
         return host
     except ValueError:
         pass
     if not HOSTNAME_RE.match(host) or ".." in host:
-        raise ValueError("Invalid Sagemcom hostname or IPv4 address")
+        raise KeyedError("shErrHost", "Sagemcom: type only an IP address or a host name, without http://, a port or a path.", {"name": "Sagemcom"})
     return host
 
 
 def _parse_port(val: Any, default_port: int = 80) -> int:
     if isinstance(val, bool):
-        raise ValueError("Invalid Sagemcom port")
+        raise KeyedError("hwErrPort", "The port must be a number from 1 to 65535.")
     try:
         p = int(val)
     except (TypeError, ValueError) as exc:
-        raise ValueError("Invalid Sagemcom port") from exc
+        raise KeyedError("hwErrPort", "The port must be a number from 1 to 65535.") from exc
     if p < 1 or p > 65535:
-        raise ValueError("Sagemcom port must be between 1 and 65535")
+        raise KeyedError("hwErrPort", "The port must be a number from 1 to 65535.")
     return p
-
-
-def _redact(text: Any, secret: str) -> str:
-    msg = str(text)
-    if secret:
-        msg = msg.replace(secret, "***")
-    return msg
 
 
 def _to_float(val: Any) -> float | None:
@@ -149,20 +146,11 @@ class SagemcomClient:
     @property
     def is_configured(self) -> bool:
         with self._lock:
-            return bool(self.cfg.host and self.cfg.user and self.cfg.password)
+            return bool(self.cfg.enabled and self.cfg.host and self.cfg.user and self.cfg.password)
 
     def update_config(self, cfg: SagemcomConfig) -> None:
         with self._lock:
             self.cfg = cfg
-
-    @staticmethod
-    def _ssl_context(verify_ssl: bool) -> ssl.SSLContext:
-        if verify_ssl:
-            return ssl.create_default_context()
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        return ctx
 
     def _post_ws(
         self,
@@ -172,43 +160,37 @@ class SagemcomClient:
         verify_ssl: bool,
         timeout_sec: float,
         cookie: str = "",
-        secret: str = "",
     ) -> tuple[dict[str, Any], str]:
-        last_exc: Exception | None = None
-        for ep in ("/cgi/json-req", "/ws"):
-            url = f"{base_url}{ep}"
-            body = ("req=" + urllib.parse.quote(json.dumps(payload_obj, separators=(",", ":")))).encode("utf-8")
-            headers = {
-                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-                "Accept": "application/json, text/javascript, */*; q=0.01",
-                "X-Requested-With": "XMLHttpRequest",
-                "User-Agent": "LanMap-Sagemcom/1.0",
-            }
-            if cookie:
-                headers["Cookie"] = cookie
-            req = urllib.request.Request(url, data=body, method="POST", headers=headers)
-            ctx = self._ssl_context(verify_ssl) if url.startswith("https://") else None
+        body = ("req=" + urllib.parse.quote(json.dumps(payload_obj, separators=(",", ":")))).encode("utf-8")
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+            "X-Requested-With": "XMLHttpRequest",
+            "User-Agent": "LanMap-Sagemcom/1.0",
+            **({"Cookie": cookie} if cookie else {}),
+        }
+        for ep in ("/cgi/json-req", "/ws"):  # older models know only the second
             try:
-                with urllib.request.urlopen(req, timeout=timeout_sec, context=ctx) as resp:
-                    raw = resp.read().decode("utf-8", errors="replace").strip()
-                    if not raw or raw.startswith("<"):
-                        last_exc = RuntimeError(f"Sagemcom {ep} returned non-JSON response")
-                        continue
-                    set_cookies = resp.headers.get_all("Set-Cookie") or []
-                    if set_cookies:
-                        pairs = [sc.split(";", 1)[0].strip() for sc in set_cookies if "=" in sc.split(";", 1)[0]]
-                        set_cookie = "; ".join(pairs) if pairs else cookie
-                    else:
-                        set_cookie = cookie
-                    return json.loads(raw), set_cookie
-            except urllib.error.HTTPError as exc:
-                last_exc = RuntimeError(_redact(f"Sagemcom HTTP {exc.code} at {ep}", secret))
-                if exc.code == 404:
+                raw, got = ask_device(SERVICE, urllib.request.Request(f"{base_url}{ep}", data=body, method="POST", headers=headers), timeout_sec, verify_ssl=verify_ssl)
+            except KeyedError as exc:
+                if http_status(exc) in (404, 405):
                     continue
-                raise last_exc from exc
-            except Exception as exc:
-                last_exc = RuntimeError(_redact(f"Sagemcom request failed: {exc}", secret))
-        raise last_exc or RuntimeError("Sagemcom request failed")
+                raise
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                continue
+            pairs = [p for sc in got.get_all("Set-Cookie") or [] if "=" in (p := sc.split(";", 1)[0].strip())]
+            return (data if isinstance(data, dict) else {}), "; ".join(pairs) or cookie
+        raise not_this_service(SERVICE)
+
+    @staticmethod
+    def _login_error(desc: str) -> KeyedError:
+        if desc == "XMO_LOGIN_RETRY_ERR":
+            return KeyedError("sagErrRetry", "The modem refuses the sign-in for now. After three wrong passwords it waits a minute: check the user name and the password before you try again.")
+        if desc in ("XMO_AUTHENTICATION_ERR", "XMO_UNKNOWN_USER_ERR", "XMO_ACCESS_RESTRICTION_ERR"):
+            return login_refused()
+        return device_said(SERVICE, desc)
 
     def _login_once(
         self,
@@ -218,7 +200,7 @@ class SagemcomClient:
         method: str,
         verify_ssl: bool,
         timeout_sec: float,
-    ) -> tuple[str, str, str]:
+    ) -> tuple[str, str, str, str, str]:
         cnonce = random.randint(100000000, 999999999)
         req_id = 0
         ha1_init = _compute_ha1(user, password, "", method)
@@ -258,11 +240,11 @@ class SagemcomClient:
             }
         }
         resp_obj, cookie = self._post_ws(
-            base_url, login_req, verify_ssl=verify_ssl, timeout_sec=timeout_sec, secret=password
+            base_url, login_req, verify_ssl=verify_ssl, timeout_sec=timeout_sec
         )
         reply = resp_obj.get("reply") if isinstance(resp_obj, dict) else None
         if not isinstance(reply, dict):
-            raise RuntimeError("Unexpected Sagemcom /ws login reply")
+            raise not_this_service(SERVICE)
         actions = reply.get("actions") or []
         first_act = actions[0] if actions and isinstance(actions[0], dict) else {}
         err = first_act.get("error") or reply.get("error") or {}
@@ -300,27 +282,21 @@ class SagemcomClient:
                     }
                 }
                 resp2, cookie = self._post_ws(
-                    base_url, login_req2, verify_ssl=verify_ssl, timeout_sec=timeout_sec, cookie=cookie, secret=password
+                    base_url, login_req2, verify_ssl=verify_ssl, timeout_sec=timeout_sec, cookie=cookie
                 )
                 reply = resp2.get("reply") or {}
                 actions = reply.get("actions") or []
                 first_act = actions[0] if actions and isinstance(actions[0], dict) else {}
                 err = first_act.get("error") or reply.get("error") or {}
                 if isinstance(err, dict) and err.get("description") not in (None, "XMO_NO_ERR", "Applied"):
-                    desc = str(err.get("description") or "")
-                    if desc == "XMO_LOGIN_RETRY_ERR":
-                        raise RuntimeError("Sagemcom login failed (XMO_LOGIN_RETRY_ERR): You have entered an incorrect user id/password. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute.")
-                    raise RuntimeError(f"Sagemcom login failed ({desc})")
+                    raise self._login_error(str(err.get("description") or ""))
                 cbs2 = first_act.get("callbacks") or []
                 p2 = cbs2[0].get("parameters") if cbs2 and isinstance(cbs2[0], dict) else {}
                 sess_id = str((p2 or {}).get("id") or srv_sess)
                 nonce_out = str((p2 or {}).get("nonce") or srv_nonce)
                 auth_tok = str(((reply.get("auth") or {}).get("token")) or (p2 or {}).get("token") or "")
                 return sess_id, nonce_out, cookie, ha1_2, auth_tok
-            desc = str(err.get("description") or "")
-            if desc == "XMO_LOGIN_RETRY_ERR":
-                raise RuntimeError("Sagemcom login failed (XMO_LOGIN_RETRY_ERR): You have entered an incorrect user id/password. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute.")
-            raise RuntimeError(f"Sagemcom login failed ({desc})")
+            raise self._login_error(str(err.get("description") or ""))
 
         cbs = first_act.get("callbacks") or []
         p = cbs[0].get("parameters") if cbs and isinstance(cbs[0], dict) else {}
@@ -330,39 +306,25 @@ class SagemcomClient:
         ha1_final = _compute_ha1(user, password, nonce_out, method) if nonce_out else ha1_init
         return sess_id, nonce_out, cookie, ha1_final, auth_tok
 
-    def _get_xpath(
-        self,
-        base_url: str,
-        sess_id: str,
-        ha1: str,
-        cookie: str,
-        req_id: int,
-        xpath: str,
-        method: str,
-        verify_ssl: bool,
-        timeout_sec: float,
-        auth_tok: str = "",
-    ) -> Any:
+    def _ask(self, base_url: str, session: tuple[str, str, str, str, str], req_id: int, action: dict[str, Any], method: str, verify_ssl: bool, timeout_sec: float) -> Any:
+        """One action of a signed-in session: its value, or None."""
+        sess_id, _nonce, cookie, ha1, auth_tok = session
         cnonce = random.randint(100000000, 999999999)
-        auth_k = auth_tok if auth_tok else _compute_auth_key(ha1, req_id, cnonce, method)
         payload = {
             "request": {
                 "id": req_id,
                 "session-id": sess_id,
                 "priority": False,
-                "actions": [{"id": 0, "method": "getValue", "xpath": xpath}],
+                "actions": [{"id": 0, **action}],
                 "cnonce": cnonce,
-                "auth-key": auth_k,
+                "auth-key": auth_tok or _compute_auth_key(ha1, req_id, cnonce, method),
             }
         }
         resp_obj, _ = self._post_ws(base_url, payload, verify_ssl=verify_ssl, timeout_sec=timeout_sec, cookie=cookie)
-        reply = resp_obj.get("reply") if isinstance(resp_obj, dict) else {}
-        actions = reply.get("actions") or []
+        actions = (resp_obj.get("reply") or {}).get("actions") or []
         act0 = actions[0] if actions and isinstance(actions[0], dict) else {}
         cbs = act0.get("callbacks") or []
-        if cbs and isinstance(cbs[0], dict):
-            return (cbs[0].get("parameters") or {}).get("value")
-        return None
+        return (cbs[0].get("parameters") or {}).get("value") if cbs and isinstance(cbs[0], dict) else None
 
     def fetch_snapshot(
         self,
@@ -382,32 +344,41 @@ class SagemcomClient:
         user = str(user_override if user_override not in (None, "") else cfg.user).strip() or "admin"
         password = str(password_override if password_override not in (None, "") else cfg.password)
         if not password:
-            raise ValueError("Sagemcom password is required")
+            raise KeyedError("errPasswordMissing", f"Enter the password of {SERVICE}.", {"service": SERVICE})
         enc_pref = str(encryption_override or cfg.encryption or "auto").strip().lower()
-        methods = ["sha512", "md5"] if enc_pref == "auto" else [enc_pref if enc_pref in ("sha512", "md5") else "sha512"]
+        known = _METHODS.get((host, port, user))
+        methods = [enc_pref] if enc_pref in ("sha512", "md5") else [known] if known else ["sha512", "md5"]
 
         base_url = f"{'https' if use_https else 'http'}://{host}:{port}"
-        last_err: Exception | None = None
-        sess_info = None
-        used_method = methods[0]
         for m in methods:
             try:
-                sess_info = self._login_once(base_url, user, password, m, cfg.verify_ssl, cfg.timeout_sec)
-                used_method = m
+                session = self._login_once(base_url, user, password, m, cfg.verify_ssl, cfg.timeout_sec)
                 break
-            except Exception as exc:
-                last_err = exc
-        if sess_info is None:
-            raise RuntimeError(str(last_err or "Sagemcom login failed"))
+            except KeyedError as exc:  # only a refused password is worth a try with the other hash
+                if exc.key != "vndErrLogin" or m == methods[-1]:
+                    raise
+        used_method = m
+        _METHODS[(host, port, user)] = m
+        try:
+            return self._read(base_url, host, port, session, used_method, cfg)
+        finally:
+            try:  # a modem has room for a few sessions only
+                self._ask(base_url, session, 99, {"method": "logOut"}, used_method, cfg.verify_ssl, cfg.timeout_sec)
+            except KeyedError:
+                pass
 
-        sess_id, _nonce, cookie, ha1, auth_tok = sess_info
+    def _read(self, base_url: str, host: str, port: int, session: tuple[str, str, str, str, str], used_method: str, cfg: SagemcomConfig) -> dict[str, Any]:
         req_seq = [0]
+        faults: list[KeyedError] = []
 
         def _q(xpath: str) -> Any:
             req_seq[0] += 1
             try:
-                return self._get_xpath(base_url, sess_id, ha1, cookie, req_seq[0], xpath, used_method, cfg.verify_ssl, cfg.timeout_sec, auth_tok=auth_tok)
-            except Exception:
+                return self._ask(base_url, session, req_seq[0], {"method": "getValue", "xpath": xpath}, used_method, cfg.verify_ssl, cfg.timeout_sec)
+            except KeyedError as exc:
+                if not http_status(exc):  # no answer at all: the other questions would only wait as long
+                    raise
+                faults.append(exc)
                 return None
 
         def _unwrap_list(obj: Any, depth: int = 0) -> list[Any]:
@@ -488,6 +459,16 @@ class SagemcomClient:
                 return None
             return round(v / 10.0, 1) if abs(v) > 80 else round(v, 1)
 
+        def _tenths(val: Any) -> float | None:
+            """TR-181 gives the noise margin and attenuation of a DSL line in 0.1 dB."""
+            v = _to_float(val)
+            return None if v is None else round(v / 10.0, 1) if v == int(v) else round(v, 1)
+
+        def _optical(val: Any) -> float | None:
+            """TR-181 gives optical levels in 0.001 dBm."""
+            v = _to_float(val)
+            return None if v is None else round(v / 1000.0, 2) if abs(v) >= 100 else round(v, 2)
+
         ds_channels: list[dict[str, Any]] = []
         if isinstance(ds_raw, list):
             for ch in ds_raw:
@@ -539,10 +520,10 @@ class SagemcomClient:
                 us_rate = _to_int(c0.get("UpstreamCurrRate") or l0.get("UpstreamCurrRate") or l0.get("UpstreamBitRate"))
                 ds_max = _to_int(l0.get("DownstreamMaxBitRate") or c0.get("DownstreamMaxBitRate"))
                 us_max = _to_int(l0.get("UpstreamMaxBitRate") or c0.get("UpstreamMaxBitRate"))
-                ds_snr = _norm_db(l0.get("DownstreamNoiseMargin") if l0.get("DownstreamNoiseMargin") is not None else l0.get("DownstreamSNR"))
-                us_snr = _norm_db(l0.get("UpstreamNoiseMargin") if l0.get("UpstreamNoiseMargin") is not None else l0.get("UpstreamSNR"))
-                ds_att = _norm_db(l0.get("DownstreamAttenuation"))
-                us_att = _norm_db(l0.get("UpstreamAttenuation"))
+                ds_snr = _tenths(l0.get("DownstreamNoiseMargin") if l0.get("DownstreamNoiseMargin") is not None else l0.get("DownstreamSNR"))
+                us_snr = _tenths(l0.get("UpstreamNoiseMargin") if l0.get("UpstreamNoiseMargin") is not None else l0.get("UpstreamSNR"))
+                ds_att = _tenths(l0.get("DownstreamAttenuation"))
+                us_att = _tenths(l0.get("UpstreamAttenuation"))
                 dsl_info = {
                     "status": str(l0.get("Status") or c0.get("Status") or "Up"),
                     "standard": str(l0.get("StandardUsed") or l0.get("ModulationType") or "VDSL2"),
@@ -565,11 +546,13 @@ class SagemcomClient:
                     link_mode = "Optical"
                 optical_info = {
                     "status": str(opt0.get("Status") or ""),
-                    "rxDbm": _norm_db(opt0.get("OpticalSignalLevel") if opt0.get("OpticalSignalLevel") is not None else opt0.get("RxPower")),
-                    "txDbm": _norm_db(opt0.get("TransmitOpticalLevel") if opt0.get("TransmitOpticalLevel") is not None else opt0.get("TxPower")),
+                    "rxDbm": _optical(opt0.get("OpticalSignalLevel") if opt0.get("OpticalSignalLevel") is not None else opt0.get("RxPower")),
+                    "txDbm": _optical(opt0.get("TransmitOpticalLevel") if opt0.get("TransmitOpticalLevel") is not None else opt0.get("TxPower")),
                     "tempC": _to_float(opt0.get("Temperature")),
                 }
 
+        if not (dev_info or modem_mac or ds_channels or us_channels or dsl_info or optical_info):
+            raise faults[0] if faults else not_this_service(SERVICE)
         model_name = str(dev_info.get("ModelName") or dev_info.get("ProductClass") or "Sagemcom Gateway")
         return {
             "ok": True,
@@ -611,32 +594,11 @@ def apply_sagemcom_snapshot(
     clean_host = str(host or snap.get("host") or "").strip()
     snap_mac = str(snap.get("mac") or "").strip().upper()
     snap_sn = str(snap.get("serialNumber") or "").strip().upper()
-    modem = None
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        if snap_sn and str((n.get("sagemcom") or {}).get("serialNumber") or "").strip().upper() == snap_sn:
-            modem = n
-            break
-        if clean_host and clean_host in (n.get("ips") or []):
-            modem = n
-            break
-    if modem is None and snap_mac:
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            macs = [str(m).strip().upper() for m in (n.get("macs") or [])]
-            if snap_mac == str(n.get("mac") or "").strip().upper() or snap_mac in macs:
-                modem = n
-                break
-    if modem is None:
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            blob = f"{n.get('label', '')} {n.get('vendor', '')}".lower()
-            if n.get("category") == "modem" or any(k in blob for k in ("sagemcom", "f-3896", "3896", "f-266", "f@st 266", "fast 266", "f-5670", "5670", "f@st 5670", "fast 5670")):
-                modem = n
-                break
+    modem = find_node(nodes, "sagemcom", serial=snap_sn, host=clean_host, macs=[snap_mac]) \
+        or only_one(nodes, lambda n: not n.get("sagemcom") and any(k in f"{n.get('label', '')} {n.get('vendor', '')}".lower() for k in _NAMES)) \
+        or only_one(nodes, lambda n: n.get("category") == "modem")
+    if modem and snap_sn and (modem.get("sagemcom") or {}).get("serialNumber") not in (None, "", snap.get("serialNumber")) and clean_host not in (modem.get("ips") or []):
+        modem = None  # that one is another modem
 
     matched = 1 if modem is not None else 0
     imported = 0
@@ -727,19 +689,21 @@ def _route_test(req: Any) -> None:
         return
     client = client_state(req, "sagemcom")["client"]
     cfg = client.cfg
+    host, port = typed(inc, "host", cfg.host), typed(inc, "port", cfg.port)
+    https = bool(inc["https"] if "https" in inc else cfg.https)
     req.send(200, client.fetch_snapshot(
-        host_override=typed(inc, "host", cfg.host),
-        port_override=typed(inc, "port", cfg.port),
-        https_override=inc["https"] if "https" in inc else cfg.https,
+        host_override=host,
+        port_override=port,
+        https_override=https,
         user_override=typed(inc, "user", cfg.user),
-        password_override=str(typed(inc, "password", cfg.password)),
+        password_override=test_secret(inc, "password", cfg.password, (https, host, port), (bool(cfg.https), cfg.host, cfg.port)),
         encryption_override=inc.get("encryption") or cfg.encryption,
     ))
 
 
 def _route_sync(req: Any) -> None:
     out = sync_one(req, "sagemcom", apply_sagemcom_snapshot,
-                   not_configured={"configured": False, "error": "Sagemcom modem not configured (enter credentials in Settings)"},
+                   not_configured={"configured": False, **not_set_up(SERVICE)},
                    status=client_state(req, "sagemcom")["status_fields"], extra=lambda res: {"modemNodeId": res.get("modemNodeId")})
     if out:
         snap = out["snapshot"]

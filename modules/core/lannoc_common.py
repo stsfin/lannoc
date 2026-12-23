@@ -90,9 +90,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLContext | None = None) -> Any:
+def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLContext | None = None, handlers: tuple[Any, ...] = ()) -> Any:
     """urlopen for requests that carry a password or token: urllib would send it along to wherever a redirect points."""
-    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context or make_ssl_ctx(insecure)), NoRedirect())
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context or make_ssl_ctx(insecure)), NoRedirect(), *handlers)
     try:
         return opener.open(req, timeout=timeout)
     except urllib.error.HTTPError as exc:

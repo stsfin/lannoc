@@ -2277,59 +2277,6 @@
       <div class="settings-msg hidden" id="set-hue-msg"></div>
     </div>
 
-    <div class="settings-card" id="settings-sagemcom-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>📶 Sagemcom Integration</h2>
-          <span class="badge" id="set-sag-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-sag-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to your Sagemcom F-3896 (<code>/ws</code> JSON-RPC API, e.g. <code>http://192.168.100.1</code>) to pull DOCSIS downstream/upstream channels, SNR (dB), power levels (dBmV), uncorrectables, and modem uptime.
-      </p>
-      <div class="row-2">
-        <div class="field">
-          <label>Modem Host / IP</label>
-          <input type="text" id="set-sag-host" placeholder="192.168.100.1" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Port &amp; Encryption</label>
-          <div style="display:flex;gap:8px">
-            <input type="number" id="set-sag-port" min="1" max="65535" value="80" style="width:90px" />
-            <select class="btn" id="set-sag-enc" title="Auth Hash Method">
-              <option value="auto">Auto (SHA-512 / MD5)</option>
-              <option value="sha512">SHA-512</option>
-              <option value="md5">MD5</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-sag-user" placeholder="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <div class="pw-wrap">
-            <input type="password" id="set-sag-pass" placeholder="Enter Sagemcom admin password" autocomplete="new-password" />
-            <button type="button" class="btn danger" id="btn-sag-clear-pw" disabled>🗑 Clear</button>
-          </div>
-        </div>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:12px 20px">
-        <label class="check-row"><input type="checkbox" id="set-sag-https" /> Use HTTPS</label>
-        <label class="check-row"><input type="checkbox" id="set-sag-autoscan" checked /> Auto-sync during Check Online Status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-sag-save">💾 Save Settings</button>
-        <button type="button" class="btn" id="btn-sag-test">🔌 Test Modem</button>
-        <button type="button" class="btn" id="btn-sag-sync">📶 Sync Modem Now</button>
-      </div>
-      <div class="settings-msg hidden" id="set-sag-msg"></div>
-    </div>
-
     <div class="settings-card" id="settings-snmp-card">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
@@ -2452,113 +2399,6 @@
       <div class="settings-msg hidden" id="set-ilo-msg"></div>
     </div>
 
-    <div class="settings-card" id="settings-swos-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>⚡ MikroTik SwOS Switch</h2>
-          <span class="badge" id="set-swos-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-swos-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to MikroTik SwitchOS / SwOS Lite (CSS326, CRS3xx, RB260GS) via HTTP Digest (<code>/sys.b</code> &amp; <code>/link.b</code>) to pull board info, SwOS version, temperature, and live port states into the Switchpanel.
-      </p>
-      <div class="row-3">
-        <div class="field">
-          <label>Switch Name (Optional)</label>
-          <input type="text" id="set-swos-name" placeholder="e.g., Core CSS326" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Switch Host / IP</label>
-          <input type="text" id="set-swos-host" placeholder="e.g., 192.168.1.37" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>HTTP Port</label>
-          <input type="number" id="set-swos-port" value="80" min="1" max="65535" />
-        </div>
-      </div>
-      <div class="row-3">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-swos-user" value="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="set-swos-pass" placeholder="Enter SwOS password" autocomplete="new-password" />
-        </div>
-        <div class="field" style="display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px">
-          <button type="button" class="btn" id="btn-swos-add">+ Add Switch</button>
-          <button type="button" class="btn" id="btn-swos-test">🔌 Test</button>
-        </div>
-      </div>
-      <div id="set-swos-list" class="backup-list" style="margin:8px 0"></div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-swos-autoscan" /> Auto-sync all SwOS switches during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-swos-save">💾 Save SwOS Settings</button>
-        <button type="button" class="btn" id="btn-swos-sync">⚡ Sync All Switches</button>
-      </div>
-      <div class="settings-msg hidden" id="set-swos-msg"></div>
-    </div>
-
-    <div class="settings-card" id="settings-routeros-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>🛰 MikroTik RouterOS (REST &amp; API)</h2>
-          <span class="badge" id="set-ros-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-ros-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to MikroTik RouterOS routers &amp; CRS switches via v7 REST API (<code>/rest/...</code>) or classic Binary/TLS API (<code>:8728</code>/<code>:8729</code>) to pull CPU, RAM, uptime, and interface states into the Switchpanel.
-      </p>
-      <div class="row-3">
-        <div class="field">
-          <label>Device Name (Optional)</label>
-          <input type="text" id="set-ros-name" placeholder="e.g., Core RB5009" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Host / IP</label>
-          <input type="text" id="set-ros-host" placeholder="e.g., 192.168.88.1" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>API Mode &amp; Port</label>
-          <div style="display:flex;gap:6px">
-            <select id="set-ros-mode">
-              <option value="rest">REST (v7+)</option>
-              <option value="api">Binary API (:8728/:8729)</option>
-            </select>
-            <input type="number" id="set-ros-port" value="443" min="1" max="65535" style="width:85px" />
-          </div>
-        </div>
-      </div>
-      <div class="row-3">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-ros-user" value="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="set-ros-pass" placeholder="RouterOS password" autocomplete="new-password" />
-        </div>
-        <div class="field" style="display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px">
-          <label class="check-row" style="margin-right:6px;padding-bottom:6px"><input type="checkbox" id="set-ros-https" checked /> TLS</label>
-          <button type="button" class="btn" id="btn-ros-add">+ Add</button>
-          <button type="button" class="btn" id="btn-ros-test">🔌 Test</button>
-        </div>
-      </div>
-      <div id="set-ros-list" class="backup-list" style="margin:8px 0"></div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-ros-autoscan" /> Auto-sync RouterOS devices during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-ros-save">💾 Save RouterOS Settings</button>
-        <button type="button" class="btn" id="btn-ros-sync">🛰 Sync All RouterOS</button>
-      </div>
-      <div class="settings-msg hidden" id="set-ros-msg"></div>
-    </div>
-
     <div class="settings-card" id="settings-nebula-card">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
@@ -2582,7 +2422,7 @@
         <div class="field">
           <label>Nebula API Key</label>
           <div style="display:flex;gap:6px">
-            <input type="password" id="set-nebula-key" placeholder="X-ZyxelNebula-APIKey" autocomplete="new-password" />
+            <input type="password" id="set-nebula-key" placeholder="X-ZyxelNebula-API-Key" autocomplete="new-password" />
             <button type="button" class="btn danger" id="btn-nebula-clear-key" disabled>🗑 Clear</button>
           </div>
         </div>
@@ -2596,57 +2436,6 @@
         <button type="button" class="btn" id="btn-nebula-sync">☁ Sync Nebula Now</button>
       </div>
       <div class="settings-msg hidden" id="set-nebula-msg"></div>
-    </div>
-
-    <div class="settings-card" id="settings-aruba-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>🔷 HP ArubaOS-Switch REST API</h2>
-          <span class="badge" id="set-aruba-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-aruba-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect to HPE Aruba AOS-S switches (2530 / 2540 / 2930F / 3810M / 5400R) via REST API (<code>/rest/v7/</code>) to pull firmware, port states, speeds, and PoE draw into the Switchpanel.
-      </p>
-      <div class="row-3">
-        <div class="field">
-          <label>Switch Name (Optional)</label>
-          <input type="text" id="set-aruba-name" placeholder="e.g., Aruba 2930F" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Switch Host / IP</label>
-          <input type="text" id="set-aruba-host" placeholder="e.g., 192.168.1.36" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>HTTPS Port</label>
-          <input type="number" id="set-aruba-port" value="443" min="1" max="65535" />
-        </div>
-      </div>
-      <div class="row-3">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="set-aruba-user" value="admin" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="set-aruba-pass" placeholder="Aruba switch password" autocomplete="new-password" />
-        </div>
-        <div class="field" style="display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px">
-          <label class="check-row" style="margin-right:6px;padding-bottom:6px"><input type="checkbox" id="set-aruba-https" checked /> HTTPS</label>
-          <button type="button" class="btn" id="btn-aruba-add">+ Add</button>
-          <button type="button" class="btn" id="btn-aruba-test">🔌 Test</button>
-        </div>
-      </div>
-      <div id="set-aruba-list" class="backup-list" style="margin:8px 0"></div>
-      <div style="margin:6px 0 10px">
-        <label class="check-row"><input type="checkbox" id="set-aruba-autoscan" /> Auto-sync Aruba switches during status scans</label>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-aruba-save">💾 Save Aruba Settings</button>
-        <button type="button" class="btn" id="btn-aruba-sync">🔷 Sync All Aruba Switches</button>
-      </div>
-      <div class="settings-msg hidden" id="set-aruba-msg"></div>
     </div>
 
     <div class="settings-card" id="settings-aruba-central-card">
@@ -7520,8 +7309,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     ];
     // Their devices are rows of the "Network devices" card now. The old cards stay in the page, unseen, because other
     // scripts still read and fill their fields.
-    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-sagemcom-card", "settings-routeros-card", "settings-swos-card", "settings-aruba-card",
-      "settings-v38-fw-card", "settings-v32-fiber-card"]);
+    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-v38-fw-card", "settings-v32-fiber-card"]);
     const classifyCard = (c) => {
       const cat = categoryOf(c);
       return cat === "switches" ? "network" : cat; // Routers & Modems and Switches & Wi-Fi APs are one page, Hardware
@@ -7541,8 +7329,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
       if (id === "settings-language-card") return "appearance";
-      if (id === "settings-sagemcom-card" || id === "settings-routeros-card") return "network";
-      if (id === "settings-swos-card" || id === "settings-aruba-card" || id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";
+      if (id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";
       if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card") return "servers";
       if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
       const h2 = c.querySelector("h2");

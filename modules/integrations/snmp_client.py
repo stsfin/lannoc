@@ -11,7 +11,6 @@ Implements BER/ASN.1 encoding & decoding over UDP for:
 from __future__ import annotations
 
 import datetime
-import ipaddress
 import os
 import random
 import socket
@@ -20,7 +19,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from lannoc_client_sync import NoneAnswered, client_state, form
+from lannoc_client_sync import NoneAnswered, client_state, error_line, failed, form, problem, read_all, refusal, switched_off, synced
+from lannoc_common import KeyedError
 
 # Standard MIB-II / IF-MIB OIDs
 OID_SYS_DESCR = "1.3.6.1.2.1.1.1.0"
@@ -54,9 +54,9 @@ TAG_GETBULK_REQUEST = 0xA5
 def validate_snmp_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
-        raise ValueError("SNMP host/IP is required")
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if len(h) > 253 or any(c.isspace() for c in h):
-        raise ValueError("Invalid SNMP host")
+        raise KeyedError("shErrHost", "SNMP: type only an IP address or a host name, without http://, a port or a path.", {"name": "SNMP"})
     return h
 
 
@@ -64,7 +64,7 @@ def validate_oid(oid: str) -> str:
     o = str(oid or "").strip().lstrip(".")
     parts = o.split(".")
     if len(parts) < 2 or not all(p.isdigit() for p in parts):
-        raise ValueError(f"Invalid OID: {oid!r}")
+        raise KeyedError("snmpErrOid", f"This is not an OID: {oid}", {"oid": str(oid)})
     return ".".join(str(int(p)) for p in parts)
 
 
@@ -213,6 +213,20 @@ def _parse_response(data: bytes, raw_octets: bool = False) -> tuple[int, int, li
     return req_id, err_status, results
 
 
+def _exchange(sock: socket.socket, peer: tuple[str, int], version: int, community: str, pdu_tag: int, oids: list[str], *,
+              field3: int = 0, raw_octets: bool = False) -> tuple[int, list[tuple[str, int, Any]]]:
+    """Sends one question: (error status, rows) of its answer. Late answers to an earlier question are skipped."""
+    req_id = random.randint(1000, 0x7FFFFFFF)
+    sock.sendto(_build_packet(version, community or "public", pdu_tag, req_id, oids, field3=field3), peer)
+    until = time.monotonic() + (sock.gettimeout() or 2.5)
+    while True:
+        rid, err_status, items = _parse_response(sock.recvfrom(65535)[0], raw_octets)
+        if rid == req_id:
+            return err_status, items
+        if time.monotonic() > until:
+            raise TimeoutError("timed out")
+
+
 def snmp_get(
     host: str,
     oids: list[str],
@@ -225,17 +239,16 @@ def snmp_get(
     clean_host = validate_snmp_host(host)
     clean_oids = [validate_oid(o) for o in oids]
     ver_num = 0 if str(version).strip().lower() in ("1", "v1") else 1
-    req_id = random.randint(1000, 0x7FFFFFFF)
-    pkt = _build_packet(ver_num, community or "public", TAG_GET_REQUEST, req_id, clean_oids)
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(max(0.5, float(timeout)))
-    try:
-        sock.sendto(pkt, (clean_host, int(port)))
-        resp, _ = sock.recvfrom(65535)
-    finally:
-        sock.close()
-    _rid, err_status, items = _parse_response(resp)
-    if err_status != 0 and len(items) == 1:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(max(0.5, float(timeout)))
+        err_status, items = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, clean_oids)
+        if err_status != 0 and len(clean_oids) > 1:  # SNMPv1 refuses all of them when the device lacks one
+            items = []
+            for o in clean_oids:
+                err, got = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, [o])
+                items += [] if err else got
+            err_status = 0
+    if err_status != 0:
         raise RuntimeError(f"SNMP error status {err_status}")
     out: dict[str, Any] = {}
     for oid, vtag, val in items:
@@ -264,11 +277,7 @@ def snmp_walk(
     sock.settimeout(max(0.5, float(timeout)))
     try:
         for _ in range(max_rows):
-            req_id = random.randint(1000, 0x7FFFFFFF)
-            pkt = _build_packet(ver_num, community or "public", TAG_GETNEXT_REQUEST, req_id, [cur_oid])
-            sock.sendto(pkt, (clean_host, int(port)))
-            resp, _ = sock.recvfrom(65535)
-            _rid, err_status, items = _parse_response(resp, raw_octets)
+            err_status, items = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GETNEXT_REQUEST, [cur_oid], raw_octets=raw_octets)
             if err_status != 0 or not items:
                 break
             next_oid, vtag, val = items[0]
@@ -310,14 +319,7 @@ def snmp_bulk_walk(
     sock.settimeout(max(0.5, float(timeout)))
     try:
         while len(rows) < max_rows:
-            req_id = random.randint(1000, 0x7FFFFFFF)
-            pkt = _build_packet(1, community or "public", TAG_GETBULK_REQUEST, req_id, [cur_oid], field2=0, field3=reps)
-            sock.sendto(pkt, (clean_host, int(port)))
-            while True:  # skip late replies to an earlier request
-                resp, _ = sock.recvfrom(65535)
-                rid, err_status, items = _parse_response(resp, raw_octets)
-                if rid == req_id:
-                    break
+            err_status, items = _exchange(sock, (clean_host, int(port)), 1, community, TAG_GETBULK_REQUEST, [cur_oid], field3=reps, raw_octets=raw_octets)
             if err_status != 0 or not items:
                 break
             done = False
@@ -388,18 +390,14 @@ def poll_device_snmp(
     timeout: float = 2.5,
     custom_queries: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    std = snmp_get(
-        host,
-        [OID_SYS_DESCR, OID_SYS_UPTIME, OID_SYS_NAME, OID_IF_NUMBER],
-        community=community,
-        version=version,
-        port=port,
-        timeout=timeout,
-    )
+    try:
+        std = snmp_get(host, [OID_SYS_DESCR, OID_SYS_UPTIME, OID_SYS_NAME, OID_IF_NUMBER], community=community, version=version, port=port, timeout=timeout)
+    except OSError as exc:  # a device is silent when it does not know the community
+        raise KeyedError("snmpErrNoAnswer", f"{host} did not answer over SNMP. Check the address, that SNMP is switched on there, and the community and version.", {"host": host}) from exc
     if_up = 0
     if_total = int(std.get(OID_IF_NUMBER) or 0)
     try:
-        if_rows = snmp_walk(host, OID_IF_OPER_STATUS_PREFIX, community=community, version=version, port=port, timeout=timeout, max_rows=64)
+        if_rows = snmp_bulk_walk(host, OID_IF_OPER_STATUS_PREFIX, community=community, version=version, port=port, timeout=timeout, max_rows=1024)
         if if_rows:
             if_total = max(if_total, len(if_rows))
             if_up = sum(1 for _, v in if_rows if int(v or 0) == 1)
@@ -422,11 +420,16 @@ def poll_device_snmp(
             "error": None,
         }
         try:
-            val_map = snmp_get(q_host, [oid], community=q_comm, version=version, port=port, timeout=timeout)
-            norm_oid = validate_oid(oid)
-            entry["value"] = val_map.get(norm_oid)
-        except Exception as exc:
-            entry["error"] = str(exc)
+            entry["value"] = snmp_get(q_host, [oid], community=q_comm, version=version, port=port, timeout=timeout).get(validate_oid(oid))
+            fault = None if entry["value"] is not None else KeyedError("snmpErrNoValue", "The device has no value for this OID.")
+        except RuntimeError:
+            fault = KeyedError("snmpErrNoValue", "The device has no value for this OID.")
+        except OSError:
+            fault = KeyedError("snmpErrNoAnswer", f"{q_host} did not answer over SNMP. Check the address, that SNMP is switched on there, and the community and version.", {"host": q_host})
+        except ValueError:
+            fault = KeyedError("snmpErrOid", f"This is not an OID: {oid}", {"oid": oid})
+        if fault:
+            entry.update(problem(fault))
         custom_results.append(entry)
 
     uptime_ticks = std.get(OID_SYS_UPTIME)
@@ -571,10 +574,13 @@ def _route_test(req: Any) -> None:
     if body is None:
         return
     cfg = client_state(req, "snmp")["client"]
-    comm = str(body.get("community") or "").strip() or cfg.community or "public"
-    oid = str(body.get("oid") or "").strip()
+    host, oid = str(body.get("host") or "").strip(), str(body.get("oid") or "").strip()
+    # A saved query with a community of its own: the page does not know it, and it stays with its device.
+    saved = next((q for q in cfg.queries or [] if isinstance(q, dict) and q.get("id") and q["id"] == body.get("queryId")), {})
+    own = str(saved.get("community") or "") if host in ("", str(saved.get("host") or "")) else ""
+    comm = str(body.get("community") or "").strip() or own or cfg.community or "public"
     req.send(200, poll_device_snmp(
-        str(body.get("host") or "").strip(),
+        host or str(saved.get("host") or ""),
         community=comm,
         version=str(body.get("version") or cfg.version or "v2c").strip(),
         port=_port(body.get("port"), cfg.port or 161),
@@ -600,38 +606,51 @@ def _poll_targets(nodes: list[Any], queries: dict[str, list[dict[str, Any]]], on
     return [(n, address(n)) for n in picked if address(n)]
 
 
+def read_targets(cfg: SnmpConfig, nodes: list[Any], only: str = "") -> list[tuple[dict[str, Any], dict[str, Any] | None, Exception | None]]:
+    """Polls the map devices that have SNMP: [(map node, answer or None, error or None)]."""
+    queries: dict[str, list[dict[str, Any]]] = {}
+    for q in cfg.queries or []:
+        if isinstance(q, dict) and q.get("nodeId"):
+            queries.setdefault(str(q["nodeId"]), []).append(q)
+    read = read_all(_poll_targets(nodes, queries, only), lambda t: poll_device_snmp(
+        t[1], community=cfg.community or "public", version=cfg.version or "v2c", port=cfg.port or 161, timeout=cfg.timeout_sec, custom_queries=queries.get(str(t[0].get("id")), [])))
+    return [(t[0], snap, exc) for t, snap, exc in read]
+
+
+def problems(read: list[tuple[dict[str, Any], Any, Exception | None]]) -> list[dict[str, Any]]:
+    return [problem(exc, str(n.get("label") or n.get("id"))) for n, _, exc in read if exc is not None]
+
+
 def _route_sync(req: Any) -> None:
     state = client_state(req, "snmp")
     cfg, last = state["client"], state["status"]
     try:
         only = str(req.body(allow_empty=True).get("nodeId") or "").strip()
+        if not cfg.enabled:
+            req.send(400, {"ok": False, **switched_off("SNMP")})
+            return
         now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
         t0 = time.monotonic()
-        queries: dict[str, list[dict[str, Any]]] = {}
-        for q in cfg.queries or []:
-            if isinstance(q, dict) and q.get("nodeId"):
-                queries.setdefault(str(q["nodeId"]), []).append(q)
-        polled, errors = 0, []
+        read = read_targets(cfg, req.topology().get("nodes") or [], only)
+        errors, answers = problems(read), {str(n.get("id")): snap for n, snap, exc in read if exc is None}
+        if not read:
+            raise KeyedError("snmpErrNothing", "There is no device to read yet. Add an OID for one, or choose a device.")
+        if not answers:  # nothing answered: say so and leave the map as it is
+            raise NoneAnswered(errors)
         with req.service("scan_lock"):
             topo = req.topology()
-            for n, host in _poll_targets(topo.get("nodes") or [], queries, only):
-                try:
-                    snap = poll_device_snmp(host, community=cfg.community or "public", version=cfg.version or "v2c", port=cfg.port or 161,
-                                            timeout=cfg.timeout_sec, custom_queries=queries.get(str(n.get("id")), []))
-                    apply_snmp_snapshot(n, snap, now_iso)
-                    polled += 1
-                except Exception as exc:
-                    errors.append(f"{n.get('label') or n.get('id')}: {exc}")
-            if errors and not polled:  # nothing answered: say so and leave the map as it is
-                raise NoneAnswered(errors)
+            for n in topo.get("nodes") or []:
+                if str(n.get("id")) in answers:
+                    apply_snmp_snapshot(n, answers[str(n["id"])], now_iso)
             meta = topo.setdefault("meta", {})
             meta["version"] = int(meta.get("version") or 1) + 1
             req.service("save_topology")(topo)
-            last.update({"enabled": cfg.enabled, "lastSyncAt": now_iso, "lastError": None, "polledDevices": polled})
-        req.send(200, {"ok": True, "polled": polled, "errors": errors, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "topology": topo})
+            synced(last, now_iso, {"enabled": cfg.enabled, "polledDevices": len(answers)})
+        req.send(200, {"ok": True, "polled": len(answers), "errors": [error_line(e) for e in errors], "errorList": errors,
+                       "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "topology": topo})
     except Exception as exc:
-        last["lastError"] = str(exc)
-        req.send(400, {"ok": False, "error": str(exc)})
+        failed(last, exc)
+        req.send(400, refusal(exc))
 
 
 ROUTES = [

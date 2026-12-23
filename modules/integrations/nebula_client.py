@@ -3,24 +3,25 @@
 Zero-dependency Zyxel Nebula Open API client for Z9 Control Center.
 
 Supports:
-  - API Key authentication (`X-ZyxelNebula-APIKey`) against https://api.nebula.zyxel.com/v1/nebula/
+  - API Key authentication (`X-ZyxelNebula-API-Key`) against https://api.nebula.zyxel.com/v1/nebula/
   - Fetching organization sites & site devices (APs, switches, gateways)
   - Merging Nebula status/model/firmware/client count onto matching topology nodes
 """
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import threading
-import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import client_state, sync_one
+from lannoc_client_sync import ask_device_json, client_state, not_set_up, problem, sync_one
+from lannoc_common import KeyedError
+
+SERVICE = "Zyxel Nebula"
 
 DEFAULT_NEBULA_BASE = "https://api.nebula.zyxel.com/v1/nebula"
 
@@ -30,6 +31,11 @@ def _norm_mac(val: Any) -> str:
     if len(s) != 12:
         return ""
     return ":".join(s.upper()[i:i + 2] for i in range(0, 12, 2))
+
+
+def _key_refused() -> KeyedError:
+    return KeyedError("nebErrKey", "Nebula refused the key. Use your own NCC OpenAPI key (Nebula Control Center → My Devices & Services), not a key of one site, "
+                                   "and check that the organization has a Plus or Pro licence.")
 
 
 @dataclass
@@ -78,22 +84,7 @@ class NebulaClient:
             },
             method="GET",
         )
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8", errors="replace"))
-        except urllib.error.HTTPError as exc:
-            err_body = ""
-            try:
-                err_body = exc.read().decode("utf-8", errors="replace").strip()[:240]
-            except Exception:
-                pass
-            if exc.code in (401, 403):
-                hint = (
-                    "Use a user-level NCC OpenAPI Key (Nebula Control Center → My Devices & Services → NCC OpenAPI Key), "
-                    "NOT a Site-Level API Key, and verify your organization has a Nebula Pro/Plus license."
-                )
-                raise RuntimeError(f"Zyxel Nebula API key rejected ({exc.code}). {hint}{(' Details: ' + err_body) if err_body else ''}") from exc
-            raise RuntimeError(f"Zyxel Nebula HTTP {exc.code} on {path}{': ' + err_body if err_body else ''}") from exc
+        return ask_device_json(SERVICE, req, timeout, verify_ssl=True, refused=_key_refused)
 
     @staticmethod
     def _coerce_online(d: dict[str, Any]) -> tuple[bool | None, str]:
@@ -131,7 +122,6 @@ class NebulaClient:
     @staticmethod
     def _parse_device(d: dict[str, Any], sname: str) -> dict[str, Any]:
         online_val, raw_status = NebulaClient._coerce_online(d)
-        is_online = bool(online_val is True)
         return {
             "devId": str(d.get("devId") or d.get("deviceId") or d.get("id") or "").strip(),
             "name": str(d.get("name") or d.get("hostname") or d.get("deviceName") or d.get("model") or "Nebula Device"),
@@ -141,8 +131,8 @@ class NebulaClient:
             "ip": str(d.get("lanIp") or d.get("ip") or d.get("lan_ip") or d.get("wanIp") or d.get("wan1Ip") or "").strip(),
             "serial": str(d.get("serialNumber") or d.get("sn") or d.get("serial") or "").strip(),
             "firmware": str(d.get("firmwareVersion") or d.get("firmware") or d.get("fwVersion") or ""),
-            "status": raw_status or ("online" if is_online else "offline"),
-            "online": is_online,
+            "status": raw_status or {True: "online", False: "offline"}.get(online_val, ""),
+            "online": online_val,  # None: not known
             "clients": d.get("clientCount") if d.get("clientCount") is not None else d.get("clients"),
             "siteName": sname,
             **_extract_uplink_hint(d),
@@ -163,9 +153,9 @@ class NebulaClient:
         site_id = str(site_id_override or cfg.site_id).strip()
         base_url = str(base_url_override or cfg.base_url or DEFAULT_NEBULA_BASE).strip()
         if not api_key:
-            raise ValueError("Zyxel Nebula API key is required")
+            raise KeyedError("nebulaKeyRequired", "Zyxel Nebula API key is required")
         if not org_id:
-            raise ValueError("Zyxel Nebula Organization ID is required")
+            raise KeyedError("nebErrOrg", "Enter the organization ID of Nebula.")
 
         q_org = urllib.parse.quote(org_id, safe="")
         sites_raw = self._get(base_url, f"/organizations/{q_org}/sites", api_key, cfg.timeout_sec)
@@ -181,7 +171,8 @@ class NebulaClient:
         site_name_map = {str(s.get("id") or s.get("siteId") or ""): str(s.get("name") or s.get("siteName") or "") for s in target_sites}
 
         devices: list[dict[str, Any]] = []
-        warnings: list[str] = []
+        warning: dict[str, Any] | None = None
+        fault: Exception | None = None
 
         # 1. Primary official Nebula OpenAPI v1 endpoint: GET /organizations/{orgId}/sites/devices
         try:
@@ -209,8 +200,8 @@ class NebulaClient:
                         continue
                     isname = str(item.get("siteName") or site_name_map.get(isid) or isid)
                     devices.append(self._parse_device(item, isname))
-        except Exception as exc:
-            warnings.append(str(exc))
+        except KeyedError as exc:
+            fault = exc
 
         # 2. Per-site fallback endpoints if org-level /sites/devices returned empty
         if not devices:
@@ -237,11 +228,13 @@ class NebulaClient:
                                 devices.append(self._parse_device(d, sname))
                         if dlist:
                             break
-                    except Exception:
+                    except KeyedError:
                         continue
+        if fault and not devices:  # not the same as an organization without devices
+            raise fault
 
         # 3. Enrich online status via /{siteId}/online-status (and /sites/{siteId}/online-status + /{siteId}/devices)
-        if devices and any(not d.get("online") for d in devices):
+        if any(not d.get("online") for d in devices):
             st_by_id: dict[str, tuple[bool, str]] = {}
             st_by_mac: dict[str, tuple[bool, str]] = {}
             st_by_sn: dict[str, tuple[bool, str]] = {}
@@ -286,13 +279,12 @@ class NebulaClient:
                             fo = True if kl == "online" else (False if kl == "offline" else forced_online)
                             _walk_status(v, forced_online=fo, depth=depth + 1)
 
-            st_debug = ""
             for s in target_sites:
                 sid = str(s.get("id") or s.get("siteId") or "").strip()
                 if not sid:
                     continue
                 q_sid = urllib.parse.quote(sid, safe="")
-                got_st = False
+                st_fault: Exception | None = None
                 for st_path in (
                     f"/{q_sid}/online-status",
                     f"/sites/{q_sid}/online-status",
@@ -301,20 +293,12 @@ class NebulaClient:
                     try:
                         st_raw = self._get(base_url, st_path, api_key, cfg.timeout_sec)
                         _walk_status(st_raw)
-                        got_st = True
-                        if not st_debug:
-                            if isinstance(st_raw, dict):
-                                st_debug = f"{st_path} keys={list(st_raw.keys())[:8]}"
-                            elif isinstance(st_raw, list) and st_raw and isinstance(st_raw[0], dict):
-                                sample_st = st_raw[0].get("currentStatus", st_raw[0].get("status", st_raw[0].get("online")))
-                                st_debug = f"{st_path} list[{len(st_raw)}] item_keys={list(st_raw[0].keys())[:10]} sample_status={sample_st!r}"
-                            else:
-                                st_debug = f"{st_path} type={type(st_raw).__name__}"
+                        st_fault = None
                         break
-                    except Exception as exc:
-                        if not st_debug:
-                            st_debug = f"{st_path} err={str(exc)[:100]}"
-                        continue
+                    except KeyedError as exc:
+                        st_fault = st_fault or exc
+                if st_fault:
+                    warning = problem(KeyedError("nebWarnStates", f"Nebula did not tell which devices are online: {st_fault}", {"detail": str(st_fault)}))
 
             for d in devices:
                 rec = (
@@ -326,54 +310,27 @@ class NebulaClient:
                 if rec is not None:
                     d["online"], d["status"] = rec
 
-            if sum(1 for d in devices if d.get("online")) == 0 and st_debug:
-                warnings.append(f"online-status debug: {st_debug}")
-
-        # 4. Physical topology discovery (Nebula topology endpoints + switch LLDP port tables)
+        # 4. What the switches see on their ports (LLDP). There is no endpoint for the whole topology.
         topo_links: list[dict[str, Any]] = []
-        topo_debug = ""
         site_id_by_name = {v: k for k, v in site_name_map.items()}
         for s in target_sites:
             sid = str(s.get("id") or s.get("siteId") or "").strip()
             if not sid:
                 continue
             q_sid = urllib.parse.quote(sid, safe="")
-            for tp in (
-                f"/{q_sid}/topology",
-                f"/sites/{q_sid}/topology",
-                f"/organizations/{q_org}/sites/{q_sid}/topology",
-            ):
-                try:
-                    raw = self._get(base_url, tp, api_key, min(cfg.timeout_sec, 8.0))
-                    found = _extract_topology_links(raw)
-                    if found:
-                        topo_links.extend(found)
-                        topo_debug = topo_debug or f"{tp} links={len(found)}"
-                        break
-                except Exception as exc:
-                    topo_debug = topo_debug or f"{tp} err={str(exc)[:80]}"
-                    continue
-            if topo_links:
-                continue
-            # Switch / gateway LLDP neighbor tables
-            site_infra = [
+            site_switches = [
                 d for d in devices
                 if d.get("devId")
                 and (not d.get("siteName") or site_id_by_name.get(d.get("siteName")) in (None, sid) or d.get("siteName") == sid)
-                and _infer_nebula_category(d.get("type") or "", d.get("model") or "") in ("switch", "router")
-            ][:12]
-            for d in site_infra:
+                and _infer_nebula_category(d.get("type") or "", d.get("model") or "") == "switch"
+            ][:24]
+            for d in site_switches:
                 q_dev = urllib.parse.quote(str(d["devId"]), safe="")
-                for pp in (f"/{q_sid}/devices/{q_dev}/ports", f"/{q_sid}/sw/{q_dev}/ports", f"/{q_sid}/devices/{q_dev}/lldp"):
-                    try:
-                        raw = self._get(base_url, pp, api_key, min(cfg.timeout_sec, 6.0))
-                        found = _extract_lldp_links(raw, str(d["devId"]))
-                        if found:
-                            topo_links.extend(found)
-                            topo_debug = topo_debug or f"{pp} lldp={len(found)}"
-                        break
-                    except Exception:
-                        continue
+                try:
+                    raw = self._get(base_url, f"/{q_sid}/sw/{q_dev}/lldp-neighbor", api_key, min(cfg.timeout_sec, 6.0))
+                except KeyedError:  # the links are then drawn from the kinds of the devices
+                    continue
+                topo_links.extend(_extract_lldp_links(raw, str(d["devId"])))
 
         return {
             "ok": True,
@@ -383,8 +340,7 @@ class NebulaClient:
             "onlineCount": sum(1 for d in devices if d.get("online")),
             "devices": devices,
             "topologyLinks": topo_links,
-            "topologyDebug": topo_debug,
-            "warnings": warnings[:5],
+            "warning": warning,
         }
 
 
@@ -441,67 +397,21 @@ def _extract_uplink_hint(d: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-_PAIR_KEYS = (
-    ("from", "to"), ("source", "target"), ("src", "dst"), ("srcDevId", "dstDevId"),
-    ("sourceDevId", "targetDevId"), ("localDevice", "remoteDevice"), ("fromDevId", "toDevId"),
-)
-
-
-def _extract_topology_links(raw: Any, depth: int = 0) -> list[dict[str, Any]]:
-    """Generic walker for Nebula topology payloads (edge lists or node lists with uplinks)."""
-    out: list[dict[str, Any]] = []
-    if depth > 5 or raw is None:
-        return out
-    if isinstance(raw, list):
-        for it in raw:
-            out.extend(_extract_topology_links(it, depth + 1))
-        return out
-    if not isinstance(raw, dict):
-        return out
-    for a, b in _PAIR_KEYS:
-        if a in raw and b in raw:
-            ea, eb = _endpoint(raw[a]), _endpoint(raw[b])
-            if not ea["port"]:
-                ea["port"] = _port_num(raw.get(f"{a}Port") or raw.get("srcPort") or raw.get("sourcePort") or raw.get("localPort"))
-            if not eb["port"]:
-                eb["port"] = _port_num(raw.get(f"{b}Port") or raw.get("dstPort") or raw.get("targetPort") or raw.get("remotePort"))
-            if (ea["devId"] or ea["mac"]) and (eb["devId"] or eb["mac"]):
-                out.append({"a": ea, "b": eb, "source": "topology"})
-            return out
-    # Node-with-uplink form
-    hint = _extract_uplink_hint(raw)
-    self_id = str(raw.get("devId") or raw.get("deviceId") or "").strip()
-    self_mac = _norm_mac(raw.get("mac") or raw.get("macAddress"))
-    if (self_id or self_mac) and (hint.get("uplinkDevId") or hint.get("uplinkMac")):
-        out.append({
-            "a": {"devId": hint.get("uplinkDevId", ""), "mac": hint.get("uplinkMac", ""), "port": hint.get("uplinkPort"), "name": hint.get("uplinkName", "")},
-            "b": {"devId": self_id, "mac": self_mac, "port": hint.get("localPort"), "name": str(raw.get("name") or "")},
-            "source": "topology",
-        })
-    for k, v in raw.items():
-        if isinstance(v, (list, dict)) and str(k).lower() not in ("uplink", "parent", "upstream", "uplinkdevice"):
-            out.extend(_extract_topology_links(v, depth + 1))
-    return out
-
-
 def _extract_lldp_links(raw: Any, local_dev_id: str) -> list[dict[str, Any]]:
-    """Parse a switch/gateway port table for LLDP neighbors."""
+    """The neighbors in the LLDP table of a switch."""
     out: list[dict[str, Any]] = []
     items = raw.get("data") if isinstance(raw, dict) and isinstance(raw.get("data"), list) else (
-        raw.get("ports") if isinstance(raw, dict) and isinstance(raw.get("ports"), list) else (raw if isinstance(raw, list) else [])
+        raw.get("neighbors") if isinstance(raw, dict) and isinstance(raw.get("neighbors"), list) else (raw if isinstance(raw, list) else [])
     )
     for p in items:
         if not isinstance(p, dict):
             continue
-        nb = p.get("lldp") or p.get("lldpNeighbor") or p.get("neighbor") or p.get("neighbors") or p.get("remoteDevice")
-        if isinstance(nb, list):
-            nb = nb[0] if nb else None
-        if not nb:
+        port_id = p.get("lldpRemPortId")
+        ep = {"devId": "", "mac": _norm_mac(p.get("lldpRemChassisId")), "name": str(p.get("lldpRemSysName") or "").strip(),
+              "port": _port_num(p.get("lldpRemPortDesc") if _norm_mac(port_id) or not port_id else port_id)}
+        if not (ep["mac"] or ep["name"]):
             continue
-        ep = _endpoint(nb)
-        if not (ep["devId"] or ep["mac"] or ep["name"]):
-            continue
-        local_port = _port_num(p.get("port") or p.get("portId") or p.get("portNumber") or p.get("id") or p.get("name"))
+        local_port = _port_num(p.get("lldpRemLocalPortNum"))
         out.append({
             "a": {"devId": local_dev_id, "mac": "", "port": local_port, "name": ""},
             "b": ep,
@@ -511,7 +421,7 @@ def _extract_lldp_links(raw: Any, local_dev_id: str) -> list[dict[str, Any]]:
 
 
 def _infer_nebula_category(dev_type: str, model: str) -> str:
-    """Map a Nebula device type/model onto a LAN NOC node category."""
+    """Map a Nebula device type/model onto a Z9 node category."""
     ty = str(dev_type or "").strip().lower()
     md = str(model or "").strip().lower()
     if ty in ("ap", "wap", "wifi", "wireless") or re.match(r"^(nwa|wax|wbe|wac|nap)", md):
@@ -680,15 +590,12 @@ def apply_nebula_snapshot(
             return None
         best: tuple[int, dict[str, Any]] | None = None
         for mi, node in mac_ints:
-            # Same vendor OUI + upper NIC bytes, last bytes within ±8 (multi-interface gateways)
-            if (mi >> 8) == (di >> 8) or abs(mi - di) <= 8:
-                diff = abs(mi - di)
-                if diff <= 8 and (best is None or diff < best[0]):
-                    best = (diff, node)
+            diff = abs(mi - di)  # a gateway has one address per port, next to each other
+            if diff <= 8 and str(node.get("id") or "") not in bound_ids and (best is None or diff < best[0]):
+                best = (diff, node)
         return best[1] if best else None
 
     devices = [d for d in (snap.get("devices") or []) if isinstance(d, dict)]
-    pending: list[dict[str, Any]] = []
 
     dev_node: dict[str, dict[str, Any]] = {}
     mac_node: dict[str, dict[str, Any]] = {}
@@ -710,8 +617,9 @@ def apply_nebula_snapshot(
         if neb_cat != "unknown" and cur_cat != neb_cat and not target.get("confirmed"):
             if not (neb_cat == "switch" and cur_cat == "unmanaged_switch"):
                 target["category"] = neb_cat
-        target["online"] = bool(d.get("online"))
-        if target["online"]:
+        if d.get("online") is not None:
+            target["online"] = d["online"]
+        if d.get("online"):
             target["lastSeen"] = now_iso
         model = str(d.get("model") or "").strip()
         vend = str(target.get("vendor") or "").strip()
@@ -752,27 +660,22 @@ def apply_nebula_snapshot(
         }
 
     matched = 0
-    for d in devices:
-        did = str(d.get("devId") or "").strip()
-        dmac = d.get("mac") or ""
-        dip = str(d.get("ip") or "").strip()
-        dsn = str(d.get("serial") or "").strip().upper()
-        dname = str(d.get("name") or "").strip().lower()
-        target = (
-            (by_devid.get(did) if did else None)
-            or (by_serial.get(dsn) if dsn else None)
-            or (by_mac.get(dmac) if dmac else None)
-            or (by_ip.get(dip) if dip else None)
-            or (_fuzzy_mac(dmac) if dmac else None)
-            or (by_label.get(dname) if dname and dname != "nebula device" else None)
-        )
-        if target is not None and str(target.get("id") or "") in bound_ids:
-            target = None
-        if target is not None:
-            _bind(target, d)
-            matched += 1
-        else:
-            pending.append(d)
+    pending = devices
+    for find in (  # all the sure matches first: a device must not take the place of its neighbor
+        lambda d: by_devid.get(str(d.get("devId") or "").strip()) or by_serial.get(str(d.get("serial") or "").strip().upper()) or by_mac.get(d.get("mac") or ""),
+        lambda d: by_ip.get(str(d.get("ip") or "").strip()),
+        lambda d: _fuzzy_mac(d.get("mac") or ""),
+        lambda d: by_label.get(str(d.get("name") or "").strip().lower()) if d.get("name") != "Nebula Device" else None,
+    ):
+        left = []
+        for d in pending:
+            target = find(d)
+            if target is None or str(target.get("id") or "") in bound_ids:
+                left.append(d)
+            else:
+                _bind(target, d)
+                matched += 1
+        pending = left
 
     # Gateway heuristic: a single unmatched Nebula gateway ↔ the single unbound topology router
     pend_gw = [d for d in pending if _infer_nebula_category(d.get("type") or "", d.get("model") or "") == "router"]
@@ -847,7 +750,7 @@ def apply_nebula_snapshot(
 
 
 def _is_auto_link(l: dict[str, Any]) -> bool:
-    """Links LAN NOC created automatically (safe to replace with real Nebula topology)."""
+    """Links Z9 created automatically (safe to replace with real Nebula topology)."""
     if l.get("confirmed") and not str(l.get("id") or "").startswith("nebula-"):
         return False
     lid = str(l.get("id") or "")
@@ -1022,9 +925,13 @@ def _route_test(req: Any) -> None:
     ))
 
 
+def status_fields(s: dict[str, Any]) -> dict[str, Any]:
+    return {"deviceCount": int(s.get("deviceCount") or 0)}
+
+
 def _route_sync(req: Any) -> None:
-    sync_one(req, "nebula", apply_nebula_snapshot, not_configured={"error": "Zyxel Nebula not configured (enable and enter API key + Org ID in Settings)"},
-             status=lambda s: {"deviceCount": int(s.get("deviceCount") or 0)}, extra=lambda res: {"topologyResult": res.get("topology") or {}}, with_host=False)
+    sync_one(req, "nebula", apply_nebula_snapshot, not_configured=not_set_up(SERVICE), status=status_fields,
+             extra=lambda res: {"topologyResult": res.get("topology") or {}}, with_host=False)
 
 
 ROUTES = [

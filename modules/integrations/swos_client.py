@@ -13,30 +13,33 @@ from __future__ import annotations
 import os
 import re
 import threading
-import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import client_state, form, saved_device, sync_list, typed
+from lannoc_client_sync import ask_device, client_state, find_node, form, not_set_up, not_this_service, saved_device, switched_off, sync_list, test_secret, typed
 
-SPEED_LABELS = {
-    0: "10M",
-    1: "100M",
-    2: "1G",
-    3: "10G",
-    5: "2.5G",
-    6: "5G",
-    7: "Auto",
-}
+SERVICE = "MikroTik SwOS"
+SPEED_LABELS = {0: "10M", 1: "100M", 2: "1G", 3: "10G", 4: "5G", 5: "2.5G", 6: "40G"}
+LITE_SPEED_LABELS = {0: "10M", 1: "100M", 2: "1G", 3: "10G", 4: "200M", 5: "2.5G", 6: "5G"}
+# SwOS Lite numbers its fields where SwOS names them. Its uptime (i01) has no known unit, and it does not tell the SFP ports.
+LITE_SYS = {"id": "i05", "ver": "i06", "brd": "i07", "sid": "i04", "mac": "i03"}
+LITE_LINK = {"en": "i01", "nm": "i0a", "lnk": "i06", "dpx": "i07", "spd": "i08"}
+
+
+class _OneTry(urllib.request.HTTPDigestAuthHandler):
+    """urllib sends a refused password five more times, which can lock the account."""
+
+    def retry_http_digest_auth(self, req: Any, auth: str) -> Any:
+        return None if self.auth_header in req.unredirected_hdrs else super().retry_http_digest_auth(req, auth)
 
 
 def validate_swos_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
-        raise ValueError("MikroTik SwOS host/IP is required")
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if len(h) > 253 or any(c.isspace() for c in h):
-        raise ValueError("Invalid MikroTik SwOS host")
+        raise KeyedError("shErrHost", "MikroTik SwOS: type only an IP address or a host name, without http://, a port or a path.", {"name": "MikroTik SwOS"})
     return h
 
 
@@ -177,16 +180,11 @@ class SwosClient:
     def _fetch_endpoint(self, base_url: str, path: str, user: str, password: str, timeout: float) -> dict[str, Any]:
         pm = urllib.request.HTTPPasswordMgrWithDefaultRealm()
         pm.add_password(None, base_url, user, password)
-        opener = urllib.request.build_opener(urllib.request.HTTPDigestAuthHandler(pm))
         req = urllib.request.Request(f"{base_url}{path}", method="GET")
-        try:
-            with opener.open(req, timeout=timeout) as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
-                return parse_swos_object(raw)
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):
-                raise RuntimeError("MikroTik SwOS authentication failed (check username/password)") from exc
-            raise RuntimeError(f"MikroTik SwOS HTTP {exc.code} on {path}") from exc
+        raw = ask_device(SERVICE, req, timeout, handlers=(_OneTry(pm),))[0].strip()
+        if not (raw.startswith("{") and raw.endswith("}")):
+            raise not_this_service(SERVICE)
+        return parse_swos_object(raw)
 
     def fetch_snapshot(
         self,
@@ -200,17 +198,23 @@ class SwosClient:
         host = validate_swos_host(host_override if host_override not in (None, "") else cfg.host)
         port = _parse_port(port_override if port_override not in (None, "") else cfg.port, 80)
         user = str(user_override if user_override not in (None, "") else cfg.user).strip() or "admin"
-        password = str(password_override if password_override not in (None, "") else cfg.password)
-        if not password:
-            raise ValueError("MikroTik SwOS password is required")
+        password = str(cfg.password if password_override is None else password_override)
 
         base_url = f"http://{host}:{port}"
         sys_data = self._fetch_endpoint(base_url, "/sys.b", user, password, cfg.timeout_sec)
         link_data = self._fetch_endpoint(base_url, "/link.b", user, password, cfg.timeout_sec)
 
-        port_count = int(link_data.get("prt") or 0)
+        lite = "i05" in sys_data and "id" not in sys_data
+        if lite:
+            sys_data = {k: sys_data.get(v) for k, v in LITE_SYS.items()}
+            link_data = {k: link_data.get(v) for k, v in LITE_LINK.items()}
+        speeds = LITE_SPEED_LABELS if lite else SPEED_LABELS
+
+        port_count = int(link_data.get("prt") or len(link_data.get("nm") or []))
+        if not port_count:
+            raise not_this_service(SERVICE)
         sfp_count = int(link_data.get("sfp") or 0)
-        sfp_offset = int(link_data.get("sfpo") or max(0, port_count - sfp_count))
+        sfp_offset = int(link_data["sfpo"]) if "sfpo" in link_data else max(0, port_count - sfp_count)
         en_mask = int(link_data.get("en") or 0)
         lnk_mask = int(link_data.get("lnk") or 0)
         dpx_mask = int(link_data.get("dpx") or 0)
@@ -225,8 +229,8 @@ class SwosClient:
             is_en = bool((en_mask >> idx) & 1)
             is_dpx = bool((dpx_mask >> idx) & 1)
             spd_code = int(spds_raw[idx]) if idx < len(spds_raw) and isinstance(spds_raw[idx], int) else 7
-            spd_label = SPEED_LABELS.get(spd_code, "Auto")
-            is_sfp = idx >= sfp_offset and sfp_count > 0
+            spd_label = speeds.get(spd_code, "Auto")
+            is_sfp = sfp_offset <= idx < sfp_offset + sfp_count
             if is_up:
                 up_count += 1
             ports.append({
@@ -274,34 +278,8 @@ def apply_swos_snapshot(
     links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
     snap_mac = str(snap.get("mac") or "").strip().upper()
-    snap_sn = str(snap.get("serial") or "").strip().upper()
-    target = None
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        if snap_sn and str((n.get("swos") or {}).get("serial") or "").strip().upper() == snap_sn:
-            target = n
-            break
-        if clean_host and clean_host in (n.get("ips") or []):
-            target = n
-            break
-    if target is None and snap_mac:
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            macs = [str(m).strip().upper() for m in (n.get("macs") or [])]
-            if snap_mac == str(n.get("mac") or "").strip().upper() or snap_mac in macs:
-                target = n
-                break
-    if target is None:
-        ident_l = str(snap.get("identity") or "").strip().lower()
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            blob = f"{n.get('label', '')} {n.get('vendor', '')}".lower()
-            if ident_l and ident_l != "mikrotik" and ident_l in blob:
-                target = n
-                break
+    target = find_node(nodes, "swos", serial=snap.get("serial"), host=clean_host, macs=[snap_mac],
+                       name="" if snap.get("identity") == "MikroTik" else snap.get("identity"))
 
     matched = 1 if target is not None else 0
     imported = 0
@@ -354,16 +332,8 @@ def apply_swos_snapshot(
                 target["macs"] = macs
         if not target.get("vendor"):
             target["vendor"] = f"MikroTik {snap.get('board') or ''}".strip()
-        target["ports"] = [
-            {
-                "port": p["port"],
-                "name": p["name"],
-                "up": p["up"],
-                "speed": p["speed"],
-                "sfp": p["sfp"],
-            }
-            for p in (snap.get("ports") or [])
-        ]
+        if snap.get("ports"):
+            target["ports"] = [{k: p[k] for k in ("port", "name", "up", "speed", "sfp")} for p in snap["ports"]]
         pc = int(snap.get("portCount") or 0)
         if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "swos"):
             target["portCapacity"] = pc
@@ -406,31 +376,33 @@ def _route_test(req: Any) -> None:
     client = state["client"]
     cfg = client.cfg
     saved = saved_device(state, str(inc.get("switchId") or "").strip()) or {"host": cfg.host, "port": cfg.port, "user": cfg.user, "password": cfg.password}
+    host, port = typed(inc, "host", saved["host"]), typed(inc, "port", saved["port"])
     req.send(200, client.fetch_snapshot(
-        host_override=typed(inc, "host", saved["host"]),
-        port_override=typed(inc, "port", saved["port"]),
+        host_override=host,
+        port_override=port,
         user_override=typed(inc, "user", saved["user"]),
-        password_override=str(typed(inc, "password", saved["password"])),
+        password_override=test_secret(inc, "password", saved["password"], (False, host, port), (False, saved["host"], saved["port"])),
     ))
 
 
-def _on_synced(status: dict[str, Any], snap: dict[str, Any]) -> None:
-    status.update({"board": snap.get("board") or "MikroTik SwOS", "version": snap.get("version") or "",
-                   "upCount": int(snap.get("upCount") or 0), "portCount": int(snap.get("portCount") or 0)})
+def status_fields(snap: dict[str, Any]) -> dict[str, Any]:
+    return {"board": snap.get("board") or "MikroTik SwOS", "version": snap.get("version") or "",
+            "upCount": int(snap.get("upCount") or 0), "portCount": int(snap.get("portCount") or 0)}
 
 
-def _env_switch(client: Any) -> list[dict[str, Any]]:
+def env_switch(client: Any) -> list[dict[str, Any]]:
     """The one switch set up through the environment variables, when none is saved in Settings."""
     cfg = client.cfg
     return [{"id": "swos-1", "host": cfg.host, "port": cfg.port, "user": cfg.user, "password": cfg.password}] if client.is_configured else []
 
 
+def read_saved(client: SwosClient, d: dict[str, Any]) -> dict[str, Any]:
+    return client.fetch_snapshot(host_override=d["host"], port_override=d["port"], user_override=d["user"], password_override=d["password"])
+
+
 def _route_sync(req: Any) -> None:
-    sync_list(req, "swos", "switchId",
-              lambda c, d: c.fetch_snapshot(host_override=d["host"], port_override=d["port"], user_override=d["user"], password_override=d["password"]),
-              apply_swos_snapshot, disabled="MikroTik SwOS is disabled in Settings",
-              none_configured="No configured MikroTik SwOS switches (add a switch with host & password in Settings)",
-              on_synced=_on_synced, fallback=_env_switch)
+    sync_list(req, "swos", "switchId", read_saved, apply_swos_snapshot, disabled=switched_off(SERVICE), none_configured=not_set_up(SERVICE),
+              on_synced=status_fields, needs_password=False, fallback=env_switch)
 
 
 ROUTES = [

@@ -823,7 +823,7 @@
           const isSfp = model.sfpFlags[idx] || link?.type === "optical" || Boolean(hw?.sfp);
           const color = link ? (SPEED_COLORS[link.type] || "#38bdf8") : (isHwUp ? hwSpeedColor(hw.speed) : "");
           const peer = link ? getPeerLabel(node.id, link) : "";
-          const hwLabel = hw ? `${hw.name || `${portWord} ${portNum}`}: ${hw.up ? `${upWord} (${hw.speed})` : (hw.speed || downWord)}` : "";
+          const hwLabel = hw ? `${hw.name || `${portWord} ${portNum}`}: ${hw.up ? `${upWord} (${hw.speed}${hw.poeWatts ? ` · PoE ${hw.poeWatts} W` : ""})` : (hw.speed || downWord)}` : "";
           const tip = link
             ? `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${peer} · ${link.label || link.type}${hwLabel ? ` · ${hwLabel}` : ""}${slot.pinned ? assignedTag : autoTag}`
             : (hwLabel ? `${hwLabel}${isSfp ? " (SFP+)" : ""}${clickAssignLink}` : `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${freeClickAssign}`);
@@ -860,7 +860,7 @@
 
         const portWord = t("ui.portWord", "Port");
         const editBtnTxt = t("ui.editBtn", "🔗 Edit");
-        const hwBadge = curHw ? ` · ${curHw.up ? `${t("ui.upUpper", "UP")} ${curHw.speed}` : (curHw.speed || t("ui.downWord", "Down"))}` : "";
+        const hwBadge = curHw ? ` · ${curHw.up ? `${t("ui.upUpper", "UP")} ${curHw.speed}${curHw.poeWatts ? ` · PoE ${curHw.poeWatts} W` : ""}` : (curHw.speed || t("ui.downWord", "Down"))}` : "";
         const pv = (node.portVlans && node.portVlans[String(selPort)]) || {};
         const pvMode = pv.mode === "trunk" ? "trunk" : "access";
         const pvVlan = pv.vlan || "";

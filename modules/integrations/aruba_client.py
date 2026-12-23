@@ -5,7 +5,7 @@ Zero-dependency HPE ArubaOS-Switch (AOS-S) REST API client for Z9 Control Center
 Implements Aruba AOS-S REST API (`https://<host>/rest/v7/...` or `/rest/v4/...`):
   - Session login (`POST /rest/v7/login-sessions`) -> cookie auth
   - System status (`GET /system/status`)
-  - Ports & speeds (`GET /ports`) & PoE status (`GET /poe/ports`, best-effort)
+  - Ports & speeds (`GET /ports`) & the power a port gives (`GET /ports/{id}/poe/stats`, best-effort)
   - Logout cleanup (`DELETE /login-sessions`)
   - Populates `node["aruba"]` and `node["ports"]` for the Switch Patch Panel
 """
@@ -15,22 +15,27 @@ from __future__ import annotations
 import json
 import os
 import re
-import ssl
 import threading
-import urllib.error
+import time
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import client_state, saved_device, sync_list
+from lannoc_client_sync import (ask_device_json, client_state, find_node, http_status, not_set_up, not_this_service, saved_device,
+                                switched_off, sync_list, test_secret)
+from lannoc_common import KeyedError
+
+SERVICE = "HP Aruba"
+POE_SECONDS = 6.0  # each port is a question of its own: enough for a full switch that answers, no long wait for a slow one
 
 
 def validate_aruba_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
-        raise ValueError("HP Aruba switch host/IP is required")
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if len(h) > 253 or any(c.isspace() for c in h):
-        raise ValueError("Invalid HP Aruba host")
+        raise KeyedError("shErrHost", "HP Aruba: type only an IP address or a host name, without http://, a port or a path.", {"name": "HP Aruba"})
     return h
 
 
@@ -86,15 +91,10 @@ class ArubaClient:
             headers["Cookie"] = cookie
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
-        ctx = ssl.create_default_context() if verify_ssl else ssl._create_unverified_context()
-        try:
-            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
-                return json.loads(raw) if raw.strip() else {}
-        except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):
-                raise RuntimeError("HP Aruba authentication failed (check username/password)") from exc
-            raise RuntimeError(f"HP Aruba HTTP {exc.code} on {url}") from exc
+        data = ask_device_json(SERVICE, req, timeout, verify_ssl=verify_ssl)
+        if not isinstance(data, dict):
+            raise not_this_service(SERVICE)
+        return data
 
     def fetch_snapshot(
         self,
@@ -108,7 +108,7 @@ class ArubaClient:
     ) -> dict[str, Any]:
         clean_host = validate_aruba_host(host)
         if not password:
-            raise ValueError("HP Aruba password is required")
+            raise KeyedError("errPasswordMissing", f"Enter the password of {SERVICE}.", {"service": SERVICE})
         scheme = "https" if https else "http"
         port_num = _parse_port(port, 443 if https else 80)
         base = f"{scheme}://{clean_host}:{port_num}"
@@ -116,7 +116,6 @@ class ArubaClient:
 
         api_ver = "v7"
         cookie = ""
-        last_err: Exception | None = None
         for ver in ("v7", "v4", "v3"):
             try:
                 login_res = self._req_json(
@@ -130,34 +129,39 @@ class ArubaClient:
                 if cookie:
                     api_ver = ver
                     break
-            except Exception as exc:
-                last_err = exc
+            except KeyedError as exc:
+                if http_status(exc) not in (400, 404, 405) or ver == "v3":  # an older switch lacks the newer versions
+                    raise
         if not cookie:
-            raise RuntimeError(str(last_err or "HP Aruba login-sessions failed"))
+            raise not_this_service(SERVICE)
 
         try:
             sys_res = self._req_json(f"{base}/rest/{api_ver}/system/status", cookie=cookie, verify_ssl=verify_ssl, timeout=timeout)
             ports_res = self._req_json(f"{base}/rest/{api_ver}/ports", cookie=cookie, verify_ssl=verify_ssl, timeout=timeout)
-            poe_map: dict[str, dict[str, Any]] = {}
-            try:
-                poe_res = self._req_json(f"{base}/rest/{api_ver}/poe/ports", cookie=cookie, verify_ssl=verify_ssl, timeout=timeout)
-                for p in (poe_res.get("port_poe") or []):
-                    if isinstance(p, dict) and p.get("port_id"):
-                        poe_map[str(p["port_id"])] = p
-            except Exception:
-                pass
+            raw_ports = [p for p in ports_res.get("port_element") or [] if isinstance(p, dict)][:64]
+            poe_watts: dict[str, Any] = {}
+            until = time.monotonic() + POE_SECONDS
+            for p in raw_ports:
+                if not p.get("is_port_up") or not p.get("id") or time.monotonic() > until:
+                    continue
+                try:
+                    pid = str(p["id"])
+                    stats = self._req_json(f"{base}/rest/{api_ver}/ports/{urllib.parse.quote(pid, safe='')}/poe/stats", cookie=cookie, verify_ssl=verify_ssl, timeout=3.0)
+                    poe_watts[pid] = stats.get("actual_power_in_watts")
+                except KeyedError as exc:
+                    if http_status(exc) not in (400, 404):  # a port without PoE says so, anything else is no use to repeat
+                        break
         finally:
             try:
                 self._req_json(f"{base}/rest/{api_ver}/login-sessions", method="DELETE", cookie=cookie, verify_ssl=verify_ssl, timeout=3.0)
             except Exception:
                 pass
 
-        raw_ports = ports_res.get("port_element") if isinstance(ports_res.get("port_element"), list) else []
+        if not sys_res and not raw_ports:
+            raise not_this_service(SERVICE)
         ports: list[dict[str, Any]] = []
         up_count = 0
-        for idx, p in enumerate(raw_ports[:64]):
-            if not isinstance(p, dict):
-                continue
+        for idx, p in enumerate(raw_ports):
             pid = str(p.get("id") or p.get("name") or (idx + 1))
             is_up = bool(p.get("is_port_up"))
             is_en = bool(p.get("is_port_enabled", True))
@@ -165,16 +169,16 @@ class ArubaClient:
             spd = "10G" if "10000" in mode else ("2.5G" if "2500" in mode else ("1G" if "1000" in mode else ("100M" if "100" in mode else ("Up" if is_up else ("Disabled" if not is_en else "Down")))))
             if is_up:
                 up_count += 1
-            poe_info = poe_map.get(pid) or {}
             ports.append({
                 "port": idx + 1,
                 "name": str(p.get("name") or pid),
                 "up": is_up,
                 "speed": spd if is_up else ("Disabled" if not is_en else "Down"),
                 "sfp": "sfp" in str(p.get("trunk_mode") or "").lower() or "10000" in mode,
-                "poeWatts": poe_info.get("power_consumption_in_watts"),
+                "poeWatts": poe_watts.get(pid),
             })
 
+        base_mac = sys_res.get("base_ethernet_address")
         return {
             "ok": True,
             "host": clean_host,
@@ -184,7 +188,7 @@ class ArubaClient:
             "model": str(sys_res.get("hardware_revision") or sys_res.get("product_model") or "HPE Aruba"),
             "firmware": str(sys_res.get("firmware_version") or ""),
             "serial": str(sys_res.get("serial_number") or ""),
-            "mac": _norm_mac(sys_res.get("base_mac_address")),
+            "mac": _norm_mac(sys_res.get("base_mac_address") or (base_mac.get("octets") if isinstance(base_mac, dict) else base_mac)),
             "portCount": len(ports),
             "upCount": up_count,
             "ports": ports,
@@ -203,34 +207,7 @@ def apply_aruba_snapshot(
     links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
     snap_mac = str(snap.get("mac") or "").strip().upper()
-    snap_sn = str(snap.get("serial") or "").strip().upper()
-    target = None
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        if snap_sn and str((n.get("aruba") or {}).get("serial") or "").strip().upper() == snap_sn:
-            target = n
-            break
-        if clean_host and clean_host in (n.get("ips") or []):
-            target = n
-            break
-    if target is None and snap_mac:
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            macs = [str(m).strip().upper() for m in (n.get("macs") or [])]
-            if snap_mac == str(n.get("mac") or "").strip().upper() or snap_mac in macs:
-                target = n
-                break
-    if target is None:
-        name_l = str(snap.get("name") or "").strip().lower()
-        for n in nodes:
-            if not isinstance(n, dict):
-                continue
-            blob = f"{n.get('label', '')} {n.get('vendor', '')}".lower()
-            if name_l and name_l in blob:
-                target = n
-                break
+    target = find_node(nodes, "aruba", serial=snap.get("serial"), host=clean_host, macs=[snap_mac], name="" if snap.get("name") == "Aruba Switch" else snap.get("name"))
 
     matched = 1 if target is not None else 0
     imported = 0
@@ -320,20 +297,24 @@ def _route_test(req: Any) -> None:
     inc = body["aruba"] if isinstance(body.get("aruba"), dict) else body
     state = client_state(req, "aruba")
     saved = saved_device(state, str(inc.get("switchId") or "").strip()) or {}
+    host, port = inc.get("host") or saved.get("host") or "", _parse_port(inc.get("port") or saved.get("port") or 443, 443)
+    https = bool(inc["https"]) if "https" in inc else saved.get("https", True)
     req.send(200, state["client"].fetch_snapshot(
-        host=inc.get("host") or saved.get("host") or "",
-        port=_parse_port(inc.get("port") or saved.get("port") or 443, 443),
-        https=bool(inc["https"]) if "https" in inc else saved.get("https", True),
+        host=host,
+        port=port,
+        https=https,
         verify_ssl=bool(inc["verifySsl"]) if "verifySsl" in inc else saved.get("verifySsl", False),
         user=str(inc.get("user") or saved.get("user") or "admin").strip() or "admin",
-        password=str(inc.get("password") or "") or saved.get("password", ""),
+        password=test_secret(inc, "password", saved.get("password", ""), (https, host, port), (saved.get("https", True), saved.get("host"), saved.get("port"))),
     ))
 
 
+def read_saved(client: ArubaClient, d: dict[str, Any]) -> dict[str, Any]:
+    return client.fetch_snapshot(host=d["host"], port=d["port"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"])
+
+
 def _route_sync(req: Any) -> None:
-    sync_list(req, "aruba", "switchId",
-              lambda c, d: c.fetch_snapshot(host=d["host"], port=d["port"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"]),
-              apply_aruba_snapshot, disabled="HP Aruba Switch API is disabled in Settings", none_configured="No configured HP Aruba switches")
+    sync_list(req, "aruba", "switchId", read_saved, apply_aruba_snapshot, disabled=switched_off(SERVICE), none_configured=not_set_up(SERVICE))
 
 
 ROUTES = [
