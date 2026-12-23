@@ -8,7 +8,8 @@ from typing import Any
 
 import business_mode
 import lannoc_live_presence
-from lannoc_common import main_ip_follows
+from lannoc_common import KeyedError, main_ip_follows
+from lannoc_router import error_answer
 
 
 def _route_map(req: Any) -> None:
@@ -25,7 +26,8 @@ def _route_map_script(req: Any) -> None:
 
 def _is_map(topo: Any) -> bool:
     return (isinstance(topo, dict) and isinstance(topo.setdefault("meta", {}), dict)
-            and all(isinstance(topo.get(k), list) and all(isinstance(x, dict) for x in topo[k]) for k in ("nodes", "links")))
+            and all(isinstance(topo.get(k), list) and all(isinstance(x, dict) for x in topo[k]) for k in ("nodes", "links"))
+            and all(n.get("id") for n in topo["nodes"]))
 
 
 def _save_to_database(req: Any, topo: dict[str, Any]) -> None:
@@ -66,7 +68,7 @@ def _route_save(req: Any) -> None:
         # Read here and not with req.body(), which refuses more than 16 MB.
         topo = json.loads(req.http.rfile.read(int(req.headers.get("Content-Length", "0"))).decode("utf-8"))
         if not _is_map(topo):
-            req.send(400, {"ok": False, "error": "Invalid topology JSON"})
+            req.send(400, KeyedError("mapErrInvalid", "The map is damaged or a device on it has no ID, so it was not saved.").refusal())
             return
         _save(req, topo)
         meta = topo["meta"]
@@ -80,7 +82,7 @@ def _route_save(req: Any) -> None:
         if isinstance(exc, RuntimeError) and str(exc).startswith("CONFLICT:"):
             req.send(409, exc.refusal() if hasattr(exc, "refusal") else {"ok": False, "conflict": True, "error": str(exc)})
         else:
-            req.send(500, {"ok": False, "error": str(exc)})
+            req.send(500, error_answer(exc, "save-topology"))
 
 
 def _route_quick_scan(req: Any) -> None:
@@ -88,7 +90,7 @@ def _route_quick_scan(req: Any) -> None:
         req.send(200, req.service("setup_tools")["quick_scan"]())
     except Exception as exc:
         req.service("log")(f"Quick scan error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(400 if isinstance(exc, KeyedError) else 500, error_answer(exc, "quick-scan"))
 
 
 ROUTES = [

@@ -3583,6 +3583,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       : (window.LanMapI18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.LanMapI18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
   }
 
+  // The devices and links the server is known to have. What it has beyond these is new and belongs on this page; what is
+  // known but missing here was deleted here and not saved yet.
+  const KNOWN_KEY = "lanmap_server_ids_v1";
+  const idsOf = (topo) => [...(topo?.nodes || []).map((n) => n.id), ...(topo?.links || []).map((l) => `l:${l.id}`)];
+  function serverHas(topo) {
+    try { localStorage.setItem(KNOWN_KEY, JSON.stringify(idsOf(topo))); } catch (_) {}
+  }
+  function knownServerIds() {
+    try { const ids = JSON.parse(localStorage.getItem(KNOWN_KEY) || ""); if (Array.isArray(ids)) return new Set(ids); } catch (_) {}
+    return new Set(idsOf(data));
+  }
+
   function loadData() {
     const fileData = window.TOPOLOGY_DATA || { meta: { version: 1 }, nodes: [], links: [], customIcons: {} };
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -3605,6 +3617,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       return;
     }
     data = clone(fileData);
+    serverHas(data);
     ensureCustomIcons();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
@@ -6210,6 +6223,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   // The device list saved something: the toolbar, the live figures and the badges follow
   window.addEventListener("lanmap:network-devices-changed", () => { loadSettingsFromServer({ preserveMsg: true }); });
 
+  // Before the sign-in the server leaves out addresses and user names: a form with those blank must not be saved.
+  window.addEventListener("lanmap:signed-in", () => { loadSettingsFromServer({ preserveMsg: true }); });
+
   async function loadSettingsFromServer(opts = {}) {
     if (!opts.preserveMsg) {
       showSettingsMsg("set-asus-msg", "", "");
@@ -6324,6 +6340,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   function replaceWithServerTopology(srvTopo) {
     if (!srvTopo || !Array.isArray(srvTopo.nodes)) return;
     const next = clone(srvTopo);
+    serverHas(srvTopo);
     next.links = Array.isArray(next.links) ? next.links : [];
     const keepDirty = isDirty;
     if (keepDirty) {
@@ -6400,9 +6417,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (typeof fresh.batteryPct === "number") n.batteryPct = fresh.batteryPct;
       else if ((fresh.dirigeraId || fresh.hueId) && fresh.batteryPct == null) delete n.batteryPct;
     }
+    const known = knownServerIds();
     const existingNodeIds = new Set(data.nodes.map(n => n.id));
     for (const fn of (srvTopo.nodes || [])) {
-      if (fn && (fn.dirigeraId || fn.hueId) && fn.id && !existingNodeIds.has(fn.id)) {
+      if (fn?.id && !existingNodeIds.has(fn.id) && !known.has(fn.id)) {
         data.nodes.push(clone(fn));
         existingNodeIds.add(fn.id);
       }
@@ -6417,14 +6435,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }
     const existingLinkIds = new Set(data.links.map(l => l.id));
     for (const fl of (srvTopo.links || [])) {
-      if (fl && fl.id && !existingLinkIds.has(fl.id) && existingNodeIds.has(fl.from) && existingNodeIds.has(fl.to)) {
-        const toNode = data.nodes.find(n => n.id === fl.to);
-        if (fl.type === "zigbee" || toNode?.dirigeraId || toNode?.hueId) {
-          data.links.push(clone(fl));
-          existingLinkIds.add(fl.id);
-        }
+      if (fl?.id && !existingLinkIds.has(fl.id) && !known.has(`l:${fl.id}`) && existingNodeIds.has(fl.from) && existingNodeIds.has(fl.to)) {
+        data.links.push(clone(fl));
+        existingLinkIds.add(fl.id);
       }
     }
+    serverHas(srvTopo);
     const dismissedSet = new Set([
       ...(Array.isArray(data.meta?.dismissedMergePairs) ? data.meta.dismissedMergePairs : []),
       ...(Array.isArray(srvTopo.meta?.dismissedMergePairs) ? srvTopo.meta.dismissedMergePairs : [])
@@ -6741,16 +6757,22 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("btn-copy-asus-env").addEventListener("click", (e) => {
     const txt = document.getElementById("asus-env-snippet").value;
     navigator.clipboard?.writeText(txt);
-    e.target.textContent = "✓ Copied!";
-    setTimeout(() => { e.target.textContent = "📋 Copy .env"; }, 1800);
+    showCopied(e.currentTarget);
   });
+
+  function showCopied(btn) {
+    const before = [...btn.childNodes];
+    btn.textContent = `✓ ${window.LanMapCore.serverText("v41Copied", "Copied")}`;
+    setTimeout(() => btn.replaceChildren(...before), 1800);
+  }
 
   // Save edited topology straight back to server (Docker / local Python / PS1 daemon)
   saveServerBtn.addEventListener("click", async () => {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const needAdmin = window.LanMapCore.serverText("mapNeedAdmin", "Only a signed-in administrator can save the map.");
     if (isReadOnly()) {
-      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to save topology.");
-      else flashBanner("Read-Only mode active — switch to Admin mode to save topology.", 3500);
+      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.(needAdmin);
+      else flashBanner(window.LanMapCore.serverText("mapReadOnly", "This page is in read-only mode. Switch to admin mode to save the map."), 3500);
       return;
     }
     saveServerBtn.disabled = true;
@@ -6764,11 +6786,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 401) {
         setDirty(true);
-        flashBanner("🔒 Admin PIN required to save topology", 3500);
+        flashBanner(`🔒 ${needAdmin}`, 3500);
         return;
       }
       if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       data.meta = Object.assign({}, data.meta || {}, { version: res.version }, res.pgVersion ? { pgVersion: res.pgVersion } : {});
+      serverHas(data);
       window.LanMapSavedPgVersion = res.pgVersion || 0;  // our own save: no reload for it (lannoc-security.js)
       setDirty(false);
       saveData(false);
@@ -6776,7 +6799,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       renderNewDevices();
       if (!selected) renderInspector();
       window.LanMapLive?.onTopologySaved?.();
-      flashBanner(`✓ Saved v${res.version} directly to server topology.json`, 4500);
+      flashBanner(window.LanMapCore.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
     } catch (err) {
       setDirty(true);
       reportRequestError(err, t("v24SaveBtn", "Save"));
@@ -6789,8 +6812,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         const topoResp = await authFetch("/api/topology");
         if (topoResp.ok) {
           const srvTopo = await topoResp.json();
-          if ((srvTopo.meta?.version || 0) > (data.meta?.version || 0)) {
+          if ((srvTopo.meta?.version || 0) > (data.meta?.version || 0) || (!data.nodes.length && srvTopo.nodes?.length)) {
             data = srvTopo;
+            serverHas(data);
             ensureCustomIcons();
             saveData(false);
             window.LanMapMedia?.onDataLoaded?.();
@@ -6828,8 +6852,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("btn-copy-scan-cmd").addEventListener("click", (e) => {
     const inp = document.getElementById("scan-help-cmd");
     navigator.clipboard?.writeText(inp.value);
-    e.target.textContent = "✓ Copied!";
-    setTimeout(() => { e.target.textContent = "📋 Copy Command"; }, 1800);
+    showCopied(e.currentTarget);
   });
 
   // Theme switcher (persisted in localStorage, synced with Settings tab)
@@ -7906,6 +7929,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       showImportedMap(res.topology);
+      serverHas(res.topology);
       setDirty(false);
       saveData(false);
       redrawImportedMap();
@@ -7941,7 +7965,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     redrawImportedMap();
   });
   document.getElementById("btn-reset").addEventListener("click", async () => {
-    if (!confirm("Reset local browser edits and reload latest server / topology-data.js?")) return;
+    if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText("mapResetAsk", "Discard the unsaved changes in this browser and load the map from the server again?"), { danger: true }))) return;
     localStorage.removeItem(STORAGE_KEY);
     let loadedFromServer = false;
     if (location.protocol.startsWith("http")) {
@@ -7949,6 +7973,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         const resp = await authFetch("/api/topology");
         if (resp.ok) {
           data = await resp.json();
+          serverHas(data);
           ensureCustomIcons();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
           loadedFromServer = true;

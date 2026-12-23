@@ -133,7 +133,7 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
+from lannoc_common import KeyedError, main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -956,7 +956,7 @@ import business_mode as _business_mode  # noqa: E402
 def _update_settings_and_apply(mutator: Any) -> Any:
     """Changes the saved settings and applies them to the running clients (as a Settings save does)."""
     with _settings_lock:
-        saved = _read_settings_file()
+        saved = _read_settings_for_change()
         res = mutator(saved)
         _write_settings_file(saved)
         _apply_runtime_settings_locked(saved)
@@ -1018,7 +1018,7 @@ def _read_settings_under_lock() -> dict[str, Any]:
 
 def _update_settings_under_lock(mutator: Any) -> Any:
     with _settings_lock:
-        cur = _read_settings_file()
+        cur = _read_settings_for_change()
         res = mutator(cur)
         _write_settings_file(cur)
         return res
@@ -2531,9 +2531,9 @@ def _get_gateway_ip() -> str:
     try:
         topo = load_topology()
         gw = str((topo.get("meta") or {}).get("gateway") or "").strip()
-        return gw or "192.168.0.1"
+        return gw
     except Exception:
-        return "192.168.0.1"
+        return ""
 
 
 def is_randomized_mac(mac: str) -> bool:
@@ -3117,6 +3117,26 @@ def _read_settings_file() -> dict[str, Any]:
         return {}
 
 
+def _read_settings_for_change() -> dict[str, Any]:
+    """The settings, to change and save them. A file that cannot be read stops the change, and a damaged one is kept under
+    another name first: an empty set of settings would be saved over it."""
+    if not SETTINGS_PATH.exists():
+        return {}
+    try:
+        text = read_text_file(SETTINGS_PATH, "utf-8-sig")
+        raw = json.loads(text)
+        if isinstance(raw, dict):
+            return raw
+    except OSError as exc:
+        raise KeyedError("setErrUnreadable", f"The settings file could not be read, so nothing was saved: {exc}", {"reason": str(exc)}) from exc
+    except ValueError:
+        pass
+    kept = SETTINGS_PATH.with_name(f"settings.damaged-{time.strftime('%Y%m%d-%H%M%S')}.json")
+    shutil.copy2(SETTINGS_PATH, kept)
+    log(f"Warning: {SETTINGS_PATH} is damaged. It is kept as {kept.name}, and the settings start empty.")
+    return {}
+
+
 def _write_settings_file(obj: dict[str, Any]) -> None:
     SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp_name = ""
@@ -3125,6 +3145,8 @@ def _write_settings_file(obj: dict[str, Any]) -> None:
     ) as tmp:
         tmp_name = tmp.name
         json.dump(obj, tmp, indent=2, ensure_ascii=False)
+        tmp.flush()
+        os.fsync(tmp.fileno())  # a power cut right after the rename would leave an empty file
     try:
         if os.name == "posix":
             os.chmod(tmp_name, 0o600)
@@ -3234,6 +3256,9 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         "windowsPort": int(raw_int.get("windowsPort") or 22),
         "windowsUser": str(raw_int.get("windowsUser") or "").strip(),
         "windowsPass": str(raw_int.get("windowsPass") or "").strip(),
+        "windowsServers": [w for w in raw_int.get("windowsServers") or [] if isinstance(w, dict)],
+        # Before "switchesShown" the page showed every one as on, whatever was saved, and nothing looked at them.
+        **{k: bool(raw_int[k]) for k in ("prusaEnabled", "truenasEnabled", "windowsEnabled") if k in raw_int and raw_int.get("switchesShown")},
     }
 
     raw_sec = saved.get("security") if isinstance(saved.get("security"), dict) else {}
@@ -3873,7 +3898,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
 
 def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
     with _settings_lock:
-        saved = _read_settings_file()
+        saved = _read_settings_for_change()
         if isinstance(payload.get("asus"), dict):
             inc = payload["asus"]
             cur_cfg = _asus.cfg if _asus else (AsusConfig.from_env() if AsusConfig else None)
@@ -3945,7 +3970,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             saved["dnsGuard"] = {
                 "enabled": bool(dg["enabled"]) if "enabled" in dg else bool(cur_dg.get("enabled", bool(dg.get("url") or cur_dg.get("url")))),
                 "type": str(dg.get("type") or cur_dg.get("type") or "pihole").strip().lower(),
-                "url": str(dg.get("url") or "").strip(),
+                "url": str((dg if "url" in dg else cur_dg).get("url") or "").strip(),
                 "token": str(dg.get("token") or cur_dg.get("token") or "").strip(),
             }
 
@@ -4057,6 +4082,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             for ek in ("prusaEnabled", "truenasEnabled", "windowsEnabled"):
                 if ek in inc_i and inc_i[ek] is not None:
                     sa_i[ek] = bool(inc_i[ek])
+                    sa_i["switchesShown"] = True
 
             if "prusaHost" in inc_i:
                 sa_i["prusaHost"] = str(inc_i["prusaHost"]).strip() if inc_i["prusaHost"] is not None else ""
@@ -4345,8 +4371,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             if isinstance(inc_sw.get("switches"), list):
                 existing_pws = {
                     str(s.get("id") or ""): str(s.get("password") or "")
-                    for s in (sa_sw.get("switches") or [])
-                    if isinstance(s, dict)
+                    for s in _swos_switches  # also the one switch of an older version, which has no list
                 }
                 cleaned_sw: list[dict[str, Any]] = []
                 for idx, item in enumerate(inc_sw["switches"][:32]):
@@ -4904,14 +4929,23 @@ def apply_asus_snapshot(
     return result
 
 
+def _network_to_scan(*candidates: Any) -> ipaddress.IPv4Network:
+    """The first of these that is a network, else the one this server is in."""
+    for text in (*candidates, *(net for net, _ in detect_local_networks())):
+        try:
+            return ipaddress.IPv4Network(str(text or "").strip(), strict=False)
+        except ValueError:
+            continue
+    raise KeyedError("scanErrNoNet", "Z9 Control Center does not know which network to scan. Run the setup wizard again, or start the server with SUBNET.")
+
+
 def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = None) -> dict[str, Any]:
     global _last_new_macs
     with _scan_lock:
         t0 = time.monotonic()
         topo = load_topology()
 
-        subnet_str = (subnet_override or "").strip() or str((topo.get("meta") or {}).get("subnet") or "").strip() or SUBNET_OVERRIDE or "192.168.0.0/24"
-        network = ipaddress.IPv4Network(subnet_str, strict=False)
+        network = _network_to_scan(subnet_override, (topo.get("meta") or {}).get("subnet"), SUBNET_OVERRIDE)
         # At most 254 addresses. Never list(network.hosts()): a /8 has 16 million of them.
         hosts = [str(h) for h in itertools.islice(network.hosts(), 254)]
 
@@ -5199,6 +5233,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 online_count += 1 if node.get("online") else 0
             elif node.get("discovered") or has_ip or nid.startswith("rprobe-"):  # rprobe-: a network probe that stopped reporting
                 node["online"] = False
+                node["pingMs"] = None  # the last one says nothing about now
                 offline_count += 1
                 if prev_status.get(nid) is True:
                     went_offline.append(label)
@@ -6633,7 +6668,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     except Exception as exc_sh:
                         log(f"Self-healing rule {rid} failed: {exc_sh}")
                     with _settings_lock:  # store lastRun (also after a failure, so the cooldown applies)
-                        fresh = _read_settings_file()
+                        fresh = _read_settings_for_change()
                         stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
                         for r_sh in (fresh.get("v40SelfHeal") or []):
                             if isinstance(r_sh, dict) and str(r_sh.get("id")) == rid:

@@ -157,7 +157,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     def test_ping_latency_scan_and_guest(self) -> None:
         st, res = self.call("GET", "/api/ping", token=False)
-        self.assertEqual((st, res["service"], res["version"], "save-topology" in res["capabilities"]), (200, "lanmap", self.sm.APP_VERSION, True))
+        self.assertEqual((st, res["service"], res["version"], "save-topology" in res["capabilities"], "newMacCount" in res), (200, "lanmap", self.sm.APP_VERSION, True, False))
         self.patch(self.sm._wan_latency, "get_status", lambda refresh=False: {"ok": True, "refresh": refresh})
         self.assertEqual(self.call("GET", "/api/wan-latency?refresh=1"), (200, {"ok": True, "refresh": True}))
         self.patch(self.sm, "run_quick_scan", lambda *a, **k: {"ok": True, "online": 3})
@@ -166,6 +166,140 @@ class MapAndSettingsRouteTests(LiveServerCase):
         import lannoc_saved_views as sv
         tok = sv.create_guest_token(self.d, "Synthetic")["token"]
         self.assertEqual([self.call("GET", "/api/noc/guest/check?guest=" + g, token=False)[1]["readOnly"] for g in (tok, "wrong", "")], [True, False, False])
+
+    # --- integrations, settings kept safe ---------------------------------------------------------------------------
+    def test_more_windows_servers_and_the_switches_are_used(self) -> None:
+        from lannoc_metrics_probes import plan_metrics_targets
+        self.settings(integrations={})
+        self.addCleanup(self.sm.load_runtime_settings)
+        two = [{"host": "192.0.2.61", "port": 2222, "user": "u2", "pass": "syn-p2"}]
+        self.call("POST", "/api/settings", {"integrations": {"windowsHost": "192.0.2.60", "windowsUser": "u1", "windowsPass": "syn-p1", "windowsServers": two, "truenasHost": "192.0.2.62", "truenasEnabled": False}})
+        got = self.call("GET", "/api/settings")[1]["integrations"]
+        self.assertEqual(got["windowsServers"], [{"host": "192.0.2.61", "port": 2222, "user": "u2", "hasPass": True}])
+        self.assertIs(got["truenasEnabled"], False)
+        self.call("POST", "/api/settings", {"integrations": {"windowsServers": [{**two[0], "pass": ""}]}})  # the page leaves a saved password out
+        cfg = self.sm._get_raw_integrations_settings()
+        topo = {"nodes": [{"id": "a", "ips": ["192.0.2.60"]}, {"id": "b", "ips": ["192.0.2.61"]}, {"id": "nas", "ips": ["192.0.2.62"]}]}
+        jobs = {j["nodeId"]: (j["windowsUser"], j["windowsPass"], j["windowsPort"]) for j in plan_metrics_targets(topo, cfg)}
+        self.assertEqual(jobs, {"a": ("u1", "syn-p1", 22), "b": ("u2", "syn-p2", 2222)})  # and not the TrueNAS that is off
+        import lannoc_power_actions as pa
+        sent = []
+        self.patch(pa, "remote_power_action", lambda kind, host, action, **k: sent.append((host, k["user"], k["secret"], k["port"])) or {"ok": True})
+        self.save_map({"meta": {"version": 1}, "links": [], **topo})
+        self.call("POST", "/api/power-action", {"kind": "windows", "host": "192.0.2.61", "action": "reboot"})
+        self.assertEqual(sent, [("192.0.2.61", "u2", "syn-p2", 2222)])
+
+    def test_a_saved_key_is_only_tried_at_its_own_address(self) -> None:
+        self.settings(integrations={})
+        self.addCleanup(self.sm.load_runtime_settings)
+        self.call("POST", "/api/settings", {"integrations": {"prusaHost": "192.0.2.7", "prusaApiKey": "syn-k", "windowsHost": "192.0.2.8", "windowsUser": "u", "windowsPass": "syn-w"}})
+        seen = []
+        self.patch_everywhere("test_integration_connection", lambda kind, host, key="", **k: seen.append((host, key)) or {"ok": True})
+        for kind, own in (("prusa", "192.0.2.7"), ("windows", "192.0.2.8")):
+            self.assertEqual(self.call("POST", "/api/integrations/test", {"kind": kind, "host": "192.0.2.99"})[1].get("error_key"), "errSecretNewAddress")
+            self.assertTrue(self.call("POST", "/api/integrations/test", {"kind": kind, "host": own})[1]["ok"])
+        self.assertEqual(seen, [("192.0.2.7", "syn-k"), ("192.0.2.8", "syn-w")])
+
+    def test_a_switch_saved_by_an_older_version_does_not_count(self) -> None:
+        self.settings(integrations={"truenasHost": "192.0.2.62", "truenasEnabled": False})  # that page showed it as on
+        self.addCleanup(self.sm.load_runtime_settings)
+        self.sm.load_runtime_settings()
+        self.assertIs(self.call("GET", "/api/settings")[1]["integrations"]["truenasEnabled"], True)
+
+    def test_a_damaged_settings_file_is_kept(self) -> None:
+        path = self.sm.SETTINGS_PATH
+        before = path.read_bytes() if path.exists() else b"{}"
+        self.addCleanup(self.sm.load_runtime_settings)
+        self.addCleanup(path.write_bytes, before)
+        path.write_bytes(b'{"security": {"pinHash": "syn"}, "snmp": {"comm')
+        self.sm._update_settings_under_lock(lambda cur: cur.update(syn=1))
+        kept = list(path.parent.glob("settings.damaged-*.json"))
+        self.assertEqual([k.read_bytes()[:12] for k in kept], [b'{"security":'])
+        for k in kept:
+            k.unlink()
+
+        def locked(*a, **k):
+            raise PermissionError("in use")
+        good = b'{"syn": 5}'
+        path.write_bytes(good)
+        with mock.patch.object(self.sm, "read_text_file", locked), self.assertRaises(ValueError) as refused:
+            self.sm._update_settings_under_lock(lambda cur: cur.update(syn=2))
+        self.assertEqual((path.read_bytes(), refused.exception.refusal()["error_key"]), (good, "setErrUnreadable"))
+
+    def test_an_old_swos_password_survives_a_save(self) -> None:
+        self.settings(swos={"enabled": True, "host": "192.0.2.30", "user": "admin", "password": "syn-sw"})
+        self.addCleanup(self.sm.load_runtime_settings)
+        self.sm.load_runtime_settings()
+        shown = self.call("GET", "/api/settings")[1]["swos"]["switches"]
+        self.assertIs(shown[0]["hasPassword"], True)
+        self.call("POST", "/api/settings", {"swos": {"switches": shown}})
+        self.assertEqual(self.sm._read_settings_file()["swos"]["switches"][0]["password"], "syn-sw")
+
+    def test_dns_guard_keeps_what_was_not_sent(self) -> None:
+        self.settings(dnsGuard={"enabled": True, "url": "http://192.0.2.52", "token": "t"})
+        self.call("POST", "/api/settings", {"dnsGuard": {"enabled": False}})
+        self.assertEqual(self.sm._read_settings_file()["dnsGuard"]["url"], "http://192.0.2.52")
+
+    def test_settings_for_users_who_may_not_change_them(self) -> None:
+        self.settings(businessMode={"enabled": True}, dnsGuard={"url": "http://syn-dns.example"}, uiPreferences={"theme": "syn-theme"},
+                      googleDrive={"clientId": "syn-client"}, routeros={"enabled": True, "devices": [{"host": "192.0.2.31", "user": "syn-ros"}]})
+        self.sm.load_runtime_settings()
+        self.addCleanup(self.sm.load_runtime_settings)
+        self.patch(self.sm, "bm_get_session_user", lambda s, tok: {"username": "syn", "permissions": ["map:read"], "groups": []} if tok == "bm-user" else None)
+        st, raw, _ = self.raw("GET", "/api/settings", token=False, headers={"X-LanMap-Token": "bm-user"})
+        self.assertEqual((st, [x for x in (b"syn-dns", b"syn-client", b"syn-ros", b"192.0.2.31", b"settings.json") if x in raw]), (200, []))
+        res = json.loads(raw)
+        self.assertEqual((res["uiPreferences"]["theme"], res["routeros"]["enabled"], res["platform"]), ("syn-theme", True, sys.platform))
+        self.assertIn("syn-ros", json.dumps(self.call("GET", "/api/settings")[1]))
+
+    # --- the internet measurement and the scan ----------------------------------------------------------------------
+    def test_latency_names_no_made_up_gateway(self) -> None:
+        import lannoc_wan_latency as wl
+        asked = []
+        ok = {"avgMs": 4.0, "jitterMs": 1.0, "lossPct": 0.0}
+        self.patch(wl, "run_ping_burst", lambda ip, **k: asked.append(ip) or ok)
+        self.patch(wl.WanLatencyMonitor, "_measure_dns", staticmethod(lambda host: 3.0))
+        self.save_map({"meta": {"version": 1}, "links": [], "nodes": []})
+        mon = wl.WanLatencyMonitor(lambda: True, self.sm._get_gateway_ip)
+        s = mon.sample_now()
+        self.assertEqual((s["gwIp"], s["gwMs"], s["gwLossPct"], s["wanMs"], asked), ("", None, None, 4.0, ["1.1.1.1"]))
+        self.assertEqual(mon.snapshot()["internetMs"], 4.0)
+        later = time.monotonic() + 3600
+        with mock.patch.object(wl.time, "monotonic", lambda: later):
+            self.assertEqual(mon.snapshot(), {})  # an hour old: not "now" for Prometheus or a report
+
+        def no_ping(ip, **k):
+            raise RuntimeError("ping is not installed")
+        self.patch(wl, "run_ping_burst", no_ping)
+        self.assertIsNone(mon.sample_now()["wanLossPct"])  # not measured is not 100 % lost
+
+    def scan(self, *live):
+        sm = self.sm
+        for name, val in {"get_local_host_entries": lambda n: {}, "check_internet_connectivity": lambda: (True, 5), "read_linux_arp": lambda n: {}, "run_os_discovery_tools": lambda n: {},
+                          "ping_one": lambda ip: (asked.append(ip), (ip, 2 if ip in live else None))[1], "probe_topology_services": lambda t: {}}.items():
+            self.patch(sm, name, val)
+        asked: list[str] = []
+        return self.call("POST", "/api/quick-scan", {}), asked
+
+    def test_a_scan_without_a_network_on_the_map(self) -> None:
+        for net in ("", "junk"):
+            self.save_map({"meta": {"version": 1, "subnet": net}, "links": [], "nodes": []})
+            self.patch(self.sm, "SUBNET_OVERRIDE", "")
+            self.patch(self.sm, "detect_local_networks", lambda *a: [("198.51.100.0/24", "198.51.100.1")])
+            (st, res), asked = self.scan()
+            self.assertEqual((st, asked[:1]), (200, ["198.51.100.1"]), res)
+        self.patch(self.sm, "detect_local_networks", lambda *a: [])
+        (st, res), asked = self.scan()
+        self.assertEqual((st, res.get("error_key"), asked), (400, "scanErrNoNet", []))
+
+    def test_a_device_that_went_away_has_no_ping(self) -> None:
+        self.save_map({"meta": {"version": 1, "subnet": "192.0.2.0/24"}, "links": [], "nodes": [{"id": "pc", "label": "PC", "ips": ["192.0.2.5"], "online": True, "pingMs": 7}]})
+        (st, res), _ = self.scan()
+        self.assertEqual((st, res["topology"]["nodes"][0]["online"], res["topology"]["nodes"][0]["pingMs"]), (200, False, None))
+
+    def test_a_device_without_an_id_is_refused(self) -> None:
+        st, res = self.call("POST", "/api/save-topology", {"meta": {}, "links": [], "nodes": [{"label": "no id"}]})
+        self.assertEqual((st, res.get("error_key")), (400, "mapErrInvalid"))  # every scan would fail on it
 
     # --- updates --------------------------------------------------------------------------------------------------
     def release(self) -> None:
@@ -207,6 +341,59 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertEqual(self.call("POST", "/api/v39/update/apply", {}), (200, {"ok": True, "restarting": True}))
         self.assertEqual((ran, len(self.sm._backups.list_backups()) - had), ([self.sm.APP_VERSION], 1))
 
+    def test_the_update_token_stays_with_its_address(self) -> None:
+        import http.server
+        import threading
+        import lannoc_self_update as su
+        self.settings(selfUpdate={"webhookUrl": "https://a.example/hook", "webhookToken": "syn-tok"})
+        st, res = self.call("POST", "/api/v39/update/config", {"webhookUrl": "https://b.example/hook"})
+        self.assertEqual((st, res.get("error_key")), (400, "errSecretNewAddress"))
+        self.assertEqual(self.call("POST", "/api/v39/update/config", {"webhookUrl": ""})[1]["config"]["hasToken"], False)
+        got = []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                got.append((self.path, self.headers.get("Authorization")))
+                self.send_response(302 if self.path == "/hook" else 200)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+            do_GET = do_POST
+
+            def log_message(self, *a):
+                pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        self.patch(urllib.request, "urlopen", REAL_URLOPEN)
+        self.patch(su, "detect_runtime_mode", lambda d: "docker")
+        with self.assertRaises(Exception):
+            su._run_self_update({"selfUpdate": {"webhookUrl": f"http://127.0.0.1:{srv.server_port}/hook", "webhookToken": "syn-tok"}}, self.d, "1.0.0")
+        self.assertEqual(got, [("/hook", "Bearer syn-tok")])
+
+    def test_git_update_with_a_moved_tag(self) -> None:
+        import shutil
+        import subprocess
+        import tempfile
+        import lannoc_self_update as su
+        if not shutil.which("git"):
+            self.skipTest("git is not installed")
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+
+        def git(*a):
+            subprocess.run(["git", "-c", "user.name=syn", "-c", "user.email=syn@example.com", *a], check=True, capture_output=True, cwd=d)
+        git("init", "-q", "-b", "main", "a")
+        for i in (1, 2):
+            git("-C", "a", "commit", "-q", "--allow-empty", "-m", str(i))
+            git("-C", "a", "tag", "-f", "v1")
+            if i == 1:
+                git("clone", "-q", "a", "b")
+        self.patch(su, "detect_runtime_mode", lambda x: "git")
+        self.patch(su, "threading", types.SimpleNamespace(Thread=lambda **k: types.SimpleNamespace(start=lambda: None)))  # no restart
+        from pathlib import Path
+        self.assertTrue(su._run_self_update({}, Path(d) / "b", "1.0.0")["restarting"])
+
     def test_one_update_at_a_time_and_none_without_its_backup(self) -> None:
         import lannoc_self_update as su
         called = []
@@ -214,7 +401,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         class Answer(io.BytesIO):
             status = 200
         self.patch(su, "detect_runtime_mode", lambda app_dir: "docker")
-        self.patch(urllib.request, "urlopen", lambda req, **k: called.append(req.full_url) or time.sleep(0.1) or Answer(b""))
+        self.patch(su, "open_url", lambda req, *a, **k: called.append(req.full_url) or time.sleep(0.1) or Answer(b""))
         if hasattr(su, "_LAST_UPDATE"):
             self.patch(su, "_LAST_UPDATE", {"ts": 0.0, "result": None})
         hook = "https://portainer.example/hook"

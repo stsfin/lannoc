@@ -149,7 +149,7 @@ class DeviceToolRouteTests(LiveServerCase):
             for kind in ("windows", "truenas"):  # the saved password and key go only to the addresses of Settings
                 res = self.call("POST", "/api/power-action", {"kind": kind, "host": "192.0.2.99", "action": "shutdown"})[1]
                 self.assertEqual((res["ok"], res["error_key"]), (False, "pwrErrHost"))
-        self.assertEqual(calls, [(("windows", "192.0.2.20", "reboot"), {"user": "u", "secret": "syn-w", "port": 2222}), (("truenas", "https://192.0.2.21", "shutdown"), {"secret": "syn-t"})])
+        self.assertEqual(calls, [(("windows", "192.0.2.20", "reboot"), {"user": "u", "secret": "syn-w", "port": 2222}), (("truenas", "https://192.0.2.21", "shutdown"), {"user": "", "secret": "syn-t", "port": 22})])
         plugs = self.fake("power_cycle_plug", lambda saved, body: {"ok": True, "target": body["target"]})
         self.assertEqual(self.call("POST", "/api/v33/power-cycle", {"target": "192.0.2.30"}), (200, {"ok": True, "target": "192.0.2.30"}))
         self.assertEqual(len(plugs), 1)

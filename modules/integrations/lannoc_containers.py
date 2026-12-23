@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_metrics_probes import switched_on
 
 # ---------------------------------------------------------------------------
 # 1. Docker & Kubernetes Live Container / Pod Discovery
@@ -322,7 +323,7 @@ def _route_containers(req: Any) -> None:
         verify_ssl=bool(cc.get("k8sVerifySsl")),
     ) if cc.get("k8sEnabled", True) else {"ok": False, "source": "kubernetes", "pods": [], "disabled": True}
     raw_int = req.service("raw_integrations") or {}
-    tn_host = str(cc.get("truenasHost") or raw_int.get("truenasHost") or "").strip()
+    tn_host = str(cc.get("truenasHost") or raw_int.get("truenasHost") or "").strip() if switched_on(raw_int, "truenas") else ""
     tn_key = str(raw_int.get("truenasApiKey") or "").strip()
     tn_res = fetch_truenas_apps(tn_host, tn_key) if (cc.get("truenasEnabled", True) and tn_host and tn_key) else {"ok": False, "source": "truenas", "apps": [], "disabled": not (tn_host and tn_key)}
     req.send(200, {

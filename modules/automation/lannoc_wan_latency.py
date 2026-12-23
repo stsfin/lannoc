@@ -22,6 +22,7 @@ class WanLatencyMonitor:
 
     WAN_TARGET = "1.1.1.1"
     DNS_TEST_HOST = "cloudflare.com"
+    FRESH_SECONDS = 300
 
     def __init__(
         self,
@@ -32,6 +33,7 @@ class WanLatencyMonitor:
         self._enabled_getter = enabled_getter
         self._gateway_getter = gateway_getter
         self._history: collections.deque[dict[str, Any]] = collections.deque(maxlen=max(1, int(max_samples)))
+        self._sampled_at = 0.0
         self._data_lock = threading.Lock()
         self._sample_lock = threading.Lock()
 
@@ -48,8 +50,8 @@ class WanLatencyMonitor:
     def _safe_ping_3(ip: str) -> dict[str, Any]:
         try:
             return run_ping_burst(ip, count=3, timeout_sec=1, interval_sec=0.2)
-        except Exception:
-            return {"avgMs": None, "jitterMs": None, "lossPct": 100.0}
+        except Exception:  # not measured, which is not the same as all lost
+            return {"avgMs": None, "jitterMs": None, "lossPct": None}
 
     def sample_now(self) -> dict[str, Any]:
         with self._sample_lock:
@@ -61,13 +63,13 @@ class WanLatencyMonitor:
             try:
                 gw_ip = validate_ipv4(gw_raw)
             except ValueError:
-                gw_ip = "192.168.0.1"
+                gw_ip = ""
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-                fut_gw = pool.submit(self._safe_ping_3, gw_ip)
+                fut_gw = pool.submit(self._safe_ping_3, gw_ip) if gw_ip else None
                 fut_wan = pool.submit(self._safe_ping_3, self.WAN_TARGET)
                 fut_dns = pool.submit(self._measure_dns, self.DNS_TEST_HOST)
-                gw_res = fut_gw.result()
+                gw_res = fut_gw.result() if fut_gw else {}
                 wan_res = fut_wan.result()
                 dns_ms = fut_dns.result()
 
@@ -84,12 +86,14 @@ class WanLatencyMonitor:
             }
             with self._data_lock:
                 self._history.append(sample)
+                self._sampled_at = time.monotonic()
             return dict(sample)
 
     def snapshot(self) -> dict[str, Any]:
-        """Return latest latency sample normalized with `internetMs` and `lossPct` keys."""
+        """The latest sample with `internetMs` and `lossPct` keys, or {} when it is too old to stand for now."""
         with self._data_lock:
-            current = dict(self._history[-1]) if self._history else None
+            fresh = self._history and time.monotonic() - self._sampled_at < self.FRESH_SECONDS
+            current = dict(self._history[-1]) if fresh else None
         if not current:
             return {}
         return {

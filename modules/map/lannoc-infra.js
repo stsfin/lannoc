@@ -4772,11 +4772,11 @@
     }
     const u = _updInfo || {};
     const modeLabel = {
-      git: "Git (1-Click Pull & Restart)",
-      windows_exe: "Windows Installer (1-Click Silent Upgrade)",
-      docker: "Docker Container",
-      kubernetes: "Kubernetes Pod",
-      manual: "Manual",
+      git: t("updModeGit", "Git: fetches the new version and restarts"),
+      windows_exe: t("updModeWin", "Windows: installs the new version in the background"),
+      docker: "Docker",
+      kubernetes: "Kubernetes",
+      manual: t("updModeManual", "Installed by hand"),
     }[u.runtimeMode] || u.runtimeMode || "—";
     modal.innerHTML = `
       <div class="modal-card" style="max-width:520px;width:94%">
@@ -4842,7 +4842,7 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🚀 ${esc(t("v39UpdCardTitle", "Software Updates & 1-Click Self-Update"))}</h2>
-          <span class="badge ${avail ? "ok" : ""}">${avail ? `🆕 v${esc(u.latestVersion)}` : esc(t("v39UpdUpToDate", "Up to date"))}</span>
+          <span class="badge ${avail ? "ok" : ""}">${avail ? `🆕 v${esc(u.latestVersion)}` : u.ok ? esc(t("v39UpdUpToDate", "Up to date")) : "—"}</span>
         </div>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v39-upd-check">🔍 ${esc(t("v39UpdCheckBtn", "Check Now"))}</button>
@@ -4865,7 +4865,8 @@
       await checkUpdates(true);
       const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
       if (m2) m2.textContent = _updInfo?.updateAvailable
-        ? `🆕 v${_updInfo.latestVersion} available!`
+        ? `🆕 ${t("v25UpdateAvailLbl", "Update available")}: v${_updInfo.latestVersion}`
+        : _updInfo?.ok === false ? `⚠ ${window.LanMapCore.errorText(_updInfo)}`
         : `✓ ${t("v39UpdUpToDate", "Up to date")} (v${_updInfo?.currentVersion || ""})`;
     });
     card.querySelector("#v39-upd-save")?.addEventListener("click", async () => {

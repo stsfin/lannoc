@@ -412,7 +412,7 @@
     });
     card.querySelector("#v28-dns-prov")?.addEventListener("change", syncDnsBadge);
 
-    fetchJson("/api/settings").then((s) => {
+    const fill = () => fetchJson("/api/settings").then((s) => {
       // Set up in the older Pi-hole / AdGuard card (now merged into this one): show those values.
       const dg = s.dnsGuard || {};
       if ((!s.dnsBlockerProvider || s.dnsBlockerProvider === "none") && dg.url && dg.enabled !== false) {
@@ -426,6 +426,8 @@
         card.querySelector("#v28-dns-secret").placeholder = t("v28DnsSecretSavedPh", "Saved (leave blank to keep)");
       }
     }).catch(() => {});
+    fill();
+    window.addEventListener("lanmap:signed-in", fill);  // before it the address is left out
 
     card.querySelector("#v28-dns-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v28-dns-msg");

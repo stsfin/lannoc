@@ -29,6 +29,7 @@ from lannoc_client_sync import ask_device_json, login_refused, not_this_service,
 from lannoc_common import KeyedError, build_base_url, to_float
 from lannoc_router import error_answer
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_metrics_probes import switched_on
 
 # ---------------------------------------------------------------------------
 # 1. AdGuard Home & Pi-hole Live DNS Integration
@@ -242,7 +243,8 @@ def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeou
     integ = settings.get("integrations") if isinstance(settings.get("integrations"), dict) else {}
     host = str(integ.get("truenasHost") or settings.get("truenasHost") or "").strip()
     api_key = str(integ.get("truenasApiKey") or settings.get("truenasApiKey") or "").strip()
-    if not host or not api_key:
+    off = integ.get("switchesShown") and not switched_on(integ, "truenas")
+    if off or not host or not api_key:
         return {"ok": False, "configured": False, "pools": [], "error": "TrueNAS not configured"}
 
     raw_pools: Any = None

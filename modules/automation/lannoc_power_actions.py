@@ -10,7 +10,7 @@ from typing import Any
 
 from lannoc_cloud_hybrid import power_cycle_plug
 from lannoc_common import KeyedError, build_base_url, node_ips, to_float
-from lannoc_metrics_probes import node_of_integration
+from lannoc_metrics_probes import node_of_integration, switched_on, windows_logins
 from lannoc_ops import remote_power_action
 from lannoc_plugins_warroom import lock_refusal
 from lannoc_router import error_answer
@@ -39,17 +39,17 @@ def _route_wol(req: Any) -> None:
         req.send(500, error_answer(exc, "wol"))
 
 
-def _set_up_host(cfg: dict[str, Any], topo: dict[str, Any], kind: str, host: str) -> str:
+def _set_up_host(cfg: dict[str, Any], topo: dict[str, Any], kind: str, host: str) -> dict[str, Any]:
     """Where the saved password or key may go: the Windows computer or TrueNAS of Settings that `host` names, by one of its
-    addresses. Sent to any address in the request, it could be read by whoever is at that address."""
+    addresses, with its sign-in. Sent to any address in the request, it could be read by whoever is at that address."""
     nodes = [n for n in topo.get("nodes") or [] if isinstance(n, dict)]
     node = next((n for n in nodes if host in node_ips(n)), None)
     names = {host.lower(), *(ip.lower() for ip in (node_ips(node) if node else []))}
     if kind == "windows":
-        found = next((h for h in re.split(r"[,;\s]+", str(cfg.get("windowsHost") or "")) if h and h.lower() in names), "")
+        found = next((login for at, login in windows_logins(cfg).items() if at in names), None)
     else:
-        url, name = build_base_url(str(cfg.get("truenasHost") or ""), "https")
-        found = url if name and (name.lower() in names or node and node_of_integration(nodes, name, "truenas") == node.get("id")) else ""
+        url, name = build_base_url(str(cfg.get("truenasHost") or "") if switched_on(cfg, "truenas") else "", "https")
+        found = {"host": url, "port": 22, "user": "", "pass": str(cfg.get("truenasApiKey") or "")} if name and (name.lower() in names or node and node_of_integration(nodes, name, "truenas") == node.get("id")) else None
     if not found:
         raise KeyedError("pwrErrHost", f"{host} is not set up in Settings, so the saved password or key is not sent there. Add its address there first.", {"host": host or "-"})
     return found
@@ -64,10 +64,7 @@ def _route_power_action(req: Any) -> None:
         raise ValueError("kind must be windows or truenas, and action reboot or shutdown")
     cfg = req.service("raw_integrations")
     to = _set_up_host(cfg, req.topology(), kind, host)
-    if kind == "windows":
-        res = remote_power_action(kind, to, action, user=str(cfg.get("windowsUser") or ""), secret=str(cfg.get("windowsPass") or ""), port=int(to_float(cfg.get("windowsPort")) or 22))
-    else:
-        res = remote_power_action(kind, to, action, secret=str(cfg.get("truenasApiKey") or ""))
+    res = remote_power_action(kind, to["host"], action, user=to["user"], secret=to["pass"], port=to["port"])
     req.service("log")(f"Power: {action} sent to {host}")
     req.send(200, res)
 
