@@ -434,8 +434,8 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
           <strong>${esc(t("v2517WanTitle", "Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker"))}</strong>
-          ${latest ? `<span class="v24-pill ${gradePill(latest.grade)}" style="margin-left:6px;font-size:10.5px">${esc(t("v2517BloatGrade", "Bufferbloat"))}: ${esc(latest.grade)} (+${Number(latest.bloat_ms || 0)}ms)</span>` : ""}
-          <span class="v24-pill ${(sum.sla_compliance_pct ?? 100) >= 95 ? "ok" : "warn"}" style="margin-left:4px;font-size:10.5px">SLA: ${Number(sum.sla_compliance_pct ?? 100)}%</span>
+          ${latest?.grade ? `<span class="v24-pill ${gradePill(latest.grade)}" style="margin-left:6px;font-size:10.5px">${esc(t("v2517BloatGrade", "Bufferbloat"))}: ${esc(latest.grade)} (+${Number(latest.bloat_ms || 0)}ms)</span>` : ""}
+          ${sum.sla_compliance_pct != null ? `<span class="v24-pill ${sum.sla_compliance_pct >= 95 ? "ok" : "warn"}" style="margin-left:4px;font-size:10.5px">SLA: ${Number(sum.sla_compliance_pct)}%</span>` : ""}
         </div>
         <button type="button" class="btn xs primary" id="v2517-run">${esc(t("v2517RunNow", "Run Speedtest Now"))}</button>
       </div>
@@ -456,11 +456,11 @@
           <thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v2517DownMbps", "Download Mbps"))}</th><th>${esc(t("v2517UpMbps", "Upload Mbps"))}</th><th>${esc(t("v2517ColLatency", "Idle / Loaded / Jitter"))}</th><th>${esc(t("v2517BloatGrade", "Bufferbloat"))}</th><th>SLA</th></tr></thead>
           <tbody>
             ${hist.length ? hist.slice(0, 20).map((h) => `<tr>
-              <td style="font-family:monospace;white-space:nowrap">${esc((h.ts || "").replace("T", " ").slice(0, 19))}</td>
+              <td style="font-family:monospace;white-space:nowrap">${esc(window.LanMapI18n.formatDateTime(h.ts))}</td>
               <td><strong>${Number(h.down_mbps || 0)}</strong> Mbps <span class="hint">(${Number(h.down_pct || 0)}%)</span></td>
-              <td><strong>${Number(h.up_mbps || 0)}</strong> Mbps <span class="hint">(${Number(h.up_pct || 0)}%)</span></td>
-              <td style="font-family:monospace">${Number(h.idle_ms || 0)}ms / ${Number(h.loaded_ms || 0)}ms / ±${Number(h.jitter_ms || 0)}ms</td>
-              <td><span class="v24-pill ${gradePill(h.grade)}" style="font-size:10.5px">${esc(h.grade)} (+${Number(h.bloat_ms || 0)}ms)</span></td>
+              <td>${h.up_mbps == null ? "—" : `<strong>${Number(h.up_mbps)}</strong> Mbps <span class="hint">(${Number(h.up_pct || 0)}%)</span>`}</td>
+              <td style="font-family:monospace">${h.idle_ms ?? "—"} / ${h.loaded_ms ?? "—"} / ±${h.jitter_ms ?? "—"} ms</td>
+              <td>${h.grade ? `<span class="v24-pill ${gradePill(h.grade)}" style="font-size:10.5px">${esc(h.grade)} (+${Number(h.bloat_ms || 0)}ms)</span>` : "—"}</td>
               <td><span class="v24-pill ${h.sla_ok ? "ok" : "err"}" style="font-size:10.5px">${h.sla_ok ? esc(t("v2517SlaPass", "Pass")) : esc(t("v2517SlaBreach", "Breach"))}</span></td>
             </tr>`).join("") : `<tr><td colspan="6" class="hint">${esc(t("v2517Empty", "No WAN speedtests recorded yet. Click Run Speedtest Now to measure throughput and bufferbloat."))}</td></tr>`}
           </tbody>
@@ -486,10 +486,11 @@
     box.querySelector("#v2517-run")?.addEventListener("click", async () => {
       const btn = box.querySelector("#v2517-run");
       if (btn) btn.disabled = true;
-      toast(t("v2517RunningToast", "Running WAN speedtest & bufferbloat check (10–15s)…"));
+      toast(t("speedRunning", "Speed test running. It takes from 15 seconds to about two minutes."));
       try {
         await api("/api/v56/wan-speedtest/run", { method: "POST", headers: hdrs(), body: "{}" });
         toast(t("v2517DoneToast", "WAN speedtest complete."));
+        window.dispatchEvent(new CustomEvent("lanmap:speedtest", { detail: "rmm" }));
         renderWan(box);
       } catch (e) {
         toast(e.message, "err");

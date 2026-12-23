@@ -138,7 +138,6 @@ from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
     run_isp_speedtest,
-    fetch_speedtest_tracker,
 )
 import report_mailer as _report_mailer
 from report_mailer import build_pdf_report
@@ -4889,10 +4888,10 @@ def apply_asus_snapshot(
                     node["lastSeen"] = now_iso
     if new_wan is False:
         if prev_wan is not False:
-            _history.add_event("wan", "wan", "WAN Uplink", "Router WAN disconnected", now_iso, persist=False)
+            _history.add_event("wan_down", "wan", "WAN Uplink", "Router WAN disconnected", now_iso, persist=False)
             _wan_changed(False, "The router's WAN link went down", now_iso)
     elif prev_wan is False and new_wan is True:
-        _history.add_event("wan", "wan", "WAN Uplink", "Router WAN reconnected", now_iso, persist=False)
+        _history.add_event("wan_up", "wan", "WAN Uplink", "Router WAN reconnected", now_iso, persist=False)
         _wan_changed(True, "The router's WAN link is up again", now_iso)
 
     _last_asus_status.update({
@@ -5144,6 +5143,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
         seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log)
+        _wan_speedtest.sync_on_scan(DATA_DIR, _read_settings_file(), log)
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
         for node in topo.get("nodes", []):
@@ -6678,7 +6678,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
     _isp_multiwan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
-    _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log)
+    _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log, settings=_read_settings_file)
     try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart
         _nf_res = _netflow_feature.restore_from_settings(DATA_DIR, _read_settings_file())
         if _nf_res is not None:

@@ -139,12 +139,12 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertEqual(self.raw("POST", "/api/settings", {}, token=False)[0], 401)
 
     def test_speedtest_tracker_needs_an_address(self) -> None:
-        import lannoc_ops
+        import lannoc_speedtest_tracker
         asked = []
-        self.patch(lannoc_ops, "fetch_speedtest_tracker", lambda host, **k: asked.append(host) or {"ok": True})
+        self.patch(lannoc_speedtest_tracker, "fetch_results", lambda base, token: asked.append(base) or {"ok": True})
         self.settings(speedtestTracker={})
         self.assertEqual((self.call("POST", "/api/speedtest-tracker/test", {})[1]["ok"], asked), (False, []))
-        self.assertEqual((self.call("POST", "/api/speedtest-tracker/test", {"host": "192.0.2.9"})[1]["ok"], asked), (True, ["192.0.2.9"]))
+        self.assertEqual((self.call("POST", "/api/speedtest-tracker/test", {"host": "192.0.2.9"})[1]["ok"], asked), (True, ["http://192.0.2.9"]))
 
     def test_integration_test(self) -> None:
         seen = []

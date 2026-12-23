@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_ops
+import lannoc_speedtest_tracker
 import lannoc_wan_speedtest as ws
 
 
@@ -21,6 +22,7 @@ def _fake_probe(down: float = 250.5, up: float = 95.2, idle: float = 11.4, loade
             "bloat_ms": round(loaded - idle, 1),
             "jitter_ms": 1.2,
             "bytes": 8_000_000,
+            "method": "steady",
             "grade": ws.grade_bufferbloat(loaded - idle),
         }
     return _fn
@@ -36,7 +38,7 @@ class UnifiedSpeedtestStoreTests(unittest.TestCase):
 
     def test_one_time_migration_from_isp_json_and_v42_settings(self) -> None:
         (self.d / "isp-speed.json").write_text(json.dumps([
-            {"ts": "2026-01-01T10:00:00Z", "mbps": 120.5, "uploadMbps": 45.0, "latencyMs": 14, "bytes": 2000000},
+            {"ts": "2026-01-01T10:00:00Z", "mbps": 120.5, "uploadMbps": 45.0, "latencyMs": 14, "bytes": 200000000},
         ]), encoding="utf-8")
         saved = {
             "v42SpeedHistory": [
@@ -103,7 +105,7 @@ class UnifiedSpeedtestStoreTests(unittest.TestCase):
             def send(self, st, payload):
                 sent.append((st, payload))
 
-        with mock.patch.object(lannoc_ops, "fetch_speedtest_tracker", return_value=fake_tracker):
+        with mock.patch.object(lannoc_speedtest_tracker, "fetch_results", return_value=fake_tracker):
             ws.route_tracker_sync(_Req())
         self.assertEqual(sent[0][0], 200)
         st = ws.get_status(self.d)
