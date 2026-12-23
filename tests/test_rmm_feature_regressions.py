@@ -28,7 +28,7 @@ PIN = "fixes-test-pin-5203"
 class FeatureFixTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_fix5203_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_fix5203_", ignore_cleanup_errors=True)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
         serve_map.DATA_DIR = Path(cls._tmp.name)

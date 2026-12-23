@@ -33,7 +33,7 @@ ORDER = ["ugrp_viewer", "ugrp_support", "ugrp_tech", "ugrp_admins"]
 class RmmOpsPermissionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_rmmops_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_rmmops_", ignore_cleanup_errors=True)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
         cls.sm = serve_map
