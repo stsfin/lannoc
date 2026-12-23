@@ -7,8 +7,27 @@ from typing import Any
 from lannoc_router import error_answer
 
 
+# Where the devices and services are and who signs in there: for those who may change the settings.
+_DETAILS = frozenset((
+    "settingsPath", "host", "url", "user", "baseUrl", "clientId", "folderId", "orgId", "siteId", "webhookMasked", "telegramChatId", "apiKeyPrefix",
+    "dnsBlockerUrl", "dnsBlockerUser", "prusaHost", "truenasHost", "windowsHost", "windowsUser", "lastError",
+    "devices", "switches", "queries", "windowsServers", "lastProblems",
+))
+
+
+def _without_details(shown: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, val in shown.items():
+        if key in _DETAILS:
+            out[key] = [] if isinstance(val, list) else ""
+        else:
+            out[key] = _without_details(val) if isinstance(val, dict) and key != "uiPreferences" else val
+    return out
+
+
 def _route_get(req: Any) -> None:
-    req.send(200, req.service("shown_settings")())
+    shown = req.service("shown_settings")()
+    req.send(200, shown if req.is_admin() else {**_without_details(shown), "limited": True})  # the page asks again after a sign-in
 
 
 def _route_save(req: Any) -> None:

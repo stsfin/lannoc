@@ -727,12 +727,15 @@
         const u = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = u;
-        a.download = r.filename || `lannoc-incident-replay-${hrs}h.svg`;
+        a.download = r.filename || `z9-incident-replay-${hrs}h.svg`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(u), 2000);
-      } catch (_) {}
+      } catch (e) {
+        const msg = card.querySelector("#v55-rep-clip-msg");
+        if (msg) msg.textContent = `✕ ${e.message}`;
+      }
     });
   }
 

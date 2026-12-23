@@ -268,7 +268,7 @@
         const d = await fetchJson("/api/v35/digest-preview");
         const parts = [];
         const say = window.LanMapCore.serverText;
-        if (d.latestSpeedtest) parts.push(say("digSpeed", "Speed test {ts}: {down} Mbps down, {ping} ms", { ts: d.latestSpeedtest.ts, down: d.latestSpeedtest.downMbps, ping: d.latestSpeedtest.pingMs }));
+        if (d.latestSpeedtest) parts.push(say("digSpeed", "Speed test {ts}: {down} Mbps down, {ping} ms", { ts: window.LanMapI18n.formatDateTime(d.latestSpeedtest.ts), down: d.latestSpeedtest.downMbps, ping: d.latestSpeedtest.pingMs ?? "—" }));
         if (d.fiberOnt && d.fiberOnt.ok) parts.push(say("digFibre", "Fibre: {state}, received light {rx} dBm", { state: d.fiberOnt.linkUp === true ? t("svcUpWord", "up") : d.fiberOnt.linkUp === false ? t("svcDownWord", "down") : d.fiberOnt.ponState || t("v69StUnknown", "Unknown"), rx: d.fiberOnt.rxDbm ?? "—" }));
         if (Array.isArray(d.recentAudit) && d.recentAudit.length) parts.push(say("digAudit", "Audit log entries: {n}", { n: d.recentAudit.length }));
         if (out) out.innerHTML = parts.map((x) => `<div>${esc(x)}</div>`).join("") || esc(t("digNone", "There is no speed test, fibre or audit log data yet."));
@@ -294,7 +294,9 @@
       bar.prepend(pill);
     }
     pill.textContent = `👥 ${count} ${t("v35OnlineLbl", "online")}`;
-    pill.title = (users || []).map((u) => `${u.displayName || u.username} (${u.tab})`).join("\n");
+    const who = (u) => u.displayName || u.username || (u.admin ? t("presenceAdmin", "Administrator") : t("presenceGuest", "Guest"));
+    const where = (u) => document.getElementById(`tab-${u.tab}`)?.textContent.trim() || u.tab;
+    pill.title = (users || []).map((u) => `${who(u)} (${where(u)})`).join("\n");
   }
 
   async function heartbeatPresence() {
@@ -763,6 +765,7 @@
   }
 
   // ── 3. WAN Speedtest Tracker Card (Stats) ─────────────────────────────────
+  window.addEventListener("lanmap:speedtest", (e) => { if (e.detail !== "wan") renderSpeedCard(); });
   async function renderSpeedCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
@@ -785,8 +788,9 @@
         </div>
         <div style="display:flex;gap:12px;align-items:center;margin-bottom:6px;font-size:12px">
           <span>⬇ <b>${last ? `${last.downMbps} Mbps` : "—"}</b></span>
-          <span>⏱ <b>${last ? `${last.pingMs} ms` : "—"}</b></span>
-          <span class="hint">${last ? esc(last.ts) : ""}</span>
+          ${last?.upMbps != null ? `<span>⬆ <b>${last.upMbps} Mbps</b></span>` : ""}
+          <span>⏱ <b>${last?.pingMs != null ? `${last.pingMs} ms` : "—"}</b></span>
+          <span class="hint">${last ? esc(window.LanMapI18n.formatDateTime(last.ts)) : ""}</span>
         </div>
         ${hist.length ? `<svg viewBox="0 0 280 56" style="width:100%;height:56px"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts}"/></svg>` : `<div class="hint">${esc(t("v42SpeedEmpty", "Run a WAN benchmark to start plotting historical throughput."))}</div>`}
         <div id="v42-sp-msg" class="hint" style="margin-top:4px;font-size:11px">${last?.error ? `⚠️ ${esc(last.error)}` : ""}</div>
@@ -802,8 +806,11 @@
         btn.textContent = "⏳…";
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
-          await fetchJson("/api/v42/speedtest/run", { method: "POST", headers: adminHeaders(), body: "{}" });
+          const res = await fetchJson("/api/v42/speedtest/run", { method: "POST", headers: adminHeaders(), body: "{}" });
+          window.dispatchEvent(new CustomEvent("lanmap:speedtest", { detail: "wan" }));
           await renderSpeedCard();
+          const after = card.querySelector("#v42-sp-msg");
+          if (res.ok === false && after) after.textContent = `⚠️ ${window.LanMapCore.errorText(res)}`;
           if (sv) sv.scrollTop = savedScroll;
         } catch (err) {
           btn.disabled = false;

@@ -8,25 +8,27 @@ Single store (`DATA_DIR/wan_speedtest.json`) backing all WAN speedtest UIs and A
 
 Legacy stores (`isp-speed.json` and `settings.json["v42SpeedHistory"]`) are migrated in once
 without deleting the old data (`isp-speed.json` is renamed to `isp-speed.json.migrated`).
+
+A test is made by Z9 itself (`lannoc_wan_measure`) or, when chosen in the settings, by the user's own Speedtest Tracker
+(`lannoc_speedtest_tracker`). Then every button and the schedule use it, and only its results are shown: two ways of
+measuring in one curve look like a line that got slower.
 """
 from __future__ import annotations
 
 import json
-import socket
-import ssl
 import threading
 import time
-import urllib.request
 from datetime import datetime, timezone
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable
 
+import lannoc_speedtest_tracker as tracker
+from lannoc_common import KeyedError, to_float
+from lannoc_wan_measure import measure_line
+
 _LOCK = threading.RLock()
-_CLOUDFLARE_DOWN_URL = "https://speed.cloudflare.com/__down?bytes=8000000"
-_CLOUDFLARE_UP_URL = "https://speed.cloudflare.com/__up"
-_PROBE_HOST = "speed.cloudflare.com"
-_PROBE_PORT = 443
+_ONE_TEST = threading.Lock()  # two tests at once would share the line and both read too low
 
 
 def _store_path(data_dir: Path) -> Path:
@@ -103,16 +105,21 @@ def _build_record(cfg: dict[str, Any], raw: dict[str, Any], source: str = "manua
     c_up = max(1.0, float(cfg.get("contracted_up_mbps") or 50.0))
     sla_min = float(cfg.get("sla_min_pct") or 80.0)
     down_mbps = round(float(raw.get("down_mbps") if raw.get("down_mbps") is not None else (raw.get("mbps") or raw.get("downMbps") or 0.0)), 2)
-    up_raw = raw.get("up_mbps") if raw.get("up_mbps") is not None else raw.get("uploadMbps")
-    up_mbps = round(float(up_raw), 2) if up_raw not in (None, "") else 0.0
-    lat_raw = raw.get("idle_ms") if raw.get("idle_ms") is not None else (raw.get("latencyMs") if raw.get("latencyMs") is not None else raw.get("pingMs"))
-    idle_ms = round(float(lat_raw), 1) if lat_raw not in (None, "") else 0.0
-    loaded_ms = round(float(raw.get("loaded_ms") if raw.get("loaded_ms") is not None else idle_ms), 1)
-    bloat_ms = round(float(raw.get("bloat_ms") if raw.get("bloat_ms") is not None else max(0.0, loaded_ms - idle_ms)), 1)
-    jitter_ms = round(float(raw.get("jitter_ms") or 0.0), 1)
+    def number(digits: int, *names: str) -> float | None:
+        """The first of these that is given; None when nobody measured it."""
+        got = next((v for v in (to_float(raw.get(n)) for n in names) if v is not None), None)
+        return None if got is None else round(got, digits)
+
+    up_mbps = number(2, "up_mbps", "uploadMbps")
+    idle_ms = number(1, "idle_ms", "latencyMs", "pingMs")
+    loaded_ms = number(1, "loaded_ms")
+    bloat_ms = number(1, "bloat_ms")
+    if bloat_ms is None and loaded_ms is not None and idle_ms is not None:
+        bloat_ms = round(max(0.0, loaded_ms - idle_ms), 1)
+    jitter_ms = number(1, "jitter_ms")
     down_pct = round((down_mbps / c_down) * 100.0, 1)
-    up_pct = round((up_mbps / c_up) * 100.0, 1) if up_raw not in (None, "") else down_pct
-    sla_ok = (down_pct >= sla_min) and (up_pct >= sla_min)
+    up_pct = None if up_mbps is None else round((up_mbps / c_up) * 100.0, 1)
+    sla_ok = down_pct >= sla_min and (up_pct is None or up_pct >= sla_min)
     rec: dict[str, Any] = {
         "ts": str(raw.get("ts") or _now_iso()),
         "isp_name": str(raw.get("isp_name") or cfg.get("isp_name") or "Primary WAN"),
@@ -122,12 +129,14 @@ def _build_record(cfg: dict[str, Any], raw: dict[str, Any], source: str = "manua
         "loaded_ms": loaded_ms,
         "bloat_ms": bloat_ms,
         "jitter_ms": jitter_ms,
-        "grade": str(raw.get("grade") or grade_bufferbloat(bloat_ms)),
+        "grade": "" if bloat_ms is None else str(raw.get("grade") or grade_bufferbloat(bloat_ms)),
         "down_pct": down_pct,
         "up_pct": up_pct,
         "sla_ok": sla_ok,
         "source": str(raw.get("source") or source or "manual")[:24],
     }
+    if raw.get("method"):
+        rec["method"] = str(raw["method"])[:16]
     if raw.get("server"):
         rec["server"] = str(raw["server"])[:80]
     if raw.get("bytes"):
@@ -161,9 +170,34 @@ def _ts_epoch(ts: Any) -> float:
         return 0.0
 
 
+def local_text(ts: Any) -> str:
+    """A sample's time for a report, in the time of this server."""
+    at = _ts_epoch(ts)
+    return datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M") if at else str(ts or "")
+
+
 def _in_time_order(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Oldest first; "latest" is the last entry. Stable, so equal times keep their order."""
     return sorted(history, key=lambda h: _ts_epoch(h.get("ts")))
+
+
+def _too_short(rec: dict[str, Any]) -> bool:
+    """A sample of the first version, which timed one small download: under two seconds it says little about the line."""
+    size, down = to_float(rec.get("bytes")), to_float(rec.get("down_mbps"))
+    return bool(not rec.get("method") and rec.get("source") != tracker.SOURCE and size and down and size * 8.0 / (down * 1_000_000.0) < 2.0)
+
+
+def _shown(st: dict[str, Any], saved_settings: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """The samples that can be compared with each other, oldest first. The store keeps the others."""
+    rows = [r for r in st["history"] if not _too_short(r)]
+    if tracker.is_chosen(saved_settings):
+        rows = [r for r in rows if r.get("source") == tracker.SOURCE]
+    out = []
+    for r in rows:
+        if r.get("source") == tracker.SOURCE and r.get("grade") and r.get("loaded_ms") == r.get("idle_ms"):
+            r = {**r, "loaded_ms": None, "bloat_ms": None, "jitter_ms": None, "grade": ""}  # filled in by an earlier version, never measured
+        out.append(r)
+    return out
 
 
 def _ensure_migrated(data_dir: Path, saved_settings: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -255,97 +289,17 @@ def record_samples(data_dir: Path, entries: list[dict[str, Any]], source: str = 
             rec = _build_record(st["config"], row, source=source)
             k = _dedup_key(rec)
             if k not in existing:
+                if row.get("savedTs") and row["savedTs"] != rec["ts"]:  # kept earlier under the time without a zone
+                    st["history"] = [h for h in st["history"] if not (h.get("ts") == row["savedTs"] and h.get("source") == rec["source"])]
                 st["history"].append(rec)
                 existing.add(k)
                 added.append(rec)
         if added:
             st["history"] = _in_time_order(st["history"])[-500:]
-            st["last_run_epoch"] = time.time()
+            if source != tracker.SOURCE:  # reading results is no test: the schedule goes on
+                st["last_run_epoch"] = time.time()
             _save(data_dir, st)
         return added
-
-
-def _tcp_rtt_ms(host: str = _PROBE_HOST, port: int = _PROBE_PORT, timeout: float = 3.0) -> float | None:
-    t0 = time.perf_counter()
-    try:
-        with socket.create_connection((host, port), timeout=timeout):
-            return (time.perf_counter() - t0) * 1000.0
-    except Exception:
-        return None
-
-
-def measure_wan_live(timeout: float = 15.0) -> dict[str, Any]:
-    """Run a live WAN speedtest + idle/loaded latency probe against Cloudflare edge."""
-    # 1. Idle latency & jitter (5 TCP RTT samples)
-    idle_samples = [r for r in (_tcp_rtt_ms() for _ in range(5)) if r is not None]
-    if not idle_samples:
-        return {"ok": False, "error": "Unable to reach WAN speedtest endpoint (offline or firewall blocked)"}
-    idle_ms = round(sum(idle_samples) / len(idle_samples), 1)
-    diffs = [abs(idle_samples[i] - idle_samples[i - 1]) for i in range(1, len(idle_samples))]
-    jitter_ms = round(sum(diffs) / len(diffs), 1) if diffs else 0.0
-
-    # Concurrent RTT sampler during transfer to measure bufferbloat under load
-    loaded_samples: list[float] = []
-    stop_ev = threading.Event()
-
-    def _sampler():
-        while not stop_ev.is_set():
-            r = _tcp_rtt_ms(timeout=2.0)
-            if r is not None:
-                loaded_samples.append(r)
-            stop_ev.wait(0.25)
-
-    t_samp = threading.Thread(target=_sampler, daemon=True)
-    t_samp.start()
-    ctx = ssl.create_default_context()
-    try:
-        # 2. Download test (8 MB)
-        req_d = urllib.request.Request(_CLOUDFLARE_DOWN_URL, headers={"User-Agent": "Z9-Control-Center-Speedtest/1.0"})
-        t0 = time.perf_counter()
-        total_d = 0
-        with urllib.request.urlopen(req_d, timeout=timeout, context=ctx) as resp:
-            while True:
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                total_d += len(chunk)
-        dt_d = max(0.05, time.perf_counter() - t0)
-        down_mbps = round((total_d * 8.0) / (dt_d * 1_000_000.0), 2)
-
-        # 3. Upload test (3 MB)
-        payload = b"0" * 3_000_000
-        req_u = urllib.request.Request(
-            _CLOUDFLARE_UP_URL,
-            data=payload,
-            headers={"User-Agent": "Z9-Control-Center-Speedtest/1.0", "Content-Type": "application/octet-stream"},
-            method="POST",
-        )
-        t1 = time.perf_counter()
-        with urllib.request.urlopen(req_u, timeout=timeout, context=ctx) as resp:
-            resp.read(256)
-        dt_u = max(0.05, time.perf_counter() - t1)
-        up_mbps = round((len(payload) * 8.0) / (dt_u * 1_000_000.0), 2)
-    except Exception as exc:
-        stop_ev.set()
-        t_samp.join(timeout=1.0)
-        return {"ok": False, "error": f"Speedtest transfer failed: {str(exc)[:160]}"}
-    finally:
-        stop_ev.set()
-        t_samp.join(timeout=1.0)
-
-    loaded_ms = round(sum(loaded_samples) / len(loaded_samples), 1) if loaded_samples else idle_ms
-    bloat_ms = round(max(0.0, loaded_ms - idle_ms), 1)
-    return {
-        "ok": True,
-        "down_mbps": down_mbps,
-        "up_mbps": up_mbps,
-        "idle_ms": idle_ms,
-        "loaded_ms": loaded_ms,
-        "bloat_ms": bloat_ms,
-        "jitter_ms": jitter_ms,
-        "bytes": total_d,
-        "grade": grade_bufferbloat(bloat_ms),
-    }
 
 
 def save_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -374,38 +328,34 @@ def save_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "config": cfg}
 
 
-def _compute_summary(cfg: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
-    if not history:
-        return {
-            "count": 0,
-            "avg_down_mbps": 0.0,
-            "avg_up_mbps": 0.0,
-            "avg_idle_ms": 0.0,
-            "avg_bloat_ms": 0.0,
-            "sla_compliance_pct": 100.0,
-            "latest": None,
-        }
+def _compute_summary(history: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(history)
-    sla_ok_cnt = sum(1 for h in history if h.get("sla_ok", True))
+
+    def average(key: str) -> float | None:
+        vals = [v for v in (to_float(h.get(key)) for h in history) if v is not None]
+        return round(sum(vals) / len(vals), 1) if vals else None
+
     return {
         "count": n,
-        "avg_down_mbps": round(sum(float(h.get("down_mbps") or 0) for h in history) / n, 1),
-        "avg_up_mbps": round(sum(float(h.get("up_mbps") or 0) for h in history) / n, 1),
-        "avg_idle_ms": round(sum(float(h.get("idle_ms") or 0) for h in history) / n, 1),
-        "avg_bloat_ms": round(sum(float(h.get("bloat_ms") or 0) for h in history) / n, 1),
-        "sla_compliance_pct": round((sla_ok_cnt / n) * 100.0, 1),
-        "latest": history[-1],
+        "avg_down_mbps": average("down_mbps"),
+        "avg_up_mbps": average("up_mbps"),
+        "avg_idle_ms": average("idle_ms"),
+        "avg_bloat_ms": average("bloat_ms"),
+        "sla_compliance_pct": round(sum(1 for h in history if h.get("sla_ok", True)) / n * 100.0, 1) if n else None,
+        "latest": history[-1] if n else None,
     }
 
 
 def get_status(data_dir: Path, saved_settings: dict[str, Any] | None = None) -> dict[str, Any]:
     with _LOCK:
         st = _ensure_migrated(data_dir, saved_settings)
+        rows = _shown(st, saved_settings)
     return {
         "ok": True,
         "config": st["config"],
-        "summary": _compute_summary(st["config"], st["history"]),
-        "history": list(reversed(st["history"][-60:])),
+        "source": tracker.SOURCE if tracker.is_chosen(saved_settings) else "z9",
+        "summary": _compute_summary(rows),
+        "history": list(reversed(rows[-60:])),
     }
 
 
@@ -415,18 +365,65 @@ def run_speedtest(
     probe_fn: Callable[[], dict[str, Any]] | None = None,
     saved_settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    raw = (probe_fn or measure_wan_live)()
+    if not _ONE_TEST.acquire(blocking=False):
+        return {"ok": False, "error_key": "speedErrBusy", "error": "A speed test is already running. Its result shows here when it is done."}
+    try:
+        if probe_fn is None and tracker.is_chosen(saved_settings):
+            return _run_on_tracker(data_dir, saved_settings or {})
+        raw = (probe_fn or measure_line)()
+    finally:
+        _ONE_TEST.release()
     if not raw.get("ok"):
-        return {"ok": False, "error": str(raw.get("error") or "Speedtest failed")}
+        return {**raw, "ok": False, "error": str(raw.get("error") or "Speedtest failed")}
     with _LOCK:
         st = _ensure_migrated(data_dir, saved_settings)
         rec = _build_record(st["config"], raw, source=source)
-        st["history"].append(rec)
-        st["history"] = st["history"][-500:]
+        st["history"] = [*st["history"], rec][-500:]
         st["last_run_epoch"] = time.time()
         _save(data_dir, st)
-        summary = _compute_summary(st["config"], st["history"])
+        summary = _compute_summary(_shown(st, saved_settings))
     return {"ok": True, "result": rec, "summary": summary}
+
+
+def sync_tracker(data_dir: Path, saved_settings: dict[str, Any], typed: dict[str, Any] | None = None, keep: bool = True) -> dict[str, Any]:
+    """The newest results of the Speedtest Tracker, moved into the history unless keep is off. Raises when it does not answer."""
+    res = tracker.fetch_results(*tracker.connection(saved_settings, typed))
+    if keep:
+        record_samples(data_dir, res["history"], source=tracker.SOURCE, saved_settings=saved_settings)
+    return res
+
+
+def _run_on_tracker(data_dir: Path, saved_settings: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:  # one try per interval, also when it fails: a test there costs data too
+        st = _ensure_migrated(data_dir, saved_settings)
+        st["last_run_epoch"] = time.time()
+        _save(data_dir, st)
+    try:
+        sample = tracker.run_test(*tracker.connection(saved_settings))
+        record_samples(data_dir, [sample], source=tracker.SOURCE, saved_settings=saved_settings)
+    except (KeyedError, RuntimeError) as exc:
+        try:
+            sync_tracker(data_dir, saved_settings)  # what it measured by itself is still worth showing
+        except (KeyedError, RuntimeError):
+            pass
+        return exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)}
+    with _LOCK:
+        st = _load(data_dir)
+    return {"ok": True, "result": _build_record(st["config"], sample, source=tracker.SOURCE), "summary": _compute_summary(_shown(st, saved_settings))}
+
+
+def sync_on_scan(data_dir: Path, saved_settings: dict[str, Any], log: Callable[[str], None]) -> None:
+    """Reads the Speedtest Tracker beside a scan of the network, so that a slow answer does not hold the scan up."""
+    if not tracker.wants_sync_on_scan(saved_settings):
+        return
+
+    def work() -> None:
+        try:
+            sync_tracker(data_dir, saved_settings)
+        except (KeyedError, RuntimeError) as exc:
+            log(f"Speedtest Tracker sync failed: {exc}")
+
+    threading.Thread(target=work, name="lannoc-speedtest-tracker-sync", daemon=True).start()
 
 
 def clear_history(data_dir: Path) -> dict[str, Any]:
@@ -437,7 +434,8 @@ def clear_history(data_dir: Path) -> dict[str, Any]:
     return {"ok": True}
 
 
-def maybe_run_scheduled(data_dir: Path, probe_fn: Callable[[], dict[str, Any]] | None = None) -> dict[str, Any] | None:
+def maybe_run_scheduled(data_dir: Path, probe_fn: Callable[[], dict[str, Any]] | None = None,
+                        saved_settings: dict[str, Any] | None = None) -> dict[str, Any] | None:
     with _LOCK:
         st = _ensure_migrated(data_dir)
         cfg = st["config"]
@@ -446,7 +444,7 @@ def maybe_run_scheduled(data_dir: Path, probe_fn: Callable[[], dict[str, Any]] |
         interval_sec = max(3600, int(cfg.get("interval_hours") or 6) * 3600)
         if time.time() - float(st.get("last_run_epoch") or 0.0) < interval_sec:
             return None
-    return run_speedtest(data_dir, source="scheduled", probe_fn=probe_fn)
+    return run_speedtest(data_dir, source="scheduled", probe_fn=probe_fn, saved_settings=saved_settings)
 
 
 def start_speedtest_scheduler(
@@ -454,16 +452,17 @@ def start_speedtest_scheduler(
     stop_event: threading.Event,
     log: Callable[[str], None] | None = None,
     poll_sec: float = 900.0,
+    settings: Callable[[], dict[str, Any]] = dict,
 ) -> threading.Thread:
     """Background daemon that invokes maybe_run_scheduled() when scheduled WAN speedtests are enabled."""
     def _loop() -> None:
         while not stop_event.wait(poll_sec):
             try:
-                res = maybe_run_scheduled(data_dir)
+                res = maybe_run_scheduled(data_dir, saved_settings=settings())
                 if res and log:
                     if res.get("ok"):
                         r = res.get("result") or {}
-                        log(f"Scheduled WAN speedtest: {r.get('down_mbps')}↓ / {r.get('up_mbps')}↑ Mbps (grade {r.get('grade')})")
+                        log(f"Scheduled WAN speedtest: {r.get('down_mbps')}↓ / {r.get('up_mbps')}↑ Mbps (grade {r.get('grade') or '-'})")
                     else:
                         log(f"Scheduled WAN speedtest failed: {res.get('error')}")
             except Exception as exc:
@@ -478,12 +477,11 @@ def start_speedtest_scheduler(
 # ── Compatibility views for /api/v42/speedtest* and /api/isp-speedtest ──────
 
 def _to_v42_entry(rec: dict[str, Any]) -> dict[str, Any]:
-    ts = str(rec.get("ts") or "")
-    short_ts = ts[:16].replace("T", " ") if len(ts) >= 16 else ts
     return {
-        "ts": short_ts,
-        "pingMs": round(float(rec.get("idle_ms") or 0.0), 1),
+        "ts": str(rec.get("ts") or ""),
+        "pingMs": rec.get("idle_ms"),
         "downMbps": round(float(rec.get("down_mbps") or 0.0), 1),
+        "upMbps": rec.get("up_mbps"),
         "error": str(rec.get("error") or ""),
     }
 
@@ -492,8 +490,8 @@ def _to_isp_entry(rec: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {
         "ts": str(rec.get("ts") or ""),
         "mbps": round(float(rec.get("down_mbps") or 0.0), 2),
-        "uploadMbps": round(float(rec.get("up_mbps") or 0.0), 2) if rec.get("up_mbps") is not None else None,
-        "latencyMs": round(float(rec.get("idle_ms") or 0.0), 1),
+        "uploadMbps": rec.get("up_mbps"),
+        "latencyMs": rec.get("idle_ms"),
     }
     if rec.get("bytes") is not None:
         out["bytes"] = int(rec["bytes"])
@@ -507,7 +505,7 @@ def _to_isp_entry(rec: dict[str, Any]) -> dict[str, Any]:
 def list_v42_history(data_dir: Path, saved_settings: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     with _LOCK:
         st = _ensure_migrated(data_dir, saved_settings)
-        return [_to_v42_entry(r) for r in st["history"][-24:]]
+        return [_to_v42_entry(r) for r in _shown(st, saved_settings)[-24:]]
 
 
 def run_v42_speedtest(data_dir: Path, saved_settings: dict[str, Any] | None = None,
@@ -515,36 +513,21 @@ def run_v42_speedtest(data_dir: Path, saved_settings: dict[str, Any] | None = No
     res = run_speedtest(data_dir, source="v42", probe_fn=probe_fn, saved_settings=saved_settings)
     hist = list_v42_history(data_dir, saved_settings)
     if not res.get("ok"):
-        err_rec = {"ts": _now_iso()[:16].replace("T", " "), "pingMs": -1.0, "downMbps": 0.0, "error": str(res.get("error") or "Speedtest failed")}
-        return {"ok": True, "latest": err_rec, "history": hist}
+        return {**res, "history": hist}
     return {"ok": True, "latest": _to_v42_entry(res["result"]), "history": hist}
 
 
 def run_isp_compat(data_dir: Path, sample_only: bool = False, saved_settings: dict[str, Any] | None = None,
                    probe_fn: Callable[[], dict[str, Any]] | None = None) -> dict[str, Any]:
-    if sample_only:
-        with _LOCK:
-            st = _ensure_migrated(data_dir, saved_settings)
-            return {"ok": True, "history": [_to_isp_entry(r) for r in st["history"][-30:]]}
-    res = run_speedtest(data_dir, source="isp", probe_fn=probe_fn, saved_settings=saved_settings)
-    if not res.get("ok"):
-        raise RuntimeError(str(res.get("error") or "Speedtest failed"))
+    res = {"ok": True} if sample_only else run_speedtest(data_dir, source="isp", probe_fn=probe_fn, saved_settings=saved_settings)
     with _LOCK:
-        st = _load(data_dir)
-        hist = [_to_isp_entry(r) for r in st["history"][-30:]]
-    latest = _to_isp_entry(res["result"])
-    return {"ok": True, **latest, "history": hist}
+        hist = [_to_isp_entry(r) for r in _shown(_ensure_migrated(data_dir, saved_settings), saved_settings)[-30:]]
+    if not res.get("ok"):
+        return {**res, "history": hist}
+    return {"ok": True, **({} if sample_only else _to_isp_entry(res["result"])), "history": hist}
 
 
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
-
-def _parse_port_safe(val: Any, default: int) -> int:
-    try:
-        p = int(val)
-        return p if 1 <= p <= 65535 else default
-    except (TypeError, ValueError):
-        return default
-
 
 def route_wan_status(req: Any) -> None:
     req.send(200, get_status(req.data_dir, saved_settings=req.settings()))
@@ -572,46 +555,19 @@ def route_v42_run(req: Any) -> None:
 
 
 def route_isp_speedtest(req: Any) -> None:
-    try:
-        body = req.body(allow_empty=True)
-        sample_only = body.get("action") == "history"
-        saved = req.settings()
-        st_cfg = saved.get("speedtestTracker")
-        if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
-            import lannoc_ops
-            res = lannoc_ops.fetch_speedtest_tracker(
-                str(st_cfg.get("host")),
-                port=_parse_port_safe(st_cfg.get("port", 80), 80),
-                use_https=bool(st_cfg.get("https", False)),
-                token=str(st_cfg.get("token") or ""),
-                history_path="",
-            )
-            if res.get("ok") and isinstance(res.get("history"), list):
-                record_samples(req.data_dir, res["history"], source="speedtest-tracker", saved_settings=saved)
-            req.send(200, res)
-            return
-        req.send(200, run_isp_compat(req.data_dir, sample_only=sample_only, saved_settings=saved))
-    except Exception as exc:
-        req.send(200, {"ok": False, "error": str(exc)})
+    sample_only = req.body(allow_empty=True).get("action") == "history"
+    req.send(200, run_isp_compat(req.data_dir, sample_only=sample_only, saved_settings=req.settings()))
 
 
 def _handle_tracker(req: Any, sync: bool) -> None:
-    import lannoc_ops
     body = req.body(allow_empty=True)
-    saved = req.settings()
-    st_cfg = saved.get("speedtestTracker") if isinstance(saved.get("speedtestTracker"), dict) else {}
-    inc = (body.get("speedtestTracker") if isinstance(body.get("speedtestTracker"), dict) else body)
-    host = str(inc.get("host") or st_cfg.get("host") or "").strip()
-    if not host:
-        req.send(200, {"ok": False, "error": "Host / IP is required.", "error_key": "ui.rosHostRequired"})
-        return
-    https = bool(inc["https"]) if "https" in inc and inc["https"] is not None else bool(st_cfg.get("https", False))
-    port = _parse_port_safe(inc.get("port") if inc.get("port") not in (None, "") else st_cfg.get("port", 80), 443 if https else 80)
-    tok = str(inc.get("token") or st_cfg.get("token") or "").strip()
-    res = lannoc_ops.fetch_speedtest_tracker(host, port=port, use_https=https, token=tok, history_path="")
-    if sync and res.get("ok") and isinstance(res.get("history"), list):
-        record_samples(req.data_dir, res["history"], source="speedtest-tracker", saved_settings=saved)
-    req.send(200, res)
+    typed = body.get("speedtestTracker") if isinstance(body.get("speedtestTracker"), dict) else body
+    try:
+        req.send(200, sync_tracker(req.data_dir, req.settings(), typed, keep=sync))
+    except KeyedError as exc:
+        req.send(200, exc.refusal())
+    except RuntimeError as exc:
+        req.send(200, {"ok": False, "error": str(exc)})
 
 
 def route_tracker_test(req: Any) -> None:

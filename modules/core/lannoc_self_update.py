@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
+from lannoc_common import KeyedError, open_url, secret_for
 
 _CACHE_LOCK = threading.Lock()
 _RELEASE_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
@@ -78,7 +79,12 @@ def save_update_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str,
     if "autoCheck" in body:
         cur["autoCheck"] = bool(body["autoCheck"])
     if "webhookUrl" in body and isinstance(body["webhookUrl"], str):
-        cur["webhookUrl"] = _validate_webhook_url(body["webhookUrl"])
+        new = _validate_webhook_url(body["webhookUrl"])
+        if new and not body.get("clearWebhookToken"):
+            cur["webhookToken"] = secret_for(body.get("webhookToken"), cur["webhookToken"], new, cur["webhookUrl"])
+        elif not new:
+            cur["webhookToken"] = ""  # it belongs to the address
+        cur["webhookUrl"] = new
     if "webhookToken" in body:
         tok = str(body.get("webhookToken") or "").strip()
         if tok or body.get("clearWebhookToken"):
@@ -199,7 +205,7 @@ def _run_self_update(
             raise SafetyBackupError(f"The safety backup could not be made, so the update was not started. ({exc})") from exc
 
     if mode == "git":
-        proc_f = subprocess.run(["git", "-C", str(app_dir), "fetch", "--tags"], capture_output=True, text=True, timeout=45)
+        proc_f = subprocess.run(["git", "-C", str(app_dir), "fetch"], capture_output=True, text=True, timeout=45)
         if proc_f.returncode != 0:
             raise RuntimeError(f"git fetch failed: {(proc_f.stderr or proc_f.stdout).strip()[:240]}")
         proc_p = subprocess.run(["git", "-C", str(app_dir), "pull", "--ff-only"], capture_output=True, text=True, timeout=60)
@@ -282,8 +288,7 @@ def _run_self_update(
         if ucfg.get("webhookToken"):
             hdrs["Authorization"] = f"Bearer {ucfg['webhookToken']}"
         req = urllib.request.Request(hook, data=b"{}", headers={**hdrs, "Content-Type": "application/json"}, method="POST")
-        ctx = ssl.create_default_context() if hook.startswith("https://") else None
-        with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
+        with open_url(req, 20) as resp:
             return {"ok": True, "mode": "webhook", "restarting": True, "status": resp.status}
 
     raise RuntimeError("Automatic self-update is unavailable for this installation method; download the latest release from GitHub.")
@@ -300,11 +305,12 @@ def _route_whats_new(req: Any) -> None:
 
 
 def _route_check(req: Any) -> None:
+    import lannoc_core_features
     version = req.service("app_version")
     try:
         req.send(200, check_latest_release(version, req.service("app_dir"), req.settings(), force=_forced(req)))
     except Exception as exc:
-        req.send(200, {"ok": False, "currentVersion": version, "updateAvailable": False, "error": str(exc)})
+        req.send(200, {"ok": False, "currentVersion": version, "updateAvailable": False, **lannoc_core_features.update_check_failed(exc)})
 
 
 def _route_config(req: Any) -> None:
@@ -329,6 +335,9 @@ def _route_apply(req: Any) -> None:
         req.send(200, perform_self_update(req.settings(), req.service("app_dir"), version, backup_fn=backup))
     except SafetyBackupError as exc:
         req.send(400, {"ok": False, "error": str(exc), "error_key": exc.error_key})
+    except Exception as exc:
+        req.service("log")(f"Self-update failed: {exc}")
+        req.send(500, KeyedError("updErrStep", f"The update was not completed: {exc}", {"reason": str(exc)}).refusal())
 
 
 ROUTES = [

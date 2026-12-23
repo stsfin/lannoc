@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_backup import checked_map
-from lannoc_common import KeyedError, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, now_iso as _now_iso, read_json as _read_json, service_refused, write_json as _write_json
 import lannoc_config_backup as _cfgstore
 from lannoc_noc_features import backup_device_config, diff_config_backups
 
@@ -246,6 +246,13 @@ def _parse_semver(tag: str) -> tuple[int, ...]:
     return tuple(int(x) for x in nums[:4]) if nums else (0,)
 
 
+def update_check_failed(exc: Exception) -> dict[str, Any]:
+    if isinstance(exc, urllib.error.HTTPError):
+        return service_refused("GitHub", exc.code, exc.reason).refusal()
+    why = str(getattr(exc, "reason", None) or exc)
+    return KeyedError("v60WrFailed", f"GitHub did not answer: {why}", {"vendor": "GitHub", "detail": why}).refusal()
+
+
 def check_github_update(current_version: str, force: bool = False) -> dict[str, Any]:
     now = time.time()
     if not force and _update_cache["data"] and (now - _update_cache["ts"]) < 1800:
@@ -288,13 +295,7 @@ def check_github_update(current_version: str, force: bool = False) -> dict[str, 
         _update_cache["data"] = data
         return data
     except Exception as exc:
-        return {
-            "ok": False,
-            "currentVersion": current_version,
-            "latestVersion": current_version,
-            "updateAvailable": False,
-            "error": str(exc),
-        }
+        return {"currentVersion": current_version, "latestVersion": current_version, "updateAvailable": False, **update_check_failed(exc)}
 
 
 

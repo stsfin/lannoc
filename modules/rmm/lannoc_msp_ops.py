@@ -17,6 +17,7 @@ from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any
 import lannoc_config_backup as _cfgstore
+from lannoc_common import same_secret
 
 def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
@@ -312,7 +313,7 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         st["tickets"] = _newest_tickets(st["tickets"])
         psa = dict(st.get("psa_config") or {})
         _save_state(data_dir, st)
-    psa_res = _push_psa_webhook(psa, "ticket.created", tkt) if psa.get("auto_push_on_create") else {"pushed": False}
+    psa_res = _push_psa_webhook(psa, "ticket.created", tkt) if psa.get("auto_push_on_create") and not actor.startswith("psa:") else {"pushed": False}
     return {"ok": True, "ticket": tkt, "psa_sync": psa_res}
 
 
@@ -355,7 +356,8 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         target["updated_at"] = _now_iso_utc()
         psa = dict(st.get("psa_config") or {})
         _save_state(data_dir, st)
-    psa_res = _push_psa_webhook(psa, "ticket.updated", target) if psa.get("auto_push_on_update") else {"pushed": False}
+    # What came from the helpdesk does not go back to it, or the two would answer each other without end.
+    psa_res = _push_psa_webhook(psa, "ticket.updated", target) if psa.get("auto_push_on_update") and not actor.startswith("psa:") else {"pushed": False}
     return {"ok": True, "ticket": target, "psa_sync": psa_res}
 
 
@@ -392,33 +394,58 @@ def save_psa_config(data_dir: Path | str, body: dict[str, Any]) -> dict[str, Any
     return {"ok": True, "psa_config": {**safe, "inbound_secret": cur["inbound_secret"]}}  # administrators only
 
 
+_INBOX_LOCK = threading.Lock()  # two reports of one new helpdesk ticket at the same moment must not open it twice
+_HELPDESK_STATUS = {  # how helpdesks call it
+    "new": "open", "reopened": "open", "in progress": "in_progress", "in-progress": "in_progress", "working": "in_progress",
+    "on hold": "pending", "on-hold": "pending", "waiting": "pending", "solved": "resolved", "done": "resolved", "completed": "resolved",
+}
+
+
+def _ticket_for(data_dir: Path | str, refs: list[str]) -> dict[str, Any] | None:
+    """The ticket one of these numbers means: Z9's own number, or the helpdesk's."""
+    with _STATE_LOCK:
+        tickets = _load_state(data_dir).get("tickets", [])
+    for field in ("id", "external_id"):
+        for ref in refs:
+            found = next((t for t in tickets if ref and t.get(field) == ref), None)
+            if found:
+                return found
+    return None
+
+
 def handle_psa_inbound_webhook(data_dir: Path | str, secret_hdr: str, body: dict[str, Any]) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        expected = str((st.get("psa_config") or {}).get("inbound_secret") or "")
-    if not expected or not hmac.compare_digest(str(secret_hdr or "").strip(), expected):
+        expected = str((_load_state(data_dir).get("psa_config") or {}).get("inbound_secret") or "")
+    if not same_secret(secret_hdr, expected):
         return {"ok": False, "error": "Invalid PSA webhook secret", "_status": 401}
-    tid = str(body.get("ticket_id") or body.get("id") or "").strip()
-    ext_id = str(body.get("external_id") or "").strip()
-    if not tid and ext_id:
-        with _STATE_LOCK:
-            st = _load_state(data_dir)
-            m = next((t for t in st.get("tickets", []) if t.get("external_id") == ext_id), None)
-            if m:
-                tid = m["id"]
-    if tid:
-        # Only what the helpdesk sent: a status change must not empty the assignee or the outside number.
-        change = {k: body[k] for k in ("status", "priority", "assignee", "external_id", "title") if body.get(k) is not None}
-        return update_ticket(data_dir, {**change, "id": tid, "note": body.get("note") or body.get("comment") or ""}, actor=f"psa:{body.get('provider') or 'webhook'}")
-    # Otherwise create new ticket from inbound PSA event
-    return create_ticket(data_dir, {
-        "title": body.get("title") or body.get("subject") or "Inbound PSA Ticket",
-        "description": body.get("description") or "",
-        "priority": body.get("priority") or "medium",
-        "assignee": body.get("assignee") or "",
-        "external_id": ext_id,
-        "source": f"psa:{body.get('provider') or 'webhook'}",
-    }, actor="psa:webhook")
+    refs = [str(body.get(k) or "").strip()[:96] for k in ("ticket_id", "id", "external_id")]
+    theirs = next((r for r in (refs[2], refs[1], refs[0]) if r and not r.startswith("TKT-")), "")
+    source = f"psa:{str(body.get('provider') or 'webhook')[:40]}"
+    # Only what the helpdesk sent: a status change must not empty the assignee or the outside number.
+    change = {k: body[k] for k in ("status", "priority", "assignee", "title") if body.get(k) is not None}
+    if "status" in change:
+        said = str(change["status"]).strip().lower()
+        change["status"] = _HELPDESK_STATUS.get(said, said)
+    if theirs:
+        change["external_id"] = theirs
+    change["note"] = body.get("note") or body.get("comment") or ""
+    with _INBOX_LOCK:
+        known = _ticket_for(data_dir, refs)
+        if known:
+            return update_ticket(data_dir, {**change, "id": known["id"]}, actor=source)
+        if any(refs) and not theirs:  # only a number of Z9's own, and that ticket is gone
+            return {"ok": False, "error": "Ticket not found"}
+        res = create_ticket(data_dir, {
+            "title": body.get("title") or body.get("subject") or "Inbound PSA Ticket",
+            "description": body.get("description") or "",
+            "priority": body.get("priority") or "medium",
+            "assignee": body.get("assignee") or "",
+            "external_id": theirs,
+            "source": source,
+        }, actor="psa:webhook")
+        if res.get("ok") and (change["note"] or change.get("status") not in (None, "open")):
+            res = update_ticket(data_dir, {"id": res["ticket"]["id"], "note": change["note"], **({"status": change["status"]} if "status" in change else {})}, actor=source)
+        return res
 
 
 # ===========================================================================
@@ -814,8 +841,9 @@ def route_v57_status_pages_delete(req: Any) -> None:
 
 def _route_ticket_inbox(req: Any) -> None:
     """Tickets from a helpdesk system: no sign-in, but the inbound secret of the PSA settings."""
-    secret = str(req.headers.get("X-PSA-Secret") or str(req.headers.get("Authorization") or "").replace("Bearer ", "")).strip()
-    res = handle_psa_inbound_webhook(req.data_dir, secret, req.http._read_json_body(allow_empty=False) or {})
+    auth = str(req.headers.get("Authorization") or "").strip()
+    secret = str(req.headers.get("X-PSA-Secret") or (auth[7:] if auth.lower().startswith("bearer ") else auth)).strip()
+    res = handle_psa_inbound_webhook(req.data_dir, secret, req.body(allow_empty=False))
     req.send(int(res.pop("_status", 200 if res.get("ok") else 400)), res)
 
 

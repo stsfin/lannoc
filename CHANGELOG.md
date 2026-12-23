@@ -4,6 +4,55 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.29.1] — 2026-12-23
+
+### Security
+- **Webhooks Told Strangers Which Flows Exist**: A call with a wrong secret could tell an unknown flow from a known one, and whether its webhook was turned off. Without the right secret every answer is now the same.
+- **Sender in the Webhook Log Could Be Faked**: The log took the address from a header anyone can write. It now shows the address of the connection, and behind it the one a proxy names.
+- **Remote Site Agents Are Checked**: What a site agent reports must be a real IP address, and names are cut to 64 characters.
+- **Speedtest Tracker Token**: The saved token was sent to any address typed in the test box. It now goes only to the address it was saved with.
+- **Test Buttons of PrusaLink, TrueNAS and Windows Server**: They sent the saved key or password to any address typed in the box. It now goes only to the address it was saved with.
+- **Update Webhook**: After changing the address, the saved token went to the new one, and a redirect could carry it on to another server. A new address now needs the token again.
+- **Settings Shown to Everyone Signed In**: Users who may not change the settings could read addresses, user names and account IDs of your services. They now get only what the page needs.
+- **New Devices Counted for Strangers**: `/api/ping` told anyone without a sign-in how many unknown devices the network has.
+
+### Added & Changed
+- **API Description**: `/api/docs` was not valid OpenAPI and used an old product name. It now lists the sign-in, the fields and the answers of every call, and also the flow webhooks and the ticket inbox. The manual has a new page for them.
+- **Speedtest Tracker for Every Speed Test**: With the box ticked, the three speed test buttons and the schedule all start a real test on your Speedtest Tracker, and every card shows its results. **The token there needs the right to run speed tests**, not only to read results. Without it Z9 says so.
+- **Lists in the Side Panel Fold Up**: *Connections*, *Devices by Room* and *Offline Since Last Scan* open and close, and Z9 remembers which you chose. Until then, lists of more than six start closed.
+- **Replay Clip Really Replays**: The picture showed only the state at the end. Devices now turn red and green in the order it happened, in step with the bar at the bottom, and the ones with an outage are always in the picture.
+- **Dashboard Profiles**: *Audit*, *Automation*, *RMM*, *Tools* and *Settings* can be chosen too.
+
+### Fixed
+- **Tickets From a Helpdesk**: A ticket sent with the helpdesk's own number was refused as *not found*. Words such as *Solved* and *On hold* changed nothing, a change was sent straight back to the helpdesk, which could go on without end, and the same new ticket sent twice at once opened two.
+- **Site Agent Devices Did Not Appear**: A browser that had the map kept its old copy, even after loading the page again, so devices from another site were missing and could be lost with the next save. Loading the page now shows them.
+- **Flow Webhooks**: `"dryRun": "false"` as text only tried the flow. A secret with letters such as *ä* gave a server error.
+- **Events From Outside**: Texts of any length were kept and empty events were accepted. Long texts are now cut, and an event needs a title or a detail.
+- **Device List of the API**: Some devices were listed without their address.
+- **WAN Speed Test Far Too Low**: Z9's own test timed one short download with its start-up and showed about a tenth of a fast line. It now uses eight connections and counts only the steady part. Results of the old method are no longer in the curve.
+- **Speedtest Tracker Results**: The oldest results could be shown as the latest, times were off by the time zone, *Auto-sync during scans* did nothing, a failed test was not shown, and a grade for bufferbloat was made up. The upload speed is now shown everywhere.
+- **Heat Lines on Smart-Home Devices**: Each Zigbee device showed the ping of its hub as its own. Links nobody has measured are no longer shown as fast.
+- **Health Score**: An empty map had 100 points and a network with every device offline 87. Only devices whose state is known count now, and with nothing known there is no score.
+- **Device History**: One outage was listed twice and in English, new ports were left out for some devices, and the order could be wrong.
+- **Runbook of a Device**: Saving erased the cable colour, and other browsers did not get the change.
+- **What-If Simulator**: Cutting the internet connection isolated nothing, and devices on the way were counted as saved by a second route. It now follows the way to the internet, and lists only the automations that would start.
+- **VLAN and Port Audit**: Ports of services were not checked, and Remote Desktop forwarded from another outside port was only a medium risk. The port on the device decides now.
+- **Read-Only Profiles**: Some tabs stayed visible and the page could be edited after a moment. The last profile could not be deleted.
+- **Public Address**: The page of a hotel sign-in could be shown as your address, and an IPv6 address stood in the IPv4 field, which skipped the blocklists.
+- **VPN List**: Tailscale devices were called WireGuard, and a tunnel was online when only one end was.
+- **Enterprise Demo**: It replaced your own internet lines and went on without a backup. Your lines stay now, and the demo's own go away with it. Loading a standby copy also stops when the map cannot be backed up.
+- **Internet Outages the Router Reports** were missing from the filters and from the ISP report.
+- **Save After a Scan Could Delete Devices**: What the server had added while the page was open, for example from Homey, Home Assistant or a probe, was missing on the page, and the next *Save* removed it. A scan or a sync now brings it to the page.
+- **More Windows Servers**: The extra servers under *Windows Server* were saved but never read, disappeared from the page, and the next save erased them with their passwords. They are now measured and can be restarted from the map.
+- **Switches of PrusaLink, TrueNAS and Windows Server**: Turning one off did nothing, and it showed as on again. It now stops the readings. **Whatever an older version saved here counts as on**, as the page showed it: turn off again what you don't want.
+- **Damaged Settings File**: It was treated as empty, and the next save erased all settings, the Admin PIN too. Z9 now keeps the damaged file as `settings.damaged-….json`, and saves nothing when the file cannot be read.
+- **Password of an Older SwOS Switch, Address of the DNS Blocker**: Saving something else on the same card could erase them.
+- **Internet Latency**: Without a known router Z9 pinged a made-up address, a computer without the `ping` program showed 100 % loss, and Prometheus and reports got hours-old values as current.
+- **Quick Scan**: With no network on the map it scanned a made-up one, and a wrong one gave a server error. It now takes the network the server is in, or says what is missing. A device that went offline no longer keeps its last ping.
+- **Map That Broke Every Scan**: A map with a device that has no ID could be saved. It is now refused.
+- **Update Check**: A failed check said *Up to date*. An update with Git failed for good once a release tag had been moved.
+- **Who Is Online** and several messages about saving, updating and testing were only in English.
+
 ## [5.29.0] — 2026-12-23
 
 ### Security

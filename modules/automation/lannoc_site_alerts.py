@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 from lannoc_alerts import mask_webhook_url
 from lannoc_cloud_hybrid import _ssl_ctx
-from lannoc_common import node_ips
+from lannoc_common import node_ips, to_float
 
 # Z9 Control Center v3.8.0 — Remote Site Agent Receiver, Alert Routing + Quiet Hours
 #   (Slack / Microsoft Teams / Ntfy / Gotify), IPAM Pro (Utilization, Next Free IP,
@@ -158,9 +158,9 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
     with _AGENTS_LOCK:
         _AGENTS_STATE[key] = {
             "site": site,
-            "hostname": str(agent.get("hostname") or "agent"),
-            "os": str(agent.get("os") or ""),
-            "load1": agent.get("load1"),
+            "hostname": str(agent.get("hostname") or "agent")[:64],
+            "os": str(agent.get("os") or "")[:64],
+            "load1": to_float(agent.get("load1")),
             "sourceIp": ip_addr,
             "hostCount": len(hosts),
             "lastSeen": now_iso,
@@ -185,10 +185,12 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
     for h in hosts[:MAX_AGENT_HOSTS]:
         if not isinstance(h, dict):
             continue
-        hip = str(h.get("ip") or "").strip()
-        hmac_s = str(h.get("mac") or "").strip().upper().replace("-", ":")
-        if not hip:
+        try:
+            hip = str(ipaddress.ip_address(str(h.get("ip") or "").strip()))
+        except ValueError:  # what is no address ends up in no id and no map
             continue
+        hmac_s = str(h.get("mac") or "").strip().upper().replace("-", ":")
+        name = str(h.get("hostname") or "").strip()[:64] or hip
         nid = f"{prefix}{hip.replace('.', '-')}"
         same_ip, has_mac = by_ip.get(hip) or (None, False)
         if hmac_s and has_mac:  # two sites may use the same private address: another MAC is another device
@@ -206,8 +208,8 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
             reported.add(nid)
             nodes.append({
                 "id": nid,
-                "label": str(h.get("hostname") or hip),
-                "name": str(h.get("hostname") or hip),
+                "label": name,
+                "name": name,
                 "ip": hip,
                 "ips": [hip],
                 "mac": hmac_s,
@@ -437,12 +439,15 @@ def _route_agent_report(req: Any) -> None:
     if not caller["admin"] and "map:write" not in caller["permissions"]:
         req.send(403, {"ok": False, "error": "Missing permission: map:write"})
         return
-    body = req.http._read_json_body(allow_empty=False) or {}
+    body = req.body(allow_empty=False)
     peer = req.http.client_address
     with req.service("scan_lock"):
         topo = req.topology()
         res = ingest_agent_report(body, topo, ip_addr=peer[0] if peer else "")
         changed = res.pop("changed")
+        if res.get("added") or changed:  # a browser keeps its own copy of the map until the version goes up
+            meta = topo.setdefault("meta", {})
+            meta["version"] = int(meta.get("version") or 1) + 1
         if res.get("added") or res.get("updated") or changed:
             req.service("save_topology")(topo)
     for node in changed:

@@ -31,6 +31,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from lannoc_common import ip_or_blank, node_ips
 from lannoc_watchtower_arp import (
     check_arp_dhcp_guard,
     list_runbooks_and_incidents,
@@ -52,10 +53,10 @@ def simulate_chaos_failover(
     cut_node_ids: list[str] | None = None,
     cut_link_keys: list[str] | None = None,
 ) -> dict[str, Any]:
-    nodes = [n for n in (topology.get("nodes") or []) if n.get("id")]
-    links = topology.get("links") or []
-    cut_nodes = {str(x) for x in (cut_node_ids or []) if x}
-    cut_links = {str(x) for x in (cut_link_keys or []) if x}
+    nodes = [n for n in (topology.get("nodes") or []) if isinstance(n, dict) and n.get("id")]
+    links = [lk for lk in (topology.get("links") or []) if isinstance(lk, dict)]
+    cut_nodes, cut_links = (
+        {str(x) for x in (ids if isinstance(ids, (list, tuple, set)) else [ids]) if x} for ids in (cut_node_ids, cut_link_keys))
 
     node_map = {str(n["id"]): n for n in nodes}
     adj: dict[str, set[str]] = {nid: set() for nid in node_map}
@@ -73,44 +74,37 @@ def simulate_chaos_failover(
         adj[a].add(b)
         adj[b].add(a)
 
-    # Identify WAN / gateway / router roots
-    roots = [
-        nid for nid, n in node_map.items()
-        if nid not in cut_nodes and (
-            str(n.get("category") or "").lower() in ("wan", "modem", "router", "firewall")
-            or nid in ("wan", "modem-isp", "gw-1")
-        )
-    ]
-    if not roots and node_map:
-        first = next((nid for nid in node_map if nid not in cut_nodes), None)
-        if first:
-            roots = [first]
+    # The network hangs on the internet; without it on the map, on the modem, and else on the routers.
+    orig_roots: list[str] = []
+    for names in (("wan",), ("modem", "modem-isp"), ("router", "firewall", "gw-1")):
+        found = [nid for nid, n in node_map.items() if str(n.get("category") or "").lower() in names or nid in names]
+        if any(adj_orig[nid] for nid in found):
+            orig_roots = found
+            break
+    orig_roots = orig_roots or list(node_map)[:1]
+    roots = [nid for nid in orig_roots if nid not in cut_nodes]
 
-    def _bfs(graph: dict[str, set[str]], start_ids: list[str]) -> set[str]:
-        seen = set(start_ids)
+    def _bfs(graph: dict[str, set[str]], start_ids: list[str]) -> dict[str, int]:
+        """{device: steps from the start}"""
+        seen = {nid: 0 for nid in start_ids}
         q = deque(start_ids)
         while q:
             cur = q.popleft()
             for nb in graph.get(cur, ()):
                 if nb not in seen:
-                    seen.add(nb)
+                    seen[nb] = seen[cur] + 1
                     q.append(nb)
         return seen
 
-    orig_roots = [
-        nid for nid, n in node_map.items()
-        if str(n.get("category") or "").lower() in ("wan", "modem", "router", "firewall")
-        or nid in ("wan", "modem-isp", "gw-1")
-    ] or (list(node_map.keys())[:1])
-    reachable_before = _bfs(adj_orig, orig_roots)
-    reachable_after = _bfs(adj, roots)
+    before = _bfs(adj_orig, orig_roots)
+    reachable_before, reachable_after = set(before), set(_bfs(adj, roots))
 
     isolated = sorted(
         [
             {
                 "id": nid,
                 "label": str(node_map[nid].get("label") or nid),
-                "ip": str((node_map[nid].get("ips") or [""])[0]),
+                "ip": next(iter(node_ips(node_map[nid])), ""),
                 "critical": bool(node_map[nid].get("critical")),
                 "category": str(node_map[nid].get("category") or ""),
             }
@@ -119,36 +113,27 @@ def simulate_chaos_failover(
         key=lambda x: (not x["critical"], x["label"].lower()),
     )
 
-    # Nodes that lost at least one link/neighbor yet stayed reachable via a redundant path
+    # Devices that lost their way to the internet and still reach it another way
     failover_survived = []
     for nid in sorted(reachable_after):
-        if len(adj[nid]) < len(adj_orig[nid]):
+        if any(before[nb] < before.get(nid, 0) for nb in adj_orig[nid] - adj[nid] if nb in before):
             failover_survived.append({
                 "id": nid,
                 "label": str(node_map[nid].get("label") or nid),
                 "remainingLinks": len(adj[nid]),
             })
 
-    # Predict which Visual Flows would trigger
-    impacted_tokens = set()
-    for nid in (cut_nodes | {x["id"] for x in isolated}):
-        n = node_map.get(nid) or {}
-        impacted_tokens.add(nid.lower())
-        if n.get("label"):
-            impacted_tokens.add(str(n["label"]).lower())
-        for ip in (n.get("ips") or []):
-            impacted_tokens.add(str(ip).lower())
-
+    # The automations that would start: "device offline" for one of these, by its id, name or address, as the engine compares
+    gone = set()
+    for nid in (cut_nodes & set(node_map)) | {x["id"] for x in isolated}:
+        gone |= {str(t).strip().lower() for t in (nid, node_map[nid].get("label"), *node_ips(node_map[nid])) if t}
     triggered_flows = []
     for fl in v41.list_flows(saved):
-        if not fl.get("enabled", True):
-            continue
-        for fn in (fl.get("nodes") or []):
-            if str(fn.get("type") or "").startswith("trigger_"):
-                tgt = str((fn.get("cfg") or {}).get("target") or "").strip().lower()
-                if tgt and any(tgt in tok or tok in tgt for tok in impacted_tokens if tok):
-                    triggered_flows.append({"id": fl.get("id"), "name": fl.get("name"), "target": tgt})
-                    break
+        targets = [str((fn.get("cfg") or {}).get("target") or "").strip() for fn in (fl.get("nodes") or [])
+                   if isinstance(fn, dict) and fn.get("type") == "trigger_offline"]
+        hit = next((tgt for tgt in targets if tgt.lower() in gone), "")
+        if hit and fl.get("enabled", True):
+            triggered_flows.append({"id": fl.get("id"), "name": fl.get("name"), "target": hit})
 
     return {
         "ok": True,
@@ -176,7 +161,7 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
     assets_csv = v40.export_assets_csv(topology)
     drift = get_config_drift_status(saved, topology, data_dir)
 
-    today = time.strftime("%Y-%m-%d")
+    today = time.strftime("%Y-%m-%d", time.gmtime())
     tls_res = [r for r in (ssl_rep.get("results") or []) if isinstance(r, dict)]
     tls_bad = [r for r in tls_res if r.get("status") in ("critical", "err")]
     nodes = topology.get("nodes") or []
@@ -254,7 +239,7 @@ DNSBL_ZONES = [
 
 
 def _http_get_text(url: str, timeout: float = 4.0) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "LAN-NOC/4.4"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Z9-Control-Center"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", errors="replace").strip()
 
@@ -270,7 +255,7 @@ def check_public_net_intel() -> dict[str, Any]:
     try:
         j = json.loads(_http_get_text("https://ipwho.is/", timeout=4.5))
         if j.get("success") is not False:
-            ipv4 = str(j.get("ip") or "")
+            ipv4, ipv6 = ip_or_blank(j.get("ip"), 4), ip_or_blank(j.get("ip"), 6)
             conn = j.get("connection") if isinstance(j.get("connection"), dict) else {}
             if conn.get("asn"):
                 asn = f"AS{conn['asn']}"
@@ -281,25 +266,23 @@ def check_public_net_intel() -> dict[str, Any]:
 
     if not ipv4:
         try:
-            ipv4 = _http_get_text("https://api.ipify.org", timeout=3.5)
+            ipv4 = ip_or_blank(_http_get_text("https://api.ipify.org", timeout=3.5), 4)
         except Exception:
             pass
 
     try:
-        v6 = _http_get_text("https://api6.ipify.org", timeout=2.5)
-        if ":" in v6:
-            ipv6 = v6
+        ipv6 = ip_or_blank(_http_get_text("https://api6.ipify.org", timeout=2.5), 6) or ipv6
     except Exception:
         pass
 
-    if ipv4:
+    if ipv4 or ipv6:
         try:
-            rdns = socket.gethostbyaddr(ipv4)[0]
+            rdns = socket.gethostbyaddr(ipv4 or ipv6)[0]
         except Exception:
             rdns = ""
 
     dnsbl: list[dict[str, Any]] = []
-    if ipv4 and len(ipv4.split(".")) == 4:
+    if ipv4:
         from lannoc_dnsbl_audit import lookup_dnsbl
         for label, zone in DNSBL_ZONES:
             listed, ans = lookup_dnsbl(ipv4, zone)
@@ -324,7 +307,7 @@ def check_public_net_intel() -> dict[str, Any]:
 def _route_compliance_pack(req: Any) -> None:
     # Holds the full topology, asset register and backup / TLS state: administrators only (as backups).
     if not req.http._report_admin_ok():
-        req.send(403, {"ok": False, "error": "Only an administrator can download the compliance pack."})
+        req.send(403, {"ok": False, "error_key": "baselineAuthReq", "error": "Admin PIN or API Key required"})
         return
     data, fname = build_compliance_audit_pack_zip(req.settings(), req.topology(), req.data_dir)
     req.send_bytes(200, "application/zip", data, {"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})

@@ -27,7 +27,7 @@ def _route_presence(req: Any) -> None:
     now = time.time()
     with _LOCK:
         if cid:
-            _CLIENTS[cid] = {"username": usr.get("username") or "guest", "displayName": usr.get("displayName") or "Guest", "tab": tab, "lastSeen": now}
+            _CLIENTS[cid] = {"username": usr.get("username") or "", "displayName": usr.get("displayName") or "", "admin": req.is_admin(), "tab": tab, "lastSeen": now}
         for k in [k for k, v in _CLIENTS.items() if now - v["lastSeen"] > ONLINE_SECONDS]:
             _CLIENTS.pop(k, None)
         users = list(_CLIENTS.values())

@@ -231,6 +231,7 @@
 
   function setAuthToken(tok) {
     const clean = tok ? String(tok) : "";
+    const isNew = clean && clean !== getAuthToken();
     safeSessionSet(AUTH_TOKEN_KEY, clean);
     try {
       if (clean) localStorage.setItem("lanmap_admin_token_v1", clean);
@@ -244,14 +245,22 @@
         syncingToken = false;
       }
     }
+    if (isNew) window.dispatchEvent(new CustomEvent("lanmap:signed-in"));
   }
 
   function isLocked() {
     return Boolean(authState.pinEnabled && !authState.unlocked);
   }
 
+  // Opened through the link of a read-only profile: it stays read-only as long as the page is open.
+  let viewReadOnly = false;
+  function setViewReadOnly() {
+    viewReadOnly = true;
+    applyAuthState();
+  }
+
   function isReadOnly() {
-    if (isLocked()) return true;
+    if (isLocked() || viewReadOnly) return true;
     if (localReadOnlyOverride !== null) return Boolean(localReadOnlyOverride);
     try {
       if (authState.unlocked && sessionStorage.getItem("lanmap_unlocked_admin_v1") === "1") {
@@ -2252,9 +2261,9 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
       onSettingsLoaded(res);
-      showBoxMsg(msgId, "ok", `✓ Saved ${label} cleared.`);
+      showBoxMsg(msgId, "ok", window.LanMapCore.serverText("alSecretCleared", "✓ {label}: removed from the server.", { label }));
     } catch (err) {
-      showBoxMsg(msgId, "err", `Failed to clear ${label}: ${err.message}`);
+      showBoxMsg(msgId, "err", `${t("ui.saveFailed", "Failed to save settings")}: ${err.message}`);
     }
   }
 
@@ -2683,13 +2692,13 @@
           body: JSON.stringify({ kind, host, apiKey, port, user })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-        showBoxMsg(msgId, "ok", `✓ ${res.message || "Connection succeeded."}`);
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        showBoxMsg(msgId, "ok", `✓ ${window.LanMapCore.serverText(res.message_key, res.message, res.message_params)}`);
       } catch (err) {
         const rawErr = String(err?.message || "");
         const errTxt = /failed to fetch/i.test(rawErr)
           ? t("ui.failedToFetch", rawErr)
-          : (/Enter a .* IP or URL first/i.test(rawErr) ? t("ui.enterWinIpFirst", rawErr).replace(/^⚠\s*/, "") : rawErr);
+          : rawErr;
         showBoxMsg(msgId, "err", `⚠ ${errTxt}`);
       } finally {
         if (triggerBtn && triggerBtn.isConnected) {
@@ -2697,6 +2706,11 @@
           triggerBtn.replaceChildren(...prev);
         }
       }
+    }
+    // An address typed into an empty card switches the card on.
+    for (const [host, box] of [["set-prusa-host", "set-prusa-enabled"], ["set-truenas-host", "set-truenas-enabled"], ["set-win-host", "set-windows-enabled"]]) {
+      byId(host)?.addEventListener("focus", (e) => { e.target.dataset.wasEmpty = e.target.value.trim() ? "" : "1"; });
+      byId(host)?.addEventListener("input", (e) => { if (e.target.dataset.wasEmpty && e.target.value.trim() && byId(box)) byId(box).checked = true; });
     }
     byId("btn-test-prusalink")?.addEventListener("click", (e) => testIntegrationConn("prusa", e.currentTarget));
     byId("btn-test-truenas")?.addEventListener("click", (e) => testIntegrationConn("truenas", e.currentTarget));
@@ -2935,6 +2949,7 @@
     exportMarkdown,
     isLocked,
     isReadOnly,
+    setViewReadOnly,
     refreshAuthStatus,
     openPinModal,
     getAuthToken,

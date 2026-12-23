@@ -20,7 +20,6 @@ def _route_ping(req: Any) -> None:
         if lannoc_asus_sync.router_type(req.settings()) == "asus":
             caps.append("asus-live")
     branch, sha = req.service("build")
-    get_new_macs, _ = req.service("new_macs")
     req.send(200, {
         "ok": True,
         "service": "lanmap",
@@ -31,7 +30,6 @@ def _route_ping(req: Any) -> None:
         "capabilities": caps,
         "asusConfigured": has_router,
         "dirigeraConfigured": bool(req.service("smart_home")["dirigera"].is_configured),
-        "newMacCount": len(get_new_macs()),
     })
 
 

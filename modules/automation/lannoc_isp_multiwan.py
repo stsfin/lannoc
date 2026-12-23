@@ -166,12 +166,13 @@ def build_isp_evidence_pack_html(data_dir: Path, saved: Optional[Dict[str, Any]]
         f"<td style='color:{'#16a34a' if p.get('ok') else '#dc2626'};font-weight:700'>{'OK' if p.get('ok') else 'OUTAGE'}</td>"
         f"<td>{_cell(p.get('lossPct'), '%')}</td><td>{_cell(p.get('latencyMs') if p.get('ok') else None, ' ms')}</td></tr>"
         for p in shown) or "<tr><td colspan='5'>No probe samples captured yet.</td></tr>"
+    from lannoc_wan_speedtest import local_text
     tests = _speed_tests(data_dir, saved or {})
 
     def share(got: Any, want: Any) -> str:
         return f"{_cell(got or None, ' Mbps')}" + (f" ({round(float(got) / float(want) * 100)}%)" if got and want else "")
     speed_rows = "".join(
-        f"<tr><td>{_cell(str(r.get('ts', ''))[:19].replace('T', ' '))}</td><td>{share(r.get('down_mbps'), down)}</td>"
+        f"<tr><td>{_cell(local_text(r.get('ts')))}</td><td>{share(r.get('down_mbps'), down)}</td>"
         f"<td>{share(r.get('up_mbps'), up)}</td><td>{_cell(r.get('idle_ms') or None, ' ms')}</td></tr>"
         for r in tests[:20]) or "<tr><td colspan='4'>No speed tests have been run yet.</td></tr>"
     avg_down = round(sum(float(r["down_mbps"]) for r in tests) / len(tests), 1) if tests else None

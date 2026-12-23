@@ -18,6 +18,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from lannoc_common import node_ips, node_macs
+
 WG_ONLINE_SEC = 210
 
 
@@ -247,13 +249,15 @@ def _route_local_peers(req: Any) -> None:
     req.send(200, fetch_vpn_peers())
 
 
+_KINDS = {"wireguard": "WireGuard", "tailscale": "Tailscale", "headscale": "Headscale", "netbird": "NetBird", "zerotier": "ZeroTier"}
+
+
 def _route_vpn_inventory(req: Any) -> None:
     """The VPN peers of this server matched to map devices, and the site-to-site tunnels drawn on the map."""
     topo = req.topology()
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     by_id = {n.get("id"): n for n in nodes if n.get("id")}
-    by_ip = {str(ip).strip(): n for n in nodes for ip in (n.get("ips") or []) if ip}
-    gw = next((n for n in nodes if n.get("category") == "router"), None) or {}
+    by_ip = {ip: n for n in nodes for ip in node_ips(n)}
     inv: list[dict[str, Any]] = []
     for p in (fetch_vpn_peers().get("peers") or []):
         if not isinstance(p, dict):
@@ -261,12 +265,12 @@ def _route_vpn_inventory(req: Any) -> None:
         tip = str(p.get("ip") or p.get("tunnelIp") or "").strip()
         matched = by_ip.get(tip) or {}
         inv.append({
-            "type": str(p.get("type") or "WireGuard"),
+            "type": str(p.get("type") or _KINDS.get(str(p.get("kind") or "").lower()) or p.get("kind") or "WireGuard"),
             "name": str(p.get("name") or p.get("id") or tip or "Peer"),
             "tunnelIp": tip,
             "endpoint": str(p.get("endpoint") or ""),
-            "mac": str(matched.get("mac") or ""),
-            "connectedTo": str(gw.get("label") or "Gateway"),
+            "mac": next(iter(node_macs(matched)), ""),
+            "connectedTo": "",  # the VPN of this server; no device on the map is known to be its other end
             "site": str(matched.get("site") or ""),
             "online": bool(p.get("online", True)),
             "source": "vpn-peers",
@@ -278,12 +282,12 @@ def _route_vpn_inventory(req: Any) -> None:
         inv.append({
             "type": "Site-to-Site VPN",
             "name": f"{a.get('label', l.get('from'))} ↔ {b.get('label', l.get('to'))}",
-            "tunnelIp": str((b.get("ips") or [""])[0]),
+            "tunnelIp": next(iter(node_ips(b)), ""),
             "endpoint": str(l.get("label") or "Tunnel"),
-            "mac": str(b.get("mac") or ""),
+            "mac": next(iter(node_macs(b)), ""),
             "connectedTo": str(a.get("label") or ""),
             "site": str(b.get("site") or a.get("site") or ""),
-            "online": bool(b.get("online", True)),
+            "online": a.get("online") is not False and b.get("online") is not False,
             "source": "topology",
         })
     req.send(200, {"ok": True, "items": inv})

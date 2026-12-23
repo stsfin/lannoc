@@ -7,7 +7,7 @@
 [Setup]
 AppId={{8D6B4F3A-5A9E-4B1C-9E2F-1C4D7A8B9E01}
 AppName=Z9 Control Center RMM Agent
-AppVersion=5.29.0
+AppVersion=5.29.1
 AppPublisher=Z9 Control Center
 DefaultDirName={autopf}\LAN-NOC-Agent
 DefaultGroupName=Z9 Control Center Agent

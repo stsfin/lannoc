@@ -559,6 +559,25 @@ def node_of_integration(nodes: Any, host_name: str, word: str) -> str | None:
     return named[0] if len(named) == 1 else None
 
 
+def switched_on(cfg: dict[str, Any], kind: str) -> bool:
+    """Whether the card of prusa, truenas or windows is on. One that was never switched is on once it has an address."""
+    return cfg.get(f"{kind}Enabled") is not False
+
+
+def windows_logins(cfg: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """{address: {host, port, user, pass}} of the Windows computers in Settings: the main one (or several, which share its
+    sign-in) and the servers added below it with their own. Empty while the card is off."""
+    if not switched_on(cfg, "windows"):
+        return {}
+    main = {"port": int(_to_float(cfg.get("windowsPort")) or 22), "user": str(cfg.get("windowsUser") or "").strip(), "pass": str(cfg.get("windowsPass") or "").strip()}
+    out = {h.lower(): {"host": h, **main} for h in re.split(r"[,;\s]+", str(cfg.get("windowsHost") or "")) if h}
+    for w in cfg.get("windowsServers") or []:
+        host = str(w.get("host") or "").strip() if isinstance(w, dict) else ""
+        if host:
+            out.setdefault(host.lower(), {"host": host, "port": int(_to_float(w.get("port")) or 22), "user": str(w.get("user") or "").strip(), "pass": str(w.get("pass") or "").strip()})
+    return out
+
+
 def plan_metrics_targets(
     topo: dict[str, Any],
     integrations_cfg: dict[str, Any],
@@ -576,13 +595,9 @@ def plan_metrics_targets(
     else:
         candidates = [n for n in nodes if isinstance(n, dict)]
 
-    prusa_url, prusa_host_name = _build_base_url(str(integrations_cfg.get("prusaHost") or ""), "http")
-    truenas_url, truenas_host_name = _build_base_url(str(integrations_cfg.get("truenasHost") or ""), "https")
-    win_host_raw = str(integrations_cfg.get("windowsHost") or "").strip()
-    win_port = int(_to_float(integrations_cfg.get("windowsPort")) or 22)
-    win_user = str(integrations_cfg.get("windowsUser") or "").strip()
-    win_pass = str(integrations_cfg.get("windowsPass") or "").strip()
-    win_hosts = {h.strip().lower() for h in re.split(r"[,;\s]+", win_host_raw) if h.strip()}
+    prusa_url, prusa_host_name = _build_base_url(str(integrations_cfg.get("prusaHost") or "") if switched_on(integrations_cfg, "prusa") else "", "http")
+    truenas_url, truenas_host_name = _build_base_url(str(integrations_cfg.get("truenasHost") or "") if switched_on(integrations_cfg, "truenas") else "", "https")
+    logins = windows_logins(integrations_cfg)
 
     prusa_nid = node_of_integration(nodes, prusa_host_name, "prusa")
     truenas_nid = node_of_integration(nodes, truenas_host_name, "truenas")
@@ -603,7 +618,8 @@ def plan_metrics_targets(
         do_exporter = bool(ips) and (9100 in ports) and (target_id is not None or node.get("online") is True)
         do_prusa = bool(prusa_url) and (nid == prusa_nid)
         do_truenas = bool(truenas_url) and (nid == truenas_nid)
-        matched_win_ip = next((ip for ip in ips if ip.lower() in win_hosts), "")
+        matched_win_ip = next((ip for ip in ips if ip.lower() in logins), "")
+        login = logins.get(matched_win_ip.lower()) or {"port": 9182, "user": "", "pass": ""}
         do_windows = bool(matched_win_ip) or (bool(ips) and (9182 in ports) and (target_id is not None or node.get("online") is True))
 
         if do_exporter or do_prusa or do_truenas or do_windows:
@@ -619,9 +635,9 @@ def plan_metrics_targets(
                 "doWindows": do_windows,
                 "windowsHost": matched_win_ip or (ips[0] if ips else ""),
                 # The password goes only to the computers named in Settings, not to everything that has port 9182 open.
-                "windowsPort": win_port if matched_win_ip else 9182,
-                "windowsUser": win_user if matched_win_ip else "",
-                "windowsPass": win_pass if matched_win_ip else "",
+                "windowsPort": login["port"],
+                "windowsUser": login["user"],
+                "windowsPass": login["pass"],
             })
     return jobs
 

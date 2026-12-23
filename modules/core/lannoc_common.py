@@ -5,7 +5,9 @@ topology node helpers so feature modules do not duplicate boilerplate.
 """
 from __future__ import annotations
 
+import hmac
 import http.client
+import ipaddress
 import json
 import math
 import os
@@ -328,6 +330,29 @@ def node_ips(node: Any) -> list[str]:
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
 
 
+def node_ports(node: Any) -> list[int]:
+    """Every open port of a map device: the ones a scan found and those of its services."""
+    if not isinstance(node, dict):
+        return []
+    listed = [x for key in ("ports", "services") if isinstance(node.get(key), list) for x in node[key]]
+    out = set()
+    for x in listed:
+        try:
+            out.add(int(x.get("port") if isinstance(x, dict) else x))
+        except (TypeError, ValueError):
+            continue
+    return sorted(p for p in out if 1 <= p <= 65535)
+
+
+def ip_or_blank(text: Any, version: int) -> str:
+    """The address in an answer from outside when it is one of this version; "" for anything else, such as a sign-in page."""
+    try:
+        ip = ipaddress.ip_address(str(text or "").strip())
+    except ValueError:
+        return ""
+    return str(ip) if ip.version == version else ""
+
+
 def clean_mac(raw: Any) -> str:
     """AA:BB:CC:DD:EE:FF from any usual way to write it, or "" when it is no device's address."""
     s = str(raw or "").strip().upper()
@@ -351,6 +376,23 @@ def main_ip_follows(topo: dict[str, Any]) -> None:
     for node in topo.get("nodes") or []:
         if isinstance(node, dict) and node.get("ip") and isinstance(node.get("ips"), list) and node["ip"] not in node["ips"]:
             node["ip"] = next((ip for ip in node["ips"] if ip and (":" in str(ip)) == (":" in str(node["ip"]))), node["ip"])
+
+
+def same_secret(given: Any, expected: Any) -> bool:
+    """Whether a caller knows the secret. As bytes: compare_digest() raises on text with letters outside ASCII. Without an
+    expected secret nobody does."""
+    want = str(expected or "").encode("utf-8", "replace")
+    return bool(want) and hmac.compare_digest(str(given or "").strip().encode("utf-8", "replace"), want)
+
+
+def caller_address(headers: Any, connection: str) -> str:
+    """Who called, for a log: the address of the connection, and behind it the one a proxy names. That header can be
+    written by anyone, so it never stands alone."""
+    try:
+        named = str(ipaddress.ip_address(str(headers.get("X-Forwarded-For") or "").split(",")[0].strip()))
+    except ValueError:
+        named = ""
+    return f"{connection} \u2190 {named}" if named and named != connection else connection
 
 
 def url_without_secrets(url: Any) -> str:

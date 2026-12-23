@@ -6,6 +6,7 @@ __pycache__/
 *.pyo
 *.zip
 settings.json
+settings.damaged-*.json
 history.json
 status_history.json
 public-ip-history.json

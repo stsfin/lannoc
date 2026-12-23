@@ -4,7 +4,30 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Backups You Can Restore, Alerts That Arrive and Devices That Say What Is Wrong (v5.29.0)
+## Latest: Right Speed Tests, a Map That Keeps Its Devices and Safer Settings (v5.29.1)
+
+### Internet
+- **Speed test**: on your own Speedtest Tracker from every button and schedule, or Z9's own test with eight connections.
+- **Internet latency**: only measured values, and never old ones as current.
+
+### Map and Side Panel
+- **Scans and syncs** bring devices the server has added to the open page, so the next save keeps them.
+- **Connections, devices by room and offline devices** fold up in the side panel.
+- **Replay clip** plays outages in the order they happened.
+- **What-if simulator** and **health score** follow the real way to the internet and only known states.
+
+### Settings
+- **More Windows servers**, each with its own sign-in, and working switches for PrusaLink, TrueNAS and Windows Server.
+- **A damaged settings file** is kept instead of overwritten.
+- **Dashboard profiles** can show every tab, and read-only ones stay read-only.
+
+### For Other Systems
+- **API description** at `/api/docs` in valid OpenAPI, with a page in the manual.
+- **Helpdesk tickets** work both ways without going round in circles.
+
+---
+
+## Backups You Can Restore, Alerts That Arrive and Devices That Say What Is Wrong (v5.29.0)
 
 ### Backups and Moving
 - **Offsite backup**: opens its encrypted copies again on the page, has its own schedule, and a failed one raises an alert.

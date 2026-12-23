@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_airgap_bundle import _checksum
-from lannoc_backup_routes import backup_before_replacing
+from lannoc_backup_routes import replace_map
 from lannoc_common import append_audit, now_iso, read_json, write_json
 from lannoc_msp_fleet_data import customer_scope
 from lannoc_rmm_endpoint_tools import confirmed_actor
@@ -54,13 +54,7 @@ def load_into(req: Any, files: dict[str, Any]) -> list[str]:
     import lannoc_msp_ops as desk
     import lannoc_rmm_agent as rmm
     if "topology.json" in files:
-        with req.service("scan_lock"):
-            backup_before_replacing(req, "a standby copy")
-            topo = files["topology.json"]
-            now, new = ((t.get("meta") or {}).get("version") or 1 for t in (req.topology(), topo))
-            topo["meta"] = {**(topo.get("meta") or {}), "version": max(int(now), int(new)) + 1}  # open browsers see that it changed
-            topo["meta"].pop("pgVersion", None)
-            req.service("save_topology")(topo)
+        replace_map(req, files["topology.json"], "a standby copy")
     if "rmm_agents.json" in files:
         with rmm._STATE_LOCK:
             rmm._save_state(req.data_dir, files["rmm_agents.json"])
