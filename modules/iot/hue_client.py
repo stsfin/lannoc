@@ -24,7 +24,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import (
     add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, port_error, repair_error, request_error, setup_error,
 )
@@ -564,8 +564,7 @@ def _find_hue_hub_node(nodes: list[dict[str, Any]], host: str = "") -> dict[str,
         for n in nodes:
             if not isinstance(n, dict):
                 continue
-            ips = n.get("ips") or []
-            if clean_host in ips:
+            if clean_host in node_ips(n):
                 return n
     for n in nodes:
         if not isinstance(n, dict):

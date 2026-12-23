@@ -21,7 +21,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, request_error, setup_error
 
 
@@ -212,7 +212,7 @@ PROTOCOL_LABEL = {"zigbee": "Zigbee", "matter": "Matter", "zwave": "Z-Wave", "th
 
 def _find_homey_hub(nodes: list[Any], host: str) -> dict[str, Any] | None:
     nodes = [n for n in nodes if isinstance(n, dict) and not is_child(n)]
-    return (next((n for n in nodes if host and host in (n.get("ips") or [])), None)
+    return (next((n for n in nodes if host and host in node_ips(n)), None)
             or next((n for n in nodes if isinstance(n.get("homey"), dict)), None)
             or next((n for n in nodes if "homey" in str(n.get("label") or "").lower()), None))
 

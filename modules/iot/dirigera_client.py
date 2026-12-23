@@ -27,7 +27,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import (
     add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, port_error, repair_error, request_error, setup_error,
 )
@@ -557,7 +557,7 @@ def find_dirigera_hub_node(topo: dict[str, Any], host: str = "") -> dict[str, An
     clean_host = (host or "").strip()
     if clean_host:
         for node in nodes:
-            if isinstance(node, dict) and clean_host in (node.get("ips") or []):
+            if isinstance(node, dict) and clean_host in node_ips(node):
                 return node
     for node in nodes:  # a hub placed by an earlier sync
         if isinstance(node, dict) and isinstance(node.get("dirigera"), dict):
@@ -565,10 +565,9 @@ def find_dirigera_hub_node(topo: dict[str, Any], host: str = "") -> dict[str, An
     for node in nodes:
         if not isinstance(node, dict):
             continue
-        if node.get("category") == "smarthome":
-            txt = f"{node.get('label') or ''} {node.get('vendor') or ''}".lower()
-            if "ikea" in txt or "dirigera" in txt:
-                return node
+        txt = f"{node.get('label') or ''} {node.get('vendor') or ''}".lower()
+        if "dirigera" in txt or (node.get("category") == "smarthome" and "ikea" in txt):
+            return node
     return None
 
 

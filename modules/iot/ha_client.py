@@ -21,7 +21,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import (
     CHILD_KEYS, add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, request_error, rights_error, setup_error,
 )
@@ -265,7 +265,7 @@ def _guess_room_from_name(fname: str, slug: str) -> str:
 
 def _find_ha_hub(topo: dict[str, Any], ha_host: str) -> dict[str, Any] | None:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and not is_child(n)]
-    return (next((n for n in nodes if ha_host and ha_host in [str(ip) for ip in (n.get("ips") or [])]), None)
+    return (next((n for n in nodes if ha_host and ha_host in node_ips(n)), None)
             or next((n for n in nodes if "home assistant" in str(n.get("label") or "").lower() or 8123 in (n.get("ports") or [])), None))
 
 

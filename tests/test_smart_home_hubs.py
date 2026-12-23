@@ -365,6 +365,31 @@ class MapSyncOffTests(unittest.TestCase):
             self.assertEqual((len(t["nodes"]), key in hub), (count, True), key)
 
 
+class HubOnTheMapTests(unittest.TestCase):
+    SNAP = {"hub": {"name": "Syn hub"}, "name": "Syn hub", "devices": [], "totalDevices": 0, "reachableDevices": 0, "deviceCount": 0}
+    APPLY = {
+        "dirigera": lambda t, s: dirigera_client.apply_dirigera_snapshot(t, s, NOW, host="192.0.2.10"),
+        "hue": lambda t, s: hue_client.apply_hue_snapshot(t, s, NOW, host="192.0.2.10"),
+        "homey": lambda t, s: homey_client.apply_homey_snapshot(t, s, NOW, host="192.0.2.10"),
+        "ha": lambda t, s: ha_client.apply_ha_snapshot(t, [], "192.0.2.10"),
+    }
+
+    def nodes_after(self, key, **node):
+        t = {"nodes": [{"id": "dev-1", "label": "Box", "category": "iot", "x": 1, "y": 1, **node}], "links": []}
+        self.APPLY[key](t, json.loads(json.dumps(self.SNAP)))
+        return len(t["nodes"])
+
+    def test_no_second_hub_for_one_that_is_there(self):
+        for key in self.APPLY:
+            for where in ({"ips": ["192.0.2.10"]}, {"ip": "192.0.2.10"}):
+                self.assertEqual(self.nodes_after(key, **where), 1, (key, where))
+            self.assertEqual(self.nodes_after(key, ips=["192.0.2.99"]), 2, key)
+
+    def test_a_dirigera_with_an_old_address_is_known_by_its_name(self):
+        self.assertEqual(self.nodes_after("dirigera", label="My DIRIGERA", ips=["192.0.2.99"]), 1)
+        self.assertEqual(self.nodes_after("dirigera", label="IKEA lamp", ips=["192.0.2.99"]), 2)
+
+
 class PageTests(unittest.TestCase):
     def test_the_cards_show_errors_in_the_users_language(self):
         for f in ("modules/iot/lannoc-dirigera.js", "modules/iot/lannoc-hue.js", "modules/iot/lannoc-ha.js"):
