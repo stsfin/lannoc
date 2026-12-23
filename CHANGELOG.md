@@ -16,9 +16,20 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Router and Nokia Passwords Sent to Another Address**: A test of another address used the saved password, token or SNMP community there, and ASUS and UniFi sign-ins followed redirects. The saved ones now stay with their device.
 - **Windows Password and TrueNAS Key Sent to Any Address**: The metrics and power requests used the saved Windows password or TrueNAS key for whatever address they were given, and every device with port 9182 open was offered the password too. They now go only to addresses that are in the settings.
 - **TrueNAS Key Sent Without Encryption**: When HTTPS did not answer, the key was tried over plain HTTP, and TrueNAS cancels a key it gets that way. It now only goes over HTTPS. **If your TrueNAS was unreachable over HTTPS at some point, create a new key.**
-- **DNS Blocker Password in the Address**: The Pi-hole password was put in the web address, where logs keep it. Pi-hole 6 now gets it in the sign-in, and only version 5, which knows no other way, as before. No key follows a redirect.
+- **DNS Blocker Password in the Address**: The Pi-hole password was put in the web address, where logs keep it. It now goes in the sign-in of Pi-hole 6. Version 5 knows no other way than the address and is no longer supported. No key follows a redirect.
+- **Passwords in a Bundle Without Passwords**: The migration bundle still held lists of tokens, sign-ins inside addresses and *Authorization* headers. They stay out now. A bundle with passwords asks for the Admin PIN, a passkey or SSO first.
+- **An Imported Bundle Could Redirect a Password**: A bundle that named another address for a service got the password saved here for it. That password is now dropped, and settings from a file need a fresh confirmation.
+- **Bundles and Reset for Limited Roles**: Users limited to some customers could export and replace everything, and reset the server. That takes an administrator who sees every customer now, and the reset a fresh confirmation.
+- **Any File as a Picture**: A map bundle could put any kind of file among the pictures. Only real pictures are taken, and the page says how many files were left out.
+- **The Setup Page Told Strangers the Network**: Once Z9 is set up, only an administrator is told its networks.
 
 ### Added & Changed
+- **Pi-hole 6 or Newer**: Version 5 is no longer supported. **If you still have Pi-hole 5, update it.** The *DNS blocker* card says which versions work and names the problem when an older one answers.
+- **Map Bundle Brings Everything Back**: Importing the ZIP restored the map and pictures only. The history and known MAC addresses it holds come back too.
+- **Imports Ask First**: A map file, a map bundle and a migration bundle say what they replace before they do it. A damaged file is refused and changes nothing. Without room for a backup of the current map nothing is replaced.
+- **Baseline Compares More**: Rooms and VLANs too, with device names instead of ids for links. The same cable drawn from the other end is no change.
+- **Drift Alert for Every Change**: It only counted missing devices, new devices and missing links. Changed devices and new links count too.
+- **Factory Reset Says What Goes**: The window says that the Admin PIN and settings go without a backup, and what stays. The old baseline is removed with the map.
 - **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
 - **Bulk Actions Say What They Skipped**: Up to 500 endpoints at a time, where all after the first 100 were left out without a word. A script goes only to systems that can run it, and the page says how many were skipped and why.
 - **Installers Keep the Old Agent Until the New One Is Enrolled**: With an expired token or no connection, the agent that runs now stays as it is. Running the installer again on Linux replaces an agent that is running, which failed before.
@@ -125,6 +136,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **APC Smart-UPS**: Its model was asked with the wrong command, and its status was shown as a bare code.
 - **Slow Lookups Held Up the Map**: MAC lookups, service checks and *LLDP / CDP Discovery* blocked scans and saving until every device had answered.
 - **Removing One Certificate**: Adding or removing an entry sent the whole list, so an entry somebody else had just added was lost.
+- **Admin PIN Replaced by a Bundle**: Importing a migration bundle put in the Admin PIN of the server it came from. The PIN of this server stays.
+- **Old Map After an Import**: An imported map, the wizard and the reset could lower the map's version, so other open browsers kept showing the old one.
+- **Setup Wizard That Did Not Come Back**: It counted as done even when it failed. It now checks the subnet, the router and the database before it changes anything, and keeps going only when all are right.
+- **MAC Lookup Although the Box Was Empty**: After the wizard, MAC addresses went to the lookup service even without *MAC device recognition* ticked.
+- **Very Large Networks**: A scan of a network like 10.0.0.0/8 listed 16 million addresses first and held up the map.
+- **Pictures Gone After Undo**: Removing a photo or floor plan deleted its file at once, so undo, an unsaved page and map backups lost it. The file stays now.
+- **Wrong Floor Plan Removed**: With a floor selected, *Remove* took away the general floor plan instead of the one shown.
+- **Damaged Baseline**: It gave a raw error, and results were partly in English. Bundles, pictures and the wizard now explain errors in all 31 languages too.
+- **Devices Without a Position**: A map file whose devices have no place on the map broke the drawing. They are put in a grid.
 
 ## [5.28.1] — 2026-12-23
 

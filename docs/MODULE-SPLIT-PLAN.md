@@ -1010,6 +1010,29 @@ Audit progress:
   - *Not tried*: a real UPS, Pi-hole, AdGuard, Shelly or TrueNAS, a plug through a real Home Assistant, a whole SSH sign-in with a password.
   - *Left*: some names in lists and tooltips are English (*Shelly Smart Plug*, *Warn Days*).
   - *Tests*: `test_device_probes`, `test_device_services`, `test_device_tool_routes`, `test_automation_locks`.
+- **Batch 30 (the map in and out)**
+  - *Result*, 8 features:
+    - 0 worked as promised in every case.
+    - 8 worked in part: migration bundle, map bundle (ZIP), map file, setup wizard, factory reset, pictures and floor plans, golden baseline, drift alerts.
+  - *Fixed*:
+    - Security: secrets left in a bundle without secrets, a saved password sent to the address a bundle names, no confirmation, limited roles, any file as a picture, networks told to strangers.
+    - Bundles: the Admin PIN was replaced, history and MAC addresses did not come back, a bad picture failed after the map was already replaced.
+    - Map: damaged maps were accepted, the version went backwards, devices without a position broke the drawing.
+    - Wizard: done even when it failed, router address not checked, MAC lookup without the box, 16 million addresses for a /8.
+    - Reset: old baseline kept, settings cleared before the backup, no word about the Admin PIN.
+    - Pictures: deleted before undo or saving, the wrong floor plan removed.
+    - Baseline: rooms and VLANs not compared, changed devices and new links raised no alert, raw errors.
+  - *Also changed*: only Pi-hole 6 and newer is supported (asked for by Jonne). Version 5 takes its password only in the web address.
+  - *For developers*:
+    - `replace_map()` in `lannoc_backup_routes.py` is the one way to put another map in place: backup first, version up, new devices forgotten. `checked_map()` in `lannoc_backup.py` checks a map from a file.
+    - `put_settings_back()` in `lannoc_core_features.py` merges settings from a file. The Admin PIN stays, and a saved secret stays only with its own address.
+    - `lannoc_baseline.py` holds the comparison (`details` for the page, `changes` for reports) and `alert_on_drift()`, which replaced four copies.
+  - *Tried*:
+    - Made-up bundles, damaged files, a full disk, a Pi-hole 5 and 6.
+    - In a browser in Finnish: all three imports, export, baseline, floor plans with undo, the wizard with an unreachable database, the reset window up to its confirmation.
+  - *Not tried*: moving a real server to another one, a real Pi-hole, a bundle of several hundred MB.
+  - *Left*: pictures that nothing uses any more are never deleted, and the scan covers at most 254 addresses (both on the roadmap).
+  - *Tests*: `test_setup_and_bundle_routes`, `test_backup_routes`, `test_device_services`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

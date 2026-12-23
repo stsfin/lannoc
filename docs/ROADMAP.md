@@ -18,6 +18,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **SFTP backup: check the server's key**: *exists*: the offsite backup can send its ZIP over SFTP, but it does not check who answers. *To do*: show the key on the first run, save it, and refuse another one.
 - **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup, each with its own settings. *To do*: make them one.
 - **Map backups that last**: *exists*: every save makes a map backup and the newest 10 are kept. *To do*: also keep one per day for a while, so that many saves in a row do not push out all older ones.
+- **Clean up unused pictures**: *exists*: a removed photo or floor plan keeps its file, because undo and map backups may need it. *To do*: delete files that neither the map nor any backup refers to.
+- **Scan networks larger than /24**: *exists*: a scan covers the first 254 addresses. *To do*: scan larger networks in parts, without holding up the map.
 - **Offsite copy with everything in it**: *exists*: the encrypted copy holds the map, the settings and the endpoints. *To do*: add tickets, racks, images and history, and remove old uploads from Google Drive.
 - **Alerts that survive a restart**: *exists*: an alert that cannot be delivered is tried again for some hours. *To do*: keep the waiting ones on disk, and do the same for the *Alert Routing* channel.
 - **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
