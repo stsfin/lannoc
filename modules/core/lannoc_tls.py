@@ -25,6 +25,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_common import KeyedError
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -367,6 +369,23 @@ def is_valid_public_domain(domain: str) -> bool:
     return bool(_HOSTNAME_RE.match(dom))
 
 
+def _host_name(value: Any) -> str:
+    """A host name or address for the certificate and the HTTPS address, "" for none."""
+    name = str(value or "").strip().lower().rstrip(".")
+    if name and not re.fullmatch(r"[a-z0-9.:_-]{1,253}", name):
+        raise KeyedError("v89TlsName", f"{name[:80]} is not a valid host name or address.", {"name": name[:80]})
+    return name
+
+
+def _bad_port(http_port: int) -> KeyedError:
+    return KeyedError("v89TlsPort", f"The HTTPS port must be from 1 to 65535 and not {http_port}, which HTTP uses.", {"n": http_port})
+
+
+def _needs_public_name() -> KeyedError:
+    return KeyedError("v89ChkDomain", "Let's Encrypt needs a public name such as noc.example.com. An IP address and names that end in "
+                      ".local or .lan do not work.")
+
+
 def sanitize_domain_list(primary: str, extra: str | list[str] | None = None) -> list[str]:
     items: list[str] = []
     if primary and primary.strip():
@@ -428,7 +447,7 @@ def validate_cert_and_key_pem(
         ctx.load_cert_chain(
             certfile=tmp_cert,
             keyfile=tmp_key,
-            password=passphrase if passphrase else None,
+            password=passphrase or "",  # without one, OpenSSL asks for it on the server's console and waits
         )
         return True, "", fullchain
     except ssl.SSLError as exc:
@@ -521,6 +540,10 @@ class AcmeChallengeStore:
             self._tokens.clear()
 
 
+class _OwnPortHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows it lets a second program share the port, and either may get the visitor
+
+
 class _TempPort80ChallengeServer:
     """Best-effort ephemeral HTTP-01 server on port 80 during ACME issuance.
 
@@ -560,7 +583,7 @@ class _TempPort80ChallengeServer:
                 pass
 
         try:
-            srv = ThreadingHTTPServer((self.bind_host, self.port), _H)
+            srv = _OwnPortHTTPServer((self.bind_host, self.port), _H)
             srv.daemon_threads = True
             self._server = srv
             self._thread = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -628,7 +651,7 @@ class AcmeV2Client:
         headers: dict[str, str] | None = None,
     ) -> tuple[int, dict[str, str], bytes]:
         req = urllib.request.Request(url, data=body, method=method)
-        req.add_header("User-Agent", "LAN-NOC-ACME/1.0")
+        req.add_header("User-Agent", "Z9-Control-Center-ACME/1.0")
         for k, v in (headers or {}).items():
             req.add_header(k, v)
         try:
@@ -833,82 +856,41 @@ class _NullCtx:
 # Pre-flight Diagnostics (DNS + Ports)
 # ---------------------------------------------------------------------------
 def run_tls_preflight(domain: str, https_port: int = DEFAULT_HTTPS_PORT, http_port: int = 8765) -> dict[str, Any]:
+    """What can be checked from here before a certificate is asked for. Each check has a text key for the page."""
     dom = (domain or "").strip().lower().rstrip(".")
     checks: list[dict[str, Any]] = []
-    valid_dom = is_valid_public_domain(dom)
-    checks.append({
-        "id": "domain_syntax",
-        "ok": valid_dom,
-        "label": "Public FQDN Syntax",
-        "detail": f"{dom} is a valid public domain." if valid_dom else (
-            "Enter a public FQDN (e.g. noc.example.com). Localhost, raw IPs, and .local/.lan cannot use Let's Encrypt."
-        ),
-    })
 
-    resolved_ips: list[str] = []
-    if dom:
+    def add(cid: str, state: str, key: str = "", text: str = "", **params: Any) -> None:
+        checks.append({"id": cid, "ok": state != "bad", "warn": state == "warn", "detail_key": key, "detail": text, "detail_params": params})
+
+    if is_valid_public_domain(dom):
+        add("domain", "ok", "", dom)
         try:
-            infos = socket.getaddrinfo(dom, 80, proto=socket.IPPROTO_TCP)
-            resolved_ips = sorted({str(i[4][0]) for i in infos})
-            checks.append({
-                "id": "dns_resolution",
-                "ok": len(resolved_ips) > 0,
-                "label": "DNS A / AAAA Resolution",
-                "detail": f"Resolves to: {', '.join(resolved_ips[:4])}" if resolved_ips else "No DNS records found.",
-            })
-        except Exception as exc:
-            checks.append({
-                "id": "dns_resolution",
-                "ok": False,
-                "label": "DNS A / AAAA Resolution",
-                "detail": f"DNS lookup failed for '{dom}': {exc}",
-            })
+            ips = sorted({str(i[4][0]) for i in socket.getaddrinfo(dom, 80, proto=socket.IPPROTO_TCP)})
+        except OSError:
+            ips = []
+        if ips:
+            shown = ", ".join(ips[:4])
+            add("dns", "ok", "v89ChkDnsOk", f"{dom} points to {shown}. Check that this is your public address.", name=dom, ips=shown)
+        else:
+            add("dns", "bad", "v89ChkDnsBad", f"{dom} was not found in DNS.", name=dom)
     else:
-        checks.append({
-            "id": "dns_resolution",
-            "ok": False,
-            "label": "DNS A / AAAA Resolution",
-            "detail": "No domain configured yet.",
-        })
-
-    # Check if local port 80 is free to bind (informational: port forwarding 80 -> http_port also works)
-    p80_free = False
-    try:
+        why = _needs_public_name()
+        add("domain", "bad", why.key, str(why))
+    try:  # the port only has to reach Z9: the router may also forward 80 to Z9's own HTTP port
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if os.name != "nt":  # on Windows this option would let two programs share the port
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             s.bind(("0.0.0.0", 80))
-            p80_free = True
+        add("port80", "ok", "v89Chk80Free", "Port 80 is free: Z9 opens it for the check. Your router must forward port 80 to this server.")
     except OSError:
-        p80_free = False
-    checks.append({
-        "id": "port_80",
-        "ok": True,
-        "warn": not p80_free,
-        "label": "HTTP-01 Port 80 Readiness",
-        "detail": (
-            "Local TCP port 80 is available for automatic temporary HTTP-01 binding."
-            if p80_free
-            else f"Local TCP port 80 is in use or privileged. Forward router/proxy TCP 80 → Z9 Control Center HTTP port {http_port} (path /.well-known/acme-challenge/)."
-        ),
-    })
-
-    checks.append({
-        "id": "https_port",
-        "ok": 1 <= int(https_port) <= 65535 and int(https_port) != int(http_port),
-        "label": f"HTTPS Listener Port ({https_port})",
-        "detail": (
-            f"HTTPS will listen on TCP {https_port} (forward router TCP 443 → {https_port} for clean https://{dom or 'your-domain'}/ URLs)."
-            if int(https_port) != int(http_port)
-            else f"HTTPS port ({https_port}) must differ from HTTP port ({http_port})."
-        ),
-    })
-
-    return {
-        "ok": all(c.get("ok") for c in checks),
-        "domain": dom,
-        "resolved_ips": resolved_ips,
-        "checks": checks,
-    }
+        add("port80", "warn", "v89Chk80Busy", f"Z9 cannot open port 80 here. Forward port 80 of the router to port {http_port} of this server.", n=http_port)
+    if 1 <= https_port <= 65535 and https_port != http_port:
+        add("https_port", "ok", "", str(https_port))
+    else:
+        bad = _bad_port(http_port)
+        add("https_port", "bad", bad.key, str(bad), **bad.params)
+    return {"ok": all(c["ok"] for c in checks), "domain": dom, "checks": checks}
 
 
 # ---------------------------------------------------------------------------
@@ -930,6 +912,7 @@ class TlsServerManager:
         self.config_path = self.tls_dir / "tls_config.json"
         self.cert_path = self.tls_dir / "cert.pem"
         self.key_path = self.tls_dir / "key.pem"
+        self.passphrase_path = self.tls_dir / "key.pass"  # only for an imported key that has one
         self.acme_account_key_path = self.tls_dir / "acme_account.pem"
         self.handler_cls = handler_cls
         self.bind_host = bind_host
@@ -982,6 +965,22 @@ class TlsServerManager:
         tmp.write_text(json.dumps(merged, indent=2), encoding="utf-8")
         tmp.replace(self.config_path)
         return merged
+
+    def _install(self, cert_pem: str, key_pem: str, passphrase: str = "") -> None:
+        """Puts the certificate and its key in place; the key and its passphrase are readable only by the server."""
+        self.tls_dir.mkdir(parents=True, exist_ok=True)
+        for path, text, mode in ((self.cert_path, cert_pem, 0o644), (self.key_path, key_pem, 0o600), (self.passphrase_path, passphrase, 0o600)):
+            tmp = path.with_suffix(path.suffix + ".tmp")
+            tmp.unlink(missing_ok=True)
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+            tmp.replace(path)
+
+    def _passphrase(self) -> str:
+        try:
+            return self.passphrase_path.read_text(encoding="utf-8")
+        except OSError:
+            return ""
 
     def should_redirect_http(self) -> tuple[bool, str, int]:
         with self._lock:
@@ -1047,9 +1046,9 @@ class TlsServerManager:
             try:
                 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
                 ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-                ctx.load_cert_chain(certfile=str(self.cert_path), keyfile=str(self.key_path))
+                ctx.load_cert_chain(certfile=str(self.cert_path), keyfile=str(self.key_path), password=self._passphrase())
 
-                class _TlsThreadingHTTPServer(ThreadingHTTPServer):
+                class _TlsThreadingHTTPServer(_OwnPortHTTPServer):
                     def process_request_thread(self_srv, request: Any, client_address: Any) -> None:
                         try:
                             request.settimeout(10.0)
@@ -1079,20 +1078,21 @@ class TlsServerManager:
         with self._lock:
             cfg = self.load_config()
             if "domain" in payload:
-                cfg["domain"] = str(payload.get("domain") or "").strip().lower().rstrip(".")
+                cfg["domain"] = _host_name(payload.get("domain"))
             if "san_domains" in payload:
                 raw_sans = payload.get("san_domains")
                 doms = sanitize_domain_list("", raw_sans)
-                cfg["san_domains"] = [d for d in doms if d != cfg["domain"]]
+                cfg["san_domains"] = [_host_name(d) for d in doms if d != cfg["domain"]]
             if "https_enabled" in payload:
                 cfg["https_enabled"] = bool(payload.get("https_enabled"))
             if "https_port" in payload:
                 try:
                     p = int(payload.get("https_port") or DEFAULT_HTTPS_PORT)
-                    if 1 <= p <= 65535:
-                        cfg["https_port"] = p
                 except (TypeError, ValueError):
-                    pass
+                    p = 0
+                if not 1 <= p <= 65535 or p == self.http_port:
+                    raise _bad_port(self.http_port)
+                cfg["https_port"] = p
             if "redirect_http" in payload:
                 cfg["redirect_http"] = bool(payload.get("redirect_http"))
             if "acme_email" in payload:
@@ -1117,18 +1117,7 @@ class TlsServerManager:
             return {"ok": False, "error": err}
 
         with self._lock:
-            self.tls_dir.mkdir(parents=True, exist_ok=True)
-            tmp_cert = self.cert_path.with_suffix(".tmp")
-            tmp_key = self.key_path.with_suffix(".tmp")
-            tmp_cert.write_text(fullchain, encoding="utf-8")
-            tmp_key.write_text(key_pem.strip() + "\n", encoding="utf-8")
-            try:
-                os.chmod(tmp_key, 0o600)
-            except OSError:
-                pass
-            tmp_cert.replace(self.cert_path)
-            tmp_key.replace(self.key_path)
-
+            self._install(fullchain, key_pem.strip() + "\n", passphrase if "ENCRYPTED" in key_pem else "")
             cfg = self.load_config()
             cfg["mode"] = "custom"
             cfg["last_issued_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -1138,7 +1127,8 @@ class TlsServerManager:
             # Auto-populate domain from cert CN/SAN if user hasn't set one yet
             if not cfg.get("domain"):
                 info = inspect_cert_file(self.cert_path, source="custom")
-                first_dom = (info.get("sans") or [info.get("cn") or ""])[0]
+                names = [str(n) for n in info.get("sans") or [info.get("cn") or ""]]
+                first_dom = next((n for n in names if not n.startswith("*")), "")  # nobody can open https://*.example.com
                 if first_dom:
                     cfg["domain"] = str(first_dom).strip().lower()
             self.save_config(cfg)
@@ -1169,10 +1159,9 @@ class TlsServerManager:
             if not directory_url_override:
                 for d in sans:
                     if not is_valid_public_domain(d):
-                        return {
-                            "ok": False,
-                            "error": f"'{d}' is not a valid public domain name for Let's Encrypt.",
-                        }
+                        return _needs_public_name().refusal()
+                if not sans:
+                    return _needs_public_name().refusal()
 
             cfg["domain"] = dom
             cfg["san_domains"] = [d for d in sans if d != dom]
@@ -1196,13 +1185,7 @@ class TlsServerManager:
                 raise AcmeError(f"Issued certificate failed validation: {err}")
 
             with self._lock:
-                self.tls_dir.mkdir(parents=True, exist_ok=True)
-                self.cert_path.write_text(valid_fullchain, encoding="utf-8")
-                self.key_path.write_text(key_pem, encoding="utf-8")
-                try:
-                    os.chmod(self.key_path, 0o600)
-                except OSError:
-                    pass
+                self._install(valid_fullchain, key_pem)
                 cfg = self.load_config()
                 cfg["mode"] = "letsencrypt"
                 cfg["https_enabled"] = True
@@ -1231,12 +1214,12 @@ class TlsServerManager:
             extra_names = [x for x in re.split(r"[\s,;]+", extra_names) if x]
         extra = []
         for n in extra_names or []:
-            n = str(n).strip().lower().rstrip(".")
-            if not n:
-                continue
-            if not re.fullmatch(r"[a-z0-9.:_-]{1,253}", n):
-                return {"ok": False, "error": f"Not a host name or IP address: {n}"}
-            extra.append(n)
+            try:
+                n = _host_name(n)
+            except KeyedError as exc:
+                return exc.refusal()
+            if n:
+                extra.append(n)
         with self._lock:
             cfg = self.load_config()
             names = list(dict.fromkeys(extra + [cfg.get("domain") or ""] + list(cfg.get("san_domains") or []) + local_lan_names_and_ips()))
@@ -1250,16 +1233,7 @@ class TlsServerManager:
                 except Exception:
                     key = None
             cert_pem, key_pem = generate_self_signed_p256_cert(names, days=days, key=key)
-            self.tls_dir.mkdir(parents=True, exist_ok=True)
-            tmp_cert, tmp_key = self.cert_path.with_suffix(".tmp"), self.key_path.with_suffix(".tmp")
-            tmp_cert.write_text(cert_pem, encoding="utf-8")
-            tmp_key.write_text(key_pem, encoding="utf-8")
-            try:
-                os.chmod(tmp_key, 0o600)
-            except OSError:
-                pass
-            tmp_cert.replace(self.cert_path)
-            tmp_key.replace(self.key_path)
+            self._install(cert_pem, key_pem)
             cfg["mode"] = "selfsigned"
             cfg["selfsigned_names"] = extra
             cfg["spki_sha256_b64"] = p256_spki_sha256_b64(cert_pem)
@@ -1290,7 +1264,7 @@ class TlsServerManager:
     def clear_certificate(self) -> dict[str, Any]:
         with self._lock:
             self.stop_https()
-            for p in (self.cert_path, self.key_path):
+            for p in (self.cert_path, self.key_path, self.passphrase_path):
                 try:
                     if p.exists():
                         p.unlink()

@@ -774,7 +774,7 @@
             <input id="v24-docker-urls" type="text" placeholder="${esc(t("v24DockerUrlsPh", "Docker URL(s) e.g. http://192.168.0.50:2375, http://192.168.0.60:2375"))}" style="flex:1;min-width:200px" />
           </div>
           <div class="v24-row">
-            <input id="v24-k8s-url" type="text" placeholder="${esc(t("v24K8sUrlPh", "K8s API URL (e.g. https://192.168.0.101:6443)"))}" style="flex:1;min-width:170px" />
+            <input id="v24-k8s-url" type="text" placeholder="${esc(t("v24K8sUrlPh", "K8s API URL (e.g. https://192.168.1.41:6443)"))}" style="flex:1;min-width:170px" />
             <input id="v24-k8s-ns" type="text" placeholder="${esc(t("v24K8sNsPh", "Namespace (all)"))}" style="width:115px" />
             <input id="v24-k8s-tok" type="password" placeholder="${esc(t("v24K8sTokenPh", "K8s Bearer Token (optional)"))}" style="flex:1;min-width:140px" />
             <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" id="v24-k8s-tls" /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
@@ -3653,7 +3653,7 @@
           <option value="shelly">Shelly Smart Plug (IP)</option>
           <option value="ha">Home Assistant (switch.*)</option>
         </select>
-        <input id="v33-pwr-target" type="text" placeholder="192.168.0.85 / switch.modem_plug" style="flex:1;min-width:160px" />
+        <input id="v33-pwr-target" type="text" placeholder="192.168.1.42 / switch.modem_plug" style="flex:1;min-width:160px" />
         <input id="v33-pwr-delay" type="number" min="2" max="30" value="5" style="width:62px" title="Seconds OFF" />
         <button type="button" class="btn xs primary" id="v33-pwr-go">⚡ ${esc(t("v33PowerBtn", "Power-Cycle"))}</button>
       </div>
@@ -6445,7 +6445,7 @@
     rmm_tls: ["v2513TabTls", "TLS Cert Radar", [["v85HelpTls1", "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains."], ["v85HelpTls2", "Alerts trigger at 30, 14, and 7 days before expiry so certificates can be renewed before services break."]]],
     rmm_containers: ["v2514TabContainers", "Docker / Podman Fleet", [["v85HelpCont1", "View Docker and Podman containers reported across all RMM hosts in one searchable table, including CPU/RAM and restart-loop warnings."], ["v85HelpCont2", "Use Logs, Restart, or Pull & Update to send a signed command directly to the host running that container."]]],
     rmm_wan: ["v2517TabWan", "WAN Speedtest & SLA", [["v85HelpWan1", "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F)."], ["v85HelpWan2", "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."]]],
-    rmm_nocpro: ["v28TabNocPro", "Rules, Probes & Quick Jobs", [["v85HelpNocPro1", "Auto-Assignment Rules: match endpoints by OS, Hostname, Role, Customer, or Site (using a substring in Contains) and assign them to a Policy Folder ID from Policies & PSA → Policy Tree. Click Run Rules Now to evaluate all enrolled endpoints immediately."], ["v85HelpNocPro2", "Custom SNMP OID & Sustained Probes: save custom OID/host probe definitions (note: periodic SNMP OID polling is saved-only and not active yet)."], ["v85HelpNocPro3", "Ad-Hoc Quick Jobs: enter comma-separated agent IDs, choose PowerShell or Bash, and launch a script across multiple hosts at once. Online endpoints run immediately and report Succeeded/Failed; offline endpoints are queued."]]],
+    rmm_nocpro: ["v28TabNocPro", "Rules, Probes & Quick Jobs", [["v85HelpNocPro1", "Auto-assignment rules give endpoints a policy folder and services to watch, by operating system, host name, software, service or IP prefix. They run when an endpoint checks in. A folder you gave by hand stays."], ["v88ProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."], ["v85HelpNocPro3", "Quick Jobs run one script on the endpoints you pick. An endpoint that is offline runs it when it comes back; until then you can cancel it."]]],
     rmm_policies: ["v271TabPol", "Policy Tree", [["v85HelpPol1", "Create parent and child Policy Folders (for example Base → Customer → Servers) so child folders inherit patching, watched services, tray branding, and disk thresholds from their parent."], ["v85HelpPol2", "Use a folder's ID in Auto-Assignment Rules to assign matching endpoints automatically."]]],
     rmm_psa: ["v272TabPsa", "PSA & Invoicing", [["v85HelpPsa1", "Track billable/non-billable time entries on tickets, manage per-customer Recurring Contracts, and generate monthly invoices."], ["v85HelpPsa2", "Repeated RMM alerts are deduplicated into a single open ticket with SLA status tracking."]]],
     rmm_portal: ["v273TabPortal", "Customer Portal", [["v85HelpPortal1", "Generate a customer-scoped portal token so a client can view only their own managed endpoints and invoices via /api/v56/portal/view."], ["v85HelpPortal2", "Copy the token once when created and revoke it anytime if access is no longer needed."]]],

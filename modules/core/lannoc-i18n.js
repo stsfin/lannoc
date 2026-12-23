@@ -1176,9 +1176,8 @@
     } catch {}
   }
 
-  // Hydrate server-side custom language overrides (Phase 15.2)
-  try {
-    fetch("/api/v56/i18n-overrides")
+  // The admin's own wordings. Read again after the PIN dialog: they need a sign-in when one is required.
+  const loadOverrides = () => fetch("/api/v56/i18n-overrides")
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (j && j.ok && j.overrides && typeof j.overrides === "object") {
@@ -1189,7 +1188,7 @@
         }
       })
       .catch(() => {});
-  } catch {}
+  try { loadOverrides(); } catch {}
 
   window.LanMapI18n = {
     TRANSLATIONS,
@@ -1200,6 +1199,7 @@
     setLang,
     getOverrides,
     setOverrides,
+    loadOverrides,
     getTimeFormat,
     setTimeFormat,
     getDateFormat,

@@ -1149,7 +1149,7 @@ FLOW_TEMPLATES: list[dict[str, Any]] = [
         "name": "Honeypot Alert → Circuit-Breaker → Approval → Quarantine",
         "description": "Guard against flapping, request Admin approval, then quarantine rogue host and open a P1 ticket.",
         "nodes": [
-            {"id": "n1", "type": "trigger_webhook", "label": "Honeypot / ARP Alert", "x": 30, "y": 120, "cfg": {"target": "192.168.0.99"}},
+            {"id": "n1", "type": "trigger_webhook", "label": "Honeypot / ARP Alert", "x": 30, "y": 120, "cfg": {"target": "192.168.1.99"}},
             {"id": "n2", "type": "logic_circuit_breaker", "label": "Flap Guard (3/hr)", "x": 260, "y": 120, "cfg": {"maxPerHour": 3, "cooldownSec": 300}},
             {"id": "n3", "type": "logic_approval", "label": "Admin Approval Gate", "x": 500, "y": 120, "cfg": {"prompt": "Quarantine suspicious host {{node.ip}}?"}},
             {"id": "n4", "type": "act_quarantine", "label": "Quarantine Host", "x": 750, "y": 60, "cfg": {"target": "{{node.ip}}", "reason": "Honeypot tripwire"}},

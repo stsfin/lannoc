@@ -1878,6 +1878,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/psa/alerts/dedup",
     "/api/v56/psa/alerts/autoclose",
     "/api/v56/portal/tokens/create",
+    "/api/v56/portal/tokens/revoke",
     "/api/v56/rmm-agent/ops/registry",
     "/api/v56/integrations/m365/save",
     "/api/v56/integrations/edr/save",
@@ -1890,6 +1891,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/noc/probes/save",
     "/api/v56/noc/probes/delete",
     "/api/v56/noc/quick-jobs/create",
+    "/api/v56/noc/quick-jobs/cancel",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -6573,8 +6575,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
                 try:
                     import lannoc_noc_pro as _np30
-                    if int(time.time()) % 60 < 30:
-                        _np30.poll_all_custom_probes(DATA_DIR)
+                    _np30.poll_probes_if_due(DATA_DIR)
                 except Exception as prb_exc:
                     log(f"Custom probe poll error: {prb_exc}")
                 try:
@@ -6714,6 +6715,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 log(f"Runbook card incidents moved to the incident log: {_inc_moved}")
     except Exception as exc_inc:
         log(f"Runbook incident move failed: {exc_inc}")
+    try:  # tickets customers sent with a portal token join the ticket desk once
+        from lannoc_reg_portal import move_old_portal_tickets as _move_portal_tickets
+        if _ptk_moved := _move_portal_tickets(DATA_DIR):
+            log(f"Customer portal tickets moved to the ticket desk: {_ptk_moved}")
+    except Exception as exc_ptk:
+        log(f"Customer portal ticket move failed: {exc_ptk}")
     try:  # the Ops Advisor card's windows (settings "v40Maintenance") and the RMM agent's weekly windows join the one store
         import lannoc_maintenance as _mw_boot
         from lannoc_rmm_agent import migrate_agent_maintenance_windows as _migrate_agent_mw

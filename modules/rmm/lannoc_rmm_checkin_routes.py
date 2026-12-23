@@ -51,8 +51,9 @@ def _route_telemetry(req: Any) -> None:
         _np.flush_offline_quick_jobs(
             data_dir,
             ag["agent_id"],
-            dispatch_fn=lambda a_id, scr, sh: _rmm.dispatch_signed_command(data_dir, a_id, scr, shell=sh, script_name="[QuickJob] Offline-queued", timeout_sec=60, actor="quickjob"),
+            dispatch_fn=lambda a_id, job: _rmm.dispatch_signed_command(data_dir, a_id, job["script"], shell=job["shell"], script_name=f"[QuickJob] {job.get('name', '')}", timeout_sec=60, actor=job.get("created_by") or "quickjob"),
         )
+        _np.apply_rules_at_check_in(data_dir, _rmm._load_state(data_dir).get("agents", {}).get(ag["agent_id"]) or ag)
     except Exception:
         pass
     req.send(200, res)

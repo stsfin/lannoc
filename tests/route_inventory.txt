@@ -225,6 +225,7 @@ GET /api/v56/maintenance-windows/active
 GET /api/v56/modules
 GET /api/v56/noc/pro-summary
 GET /api/v56/policies
+GET /api/v56/portal/tokens
 GET /api/v56/portal/view
 GET /api/v56/psa/custom-fields
 GET /api/v56/psa/summary
@@ -715,6 +716,7 @@ POST /api/v56/maintenance-windows/save
 POST /api/v56/modules/save
 POST /api/v56/noc/probes/delete
 POST /api/v56/noc/probes/save
+POST /api/v56/noc/quick-jobs/cancel
 POST /api/v56/noc/quick-jobs/create
 POST /api/v56/noc/rules/delete
 POST /api/v56/noc/rules/evaluate
@@ -725,6 +727,7 @@ POST /api/v56/policies/save
 POST /api/v56/portal/tickets/create
 POST /api/v56/portal/tickets/reply
 POST /api/v56/portal/tokens/create
+POST /api/v56/portal/tokens/revoke
 POST /api/v56/psa/alerts/autoclose
 POST /api/v56/psa/alerts/dedup
 POST /api/v56/psa/contracts/save

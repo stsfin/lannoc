@@ -1302,7 +1302,7 @@ volumes:
             <option value="powershell_ssh">🪟 ${esc(t("v41ConPsSshOpt", "PowerShell via SSH"))}</option>
             <option value="powershell_local">💻 ${esc(t("v41ConPsLocOpt", "Local PowerShell"))}</option>
           </select>
-          <input id="v41-con-host" list="v41-host-dl" type="text" placeholder="${esc(t("v41ConHostPh", "Host / IP (e.g. 192.168.0.101)"))}" style="flex:1;min-width:150px" />
+          <input id="v41-con-host" list="v41-host-dl" type="text" placeholder="${esc(t("v41ConHostPh", "Host / IP (e.g. 192.168.1.41)"))}" style="flex:1;min-width:150px" />
           <datalist id="v41-host-dl">${topoNodes.map((n) => `<option value="${esc(n.ip)}">${esc(n.label || n.id)}</option>`).join("")}</datalist>
           <input id="v41-con-user" type="text" value="root" placeholder="${esc(t("v41ConUserPh", "User"))}" style="width:110px" />
           <input id="v41-con-port" type="number" value="22" style="width:68px" />

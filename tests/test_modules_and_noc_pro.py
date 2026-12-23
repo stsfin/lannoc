@@ -93,7 +93,7 @@ class TestPhase28ModularAndNocPro(unittest.TestCase):
         # Offline laptop wakes up and checks in -> auto-flushed!
         flushed = np_mod.flush_offline_quick_jobs(
             self.data_dir, "laptop_off",
-            dispatch_fn=lambda a, s, sh: (dispatched.append(a) or {"ok": True, "command_id": f"c_{a}"}),
+            dispatch_fn=lambda a, job: (dispatched.append(a) or {"ok": True, "command_id": f"c_{a}"}),
         )
         self.assertEqual(flushed, 1)
         self.assertEqual(dispatched, ["online1", "laptop_off"])

@@ -80,6 +80,15 @@
     const rules = data.auto_rules || [];
     const probes = data.custom_probes || [];
     const jobs = data.quick_jobs || [];
+    // The lists to pick from; without the permission to read them the fields stay empty.
+    const [folders, agents] = await Promise.all([
+      api("/api/v56/policies").then((r) => r.folders || []).catch(() => []),
+      api("/api/v56/rmm-agent/list").then((r) => (r.agents || []).filter((a) => !a.revoked)).catch(() => []),
+    ]);
+    const folderName = (id) => (folders.find((f) => f.id === id) || {}).name || id;
+    const jobState = (s) => ({ succeeded: t("v83SevOk", "OK"), running: t("v2514Running", "Running"), failed: t("v87StFailed", "Failed"), cancelled: t("v89JobCancelled", "cancelled"), queued_offline: t("v89JobWaiting", "waits for the endpoint") }[s] || s);
+    const when = (ts) => (ts && window.LanMapI18n?.formatDateTime ? window.LanMapI18n.formatDateTime(ts) : ts || "");
+    const probeValue = (p) => (p.last_value == null ? "" : `${Math.round(p.last_value * 100) / 100}${p.kind === "snmp_oid" ? "" : " ms"}`);
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;font-size:12px">
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
@@ -91,10 +100,11 @@
             <input id="v283-name" placeholder="${esc(t("v83RuleNamePh", "Rule name (e.g. Win Servers)"))}" />
             <select id="v283-fld"><option value="os">${esc(t("v74RmmColOs", "OS"))}</option><option value="hostname">${esc(t("v83Hostname", "Hostname"))}</option><option value="software">${esc(t("v75TabSoftware", "Software"))}</option><option value="service">${esc(t("v79SvcColName", "Service"))}</option><option value="ip_prefix">${esc(t("v83IpPrefix", "IP prefix"))}</option></select>
             <input id="v283-val" placeholder="${esc(t("v83RuleValuePh", "Contains (e.g. Server)"))}" />
-            <input id="v283-pol" placeholder="${esc(t("v83PolicyFolderIdPh", "Policy folder ID"))}" />
+            <select id="v283-pol"><option value="">${esc(t("v89PickFolder", "Policy folder: none"))}</option>${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}</select>
+            <input id="v283-svc" placeholder="${esc(t("v271SvcsPh", "Watched services (comma-sep)"))}" style="grid-column:1/-1" />
           </div>
           <button type="button" class="btn xs primary" id="v283-add">${esc(t("v283AddBtn", "+ Save Auto-Rule"))}</button>
-          <div style="margin-top:8px">${rules.map((r) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(r.name)}</strong> (${esc((r.conditions || []).map((c) => `${c.field}~${c.value}`).join(", "))})</span><button class="btn xs v283-del" data-id="${esc(r.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v283Empty", "No auto-assignment rules yet."))}</div>`}</div>
+          <div style="margin-top:8px">${rules.map((r) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(r.name)}</strong> (${esc((r.conditions || []).map((c) => `${c.field}~${c.value}`).join(", "))}) → ${esc([r.target_policy_folder_id && folderName(r.target_policy_folder_id), ...(r.add_watched_services || [])].filter(Boolean).join(", "))}</span><button class="btn xs v283-del" data-id="${esc(r.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v283Empty", "No auto-assignment rules yet."))}</div>`}</div>
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
           <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
@@ -112,25 +122,26 @@
             <input id="v284-crit" type="number" step="any" placeholder="${esc(t("v88ProbeCritPh", "Critical at"))}" />
             <input id="v284-sus" type="number" value="5" placeholder="${esc(t("v83SustainedMinPh", "Sustained (min)"))}" />
           </div>
-          <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v88ProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."))}</div>
+          <div class="hint" style="margin:0 0 6px;font-size:11px">${esc(t("v88ProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."))} ${esc(t("v89ProbeNoLimits", "Leave both limits empty to be told only when there is no answer."))}</div>
           <button type="button" class="btn xs primary" id="v284-add">${esc(t("v284AddBtn", "+ Add Probe"))}</button>
-          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${esc(tf("v83MinutesShort", "{n} min", { n: Number(p.sustained_min) }))} <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(probeState(p))}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
+          <div style="margin-top:8px">${probes.map((p) => `<div style="padding:4px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between"><span><strong>${esc(p.name)}</strong> (${esc(p.host)}) · ${esc(tf("v83MinutesShort", "{n} min", { n: Number(p.sustained_min) }))} · <span title="${esc(when(p.last_checked_at))}">${esc(probeValue(p) || "—")}</span> <span class="v24-pill ${p.state === "ok" ? "ok" : "warn"}" style="font-size:9.5px">${esc(probeState(p))}</span></span><button class="btn xs v284-del" data-id="${esc(p.id)}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v284Empty", "No custom probes yet."))}</div>`}</div>
         </div>
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
         <div style="font-weight:700;margin-bottom:6px">${esc(t("v285JobsTitle", "Ad-Hoc Quick Jobs (Offline Queue + Live Matrix)"))}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr 110px;gap:6px;margin-bottom:6px">
           <input id="v285-name" placeholder="${esc(t("v83JobNamePh", "Job name (e.g. Flush DNS)"))}" />
-          <input id="v285-tgts" placeholder="${esc(t("v83AgentIdsPh", "Agent IDs (comma-separated)"))}" />
+          <select id="v285-tgts" multiple size="4" aria-label="${esc(t("v83ScEndpoints", "Endpoints"))}">${agents.map((a) => `<option value="${esc(a.agent_id)}">${a.online ? "●" : "○"} ${esc(a.hostname || a.agent_id)}</option>`).join("") || `<option disabled>${esc(t("v89NoEndpoints", "No endpoints yet"))}</option>`}</select>
           <select id="v285-sh"><option value="powershell">PowerShell</option><option value="bash">Bash</option></select>
         </div>
         <textarea id="v285-scr" rows="2" placeholder="ipconfig /flushdns" style="width:100%;font-family:monospace;font-size:11.5px;margin-bottom:6px"></textarea>
         <button type="button" class="btn xs primary" id="v285-run">${esc(t("v285RunBtn", "Launch Quick Job (Queue Offline)"))}</button>
-        <div style="margin-top:8px">${jobs.map((j) => `<div style="padding:5px 0;border-top:1px solid var(--border)"><strong>${esc(j.name)}</strong> · <span class="v24-pill ok" style="font-size:10px">${esc(tf("v83JobOk", "OK {n}", { n: j.counts.succeeded }))}</span> <span class="v24-pill warn" style="font-size:10px">${esc(tf("v83JobRun", "Running {n}", { n: j.counts.running }))}</span> <span class="badge" style="font-size:10px">${esc(tf("v83JobQueued", "Queued offline {n}", { n: j.counts.queued_offline }))}</span> <span class="v24-pill err" style="font-size:10px">${esc(tf("v83JobFail", "Failed {n}", { n: j.counts.failed }))}</span></div>`).join("") || `<div class="hint">${esc(t("v285Empty", "No quick jobs launched yet."))}</div>`}</div>
+        <div style="margin-top:8px">${jobs.map((j) => `<div style="padding:5px 0;border-top:1px solid var(--border)"><strong>${esc(j.name)}</strong> · <span class="v24-pill ok" style="font-size:10px">${esc(tf("v83JobOk", "OK {n}", { n: j.counts.succeeded }))}</span> <span class="v24-pill warn" style="font-size:10px">${esc(tf("v83JobRun", "Running {n}", { n: j.counts.running }))}</span> <span class="badge" style="font-size:10px">${esc(tf("v83JobQueued", "Queued offline {n}", { n: j.counts.queued_offline }))}</span> <span class="v24-pill err" style="font-size:10px">${esc(tf("v83JobFail", "Failed {n}", { n: j.counts.failed }))}</span>${j.counts.queued_offline ? ` <button type="button" class="btn xs v285-cancel" data-id="${esc(j.id)}">${esc(t("v89JobCancel", "Do not run on those waiting"))}</button>` : ""}
+          <details style="margin-top:4px"><summary class="hint" style="cursor:pointer">${esc(t("v83ScEndpoints", "Endpoints"))} (${Number(j.counts.total)}) · ${esc(when(j.created_at))}</summary>${Object.values(j.targets || {}).map((x) => `<div>${esc(x.hostname)}: ${esc(jobState(x.status))}${x.exit_code != null ? ` (${Number(x.exit_code)})` : ""}${x.error ? ` · ${esc(x.error)}` : ""}</div>`).join("")}</details></div>`).join("") || `<div class="hint">${esc(t("v285Empty", "No quick jobs launched yet."))}</div>`}</div>
       </div>`;
     box.querySelector("#v283-add")?.addEventListener("click", async () => {
       try {
-        await api("/api/v56/noc/rules/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v283-name").value, conditions: [{ field: box.querySelector("#v283-fld").value, op: "contains", value: box.querySelector("#v283-val").value }], target_policy_folder_id: box.querySelector("#v283-pol").value }) });
+        await api("/api/v56/noc/rules/save", { method: "POST", headers: hdrs(), body: JSON.stringify({ name: box.querySelector("#v283-name").value, conditions: [{ field: box.querySelector("#v283-fld").value, op: "contains", value: box.querySelector("#v283-val").value }], target_policy_folder_id: box.querySelector("#v283-pol").value, add_watched_services: box.querySelector("#v283-svc").value.split(",").map((x) => x.trim()).filter(Boolean) }) });
         toast(t("v83RuleSaved", "Auto-assignment rule saved."));
         renderNocProTab(box);
       } catch (e) { toast(e.message, "err"); }
@@ -145,7 +156,7 @@
       try {
         await api("/api/v56/noc/probes/save", { method: "POST", headers: hdrs(), body: JSON.stringify({
           name: box.querySelector("#v284-name").value, host: box.querySelector("#v284-host").value, kind: box.querySelector("#v284-kind").value,
-          comparator: box.querySelector("#v284-comp").value, oid: box.querySelector("#v284-oid").value, community: box.querySelector("#v284-comm").value || "public",
+          comparator: box.querySelector("#v284-comp").value, oid: box.querySelector("#v284-oid").value, community: box.querySelector("#v284-comm").value,
           warn_threshold: box.querySelector("#v284-warn").value === "" ? null : Number(box.querySelector("#v284-warn").value),
           crit_threshold: box.querySelector("#v284-crit").value === "" ? null : Number(box.querySelector("#v284-crit").value),
           sustained_min: Number(box.querySelector("#v284-sus").value || 5),
@@ -164,8 +175,11 @@
     box.querySelectorAll(".v284-del").forEach((b) => b.addEventListener("click", async () => {
       try { await api("/api/v56/noc/probes/delete", { method: "POST", headers: hdrs(), body: JSON.stringify({ id: b.dataset.id }) }); renderNocProTab(box); } catch (e) { toast(e.message, "err"); }
     }));
+    box.querySelectorAll(".v285-cancel").forEach((b) => b.addEventListener("click", async () => {
+      try { await api("/api/v56/noc/quick-jobs/cancel", { method: "POST", headers: hdrs(), body: JSON.stringify({ id: b.dataset.id }) }); renderNocProTab(box); } catch (e) { toast(e.message, "err"); }
+    }));
     box.querySelector("#v285-run")?.addEventListener("click", async () => {
-      const tgts = (box.querySelector("#v285-tgts").value || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const tgts = [...box.querySelector("#v285-tgts").selectedOptions].map((o) => o.value);
       const headers = await window.LanMapCore.stepUpHeaders(box.querySelector("#v285-run").textContent);
       if (!headers) return;
       try {

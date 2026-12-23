@@ -10,8 +10,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **SNMP Trap Log Showed the Community**: The community of a trap, which is a password, was part of the logged message. Traps are now read properly: the log shows what happened (*linkDown*, *coldStart* and so on) and the values that came with it, without the community.
 - **Device Addresses Went to a QR Website**: The QR stickers and the *Print Studio* had their codes drawn by api.qrserver.com, which saw the address in every code. Z9 now draws them itself.
 - **Saved Tokens Stay With Their Server**: Checkmk, Git backup and the fibre modem no longer send a saved password or token to a changed address, and none of the cloud services follows a redirect with it.
+- **SNMP Community of a Probe**: The list of custom probes sent the community, which is a password, to everyone who may see the list. It no longer does.
+- **Portal Tokens Can Be Taken Back**: A customer's portal token worked for ever. The *Customer Portal* tab now lists the tokens and can revoke them.
 
 ### Added & Changed
+- **Auto-Assignment Rules Run by Themselves**: They only ran when you pressed the button. They now run when an endpoint checks in, and a rule can also give services to watch. You pick the policy folder from a list. A folder you gave an endpoint by hand stays, and a service you took off its list does not come back.
+- **Custom Probes**: The card shows the last value of each probe. With both limits empty, a probe only tells you when there is no answer.
+- **Quick Jobs**: You pick the endpoints from a list instead of typing their IDs, see how each one did, and can cancel the job for those that are still away.
 - **Configuration Drift Works**: The card compared open ports, so a passing scan was a "drift" and a changed configuration was not. It now compares the newest saved configuration, the firmware, the addresses, the VLAN and the port forwards, by itself every 15 minutes, says what changed and alerts once per change. **Approve the baseline again after the update.**
 - **ISP Scorecard Without Made-Up Numbers**: It showed 100 % after eight outages and a 1000/100 plan nobody had entered. It now uses the history of the internet connection on the map and your own speed tests, and says so when there is nothing measured yet. The health score leaves the internet part out then.
 - **Checkmk Shows All States**: The card lists hosts that are down and services with a warning, with *Ack* and *1h Downtime* on each, and works with Checkmk 2.5 too. The test says whether the address, the site or the sign-in is wrong.
@@ -25,6 +30,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Port Changes**: The card also shows devices whose ports have all closed, devices that left the map and new ones.
 
 ### Fixed
+- **A Certificate With a Passphrase Froze Z9**: Importing a certificate whose private key has a passphrase made Z9 wait for the passphrase on its own console, and nobody could open a page from another device. The passphrase is now kept next to the key, readable only by the server, and used after a restart too.
+- **HTTPS Said It Was On When It Was Not**: The card now says when HTTPS did not start and why, also on Windows, where two programs could share the port without a word. A wrong port or host name is refused instead of "saved". Removing the certificate asks first.
+- **Customer Tickets Nobody Saw**: A ticket a customer sent with a portal token was stored where no technician could see it. It now goes to the ticket desk, and older ones are moved there.
+- **Custom Probes**: One probe with a wrong SNMP OID stopped all the others. A web page that asks for a sign-in, or has a certificate of its own, counted as "no answer". A TCP probe without a port tested port 80. Probes are now read side by side, every minute.
+- **Quick Jobs**: A job for more than 200 endpoints or with a long script was cut without a word. It is now refused, and so is an endpoint that does not exist.
+- **IP Prefix in Rules**: `10.1` also matched `110.1.0.5`.
+- **Your Own Wordings**: A file that is no language file is refused instead of filling the list with nonsense, and your wordings appear right after unlocking with the PIN.
 - **Restoring From Git Made No Backup First**: The card promised one, but it failed without a word. The map is now saved before it is replaced, and nothing is replaced when that fails.
 - **Git Backup**: *Test* accepted a token that could only read. An unchanged map no longer makes an empty commit. The card says when the branch is missing and warns when the repository is public.
 - **Incident Log Closed Outages That Were Still Going On**: A device that had been down for four hours was "resolved" after one minute. An incident now stays open until the device is back and shows how long it lasted.

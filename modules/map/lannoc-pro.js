@@ -533,6 +533,7 @@
       setLocalReadOnlyOverride(false);
       closePinModal();
       applyAuthState();
+      window.LanMapI18n?.loadOverrides?.();
       window.LanNocModules?.mountModulesCard?.();  // the module switches could not be read before signing in
       app?.flashBanner?.(window.LanMapI18n?.t?.("ui.adminUnlockedBanner", "🔓 Admin mode unlocked") || "🔓 Admin mode unlocked", 4000);
     } catch (err) {

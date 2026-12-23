@@ -689,6 +689,25 @@ Audit progress:
   - *Left*: a baseline from before this version has to be approved again. Reasons an outside service gives are in its own language.
   - *Not tried*: a real Checkmk, Azure, AWS, Cloudflare, GitHub or GitLab, and a real fibre modem.
   - *Tests*: `test_config_drift`, `test_incident_log`, `test_isp_scorecard`, `test_checkmk_and_safe_requests`, `test_cloud_overviews`, `test_git_backup_repository`, `test_fibre_modem_reading`, `test_prometheus_metrics`.
+- **Batch 19 (rules, probes, Quick Jobs, customer portal, M365 / EDR, own wordings, TLS)**
+  - *Result*: of 7 features,
+    - 0 worked fully.
+    - 5 in part: rules, probes, Quick Jobs, own wordings, TLS.
+    - 2 not what they said: customer portal (tickets reached nobody), M365 / EDR (saved only, and the card says so).
+  - *Fixed*:
+    - A private key with a passphrase made OpenSSL ask on the console while the TLS lock was held.
+    - Portal tickets were kept in a store of their own, and tokens could not be revoked.
+    - Rules ran only by the button.
+    - One bad SNMP OID stopped the poll of all probes.
+    - Quick Jobs cut long scripts and long endpoint lists.
+  - *For developers*:
+    - `rule_given` in `z9_noc_pro.json` remembers what a rule gave an endpoint, so changes by hand stay.
+    - `TlsServerManager._install()` is the only place that writes the certificate, the key and `key.pass`.
+    - Checks of the TLS card carry `detail_key` and `detail_params` for the page.
+  - *Tried*: the cards in a browser in Finnish, with made-up endpoints; HTTPS with an encrypted key over a real connection.
+  - *Not tried*: the real Let's Encrypt, real SNMP devices, a Quick Job on a real endpoint after this change.
+  - *Example addresses* in the texts and forms no longer look like a real network.
+  - *Tests*: `test_rules_probes_jobs_portal_tls`, `test_noc_portal_i18n_tls_routes`, `test_probe_alert_tickets`, `test_modules_and_noc_pro`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
@@ -717,7 +736,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [ ] `modules/map/lannoc_telemetry.py`
 - [ ] `modules/map/lannoc_services.py`
 - [ ] `modules/map/lannoc_guest_wifi.py`
-- [ ] `modules/core/lannoc_tls.py`
+- [x] `modules/core/lannoc_tls.py` (batch 19)
 - [ ] `modules/automation/lannoc_noc_features.py`
 
 **After that audit, a task of its own: do any of these 13 files still need splitting?** (Asked for by Jonne.) Decide it file by file once the file has been read whole, and write the result here, so the splits can be planned as separate batches:

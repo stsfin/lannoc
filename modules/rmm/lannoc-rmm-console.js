@@ -1109,7 +1109,7 @@
     const certSummary = cert.present
       ? `<div style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
           <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
-            <div><strong>${esc(t("v56TlsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-left:4px">${cert.source === "letsencrypt" ? "Let's Encrypt" : esc(t("v56TlsSourceCustom", "Custom SSL"))}${typeof cert.days_remaining === "number" ? ` · ${cert.days_remaining}d` : ""}</span></div>
+            <div><strong>${esc(t("v56TlsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-left:4px">${cert.source === "letsencrypt" ? "Let's Encrypt" : cert.source === "selfsigned" ? esc(t("v83SelfSigned", "Self-signed")) : esc(t("v56TlsSourceCustom", "Custom SSL"))}${typeof cert.days_remaining === "number" ? ` · ${cert.days_remaining}d` : ""}</span></div>
             ${(cert.sans && cert.sans.length) ? `<div class="hint" style="margin:0">SANs: ${esc(cert.sans.join(", "))}</div>` : ""}
             <div class="hint" style="margin:0">${esc(t("v56TlsIssuer", "Issuer"))}: ${esc(cert.issuer || "—")} · ${esc(t("v56TlsExpires", "Expires"))}: ${esc(cert.not_after || "—")}</div>
             ${cert.fingerprint_sha256 ? `<div class="hint" style="margin:0;font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256)}</div>` : ""}
@@ -1178,7 +1178,7 @@
       <div id="v56-tls-pane-le" style="display:${curMode === "letsencrypt" ? "flex" : "none"};flex-direction:column;gap:10px">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span class="hint" style="margin:0">${esc(t("v56TlsAcmeEmail", "ACME Contact Email (expiry notices)"))}</span>
+            <span class="hint" style="margin:0">${esc(t("v56TlsAcmeEmail", "Contact e-mail for Let's Encrypt (optional)"))}</span>
             <input id="v56-tls-email" type="email" value="${esc(cfg.acme_email || "")}" placeholder="admin@example.com" />
           </label>
           <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
@@ -1268,6 +1268,11 @@
       });
     });
 
+    // A saved certificate is no HTTPS yet: another program may hold the port.
+    const httpsToast = (r, done) => (r.listener_error
+      ? showToast(t("v89TlsListen", "Saved, but HTTPS did not start: {detail}").replace("{detail}", r.listener_error), "err")
+      : showToast(done));
+
     card.querySelector("#v56-tls-self-btn")?.addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       const msg = card.querySelector("#v56-tls-self-msg");
@@ -1280,8 +1285,7 @@
           headers: { ...adminHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify({ names, enable_https: true, redirect_http: !!card.querySelector("#v56-tls-self-redirect")?.checked }),
         });
-        if (r && r.ok === false) throw new Error(r.error || "failed");
-        showToast(t("v56TlsSelfDone", "Self-signed certificate created. HTTPS is on: {url}").replace("{url}", r.https_url || ""));
+        httpsToast(r, t("v56TlsSelfDone", "Self-signed certificate created. HTTPS is on: {url}").replace("{url}", r.https_url || ""));
         renderTlsSettingsCard();
       } catch (e) {
         if (msg) msg.textContent = "";
@@ -1310,7 +1314,7 @@
     // Save Domain & HTTPS Config
     card.querySelector("#v56-tls-save-cfg")?.addEventListener("click", async () => {
       try {
-        await fetchJson("/api/tls/config", {
+        const r = await fetchJson("/api/tls/config", {
           method: "POST",
           headers: adminHeaders(),
           body: JSON.stringify({
@@ -1324,7 +1328,7 @@
             acme_staging: Boolean(card.querySelector("#v56-tls-staging")?.checked),
           }),
         });
-        showToast(t("v56TlsSavedToast", "Domain & HTTPS settings saved."));
+        httpsToast(r, t("v56TlsSavedToast", "Domain & HTTPS settings saved."));
         renderTlsSettingsCard();
       } catch (e) {
         showToast(e.message, "err");
@@ -1347,7 +1351,9 @@
         if (out) {
           out.innerHTML = (res.checks || []).map((c) => {
             const cls = !c.ok ? "err" : (c.warn ? "warn" : "ok");
-            return `<div style="display:flex;gap:8px;align-items:flex-start"><span class="v24-pill ${cls}" style="font-size:10.5px;flex-shrink:0">${!c.ok ? "FAIL" : (c.warn ? "WARN" : "OK")}</span><div><strong>${esc(c.label)}:</strong> ${esc(c.detail)}</div></div>`;
+            const label = { domain: t("v56TlsDomainLbl", "Primary Hostname / Domain"), dns: t("v56TlsGuideStep1", "DNS Record"), port80: "TCP 80", https_port: t("v56TlsPortLbl", "HTTPS Port") }[c.id] || c.id;
+            const detail = c.detail_key ? String(t(c.detail_key, c.detail)).replace(/\{(\w+)\}/g, (m, k) => (k in (c.detail_params || {}) ? String(c.detail_params[k]) : m)) : c.detail;
+            return `<div style="display:flex;gap:8px;align-items:flex-start"><span class="v24-pill ${cls}" style="font-size:10.5px;flex-shrink:0">${!c.ok ? ico("x", 11) : (c.warn ? "!" : ico("check", 11))}</span><div><strong>${esc(label)}:</strong> ${esc(detail)}</div></div>`;
           }).join("");
         }
       } catch (e) {
@@ -1362,7 +1368,7 @@
       if (btn) btn.disabled = true;
       if (msg) msg.textContent = t("v56TlsIssuing", "Contacting Let's Encrypt ACME v2 & validating HTTP-01…");
       try {
-        await fetchJson("/api/tls/letsencrypt/issue", {
+        const r = await fetchJson("/api/tls/letsencrypt/issue", {
           method: "POST",
           headers: adminHeaders(),
           body: JSON.stringify({
@@ -1372,7 +1378,7 @@
             staging: Boolean(card.querySelector("#v56-tls-staging")?.checked),
           }),
         });
-        showToast(t("v56TlsIssuedToast", "Let's Encrypt certificate issued & HTTPS activated!"));
+        httpsToast(r, t("v56TlsIssuedToast", "Let's Encrypt certificate issued & HTTPS activated!"));
         renderTlsSettingsCard();
       } catch (e) {
         if (msg) msg.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
@@ -1386,7 +1392,7 @@
     card.querySelector("#v56-tls-import-btn")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v56-tls-import-msg");
       try {
-        await fetchJson("/api/tls/import", {
+        const r = await fetchJson("/api/tls/import", {
           method: "POST",
           headers: adminHeaders(),
           body: JSON.stringify({
@@ -1397,7 +1403,7 @@
             enable_https: true,
           }),
         });
-        showToast(t("v56TlsImportedToast", "Custom SSL certificate validated, imported & HTTPS activated!"));
+        httpsToast(r, t("v56TlsImportedToast", "Custom SSL certificate validated, imported & HTTPS activated!"));
         renderTlsSettingsCard();
       } catch (e) {
         if (msg) msg.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
@@ -1407,6 +1413,7 @@
 
     // Remove Certificate
     card.querySelector("#v56-tls-clear")?.addEventListener("click", async () => {
+      if (!(await uiConfirm(t("v89TlsRemoveAsk", "Remove the certificate and turn HTTPS off? Browsers and agents that use the HTTPS address lose their connection.")))) return;
       try {
         await fetchJson("/api/tls/clear", { method: "POST", headers: adminHeaders(), body: "{}" });
         showToast(t("v56TlsClearedToast", "SSL certificate removed and HTTPS listener stopped."));
@@ -1876,9 +1883,12 @@
         const reader = new FileReader();
         reader.onload = async () => {
           try {
-            const parsed = JSON.parse(String(reader.result || "{}"));
+            let parsed = {};
+            try { parsed = JSON.parse(String(reader.result || "{}")) || {}; } catch (_) {}
             const targetLang = String(parsed.lang || selLang).toLowerCase();
-            const ovObj = parsed.overrides && typeof parsed.overrides === "object" ? parsed.overrides : parsed;
+            const ovObj = parsed.overrides;
+            const readable = ovObj && typeof ovObj === "object" && Object.keys(ovObj).length && Object.values(ovObj).every((v) => typeof v === "string");
+            if (!readable || !langs.includes(targetLang)) throw new Error(t("v89LangFile", "This is not a language file of Z9 Control Center."));
             const res = await fetchJson("/api/v56/i18n-overrides", {
               method: "POST",
               headers: adminHeaders(),
