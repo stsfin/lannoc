@@ -12,6 +12,16 @@ The order matters. Z9 refuses to turn Business Mode on before someone can sign i
 4. Tick **Enable Business Mode** and press **Save**.
 5. Sign in as `admin` and set your own password in *Users & Security Groups*.
 
+### Encryption
+
+For PostgreSQL and MySQL / MariaDB, add `?sslmode=` to the end of the address:
+
+- `require`: only an encrypted connection.
+- `verify-full`: also checks the certificate of the server. Use this when the database is on another network.
+- `disable`: never encrypted. MySQL 8 may then refuse the sign-in.
+
+Without it, Z9 encrypts the connection to MySQL 8, because the server asks for it, and leaves the others unencrypted.
+
 ## Accounts
 
 - The pencil opens an account in the form. An empty password field keeps the old password.

@@ -492,14 +492,17 @@ def self_update(client, url, sha256):
     return True
 
 
+# The files go first: stopping the service or the agent also ends this script. [.] so that pkill does not find the script itself.
 UNINSTALL_SH = (
     "sleep 2; "
-    "systemctl disable --now lannoc-rmm.service 2>/dev/null; rm -f /etc/systemd/system/lannoc-rmm.service; "
+    "systemctl disable lannoc-rmm.service 2>/dev/null; "
+    "[ -x /etc/init.d/lannoc-rmm ] && /etc/init.d/lannoc-rmm disable; "
+    "crontab -l 2>/dev/null | grep -q lannoc-agent.py && (crontab -l | grep -v lannoc-agent.py | crontab -); "
+    "rm -f /etc/systemd/system/lannoc-rmm.service /etc/init.d/lannoc-rmm /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py; "
+    "rm -rf /etc/lannoc-rmm; "
     "systemctl daemon-reload 2>/dev/null; "
-    "[ -x /etc/init.d/lannoc-rmm ] && { /etc/init.d/lannoc-rmm disable; /etc/init.d/lannoc-rmm stop; rm -f /etc/init.d/lannoc-rmm; }; "
-    "(crontab -l 2>/dev/null | grep -v lannoc-agent.py) | crontab - 2>/dev/null; "
-    "pkill -f lannoc-agent.py 2>/dev/null; "
-    "rm -f /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py; rm -rf /etc/lannoc-rmm"
+    "pkill -f 'lannoc-agent[.]py run'; "
+    "systemctl stop lannoc-rmm.service 2>/dev/null"
 )
 
 

@@ -1138,14 +1138,14 @@
         <div class="field" style="margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
             <strong style="font-size:11.5px">${esc(t("v78InspRmmTitle", "RMM Endpoint"))}</strong>
-            <span class="badge" style="font-size:10px;color:${s.online ? "#34d399" : "#f87171"}">${s.online ? "● Online" : "● Offline"}</span>
+            <span class="badge" style="font-size:10px;color:${s.online ? "#34d399" : "#f87171"}">● ${esc(s.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
           </div>
           <div style="font-size:11px;color:var(--muted,#94a3b8);display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
             ${s.cpu_pct != null ? `<span>CPU <b>${Math.round(Number(s.cpu_pct))}%</b></span>` : ""}
             ${s.mem_pct != null ? `<span>RAM <b>${Math.round(Number(s.mem_pct))}%</b></span>` : ""}
-            ${s.updates_count ? `<span style="color:#fbbf24"><b>${Number(s.updates_count)}</b> upd</span>` : ""}
-            ${s.reboot_required ? `<span style="color:#f87171">↻ Reboot</span>` : ""}
-            ${s.warranty_end_date ? `<span>Warranty: ${esc(s.warranty_end_date)}</span>` : ""}
+            ${s.updates_count ? `<span style="color:#fbbf24">${esc(t("v56RmmPatches", "Pending Updates"))}: <b>${Number(s.updates_count)}</b></span>` : ""}
+            ${s.reboot_required ? `<span style="color:#f87171">${esc(t("v69RebootPending", "Reboot pending"))}</span>` : ""}
+            ${s.warranty_end_date ? `<span>${esc(t("v77Warranty", "Warranty"))}: ${esc(s.warranty_end_date)}</span>` : ""}
             ${eolBadge}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1160,8 +1160,9 @@
             body: JSON.stringify({ links: [{ agent_id: sug.agent_id, node_id: sug.node_id, node_label: sug.node_label }] }),
           });
           window._lannocTopoLinksCache = null;
+          slot.remove();
           bindInspectorRmm(inspBody, node);
-        } catch (_) {}
+        } catch (e) { window.LanMapUI?.toast?.(e.message, "err"); }
       });
       slot.querySelector("#v78-insp-rmm-open")?.addEventListener("click", () => {
         try { localStorage.setItem("lanmap_rmm_open_agent_v1", s.agent_id || ""); } catch (_) {}

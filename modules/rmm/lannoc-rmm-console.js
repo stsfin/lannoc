@@ -59,6 +59,18 @@
       : Promise.resolve(window.confirm(msg));
   }
 
+  // Names for what the server stores as plain words: operating systems and roles in filters, states, what a run does.
+  const osLabel = (os) => ({ linux: "Linux", windows: "Windows", macos: "macOS", darwin: "macOS" }[os] || os);
+  const roleLabel = (r) => ({ server: t("v56RoleServer", "Server"), workstation: t("v56RoleWorkstation", "Workstation") }[r] || r);
+  const cmdStateLabel = (s) => ({
+    completed: t("v56CmdStCompleted", "completed"), done: t("v56CmdStCompleted", "completed"), queued: t("v56CmdStQueued", "queued"), pending: t("v56CmdStQueued", "queued"),
+    running: t("v56CmdStRunning", "running"), dispatched: t("v56CmdStRunning", "running"), waiting_online: t("v90RollRestart", "waiting for it to come back"),
+    failed: t("v56CmdStFailed", "failed"), timed_out: t("v90RollNoResult", "No result in time"), cancelled: t("v64CmdStCancelled", "cancelled"), aborted: t("v64CmdStCancelled", "cancelled"),
+  }[s] || s);
+  const runTypeLabel = (r) => ({ script: t("v74UpcScript", "Script"), flow: t("v74UpcFlow", "Automation flow"), patch: t("v74UpcPatch", "OS updates"), updates: t("v74UpcPatch", "OS updates"),
+    apps: t("v74UpcAppPatch", "App updates"), reboot: t("v68RebootBtn", "Restart") }[r] || r);
+  const lastRunText = (s) => window.LanMapCore.serverText(s.last_run_key, s.last_run_summary || "", s.last_run_params);
+
   function showToast(msg, kind = "ok") {
     const host = document.fullscreenElement || document.body;
     let wrap = document.getElementById("v55-toast-wrap");
@@ -4850,19 +4862,28 @@
       if (!agents.some((a) => a.agent_id === id && !a.revoked)) _rmmBulkSel.delete(id);
     }
     const allVisChecked = validVisibleIds.length > 0 && validVisibleIds.every((id) => _rmmBulkSel.has(id));
-    const activeRollRuns = (_rmmRollingRunsCache || []).filter((r) => r.state === "running");
+    const rollHidden = (() => { try { return JSON.parse(localStorage.getItem("lannoc_roll_hidden_v1") || "[]"); } catch (_) { return []; } })();
+    const activeRollRuns = (_rmmRollingRunsCache || []).filter((r) => r.state === "running"
+      || (r.state === "aborted" && !rollHidden.includes(r.id) && Date.now() / 1000 - Number(r.finished_ts || 0) < 86400));
     const rollingBannerHtml = activeRollRuns.map((r) => {
       const steps = r.steps || [];
       const doneCnt = steps.filter((s) => s.status === "done").length;
       const pills = steps.map((s) => {
         const cls = s.status === "done" ? "ok" : (s.status === "failed" || s.status === "aborted" ? "err" : (s.status === "running" || s.status === "waiting_online" ? "warn" : ""));
-        return `<span class="v24-pill ${cls}" style="font-size:10px" title="${esc(s.note || s.status)}">${esc(s.hostname)}: ${esc(s.status)}</span>`;
+        return `<span class="v24-pill ${cls}" style="font-size:10px">${esc(s.hostname)}: ${esc(cmdStateLabel(s.status))}</span>`;
       }).join(" ");
+      const bad = steps.find((s) => s.status === "failed");
+      const st = window.LanMapCore.serverText;
+      const why = bad ? `${bad.hostname}: ${st(bad.note_key, bad.note, bad.note_params)}` : st(r.abort_key, r.abort_reason || "", r.abort_params);
+      const running = r.state === "running";
+      const name = /^Rolling /.test(r.label || "") ? `${t("v78RollingActive", "Rolling cluster run")}: ${runTypeLabel(r.action)}` : r.label;
       return `<div style="padding:10px 12px;border:1px solid rgba(56,189,248,0.45);border-radius:10px;background:rgba(14,165,233,0.08);display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("refresh", 14)} ${esc(r.label || t("v78RollingActive", "Rolling cluster run"))} (${doneCnt}/${steps.length})</strong>
-          <button type="button" class="btn xs v78-roll-abort" data-roll-id="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v78RollingAbort", "Abort"))}</button>
+          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("refresh", 14)} ${esc(name)} (${doneCnt}/${steps.length})</strong>
+          ${running ? `<button type="button" class="btn xs v78-roll-abort" data-roll-id="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v78RollingAbort", "Abort"))}</button>`
+    : `<button type="button" class="btn xs" data-roll-hide="${esc(r.id)}" aria-label="${esc(t("closeBtn", "Close"))}">✕</button>`}
         </div>
+        ${running ? "" : `<div style="font-size:12px;color:var(--danger,#ef4444)">${esc(why)}</div>`}
         <div style="display:flex;gap:5px;flex-wrap:wrap">${pills}</div>
       </div>`;
     }).join("");
@@ -5693,7 +5714,7 @@
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${_rmmMyRoles && !(_rmmMyRoles.allowed || []).length ? `<span class="v24-pill warn" style="font-size:10.5px" title="${esc(t("v68RoleNoneTip", "Your sign-in groups ({g}) are not mapped to an RMM role. An administrator can map them under RMM › User Groups.").replace("{g}", (_rmmMyRoles.signin_groups || []).join(", ") || "-"))}">${esc(t("v68RoleNone", "No RMM role"))}</span>` : ""}
           ${_rmmUserGroupsCache.length && !(_rmmMyRoles && (_rmmMyRoles.allowed || []).length < 2) ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
-            ${_rmmUserGroupsCache.filter((ug) => !_rmmMyRoles || (_rmmMyRoles.allowed || []).includes(ug.id)).map((ug) => `<option value="${esc(ug.id)}" ${_rmmActiveGroupId === ug.id ? "selected" : ""}>Role: ${esc(ug.name)}</option>`).join("")}
+            ${_rmmUserGroupsCache.filter((ug) => !_rmmMyRoles || (_rmmMyRoles.allowed || []).includes(ug.id)).map((ug) => `<option value="${esc(ug.id)}" ${_rmmActiveGroupId === ug.id ? "selected" : ""}>${esc(t("v68RoleLbl", "Role: {r}").replace("{r}", ug.name))}</option>`).join("")}
           </select>` : (_rmmMyRoles && (_rmmMyRoles.allowed || []).length === 1 ? `<span class="v24-pill" style="font-size:10.5px">${esc(t("v68RoleLbl", "Role: {r}").replace("{r}", (_rmmUserGroupsCache.find((g) => g.id === _rmmMyRoles.allowed[0]) || {}).name || _rmmMyRoles.allowed[0]))}</span>` : "")}
           ${_rmmCustomersCache.length ? `<select id="v56-rmm-cust-filter" style="font-size:11.5px;min-width:160px">
             <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
@@ -5803,8 +5824,8 @@
       const lgCards = _rmmLogAlertsCache.length
         ? _rmmLogAlertsCache.map((r) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
-              <span class="v24-pill ${r.severity === "critical" ? "err" : (r.severity === "warn" ? "warn" : "ok")}" style="font-size:10px;margin-right:6px">${esc(r.severity)}</span>
-              <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(r.source_type)}</span>
+              <span class="v24-pill ${r.severity === "critical" ? "err" : (r.severity === "warn" ? "warn" : "ok")}" style="font-size:10px;margin-right:6px">${esc(r.severity === "critical" ? t("v28SevCrit", "Critical") : r.severity === "warn" ? t("v28SevWarn", "Warning") : t("v28SevInfo", "Info"))}</span>
+              <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc({ windows_event: "Windows Event Viewer", syslog: "Linux Syslog / Journald" }[r.source_type] || t("v56LogAlrtCustomFile", "Custom Log File Path"))}</span>
               <div class="hint" style="margin:3px 0 0;font-size:11px;font-family:monospace">
                 ${r.log_path ? `${esc(r.log_path)} · ` : ""}${r.log_name ? `Log:${esc(r.log_name)} · ` : ""}${r.event_id ? `ID:${esc(r.event_id)} · ` : ""}${r.pattern ? `/${esc(r.pattern)}/` : ""} · ${esc(t("v74LogCooldown", "cooldown {n} min").replace("{n}", Number(r.cooldown_min || 15)))}
               </div>
@@ -5828,9 +5849,9 @@
                 <option value="custom_file">${esc(t("v56LogAlrtCustomFile", "Custom Log File Path"))}</option>
               </select>
               <select id="v56-lg-sev">
-                <option value="warn">Warning</option>
-                <option value="critical">Critical</option>
-                <option value="info">Info</option>
+                <option value="warn">${esc(t("v28SevWarn", "Warning"))}</option>
+                <option value="critical">${esc(t("v28SevCrit", "Critical"))}</option>
+                <option value="info">${esc(t("v28SevInfo", "Info"))}</option>
               </select>
               <input id="v56-lg-cd" type="number" value="15" min="1" max="1440" placeholder="Cooldown (min)" />
             </div>
@@ -5949,16 +5970,17 @@
             }
             return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
-              <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${r.enabled ? "Active" : "Paused"}</span>
-              <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(r.run_type)}</span>
+              <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${esc(r.enabled ? t("v56RmmSchActive", "Active") : t("v56RmmSchPaused", "Paused"))}</span>
+              <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(runTypeLabel(r.run_type))}</span>
               <div class="hint" style="margin:3px 0 0;font-size:11px">
                 ${r.customer_id ? `${esc(custNameById[r.customer_id] || r.customer_id)}` : esc(t("v56MspAllCusts", "All Customers"))}
-                ${r.site_filter ? ` · Site: ${esc(r.site_filter)}` : ""}
-                ${r.role_filter ? ` · Role: ${esc(r.role_filter)}` : " · Any Role"}
-                ${r.os_filter ? ` · OS: ${esc(r.os_filter)}` : " · Any OS"}
+                ${r.site_filter ? ` · ${esc(t("v75Site", "Site"))}: ${esc(r.site_filter)}` : ""}
+                · ${esc(r.role_filter ? roleLabel(r.role_filter) : t("v56OnbAnyRole", "Any Role"))}
+                · ${esc(r.os_filter ? osLabel(r.os_filter) : t("v56OnbAnyOs", "Any OS"))}
               </div>
               ${appsSummary}
             </div>
+            <button type="button" class="btn xs" data-onb-pause="${esc(r.id)}">${esc(r.enabled ? t("v68PlPause", "Pause") : t("v90Resume", "Resume"))}</button>
             <button type="button" class="btn xs" data-onb-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
           </div>`;
           }).join("")
@@ -6046,8 +6068,8 @@
         ? _rmmGroupsCache.map((g) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div>
               <strong>${esc(g.name)}</strong> <span class="v24-pill ok" style="font-size:10.5px;margin-left:4px">${Number(g.member_count || 0)} ${esc(t("v56RmmAssetsWord", "asset(s)"))}</span>
-              ${g.os_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">OS: ${esc(g.os_filter)}</span>` : ""}
-              ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">Site: ${esc(g.site_filter)}</span>` : ""}
+              ${g.os_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(osLabel(g.os_filter))}</span>` : ""}
+              ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(t("v75Site", "Site"))}: ${esc(g.site_filter)}</span>` : ""}
               ${Array.isArray(g.fim_paths) && g.fim_paths.length ? `<span class="badge" style="font-size:10px;margin-left:4px">FIM: ${g.fim_paths.length}</span>` : ""}
               ${g.description ? `<div class="hint" style="margin:2px 0 0">${esc(g.description)}</div>` : ""}
             </div>
@@ -6064,25 +6086,29 @@
             if (s.run_type === "patch" && s.patch_policy) {
               const p = s.patch_policy;
               const winEx = [];
-              if (p.win_exclude_service_packs) winEx.push("SP");
-              if (p.win_exclude_feature_updates) winEx.push("Feature");
-              if (p.win_exclude_drivers) winEx.push("Drivers");
-              if (p.win_exclude_firmware) winEx.push("Firmware");
-              if (p.win_exclude_previews) winEx.push("Preview");
-              if ((p.win_exclude_kbs || []).length) winEx.push(`${p.win_exclude_kbs.length} KB(s)`);
-              const linTxt = p.linux_mode === "security_only" ? "Linux: security-only" : "Linux: all";
-              patchSummary = `<div class="hint" style="margin:2px 0 0;font-size:11px">Win excl: ${esc(winEx.length ? winEx.join(", ") : "none")} · ${esc(linTxt)}${p.linux_exclude_kernel ? " (no kernel)" : ""}${(p.linux_exclude_packages || []).length ? ` · -${p.linux_exclude_packages.length} pkg` : ""}${p.rolling ? ` · <span class="badge" style="font-size:10px">${esc(t("v78RollingLbl", "Rolling (one at a time)"))}</span>` : ""}</div>`;
+              if (p.win_exclude_service_packs) winEx.push(t("v56PatchExSP", "Exclude Service Packs"));
+              if (p.win_exclude_feature_updates) winEx.push(t("v56PatchExFeat", "Exclude Feature Updates"));
+              if (p.win_exclude_drivers) winEx.push(t("v56PatchExDrv", "Exclude Driver Updates"));
+              if (p.win_exclude_firmware) winEx.push(t("v56PatchExFW", "Exclude Firmware / BIOS"));
+              if (p.win_exclude_previews) winEx.push(t("v56PatchExPrev", "Exclude Preview / Optional"));
+              if ((p.win_exclude_kbs || []).length) winEx.push(`− ${p.win_exclude_kbs.join(", ")}`);
+              const linEx = [p.linux_mode === "security_only" ? t("v56PatchLinSec", "Security updates only") : t("v56PatchLinAll", "All non-blocked upgrades")];
+              if (p.linux_exclude_kernel) linEx.push(t("v56PatchExKernel", "Exclude kernel packages"));
+              if ((p.linux_exclude_packages || []).length) linEx.push(`− ${p.linux_exclude_packages.join(", ")}`);
+              patchSummary = `<div class="hint" style="margin:2px 0 0;font-size:11px">${winEx.length ? `Windows: ${esc(winEx.join(" · "))}<br>` : ""}Linux: ${esc(linEx.join(" · "))}${p.rolling ? ` · <span class="badge" style="font-size:10px">${esc(t("v78RollingLbl", "Rolling (one at a time)"))}</span>` : ""}</div>`;
             }
+            const tgt = s.target_type === "group" ? _rmmGroupsCache.find((g) => g.id === s.target_id)?.name : agents.find((a) => a.agent_id === s.target_id)?.hostname;
             return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
               <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${esc(s.enabled ? t("v56RmmSchActive", "Active") : t("v56RmmSchPaused", "Paused"))}</span>
-              <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(s.run_type)}</span> → <code>${esc(s.target_type)}:${esc(s.target_id)}</code> · ${esc(t("v56RmmEveryMin", "every {n} min").replace("{n}", String(Number(s.interval_min))))}
+              <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(runTypeLabel(s.run_type))}</span> → <strong>${esc(tgt || t("v90SchedGone", "The group or endpoint no longer exists."))}</strong> · ${esc(t("v56RmmEveryMin", "every {n} min").replace("{n}", String(Number(s.interval_min))))}
               ${s.enabled && s.next_run_ts ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmNextRun", "Next run"))}: ${esc(window.LanMapI18n?.formatTs?.(Number(s.next_run_ts) * 1000) || new Date(Number(s.next_run_ts) * 1000).toLocaleString())}</div>` : ""}
               ${patchSummary}
-              ${s.last_run_at ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmLastRun", "Last run"))}: ${esc(s.last_run_at)} — ${esc(s.last_run_summary || "")}</div>` : ""}
+              ${s.last_run_at ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmLastRun", "Last run"))}: ${esc(window.LanMapI18n?.formatTs?.(s.last_run_at) || s.last_run_at)} — ${esc(lastRunText(s))}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px">
               <button type="button" class="btn xs primary" data-sch-run="${esc(s.id)}">${ico("play", 11)} ${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
+              <button type="button" class="btn xs" data-sch-pause="${esc(s.id)}">${esc(s.enabled ? t("v68PlPause", "Pause") : t("v90Resume", "Resume"))}</button>
               <button type="button" class="btn xs" data-sch-del="${esc(s.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
             </div>
           </div>`;
@@ -6106,8 +6132,9 @@
               </select>
               <select id="v56-grp-os">
                 <option value="">${esc(t("v56RmmAnyOs", "Any OS (manual pick)"))}</option>
-                <option value="linux">All Linux</option>
-                <option value="windows">All Windows</option>
+                <option value="linux">Linux</option>
+                <option value="windows">Windows</option>
+                <option value="macos">macOS</option>
               </select>
               <input id="v56-grp-site" type="text" placeholder="${esc(t("v56RmmSiteOptPh", "Site filter (optional)"))}" />
             </div>
@@ -6124,10 +6151,10 @@
               <input id="v56-sch-name" type="text" placeholder="${esc(t("v56RmmSchedNamePh", "Schedule name"))}" />
               <select id="v56-sch-target">
                 <optgroup label="${esc(t("v56RmmGrpTitle", "Asset Groups"))}">
-                  ${_rmmGroupsCache.map((g) => `<option value="group:${esc(g.id)}">[Group] ${esc(g.name)} (${g.member_count})</option>`).join("")}
+                  ${_rmmGroupsCache.map((g) => `<option value="group:${esc(g.id)}">${esc(g.name)} (${g.member_count})</option>`).join("")}
                 </optgroup>
                 <optgroup label="${esc(t("v56RmmSubEndpoints", "Endpoints"))}">
-                  ${agents.filter((a) => !a.revoked).map((a) => `<option value="agent:${esc(a.agent_id)}">[Asset] ${esc(a.hostname)}</option>`).join("")}
+                  ${agents.filter((a) => !a.revoked).map((a) => `<option value="agent:${esc(a.agent_id)}">${esc(a.hostname)}</option>`).join("")}
                 </optgroup>
               </select>
               <select id="v56-sch-type">
@@ -6159,7 +6186,7 @@
             </div>
             <div id="v56-sch-flow-box" style="display:none">
               <select id="v56-sch-flow" style="width:100%">
-                ${_rmmFlowsCache.map((fl) => `<option value="${esc(fl.id)}">${esc(fl.name || fl.id)}</option>`).join("") || `<option value="">No saved flows</option>`}
+                ${_rmmFlowsCache.map((fl) => `<option value="${esc(fl.id)}">${esc(fl.name || fl.id)}</option>`).join("") || `<option value="">${esc(t("v90NoFlows", "No saved flows"))}</option>`}
               </select>
             </div>
             <div id="v56-sch-patch-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:11.5px">
@@ -6306,6 +6333,26 @@
       renderRmmTabView(true);
     });
 
+    const deleteWithQuestion = async (what, rows, id, key, english) => {
+      const row = rows.find((x) => x.id === id);
+      if (!(await uiConfirm(t(key, english).replace("{name}", row?.name || "")))) return;
+      try {
+        await fetchJson(`/api/v56/rmm-agent/${what}/delete`, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id }) });
+      } catch (e) { showToast(e.message, "err"); }
+      renderRmmTabView(false);
+    };
+    // Saves the stored row again with the switch turned; a schedule keeps its usual time.
+    const pauseOrResume = async (what, rows, id) => {
+      const row = rows.find((x) => x.id === id);
+      if (!row) return;
+      try {
+        await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
+      } catch (e) { showToast(e.message, "err"); }
+      renderRmmTabView(false);
+    };
+    view.querySelectorAll("[data-sch-pause]").forEach((b) => b.addEventListener("click", () => pauseOrResume("schedules", _rmmSchedsCache, b.dataset.schPause)));
+    view.querySelectorAll("[data-onb-pause]").forEach((b) => b.addEventListener("click", () => pauseOrResume("onboarding", _rmmOnboardingCache, b.dataset.onbPause)));
+
     if (_rmmSub === "deploy") {
       // Site: the shared site list (map, networks, RMM, probes) with "Create new…".
       window.LanMapSites?.mountPicker(view.querySelector("#v55-rmm-site"), "", null, [
@@ -6324,7 +6371,7 @@
             headers: rmmHeaders(),
             body: JSON.stringify({ name: String(name).trim(), sites: siteStr, contact: "" }),
           });
-          window.LanMapUI?.toast?.(`✓ Created tenant '${String(name).trim()}'`, "ok");
+          showToast(t("v56MspCustSavedToast", "Customer saved."));
           renderRmmTabView(true);
         } catch (err) {
           window.LanMapUI?.toast?.(err.message || "Failed to create tenant", "err");
@@ -6344,7 +6391,7 @@
             headers: rmmHeaders(),
             body: JSON.stringify({ name: String(gname).trim(), customer_id: custId, role_filter: roleFilter, os_filter: "", site_filter: "" }),
           });
-          window.LanMapUI?.toast?.(`✓ Created asset group '${String(gname).trim()}'`, "ok");
+          showToast(t("v56RmmGrpSavedToast", "Asset group saved."));
           renderRmmTabView(true);
         } catch (err) {
           window.LanMapUI?.toast?.(err.message || "Failed to create asset group", "err");
@@ -6547,8 +6594,7 @@
       });
       view.querySelectorAll("[data-lg-del]").forEach((b) => {
         b.addEventListener("click", async () => {
-          await fetchJson("/api/v56/rmm-agent/log-alerts/delete", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-lg-del") }) });
-          renderRmmTabView(false);
+          deleteWithQuestion("log-alerts", _rmmLogAlertsCache, b.getAttribute("data-lg-del"), "v90DelQ", "Delete {name}?");
         });
       });
       view.querySelectorAll("[data-lg-scan]").forEach((b) => {
@@ -6631,8 +6677,7 @@
       });
       view.querySelectorAll("[data-cust-del]").forEach((b) => {
         b.addEventListener("click", async () => {
-          await fetchJson("/api/v56/rmm-agent/customers/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-cust-del") }) });
-          renderRmmTabView(false);
+          deleteWithQuestion("customers", _rmmCustomersCache, b.getAttribute("data-cust-del"), "v90DelCustQ", "Delete the customer {name}? Its endpoints stay without a customer and its onboarding rules are paused.");
         });
       });
       view.querySelector("#v56-onb-type")?.addEventListener("change", (ev) => {
@@ -6679,8 +6724,7 @@
       });
       view.querySelectorAll("[data-onb-del]").forEach((b) => {
         b.addEventListener("click", async () => {
-          await fetchJson("/api/v56/rmm-agent/onboarding/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-onb-del") }) });
-          renderRmmTabView(false);
+          deleteWithQuestion("onboarding", _rmmOnboardingCache, b.getAttribute("data-onb-del"), "v90DelQ", "Delete {name}?");
         });
       });
     }
@@ -6763,8 +6807,7 @@
       });
       view.querySelectorAll("[data-grp-del]").forEach((b) => {
         b.addEventListener("click", async () => {
-          await fetchJson("/api/v56/rmm-agent/groups/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-grp-del") }) });
-          renderRmmTabView(false);
+          deleteWithQuestion("groups", _rmmGroupsCache, b.getAttribute("data-grp-del"), "v90DelGrpQ", "Delete the group {name}? Schedules aimed at it are paused.");
         });
       });
       view.querySelector("#v56-sch-type")?.addEventListener("change", (ev) => {
@@ -6837,15 +6880,14 @@
         b.addEventListener("click", async () => {
           try {
             const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
-            showToast(res.summary || t("v56RmmExecuted", "Started"));
-            renderRmmTabView(false);
+            showToast(window.LanMapCore.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));
           } catch (e) { showToast(e.message, "err"); }
+          renderRmmTabView(false);
         });
       });
       view.querySelectorAll("[data-sch-del]").forEach((b) => {
         b.addEventListener("click", async () => {
-          await fetchJson("/api/v56/rmm-agent/schedules/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-del") }) });
-          renderRmmTabView(false);
+          deleteWithQuestion("schedules", _rmmSchedsCache, b.getAttribute("data-sch-del"), "v90DelQ", "Delete {name}?");
         });
       });
     }
@@ -6977,6 +7019,13 @@
     view.querySelector("#v78-bulk-rolling")?.addEventListener("change", (ev) => {
       _rmmBulkRolling = Boolean(ev.target.checked);
     });
+    view.querySelectorAll("[data-roll-hide]").forEach((b) => b.addEventListener("click", () => {
+      try {
+        const ids = JSON.parse(localStorage.getItem("lannoc_roll_hidden_v1") || "[]");
+        localStorage.setItem("lannoc_roll_hidden_v1", JSON.stringify([...ids, b.dataset.rollHide].slice(-40)));
+      } catch (_) {}
+      renderRmmTabView(true);
+    }));
     view.querySelectorAll(".v78-roll-abort").forEach((b) => {
       b.addEventListener("click", async () => {
         const rid = b.getAttribute("data-roll-id") || "";
@@ -7328,7 +7377,6 @@
           h = await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(sel.agent_id)}&page=${page}&per_page=10`, { headers: rmmHeaders() });
         } catch (_) { box.innerHTML = ""; return; }
         if (!h.total) { box.innerHTML = ""; return; }
-        const stLblOf = (c) => c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : (c.status === "cancelled" ? t("v64CmdStCancelled", "cancelled") : c.status))));
         box.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))} <span class="hint" style="font-weight:400">(${h.total})</span></div>
@@ -7341,7 +7389,7 @@
             const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : (c.status === "cancelled" ? "" : "warn"));
             return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
               <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
-                <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(stLblOf(c))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(c.created_at) ?? String(c.created_at).replace("T", " ").slice(0, 16)))}</span>` : ""}</span>
+                <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(cmdStateLabel(c.status))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(c.created_at) ?? String(c.created_at).replace("T", " ").slice(0, 16)))}</span>` : ""}</span>
                 <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
               </summary>
               ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
@@ -7603,7 +7651,7 @@
             const c = (d.commands || []).find((x) => x.cmd_id === cmdId);
             step = Math.min(92, step + 10);
             if (bar) bar.style.width = step + "%";
-            if (pct) pct.textContent = (c?.status === "dispatched" ? "Running · " : "") + step + "%";
+            if (pct) pct.textContent = (c?.status === "dispatched" ? `${cmdStateLabel("running")} · ` : "") + step + "%";
             if (c && (c.stdout || c.stderr) && out) {
               out.style.display = "block";
               out.textContent = (c.stdout || c.stderr || "").slice(-1200);
@@ -7894,7 +7942,7 @@
               <th>${esc(t("v74UpcColWhen", "Next run"))}</th><th>${esc(t("v74UpcColWhat", "What"))}</th><th>${esc(t("v74UpcColType", "Type"))}</th><th>${esc(t("v74UpcColRepeat", "Repeats"))}</th><th>${esc(t("v74UpcColVia", "Via"))}</th>
             </tr></thead><tbody>${items.map((i) => `<tr>
               <td style="white-space:nowrap">${esc(when(i.next_ts))}${i.kind === "maintenance" ? ` – ${String(i.until_hour).padStart(2, "0")}:00` : ""}</td>
-              <td><strong>${esc(i.kind === "app_patch" ? t("v74UpcAppPatchName", "Third-party app updates") : i.name)}</strong>${i.last_run_summary ? `<div class="hint" style="margin:0;font-size:11px">${esc(t("v74UpcLast", "Last run"))}: ${esc(i.last_run_summary)}</div>` : ""}</td>
+              <td><strong>${esc(i.kind === "app_patch" ? t("v74UpcAppPatchName", "Third-party app updates") : i.name)}</strong>${i.last_run_summary ? `<div class="hint" style="margin:0;font-size:11px">${esc(t("v74UpcLast", "Last run"))}: ${esc(lastRunText(i))}</div>` : ""}</td>
               <td><span class="badge" style="font-size:10px">${esc(kindLbl[i.kind] || i.kind)}</span></td>
               <td>${esc(every(i.interval_min))}</td>
               <td>${esc(i.via ? t("v74UpcGroup", "group {name}").replace("{name}", i.via) : t("v74UpcDirect", "this endpoint"))}</td>

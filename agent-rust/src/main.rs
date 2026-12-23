@@ -265,7 +265,7 @@ const UNIX_SELF_UNINSTALL_SH: &str = r#"( trap '' HUP; sleep 2
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py
     rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent
     systemctl daemon-reload 2>/dev/null || true
-    pkill -f 'lannoc-agent.py run' 2>/dev/null
+    pkill -f 'lannoc-agent[.]py run' 2>/dev/null
     systemctl stop lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
   fi
 ) </dev/null >/dev/null 2>&1 &

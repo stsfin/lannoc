@@ -39,6 +39,7 @@ class CustomerScopeGateTests(FleetCase):
             for aid in ("a-srv", "b-pc"):
                 st["agents"][aid].update(warranty={"warranty_end": "2020-01-01"}, linked_topology_node_id="node-" + aid)
             self.rmm._save_state(self.d, st)
+        self.save_map({"nodes": [{"id": "node-a-srv", "label": "a"}, {"id": "node-b-pc", "label": "b"}], "links": []})
         for aid in ("a-srv", "b-pc"):
             self.rmm._append_audit(self.d, {"event": "synthetic", "agent_id": aid})
         self.rmm._append_audit(self.d, {"event": "synthetic_settings", "customer_id": "syn-b"})

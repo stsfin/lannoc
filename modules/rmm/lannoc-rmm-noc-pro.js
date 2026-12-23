@@ -10,7 +10,10 @@
   // {name} placeholders filled from params (server data, counts).
   const tf = (k, fb, p) => String(t(k, fb)).replace(/\{(\w+)\}/g, (m, x) => (p && Object.prototype.hasOwnProperty.call(p, x) ? String(p[x]) : m));
   const probeLabel = (s) => ({ ok: t("v83SevOk", "OK"), warning: t("v83SevWarn", "warning"), critical: t("v83SevCritical", "critical"), pending_breach: t("v83ProbePending", "pending breach") }[s] || s);
-  const probeState = (p) => (p.unreachable && p.state !== "ok" ? `${probeLabel(p.state)} · ${t("v88ProbeNoAnswer", "no answer")}` : probeLabel(p.state));
+  const probeState = (p) => {
+    const why = p.unreachable ? t("v88ProbeNoAnswer", "no answer") : (p.no_number ? t("v90ProbeNoNum", "the answer is not a number") : "");
+    return why && p.state !== "ok" ? `${probeLabel(p.state)} · ${why}` : probeLabel(p.state);
+  };
   // The shared toast lives on LanMapUI (window.showToast does not exist, so messages were dropped).
   const toast = (msg, kind) => { const ui = window.LanMapUI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
   const hdrs = () => {

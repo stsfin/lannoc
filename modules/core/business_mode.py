@@ -564,6 +564,8 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
         if _administrators(pg) == {int(uid)}:
             raise KeyedError("bmErrLastAdmin", "Nobody could manage users and settings after this. "
                                                "Make someone else an administrator first.")
+        for table in ("lanmap_sessions", "lanmap_user_groups", "lanmap_user_prefs"):  # MySQL ignores ON DELETE CASCADE written this way
+            pg.query(f"DELETE FROM {table} WHERE user_id = {int(uid)};")
         pg.query(f"DELETE FROM lanmap_users WHERE id = {int(uid)};")
         log_audit(pg, None, actor, "user.delete", name, {"id": int(uid)})
 
@@ -611,12 +613,12 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
     if not name:
         raise ValueError("Security group name is required")
     with open_db_client(dsn) as pg:
-        rows = pg.query(
-            f"INSERT INTO lanmap_security_groups (name, permissions, description) "
-            f"VALUES ({sql_lit(name)}, {sql_lit(perms)}, {sql_lit(desc)}) "
-            f"ON CONFLICT (name) DO UPDATE SET permissions = EXCLUDED.permissions, description = EXCLUDED.description "
-            f"RETURNING id;"
-        )
+        rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(name)};")
+        if rows:
+            pg.query(f"UPDATE lanmap_security_groups SET permissions = {sql_lit(perms)}, description = {sql_lit(desc)} WHERE id = {int(rows[0]['id'])};")
+        else:
+            rows = pg.query(f"INSERT INTO lanmap_security_groups (name, permissions, description) "
+                            f"VALUES ({sql_lit(name)}, {sql_lit(perms)}, {sql_lit(desc)}) RETURNING id;")
         log_audit(pg, None, actor, "group.upsert", name, {"permissions": perms})
         return {"ok": True, "id": int(rows[0]["id"])}
 

@@ -8,6 +8,7 @@ Backend priority (zero external pip installs required on Windows):
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shutil
@@ -16,22 +17,19 @@ import sys
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
+from pg_client import translate_outside_literals
+
 _JSON_COLS = {"permissions", "data", "prefs", "details"}
 _BOOL_COLS = {"is_active"}
 
 
 def _translate_pg_to_mssql(sql: str) -> str:
-    s = sql.strip()
-    if "SELECT version() AS ver" in s:
+    if sql.lstrip().startswith("SELECT version() AS ver"):
         return "SELECT @@VERSION AS ver, DB_NAME() AS db, ORIGINAL_LOGIN() AS usr"
+    return translate_outside_literals(sql, _to_mssql, prefix="N")  # without N the server drops letters its code page lacks
 
-    # Protect single-quoted string literals so regex translations never corrupt data values
-    lits: list[str] = []
-    def _stash(m: re.Match[str]) -> str:
-        lits.append(m.group(0))
-        return f"__LANNOC_LIT_{len(lits) - 1}__"
-    s = re.sub(r"'(?:''|[^'])*'", _stash, s)
 
+def _to_mssql(s: str) -> str:
     # DDL & dialect translation on SQL structure only
     s = re.sub(r"CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([a-zA-Z0-9_]+)\s*\(", r"IF OBJECT_ID(N'\1', N'U') IS NULL CREATE TABLE \1 (", s, flags=re.I)
     s = re.sub(r"\bBIGSERIAL\s+PRIMARY\s+KEY\b", "BIGINT IDENTITY(1,1) PRIMARY KEY", s, flags=re.I)
@@ -52,13 +50,14 @@ def _translate_pg_to_mssql(sql: str) -> str:
         lim_n = lim_m.group(1)
         s = re.sub(r"\bLIMIT\s+\d+\b", "", s, flags=re.I)
         s = re.sub(r"^\s*SELECT\s+(?!TOP\b)", f"SELECT TOP {lim_n} ", s, count=1, flags=re.I)
-    s = re.sub(r"\bRETURNING\s+id\b", "; SELECT SCOPE_IDENTITY() AS id", s, flags=re.I)
-    s = re.sub(r"\bON\s+CONFLICT\b.*?\bDO\s+NOTHING\b", "", s, flags=re.I | re.S)
-
-    for idx, val in enumerate(lits):
-        s = s.replace(f"__LANNOC_LIT_{idx}__", val)
-    s = re.sub(r"SYSUTCDATETIME\(\)\s*\+\s*INTERVAL\s*'(\d+)\s+hours?'", r"DATEADD(hour, \1, SYSUTCDATETIME())", s, flags=re.I)
-    return s.strip()
+    if re.search(r"\bRETURNING\s+id\b", s, flags=re.I):
+        s = re.sub(r"\s*\bRETURNING\s+id\b", "", s, flags=re.I)
+        s = re.sub(r"\bVALUES\b", "OUTPUT INSERTED.id VALUES", s, count=1)
+    s = re.sub(r"\bWHERE\b([^;]*?)\s*\bRETURNING\s+version\b", r"OUTPUT INSERTED.version WHERE\1", s, flags=re.I)
+    s, skip = re.subn(r"\s*\bON\s+CONFLICT\b[^;]*?\bDO\s+NOTHING\b", "", s, flags=re.I)
+    if skip:  # 2601 and 2627: the row is already there
+        s = f"BEGIN TRY {s} END TRY BEGIN CATCH IF ERROR_NUMBER() NOT IN (2601, 2627) THROW; END CATCH"
+    return re.sub(r"SYSUTCDATETIME\(\)\s*\+\s*INTERVAL\s*'(\d+)\s+hours?'", r"DATEADD(hour, \1, SYSUTCDATETIME())", s, flags=re.I)
 
 
 class MSSQLWireClient:
@@ -105,7 +104,7 @@ class MSSQLWireClient:
         except ImportError:
             pass
         if sys.platform != "win32" and not shutil.which("pwsh"):
-            raise RuntimeError("MSSQL on Linux/Docker requires pymssql or pyodbc (or run LAN NOC on Windows where .NET SqlClient is built in).")
+            raise RuntimeError("MSSQL on Linux/Docker requires pymssql or pyodbc (or run Z9 Control Center on Windows where .NET SqlClient is built in).")
 
     def close(self) -> None:
         if self._py_conn:
@@ -152,11 +151,13 @@ class MSSQLWireClient:
             raise RuntimeError("PowerShell not found for .NET SqlClient")
         script = r"""
 $ErrorActionPreference = 'Stop'
+$utf8 = [System.Text.Encoding]::UTF8
+$sql = $utf8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()))
 $conn = New-Object System.Data.SqlClient.SqlConnection($env:LANNOC_MSSQL_CS)
 $conn.Open()
 try {
   $cmd = $conn.CreateCommand()
-  $cmd.CommandText = $env:LANNOC_MSSQL_SQL
+  $cmd.CommandText = $sql
   $cmd.CommandTimeout = 15
   $da = New-Object System.Data.SqlClient.SqlDataAdapter($cmd)
   $ds = New-Object System.Data.DataSet
@@ -174,21 +175,18 @@ try {
       }
       $rows += $obj
     }
-    ConvertTo-Json -InputObject $rows -Depth 6 -Compress
-  } else {
-    '[]'
+    [Convert]::ToBase64String($utf8.GetBytes((ConvertTo-Json -InputObject $rows -Depth 6 -Compress)))
   }
 } finally { $conn.Close() }
 """
         import os
         env = dict(os.environ)
         env["LANNOC_MSSQL_CS"] = self._conn_str()
-        env["LANNOC_MSSQL_SQL"] = tsql
-        cp = subprocess.run([ps_bin, "-NoProfile", "-NonInteractive", "-Command", script], env=env, capture_output=True, text=True, timeout=self.timeout + 10)
+        cp = subprocess.run([ps_bin, "-NoProfile", "-NonInteractive", "-Command", script], env=env, capture_output=True, text=True, errors="replace", timeout=self.timeout + 10,
+                            input=base64.b64encode(tsql.encode("utf-8")).decode("ascii"))  # an environment variable ends at 32,767 characters
         if cp.returncode != 0:
             raise RuntimeError((cp.stderr or cp.stdout or "MSSQL error").strip()[:220])
-        raw = (cp.stdout or "").strip() or "[]"
-        data = json.loads(raw)
+        data = json.loads(base64.b64decode(cp.stdout or "") or b"[]")
         if isinstance(data, dict):
             data = [data]
         return [self._normalize_row(r) for r in (data or []) if isinstance(r, dict)]

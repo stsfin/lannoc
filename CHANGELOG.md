@@ -11,10 +11,18 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Device Addresses Went to a QR Website**: The QR stickers and the *Print Studio* had their codes drawn by api.qrserver.com, which saw the address in every code. Z9 now draws them itself.
 - **Saved Tokens Stay With Their Server**: Checkmk, Git backup and the fibre modem no longer send a saved password or token to a changed address, and none of the cloud services follows a redirect with it.
 - **SNMP Community of a Probe**: The list of custom probes sent the community, which is a password, to everyone who may see the list. It no longer does.
+- **Removing the Python Agent Left Its Token Behind**: Uninstalling the agent stopped it, but the script then stopped itself too, so the program and the file with its token stayed on the Linux machine. Both are deleted now. Agents removed earlier may have left `/etc/lannoc-rmm` and `/usr/local/bin/lannoc-agent.py`; delete them by hand.
+- **MySQL Without Encryption**: With `sslmode=require` Z9 went on without encryption when the server offered none. It now refuses.
+- **Semaphore / AWX Token**: The token of the bridge stays with the server it was saved for, and no longer follows a redirect.
+- **RMM Changes Are in the Audit Log**: Deleting schedules, groups, scripts, rules and maintenance windows was not recorded, and saved changes did not say who made them. The command history of an endpoint now follows customer limits.
 - **Portal Tokens Can Be Taken Back**: A customer's portal token worked for ever. The *Customer Portal* tab now lists the tokens and can revoke them.
 
 ### Added & Changed
 - **Auto-Assignment Rules Run by Themselves**: They only ran when you pressed the button. They now run when an endpoint checks in, and a rule can also give services to watch. You pick the policy folder from a list. A folder you gave an endpoint by hand stays, and a service you took off its list does not come back.
+- **Pause Instead of Delete**: Schedules and onboarding rules have *Pause* and *Resume*, and Z9 asks before it deletes anything in the RMM settings.
+- **Rolling Runs Say Why They Stopped**: A stopped run stays on the page for a day with the reason and the endpoint that caused it.
+- **Log Alerts Read Only New Lines**: A log file is read from where the last scan ended, so an old error no longer gives the same alert again and again.
+- **Updates on Every Linux**: Scheduled patching also covers `apk`, `zypper`, `pacman`, Flatpak and Snap, and leaves blocked updates alone.
 - **Custom Probes**: The card shows the last value of each probe. With both limits empty, a probe only tells you when there is no answer.
 - **Quick Jobs**: You pick the endpoints from a list instead of typing their IDs, see how each one did, and can cancel the job for those that are still away.
 - **Configuration Drift Works**: The card compared open ports, so a passing scan was a "drift" and a changed configuration was not. It now compares the newest saved configuration, the firmware, the addresses, the VLAN and the port forwards, by itself every 15 minutes, says what changed and alerts once per change. **Approve the baseline again after the update.**
@@ -30,6 +38,18 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Port Changes**: The card also shows devices whose ports have all closed, devices that left the map and new ones.
 
 ### Fixed
+- **MySQL 8 Did Not Work**: Business Mode could not sign in to MySQL 8, because the server takes a password for the first time only over an encrypted connection. Tried on MySQL 8.4.
+- **The Map Could Not Be Saved on MySQL and MariaDB**: Every change after the first ended in an error. Tried on MySQL 8.4 and MariaDB 11.4. The same fault is fixed for SQL Server, where maps over 32 KB failed and letters such as Cyrillic could be lost; that part is not tried on a real server.
+- **A Note With `now()` Stopped the Map From Saving** with the bundled SQLite database, and other words of the SQL language in a note could be changed.
+- **Rolling Runs**: A run took an endpoint for ready before it had restarted, and stopped while a long update was still going on. It now waits for the real restart.
+- **Schedules**: A schedule without a script, or for a group that was deleted, did nothing without a word. It is refused or paused, and *Run now* says how many endpoints got it.
+- **Turning Off Remote Control** left the queued commands waiting, and they ran when it was turned on again. They are cancelled now. Clearing the history no longer takes back commands that still have to run.
+- **Too Long Scripts** were cut without a word. They are refused with the limit.
+- **Online or Not**: Rules and customer counts used an old mark and could take an endpoint that was gone for online.
+- **SNMP Answer Without a Number**: The ticket said that the device did not answer. It now says that the answer was not a number.
+- **Python Agent Without Cron**: On a Linux without systemd and cron the installer stopped halfway. The agent now starts, and the installer says that it will not start by itself after a restart.
+- **Log of the Network Probe**: As a service its lines came hours late.
+- **Semaphore, AWX and Uptime Kuma**: Tried on real servers. When Semaphore refuses, the card says why in your language.
 - **A Certificate With a Passphrase Froze Z9**: Importing a certificate whose private key has a passphrase made Z9 wait for the passphrase on its own console, and nobody could open a page from another device. The passphrase is now kept next to the key, readable only by the server, and used after a restart too.
 - **HTTPS Said It Was On When It Was Not**: The card now says when HTTPS did not start and why, also on Windows, where two programs could share the port without a word. A wrong port or host name is refused instead of "saved". Removing the certificate asks first.
 - **Customer Tickets Nobody Saw**: A ticket a customer sent with a portal token was stored where no technician could see it. It now goes to the ticket desk, and older ones are moved there.

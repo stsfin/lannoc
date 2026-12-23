@@ -252,7 +252,7 @@
       fillBridgeCard(j.config);
       if (!j.configured) { area.innerHTML = ""; return; }
       if (!j.ok) {
-        area.innerHTML = `<div class="v24-pill warn" style="margin-top:6px">⚠ ${esc(j.provider)}: ${esc(trMsg(j.error || ""))}</div>`;
+        area.innerHTML = `<div class="v24-pill warn" style="margin-top:6px">⚠ ${esc(j.provider)}: ${esc(window.LanMapCore.errorText(j))}</div>`;
         return;
       }
       const provLbl = j.provider === "semaphore" ? "Semaphore UI" : "AWX / Tower";
@@ -390,7 +390,7 @@
           if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
           loadBridge();
         } else {
-          if (msg) msg.textContent = `⚠ ${trMsg(res.bridge?.error || "")}`;
+          if (msg) msg.textContent = `⚠ ${window.LanMapCore.errorText(res.bridge || {})}`;
         }
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;

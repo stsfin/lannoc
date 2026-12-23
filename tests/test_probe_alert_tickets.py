@@ -8,6 +8,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -76,6 +77,52 @@ class ProbeAlertTests(unittest.TestCase):
         self.assertEqual(len(self._open()), 1)
         self.assertTrue(NP.delete_custom_probe(self.d, pid)["ok"])
         self.assertEqual(self._open(), [])
+
+
+class SnmpAnswerWithoutANumberTests(unittest.TestCase):
+    """A made-up SNMP device on this computer: a real UDP answer without a number is not "no answer"."""
+
+    def setUp(self) -> None:
+        self._t = tempfile.TemporaryDirectory()
+        self.addCleanup(self._t.cleanup)
+        self.d = pathlib.Path(self._t.name)
+
+    def device(self, tag: int, val: bytes) -> tuple[str, int]:
+        import socket
+        import threading
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.bind(("127.0.0.1", 0))
+        self.addCleanup(sock.close)
+
+        def answer() -> None:
+            try:
+                ask, who = sock.recvfrom(4096)
+            except OSError:
+                return
+            tlv = NP._ber_tlv
+            bind = tlv(0x30, tlv(0x30, NP._encode_oid("1.3.6.1.2.1.1.3.0") + tlv(tag, val)))
+            pdu = tlv(0xA2, tlv(2, b"\x01") + tlv(2, b"\x00") + tlv(2, b"\x00") + bind)
+            sock.sendto(tlv(0x30, tlv(2, b"\x01") + tlv(4, b"public") + pdu), who)
+        threading.Thread(target=answer, daemon=True).start()
+        return sock.getsockname()
+
+    def read(self, tag: int, val: bytes) -> float | None:
+        host, port = self.device(tag, val)
+        return NP._snmpv2c_get_numeric(host, "public", "1.3.6.1.2.1.1.3.0", port=port)
+
+    def test_what_a_device_can_say(self) -> None:
+        import math
+        self.assertEqual(self.read(0x43, b"\x01\x00"), 256.0)
+        self.assertTrue(math.isnan(self.read(0x80, b"")), "no such object")
+        self.assertTrue(math.isnan(self.read(0x04, b"Synthetic switch")), "a text")
+
+    def test_its_ticket_says_so(self) -> None:
+        pid = NP.save_custom_probe(self.d, {"name": "Syn", "kind": "snmp_oid", "host": "192.0.2.9", "oid": "1.3.6.1.2.1.1.3.0", "sustained_min": 1})["probe"]["id"]
+        with mock.patch("lannoc_psa_ext.ingest_alert_dedup") as ticket:
+            for at in (1000.0, 1061.0):
+                p = NP.evaluate_sustained_probe(self.d, pid, float("nan"), now_epoch=at)["probe"]
+        self.assertEqual((p["state"], p["unreachable"], p["no_number"], p["last_value"]), ("critical", False, True, None))
+        self.assertEqual(ticket.call_args.kwargs["i18n"]["title_key"], "v90ProbeAlertNoNum")
 
 
 if __name__ == "__main__":

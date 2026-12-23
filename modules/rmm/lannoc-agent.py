@@ -334,6 +334,8 @@ def main() -> int:
     ap.add_argument("--no-auto-update", action="store_true", help="Disable automatic SHA-256 self-update from the Z9 server")
     ap.add_argument("--state", default=str(_default_state_path()), help="Path to local probe credential state JSON")
     args = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):  # a service's log would otherwise show the lines hours later
+        sys.stdout.reconfigure(line_buffering=True)
 
     state_path = Path(args.state)
     state = _load_state(state_path)

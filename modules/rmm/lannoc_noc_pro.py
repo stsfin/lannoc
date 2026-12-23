@@ -7,6 +7,7 @@ that is offline runs it at its next check-in.
 """
 from __future__ import annotations
 
+import math
 import re
 import secrets
 import threading
@@ -260,7 +261,8 @@ def delete_custom_probe(data_dir: Path, probe_id: str) -> dict[str, Any]:
 def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float | None, now_epoch: float | None = None) -> dict[str, Any]:
     """Evaluate a probe reading with sustained-duration anti-flapping window.
 
-    value None means the probe got no answer (host down, port closed, no SNMP reply): that counts as critical.
+    value None means the probe got no answer (host down, port closed, no SNMP reply) and NaN an answer without a
+    number: both count as critical, with their own text.
     A probe that has passed a threshold for its sustained minutes opens a PSA ticket, which closes once it is OK.
     """
     now = float(now_epoch if now_epoch is not None else time.time())
@@ -272,14 +274,15 @@ def evaluate_sustained_probe(data_dir: Path, probe_id: str, value: float | None,
         prev_state = str(p.get("state") or "ok")
         comp = p.get("comparator", "gt")
         w_t, c_t = to_float(p.get("warn_threshold")), to_float(p.get("crit_threshold"))
-        if value is None:
+        if value is None or math.isnan(float(value)):
             v = None
             is_crit, is_warn = True, False
         else:
             v = float(value)
             is_crit, is_warn = (lim is not None and ((v >= lim) if comp == "gt" else (v <= lim)) for lim in (c_t, w_t))
         p["last_value"] = v
-        p["unreachable"] = v is None
+        p["unreachable"] = value is None
+        p["no_number"] = v is None and value is not None
         p["last_checked_at"] = _now_iso()
 
         if not is_warn and not is_crit:
@@ -335,6 +338,9 @@ def _probe_alert_transition(data_dir: Path, probe: dict[str, Any], prev_state: s
         if probe.get("unreachable"):
             key, params = "v88ProbeAlertDown", {"name": name, "host": str(probe.get("host") or "")}
             title = f"Probe {params['name']} got no answer from {params['host']}"
+        elif probe.get("no_number"):
+            key, params = "v90ProbeAlertNoNum", {"name": name, "host": str(probe.get("host") or "")}
+            title = f"Probe {name}: {params['host']} answered, but the OID gives no number"
         else:
             params = {"name": name, "value": _fmt_probe_value(probe.get("last_value"))}
             key = "v88ProbeAlertCrit" if new == "critical" else "v88ProbeAlertWarn"
@@ -433,7 +439,7 @@ def _decode_snmp_numeric_response(pkt: bytes) -> float | None:
 
 
 def _snmpv2c_get_numeric(host: str, community: str, oid: str, port: int = 161, timeout: float = 2.0) -> float | None:
-    """Zero-dependency SNMPv2c UDP GetRequest returning a numeric value or None."""
+    """The number an OID holds. None: no answer. NaN: the device answered, but with no number (unknown OID, text)."""
     import socket
     req_id = int(time.time() * 1000) & 0x7FFF_FFFF
     varbind = _ber_tlv(0x30, _encode_oid(oid) + _ber_tlv(0x05, b""))
@@ -451,7 +457,8 @@ def _snmpv2c_get_numeric(host: str, community: str, oid: str, port: int = 161, t
     try:
         sock.sendto(msg, (host, port))
         data, _ = sock.recvfrom(4096)
-        return _decode_snmp_numeric_response(data)
+        value = _decode_snmp_numeric_response(data)
+        return math.nan if value is None else value
     except Exception:
         return None
     finally:

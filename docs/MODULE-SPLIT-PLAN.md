@@ -705,9 +705,32 @@ Audit progress:
     - `TlsServerManager._install()` is the only place that writes the certificate, the key and `key.pass`.
     - Checks of the TLS card carry `detail_key` and `detail_params` for the page.
   - *Tried*: the cards in a browser in Finnish, with made-up endpoints; HTTPS with an encrypted key over a real connection.
-  - *Not tried*: the real Let's Encrypt, real SNMP devices, a Quick Job on a real endpoint after this change.
+  - *Tried later*: SNMP probes on a real MikroTik switch.
+  - *Not tried*: the real Let's Encrypt, a Quick Job on a real endpoint after this change.
   - *Example addresses* in the texts and forms no longer look like a real network.
   - *Tests*: `test_rules_probes_jobs_portal_tls`, `test_noc_portal_i18n_tls_routes`, `test_probe_alert_tickets`, `test_modules_and_noc_pro`.
+- **Batch 20 (RMM settings and fleet admin)**
+  - *Result*: every part did something, but these only in part: groups, schedules, onboarding, log alerts, maintenance windows, scripts, updates, rolling runs, command history, links to the map.
+  - *Fixed*:
+    - Deletes left no audit entry, and `actor` was missing from the saves.
+    - Rolling runs did not wait for a real restart.
+    - Log alerts read the whole file every time.
+    - Linux patching covered only apt, dnf and yum.
+    - `is_agent_online()` is the one place that says whether an endpoint is online.
+    - `pkill -f` in the uninstall scripts found the script itself. `[.]` in the pattern prevents it.
+  - *Databases*, found with real servers:
+    - MySQL 8 needs TLS for the first sign-in of an account: `caching_sha2_password`.
+    - `RETURNING version` was not translated for MySQL and SQL Server.
+    - `translate_outside_literals()` in `pg_client.py` keeps texts out of the SQL translation of all engines.
+  - *Tried*:
+    - The Business Mode tests on real PostgreSQL 17, MySQL 8.4 and MariaDB 11.4.
+    - Semaphore 2.10 with a playbook that works and one that fails, and Uptime Kuma 2 with four monitor states.
+    - The network probe on a Raspberry Pi: enrol, report, import, update itself, revoke.
+    - The Python agent in an Alpine container: install, command, update scan, install with one update blocked, log alert, uninstall.
+    - The cards in a browser in Finnish, with made-up endpoints.
+  - *Left*: names of the ready-made scripts are in English.
+  - *Not tried*: SQL Server, AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
+  - *Tests*: `test_rmm_fleet_admin`, `test_rmm_agent_removal`, `test_database_engines`, `test_probe_alert_tickets`, `test_rmm_admin_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

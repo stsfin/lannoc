@@ -6569,6 +6569,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
                 try:
+                    if int(time.time()) % 3600 < 30:  # makers can answer slowly: not in this loop
+                        threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
+                except Exception as war_exc:
+                    log(f"Warranty refresh error: {war_exc}")
+                try:
                     run_due_canary_checks()
                 except Exception as can_exc:
                     log(f"Ransomware canary check error: {can_exc}")
