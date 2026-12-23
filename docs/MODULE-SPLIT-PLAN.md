@@ -982,6 +982,34 @@ Audit progress:
   - *Not tried*: a real ASUS, Omada, FRITZ!Box, OPNsense or Nokia device after the change.
   - *Left*: internet traffic of OPNsense. Omada's newer interface and the lease lists of Kea and dnsmasq follow their published descriptions.
   - *Tests*: `test_home_router_answers`, `test_nokia_answers`, `test_router_client_routes`, `test_alt_router_client`, `test_nokia_sros`.
+- **Batch 29 (tools for the devices on the map)**
+  - *Result*, 18 features:
+    - 4 worked: ports and DNS lookup, the certificate of a device, containers, Wake-on-LAN.
+    - 12 worked in part: MAC lookup, ping, traceroute, service check, SSDP, metrics, UPS, DNS blocker, LLDP / CDP, the certificate and domain tracker, power actions, Shelly plugs.
+    - 2 did not work: the speed test, and plugs through Home Assistant.
+  - *Fixed*:
+    - Security: a saved Windows password or TrueNAS key went to any address in a request, the key also over HTTP. Keys followed redirects.
+    - Diagnostics: ping understood English Windows only, the page read the wrong fields of the speed test, traceroute hid its errors.
+    - MAC lookup: small blocks (28 and 36 bits) showed the registry instead of the maker.
+    - Services: a stopped one vanished instead of going *down*. SSDP asked on one network.
+    - Metrics: `sshpass` and an English Windows needed, new names of `windows_exporter` unknown, silent devices not named.
+    - UPS: a NUT name other than `ups`, wrong commands for APC Smart.
+    - DNS blocker: Pi-hole 6 with a password.
+    - Certificates and domains: never checked by themselves, no date for domains without RDAP.
+    - Power: TrueNAS 25.04 wants a reason. Home Assistant plugs read a setting that nothing writes.
+    - All: waiting for the network inside the scan lock, English errors.
+  - *For developers*:
+    - `run_with_password()` in `modules/core/ssh_password.py` signs in to SSH with a password, with `sshpass` or OpenSSH's own `SSH_ASKPASS`. The password never stands on a command line.
+    - Metrics, service checks, LLDP and MAC lookup read a copy of the map without the lock, and put the results on the map as it is then.
+    - Answers name the devices that did not answer in `silent`, each with an `error_key`.
+    - `check_due()` in `cert_domain_tracker.py` runs every ten minutes, and checks what is older than a day, or than an hour after a failure.
+  - *Tried*:
+    - Made-up devices: NUT, apcupsd, APC Smart, SNMP UPS, `windows_exporter`, Pi-hole 5 and 6, AdGuard, Shelly, Home Assistant, TrueNAS.
+    - Real: ping, traceroute and SSDP on a home network, a MAC lookup, domains over RDAP and WHOIS, OpenSSH on Windows asking the password script, a query of a Windows Server's metrics, a MikroTik switch over SNMP.
+    - In a browser in Finnish: the side panel's tools, the certificate card, the DNS blocker card, smart plugs, MAC settings, the UPS test.
+  - *Not tried*: a real UPS, Pi-hole, AdGuard, Shelly or TrueNAS, a plug through a real Home Assistant, a whole SSH sign-in with a password.
+  - *Left*: some names in lists and tooltips are English (*Shelly Smart Plug*, *Warn Days*).
+  - *Tests*: `test_device_probes`, `test_device_services`, `test_device_tool_routes`, `test_automation_locks`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

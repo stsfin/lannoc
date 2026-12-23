@@ -14,6 +14,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Device Names Could Ping Everyone**: A device called *@everyone* pinged the whole Discord or Slack channel.
 - **Device Passwords Sent to Another Address**: A test of another address used the saved iLO or modem password there, and iLO, MikroTik, Aruba and Nebula followed redirects with the password or key. The saved one now stays with its device, and redirects are refused.
 - **Router and Nokia Passwords Sent to Another Address**: A test of another address used the saved password, token or SNMP community there, and ASUS and UniFi sign-ins followed redirects. The saved ones now stay with their device.
+- **Windows Password and TrueNAS Key Sent to Any Address**: The metrics and power requests used the saved Windows password or TrueNAS key for whatever address they were given, and every device with port 9182 open was offered the password too. They now go only to addresses that are in the settings.
+- **TrueNAS Key Sent Without Encryption**: When HTTPS did not answer, the key was tried over plain HTTP, and TrueNAS cancels a key it gets that way. It now only goes over HTTPS. **If your TrueNAS was unreachable over HTTPS at some point, create a new key.**
+- **DNS Blocker Password in the Address**: The Pi-hole password was put in the web address, where logs keep it. Pi-hole 6 now gets it in the sign-in, and only version 5, which knows no other way, as before. No key follows a redirect.
 
 ### Added & Changed
 - **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
@@ -42,6 +45,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Whole Networks From Omada and OPNsense**: All clients and sites of an Omada controller with their access points, where 200 clients and 3 sites were the limit, and the DHCP leases of OPNsense's newer servers Kea and dnsmasq.
 - **Router and Nokia Messages in Your Language**: Errors, states and results are translated in all 31 languages and say what to do, for example when an ASUS router is locked or somebody else is signed in to it.
 - **Nokia Services Show How Old They Are**: *Services & LSPs* says when a device or one of its tables did not answer, and keeps the last known state. Devices you removed from the settings leave the window.
+- **Certificates and Domains Are Checked Every Day**: They were only checked when somebody opened the card and clicked, so the expiry alert never came. Domains whose registry has no RDAP, such as *.se*, are asked over WHOIS. When a check fails, the last known date stays.
+- **Metrics That Say What Is Missing**: Devices that gave no metrics are named with the reason, as are switches that did not answer *LLDP / CDP Discovery* and services that did not answer. Newer versions of *windows_exporter* are read, and Windows over SSH works in every display language and without `sshpass`.
+- **UPS Under Any Name**: Z9 finds the UPS of a NUT server whatever it is called, and says which ones there are when the name is wrong. The UPS test shows readable rows.
+- **SSDP Discovery on All Networks**: It asked on one network of the server only. It now asks on all, and lists who answered.
+- **Device Tools in Your Language**: Results and errors of diagnostics, metrics, UPS, containers, power, smart plugs, Wake-on-LAN, MAC lookup and the DNS blocker are translated in all 31 languages and say what to do.
 
 ### Fixed
 - **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
@@ -106,6 +114,17 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Nokia Device Without an Answer**: It was marked offline, its details were emptied, and the sync still said it went well. A table that stopped halfway raised *gone* and *down* alerts.
 - **Nokia SR Linux and NSP**: An error of SR Linux was shown as a success, its name and model were never read, and internal interfaces counted as ports. An unknown state from NSP counted as *up*, and a saved token kept being used after you typed a password.
 - **Slow Routers Held Up the Map**: A router or Nokia sync blocked the scan and saving until the device answered.
+- **Ping on a Windows Server**: It always showed 100 % loss when Windows was not in English, and so did the WAN latency monitor.
+- **Speed Test Without a Result**: The page always said that the device has no web page to measure with. It now shows the speed, also of iperf3 in both directions, and says when the page was too small for a real figure.
+- **Traceroute Without a Reason**: An error or a missing program gave an empty list.
+- **Wrong Vendor for Small MAC Blocks**: Devices of makers with a small block were called *IEEE Registration Authority*.
+- **Pi-hole 6 With a Password**: The sign-in failed. It works now, and every sign-in is closed again, as Pi-hole only allows a few.
+- **Smart Plugs Through Home Assistant**: The power cycle never worked, because it looked for the connection in the wrong place. A Shelly plug could be switched twice when its answer was slow.
+- **TrueNAS Restart and Shutdown**: TrueNAS 25.04 and later refused them, because they want a reason.
+- **Stopped Services Disappeared**: A service that no longer answered left the list instead of being shown as down.
+- **APC Smart-UPS**: Its model was asked with the wrong command, and its status was shown as a bare code.
+- **Slow Lookups Held Up the Map**: MAC lookups, service checks and *LLDP / CDP Discovery* blocked scans and saving until every device had answered.
+- **Removing One Certificate**: Adding or removing an entry sent the whole list, so an entry somebody else had just added was lost.
 
 ## [5.28.1] — 2026-12-23
 
