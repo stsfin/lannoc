@@ -1,12 +1,16 @@
 """What the server sends a Mac: nothing in it writes to a name in /tmp that another user can guess, the file manager uses
 the agent that runs, Remote Desktop gets the certificate pin, and log times say which time zone they are in."""
 import _paths  # noqa: F401
+import os
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import lannoc_file_relay as fr
+import lannoc_host_isolation as iso
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_fleet as fleet
 
@@ -58,6 +62,25 @@ class MacScriptTests(unittest.TestCase):
             res = fleet.store_log_snapshot(Path(tmp), "syn", "macOS", [
                 {"ts": "2026-12-23T01:30:00+02:00", "message": "a"}, {"ts": "2026-12-23T10:00:00Z", "message": "b"}, {"ts": "odd", "message": "c"}])
             self.assertEqual([e["ts"] for e in res["snapshot"]["entries"]], ["2026-12-22T23:30:00Z", "2026-12-23T10:00:00Z", "odd"])
+
+    @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "needs bash")
+    def test_restore_network_fails_when_the_firewall_does(self):
+        # A made-up pfctl: works, refuses the rules but is off, refuses everything.
+        for body, ok in (("exit 0", True), ('[ "$1" = -s ] && { echo "Status: Disabled"; exit 0; }; exit 1', True), ("exit 1", False)):
+            with tempfile.TemporaryDirectory(prefix="z9_pf_") as tmp:
+                pf = Path(tmp) / "pfctl"
+                pf.write_text("#!/bin/sh\n" + body + "\n")
+                pf.chmod(0o755)
+                shell, script = iso.build_isolate_host_script("macos", False)
+                r = subprocess.run([shell, "-c", script.replace("/etc/pf.z9", tmp + "/pf.z9")], capture_output=True, text=True, timeout=30,
+                                   env={**os.environ, "PATH": tmp + os.pathsep + os.environ["PATH"]})
+                self.assertEqual((r.returncode == 0, "OK:unisolated" in r.stdout), (ok, ok), (body, r))
+
+    def test_an_update_replaces_the_program_and_not_the_link_to_it(self):
+        src = (Path(__file__).resolve().parents[1] / "agent-rust" / "src" / "main.rs").read_text(encoding="utf-8")
+        update = src[src.index("fn apply_signed_self_update"):]
+        self.assertIn("let exe = program_file()", update[:update.index("\nfn ")])
+        self.assertIn("renew_app_copy();", src[src.index("fn run_agent("):])
 
 
 if __name__ == "__main__":

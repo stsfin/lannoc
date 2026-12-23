@@ -805,7 +805,10 @@ Audit progress:
     - The Remote Desktop helper on a Mac runs as the signed-in user, who may not read the config. The start script gives it the certificate pin.
     - A script for a Mac keeps lists in variables, or uses `mktemp`. `test_mac_agent` checks this.
   - *Not tried*: everything that needs root or a click on the Mac: Remote Desktop, isolation, accounts, starting and stopping services, Homebrew (tried with a made-up one), installing and removing the agent.
-  - *Left*: when the service runs `/usr/local/bin/lannoc-agent`, the copy in the app bundle stays old, so Remote Desktop uses an old helper until the installer is run again.
+  - *Fixed after v5.28.1*:
+    - The agent's update replaced the link `/usr/local/bin/lannoc-agent` with a file, because macOS names the link and not the program behind it. `program_file()` follows it now.
+    - `renew_app_copy()` brings an old program in the app bundle to the version of the agent that starts. It compares versions, because signing the app changes its bytes.
+    - *Restore network* on a Mac always reported success.
   - *Tests*: `test_mac_agent`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.

@@ -580,6 +580,52 @@ $ni.Add_MouseClick({
     }
 }
 
+/// The file of the running program. macOS names the link it was started through (/usr/local/bin/lannoc-agent); replacing
+/// that would turn the link into a file of its own and leave the program in the app folder old for good.
+fn program_file() -> std::io::Result<std::path::PathBuf> {
+    let exe = std::env::current_exe()?;
+    #[cfg(unix)]
+    {
+        if let Ok(real) = fs::canonicalize(&exe) {
+            return Ok(real);
+        }
+    }
+    Ok(exe)
+}
+
+/// Remote Desktop runs the program in the app folder. Up to 5.28.1 an update left that one old when the service runs
+/// /usr/local/bin/lannoc-agent, so the installed agent brings it to its own version when it starts.
+#[cfg(target_os = "macos")]
+fn renew_app_copy() {
+    use std::os::unix::fs::PermissionsExt;
+    let app = std::path::Path::new("/Library/Application Support/LAN-NOC/LAN NOC Agent.app");
+    let copy = app.join("Contents/MacOS/lannoc-agent");
+    let Ok(exe) = program_file() else { return };
+    if exe != std::path::Path::new("/usr/local/bin/lannoc-agent") || !copy.is_file() {
+        return;
+    }
+    // Compared by version: signing the app changes the bytes of the copy.
+    let version = Command::new(&copy).arg("--version").output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    if version.split_whitespace().last() == Some(env!("CARGO_PKG_VERSION")) {
+        return;
+    }
+    let new = copy.with_extension("new");
+    let done = fs::copy(&exe, &new)
+        .and_then(|_| fs::set_permissions(&new, fs::Permissions::from_mode(0o755)))
+        .and_then(|_| fs::rename(&new, &copy));
+    if let Err(e) = done {
+        let _ = fs::remove_file(&new);
+        eprintln!("[lannoc-agent] could not renew the program in the app folder: {e}");
+        return;
+    }
+    let _ = Command::new("/usr/bin/codesign").args(["--force", "--deep", "--sign", "-", "--identifier", "com.stsfin.lannoc-agent"]).arg(app).output();
+    // What the user allowed was for the old program: macOS shows it as on, but it does not count. Let it ask again.
+    for what in ["ScreenCapture", "Accessibility"] {
+        let _ = Command::new("/usr/bin/tccutil").args(["reset", what, "com.stsfin.lannoc-agent"]).output();
+    }
+    println!("[lannoc-agent] renewed the program in the app folder");
+}
+
 /// Ok(true): replaced, restart needed. Ok(false): the running binary already is that build.
 fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) -> Result<bool, String> {
     if let Ok(cur) = std::env::current_exe().and_then(fs::read) {
@@ -602,7 +648,7 @@ fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) 
     if actual_sha != expected_sha256.to_lowercase() {
         return Err(format!("SHA-256 mismatch: expected {expected_sha256}, got {actual_sha}"));
     }
-    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let exe = program_file().map_err(|e| format!("current_exe: {e}"))?;
     let new_path = exe.with_extension("new");
     let old_path = exe.with_extension(format!("old.{}", std::process::id()));
     fs::write(&new_path, &bytes).map_err(|e| format!("write new binary: {e}"))?;
@@ -966,6 +1012,8 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
         use std::os::unix::fs::PermissionsExt;
         let _ = fs::set_permissions(config, fs::Permissions::from_mode(0o600));
     }
+    #[cfg(target_os = "macos")]
+    renew_app_copy();
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let mut cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
     let mut guard = ReplayGuard::new();
