@@ -4,6 +4,21 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Webhooks Told Strangers Which Flows Exist**: A call with a wrong secret could tell an unknown flow from a known one, and whether its webhook was turned off. Without the right secret every answer is now the same.
+- **Sender in the Webhook Log Could Be Faked**: The log took the address from a header anyone can write. It now shows the address of the connection, and behind it the one a proxy names.
+- **Remote Site Agents Are Checked**: What a site agent reports must be a real IP address, and names are cut to 64 characters.
+
+### Added & Changed
+- **API Description**: `/api/docs` was not valid OpenAPI and used an old product name. It now lists the sign-in, the fields and the answers of every call, and also the flow webhooks and the ticket inbox. The manual has a new page for them.
+
+### Fixed
+- **Tickets From a Helpdesk**: A ticket sent with the helpdesk's own number was refused as *not found*. Words such as *Solved* and *On hold* changed nothing, a change was sent straight back to the helpdesk, which could go on without end, and the same new ticket sent twice at once opened two.
+- **Site Agent Devices Did Not Appear**: A browser that had the map kept its old copy, even after loading the page again, so devices from another site were missing and could be lost with the next save. Loading the page now shows them.
+- **Flow Webhooks**: `"dryRun": "false"` as text only tried the flow. A secret with letters such as *ä* gave a server error.
+- **Events From Outside**: Texts of any length were kept and empty events were accepted. Long texts are now cut, and an event needs a title or a detail.
+- **Device List of the API**: Some devices were listed without their address.
+
 ## [5.29.0] — 2026-12-23
 
 ### Security

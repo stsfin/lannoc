@@ -1033,6 +1033,25 @@ Audit progress:
   - *Not tried*: moving a real server to another one, a real Pi-hole, a bundle of several hundred MB.
   - *Left*: pictures that nothing uses any more are never deleted, and the scan covers at most 254 addresses (both on the roadmap).
   - *Tests*: `test_setup_and_bundle_routes`, `test_backup_routes`, `test_device_services`.
+- **Batch 31 (what other systems call)**
+  - *Result*, 12 features:
+    - 6 worked as promised: summary, one device, Wake-on-LAN, scan, custom probe polling, network probe (enrolment and reports).
+    - 6 worked in part: API description, device list, events from outside, flow webhooks, site agent reports, ticket inbox.
+  - *Fixed*:
+    - Security: the webhook answers gave away which flows exist, the sender in the log could be faked, site agents could put anything on the map as an address.
+    - Ticket inbox: the helpdesk's own number was refused, its status words were ignored, changes went back to it, two at once opened two tickets.
+    - Site agents: the map version did not go up, so a browser kept its old copy even after a reload.
+    - Webhooks: `"false"` counted as a dry run, a secret with letters outside ASCII raised an error.
+    - Events: no length limit, empty ones accepted.
+    - API: the description was not valid OpenAPI, some devices had no address in the list.
+  - *For developers*:
+    - `same_secret()` in `lannoc_common.py` compares a secret from outside. `hmac.compare_digest()` raises on text outside ASCII.
+    - `caller_address()` gives the sender for a log. Never log `X-Forwarded-For` alone.
+    - A new public call also belongs in `build_openapi_spec()` (`lannoc_public_api.py`).
+  - *Tried*: made-up calls against a real server on this computer, also several at the same moment. In a browser in Finnish: the help page, and a new device from a site agent after loading the page again.
+  - *Not tried*: a real helpdesk, a real reverse proxy, the site agent at another site.
+  - *Left*: an open page does not notice changes made by the server (on the roadmap), the helpdesk settings have no page (part of the desktop tickets page on the roadmap), one API key with full rights, no limit on how often a call may come.
+  - *Tests*: `test_inbound_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

@@ -191,7 +191,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 ## API
 
-- `GET /api/docs` returns an OpenAPI description of the external API (`/api/v1/*`).
+- `GET /api/docs` returns an OpenAPI description of what other systems can call. The [manual](docs/manual/public-api.md) explains it.
 - `GET /metrics` serves Prometheus metrics.
 - Create API keys under **Settings → Security & API** and send them as `X-Api-Key: <key>` or `Authorization: Bearer <key>`.
 
