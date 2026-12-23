@@ -92,7 +92,9 @@ class DeviceToolRouteTests(LiveServerCase):
         ml = self.sm._mac_lookup
         info = {"mac": A, "company": "Synthetic Ltd"}
         with mock.patch.object(ml, "lookup", lambda mac, force_refresh=False: (dict(info), not force_refresh)):
-            self.assertEqual(self.call("GET", "/api/mac-lookup?mac=" + A), (200, {"ok": True, "mac": A, "cached": True, "info": info, "cacheCount": 0}))
+            st, res = self.call("GET", "/api/mac-lookup?mac=" + A)
+            self.assertIsInstance(res.pop("cacheCount"), int)  # how many depends on the lookups at the start of the server
+            self.assertEqual((st, res), (200, {"ok": True, "mac": A, "cached": True, "info": info}))
             self.assertIs(self.call("GET", f"/api/mac-lookup?mac={A}&refresh=1")[1]["cached"], False)
         self.assertEqual(self.call("GET", "/api/mac-lookup")[0], 400)
         self.assertEqual(self.call("GET", "/api/mac-lookup?mac=zz")[0], 400)

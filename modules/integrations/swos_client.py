@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lannoc_client_sync import ask_device, client_state, find_node, form, not_set_up, not_this_service, saved_device, switched_off, sync_list, test_secret, typed
+from lannoc_common import KeyedError
 
 SERVICE = "MikroTik SwOS"
 SPEED_LABELS = {0: "10M", 1: "100M", 2: "1G", 3: "10G", 4: "5G", 5: "2.5G", 6: "40G"}
