@@ -4,7 +4,29 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Remote Sessions That End, Buttons That Tell the Truth and SQL Server From Docker (v5.28.1)
+## Latest: Backups You Can Restore, Alerts That Arrive and Devices That Say What Is Wrong (v5.29.0)
+
+### Backups and Moving
+- **Offsite backup**: opens its encrypted copies again on the page, has its own schedule, and a failed one raises an alert.
+- **Map bundle and migration bundle**: checked before anything changes, with the history and MAC addresses. The Admin PIN of the server stays.
+
+### Alerts and Reports
+- **Alerts** wait while the internet is down and arrive later. *WAN restored* is sent too, and a standing problem is told once a day.
+- **Reports** show whole names, and the card says why one was not sent.
+- **Golden baseline** also compares rooms and VLANs, after every scan and every hub or router sync.
+
+### Hubs, Switches and Routers
+- **Status scan** reads Homey, Home Assistant, MikroTik, Aruba, HP iLO, Nebula and SNMP devices too.
+- **UniFi, Omada, FRITZ!Box and OPNsense** give signal strength, access point and roaming like ASUS, as far as they tell them.
+- **DNS blocker**: AdGuard Home and **Pi-hole 6 or newer**. Pi-hole 5 is no longer supported.
+
+### RMM
+- **Windows event logs**: 50 newest warnings and errors with their times, and failed sign-ins.
+- **Bulk actions** for up to 500 endpoints say what they skipped.
+
+---
+
+## Remote Sessions That End, Buttons That Tell the Truth and SQL Server From Docker (v5.28.1)
 
 ### Remote Sessions
 - **Remote Desktop, web terminal and files**: nothing is typed before the user agrees, a closed window ends the session on the endpoint, and an ended session stays ended.

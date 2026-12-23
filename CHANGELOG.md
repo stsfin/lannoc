@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.29.0] — 2026-12-23
+
 ### Security
 - **The Admin PIN Could Be Guessed From Inside**: The question for the PIN before a script, a restart or an account change took any number of tries, so a signed-in user with a small role could try them all. After five wrong ones there is now a growing wait, as at the sign-in.
 - **Support Requests Had No Limit**: Anyone who can reach the server could raise any number of alerts and tickets, and the answer gave away the endpoint's id. An endpoint can now send 5 in 10 minutes, all together 40.
@@ -30,7 +32,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Baseline Compares More**: Rooms and VLANs too, with device names instead of ids for links. The same cable drawn from the other end is no change.
 - **Drift Alert for Every Change**: It only counted missing devices, new devices and missing links. Changed devices and new links count too.
 - **Factory Reset Says What Goes**: The window says that the Admin PIN and settings go without a backup, and what stays. The old baseline is removed with the map.
-- **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
+- **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With this version of the agent they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
 - **Bulk Actions Say What They Skipped**: Up to 500 endpoints at a time, where all after the first 100 were left out without a word. A script goes only to systems that can run it, and the page says how many were skipped and why.
 - **Installers Keep the Old Agent Until the New One Is Enrolled**: With an expired token or no connection, the agent that runs now stays as it is. Running the installer again on Linux replaces an agent that is running, which failed before.
 - **Tech Companion on Linux and macOS**: It starts again at the next sign-in, and it can be installed over one that is running.
@@ -138,7 +140,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Removing One Certificate**: Adding or removing an entry sent the whole list, so an entry somebody else had just added was lost.
 - **Admin PIN Replaced by a Bundle**: Importing a migration bundle put in the Admin PIN of the server it came from. The PIN of this server stays.
 - **Old Map After an Import**: An imported map, the wizard and the reset could lower the map's version, so other open browsers kept showing the old one.
-- **Setup Wizard That Did Not Come Back**: It counted as done even when it failed. It now checks the subnet, the router and the database before it changes anything, and keeps going only when all are right.
+- **Setup Wizard That Did Not Come Back**: It counted as done even when it failed. It now checks the subnet, the router and the database before it changes anything.
 - **MAC Lookup Although the Box Was Empty**: After the wizard, MAC addresses went to the lookup service even without *MAC device recognition* ticked.
 - **Very Large Networks**: A scan of a network like 10.0.0.0/8 listed 16 million addresses first and held up the map.
 - **Pictures Gone After Undo**: Removing a photo or floor plan deleted its file at once, so undo, an unsaved page and map backups lost it. The file stays now.
