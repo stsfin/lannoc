@@ -2586,7 +2586,11 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             elif cond in ("cpu_high",):
                 bad = float(tel.get("cpu_pct") or 0) >= float(nc.get("thresholdPct") or 90)
             else:
-                bad = any(str(x.get("name") or "").lower() == svc and str(x.get("status") or "").lower() != "running" for x in (tel.get("services") or []) if isinstance(x, dict))
+                from lannoc_rmm_services import service_key
+                want = service_key(svc)
+                # Watched services are checked every few minutes; the check-in itself lists only some of the stopped ones.
+                bad = (any(service_key(x.get("name")) == want and str(x.get("status") or "").lower() != "running" for x in (tel.get("services") or []) if isinstance(x, dict))
+                       or any(service_key(x.get("service")) == want for x in (ag.get("watched_services_down") or []) if isinstance(x, dict)))
             if bad:
                 hits.append(ag)
         first = hits[0] if hits else {}

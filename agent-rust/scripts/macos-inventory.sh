@@ -34,8 +34,10 @@ BAT="$(pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -n 1 | tr -d '%')"
 [ -n "$BAT" ] || BAT=null
 OSB="$(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -buildVersion 2>/dev/null))"
 OSB="$(printf '%s' "$OSB" | tr -cd 'A-Za-z0-9 .()_-')"
+ADM=""; for u in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 's/^GroupMembership://'); do ADM="${ADM:+$ADM,}\"$(jesc "$u")\""; done
+if [ -n "$ADM" ]; then ADM="[$ADM]"; else ADM=null; fi
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_inventory","software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ITEMS" "$ENC" "$OSB" "$BAT" \
+  printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" \
     | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
 fi
 echo "Collected $N apps, FileVault=$ENC."

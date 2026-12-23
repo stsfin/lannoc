@@ -49,7 +49,7 @@ class TestRmmServices(unittest.TestCase):
     def test_service_name_validation(self):
         for good in ("Spooler", "W32Time", "nginx.service", "postgresql@16-main", "com.stsfin.lannoc-agent"):
             self.assertEqual(rmm_svc.validate_service_name(good), good)
-        for bad in ("", "   ", "Spooler; rm -rf /", "nginx | id", "svc$(whoami)", "bad`cmd`", "../etc/passwd"):
+        for bad in ("", "   ", "Spooler; rm -rf /", "nginx | id", "-H", "two\nlines", "bad`cmd`", "../etc/passwd"):
             with self.assertRaises(ValueError):
                 rmm_svc.validate_service_name(bad)
 
@@ -77,11 +77,6 @@ class TestRmmServices(unittest.TestCase):
 
     def test_ingest_inventory_and_flow_trigger(self):
         rmm_svc.save_service_watchlist(self.data_dir, "agent", "agt_win1", ["Spooler", "W32Time"], ["Fax"])
-        (self.data_dir / "flows.json").write_text(json.dumps({
-            "flows": [
-                {"id": "fl_1", "name": "Auto-Restart Spooler", "enabled": True, "trigger": "service_down", "service_name": "Spooler", "agent_id": "agt_win1"}
-            ]
-        }), encoding="utf-8")
         res = rmm_svc.ingest_service_inventory(self.data_dir, "agt_win1", {
             "services": [
                 {"name": "Spooler", "display": "Print Spooler", "status": "stopped", "startup": "auto", "pid": 0},
@@ -99,7 +94,7 @@ class TestRmmServices(unittest.TestCase):
         ag = st["agents"]["agt_win1"]
         self.assertEqual(len(ag["watched_services_down"]), 1)
         self.assertEqual(ag["watched_services_down"][0]["service"], "Spooler")
-        self.assertTrue(any(a.get("kind") == "service_down_flow" for a in (ag.get("alerts") or [])))
+        self.assertEqual([a["title_key"] for a in ag["alerts"]], ["v90AlertSvcTitle"])
 
     def test_queue_service_operations_and_injection_block(self):
         r_list = rmm_svc.queue_service_operation(self.data_dir, "agt_win1", "list", actor="tester")

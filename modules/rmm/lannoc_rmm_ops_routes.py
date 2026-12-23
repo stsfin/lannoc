@@ -11,9 +11,11 @@ serve_map before the router. The handlers that check a role or ask for step-up t
 """
 from __future__ import annotations
 
+import shlex
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
+from lannoc_common import to_float
 from lannoc_rmm_endpoint_tools import allowed, scoped_agent_ids, visible
 import lannoc_session_log
 
@@ -30,6 +32,23 @@ def _agent(req: Any, aid: str) -> dict[str, Any] | None:
     return next((a for a in (_rmm.list_rmm_agents(req.data_dir).get("agents") or []) if a.get("agent_id") == aid), None)
 
 
+def _agent_or_404(req: Any, aid: str) -> dict[str, Any] | None:
+    ag = _agent(req, aid)
+    if not ag or ag.get("revoked"):
+        req.send(404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"})
+        return None
+    return ag
+
+
+def _whole(value: Any, default: int) -> int:
+    """A number from the request, or the default when it is none."""
+    return int(to_float(value) or default)
+
+
+def _refuse(req: Any, why: dict[str, Any]) -> None:
+    req.send(400, {"ok": False, **why})
+
+
 def _aid(body: dict[str, Any]) -> str:
     return str(body.get("agent_id") or "").strip()
 
@@ -37,7 +56,7 @@ def _aid(body: dict[str, Any]) -> str:
 def _step_up_refused(req: Any, body: dict[str, Any], message: str) -> bool:
     """When step-up is set up and the request has no fresh token, answers 403 and returns True."""
     if req.step_up_available() and not req.check_step_up(body):
-        req.send(403, {"ok": False, "step_up_required": True, "error": message})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "v84ErrAdminPinReq", "error": message})
         return True
     return False
 
@@ -76,9 +95,8 @@ def _route_processes(req: Any) -> None:
     if not _allowed(req, "rmm_view"):
         return
     aid = str(req.query("agent_id"))
-    ag = _agent(req, aid)
+    ag = _agent_or_404(req, aid)
     if not ag:
-        req.send(404, {"ok": False, "error": "Unknown agent"})
         return
     req.send(200, {"ok": True, "agent_id": aid, "os": ag.get("os"), "online": ag.get("online"),
                    "processes": ag.get("live_processes") or [], "summary": ag.get("live_process_summary") or {},
@@ -92,7 +110,7 @@ def _route_session_log(req: Any) -> None:
     q1 = lambda k, d="": str(req.query(k, d)).strip()  # noqa: E731
     req.send(200, lannoc_session_log.list_entries(
         req.data_dir, kind=q1("kind"), agent_id=q1("agent_id"), query=q1("q"),
-        page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25), only_agents=scoped_agent_ids(req)))
+        page=_whole(q1("page"), 1), per_page=_whole(q1("per_page"), 25), only_agents=scoped_agent_ids(req)))
 
 
 def _route_session_log_entry(req: Any) -> None:
@@ -116,7 +134,10 @@ def _route_admin_drift(req: Any) -> None:
     if not _allowed(req, "rmm_view"):
         return
     aid = str(req.query("agent_id")).strip()
-    res = _flt.get_admin_drift_status(req.data_dir, _agent(req, aid) if aid else None)
+    ag = _agent_or_404(req, aid) if aid else None
+    if aid and not ag:
+        return
+    res = _flt.get_admin_drift_status(req.data_dir, ag)
     req.send(200, {**res, "alerts": visible(req, res.get("alerts") or [])})
 
 
@@ -131,7 +152,11 @@ def _route_security_ops(req: Any) -> None:
     import lannoc_security_ops as _sec
     if not _allowed(req, "rmm_view"):
         return
-    res, ids = _sec.get_security_ops_status(req.data_dir, str(req.query("agent_id")).strip()), scoped_agent_ids(req)
+    aid = str(req.query("agent_id")).strip()
+    res, ids = _sec.get_security_ops_status(req.data_dir, aid), scoped_agent_ids(req)
+    if aid:
+        from lannoc_rmm_command_effects import pending_effects
+        res["pending"] = sorted(pending_effects(_rmm._load_state(req.data_dir), aid))
     if ids is not None and "isolated_agents" in res:
         res["isolated_agents"] = {a: v for a, v in res["isolated_agents"].items() if a in ids}
         res["canary_events"] = visible(req, res["canary_events"])
@@ -157,7 +182,7 @@ def _route_location(req: Any) -> None:
         # A role limited to some customers may not move an endpoint to a customer outside them.
         scope = _rmm.rmm_group_customer_scope(req.data_dir, req.group())
         if scope is not None and str(body.get("customer_id") or "") not in set(scope):
-            req.send(403, {"ok": False, "error": "Your role cannot manage this customer's endpoints."})
+            req.send(403, {"ok": False, "error_key": "v90ErrRoleCustomer", "error": "Your role cannot manage this customer's endpoints."})
             return
     req.send_result(_rmm.set_agent_location(req.data_dir, str(body.get("agent_id") or ""), body, actor=req.actor()))
 
@@ -177,7 +202,7 @@ def _route_collect_processes(req: Any) -> None:
     body = req.body()
     if not _allowed(req, "rmm_view"):
         return
-    req.send_result(_rmm.collect_agent_processes(req.data_dir, str(body.get("agent_id") or "")))
+    req.send_result(_rmm.collect_agent_processes(req.data_dir, str(body.get("agent_id") or ""), actor=req.actor()))
 
 
 def _route_process_action(req: Any) -> None:
@@ -185,7 +210,7 @@ def _route_process_action(req: Any) -> None:
     if not _allowed(req, "rmm_scripting"):
         return
     req.send_result(_rmm.run_agent_service_or_kill(req.data_dir, str(body.get("agent_id") or ""), str(body.get("action") or ""),
-                                                   str(body.get("target") or "")))
+                                                   str(body.get("target") or ""), actor=req.actor()))
 
 
 def _route_report_now(req: Any) -> None:
@@ -195,7 +220,7 @@ def _route_report_now(req: Any) -> None:
 
 
 def _route_inventory(req: Any) -> None:
-    req.send_result(_rmm.collect_agent_inventory_and_health(req.data_dir, str(req.body().get("agent_id") or "")))
+    req.send_result(_rmm.collect_agent_inventory_and_health(req.data_dir, str(req.body().get("agent_id") or ""), actor=req.actor()))
 
 
 def _route_app_auto_update(req: Any) -> None:
@@ -209,7 +234,7 @@ def _route_app_uninstall(req: Any) -> None:
     if req.step_up_available():
         stp = req.check_step_up(body)
         if not stp:
-            req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
+            req.send(403, {"ok": False, "step_up_required": True, "error_key": "v84ErrAdminPinReq", "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
             return
     req.send_result(_rmm.uninstall_agent_app(req.data_dir, str(body.get("agent_id") or ""), str(body.get("uid") or ""),
                                              actor=req.actor(stp), group_id=req.group()))
@@ -219,18 +244,19 @@ def _route_escrow_key(req: Any) -> None:
     body = req.body()
     if _step_up_refused(req, body, "Fresh Admin PIN step-up verification required to reveal BitLocker recovery key."):
         return
-    req.send_result(_rmm.reveal_escrow_recovery_key(req.data_dir, str(body.get("agent_id") or "")))
+    req.send_result(_rmm.reveal_escrow_recovery_key(req.data_dir, str(body.get("agent_id") or ""), actor=req.actor()))
 
 
 def _route_wol(req: Any) -> None:
     body = req.body()
-    req.send_result(_rmm.relay_wol_via_agent(req.data_dir, str(body.get("relay_agent_id") or ""), str(body.get("mac") or "")))
+    req.send_result(_rmm.relay_wol_via_agent(req.data_dir, str(body.get("relay_agent_id") or ""), str(body.get("mac") or ""),
+                                             actor=req.actor()))
 
 
 def _route_force_update(req: Any) -> None:
     if not _allowed(req, "rmm_agent_admin"):
         return
-    req.send_result(_rmm.request_force_agent_update(req.data_dir, str(req.body().get("agent_id") or "")))
+    req.send_result(_rmm.request_force_agent_update(req.data_dir, str(req.body().get("agent_id") or ""), actor=req.actor()))
 
 
 def _route_service_op(req: Any) -> None:
@@ -258,12 +284,11 @@ def _route_log_tail(req: Any) -> None:
     import lannoc_rmm_fleet as _flt
     body = req.body()
     aid = _aid(body)
-    ag = _agent(req, aid)
+    ag = _agent_or_404(req, aid)
     if not ag:
-        req.send(404, {"ok": False, "error": "Agent not found"})
         return
     interp, script = _flt.build_log_tail_script(str(ag.get("os") or "linux"), channel=str(body.get("channel") or "System"),
-                                                level=str(body.get("level") or "all"), lines=int(body.get("lines") or 50),
+                                                level=str(body.get("level") or "all"), lines=_whole(body.get("lines"), 50),
                                                 unit=str(body.get("unit") or ""))
     req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script, shell=interp, script_name="[Logs] Live Log Tail",
                                                  timeout_sec=45, actor=req.actor()))
@@ -284,23 +309,24 @@ def _route_account_action(req: Any) -> None:
     body = req.body()
     aid = _aid(body)
     action = str(body.get("action") or "").strip().lower()
-    ag = _agent(req, aid)
+    ag = _agent_or_404(req, aid)
     if not ag:
-        req.send(404, {"ok": False, "error": "Agent not found"})
         return
     if action == "accept_baseline":
-        req.send(200, _flt.accept_admin_baseline(req.data_dir, ag))
+        req.send_result(_rmm.accept_admin_baseline(req.data_dir, aid, actor=req.actor()))
         return
-    if req.step_up_available() and not req.check_step_up(body, allow_pin=True):
-        req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required for account actions."})
+    if _step_up_or_pin_refused(req, body, "Fresh Admin PIN or SSO step-up verification is required for account actions.", "v84ErrAdminPinReq"):
         return
-    interp, script_or_err = _flt.build_account_action_script(str(ag.get("os") or "linux"), action, str(body.get("username") or ""),
-                                                             str(body.get("new_password") or ""))
+    pw = str(body.get("new_password") or "")
+    interp, script_or_err = _flt.build_account_action_script(str(ag.get("os") or ""), action, str(body.get("username") or ""), pw)
     if not interp:
-        req.send(400, {"ok": False, "error": script_or_err})
+        _refuse(req, script_or_err)
         return
-    req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp,
-                                                 script_name=f"[Account] {action}: {body.get('username', '')}", timeout_sec=30, actor=req.actor()))
+    # The password stands quoted in the script: the command lists must hide it as it is written there.
+    hide = sorted({pw, _flt.ps_literal(pw)[1:-1], shlex.quote(pw)}, key=len, reverse=True) if pw and action == "reset_password" else None
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp, secret_values=hide,
+                                                 script_name=f"[Account] {action}: {str(body.get('username') or '').strip()}",
+                                                 timeout_sec=30, actor=req.actor()))
 
 
 def _route_registry(req: Any) -> None:
@@ -310,55 +336,42 @@ def _route_registry(req: Any) -> None:
     if act in ("set", "delete_value") and _step_up_or_pin_refused(
             req, body, "Step-Up Admin PIN required to edit Windows Registry.", "v84ErrAdminPinReq"):
         return
+    ag = _agent_or_404(req, _aid(body))
+    if not ag:
+        return
+    if _rmm.os_kind(ag.get("os")) != "windows":
+        _refuse(req, {"error_key": "v90ErrWinOnly", "error": "This works only on Windows endpoints."})
+        return
     interp, script_or_err = _rp.build_registry_op_script(act, str(body.get("hive") or "HKLM"), str(body.get("subkey") or ""),
-                                                         str(body.get("name") or ""), str(body.get("value") or ""),
+                                                         str(body.get("name") or ""), str("" if body.get("value") is None else body["value"]),
                                                          str(body.get("reg_type") or "String"))
     if not interp:
-        req.send(400, {"ok": False, "error": script_or_err})
+        _refuse(req, script_or_err)
         return
-    req.send_result(_rmm.dispatch_signed_command(req.data_dir, str(body.get("agent_id") or ""), script_or_err, shell=interp,
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, _aid(body), script_or_err, shell=interp,
                                                  script_name=f"[Registry] {act} {body.get('hive', 'HKLM')}\\{body.get('subkey', '')}",
                                                  timeout_sec=30, actor=req.actor()))
 
 
 def _route_isolate(req: Any) -> None:
-    import lannoc_security_ops as _sec
+    from lannoc_rmm_endpoint_checks import queue_isolation
     body = req.body()
     if _step_up_or_pin_refused(req, body, "Step-Up Admin PIN required to isolate/un-isolate a host.", "v84ErrAdminPinReq"):
         return
-    aid = _aid(body)
-    ag = _agent(req, aid)
-    if not ag:
-        req.send(404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"})
-        return
-    isolate = bool(body.get("isolate", True))
-    host_hdr = str(req.headers.get("Host") or "127.0.0.1:8080")
-    srv_host = str(body.get("server_host") or host_hdr.split(":")[0]).strip()
-    srv_port = int(body.get("server_port") or (host_hdr.split(":")[1] if ":" in host_hdr and host_hdr.split(":")[1].isdigit() else 8080))
-    interp, script_or_err = _sec.build_isolate_host_script(str(ag.get("os") or "linux"), isolate, srv_host, srv_port)
-    if not interp:
-        req.send(400, {"ok": False, "error": script_or_err})
-        return
-    res = _rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp,
-                                       script_name=f"[Security] {'Isolate' if isolate else 'Restore'} Host", timeout_sec=30, actor=req.actor())
-    if res.get("ok"):
-        _sec.set_isolation_state(req.data_dir, aid, isolate, str(body.get("reason") or ""), actor=req.actor())
-    req.send_result(res)
+    ag = _agent_or_404(req, _aid(body))
+    if ag:
+        req.send_result(queue_isolation(req.data_dir, ag, bool(body.get("isolate", True)), str(body.get("reason") or "").strip(), actor=req.actor()))
 
 
 def _route_canary_deploy(req: Any) -> None:
     import lannoc_security_ops as _sec
-    aid = _aid(req.body())
-    ag = _agent(req, aid)
+    ag = _agent_or_404(req, _aid(req.body()))
     if not ag:
-        req.send(404, {"ok": False, "error": "Agent not found"})
         return
-    interp, scr = _sec.build_canary_deploy_script(str(ag.get("os") or "linux"))
-    res = _rmm.dispatch_signed_command(req.data_dir, aid, scr, shell=interp, script_name="[Security] Deploy Ransomware Canary",
-                                       timeout_sec=30, actor=req.actor())
-    if res.get("ok"):
-        _sec.mark_canary_deployed(req.data_dir, aid, str(ag.get("os") or "linux"))
-    req.send_result(res)
+    os_name = str(ag.get("os") or "linux")
+    interp, scr = _sec.build_canary_deploy_script(os_name)
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, ag["agent_id"], scr, shell=interp, script_name="[Security] Deploy Ransomware Canary",
+                                                 timeout_sec=30, actor=req.actor(), effect={"kind": "canary", "os": os_name}))
 
 
 def _route_containers(req: Any) -> None:
@@ -366,18 +379,16 @@ def _route_containers(req: Any) -> None:
     body = req.body()
     aid = _aid(body)
     act = str(body.get("action") or "list").strip().lower()
-    ag = _agent(req, aid)
+    ag = _agent_or_404(req, aid)
     if not ag:
-        req.send(404, {"ok": False, "error": "Agent not found"})
         return
-    interp, script_or_err = _flt.build_container_op_script(str(ag.get("os") or "linux"), action=act,
-                                                           container_id=str(body.get("container_id") or ""),
-                                                           image=str(body.get("image") or ""))
+    cid = str(body.get("container_id") or "").strip()
+    interp, script_or_err = _flt.build_container_op_script(str(ag.get("os") or ""), action=act, container_id=cid)
     if not interp:
-        req.send(400, {"ok": False, "error": script_or_err})
+        _refuse(req, script_or_err)
         return
-    req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp, script_name=f"[Containers] {act}",
-                                                 timeout_sec=60, actor=req.actor()))
+    req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp, script_name=f"[Containers] {act} {cid if act != 'list' else ''}".strip(),
+                                                 timeout_sec=900 if act == "pull_update" else 90, actor=req.actor()))
 
 
 def _route_safe_mode(req: Any) -> None:
@@ -388,21 +399,21 @@ def _route_safe_mode(req: Any) -> None:
     actor = req.actor()
     if act in ("enter", "exit"):
         if not req.step_up_available():
-            req.send(403, {"ok": False, "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+            req.send(403, {"ok": False, "error_key": "v90ErrNeedStepUp", "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
             return
         stp = req.check_step_up(body)
         if not stp:
-            req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
+            req.send(403, {"ok": False, "step_up_required": True, "error_key": "v84ErrAdminPinReq", "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
             return
         actor = req.actor(stp)
-    req.send_result(_rmm.queue_agent_safe_mode(req.data_dir, _aid(body), act, delay_sec=int(body.get("delay_sec") or 15), actor=actor))
+    req.send_result(_rmm.queue_agent_safe_mode(req.data_dir, _aid(body), act, delay_sec=_whole(body.get("delay_sec"), 15), actor=actor))
 
 
 def _route_identify(req: Any) -> None:
     if not _allowed(req, "rmm_scripting"):
         return
     body = req.body()
-    req.send_result(_rmm.identify_rmm_host(req.data_dir, _aid(body), int(body.get("duration_sec") or 30), actor=req.actor()))
+    req.send_result(_rmm.identify_rmm_host(req.data_dir, _aid(body), _whole(body.get("duration_sec"), 30), actor=req.actor()))
 
 
 def _route_fim_scan(req: Any) -> None:

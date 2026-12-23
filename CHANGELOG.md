@@ -6,11 +6,25 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Security
 - **SQL Server From Linux Was Not Encrypted**: Z9 on Linux with the `pymssql` package talked to SQL Server without encryption, and did not follow `trustServerCertificate=false`. The connection is now always encrypted, and the certificate is checked when you ask for it.
+- **Isolate Host Did Not Isolate Everything**: On Windows, programs with a firewall rule of their own still got out, and open ports such as file sharing and Remote Desktop stayed open. On Linux, incoming traffic and IPv6 were not blocked. Both directions are closed now, and if the endpoint cannot reach Z9 afterwards, it puts the network back by itself.
+- **Watched Password Files Were Sent to Z9**: File integrity checks copied the text of every watched file to the server, also of `/etc/shadow` or a private key if you watched one. Of files like these only the checksum is sent now.
 
 ### Added & Changed
 - **SQL Server From Docker and Linux**: The Docker image has the driver for SQL Server, `pymssql`, and the Linux packages install it where the system offers it. When it is missing, Z9 says how to install it. The *About* card lists its licence. The untested way over `pyodbc` is gone.
+- **Buttons on an Endpoint Say How It Went**: Services, logs, registry, accounts, isolation, canary, containers and *Wake-on-LAN* now follow the command until the endpoint has done it, and show the endpoint's own reason when it could not.
+- **Checks That Repeat by Themselves**: Watched services are checked every 5 minutes and watched files every hour. Isolation is set again after a Linux or macOS endpoint restarts. The checks stay out of the command history unless they fail.
+- **Containers From the Fleet Page**: *Look for containers* scans the endpoint you choose, stopped containers can be started, and logs open in a window.
+- **Registry**: Click through the keys, change and delete values, and write `QWord` and `ExpandString` values.
 
 ### Fixed
+- **New Administrators Were Never Noticed**: The *Local Admin* card compared a list that no endpoint ever sent. The inventory scan now reads the administrators, and a new one gives an alert until you accept it.
+- **Isolated Before It Was**: The page showed an endpoint as isolated, in Safe Mode or with a canary as soon as the command was queued, also when it then failed.
+- **Watched Services Gave No Alert**: They were only looked at when you pressed *Scan Services*. A stopped one now gives an alert, which goes away when it runs again. Names with a dollar sign, such as `MSSQL$SQLEXPRESS`, work.
+- **Pull & Update Kept the Old Container**: It fetched the image and restarted the container, which still ran the old one. Containers made with Docker Compose are now replaced; for others Z9 says that it cannot.
+- **Macs Got Windows Commands**: Isolation, containers, logs, accounts and the registry sent PowerShell to Macs. They get their own commands now, which need no Python. Not yet tried on a real Mac.
+- **Deleted Files Went Unnoticed**: File integrity now also reports a watched file that is deleted, appears or cannot be read, and gives one alert for one change.
+- **Local Accounts**: Disabling, enabling or resetting an account that does not exist was reported as done. Names with spaces or letters such as ä work.
+- **The Page Kept Old Data**: After a scan, or after saving a customer, a group or a watchlist, the RMM page showed the old data until you refreshed it.
 - **SQL Server Was Very Slow**: Business Mode started a new helper program for every question to the database, which took about a second each time. The helper now stays open, and a question takes a few thousandths of a second. Tried on SQL Server 2022 Express.
 - **SQL Server Passwords With Special Characters**: A password with a semicolon, a quotation mark or braces did not work on Windows.
 - **SQL Server Errors** now say what is wrong, without lines of program code around it.

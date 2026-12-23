@@ -92,11 +92,13 @@ class TestPhase27SyncroParity(unittest.TestCase):
     def test_274_registry_editor_validation(self):
         interp, ps = rp.build_registry_op_script("list", "HKLM", r"SOFTWARE\LAN-NOC\Agent")
         self.assertEqual(interp, "powershell")
-        self.assertIn("Get-ChildItem", ps)
+        self.assertIn("GetSubKeyNames()", ps)
         bad_i, _ = rp.build_registry_op_script("list", "INVALID_HIVE", "Test")
         self.assertIsNone(bad_i)
-        bad_i2, _ = rp.build_registry_op_script("set", "HKLM", "Test;calc.exe", "Val", "1")
+        bad_i2, _ = rp.build_registry_op_script("set", "HKLM", "Test\ncalc.exe", "Val", "1")
         self.assertIsNone(bad_i2)
+        _, quoted = rp.build_registry_op_script("set", "HKLM", "Test'; calc.exe; '", "Val", "1")
+        self.assertIn("$sub = 'Test''; calc.exe;", quoted)
 
     def test_275_custom_fields_and_script_vars(self):
         psa.save_custom_field_def(self.data_dir, {"key": "bitlocker_key", "label": "BitLocker", "scope": "asset", "field_type": "secret"})

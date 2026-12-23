@@ -170,11 +170,9 @@ def evaluate_rollout_health(
             hn = str(a.get("hostname") or a.get("agent_id") or "unknown")
             if a.get("online", True):
                 online_cnt += 1
-            tel = a.get("last_telemetry") if isinstance(a.get("last_telemetry"), dict) else {}
-            for svc in (tel.get("stopped_watched_services") or tel.get("stopped_services") or []):
-                sname = svc.get("name") if isinstance(svc, dict) else str(svc)
-                if sname:
-                    stopped_svcs.append({"host": hn, "service": sname})
+            tel = a.get("telemetry") if isinstance(a.get("telemetry"), dict) else {}
+            for svc in a.get("watched_services_down") or []:
+                stopped_svcs.append({"host": hn, "service": str(svc.get("service") or "")})
             for fail in (a.get("failed_patches") or tel.get("failed_patches") or []):
                 fname = fail.get("name") if isinstance(fail, dict) else str(fail)
                 if fname:

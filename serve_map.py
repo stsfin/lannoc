@@ -6514,7 +6514,7 @@ def run_due_canary_checks() -> int:
     sent = 0
     for aid_c, os_c in _sec.due_canary_checks(DATA_DIR, online):
         interp_c, scr_c = _sec.build_canary_check_script(os_c)
-        if dispatch_signed_command(DATA_DIR, aid_c, scr_c, shell=interp_c, script_name="[Security] Ransomware Canary Check", timeout_sec=30, actor="z9-canary").get("ok"):
+        if dispatch_signed_command(DATA_DIR, aid_c, scr_c, shell=interp_c, script_name="[Security] Ransomware Canary Check", timeout_sec=30, actor="z9-canary", background=True).get("ok"):
             sent += 1
     return sent
 
@@ -6577,6 +6577,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     run_due_canary_checks()
                 except Exception as can_exc:
                     log(f"Ransomware canary check error: {can_exc}")
+                try:
+                    import lannoc_rmm_endpoint_checks
+                    lannoc_rmm_endpoint_checks.run_due_checks(DATA_DIR)
+                except Exception as chk_exc:
+                    log(f"Endpoint check error: {chk_exc}")
                 # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
                 try:
                     import lannoc_noc_pro as _np30

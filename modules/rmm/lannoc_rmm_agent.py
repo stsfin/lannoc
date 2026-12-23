@@ -779,6 +779,11 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "serial_number": serial_num,
             "reported_at": _now_iso(),
         }
+        try:
+            import lannoc_rmm_services as _rmm_svc
+            _rmm_svc.note_telemetry_services(data_dir, st, agent_id)
+        except Exception:
+            pass
         if "safe_mode" in body:
             ag["safe_mode_requested"] = bool(ag["telemetry"]["safe_mode"])
         try:
@@ -1407,6 +1412,15 @@ def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: 
         pass
 
 
+def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str) -> None:
+    """Removes the endpoint's alerts of one kind, whose cause is gone, and closes their tickets."""
+    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("title_key") == title_key]
+    if gone:
+        ag["alerts"] = [a for a in ag["alerts"] if a not in gone]
+        for a in gone:
+            _psa_close_alert_tickets(data_dir, str(ag.get("agent_id") or ""), str(a.get("title") or ""))
+
+
 def _psa_close_alert_tickets(data_dir: Path, agent_id: str, title: str = "") -> None:
     try:
         import lannoc_psa_ext as _psa
@@ -1420,6 +1434,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
     action = str(body.get("action") or "").strip().lower()
     if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
+    news = True
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
@@ -1536,6 +1551,9 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                             })
                             _psa_alert_ticket(data_dir, ag, title, "err", alerts[-1])
                     ag["alerts"] = alerts[-40:]
+            if isinstance(body.get("local_admins"), list):
+                import lannoc_rmm_fleet as _flt
+                _flt.take_local_admins(data_dir, ag, body["local_admins"])
             inv["collected_at"] = _now_iso()
         elif action == "report_processes":
             ag["live_processes"] = [
@@ -1556,65 +1574,15 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             keep = ("load", "uptime_sec", "tasks", "cpu_pct", "mem_total_mb", "mem_used_mb", "swap_total_mb", "swap_used_mb", "cores")
             ag["live_process_summary"] = {k: summ.get(k) for k in keep if k in summ}
             ag["processes_at"] = _now_iso()
+            news = False
         elif action == "report_fim":
-            import difflib as _difflib
-            files_in = body.get("files") if isinstance(body.get("files"), list) else []
-            baseline = ag.setdefault("fim_baseline", {})
-            events = ag.setdefault("fim_events", [])
-            drifted = []
-            now_iso = _now_iso()
-            for item in files_in[:30]:
-                if not isinstance(item, dict):
-                    continue
-                fpath = str(item.get("path") or "").strip()[:260]
-                sha = str(item.get("sha256") or "").strip().lower()[:64]
-                content = str(item.get("content") or "")[:16384]
-                if not fpath or not sha:
-                    continue
-                prev = baseline.get(fpath)
-                if not isinstance(prev, dict) or not prev.get("sha256"):
-                    baseline[fpath] = {"sha256": sha, "content": content, "accepted_at": now_iso}
-                elif prev.get("sha256") != sha:
-                    diff_lines = list(_difflib.unified_diff(
-                        str(prev.get("content") or "").splitlines(),
-                        content.splitlines(),
-                        fromfile=f"{fpath} (baseline)",
-                        tofile=f"{fpath} (current)",
-                        lineterm="",
-                        n=2,
-                    ))
-                    diff_txt = "\n".join(diff_lines[:120])[:6000]
-                    ev = {
-                        "id": "fim_" + secrets.token_hex(4),
-                        "path": fpath,
-                        "old_sha256": str(prev.get("sha256") or ""),
-                        "new_sha256": sha,
-                        "new_content": content,
-                        "diff": diff_txt,
-                        "detected_at": now_iso,
-                    }
-                    events = [e for e in events if e.get("path") != fpath]
-                    events.append(ev)
-                    drifted.append(fpath)
-            ag["fim_events"] = events[-30:]
-            ag["fim_checked_at"] = now_iso
-            if drifted:
-                alerts = ag.setdefault("alerts", [])
-                alerts.append({
-                    "id": "alrt_" + secrets.token_hex(4),
-                    "title": f"FIM Drift: {', '.join(drifted[:3])}"[:140],
-                    "message": f"Unexpected file change detected on {len(drifted)} watched file(s): {', '.join(drifted[:5])}"[:400],
-                    **_alert_i18n("v83AlertFimTitle", {"files": ", ".join(drifted[:3])[:120]},
-                                  "v83AlertFimMsg", {"count": len(drifted), "files": ", ".join(drifted[:5])[:360]}),
-                    "severity": "warn",
-                    "ts": now_iso,
-                })
-                ag["alerts"] = alerts[-40:]
-                _psa_alert_ticket(data_dir, ag, alerts[-1]["title"], "warn", alerts[-1])
+            import lannoc_rmm_file_integrity as _fim
+            news = _fim.take_report(data_dir, ag, body)
         elif action == "report_canary":
             import lannoc_security_ops as _sec
             res_c = _sec.evaluate_canary_report(data_dir, agent_id, str(ag.get("hostname") or agent_id), body)
-            if res_c.get("new_trip"):
+            news = bool(res_c.get("new_trip"))
+            if news:
                 alerts = ag.setdefault("alerts", [])
                 alerts.insert(0, {
                     "id": "alrt_" + secrets.token_hex(5),
@@ -1630,6 +1598,8 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                 _psa_alert_ticket(data_dir, ag, "Ransomware canary tripped", "critical", alerts[0])
 
         _save_state(data_dir, st)
+        if not news:  # reports that repeat by themselves and found nothing new
+            return {"ok": True, "action": action}
         _append_audit(data_dir, {
             "action": f"script_cb_{action}",
             "agent_id": agent_id,
@@ -1637,6 +1607,21 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             "detail": str(body.get("title") or body.get("name") or body.get("subject") or body.get("message") or "")[:160],
         })
         return {"ok": True, "action": action}
+
+
+def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    """The administrators the last scan found are right: no longer reported as new."""
+    import lannoc_rmm_fleet as _flt
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id) or {}
+        res = _flt.accept_admin_baseline(data_dir, ag)
+        if res.get("ok"):
+            drop_alerts(data_dir, ag, "v90AlertAdminTitle")
+            _save_state(data_dir, st)
+    if res.get("ok"):
+        _append_audit(data_dir, {"action": "rmm_admin_baseline_accepted", "agent_id": agent_id, "admins": res["baseline"][:50], "actor": actor})
+    return res
 
 
 def clear_agent_alert(data_dir: Path, agent_id: str, alert_id: str = "", actor: str = "admin") -> dict[str, Any]:
@@ -2115,7 +2100,13 @@ def dispatch_signed_command(
     inject_sdk: bool = True,
     log_as_script: bool = False,
     secret_values: list[str] | None = None,
+    effect: dict[str, Any] | None = None,
+    background: bool = False,
 ) -> dict[str, Any]:
+    """Queues a script for an endpoint, signed when the agent fetches it.
+
+    effect: what its success changes on the server (see lannoc_rmm_command_effects.py). background: a check that repeats
+    by itself; it is not queued twice, and only a failed one stays in the command history and the audit log."""
     script_s = (script or "").strip()
     if not script_s:
         return {"ok": False, "error": "Script content is required", "error_key": "v84ErrScriptReq"}
@@ -2134,6 +2125,12 @@ def dispatch_signed_command(
         if sh not in ("bash", "powershell", "sh"):
             return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "v84ErrUnsupportedShell", "error_params": {"shell": sh}}
 
+        if background:
+            same = [c for c in (st.get("commands") or {}).values()
+                    if c.get("agent_id") == agent_id and c.get("background") and c.get("script_name") == script_name[:100]
+                    and c.get("status") in ("queued", "dispatched", "running")]
+            if same:
+                return {"ok": True, "skipped": True, "command": dict(same[0])}
         script_run, used_secret = _fill_custom_field_placeholders(data_dir, agent_id, str(ag.get("customer_id") or ""), script_s)
         full_script = (build_script_preamble(sh, variables) + script_run) if inject_sdk else script_run
         if len(full_script) > MAX_SCRIPT_CHARS:
@@ -2157,6 +2154,10 @@ def dispatch_signed_command(
             "stderr": "",
             "duration_ms": None,
         }
+        if effect:
+            cmd_rec["effect"] = dict(effect)
+        if background:
+            cmd_rec["background"] = True
         if used_secret:
             # Command lists show this copy: the script with the secret placeholders as typed, not their values.
             cmd_rec["script_shown"] = ((build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s)[:MAX_SCRIPT_CHARS]
@@ -2173,16 +2174,17 @@ def dispatch_signed_command(
         st.setdefault("commands", {})[cmd_id] = cmd_rec
         _trim_command_history(st["commands"])
         _save_state(data_dir, st)
-        _append_audit(data_dir, {
-            "action": "command_queued",
-            "cmd_id": cmd_id,
-            "agent_id": agent_id,
-            "hostname": ag.get("hostname", ""),
-            "shell": sh,
-            "script_name": cmd_rec["script_name"],
-            "script_sha256": _sha256_hex(script_s),
-            "actor": actor,
-        })
+        if not background:
+            _append_audit(data_dir, {
+                "action": "command_queued",
+                "cmd_id": cmd_id,
+                "agent_id": agent_id,
+                "hostname": ag.get("hostname", ""),
+                "shell": sh,
+                "script_name": cmd_rec["script_name"],
+                "script_sha256": _sha256_hex(log_script),
+                "actor": actor,
+            })
         res_ok = {"ok": True, "command": ({**cmd_rec, "script": cmd_rec["script_shown"]} if cmd_rec.get("script_shown") else dict(cmd_rec))}
     if log_as_script:
         # Session log: who ran which script where (the script as typed, without the SDK preamble).
@@ -2241,12 +2243,26 @@ def _trim_command_history(cmds: dict[str, Any]) -> None:
         cmds.pop(cid, None)
 
 
+def _quiet(cmd: dict[str, Any]) -> bool:
+    """A background check that has not failed: the command lists leave it out."""
+    return bool(cmd.get("background")) and cmd.get("status") not in ("failed", "timed_out")
+
+
+def agent_command(data_dir: Path, agent_id: str, cmd_id: str) -> dict[str, Any]:
+    """How one command is doing, also a background one. None once a background check has worked: it leaves the history."""
+    with _STATE_LOCK:
+        c = _load_state(data_dir).get("commands", {}).get(cmd_id)
+    if not c or c.get("agent_id") != agent_id:
+        return {"ok": True, "command": None}
+    return {"ok": True, "command": {k: c.get(k) for k in ("cmd_id", "script_name", "status", "exit_code", "stdout", "stderr", "created_at", "completed_at")}}
+
+
 def list_agent_command_history(data_dir: Path, agent_id: str, page: int = 1, per_page: int = 10) -> dict[str, Any]:
     """One page of an endpoint's command history, newest first."""
     per_page = max(1, min(int(per_page or 10), 100))
     with _STATE_LOCK:
         st = _load_state(data_dir)
-        items = [c for c in st.get("commands", {}).values() if c.get("agent_id") == agent_id]
+        items = [c for c in st.get("commands", {}).values() if c.get("agent_id") == agent_id and not _quiet(c)]
     items.reverse()
     total = len(items)
     pages = max(1, (total + per_page - 1) // per_page)
@@ -2303,10 +2319,10 @@ def queue_agent_safe_mode(
         ag = st["agents"].get(agent_id)
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
-        if "win" not in str(ag.get("os") or "").lower():
-            return {"ok": False, "error": "Safe Mode with Networking is only supported on Windows endpoints"}
+        if os_kind(ag.get("os")) != "windows":
+            return {"ok": False, "error_key": "v90ErrWinOnly", "error": "This works only on Windows endpoints."}
         if not bool(ag.get("capabilities", {}).get("remote_exec")):
-            return {"ok": False, "error": "Endpoint is in Read-Only Telemetry mode — enable Remote Exec first"}
+            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Endpoint is in Read-Only Telemetry mode — enable Remote Exec first"}
     reg_cmd = (
         'reg.exe add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent" '
         '/ve /t REG_SZ /d "Service" /f'
@@ -2326,7 +2342,8 @@ def queue_agent_safe_mode(
     else:
         script = (
             "bcdedit /deletevalue '{current}' safeboot; "
-            "if ($LASTEXITCODE -ne 0) { Write-Error 'bcdedit failed — aborting reboot'; exit 1 }; "
+            # It also fails when Safe Mode is not set, and then a plain restart is all it takes.
+            "if ($LASTEXITCODE -ne 0 -and (bcdedit /enum '{current}' | Out-String) -match '(?m)^safeboot') { Write-Error 'bcdedit failed — aborting reboot'; exit 1 }; "
             f"shutdown /r /t {delay} /c 'LAN NOC: Returning to Normal Boot mode'; "
             f"Write-Output '[LAN NOC] Safe Mode cleared — rebooting into Normal mode in {delay}s.'"
         )
@@ -2340,18 +2357,11 @@ def queue_agent_safe_mode(
         timeout_sec=60,
         actor=actor,
         inject_sdk=False,
+        effect={"kind": "safe_mode", "value": "network" if act == "enter" else ""} if act != "register" else None,
     )
     if res.get("ok"):
         res["action"] = act
         res["delay_sec"] = delay
-        if act in ("enter", "exit"):
-            with _STATE_LOCK:
-                st2 = _load_state(data_dir)
-                ag2 = (st2.get("agents") or {}).get(agent_id)
-                if ag2:
-                    ag2["safe_mode_requested"] = (act == "enter")
-                    ag2.setdefault("telemetry", {})["safe_mode"] = "network" if act == "enter" else ""
-                    _save_state(data_dir, st2)
         _append_audit(data_dir, {"action": f"rmm_safe_mode_{act}", "agent_id": agent_id, "actor": actor, "delay_sec": delay})
     return res
 
@@ -2426,17 +2436,32 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
         if cmd.get("script_shown"):
             # The agent has run it: keep only the copy without the secret values.
             cmd["script"] = cmd["script_shown"]
+        known_failure = False
+        if cmd.get("background"):
+            # Of a repeating check only the last failure stays, and none once it works again.
+            for cid in [cid for cid, c in st["commands"].items() if cid != cmd_id and c.get("background") and c.get("agent_id") == agent_id
+                        and c.get("script_name") == cmd.get("script_name") and c.get("status") in ("failed", "timed_out")]:
+                st["commands"].pop(cid)
+                known_failure = True
+            if exit_code == 0:
+                st["commands"].pop(cmd_id)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {
-            "action": "command_completed",
-            "cmd_id": cmd_id,
-            "agent_id": agent_id,
-            "exit_code": exit_code,
-            "duration_ms": cmd["duration_ms"],
-        })
+        if not cmd.get("background") or (exit_code != 0 and not known_failure):
+            _append_audit(data_dir, {
+                "action": "command_completed",
+                "cmd_id": cmd_id,
+                "agent_id": agent_id,
+                "exit_code": exit_code,
+                "duration_ms": cmd["duration_ms"],
+            })
         result = {"ok": True, "cmd_id": cmd_id, "status": cmd["status"]}
         log_fields = {"status": cmd["status"], "exit_code": exit_code, "stdout": cmd["stdout"], "stderr": cmd["stderr"], "duration_ms": cmd["duration_ms"]}
     _slog.log_update(data_dir, cmd_id, ended=True, **log_fields)
+    try:
+        from lannoc_rmm_command_effects import command_ended
+        command_ended(data_dir, cmd, exit_code == 0, cmd["stderr"] or cmd["stdout"])
+    except Exception as exc:
+        _append_audit(data_dir, {"action": "command_effect_failed", "cmd_id": cmd_id, "agent_id": agent_id, "error": str(exc)[:300]})
     if exit_code != 0:
         _pty_launch_failed(cmd_id, cmd["stderr"] or cmd["stdout"])
     _app_uninstall_finished(data_dir, agent_id, cmd_id, exit_code, cmd.get("stderr") or cmd.get("stdout") or "")
@@ -2518,6 +2543,10 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             _save_state(data_dir, st)
         for tid in timed_out_ids:
             _slog.log_update(data_dir, tid, ended=True, status="timed_out")
+        if timed_out_ids:
+            from lannoc_rmm_command_effects import command_ended
+            for tid in timed_out_ids:
+                command_ended(data_dir, st["commands"][tid], False, str(st["commands"][tid].get("stderr") or ""))
 
         out: list[dict[str, Any]] = []
         for ag in st.get("agents", {}).values():
@@ -2536,10 +2565,12 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             safe["os_eol"] = evaluate_os_eol(str(ag.get("os") or ""), str((ag.get("inventory") or {}).get("os_build") or ""))
             if isinstance(safe.get("fim_baseline"), dict):
                 safe["fim_baseline"] = {
-                    fp: {"sha256": str(meta.get("sha256") or ""), "updated_at": str(meta.get("accepted_at") or meta.get("ts") or "")}
+                    fp: {"sha256": str(meta.get("sha256") or ""), "updated_at": str(meta.get("accepted_at") or meta.get("ts") or ""), "missing": bool(meta.get("missing"))}
                     for fp, meta in safe["fim_baseline"].items()
                     if isinstance(meta, dict)
                 }
+            if safe.get("fim_events"):  # the file's whole text is only kept for accepting the change
+                safe["fim_events"] = [{k: v for k, v in e.items() if k != "new_content"} for e in safe["fim_events"] if isinstance(e, dict)]
             safe["fim_default_paths"] = list(_DEFAULT_FIM_PATHS_WIN if os_kind(str(ag.get("os") or "")) == "windows" else _DEFAULT_FIM_PATHS_POSIX)
             eff_fim, eff_src = _resolve_fim_paths_for_agent(st, str(ag.get("agent_id") or ""), ag)
             safe["fim_effective_paths"] = eff_fim
@@ -2556,7 +2587,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = [
             {**{k: v for k, v in c.items() if k != "script_shown"}, "script": c["script_shown"]} if c.get("script_shown") else c
-            for c in list(st.get("commands", {}).values())[-40:]
+            for c in [c for c in st.get("commands", {}).values() if not _quiet(c)][-40:]
         ]
         recent_cmds.reverse()
         pol_out = st.get("auto_update") or _default_update_policy()
@@ -2679,7 +2710,7 @@ def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admi
         _save_state(data_dir, st)
         hostname = str(ag.get("hostname") or agent_id)
     _append_audit(data_dir, {"action": "rmm_force_update_requested", "agent_id": agent_id, "hostname": hostname, "target_version": tgt, "actor": actor})
-    return {"ok": True, "agent_id": agent_id, "target_version": tgt, "message": f"Signed force-update queued for {hostname} (target v{tgt or 'latest'}) on next heartbeat."}
+    return {"ok": True, "agent_id": agent_id, "target_version": tgt, "message_key": "v58ForceUpdQueued", "message": f"Signed force-update queued for {hostname} (target v{tgt or 'latest'}) on next heartbeat."}
 
 
 def get_update_policy(data_dir: Path) -> dict[str, Any]:
@@ -3977,8 +4008,7 @@ def _normalize_pkg_list(raw: Any) -> list[str]:
 def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, Any]) -> tuple[str, str]:
     """Build an OS-appropriate silent package installation script for an 'apps' onboarding rule."""
     os_l = str(ag_os or "linux").strip().lower()
-    is_win = "win" in os_l
-    is_mac = "darwin" in os_l or "mac" in os_l
+    is_win, is_mac = os_kind(os_l) == "windows", os_kind(os_l) == "macos"
     pkg_mgr = str(rule.get("pkg_manager") or "winget").strip().lower()
     raw_pkgs = _normalize_pkg_list(rule.get("packages") or [])
     cat_ids = [str(x).strip() for x in (rule.get("catalog_app_ids") or []) if str(x).strip()][:50]
@@ -5719,7 +5749,6 @@ def evaluate_due_log_file_scans(data_dir: Path) -> int:
 # Phase 16.5: Task Manager, Inventory/S.M.A.R.T./BitLocker Escrow, WoL & Maintenance Windows
 # ---------------------------------------------------------------------------
 _MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}$")
-_SVC_NAME_RE = re.compile(r"^[A-Za-z0-9._@:-]{1,96}$")
 
 
 _PROCS_PS = (
@@ -5734,17 +5763,29 @@ _PROCS_PS = (
     "$summary = @{ tasks=(Get-Process).Count; cores=$cores; cpu_pct=[math]::Round([double]$cpu,1); "
     "mem_total_mb=[math]::Round($os.TotalVisibleMemorySize/1KB,0); mem_used_mb=[math]::Round(($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1KB,0); "
     "uptime_sec=[int]((Get-Date)-$os.LastBootUpTime).TotalSeconds }\n"
+    "$ErrorActionPreference='Stop'; if (-not $script:_lmCfg) { throw 'Agent config not found' }\n"
     "Invoke-RmmCallback @{ action='report_processes'; processes=$procs; summary=$summary }\n"
     "Write-Output \"Reported $($procs.Count) processes.\"\n"
 )
 
-# Linux and macOS: what `top` shows (load, uptime, tasks, CPU, memory) plus the busiest processes.
-# macOS ps has no --sort, so sorting is done here. Reports through the SDK helper, which finds the
-# config of the Rust, Python and macOS agents.
-_PROCS_POSIX = r"""_lannoc_procs() {
+# macOS in plain shell: a stock Mac has no working python3.
+_PROCS_MAC = r"""export LC_ALL=C
+CORES=$(sysctl -n hw.ncpu)
+OUT=$(ps -Aro pid=,user=,%cpu=,%mem=,rss=,comm= | awk '{ p=$1; u=$2; c=$3; m=$4; r=$5; $1=$2=$3=$4=$5=""; n=$0; sub(/^ +/,"",n); sub(/.*\//,"",n); gsub(/[\001-\037]/,"",n); gsub(/[\\"]/,"\\\\&",n)
+  t++; s+=c; if (t<=50) printf "%s{\"pid\":%d,\"user\":\"%s\",\"cpu\":%.1f,\"mem_pct\":%.1f,\"mem_mb\":%.1f,\"name\":\"%s\"}", (t>1 ? "," : ""), p, u, c, m, r/1024, substr(n,1,80) } END { printf "\n%d %.1f", t, s }') || exit 1
+TOTALS=${OUT##*$'\n'}
+BOOT=$(sysctl -n kern.boottime | sed 's/.*sec = \([0-9][0-9]*\),.*/\1/')
+MEM=$(( $(sysctl -n hw.memsize) / 1048576 ))
+FREE=$(vm_stat | awk '/page size of/ { for (i=1;i<=NF;i++) if ($i=="of") pg=$(i+1) } /^Pages (free|inactive|speculative)/ { gsub(/\./,"",$NF); f+=$NF } END { printf "%d", f*pg/1048576 }')
+CPU=$(awk -v s="${TOTALS#* }" -v c="$CORES" 'BEGIN { v=s/c; printf "%.1f", (v>100 ? 100 : v) }')
+_lannoc_cb "{\"action\":\"report_processes\",\"processes\":[${OUT%$'\n'*}],\"summary\":{\"cores\":$CORES,\"tasks\":${TOTALS% *},\"cpu_pct\":$CPU,\"load\":[$(sysctl -n vm.loadavg | awk '{ print $2","$3","$4 }')],\"uptime_sec\":$(( $(date +%s) - BOOT )),\"mem_total_mb\":$MEM,\"mem_used_mb\":$(( MEM - FREE ))}}" && echo "Reported processes."
+"""
+
+# Linux: what `top` shows (load, uptime, tasks, CPU, memory) plus the busiest processes. Reports through the SDK
+# helper, which finds the config of the Rust and Python agents.
+_PROCS_LINUX = r"""_lannoc_procs() {
 python3 - <<'PYPR'
-import json, os, platform, subprocess, time
-mac = platform.system() == "Darwin"
+import json, os, time
 rows = []
 summ = {"cores": os.cpu_count() or 1}
 
@@ -5765,60 +5806,46 @@ def proc_ticks():
 def cpu_line():
     return [int(x) for x in open("/proc/stat").readline().split()[1:]]
 
+# Like top: CPU use over a short interval, not ps's lifetime average (busybox ps has no %cpu at all).
+hz = os.sysconf("SC_CLK_TCK")
+page_kb = os.sysconf("SC_PAGE_SIZE") // 1024
+c0, p0, t0 = cpu_line(), proc_ticks(), time.time()
+time.sleep(0.5)
+c1, p1, dt = cpu_line(), proc_ticks(), max(0.05, time.time() - t0)
+d = [y - x for x, y in zip(c0, c1)]
+summ["cpu_pct"] = round(100.0 * (1 - (d[3] + (d[4] if len(d) > 4 else 0)) / max(1, sum(d))), 1)
+mem_total_kb = 0
+for l in open("/proc/meminfo"):
+    if l.startswith("MemTotal:"):
+        mem_total_kb = int(l.split()[1])
 try:
-    if mac:
-        out = subprocess.check_output(["ps", "-Ao", "pid=,user=,%cpu=,%mem=,rss=,comm="], text=True, stderr=subprocess.DEVNULL)
-        for ln in out.splitlines():
-            parts = ln.split(None, 5)
-            if len(parts) == 6 and parts[0].isdigit():
-                try:
-                    rows.append({"pid": int(parts[0]), "user": parts[1][:32], "cpu": float(parts[2]), "mem_pct": float(parts[3]),
-                                 "mem_mb": round(int(parts[4]) / 1024.0, 1), "name": os.path.basename(parts[5].strip())[:80]})
-                except ValueError:
-                    pass
-    else:
-        # Like top: CPU use over a short interval, not ps's lifetime average (busybox ps has no %cpu at all).
-        hz = os.sysconf("SC_CLK_TCK")
-        page_kb = os.sysconf("SC_PAGE_SIZE") // 1024
-        c0, p0, t0 = cpu_line(), proc_ticks(), time.time()
-        time.sleep(0.5)
-        c1, p1, dt = cpu_line(), proc_ticks(), max(0.05, time.time() - t0)
-        d = [y - x for x, y in zip(c0, c1)]
-        summ["cpu_pct"] = round(100.0 * (1 - (d[3] + (d[4] if len(d) > 4 else 0)) / max(1, sum(d))), 1)
-        mem_total_kb = 0
-        for l in open("/proc/meminfo"):
-            if l.startswith("MemTotal:"):
-                mem_total_kb = int(l.split()[1])
-        try:
-            import pwd
-        except ImportError:
-            pwd = None
-        users = {}
-        for pid, (name, ticks, _) in p1.items():
-            prev = p0.get(pid)
-            cpu = 100.0 * (ticks - prev[1]) / hz / dt if prev else 0.0
-            rss_kb = 0
-            uid = None
+    import pwd
+except ImportError:
+    pwd = None
+users = {}
+for pid, (name, ticks, _) in p1.items():
+    prev = p0.get(pid)
+    cpu = 100.0 * (ticks - prev[1]) / hz / dt if prev else 0.0
+    rss_kb = 0
+    uid = None
+    try:
+        for l in open("/proc/%d/status" % pid):
+            if l.startswith("VmRSS:"):
+                rss_kb = int(l.split()[1])
+            elif l.startswith("Uid:"):
+                uid = int(l.split()[1])
+    except (OSError, ValueError):
+        continue
+    user = ""
+    if uid is not None:
+        if uid not in users:
             try:
-                for l in open("/proc/%d/status" % pid):
-                    if l.startswith("VmRSS:"):
-                        rss_kb = int(l.split()[1])
-                    elif l.startswith("Uid:"):
-                        uid = int(l.split()[1])
-            except (OSError, ValueError):
-                continue
-            user = ""
-            if uid is not None:
-                if uid not in users:
-                    try:
-                        users[uid] = pwd.getpwuid(uid).pw_name if pwd else str(uid)
-                    except KeyError:
-                        users[uid] = str(uid)
-                user = users[uid]
-            rows.append({"pid": pid, "user": user[:32], "cpu": round(cpu, 1), "mem_mb": round(rss_kb / 1024.0, 1),
-                         "mem_pct": round(100.0 * rss_kb / mem_total_kb, 1) if mem_total_kb else None, "name": name[:80]})
-except Exception:
-    pass
+                users[uid] = pwd.getpwuid(uid).pw_name if pwd else str(uid)
+            except KeyError:
+                users[uid] = str(uid)
+        user = users[uid]
+    rows.append({"pid": pid, "user": user[:32], "cpu": round(cpu, 1), "mem_mb": round(rss_kb / 1024.0, 1),
+                 "mem_pct": round(100.0 * rss_kb / mem_total_kb, 1) if mem_total_kb else None, "name": name[:80]})
 rows.sort(key=lambda r: (r["cpu"], r["mem_mb"]), reverse=True)
 summ["tasks"] = len(rows)
 try:
@@ -5826,37 +5853,22 @@ try:
 except OSError:
     pass
 try:
-    if mac:
-        boot = int(subprocess.check_output(["sysctl", "-n", "kern.boottime"], text=True).split("sec =")[1].split(",")[0])
-        summ["uptime_sec"] = int(time.time()) - boot
-        total = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True)) // 1048576
-        vm = subprocess.check_output(["vm_stat"], text=True)
-        page = int(vm.split("page size of")[1].split()[0])
-        val = {}
-        for l in vm.splitlines()[1:]:
-            k, _, v = l.partition(":")
-            v = v.strip().rstrip(".")
-            if v.isdigit():
-                val[k.strip()] = int(v)
-        free = (val.get("Pages free", 0) + val.get("Pages inactive", 0) + val.get("Pages speculative", 0)) * page // 1048576
-        summ.update(mem_total_mb=total, mem_used_mb=max(0, total - free))
-        summ["cpu_pct"] = round(min(100.0, sum(r["cpu"] for r in rows) / summ["cores"]), 1)
-    else:
-        summ["uptime_sec"] = int(float(open("/proc/uptime").read().split()[0]))
-        mi = {}
-        for l in open("/proc/meminfo"):
-            p = l.split()
-            if len(p) >= 2 and p[1].isdigit():
-                mi[p[0].rstrip(":")] = int(p[1])
-        avail = mi.get("MemAvailable", mi.get("MemFree", 0) + mi.get("Buffers", 0) + mi.get("Cached", 0))
-        summ.update(mem_total_mb=mi.get("MemTotal", 0) // 1024, mem_used_mb=(mi.get("MemTotal", 0) - avail) // 1024,
-                    swap_total_mb=mi.get("SwapTotal", 0) // 1024, swap_used_mb=(mi.get("SwapTotal", 0) - mi.get("SwapFree", 0)) // 1024)
+    summ["uptime_sec"] = int(float(open("/proc/uptime").read().split()[0]))
+    mi = {}
+    for l in open("/proc/meminfo"):
+        p = l.split()
+        if len(p) >= 2 and p[1].isdigit():
+            mi[p[0].rstrip(":")] = int(p[1])
+    avail = mi.get("MemAvailable", mi.get("MemFree", 0) + mi.get("Buffers", 0) + mi.get("Cached", 0))
+    summ.update(mem_total_mb=mi.get("MemTotal", 0) // 1024, mem_used_mb=(mi.get("MemTotal", 0) - avail) // 1024,
+                swap_total_mb=mi.get("SwapTotal", 0) // 1024, swap_used_mb=(mi.get("SwapTotal", 0) - mi.get("SwapFree", 0)) // 1024)
 except Exception:
     pass
 print(json.dumps({"action": "report_processes", "processes": rows[:50], "summary": summ}))
 PYPR
 }
-_lannoc_cb "$(_lannoc_procs)" && echo "Reported processes."
+P=$(_lannoc_procs) || exit 1
+_lannoc_cb "$P" && echo "Reported processes."
 """
 
 
@@ -5866,10 +5878,10 @@ def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin")
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
-        os_name = str(ag.get("os") or "linux").lower()
-    if os_name == "windows":
-        return dispatch_signed_command(data_dir, agent_id, _PROCS_PS, shell="powershell", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
-    return dispatch_signed_command(data_dir, agent_id, _PROCS_POSIX, shell="bash", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
+        kind = os_kind(ag.get("os"))
+    script = {"windows": _PROCS_PS, "macos": _PROCS_MAC}.get(kind, _PROCS_LINUX)
+    return dispatch_signed_command(data_dir, agent_id, script, shell="powershell" if kind == "windows" else "bash",
+                                   script_name="Refresh Process List", timeout_sec=45, actor=actor, background=True)
 
 
 def run_agent_service_or_kill(
@@ -5881,37 +5893,21 @@ def run_agent_service_or_kill(
 ) -> dict[str, Any]:
     act = str(action or "").strip().lower()
     tgt = str(target or "").strip()
-    if act not in ("start", "stop", "restart", "kill_pid"):
+    if act in ("start", "stop", "restart"):
+        import lannoc_rmm_services as _svc
+        return _svc.queue_service_operation(data_dir, agent_id, act, service_name=tgt, actor=actor)
+    if act != "kill_pid":
         return {"ok": False, "error": f"Unsupported action '{act}'"}
+    if not (tgt.isascii() and tgt.isdigit()) or int(tgt) <= 1:
+        return {"ok": False, "error_key": "v90ErrPid", "error": "This is not a process that can be ended."}
     with _STATE_LOCK:
-        st = _load_state(data_dir)
-        ag = st.get("agents", {}).get(agent_id)
+        ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
-        os_name = str(ag.get("os") or "linux").lower()
-    if act == "kill_pid":
-        if not tgt.isdigit() or int(tgt) <= 1:
-            return {"ok": False, "error": "Invalid numeric PID"}
-        scr = f"Stop-Process -Id {int(tgt)} -Force; Write-Output 'Terminated PID {int(tgt)}'" if os_name == "windows" else f"kill -9 {int(tgt)} && echo 'Terminated PID {int(tgt)}'"
-    else:
-        if not _SVC_NAME_RE.fullmatch(tgt):
-            return {"ok": False, "error": f"Invalid service name '{tgt}'"}
-        if os_name == "windows":
-            verb = {"start": "Start-Service", "stop": "Stop-Service", "restart": "Restart-Service"}[act]
-            scr = f"{verb} -Name '{tgt}' -Force; (Get-Service -Name '{tgt}').Status"
-        elif os_name in ("macos", "darwin"):
-            # macOS has no systemctl: services are launchd jobs, addressed as system/<label>.
-            verb = {"start": "kickstart", "stop": "kill SIGTERM", "restart": "kickstart -k"}[act]
-            scr = (f"launchctl {verb} 'system/{tgt}' && "
-                   f"(launchctl print 'system/{tgt}' 2>/dev/null | grep -m1 'state =' || echo 'not loaded') || true")
-        else:
-            scr = f"systemctl {act} '{tgt}' && systemctl is-active '{tgt}' || true"
-    return dispatch_signed_command(
-        data_dir, agent_id, scr,
-        shell="powershell" if os_name == "windows" else "bash",
-        script_name=f"[TaskMgr] {act} {tgt}",
-        timeout_sec=45, actor=actor, inject_sdk=False,
-    )
+        win = os_kind(ag.get("os")) == "windows"
+    scr = f"Stop-Process -Id {int(tgt)} -Force -ErrorAction Stop; Write-Output 'Ended PID {int(tgt)}'" if win else f"kill -9 {int(tgt)} && echo 'Ended PID {int(tgt)}'"
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell" if win else "bash", script_name=f"[TaskMgr] {act} {int(tgt)}",
+                                   timeout_sec=45, actor=actor, inject_sdk=False)
 
 
 _SW_UID_RE = re.compile(r"^(reg64|reg32|regu|dpkg|rpm|apk|pacman|flatpak|snap|brew|cask|app):[^\x00-\x1f]{1,300}$")
@@ -5995,7 +5991,15 @@ try {
   if (-not $cap) { $cap = [string]$cv.ProductName }
   $osb = ('{0} {1} (build {2}.{3})' -f $cap, [string]$cv.DisplayVersion, [string]$cv.CurrentBuild, [string]$cv.UBR) -replace '\s+', ' '
 } catch {}
-Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; os_build=$osb; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
+$adm = $null
+try {
+  $gn = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
+  $adm = @(([ADSI]"WinNT://$env:COMPUTERNAME/$gn,group").psbase.Invoke('Members') | ForEach-Object {
+    $w = @(([string]([ADSI]$_).Path -replace '^WinNT://', '') -split '/')
+    if ($w.Count -lt 2 -or $w[-2] -eq $env:COMPUTERNAME) { $w[-1] } else { $w[-2] + '\' + $w[-1] }
+  } | Sort-Object -Unique)
+} catch {}
+Invoke-RmmCallback @{ action='report_inventory'; software=$sw; local_admins=$adm; encryption=$enc; os_build=$osb; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
 Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($disks.Count)."
 """
 
@@ -6089,7 +6093,40 @@ if shutil.which("smartctl"):
                 "wear_pct": wear, "temp_c": temp, "power_on_hours": poh, "read_errors": errs,
             })
     except Exception: pass
-print(json.dumps({"action": "report_inventory", "software": sw[:1500], "encryption": enc, "os_build": osb, "hardware_health": {"disks": disks, "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}))
+def admins():
+    # root, and everyone a sudo rule names, with the members of the groups in those rules.
+    import grp, pwd, re
+    users = pwd.getpwall()
+    found, groups, alias, text = set(u.pw_name for u in users if u.pw_uid == 0), set(), {}, ""
+    for f in ["/etc/sudoers"] + sorted(x for x in glob.glob("/etc/sudoers.d/*") if "." not in os.path.basename(x) and not x.endswith("~")):
+        try: text += open(f, errors="replace").read() + "\n"
+        except OSError: pass
+    if not text: groups = {"sudo", "wheel", "admin"}
+    for ln in text.replace("\\\n", " ").splitlines():
+        ln = re.sub(r"(^|\s)#(?!\d).*", "", ln).strip()
+        m = re.match(r"User_Alias\s+(.*)", ln)
+        if m:
+            for part in m.group(1).split(":"):
+                k, _, v = part.partition("=")
+                alias[k.strip()] = [x.strip() for x in v.split(",")]
+        elif "=" in ln and not re.match(r"(Defaults|\w+_Alias)\b", ln):
+            who = re.match(r"((?:\\.|[^\s,\\])+(?:\s*,\s*(?:\\.|[^\s,\\])+)*)\s", ln)
+            for w in (re.split(r"\s*,\s*", who.group(1)) if who else []):
+                for x in alias.get(w, [w]):
+                    x = re.sub(r"\\(.)", r"\1", x)
+                    if x.startswith("%"): groups.add(x[1:])
+                    elif x and not x.startswith("!"): found.add(x)
+    for g in groups:
+        try: e = grp.getgrnam(g)
+        except KeyError:
+            if text: found.add("%" + g)
+            continue
+        found.update(e.gr_mem)
+        found.update(u.pw_name for u in users if u.pw_gid == e.gr_gid)
+    return sorted(found)
+try: adm = admins()
+except Exception: adm = None
+print(json.dumps({"action": "report_inventory", "local_admins": adm, "software": sw[:1500], "encryption": enc, "os_build": osb, "hardware_health": {"disks": disks, "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}))
 sys.stderr.write("Collected %d packages, encryption=%s.\n" % (len(sw), enc["status"]))
 PYINV
 """
@@ -6124,8 +6161,10 @@ BAT="$(pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -n 1 | tr -d '%')"
 [ -n "$BAT" ] || BAT=null
 OSB="$(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -buildVersion 2>/dev/null))"
 OSB="$(printf '%s' "$OSB" | tr -cd 'A-Za-z0-9 .()_-')"
+ADM=""; for u in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 's/^GroupMembership://'); do ADM="${ADM:+$ADM,}\"$(jesc "$u")\""; done
+if [ -n "$ADM" ]; then ADM="[$ADM]"; else ADM=null; fi
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_inventory","software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ITEMS" "$ENC" "$OSB" "$BAT" \
+  printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" \
     | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
 fi
 echo "Collected $N apps, FileVault=$ENC."
@@ -6193,7 +6232,7 @@ def request_agent_report(data_dir: Path, agent_id: str, what: list[str] | None =
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if "report-now" not in (ag.get("features") or []):
-            return {"ok": False, "error": "This agent is too old to report on request. Update the agent first."}
+            return {"ok": False, "error_key": "v90ErrAgentOld", "error": "This agent is too old to report on request. Update the agent first."}
         ag["report_now"] = sorted(set(ag.get("report_now") or []) | set(kinds))
         ag["warranty_auto_checked"] = ""
         _save_state(data_dir, st)
@@ -6348,7 +6387,7 @@ def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admi
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         key = str(ag.get("escrow_recovery_key") or "")
         if not key:
-            return {"ok": False, "error": "No recovery key escrowed for this endpoint."}
+            return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
     _append_audit(data_dir, {"action": "escrow_recovery_key_revealed", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "actor": actor})
     return {"ok": True, "recovery_key": key}
 
@@ -6356,15 +6395,15 @@ def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admi
 def relay_wol_via_agent(data_dir: Path, relay_agent_id: str, target_mac: str, actor: str = "admin") -> dict[str, Any]:
     mac = str(target_mac or "").strip()
     if not _MAC_RE.fullmatch(mac):
-        return {"ok": False, "error": "Invalid MAC address (expected AA:BB:CC:DD:EE:FF)"}
+        return {"ok": False, "error_key": "v90ErrMac", "error": "Invalid MAC address (expected AA:BB:CC:DD:EE:FF)"}
     mac_hex = re.sub(r"[:-]", "", mac).upper()
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(relay_agent_id)
         if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked relay agent"}
-        os_name = str(ag.get("os") or "linux").lower()
-    if os_name == "windows":
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked relay agent"}
+        kind = os_kind(ag.get("os"))
+    if kind == "windows":
         scr = (
             f"$mac = [byte[]]@(0..5 | ForEach-Object {{ [Convert]::ToByte('{mac_hex}'.Substring($_*2,2),16) }})\n"
             "$pkt = ([byte[]](,0xFF * 6)) + ($mac * 16)\n"
@@ -6372,6 +6411,10 @@ def relay_wol_via_agent(data_dir: Path, relay_agent_id: str, target_mac: str, ac
             f"Write-Output 'Sent WoL Magic Packet to {mac}'\n"
         )
         return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="powershell", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
+    if kind == "macos":  # a stock Mac has perl, but no working python3
+        scr = (f"perl -MSocket -e 'socket(S,PF_INET,SOCK_DGRAM,17) or die $!; setsockopt(S,SOL_SOCKET,SO_BROADCAST,1) or die $!; "
+               f"send(S,(\"\\xff\" x 6).(pack(\"H12\",\"{mac_hex}\") x 16),0,sockaddr_in(9,INADDR_BROADCAST)) or die $!; print \"Sent WoL Magic Packet to {mac}\\n\"'")
+        return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="bash", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
     scr = f"python3 -c \"import socket; m=bytes.fromhex('{mac_hex}'); s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1); s.sendto(b'\\xff'*6+m*16,('255.255.255.255',9)); print('Sent WoL Magic Packet to {mac}')\""
     return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="bash", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
 
@@ -7951,7 +7994,8 @@ def identify_rmm_host(data_dir: Path, agent_id: str, duration_sec: int = 30, act
         "NIC=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i==\"dev\"){print $(i+1); exit}}')\n"
         "if [ -n \"$NIC\" ] && command -v ethtool >/dev/null 2>&1; then\n"
         "  ethtool -p \"$NIC\" \"$DUR\" >/dev/null 2>&1 &\n"
-        "  BLINKED=\"$BLINKED nic:$NIC\"\n"
+        # Many drivers cannot blink the port light: ethtool then ends at once.
+        "  sleep 1; kill -0 $! 2>/dev/null && BLINKED=\"$BLINKED nic:$NIC\"\n"
         "fi\n"
         "if [ -z \"$BLINKED\" ]; then echo 'No controllable chassis LED or ethtool NIC found on this host.'; exit 1; fi\n"
         "echo \"Identifying host for ${DUR}s via:$BLINKED\"\n"
@@ -8046,7 +8090,7 @@ def save_fim_paths(
         if group_id:
             grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == group_id), None)
             if not grp:
-                return {"ok": False, "error": "Unknown asset group"}
+                return {"ok": False, "error_key": "v90ErrGroupGone", "error": "Unknown asset group"}
             if clean_paths:
                 grp["fim_paths"] = clean_paths
             else:
@@ -8067,7 +8111,7 @@ def save_fim_paths(
     return {"ok": True, "paths": eff, "source": src}
 
 
-def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None, actor: str = "admin") -> dict[str, Any]:
+def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None, actor: str = "admin", background: bool = False) -> dict[str, Any]:
     """Dispatch a signed FIM-Lite check hashing watched config files and reporting via report_fim."""
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -8075,49 +8119,14 @@ def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None,
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
         if not (ag.get("capabilities") or {}).get("remote_exec"):
-            return {"ok": False, "error": "Remote execution must be enabled on this endpoint"}
+            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Remote execution must be enabled on this endpoint"}
         kind = os_kind(str(ag.get("os") or ""))
         resolved_paths, _ = _resolve_fim_paths_for_agent(st, agent_id, ag)
     clean_paths = [str(p).strip()[:260] for p in (paths or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20]
     if not clean_paths:
         clean_paths = resolved_paths
-    if kind == "windows":
-        pl = ",".join("'" + p.replace("'", "''") + "'" for p in clean_paths)
-        script = (
-            "$files = @()\n"
-            f"foreach ($fp in @({pl})) {{\n"
-            "  if (Test-Path -LiteralPath $fp -PathType Leaf) {\n"
-            "    try {\n"
-            "      $h = (Get-FileHash -LiteralPath $fp -Algorithm SHA256).Hash.ToLowerInvariant()\n"
-            "      $c = [IO.File]::ReadAllText($fp)\n"
-            "      if ($c.Length -gt 16000) { $c = $c.Substring(0, 16000) }\n"
-            "      $files += @{ path=$fp; sha256=$h; content=$c }\n"
-            "    } catch {}\n"
-            "  }\n"
-            "}\n"
-            "Invoke-RmmCallback @{ action='report_fim'; files=$files }\n"
-            "Write-Output \"FIM checked $($files.Count) file(s).\"\n"
-        )
-        shell = "powershell"
-    else:
-        pjson = json.dumps(clean_paths)
-        script = (
-            "python3 - <<'PYFIM' | _lannoc_cb -\n"
-            "import hashlib, json, os\n"
-            f"paths = {pjson}\n"
-            "files = []\n"
-            "for fp in paths:\n"
-            "    if os.path.isfile(fp):\n"
-            "        try:\n"
-            "            raw = open(fp, 'rb').read()\n"
-            "            files.append({'path': fp, 'sha256': hashlib.sha256(raw).hexdigest(), 'content': raw[:16000].decode('utf-8', 'replace')})\n"
-            "        except Exception:\n"
-            "            pass\n"
-            "print(json.dumps({'action': 'report_fim', 'files': files}))\n"
-            "PYFIM\n"
-            "echo 'FIM check completed.'\n"
-        )
-        shell = "bash"
+    from lannoc_rmm_file_integrity import build_check_script
+    shell, script = build_check_script(kind, clean_paths)
     return dispatch_signed_command(
         data_dir,
         agent_id,
@@ -8127,6 +8136,7 @@ def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None,
         timeout_sec=60,
         actor=actor,
         inject_sdk=True,
+        background=background,
     )
 
 
@@ -8136,23 +8146,9 @@ def accept_fim_baseline(data_dir: Path, agent_id: str, path: str = "", actor: st
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id)
         if not ag:
-            return {"ok": False, "error": "Unknown agent"}
-        baseline = ag.setdefault("fim_baseline", {})
-        events = list(ag.get("fim_events") or [])
-        accepted = 0
-        remaining = []
-        now_iso = _now_iso()
-        for ev in events:
-            if not path or ev.get("path") == path:
-                baseline[str(ev.get("path") or "")] = {
-                    "sha256": str(ev.get("new_sha256") or ""),
-                    "content": str(ev.get("new_content") or ""),
-                    "accepted_at": now_iso,
-                }
-                accepted += 1
-            else:
-                remaining.append(ev)
-        ag["fim_events"] = remaining
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown agent"}
+        from lannoc_rmm_file_integrity import accept
+        accepted = accept(data_dir, ag, path)
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "rmm_fim_baseline_accepted", "agent_id": agent_id, "path": path or "all", "count": accepted, "actor": actor})
     return {"ok": True, "accepted": accepted}

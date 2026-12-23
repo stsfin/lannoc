@@ -15,15 +15,9 @@ from typing import Any
 
 _LOCK = threading.RLock()
 _VALID_HIVES = ("HKLM", "HKCU", "HKU", "HKCR", "HKCC")
-_HIVE_ROOTS = {
-    "HKLM": "HKEY_LOCAL_MACHINE",
-    "HKCU": "HKEY_CURRENT_USER",
-    "HKU": "HKEY_USERS",
-    "HKCR": "HKEY_CLASSES_ROOT",
-    "HKCC": "HKEY_CURRENT_CONFIG",
-}
-_SAFE_REG_PATH_RE = re.compile(r"^[A-Za-z0-9_\\.\-\s(){}:/+]{0,240}$")
-_SAFE_REG_NAME_RE = re.compile(r"^[A-Za-z0-9_.\-\s@]{0,128}$")
+_REG_TEXT_RE = re.compile(r"[^\x00-\x1f]*")  # names are quoted in the scripts: only control characters are refused
+_REG_SUBKEYS_MAX = 500
+_REG_VALUES_MAX = 300
 
 
 def _store_path(data_dir: Path) -> Path:
@@ -184,72 +178,97 @@ def get_portal_view(data_dir: Path, customer_id: str, agents: list[dict[str, Any
     return {"ok": True, "customer_id": cid, "tickets": tkts, "assets": my_assets, "invoices": my_invs}
 
 
-# ── 27.4 Live Remote Windows Registry Editor (Silent Background Tools) ───────
-def build_registry_op_script(action: str, hive: str, subkey: str, name: str = "", value: str = "", reg_type: str = "String") -> tuple[str | None, str]:
+# --- Windows Registry ---
+# .NET's registry classes instead of the PowerShell provider: that one treats * and ? in a value name as wildcards.
+_REG_PS = r"""$ErrorActionPreference='Stop'
+$root = [Microsoft.Win32.Registry]::%(root)s; $sub = %(sub)s; $name = %(name)s
+"""
+_REG_LIST_PS = r"""$k = if ($sub) { $root.OpenSubKey($sub) } else { $root }
+if (-not $k) { throw "Registry key not found: $($root.Name)\$sub" }
+$names = @($k.GetSubKeyNames() | Sort-Object)
+$vn = @($k.GetValueNames() | Sort-Object)
+$vals = @($vn | Select-Object -First %(vmax)d | ForEach-Object {
+  $kind = $k.GetValueKind($_); $v = $k.GetValue($_, $null, 'DoNotExpandEnvironmentNames')
+  $t = if ($v -is [byte[]]) { ($v | Select-Object -First 200 | ForEach-Object { $_.ToString('X2') }) -join ' ' }
+    elseif ($v -is [string[]]) { $v -join "`n" }
+    elseif ($v -is [int]) { [string][BitConverter]::ToUInt32([BitConverter]::GetBytes($v), 0) }
+    elseif ($v -is [long]) { [string][BitConverter]::ToUInt64([BitConverter]::GetBytes($v), 0) } else { [string]$v }
+  @{ name=$_; kind=[string]$kind; value=$t.Substring(0, [Math]::Min(400, $t.Length)); cut=($t.Length -gt 400 -or ($v -is [byte[]] -and $v.Length -gt 200)) }
+})
+%(post)sWrite-Output ('OK:' + $names.Count + ':' + $vn.Count)
+"""
+
+
+def _reg_number(value: str, bits: int) -> int | None:
+    """A DWORD or QWORD as typed (decimal or 0x…) as the signed number .NET takes, None when it is not one."""
+    try:
+        num = int(str(value).strip(), 0)
+    except ValueError:
+        return None
+    if not 0 <= num < 2 ** bits:
+        return None
+    return num - 2 ** bits if num >= 2 ** (bits - 1) else num
+
+
+def build_registry_op_script(action: str, hive: str, subkey: str, name: str = "", value: str = "", reg_type: str = "String") -> tuple[str, str] | tuple[None, dict[str, Any]]:
+    """(shell, script), or (None, why not as error_key and error). Changing a value also sends the key's new contents.
+    HKCU is the hive of the account the agent runs as (SYSTEM), not the signed-in user's."""
+    from lannoc_rmm_fleet import REGISTRY_CALLBACK_PATH, _ps_post, ps_literal
     act = str(action or "list").strip().lower()
     if act not in ("list", "set", "delete_value"):
-        return None, f"Unsupported registry action '{act}'"
+        return None, {"error": f"Unsupported registry action '{act}'"}
     hv = str(hive or "HKLM").strip().upper()
     if hv not in _VALID_HIVES:
-        return None, f"Invalid registry hive '{hv}'"
-    sk = str(subkey or "").strip().lstrip("\\")
-    if not _SAFE_REG_PATH_RE.match(sk):
-        return None, "Invalid registry subkey path"
+        return None, {"error": f"Invalid registry hive '{hv}'"}
+    sk = str(subkey or "").strip().strip("\\")
+    if not _REG_TEXT_RE.fullmatch(sk) or len(sk) > 400:
+        return None, {"error_key": "v90ErrRegPath", "error": "This is not a valid registry key."}
     nm = str(name or "").strip()
-    if not _SAFE_REG_NAME_RE.match(nm):
-        return None, "Invalid registry value name"
-    # Only HKLM: and HKCU: exist as PowerShell drives by default, so address every hive through the Registry
-    # provider. HKCU is the hive of the account the agent runs as (SYSTEM), not the signed-in user's.
-    ps_path = f"Registry::{_HIVE_ROOTS[hv]}\\{sk}" if sk else f"Registry::{_HIVE_ROOTS[hv]}"
-    p_esc = ps_path.replace("'", "''")
-    n_esc = nm.replace("'", "''")
-
+    if act != "list" and (not nm or not _REG_TEXT_RE.fullmatch(nm) or len(nm) > 255):
+        return None, {"error_key": "v90ErrRegName", "error": "Enter the name of the value."}
+    root = {"HKLM": "LocalMachine", "HKCU": "CurrentUser", "HKU": "Users", "HKCR": "ClassesRoot", "HKCC": "CurrentConfig"}[hv]
+    head = _REG_PS % {"root": root, "sub": ps_literal(sk), "name": ps_literal(nm)}
+    listing = _REG_LIST_PS % {"vmax": _REG_VALUES_MAX, "post": _ps_post(
+        f"@{{ hive='{hv}'; subkey=$sub; subkeys=@($names | Select-Object -First {_REG_SUBKEYS_MAX}); subkeys_total=$names.Count; values=$vals; values_total=$vn.Count }}",
+        REGISTRY_CALLBACK_PATH)}
     if act == "list":
-        ps = (
-            "$ErrorActionPreference='SilentlyContinue'\n"
-            f"$p = '{p_esc}'\n"
-            "$subkeys = @(Get-ChildItem -LiteralPath $p | Select-Object -First 120 -ExpandProperty PSChildName)\n"
-            "$vals = @()\n"
-            "$item = Get-Item -LiteralPath $p\n"
-            "if ($item) {\n"
-            "  foreach ($vn in $item.GetValueNames()) {\n"
-            "    $vals += @{ name=$vn; kind=([string]$item.GetValueKind($vn)); value=([string]$item.GetValue($vn)).Substring(0,[Math]::Min(400,([string]$item.GetValue($vn)).Length)) }\n"
-            "  }\n"
-            "}\n"
-            "if (-not $item) { Write-Error ('Registry key not found: ' + $p); exit 1 }\n"
-            # Posted through the RMM Scripting SDK that dispatch injects (agent config, `server` key, TLS pin).
-            "$ErrorActionPreference='Stop'\n"
-            "if (-not $script:_lmCfg) { throw 'Agent config not found' }\n"
-            f"Invoke-RmmCallback @{{ hive='{hv}'; subkey='{sk.replace(chr(39), chr(39)*2)}'; subkeys=$subkeys; values=$vals }} '/api/v56/rmm-agent/registry/callback'\n"
-            "Write-Output ('OK:' + $subkeys.Count + ':' + $vals.Count)\n"
-        )
-        return "powershell", ps
-
+        return "powershell", head + listing
+    if not sk:
+        return None, {"error_key": "v90ErrRegPath", "error": "This is not a valid registry key."}
     if act == "set":
-        if not nm:
-            return None, "Value name is required"
-        rt = reg_type if reg_type in ("String", "ExpandString", "DWord", "QWord") else "String"
-        v_esc = str(value or "").replace("'", "''")
-        # New-Item -Force on an existing registry key recreates it and drops its other values: only create a missing key.
-        return "powershell", f"$ErrorActionPreference='Stop'; if (-not (Test-Path -LiteralPath '{p_esc}')) {{ New-Item -Path '{p_esc}' -Force | Out-Null }}; New-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Value '{v_esc}' -PropertyType {rt} -Force | Out-Null; Write-Output 'OK:set'"
-
-    if not nm:
-        return None, "Value name is required"
-    return "powershell", f"$ErrorActionPreference='Stop'; Remove-ItemProperty -LiteralPath '{p_esc}' -Name '{n_esc}' -Force; Write-Output 'OK:deleted'"
+        rt = reg_type or "String"
+        if rt not in ("String", "ExpandString", "DWord", "QWord"):
+            return None, {"error_key": "v90ErrRegType", "error": "Values of this type cannot be written here."}
+        if rt in ("DWord", "QWord"):
+            num = _reg_number(value, 32 if rt == "DWord" else 64)
+            if num is None:
+                return None, {"error_key": "v90ErrRegNumber", "error": "This type needs a whole number that fits in it, for example 1 or 0x1F."}
+            val = f"[{'int' if rt == 'DWord' else 'long'}]({num})"
+        else:
+            val = ps_literal(str(value if value is not None else ""))
+        # CreateSubKey opens the key when it is there and leaves its values alone.
+        change = f"$k = $root.CreateSubKey($sub); $k.SetValue($name, {val}, '{rt}'); $k.Close()\nWrite-Output 'OK:set'\n"
+    else:
+        change = "$k = $root.OpenSubKey($sub, $true); if (-not $k) { throw \"Registry key not found: $sub\" }; $k.DeleteValue($name, $true); $k.Close()\nWrite-Output 'OK:deleted'\n"
+    return "powershell", head + change + "try {\n" + listing + "} catch {}\n"
 
 
 def store_registry_snapshot(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     snap = {
         "hive": str(body.get("hive") or "HKLM")[:8],
-        "subkey": str(body.get("subkey") or "")[:240],
-        "subkeys": [str(x)[:160] for x in (body.get("subkeys") or [])[:200]],
+        "subkey": str(body.get("subkey") or "")[:400],
+        "subkeys": [str(x)[:255] for x in (body.get("subkeys") or [])[:_REG_SUBKEYS_MAX]],
         "values": [
-            {"name": str(v.get("name") or "")[:128], "kind": str(v.get("kind") or "String")[:24], "value": str(v.get("value") or "")[:500]}
-            for v in (body.get("values") or [])[:200]
+            {"name": str(v.get("name") or "")[:255], "kind": str(v.get("kind") or "String")[:24],
+             "value": str("" if v.get("value") is None else v["value"])[:500], "cut": bool(v.get("cut"))}
+            for v in (body.get("values") or [])[:_REG_VALUES_MAX]
             if isinstance(v, dict)
         ],
         "updated_at": _now_iso(),
     }
+    for what in ("subkeys", "values"):  # how many there are, when the endpoint sent only the first ones
+        total = body.get(what + "_total")
+        snap[what + "_total"] = total if isinstance(total, int) and total >= len(snap[what]) else len(snap[what])
     with _LOCK:
         st = _load(data_dir)
         st.setdefault("registry_snapshots", {})[agent_id] = snap

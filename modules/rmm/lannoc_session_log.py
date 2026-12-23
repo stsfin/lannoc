@@ -197,7 +197,7 @@ def get_entry(data_dir: Path, entry_id: str) -> dict[str, Any]:
     with _LOCK:
         entry = next((e for e in reversed(_load(data_dir)) if e.get("id") == entry_id), None)
     if not entry:
-        return {"ok": False, "error": "Session not found"}
+        return {"ok": False, "error_key": "v90ErrSlogGone", "error": "Session not found"}
     res: dict[str, Any] = {"ok": True, "entry": entry}
     if entry.get("kind") == "pty":
         p = _rec_path(data_dir, entry_id)
@@ -287,12 +287,12 @@ def summarize_entry(data_dir: Path, entry_id: str, complete: Any, requested_by: 
         return detail
     e = detail["entry"]
     if e.get("kind") not in ("pty", "script"):
-        return {"ok": False, "error": "Only Web Terminal sessions and script runs can be summarised (Remote Desktop screens are not recorded)."}
+        return {"ok": False, "error_key": "v90ErrSlogKind", "error": "Only Web Terminal sessions and script runs can be summarised (Remote Desktop screens are not recorded)."}
     if e.get("kind") == "pty" and not detail.get("recording"):
-        return {"ok": False, "error": "No recording was kept for this session."}
+        return {"ok": False, "error_key": "v90ErrSlogNoRec", "error": "No recording was kept for this session."}
     with _LOCK:
         if entry_id in _SUMMARIZING:
-            return {"ok": False, "error": "A summary for this session is already being written."}
+            return {"ok": False, "error_key": "v90ErrSlogBusy", "error": "A summary for this session is already being written."}
         _SUMMARIZING.add(entry_id)
     try:
         res = complete(SUMMARY_SYSTEM, build_transcript(detail))
@@ -303,7 +303,7 @@ def summarize_entry(data_dir: Path, entry_id: str, complete: Any, requested_by: 
         return res
     text = str(res.get("reply") or "").strip()[:4000]
     if not text:
-        return {"ok": False, "error": "The AI returned an empty summary."}
+        return {"ok": False, "error_key": "v90ErrSlogEmpty", "error": "The AI returned an empty summary."}
     log_update(data_dir, entry_id, ai_summary=text, ai_summary_model=str(res.get("model") or ""),
                ai_summary_at=_iso(time.time()), ai_summary_by=(requested_by or "automatic")[:64])
     return {"ok": True, "summary": text, "model": res.get("model"), "at": _iso(time.time())}

@@ -167,8 +167,8 @@ def start_session(data_dir: Path, agent_id: str, operator: str, group_id: str) -
         return rmm_permission_error(err_p)
     if not (ag.get("capabilities") or {}).get("remote_exec"):
         return {"ok": False, "error": "This agent is read-only (telemetry). Turn on Remote Exec for it first."}
-    os_l = str(ag.get("os") or "").lower()
-    is_win = "win" in os_l
+    from lannoc_rmm_agent import os_kind
+    is_win = os_kind(ag.get("os")) == "windows"
     if is_win and "fs-helper" not in (ag.get("features") or []):
         return {"ok": False, "error": f"This agent (v{ag.get('agent_version') or '?'}) has no file manager yet. Update the agent first.", "needs_update": True}
     sid = "fs_" + secrets.token_hex(8)

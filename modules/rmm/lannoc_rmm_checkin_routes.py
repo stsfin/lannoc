@@ -41,11 +41,10 @@ def _route_telemetry(req: Any) -> None:
     src_ip = str((req.http.client_address or ("", 0))[0])
     res = _rmm.ingest_agent_telemetry(req.data_dir, ag["agent_id"], body, source_ip=src_ip)
     try:
-        if isinstance(body.get("local_users") or body.get("users"), list):
-            import lannoc_rmm_fleet as _flt
-            _flt.check_admin_drift(req.data_dir, {"agent_id": ag["agent_id"], "hostname": ag.get("hostname") or body.get("hostname") or ag["agent_id"], "last_telemetry": body})
         import lannoc_security_ops as _sec
-        _sec.record_device_snapshot_and_diff(req.data_dir, ag["agent_id"], str(ag.get("hostname") or body.get("hostname") or ag["agent_id"]), body)
+        rec = _rmm._load_state(req.data_dir).get("agents", {}).get(ag["agent_id"]) or ag
+        _sec.record_device_snapshot_and_diff(req.data_dir, ag["agent_id"], str(rec.get("hostname") or ag["agent_id"]),
+                                             {"os_version": rec.get("os_version"), "mac": rec.get("mac"), **body, "ip": rec.get("ip") or body.get("ip")})
         import lannoc_noc_pro as _np
         data_dir = req.data_dir
         _np.flush_offline_quick_jobs(

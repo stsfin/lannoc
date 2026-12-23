@@ -735,6 +735,35 @@ Audit progress:
     - SQL Server from Linux, with `pymssql` 2.4 on Alpine and 2.3 on Debian. `_freetds()` writes the settings file that makes FreeTDS encrypt and check the certificate.
   - *Not tried*: AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
   - *Tests*: `test_rmm_fleet_admin`, `test_rmm_agent_removal`, `test_database_engines`, `test_probe_alert_tickets`, `test_rmm_admin_routes`.
+- **Batch 21 (work on one endpoint)**
+  - *Result*: of 14 features,
+    - 3 worked: *Identify*, *Report now*, the recovery key.
+    - 8 in part: services, watched files, registry, canary, live logs, Task manager, Wake-on-LAN, Safe Mode.
+    - 3 not what they said: administrators, isolation, *Pull & Update* of containers.
+  - *Fixed*:
+    - No agent ever sent the administrators, so the card had nothing to compare.
+    - Isolation left incoming traffic, IPv6 and programs with a rule of their own open.
+    - The state on the page changed when a command was queued, not when it had run.
+    - A search for "win" also found "darwin", so Macs got PowerShell.
+    - Watched files sent the text of password files.
+  - *For developers*:
+    - `effect=` of `dispatch_signed_command()` says what a command changes. `lannoc_rmm_command_effects.py` applies it when the result comes in.
+    - `background=True` keeps a repeated check out of the command history. `lannoc_rmm_endpoint_checks.py` sends them.
+    - `commands/history?cmd_id=` gives one command. `null` means a background check that worked.
+    - `LanNocEpTools.run()` in `lannoc-rmm-endpoint-tools.js` sends a command and follows it.
+    - `reloadRmmPage()` fetches and draws. `renderRmmTabView(true)` only draws what the page has.
+    - `os_kind()` is the only way to tell systems apart.
+  - *New files*:
+    - Server: `lannoc_host_isolation`, `lannoc_rmm_command_effects`, `lannoc_rmm_endpoint_checks`, `lannoc_rmm_file_integrity`.
+    - Page: `lannoc-rmm-endpoint-tools`, `lannoc-rmm-admin-accounts`, `lannoc-rmm-registry`, `lannoc-rmm-host-isolation`.
+  - *Tried*:
+    - Windows Server 2025: services, processes, files, logs, accounts, registry, inventory, isolation.
+    - A Raspberry Pi (services, processes, files, logs), and Debian and Alpine containers (accounts, administrators, isolation).
+    - Containers on a real Docker 28, with and without Compose.
+    - The cards in a browser in Finnish, with made-up endpoints.
+  - *Not tried*: a real Mac, Podman, a real Safe Mode restart, isolation through a real agent.
+  - *Left*: the start type of a service can only be changed through the API.
+  - *Tests*: `test_rmm_endpoint_actions`, `test_rmm_services`, `test_fleet_ops`, `test_rmm_ops_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

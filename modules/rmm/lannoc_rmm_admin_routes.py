@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
+from lannoc_common import to_float
 from lannoc_msp_fleet_data import customer_scope, fleet_customers
 from lannoc_rmm_endpoint_tools import allowed, scoped_agent_ids, visible
 from lannoc_rmm_scope_gate import own_rows
@@ -113,11 +114,14 @@ def _route_command_history(req: Any) -> None:
     agent_id = req.query("agent_id").strip()
     if not allowed(req, "rmm_view", [agent_id]):
         return
+    if req.query("cmd_id"):
+        req.send(200, _rmm.agent_command(req.data_dir, agent_id, req.query("cmd_id").strip()))
+        return
     req.send(200, _rmm.list_agent_command_history(
         req.data_dir,
         agent_id,
-        page=int(req.query("page", "1") or 1),
-        per_page=int(req.query("per_page", "10") or 10),
+        page=int(to_float(req.query("page", "1")) or 1),
+        per_page=int(to_float(req.query("per_page", "10")) or 10),
     ))
 
 

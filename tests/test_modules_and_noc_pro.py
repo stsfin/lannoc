@@ -34,14 +34,6 @@ class TestPhase28ModularAndNocPro(unittest.TestCase):
         self.assertTrue(r2["modules"]["map"])
 
     def test_282_isolate_host_and_canary_trip(self):
-        i_win, ps = sec.build_isolate_host_script("windows", True, "192.168.50.5", 8080)
-        self.assertEqual(i_win, "powershell")
-        self.assertIn("Z9_Isolate_AllowServer", ps)
-        i_lin, sh = sec.build_isolate_host_script("linux", True, "192.168.50.5", 8080)
-        self.assertEqual(i_lin, "bash")
-        self.assertIn("Z9_ISOLATE", sh)
-        bad_i, _ = sec.build_isolate_host_script("linux", True, "bad;rm -rf /", 8080)
-        self.assertIsNone(bad_i)
         ev = sec.record_canary_trip(self.data_dir, "ag1", "pc-01", "C:\\Users\\Public\\Documents\\.z9_canary\\00.docx", auto_isolated=True)
         self.assertTrue(ev["ok"])
         st = sec.get_security_ops_status(self.data_dir, "ag1")

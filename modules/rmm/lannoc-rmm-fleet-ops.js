@@ -326,6 +326,8 @@
     let data;
     try { data = await api("/api/v56/rmm-agent/fleet/containers"); } catch (e) { box.innerHTML = `<div class="hint" style="color:var(--danger,#ef4444)">${esc(e.message)}</div>`; return; }
     const rows = data.containers || [];
+    const { run, statusLine, can } = window.LanNocEpTools;
+    const hosts = can("rmm_scripting") ? ((await api("/api/v56/rmm-agent/list", { headers: hdrs() }).catch(() => ({}))).agents || []).filter((a) => !a.revoked && a.capabilities?.remote_exec) : [];
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
         <div>
@@ -335,6 +337,10 @@
         </div>
         <input id="v2514-q" type="text" placeholder="${esc(t("v2514SearchPh", "Filter host, container, image…"))}" style="min-width:220px" />
       </div>
+      ${hosts.length ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;margin-bottom:6px">
+        <select id="v2514-host" aria-label="${esc(t("v2514ColHost", "Host"))}">${hosts.map((a) => `<option value="${esc(a.agent_id)}">${esc(a.hostname || a.agent_id)}</option>`).join("")}</select>
+        <button type="button" class="btn xs" id="v2514-scan">${esc(t("v90CtScan", "Look for containers"))}</button></div>` : ""}
+      ${statusLine("v2514-line")}
       <div style="overflow:auto">
         <table class="v56-tbl" style="width:100%;font-size:12px">
           <thead><tr><th>${esc(t("v2514ColHost", "Host"))}</th><th>${esc(t("v2514ColName", "Container"))}</th><th>${esc(t("v2514ColImage", "Image"))}</th><th>${esc(t("v259ColStatus", "Status"))}</th><th>${esc(t("v83CpuRam", "CPU / RAM"))}</th><th>${esc(t("v2510ColActions", "Actions"))}</th></tr></thead>
@@ -346,9 +352,9 @@
               <td><span class="v24-pill ${c.restart_loop ? "err" : (c.state === "running" ? "ok" : "warn")}" style="font-size:10.5px">${esc(fmtDockerState(c.state || c.status))}</span>${c.status && String(c.status).toLowerCase() !== String(c.state || "").toLowerCase() ? `<span class="hint" style="margin-left:5px;font-size:11px">${esc(c.status)}</span>` : ""}</td>
               <td style="font-family:monospace;font-size:11px">${esc(c.cpu || "—")} / ${esc(c.mem || "—")}</td>
               <td style="white-space:nowrap">
-                <button type="button" class="btn xs v2514-op" data-act="logs" data-aid="${esc(c.agent_id)}" data-cid="${esc(c.id)}">${esc(t("v2514Logs", "Logs"))}</button>
-                <button type="button" class="btn xs v2514-op" data-act="restart" data-aid="${esc(c.agent_id)}" data-cid="${esc(c.id)}">${esc(t("v2514Restart", "Restart"))}</button>
-                <button type="button" class="btn xs primary v2514-op" data-act="pull_update" data-aid="${esc(c.agent_id)}" data-cid="${esc(c.id)}" data-img="${esc(c.image)}">${esc(t("v2514PullUpdate", "Pull & Update"))}</button>
+                ${[["logs", t("v2514Logs", "Logs")], c.state === "running" ? ["stop", t("v79SvcStop", "Stop")] : ["start", t("v79SvcStart", "Start")],
+                  ["restart", t("v2514Restart", "Restart")], ["pull_update", t("v2514PullUpdate", "Pull & Update")]]
+                  .map(([a, l]) => `<button type="button" class="btn xs ${a === "pull_update" ? "primary " : ""}v2514-op" data-act="${a}" data-aid="${esc(c.agent_id)}" data-cid="${esc(c.id)}" data-name="${esc(c.name || c.id)}" ${hosts.some((h) => h.agent_id === c.agent_id) ? "" : "disabled"}>${esc(l)}</button>`).join("\n                ")}
               </td>
             </tr>`).join("") : `<tr><td colspan="6" class="hint">${esc(t("v2514Empty", "No containers reported yet. Scan a Docker/Podman host from its endpoint page or telemetry."))}</td></tr>`}
           </tbody>
@@ -358,15 +364,34 @@
       const q = (ev.target.value || "").toLowerCase();
       box.querySelectorAll("#v2514-tbody tr[data-s]").forEach((tr) => { tr.style.display = tr.dataset.s.includes(q) ? "" : "none"; });
     });
+    const line = box.querySelector(".v2514-line");
+    // Draws the new list and keeps the last message and the chosen endpoint.
+    const reload = async (msg, bad, host = box.querySelector("#v2514-host")?.value) => {
+      await renderContainers(box);
+      const l = box.querySelector(".v2514-line");
+      if (l) { l.textContent = msg; l.style.color = bad ? "var(--danger,#ef4444)" : ""; }
+      const h = box.querySelector("#v2514-host");
+      if (h && host) h.value = host;
+    };
     box.querySelectorAll(".v2514-op").forEach((b) => b.addEventListener("click", async () => {
-      try {
-        await api("/api/v56/rmm-agent/ops/containers", {
-          method: "POST", headers: hdrs(),
-          body: JSON.stringify({ agent_id: b.dataset.aid, action: b.dataset.act, container_id: b.dataset.cid, image: b.dataset.img || "" }),
-        });
-        toast(t("v2514QueuedToast", "Container action queued on host."));
-      } catch (e) { toast(e.message, "err"); }
+      const act = b.dataset.act;
+      const res = await run(b.dataset.aid, "ops/containers", { action: act, container_id: b.dataset.cid }, {
+        line, buttons: [...box.querySelectorAll(".v2514-op")],
+        done: act === "logs" ? " " : `${b.textContent}: ${b.dataset.name} · ${t("v87Done", "Done.")}`,
+      });
+      if (act === "logs") {
+        if (res) window.LanMapUI.openModal({ title: `${t("v2514Logs", "Logs")} — ${b.dataset.name}`, icon: "terminal", maxWidth: "900px",
+          content: `<pre style="margin:0;max-height:60vh;overflow:auto;font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(res.output || t("v90CtNoLog", "The container has written nothing."))}</pre>` });
+        return;
+      }
+      if (box.isConnected) await reload(res && act === "pull_update" && /^OK:latest/m.test(res.output) ? t("v90CtLatest", "The container already runs the newest image.") : line.textContent, !res);
     }));
+    box.querySelector("#v2514-scan")?.addEventListener("click", async (ev) => {
+      const aid = box.querySelector("#v2514-host").value;
+      const res = await run(aid, "ops/containers", { action: "list" }, { line, buttons: [ev.currentTarget] });
+      const none = res && /^OK:0\b|^OK:\s*$/m.test(res.output);
+      if (res && box.isConnected) await reload(none ? t("v90CtNoRuntime", "Neither Docker nor Podman was found on this endpoint.") : line.textContent, false, aid);
+    });
   }
 
   // ── 25.17 Scheduled WAN Speedtest, Bufferbloat & ISP SLA Tracker ───────────
@@ -505,7 +530,9 @@
   // ── 25.11 Live Event Viewer & journalctl Log Tailer (+ Ollama AI Explain) ──
   async function mountLogTailer(container, agent) {
     if (!container || !agent) return;
-    const isWin = String(agent.os || "").toLowerCase().includes("win");
+    const { isWindows, run, statusLine, can } = window.LanNocEpTools;
+    const isWin = isWindows(agent.os);
+    const mayRead = !!agent.capabilities?.remote_exec && can("rmm_scripting");
     container.innerHTML = `
       <div class="ep-sec" style="margin-top:10px">
         <div class="ep-sec-h" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
@@ -518,19 +545,21 @@
             <option value="warning">${esc(t("v2511LvlWarn", "Warning+"))}</option>
             <option value="error">${esc(t("v2511LvlErr", "Errors Only"))}</option>
           </select>
-          <button type="button" class="btn xs primary" id="v2511-tail">${esc(t("v2511TailBtn", "Fetch Live Logs"))}</button>
+          <button type="button" class="btn xs primary" id="v2511-tail" ${mayRead ? "" : "disabled"}>${esc(t("v2511TailBtn", "Fetch Live Logs"))}</button>
           <button type="button" class="btn xs" id="v2511-refresh">${esc(t("v2511RefreshBtn", "Reload"))}</button>
         </div>
+        ${statusLine("v2511-line")}
         <div id="v2511-ai-out" style="display:none;margin:6px 0;padding:8px 10px;border-radius:8px;border:1px solid var(--accent,#38bdf8);background:var(--panel2);font-size:12px;white-space:pre-wrap"></div>
         <div id="v2511-rows" style="max-height:300px;overflow:auto;font-size:11.5px"></div>
       </div>`;
+    let asked = false; // fetched on this page, so an empty list means there was nothing to show
     const loadSnap = async () => {
       const rowsEl = container.querySelector("#v2511-rows");
       try {
         const res = await api(`/api/v56/rmm-agent/ops/logs?agent_id=${encodeURIComponent(agent.agent_id)}`);
         const entries = (res.snapshot && res.snapshot.entries) || [];
         if (!entries.length) {
-          rowsEl.innerHTML = `<div class="hint" style="margin:6px 0">${esc(t("v2511NoLogs", "Click Fetch Live Logs to tail recent events from this endpoint."))}</div>`;
+          rowsEl.innerHTML = `<div class="hint" style="margin:6px 0">${esc(asked ? t("v68MgNone", "Nothing matches.") : t("v2511NoLogs", "Click Fetch Live Logs to tail recent events from this endpoint."))}</div>`;
           return;
         }
         rowsEl.innerHTML = `<table class="v56-tbl" style="width:100%;font-size:11.5px">
@@ -559,76 +588,17 @@
       } catch (err) { rowsEl.innerHTML = `<div class="hint">${esc(err.message)}</div>`; }
     };
     container.querySelector("#v2511-tail")?.addEventListener("click", async () => {
-      try {
-        await api("/api/v56/rmm-agent/ops/logs", {
-          method: "POST", headers: hdrs(),
-          body: JSON.stringify({
-            agent_id: agent.agent_id,
-            channel: container.querySelector("#v2511-chan")?.value || "System",
-            unit: container.querySelector("#v2511-unit")?.value || "",
-            level: container.querySelector("#v2511-lvl")?.value || "all",
-            lines: 60,
-          }),
-        });
-        toast(t("v2511QueuedToast", "Live log tail requested — reloading in 4s…"));
-        setTimeout(loadSnap, 4000);
-      } catch (e) { toast(e.message, "err"); }
+      const ok = await run(agent.agent_id, "ops/logs", {
+        channel: container.querySelector("#v2511-chan")?.value || "System",
+        unit: container.querySelector("#v2511-unit")?.value || "",
+        level: container.querySelector("#v2511-lvl")?.value || "all",
+        lines: 60,
+      }, { line: container.querySelector(".v2511-line"), buttons: [container.querySelector("#v2511-tail")] });
+      if (ok) { asked = true; loadSnap(); }
     });
     container.querySelector("#v2511-refresh")?.addEventListener("click", loadSnap);
     loadSnap();
   }
 
-  // ── 25.12 Local Admin / sudo Drift & Account Security Radar ────────────────
-  async function mountAdminRadar(container, agent) {
-    if (!container || !agent) return;
-    let st;
-    try { st = await api(`/api/v56/rmm-agent/ops/admin-drift?agent_id=${encodeURIComponent(agent.agent_id)}`); } catch (_) { return; }
-    const added = st.added || [];
-    const cur = st.current || [];
-    container.innerHTML = `
-      <div class="ep-sec" style="margin-top:10px">
-        <div class="ep-sec-h" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
-          <span>${esc(t("v2512AdminTitle", "Local Admin / sudo Drift & Account Security Radar"))}</span>
-          <span class="v24-pill ${added.length ? "err" : "ok"}" style="font-size:10.5px">${added.length ? esc(t("v2512DriftDetected", "Privileged Drift Detected")) : esc(t("v2512BaselineOk", "Baseline Clean"))}</span>
-        </div>
-        ${added.length ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid var(--danger,#ef4444);background:rgba(239,68,68,.09);font-size:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <span><strong>${esc(t("v2512NewAdmins", "New privileged account(s) added"))}:</strong> <code>${esc(added.join(", "))}</code></span>
-          <button type="button" class="btn xs primary" id="v2512-accept">${esc(t("v2512AcceptBase", "Accept as Baseline"))}</button>
-        </div>` : ""}
-        <div style="font-size:12px;margin-bottom:8px"><strong>${esc(t("v2512CurrentAdmins", "Current Local Admins / sudoers"))}:</strong> ${cur.length ? cur.map((u) => `<code>${esc(u)}</code>`).join(", ") : `<span class="hint">—</span>`}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px">
-          <input id="v2512-user" type="text" placeholder="${esc(t("v2512UserPh", "Username"))}" style="width:140px" />
-          <input id="v2512-pin" type="password" placeholder="${esc(t("v2512PinPh", "Admin Step-Up PIN"))}" style="width:140px" />
-          <button type="button" class="btn xs v2512-act" data-act="unlock">${esc(t("v2512Unlock", "Unlock"))}</button>
-          <button type="button" class="btn xs v2512-act" data-act="disable">${esc(t("v2512Disable", "Disable"))}</button>
-          <button type="button" class="btn xs v2512-act" data-act="reset_password">${esc(t("v2512ResetPw", "Reset Password"))}</button>
-        </div>
-      </div>`;
-    container.querySelector("#v2512-accept")?.addEventListener("click", async () => {
-      try {
-        await api("/api/v56/rmm-agent/ops/account-action", { method: "POST", headers: hdrs(), body: JSON.stringify({ agent_id: agent.agent_id, action: "accept_baseline" }) });
-        toast(t("v2512BaseAccepted", "Admin baseline updated."));
-        mountAdminRadar(container, agent);
-      } catch (e) { toast(e.message, "err"); }
-    });
-    container.querySelectorAll(".v2512-act").forEach((b) => b.addEventListener("click", async () => {
-      const username = (container.querySelector("#v2512-user")?.value || "").trim();
-      const pin = (container.querySelector("#v2512-pin")?.value || "").trim();
-      if (!username) { toast(t("v2512NeedUser", "Enter a username first."), "err"); return; }
-      let new_password = "";
-      if (b.dataset.act === "reset_password") {
-        new_password = window.prompt(t("v2512PromptPw", "Enter new password (min 8 chars):")) || "";
-        if (new_password.length < 8) return;
-      }
-      try {
-        await api("/api/v56/rmm-agent/ops/account-action", {
-          method: "POST", headers: hdrs(),
-          body: JSON.stringify({ agent_id: agent.agent_id, action: b.dataset.act, username, new_password, pin }),
-        });
-        toast(t("v2512ActQueued", "Account action queued on endpoint."));
-      } catch (e) { toast(e.message, "err"); }
-    }));
-  }
-
-  window.LanNocOps25 = { mountOps25Hub, mountLogTailer, mountAdminRadar };
+  window.LanNocOps25 = { mountOps25Hub, mountLogTailer };
 })();
