@@ -846,6 +846,33 @@ Audit progress:
   - *Not tried*: the changed agent program (CI builds it), the Windows and Mac installers from start to end, the Tech Companion on a Mac, a real passkey, a real warranty service.
   - *Left*: the same computer enrolled twice, and a sign-in for support requests (both on the roadmap). Windows logs each update of the agent as *terminated unexpectedly*, because the agent ends itself to be started again.
   - *Tests*: `test_rmm_check_in_and_bulk`, `test_rmm_enroll_and_dispatch_routes`, `test_rmm_ops_permissions`.
+- **Batch 24 (smart-home hubs: DIRIGERA, Hue, Homey, Home Assistant)**
+  - *Result* (16 features):
+    - 3 worked: DIRIGERA pairing, finding a Hue Bridge, the Homey test.
+    - 12 in part: Hue pairing, all four syncs, the Home Assistant test, pushed sensors, the Matter scan, removing devices, automatic sync, the drift alert, the IoT tab.
+    - 1 did not work: *Hide Zigbee*. Its button was gone and its code always said no. Removed; the sub-maps do this now.
+  - *Fixed*:
+    - The status scan only knew DIRIGERA and Hue. `sync_on_scan()` reads all four.
+    - `apply_dirigera_snapshot()` did nothing when the hub was not on the map, and still answered that it went well.
+    - An empty or broken device list counted as an answer.
+    - Hue: `unidirectional_incoming` counted as unreachable, a failed `zigbee_connectivity` as reachable, and pairing fell back to HTTP.
+    - Homey: unknown protocols became `zigbee`, and the hub was found by name before its address.
+    - Home Assistant: battery by part of a name, a made-up hub id `gw-1`, no units.
+    - A manual sync took an online-to-offline change away from the scan, so the critical alert was missed.
+    - Found on the way: `run_quick_scan()` looked up the names of unknown devices one by one while holding `_scan_lock` (220 s with 44 devices). `name_new_devices()` asks for all at once and waits 5 s.
+  - *For developers*:
+    - `lannoc_hub_map.py` holds what the clients share: the hub node, changes for the history, and errors with a key.
+    - A client raises when an answer is not complete. Never return an empty list for a failure.
+    - `lannoc-hub-state.js` translates state texts. The server writes them in English, with ` · ` between them.
+    - DIRIGERA parts share a `relationId`. `_join_parts()` joins sensors and remotes, not lamps or outlets.
+    - Home Assistant counts a refused template as a failed sign-in, so `_areas()` asks once and then not again until the settings change.
+  - *Checked against*: [dirigera-openapi](https://github.com/bombsimon/dirigera-openapi), [openhue-api](https://github.com/openhue/openhue-api), the [Homey Web API](https://api.developer.homey.app/) and the [Home Assistant REST API](https://contributors.home-assistant.io/core/internals/rest-api/).
+  - *Tried*:
+    - A real Home Assistant 2026.4, read only: sign-in, version, units, the room template. It had no thermostats.
+    - The Matter and Thread scan in a real network.
+    - Made-up hubs for the rest, and the pages in a browser in Finnish.
+  - *Not tried*: a real DIRIGERA, Hue Bridge or Homey, a real thermostat, pushing sensors to a real Home Assistant.
+  - *Tests*: `test_smart_home_hubs`, `test_smart_home_routes`, `test_new_device_names`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

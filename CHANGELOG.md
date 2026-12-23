@@ -13,6 +13,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Bulk Actions Say What They Skipped**: Up to 500 endpoints at a time, where all after the first 100 were left out without a word. A script goes only to systems that can run it, and the page says how many were skipped and why.
 - **Installers Keep the Old Agent Until the New One Is Enrolled**: With an expired token or no connection, the agent that runs now stays as it is. Running the installer again on Linux replaces an agent that is running, which failed before.
 - **Tech Companion on Linux and macOS**: It starts again at the next sign-in, and it can be installed over one that is running.
+- **Smart-Home Hubs in Every Status Scan**: *Auto-sync during status scans* now works for Homey, where the switch was saved but did nothing, and there is one for Home Assistant. A hub that is switched off no longer holds up other scans during a sync by hand.
+- **More From Your Hubs**: Hue motion, contact and temperature sensors show what they measure instead of *Connected*, DIRIGERA shows CO₂, light and power, and Homey devices that only report a low battery are counted. Rooms of Home Assistant thermostats come from its areas, if the token belongs to an administrator.
+- **One Sensor Is One Device**: A DIRIGERA sensor with several functions, or a remote with several buttons, was drawn as several devices. They are joined at the next sync, and a removed device takes its links along.
+- **Hub Messages in Your Language**: Errors, states and hints of DIRIGERA, Hue, Homey and Home Assistant are translated in all 31 languages and say what to do. The Matter and Thread scan shows device names instead of raw text.
+- **Drift Alert for All Hubs**: A sync of Hue, Homey and Home Assistant now checks the golden baseline too, and a critical device that goes offline during any hub sync raises its alert.
+- **New Name in Home Assistant and the IKEA App**: Pushed sensors are called *Z9 …*, with the same entity ids as before. New pairings show up as *Z9 Control Center*.
 
 ### Fixed
 - **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
@@ -32,6 +38,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Permissions for Remote Desktop on a Mac**: The settings window covered macOS' question about *Accessibility*. It now opens after that is answered. The steps on the technician's screen named an old program and its path, and a switch there had no effect. They name *LAN NOC Agent* now, and say to remove the old entry.
 - **Remote Desktop Helper on a Mac Outlived Its Server**: While it waited for the permissions it kept running for up to 15 minutes after the server had gone. It now ends after about a minute without an answer.
 - **Restore Network on a Mac**: It reported success even when the firewall could not be restored. It now fails and says so.
+- **DIRIGERA Sync That Added Nothing**: If the hub was not on the map yet, the sync said it went well and no device appeared. The hub is now added, as with Hue and Homey, and Home Assistant gets its own node instead of a guessed one.
+- **All Devices Offline or Online by Mistake**: Half an answer from a hub, for example while it starts, turned every device offline, or every Hue lamp online. The sync now fails and leaves the map as it was.
+- **Hue Pairing Over Port 80**: When HTTPS failed, pairing fell back to a port that nothing can be read from later.
+- **Wrong Hue States**: A lamp without power showed *On*, and switches without a battery showed as unreachable.
+- **Homey Guesses**: Wi-Fi and cloud devices were shown as Zigbee, everything without a zone landed in *Living Room*, removed devices stayed online, and one of its devices could be taken for the Homey itself. A key without rights to the system information now works.
+- **Home Assistant Guesses**: A thermostat could show another device's battery, °F was shown as °C, every thermostat was called Zigbee, removed ones stayed online, and link labels kept their first temperature. The WAN sensor said *on* when nothing was known.
+- **Removed Devices Came Back**: *Remove Synced Sub-Devices* now also turns automatic sync off, so the next scan does not bring them back.
+- **Scans That Took Minutes**: The scan asked for the name of each unknown device one after another, and a device without a name can take 5 to 10 seconds to say so. With 44 of them, a scan took 220 seconds, and other changes to the map had to wait for it. It now asks for all of them at once and waits 5 seconds at most. Names that arrive later come with the next scan.
+- **Smaller Hub Fixes**: A test of another Home Assistant address no longer marks the saved one as disconnected, the minimap shows Matter devices of every hub, and a device without a place on the map no longer stops a sync.
 
 ## [5.28.1] — 2026-12-23
 
