@@ -19,6 +19,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup, each with its own settings. *To do*: make them one.
 - **Map backups that last**: *exists*: every save makes a map backup and the newest 10 are kept. *To do*: also keep one per day for a while, so that many saves in a row do not push out all older ones.
 - **Offsite copy with everything in it**: *exists*: the encrypted copy holds the map, the settings and the endpoints. *To do*: add tickets, racks, images and history, and remove old uploads from Google Drive.
+- **Alerts that survive a restart**: *exists*: an alert that cannot be delivered is tried again for some hours. *To do*: keep the waiting ones on disk, and do the same for the *Alert Routing* channel.
+- **Check domains and certificates by itself**: *exists*: the tracker checks them when somebody clicks, and reports count the days from the last known date. *To do*: check once a day and raise the certificate alert.
 - **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
 - **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
 - **Floor plan walls**: *exists*: walls and their signal loss can be saved through the API. *To do*: drawing them on the floor plan.
@@ -66,7 +68,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## integrations: documentation systems
 
 - **Send devices to NetBox, Snipe-IT and Atlassian JSM Assets**: *exists*: comparisons that list what is missing on which side. *To do*: create and update the chosen devices there, with a preview and one confirmation, and never overwrite a field someone changed there.
-- **Reports in your own language**: the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
+- **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
 
 ## security: detection and hardening
 

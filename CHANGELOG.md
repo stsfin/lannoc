@@ -9,6 +9,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Support Requests Had No Limit**: Anyone who can reach the server could raise any number of alerts and tickets, and the answer gave away the endpoint's id. An endpoint can now send 5 in 10 minutes, all together 40.
 - **Offsite Backup Password Sent to a New Address**: After changing the WebDAV or S3 address without typing the password again, the saved one went to the new server. It is now used only for the server it was saved for, and no redirect gets it.
 - **Offsite Backup Settings Visible to Everyone**: Any signed-in user could read the addresses, user name and access key ID. They need an administrator now.
+- **Mail Password and Alert Token Sent to a New Address**: After changing the mail server or the webhook address, the saved password or token went to the new one. They are now used only for the server they were saved for, and an alert no longer follows a redirect.
+- **Report Settings Visible to Everyone**: Any signed-in user could read the mail server, user name and client ID. They need an administrator now.
+- **Device Names Could Ping Everyone**: A device called *@everyone* pinged the whole Discord or Slack channel.
 
 ### Added & Changed
 - **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
@@ -24,6 +27,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Restore From Offsite Backup**: There was no way to open an encrypted offsite copy again. The card now takes the file and its passphrase, shows what is in it, and brings back the map, with the settings and endpoints if you want. The current map is backed up first and the Admin PIN stays.
 - **Offsite Backup Has Its Own Schedule**: It only ran when *Local Auto* was on too. It now runs every 24 hours by itself, or every 7 days if *Local Auto* does. **If you had it switched on without Local Auto, uploads start after this update.**
 - **Failed Backups Raise an Alert**: An offsite or Google Drive backup that fails is tried again and sends one alert, with the reason on its card.
+- **Alerts That Arrive Later**: When the alert service cannot be reached, for example because the internet is down, the alert is tried again for some hours and at once when the connection is back, with the original time.
+- **Internet Is Back**: *WAN Down / Restored* now also sends the second half, with the time since when it was down.
+- **Fewer Repeated Alerts**: An unknown device, an expiring certificate and a baseline drift were reported every 15 minutes for as long as they stood. Now once a day, and a drift again when it changes.
+- **Report Card Says What Happened**: It shows when the last report was sent and why the newest one failed. Errors of the mail server, Google, Microsoft and the alert services are translated in all 31 languages.
+- **Reports Without Cut Names**: Long device names, IPv6 addresses and lines are printed in full, with letters like ä and é. The full report has the events too, and days until a certificate expires are counted from today.
+- **Alerts Say Z9**: Their titles start with *[Z9]* instead of *[LanMap]*. **Check your filters if they look for the old one.** The JSON for generic webhooks still has `"source": "lanmap"`.
 
 ### Fixed
 - **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
@@ -62,6 +71,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Local Backups That Stopped**: A last backup with a time in the future, for example after the clock was wrong, held the schedule until that time.
 - **Downloading a Map Backup in Business Mode**: Administrators were refused.
 - **Backup Messages in Your Language**: Errors of map backups, the offsite backup and Google Drive, with Google's own reason, were English or missing.
+- **Backup Alerts Never Went Out**: The alert for a failed offsite or Google Drive backup, new since the last release, stopped with an error of its own.
+- **Digest Said Sent When It Was Not**: *Send Digest Now* reported success with alerts switched off, during the cooldown and when the service refused it.
+- **Telegram Alerts Sent to Discord**: An address left from another service was used even with a bot token.
+- **Alerts That Were Too Long**: Discord and Telegram refused them. They are shortened now.
+- **Microsoft 365 Reports Stopped After 90 Days**: The new sign-in token that Microsoft gives each time was not saved.
+- **Reports Not Sent to Everybody**: When the mail server refused one of several recipients, the card said *sent*. Recipients can also be separated by a semicolon or a new line now.
+- **Send Report Now Used Old Settings**: It took the ones saved before, not those on the card. The port now changes with *SMTPS*, too.
+- **Scheduled Report That Never Came**: After the server's clock had been ahead, it waited until that time. When a report could not be made, nothing said so and it waited a whole day.
+- **Broken XML Report**: A control character in a device name made the file unreadable.
+- **Two Services of One Device**: When both went down, only the first one was reported.
 
 ## [5.28.1] — 2026-12-23
 

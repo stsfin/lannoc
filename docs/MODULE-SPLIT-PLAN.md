@@ -900,6 +900,35 @@ Audit progress:
     - Google Drive keeps every upload.
     - The offsite copy holds the map, settings and endpoints, not tickets, racks, images or history.
   - *Tests*: `test_offsite_backup_targets`, `test_backup_routes`.
+- **Batch 26 (reports and alerts: network report by e-mail, webhook alerts, digest)**
+  - *Result* (13 features):
+    - 2 worked: the alert history and acknowledging an alert.
+    - 10 in part: report settings, PDF, XML, *Send Report Now*, the Google / Microsoft mailbox, the daily and weekly report, sending alerts, *Send Test Alert*, the digest, the cooldown.
+    - 1 was missing: the alert when the internet is back.
+  - *Fixed*:
+    - An alert that could not be delivered was lost. It is tried again, and at once when the internet is back.
+    - Unknown devices, certificates and drift repeated every 15 minutes. Now once a day.
+    - The digest said *sent* without sending, and only Finnish had a translation of it.
+    - Saved passwords and tokens went to a changed address, and alerts followed redirects.
+    - Microsoft's new refresh token was not saved. Refused recipients were not mentioned.
+    - The PDF cut names, IPv6 addresses and long lines. The XML broke on control characters.
+    - The report card never showed the last error. Any signed-in user could read the mail settings.
+    - From batch 25: every backup alert failed, because it was sent without a time.
+  - *For developers*:
+    - `_alerts.notify()` sends in the background and tries again. `send_now()` sends one message and returns what happened.
+    - A new kind of alert that every scan reports belongs in `STANDING_KINDS`.
+    - Report a change of the internet connection with `_wan_changed()` in `serve_map.py`. Scan, latency check and router sync share it.
+    - `lannoc_oauth_window.py` makes the page a sign-in at Google or Microsoft ends on. `ask_json()` asks them and turns their errors into a `KeyedError`.
+    - The XML root `lanmapReport` and `"source": "lanmap"` in the generic JSON stay, because other programs read them.
+  - *Tried*:
+    - Made-up webhooks that fail, come back and redirect, a mail server that refuses some recipients, and made-up Google and Microsoft.
+    - In a browser in Finnish: test alert, digest, report by e-mail, downloads and their errors.
+  - *Not tried*: real Discord, Slack, Telegram, Pushover, Gmail or Microsoft 365, and a real loss of the internet connection.
+  - *Left*:
+    - Alerts that wait for another try are lost when the server restarts, and the *Alert Routing* channel tries only once.
+    - Tracked domains and certificates are only checked by hand.
+    - Alerts and reports are written in English.
+  - *Tests*: `test_report_mail_and_alert_delivery`, `test_report_and_alert_routes`, `test_alert_followup`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
