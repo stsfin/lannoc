@@ -4,16 +4,19 @@ Drop-in compatible with PGWireClient's context-manager + .query(sql) interface.
 
 Backend priority (zero external pip installs required on Windows):
   1. Optional `pyodbc` or `pymssql` if installed in Python
-  2. Built-in Windows PowerShell `.NET System.Data.SqlClient` (works out of the box on Windows / RDS!)
+  2. Windows' own `.NET System.Data.SqlClient`, through a PowerShell that stays open between queries
 """
 from __future__ import annotations
 
+import atexit
 import base64
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -60,6 +63,109 @@ def _to_mssql(s: str) -> str:
     return re.sub(r"SYSUTCDATETIME\(\)\s*\+\s*INTERVAL\s*'(\d+)\s+hours?'", r"DATEADD(hour, \1, SYSUTCDATETIME())", s, flags=re.I)
 
 
+# One line in is a question (base64 of JSON), one line out is its answer. SqlClient keeps the sign-in open between the questions.
+_WORKER_PS = r"""
+$ErrorActionPreference = 'Stop'
+$utf8 = [System.Text.Encoding]::UTF8
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+  $conn = $null
+  try {
+    $ask = $utf8.GetString([Convert]::FromBase64String($line)) -split "`0", 2
+    $conn = New-Object System.Data.SqlClient.SqlConnection($ask[0])
+    $conn.Open()
+    $cmd = $conn.CreateCommand()
+    $cmd.CommandText = $ask[1]
+    $cmd.CommandTimeout = 15
+    $ds = New-Object System.Data.DataSet
+    [void](New-Object System.Data.SqlClient.SqlDataAdapter($cmd)).Fill($ds)
+    $rows = New-Object System.Collections.ArrayList
+    if ($ds.Tables.Count -gt 0) {
+      $t = $ds.Tables[$ds.Tables.Count - 1]
+      foreach ($r in $t.Rows) {
+        $obj = @{}
+        foreach ($c in $t.Columns) {
+          $val = $r[$c.ColumnName]
+          if ($val -is [System.DBNull]) { $val = $null }
+          elseif ($val -is [System.DateTime]) { $val = $val.ToString('o') }
+          $obj[$c.ColumnName] = $val
+        }
+        [void]$rows.Add($obj)
+      }
+    }
+    $answer = 'K' + [Convert]::ToBase64String($utf8.GetBytes((ConvertTo-Json -InputObject $rows -Depth 6 -Compress)))
+  } catch {
+    $why = $_.Exception
+    while ($why.InnerException -and $why -isnot [System.Data.SqlClient.SqlException]) { $why = $why.InnerException }
+    $answer = 'E' + [Convert]::ToBase64String($utf8.GetBytes($why.Message))
+  } finally { if ($conn) { $conn.Dispose() } }
+  [Console]::Out.WriteLine($answer)
+  [Console]::Out.Flush()
+}
+"""
+_KEEP_IDLE = 2
+_idle: list[subprocess.Popen[str]] = []
+_idle_lock = threading.Lock()
+
+
+def _start_worker() -> subprocess.Popen[str]:
+    ps_bin = shutil.which("powershell.exe") or shutil.which("pwsh")
+    if not ps_bin:
+        raise RuntimeError("PowerShell not found for .NET SqlClient")
+    script = base64.b64encode(_WORKER_PS.encode("utf-16-le")).decode("ascii")
+    return subprocess.Popen([ps_bin, "-NoProfile", "-NonInteractive", "-EncodedCommand", script], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, encoding="ascii", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def _ask_worker(conn_str: str, tsql: str, timeout: float) -> str:
+    """The answer as JSON. The helper ends by itself with Z9, because its input closes then."""
+    with _idle_lock:
+        while _idle and _idle[-1].poll() is not None:
+            _idle.pop()
+        worker = _idle.pop() if _idle else None
+    worker = worker or _start_worker()
+    late = threading.Timer(timeout, worker.kill)
+    late.start()
+    line = ""
+    try:
+        worker.stdin.write(base64.b64encode(f"{conn_str}\0{tsql}".encode("utf-8")).decode("ascii") + "\n")
+        worker.stdin.flush()
+        line = worker.stdout.readline().strip()
+    except OSError:
+        pass
+    finally:
+        late.cancel()
+        with _idle_lock:
+            keep = line[:1] in ("K", "E") and len(_idle) < _KEEP_IDLE
+            if keep:
+                _idle.append(worker)
+        if not keep:
+            _end_worker(worker)
+    if line[:1] not in ("K", "E"):
+        raise RuntimeError("SQL Server did not answer in time")
+    text = base64.b64decode(line[1:]).decode("utf-8")
+    if line[0] == "E":
+        raise RuntimeError(text.strip()[:220])
+    return text
+
+
+def _end_worker(worker: subprocess.Popen[str]) -> None:
+    worker.kill()
+    for pipe in (worker.stdin, worker.stdout):
+        try:
+            pipe.close()
+        except OSError:
+            pass
+    worker.wait()
+
+
+@atexit.register
+def close_workers() -> None:
+    with _idle_lock:
+        workers, _idle[:] = _idle[:], []
+    for worker in workers:
+        _end_worker(worker)
+
+
 class MSSQLWireClient:
     """Microsoft SQL Server client using pyodbc/pymssql or Windows .NET System.Data.SqlClient."""
 
@@ -77,14 +183,14 @@ class MSSQLWireClient:
         self.timeout = int(timeout)
         self._py_conn: Any = None
 
-    def _conn_str(self) -> str:
+    def _conn_str(self, odbc: bool = False) -> str:
         def _esc(val: str) -> str:
             v = str(val or "")
-            if any(c in v for c in (";", "{", "}", "'", '"')) or v != v.strip():
-                return "{" + v.replace("}", "}}") + "}"
-            return v
+            if odbc:  # ODBC puts odd characters in braces, .NET in quotation marks
+                return "{" + v.replace("}", "}}") + "}" if any(c in v for c in ";{}'\"=") or v != v.strip() else v
+            return '"' + v.replace('"', '""') + '"'
         return (
-            f"Server={_esc(self.host)},{self.port};Database={_esc(self.database)};"
+            f"Server={_esc(f'{self.host},{self.port}')};Database={_esc(self.database)};"
             f"User Id={_esc(self.user)};Password={_esc(self.password)};"
             f"Encrypt=True;TrustServerCertificate={'True' if self.trust_cert else 'False'};"
             f"Connection Timeout={self.timeout};"
@@ -99,7 +205,7 @@ class MSSQLWireClient:
             pass
         try:
             import pyodbc  # type: ignore
-            self._py_conn = ("pyodbc", pyodbc.connect(f"DRIVER={{ODBC Driver 18 for SQL Server}};{self._conn_str()}", autocommit=True))
+            self._py_conn = ("pyodbc", pyodbc.connect(f"DRIVER={{ODBC Driver 18 for SQL Server}};{self._conn_str(odbc=True)}", autocommit=True))
             return
         except ImportError:
             pass
@@ -145,48 +251,5 @@ class MSSQLWireClient:
             cols = [d[0] for d in cur.description]
             return [self._normalize_row(dict(zip(cols, r))) for r in cur.fetchall()]
 
-        # Zero-dependency Windows .NET System.Data.SqlClient via PowerShell
-        ps_bin = shutil.which("powershell.exe") or shutil.which("pwsh")
-        if not ps_bin:
-            raise RuntimeError("PowerShell not found for .NET SqlClient")
-        script = r"""
-$ErrorActionPreference = 'Stop'
-$utf8 = [System.Text.Encoding]::UTF8
-$sql = $utf8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()))
-$conn = New-Object System.Data.SqlClient.SqlConnection($env:LANNOC_MSSQL_CS)
-$conn.Open()
-try {
-  $cmd = $conn.CreateCommand()
-  $cmd.CommandText = $sql
-  $cmd.CommandTimeout = 15
-  $da = New-Object System.Data.SqlClient.SqlDataAdapter($cmd)
-  $ds = New-Object System.Data.DataSet
-  [void]$da.Fill($ds)
-  if ($ds.Tables.Count -gt 0) {
-    $t = $ds.Tables[$ds.Tables.Count - 1]
-    $rows = @()
-    foreach ($r in $t.Rows) {
-      $obj = @{}
-      foreach ($c in $t.Columns) {
-        $val = $r[$c.ColumnName]
-        if ($val -is [System.DBNull]) { $val = $null }
-        elseif ($val -is [System.DateTime]) { $val = $val.ToString('o') }
-        $obj[$c.ColumnName] = $val
-      }
-      $rows += $obj
-    }
-    [Convert]::ToBase64String($utf8.GetBytes((ConvertTo-Json -InputObject $rows -Depth 6 -Compress)))
-  }
-} finally { $conn.Close() }
-"""
-        import os
-        env = dict(os.environ)
-        env["LANNOC_MSSQL_CS"] = self._conn_str()
-        cp = subprocess.run([ps_bin, "-NoProfile", "-NonInteractive", "-Command", script], env=env, capture_output=True, text=True, errors="replace", timeout=self.timeout + 10,
-                            input=base64.b64encode(tsql.encode("utf-8")).decode("ascii"))  # an environment variable ends at 32,767 characters
-        if cp.returncode != 0:
-            raise RuntimeError((cp.stderr or cp.stdout or "MSSQL error").strip()[:220])
-        data = json.loads(base64.b64decode(cp.stdout or "") or b"[]")
-        if isinstance(data, dict):
-            data = [data]
-        return [self._normalize_row(r) for r in (data or []) if isinstance(r, dict)]
+        data = json.loads(_ask_worker(self._conn_str(), tsql, self.timeout + 20))
+        return [self._normalize_row(r) for r in (data if isinstance(data, list) else [data]) if isinstance(r, dict)]

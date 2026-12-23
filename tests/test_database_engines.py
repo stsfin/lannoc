@@ -7,6 +7,7 @@ import threading
 import unittest
 from pathlib import Path
 from unittest import mock
+from urllib.parse import quote
 
 import _paths  # noqa: F401
 import business_mode as bm
@@ -49,14 +50,39 @@ class DatabaseEngineTests(unittest.TestCase):
         skip = _translate_pg_to_mssql("INSERT INTO g (n) VALUES ('a') ON CONFLICT (n) DO NOTHING;")
         self.assertTrue(skip.startswith("BEGIN TRY INSERT INTO g (n) VALUES (N'a'); END TRY") and "2627" in skip, skip)
 
+    def _helper(self, answers: list[str]) -> tuple[object, mock.Mock]:
+        """Stands in for the PowerShell that talks to SQL Server."""
+        proc = mock.Mock(**{"poll.return_value": None, "stdout.readline.side_effect": answers})
+        self.addCleanup(mssql_client._idle.clear)
+        return mock.patch.object(mssql_client, "_start_worker", return_value=proc), proc
+
     def test_a_large_map_reaches_sql_server(self) -> None:
         rows = base64.b64encode(json.dumps([{"username": "Mäki"}]).encode()).decode()
+        starts, proc = self._helper([f"K{rows}\n"] * 2)
         db = MSSQLWireClient("mssql://syn:syn@127.0.0.1/z9")
-        with mock.patch.object(mssql_client.shutil, "which", return_value="powershell"), \
-                mock.patch.object(mssql_client.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=rows + "\n", stderr="")) as run:
-            self.assertEqual(db.query("SELECT username, '" + "ä" * 40000 + "' AS x"), [{"username": "Mäki"}])
-        self.assertLess(max(map(len, run.call_args.kwargs["env"].values())), 32767)
-        self.assertIn("ä" * 40000, base64.b64decode(run.call_args.kwargs["input"]).decode())
+        with starts as start:
+            for _ in range(2):
+                self.assertEqual(db.query("SELECT username, '" + "ä" * 40000 + "' AS x"), [{"username": "Mäki"}])
+        self.assertEqual(start.call_count, 1)  # starting it takes a second, so it stays open
+        self.assertIn("ä" * 40000, base64.b64decode(proc.stdin.write.call_args.args[0]).decode())
+
+    def test_sql_server_says_what_is_wrong(self) -> None:
+        starts, proc = self._helper(["E" + base64.b64encode(b"Login failed for user 'syn'.").decode() + "\n", ""])
+        db = MSSQLWireClient("mssql://syn:syn@127.0.0.1/z9")
+        with starts:
+            with self.assertRaisesRegex(RuntimeError, "^Login failed for user 'syn'.$"):
+                db.query("SELECT 1")
+            proc.kill.assert_not_called()
+            with self.assertRaisesRegex(RuntimeError, "did not answer"):
+                db.query("SELECT 1")
+            proc.kill.assert_called_once()  # one that hangs is not used again
+        self.assertEqual(mssql_client._idle, [])
+
+    def test_sql_server_password_cannot_add_settings(self) -> None:
+        db = MSSQLWireClient("mssql://syn:" + quote('a";Encrypt=False;{b}', safe="") + "@127.0.0.1/z9")
+        self.assertIn('Server="127.0.0.1,1433";', db._conn_str())
+        self.assertIn('Password="a"";Encrypt=False;{b}";', db._conn_str())
+        self.assertIn('Password={a";Encrypt=False;{b}}};', db._conn_str(odbc=True))
 
     def _mysql(self, more: str = "") -> tuple[Exception, bytes]:
         """A made-up MySQL 8 without encryption that asks for the password itself."""

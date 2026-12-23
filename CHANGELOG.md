@@ -4,6 +4,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Fixed
+- **SQL Server Was Very Slow**: Business Mode started a new helper program for every question to the database, which took about a second each time. The helper now stays open, and a question takes a few thousandths of a second. Tried on SQL Server 2022 Express.
+- **SQL Server Passwords With Special Characters**: A password with a semicolon, a quotation mark or braces did not work on Windows.
+- **SQL Server Errors** now say what is wrong, without lines of program code around it.
+
 ## [5.28.0] — 2026-12-23
 
 ### Security

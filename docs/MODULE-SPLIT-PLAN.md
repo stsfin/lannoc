@@ -729,7 +729,10 @@ Audit progress:
     - The Python agent in an Alpine container: install, command, update scan, install with one update blocked, log alert, uninstall.
     - The cards in a browser in Finnish, with made-up endpoints.
   - *Left*: names of the ready-made scripts are in English.
-  - *Not tried*: SQL Server, AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
+  - *Tried later*:
+    - SQL Server 2022 Express with the Business Mode tests. Each query started a PowerShell of its own (1.1 s); `_ask_worker()` in `mssql_client.py` now keeps one open.
+    - The network probe as a systemd service on an x64 Ubuntu server: enrol, restart, update itself, revoke.
+  - *Not tried*: SQL Server from Linux (`pymssql`, `pyodbc`), AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
   - *Tests*: `test_rmm_fleet_admin`, `test_rmm_agent_removal`, `test_database_engines`, `test_probe_alert_tickets`, `test_rmm_admin_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
