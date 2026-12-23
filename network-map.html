@@ -1364,7 +1364,7 @@
 
     <div class="stats-chart-card" data-stats-id="aimesh">
       <div class="settings-card-head">
-        <h2>📶 AiMesh Nodes</h2>
+        <h2>📶 Mesh / Access Point</h2>
       </div>
       <div class="events-list" id="stats-aimesh-list"></div>
     </div>
@@ -3741,9 +3741,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   function rssiMeta(rssi) {
     if (typeof rssi !== "number" || isNaN(rssi)) return null;
-    if (rssi >= -60) return { label: "Excellent", color: "#34d399" };
-    if (rssi >= -72) return { label: "Good", color: "#fbbf24" };
-    return { label: "Weak", color: "#f87171" };
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (rssi >= -60) return { label: t("ui.rssiExcellent", "Excellent"), color: "#34d399" };
+    if (rssi >= -72) return { label: t("ui.rssiGood", "Good"), color: "#fbbf24" };
+    return { label: t("ui.rssiWeak", "Weak"), color: "#f87171" };
   }
 
   function formatScanTime(iso) {
@@ -5356,11 +5357,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       ).join("");
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const rt = data.meta?.router;
+      // Not every brand tells whether the internet line is up: then there is nothing to say about it.
+      const wanTxt = rt ? [
+        rt.wanConnected == null ? "" : escapeHtml(rt.wanConnected ? t("ui.dotConnected", "● Connected") : t("ui.dotDown", "● Down")),
+        rt.wanRxMbps != null ? `↓${escapeHtml(rt.wanRxMbps)} ↑${escapeHtml(rt.wanTxMbps ?? "—")} Mbps` : ""
+      ].filter(Boolean).join(" · ") : "";
       const routerBoxHtml = rt ? `
         <div class="field">
-          <label>${escapeHtml(t("ui.routerTelemetryTitle", "ASUS Router Telemetry"))} (${escapeHtml(rt.model || "GT-AX6000")})</label>
+          <label>${escapeHtml(t("ui.v73NkColRouter", "Router"))}${rt.model ? ` (${escapeHtml(rt.model)})` : ""}</label>
           <div class="kv-box">
-            <div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected ? '#34d399' : '#f87171'};font-weight:600">${rt.wanConnected ? escapeHtml(t("ui.dotConnected", "● Connected")) : escapeHtml(t("ui.dotDown", "● Down"))}${rt.wanRxMbps != null ? ` · ↓${rt.wanRxMbps} ↑${rt.wanTxMbps} Mbps` : ''}</span></div>
+            ${wanTxt ? `<div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected == null ? "inherit" : rt.wanConnected ? "#34d399" : "#f87171"};font-weight:600">${wanTxt}</span></div>` : ""}
             ${rt.uptimeHuman ? `<div class="kv-row"><span>Uptime</span><span>${escapeHtml(window.LanMapI18n?.formatUptime?.(rt.uptimeHuman) || rt.uptimeHuman)}</span></div>` : ""}
             ${(rt.cpuPct != null || rt.memPct != null) ? `<div class="kv-row"><span>CPU / RAM</span><span>${rt.cpuPct != null ? rt.cpuPct + '%' : '—'} / ${rt.memPct != null ? rt.memPct + '%' : '—'}</span></div>` : ""}
             ${rt.aimeshTotal ? `<div class="kv-row"><span>AiMesh Nodes</span><span>${rt.aimeshOnline}/${rt.aimeshTotal} ${escapeHtml(t("ui.onlineLower", "online"))}</span></div>` : ""}
@@ -5472,7 +5478,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const am = node.aimesh;
       const aimeshBoxHtml = am ? `
         <div class="kv-box">
-          <div class="kv-row"><span>AiMesh Clients</span><span>${am.clientCount ?? 0} ${escapeHtml(window.LanMapI18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
+          <div class="kv-row"><span>${escapeHtml(window.LanMapI18n?.t?.("hwCovClients", "Clients") || "Clients")}</span><span>${am.clientCount ?? 0} ${escapeHtml(window.LanMapI18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
           ${am.fwver ? `<div class="kv-row"><span>Firmware</span><span>${escapeHtml(am.fwver)}</span></div>` : ""}
         </div>` : "";
 
@@ -6038,7 +6044,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       hintEl.style.display = hint ? "" : "none";
     }
     const roamRow = document.getElementById("set-asus-roam-row");
-    if (roamRow) roamRow.style.display = brand === "asus" ? "" : "none";
+    if (roamRow) roamRow.style.display = ["asus", "unifi", "omada"].includes(brand) ? "" : "none";
   }
   document.getElementById("set-router-type")?.addEventListener("change", () => {
     const portEl = document.getElementById("set-asus-port");
@@ -6050,6 +6056,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     updateRouterBrandUi();
   });
   window.addEventListener("lanmap:langchange", updateRouterBrandUi);
+
+  // Why the last read of the router failed, in the user's language
+  const routerProblem = (asus) => window.LanMapCore.errorText(asus.lastProblems?.[0] || { error: asus.lastError });
 
   let lastSettingsUiPayload = null;
   function applySettingsUi(res, badgesOnly = false) {
@@ -6112,7 +6121,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         badgeEl.style.background = "";
       } else if (asus.configured && asus.lastError) {
         badgeEl.textContent = t("ui.syncErrorLabel", "⚠ Sync Error");
-        badgeEl.title = asus.lastError;
+        badgeEl.title = routerProblem(asus);
         badgeEl.style.color = "var(--danger-text)";
         badgeEl.style.borderColor = "var(--danger-border)";
         badgeEl.style.background = "var(--danger-bg)";
@@ -6172,9 +6181,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     window.LanMapHA?.applySettingsUi?.(res);
 
     if (btnAsusSync) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       btnAsusSync.title = asus.configured
         ? `${(ROUTER_BRANDS[asus.routerType] || ROUTER_BRANDS.asus).name}: ${asus.host}${asus.lastSyncAt ? " · " + formatScanTime(asus.lastSyncAt) : ""}`
-        : "ASUS router API not configured — click to open Settings";
+        : t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings.");
     }
 
     if (!badgesOnly) {
@@ -6201,18 +6211,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const res = await resp.json();
       applySettingsUi(res);
       if (!opts.preserveMsg && res.asus?.lastError) {
-        showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${res.asus.lastError}`);
+        showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${routerProblem(res.asus)}`);
       }
     } catch (err) {
       const badgeEl = document.getElementById("set-asus-badge");
       if (badgeEl) {
-        badgeEl.textContent = "Server Offline";
+        badgeEl.textContent = window.LanMapI18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
         badgeEl.style.color = "var(--muted)";
         badgeEl.style.borderColor = "var(--border)";
         badgeEl.style.background = "var(--surface)";
       }
       const srvInfoEl = document.getElementById("set-server-info");
-      if (srvInfoEl) srvInfoEl.textContent = "Server unreachable";
+      if (srvInfoEl) srvInfoEl.textContent = window.LanMapI18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
       if (!opts.preserveMsg) {
         showSettingsMsg(
           "set-asus-msg",
@@ -6357,12 +6367,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (fresh.macInfo) n.macInfo = fresh.macInfo;
       if (fresh.vendor && isGenericVendor(n.vendor)) n.vendor = fresh.vendor;
       if (fresh.wifi) n.wifi = fresh.wifi; else delete n.wifi;
-      if (fresh.aimesh) n.aimesh = fresh.aimesh;
+      if (fresh.aimesh) n.aimesh = fresh.aimesh; else delete n.aimesh;
       if (fresh.dhcpName) n.dhcpName = fresh.dhcpName;
       if (fresh.services) n.services = fresh.services;
       if (fresh.metrics) n.metrics = fresh.metrics;
-      if (typeof fresh.dhcpStatic === "boolean") n.dhcpStatic = fresh.dhcpStatic;
-      if (Array.isArray(fresh.portForwards)) n.portForwards = fresh.portForwards;
+      if (typeof fresh.dhcpStatic === "boolean") n.dhcpStatic = fresh.dhcpStatic; else delete n.dhcpStatic;
+      if (Array.isArray(fresh.portForwards)) n.portForwards = fresh.portForwards; else delete n.portForwards;
       if (fresh.photo) n.photo = fresh.photo;
       if (Array.isArray(fresh.ports) && fresh.ports.length) n.ports = fresh.ports;
       if (Array.isArray(fresh.mergedNodes) && !Array.isArray(n.mergedNodes)) n.mergedNodes = clone(fresh.mergedNodes);
@@ -6415,6 +6425,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     });
     window.LanMapMerge?.onDataLoaded?.();
     window.LanMapMovedDevice?.check?.();
+    window.LanMapLive?.refreshHud?.();
   }
 
   btnQuickScan.addEventListener("click", async () => {
@@ -6478,12 +6489,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const resp = await fetch(`${apiBase()}/api/asus-sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 400 && res.configured === false) {
-        flashBanner(res.error || t("ui.asusNotConfigured", "ASUS router not configured"), 6500);
+        flashBanner(window.LanMapCore.errorText(res), 6500);
         switchTab("settings");
         setTimeout(() => window._openSettingsCategory?.("network"), 120);
         return;
       }
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
 
       mergeServerSnapshot(res.topology, {
         scannedAt: res.syncedAt,
@@ -6499,7 +6510,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       const parts = [`📡 ${t("routerSynced", "{brand} synced").replace("{brand}", () => (ROUTER_BRANDS[res.routerType] || ROUTER_BRANDS.asus).name)} (${(res.durationMs / 1000).toFixed(1)}s): ${res.matchedClients} ${t("ui.clientsLower", "clients")}`];
       if (res.roamed && res.roamed.length) parts.push(`${res.roamed.length} ${t("ui.roamedWord", "roamed")}`);
-      if (res.router?.wanRxMbps != null) parts.push(`WAN ↓${res.router.wanRxMbps} ↑${res.router.wanTxMbps} Mbps`);
+      if (res.router?.wanRxMbps != null) parts.push(`WAN ↓${res.router.wanRxMbps} ↑${res.router.wanTxMbps ?? "—"} Mbps`);
       const summary = parts.join(" · ");
       if (fromSettings) {
         showSettingsMsg("set-asus-msg", "ok", `✓ ${summary}`);
@@ -6512,7 +6523,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (fromSettings) {
         showSettingsMsg("set-asus-msg", "err", `${t("routerSyncFailed", "Router sync failed")}: ${err.message}`);
       } else {
-        flashBanner(`⚠ ASUS sync failed: ${err.message}`, 6500);
+        flashBanner(`⚠ ${t("routerSyncFailed", "Router sync failed")}: ${err.message}`, 6500);
       }
     } finally {
       btnAsusSync.disabled = false;
@@ -6593,7 +6604,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       });
       const res = await resp.json().catch(() => ({}));
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       applySettingsUi(res);
       showSettingsMsg(
         "set-asus-msg",
@@ -6665,7 +6676,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         body: JSON.stringify({ asus: asusPayload })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       const upFmt = res.uptimeHuman ? (window.LanMapI18n?.formatUptime?.(res.uptimeHuman) || res.uptimeHuman) : "";
       const details = [
         res.model || "ASUS Router",
@@ -6790,13 +6801,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (asResp.ok) {
         const st = await asResp.json();
         if (st.configured) {
-          btnAsusSync.title = `ASUS router API connected (${st.host}${st.lastSyncAt ? " · synced " + formatScanTime(st.lastSyncAt) : ""})`;
+          btnAsusSync.title = `${(ROUTER_BRANDS[st.routerType] || ROUTER_BRANDS.asus).name}: ${st.host}${st.lastSyncAt ? " · " + formatScanTime(st.lastSyncAt) : ""}`;
           if (st.router && !data.meta?.router) {
             data.meta = Object.assign({}, data.meta || {}, { router: st.router });
             if (!selected) renderInspector();
           }
         } else {
-          btnAsusSync.title = "ASUS router API not configured — click to open Settings";
+          btnAsusSync.title = window.LanMapCore.serverText("routerNotSetUp", "No router is set up yet. Add it in Settings.");
         }
       }
     } catch {}

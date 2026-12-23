@@ -1,8 +1,8 @@
 """Z9 Control Center: the home / office router card's API routes (/api/asus-*).
 
 Status, live figures (one answer or a stream), Test and Sync of the router set up in Settings: an ASUS router with AiMesh
-(asus_client.py) or, by "routerType", UniFi, OPNsense, pfSense, Omada or FRITZ!Box (lannoc_alt_router.py). A sync merges the
-router's clients, leases and traffic into the map.
+(asus_client.py) or, by "routerType", UniFi, OPNsense, pfSense, Omada or FRITZ!Box (lannoc_alt_router.py). A sync reads the
+router and then, under the scan lock, merges its clients, leases and traffic into the map, the same way for every brand.
 
 The router client, its last-known status and apply_asus_snapshot() stay in serve_map, because Settings and the scan use them
 too: the "home_router" service hands them over. Sign-in and the admin check of the POST routes run in serve_map before the
@@ -21,10 +21,11 @@ from typing import Any
 
 from asus_client import AsusConfig
 import lannoc_alert_followup
-from lannoc_alt_router import fetch_alt_router_sync
+from lannoc_alt_router import BRANDS, as_snapshot, fetch_alt_router_sync
+from lannoc_client_sync import failed, not_set_up, problem, test_secret
+from lannoc_common import KeyedError
 from lannoc_ops import diff_golden_baseline
 
-BRANDS = {"asus": "ASUS", "unifi": "UniFi", "opnsense": "OPNsense", "pfsense": "pfSense", "omada": "TP-Link Omada", "fritzbox": "FRITZ!Box"}
 _LIVE_CACHE_SEC = 1.5  # viewers of the live figures share one request to the router
 
 _live_fetch_lock = threading.Lock()
@@ -65,7 +66,8 @@ def live_payload(req: Any) -> dict[str, Any]:
     rt = req.service("home_router")
     asus, last, hist = rt["client"], rt["status"], req.service("history")
     if not asus or not asus.is_configured:
-        return {"ok": False, "configured": False, "platform": sys.platform, "error": "ASUS router not configured"}
+        return {"ok": False, "configured": False, "platform": sys.platform, "error": "No router is set up yet. Add it in Settings.",
+                "error_key": "routerNotSetUp"}
     if router_type(req.settings()) != "asus":  # never try the ASUS sign-in on another brand's router
         return {"ok": False, "configured": False, "platform": sys.platform, "error": "Live figures are only available for ASUS routers.",
                 "error_key": "routerLiveAsusOnly"}
@@ -78,15 +80,15 @@ def live_payload(req: Any) -> dict[str, Any]:
             return hit
         try:
             live = asus.fetch_live_stats()
-            last.update({"connected": True, "lastError": None})
+            last.update({"connected": True, "lastError": None, "lastProblems": []})
             hist.record_telemetry(live)
             payload = {"ok": True, "configured": True, "live": live, "history": hist.get_telemetry()}
             with _live_cache_lock:
                 _live_ts, _live_payload = time.monotonic(), payload
             return payload
         except Exception as exc:
-            last.update({"connected": False, "lastError": str(exc)})
-            return {"ok": False, "configured": True, "platform": sys.platform, "error": str(exc)}
+            failed(last, exc)
+            return {"ok": False, "configured": True, "platform": sys.platform, **problem(exc)}
 
 
 def _now_iso() -> str:
@@ -101,109 +103,24 @@ def _stamp_and_save(req: Any, topo: dict[str, Any], now_iso: str) -> int:
     return meta["version"]
 
 
-def merge_alt_router(topo: dict[str, Any], res: dict[str, Any], now_iso: str, normalize_mac: Any) -> tuple[int, set[str]]:
-    """Puts the clients, leases and WAN traffic of a UniFi, OPNsense, ... router on the map; returns how many clients were
-    matched, and the ids of their devices."""
-    nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict)]
-    by_mac: dict[str, dict[str, Any]] = {}
-    by_ip: dict[str, dict[str, Any]] = {}
-    for n in nodes:
-        for m in [n.get("mac"), *(n.get("macs") or [])]:
-            nm = normalize_mac(m or "")
-            if nm:
-                by_mac[nm] = n
-        for ip in n.get("ips") or []:
-            if ip:
-                by_ip[str(ip).strip()] = n
-
-    def find(item: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
-        ip = str(item.get("ip") or "").strip()
-        return by_mac.get(normalize_mac(item.get("mac") or "")) or (by_ip.get(ip) if ip else None), ip
-
-    matched, ids = 0, set()
-    for c in res.get("clients") or []:
-        node, cip = find(c)
-        if not node:
-            continue
-        matched += 1
-        ids.add(str(node.get("id") or ""))
-        node["online"] = True
-        node["lastSeen"] = now_iso
-        if c.get("rssi") is not None:
-            node["rssi"] = c["rssi"]
-        if c.get("hostname") and not node.get("dhcpHostname"):
-            node["dhcpHostname"] = c["hostname"]
-        if cip and cip not in (node.get("ips") or []):
-            node.setdefault("ips", []).append(cip)
-    for lease in res.get("leases") or []:
-        node, _ = find(lease)
-        if node:
-            node["dhcpStatic"] = bool(lease.get("static"))
-            if lease.get("hostname") and not node.get("dhcpHostname"):
-                node["dhcpHostname"] = lease["hostname"]
-    wan = res.get("wan") or {}
-    gw = next((n for n in nodes if n.get("category") == "router"), None)
-    if gw:
-        for key, field in (("rxMbps", "wanRxMbps"), ("txMbps", "wanTxMbps")):
-            if wan.get(key) is not None:
-                gw[field] = wan[key]
-    return matched, ids
+def is_ready(client: Any) -> bool:
+    return bool(client and client.is_configured)
 
 
-def read_alt_router(rt: dict[str, Any], brand: str, topo: dict[str, Any], now_iso: str) -> dict[str, Any]:
-    """Reads a UniFi, OPNsense, ... router and merges it into topo, for the sync and the scan. Adds "matched", "ids" and
-    "router" to the router's answer, or gives its {"ok": False, "error"}; the status follows. Raises what the connection
-    raises."""
-    cfg, last = rt["client"].cfg, rt["status"]
+def read_router(rt: dict[str, Any], brand: str, now_iso: str, *, by_user: bool = False) -> dict[str, Any]:
+    """The router's answer for rt["apply"](), whatever its brand. On an error the status says so and the error goes on.
+    by_user: a password that the router refused before is tried once more."""
+    client = rt["client"]
     try:
-        res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
+        if brand == "asus":
+            if by_user:
+                client.forget_refusal()
+            return client.fetch_snapshot()
+        cfg = client.cfg
+        return as_snapshot(brand, fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password), now_iso)
     except Exception as exc:
-        last.update({"connected": False, "lastError": str(exc)})
+        failed(rt["status"], exc)
         raise
-    if not res.get("ok"):
-        last.update({"connected": False, "lastError": str(res.get("error") or "")})
-        return res
-    matched, ids = merge_alt_router(topo, res, now_iso, rt["normalize_mac"])
-    wan = res.get("wan") or {}
-    router = {"model": BRANDS[brand], "wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps")}
-    last.update({"connected": True, "lastError": None, "lastSyncAt": now_iso, "router": router})
-    return {**res, "matched": matched, "ids": ids, "router": router}
-
-
-def _sync_alt_router(req: Any, brand: str) -> dict[str, Any]:
-    rt = req.service("home_router")
-    if not rt["client"] or not rt["client"].cfg.host:
-        return {"ok": False, "configured": False, "error": f"{BRANDS[brand]}: enter the router's address in Settings first."}
-    with req.service("scan_lock"):
-        t0 = time.monotonic()
-        topo = req.topology()
-        now_iso = _now_iso()
-        res = read_alt_router(rt, brand, topo, now_iso)
-        if not res.get("ok"):
-            return res
-        version = _stamp_and_save(req, topo, now_iso)
-        nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict)]
-        return {
-            "ok": True,
-            "configured": True,
-            # the same fields as an ASUS sync: the page shows both the same way
-            "syncedAt": now_iso,
-            "durationMs": int((time.monotonic() - t0) * 1000),
-            "version": version,
-            "online": sum(1 for n in nodes if n.get("online") is True),
-            "offline": sum(1 for n in nodes if n.get("online") is False),
-            "matchedClients": res["matched"],
-            "roamed": [],
-            "ipChanges": [],
-            "newMacs": req.service("new_macs")[0](),
-            "router": res["router"],
-            "topology": topo,
-            "routerType": brand,
-            "matched": res["matched"],
-            "clientCount": len(res.get("clients") or []),
-            "apCount": len(res.get("aps") or []),
-            "leasesCount": len(res.get("leases") or []),
-        }
 
 
 def _alert_baseline_drift(req: Any, topo: dict[str, Any], now_iso: str) -> None:
@@ -221,7 +138,7 @@ def _alert_baseline_drift(req: Any, topo: dict[str, Any], now_iso: str) -> None:
         pass
 
 
-def _remember_new_macs(req: Any, found: list[dict[str, Any]], now_iso: str) -> None:
+def remember_new_macs(req: Any, found: list[dict[str, Any]], now_iso: str) -> None:
     """Adds unknown clients to the "new devices" list, the history (once each) and the alerts."""
     get, put = req.service("new_macs")
     known = {d["mac"]: d for d in get() if d.get("mac")}
@@ -239,54 +156,49 @@ def _remember_new_macs(req: Any, found: list[dict[str, Any]], now_iso: str) -> N
 
 
 def run_sync(req: Any) -> dict[str, Any]:
-    """A live sync with the router set up in Settings."""
+    """A live sync with the router set up in Settings. Raises why it did not work."""
     brand = router_type(req.settings())
-    if brand != "asus":
-        return _sync_alt_router(req, brand)
     rt, hist = req.service("home_router"), req.service("history")
-    asus, last = rt["client"], rt["status"]
-    if not asus or not asus.is_configured:
-        return {"ok": False, "configured": False, "error": "ASUS router not configured (set ASUS_HOST, ASUS_USER, ASUS_PASS in .env)"}
+    if not is_ready(rt["client"]):
+        no = not_set_up(BRANDS[brand])
+        raise KeyedError(no["error_key"], no["error"], no["error_params"])
+    t0, now_iso = time.monotonic(), _now_iso()
+    snap = read_router(rt, brand, now_iso, by_user=True)  # before the lock: a slow router must not hold up the scan and the editor
     with req.service("scan_lock"):
-        t0 = time.monotonic()
         topo = req.topology()
         was_offline = {str(n["id"]) for n in topo.get("nodes", []) if isinstance(n, dict) and n.get("id") and n.get("online") is False}
-        now_iso = _now_iso()
-        try:
-            snap = asus.fetch_snapshot()
-        except Exception as exc:
-            last.update({"connected": False, "lastError": str(exc)})
-            raise
         seen_ids: set[str] = set()
         res = rt["apply"](topo, snap, now_iso, seen_ids=seen_ids)
         nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict)]
         for n in nodes:
             nid = str(n.get("id") or "")
             if nid in seen_ids and nid in was_offline:
-                hist.add_event("online", nid, n.get("label", nid), "Online (ASUS sync)", now_iso, persist=False)
+                hist.add_event("online", nid, n.get("label", nid), f"Online ({BRANDS[brand]} sync)", now_iso, persist=False)
         version = _stamp_and_save(req, topo, now_iso)
         _alert_baseline_drift(req, topo, now_iso)
         if res["newMacs"]:
-            _remember_new_macs(req, res["newMacs"], now_iso)
+            remember_new_macs(req, res["newMacs"], now_iso)
         hist.flush()
-        duration_ms = int((time.monotonic() - t0) * 1000)
-        req.service("log")(f"ASUS sync v{version} done in {duration_ms}ms: {res['matchedClients']} matched, {len(res['roamed'])} roamed, "
-                           f"{len(res['newMacs'])} new MAC(s)")
-        return {
-            "ok": True,
-            "configured": True,
-            "syncedAt": now_iso,
-            "durationMs": duration_ms,
-            "version": version,
-            "online": sum(1 for n in nodes if n.get("online") is True),
-            "offline": sum(1 for n in nodes if n.get("online") is False),
-            "matchedClients": res["matchedClients"],
-            "roamed": res["roamed"],
-            "ipChanges": res["ipChanges"],
-            "newMacs": req.service("new_macs")[0](),
-            "router": res["router"],
-            "topology": topo,
-        }
+    duration_ms = int((time.monotonic() - t0) * 1000)
+    req.service("log")(f"{BRANDS[brand]} sync v{version} done in {duration_ms}ms: {res['matchedClients']} matched, {len(res['roamed'])} roamed, "
+                       f"{len(res['newMacs'])} new MAC(s)")
+    return {
+        "ok": True,
+        "configured": True,
+        "routerType": brand,
+        "syncedAt": now_iso,
+        "durationMs": duration_ms,
+        "version": version,
+        "online": sum(1 for n in nodes if n.get("online") is True),
+        "offline": sum(1 for n in nodes if n.get("online") is False),
+        "matchedClients": res["matchedClients"],
+        "clientCount": sum(1 for c in snap["clients"].values() if c.get("online")),
+        "roamed": res["roamed"],
+        "ipChanges": res["ipChanges"],
+        "newMacs": req.service("new_macs")[0](),
+        "router": res["router"],
+        "topology": topo,
+    }
 
 
 def _route_status(req: Any) -> None:
@@ -301,6 +213,7 @@ def _route_status(req: Any) -> None:
         "connected": bool(last.get("connected")),
         "lastSyncAt": last.get("lastSyncAt"),
         "lastError": last.get("lastError"),
+        "lastProblems": last.get("lastProblems") or [],
         "router": last.get("router"),
     })
 
@@ -333,8 +246,8 @@ def _route_sync(req: Any) -> None:
     try:
         req.send_result(run_sync(req))
     except Exception as exc:
-        req.service("log")(f"ASUS sync error: {exc}")
-        req.send(500, {"ok": False, "configured": True, "error": str(exc)})
+        req.service("log")(f"Router sync error: {exc}")
+        req.send(400, {"ok": False, "configured": is_ready(req.service("home_router")["client"]), **problem(exc)})
 
 
 def _route_test(req: Any) -> None:
@@ -353,30 +266,26 @@ def _route_test(req: Any) -> None:
         except (TypeError, ValueError):
             port = 0
         port = port if 1 <= port <= 65535 else (8443 if https else 80)
-    typed_pw = "" if inc.get("password") is None else str(inc["password"])
     brand = clean_router_type(inc["routerType"]) if inc.get("routerType") else router_type(req.settings())
+    host = str(inc["host"] or "").strip() if "host" in inc else cur.host
+    if not host:
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     cfg = AsusConfig(
-        host=str(inc["host"] or "").strip() if "host" in inc else cur.host,
+        host=host,
         https=https,
         port=port,
         verify_ssl=bool(inc["verifySsl"]) if "verifySsl" in inc else cur.verify_ssl,
         user=(str(inc["user"] or "").strip() or "admin") if "user" in inc else cur.user,
-        password="" if inc.get("clearPassword") is True else (typed_pw or cur.password),
+        password="" if inc.get("clearPassword") is True else test_secret(inc, "password", cur.password, (https, host, port), (cur.https, cur.host, cur.port)),
         timeout_sec=cur.timeout_sec,
         auto_roam=bool(inc["autoRoam"]) if "autoRoam" in inc else cur.auto_roam,
     )
     if brand == "asus":
         req.send(200, asus.test_connection(cfg))
         return
-    if not cfg.host:
-        req.send(400, {"ok": False, "error": f"{BRANDS[brand]}: enter the router's address in Settings first."})
-        return
     # The full read, without the map: it signs in, so a wrong password shows here and not at the first sync.
     res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
-    if res.get("ok"):
-        res = {"ok": True, "routerType": brand, "model": BRANDS[brand], "clientCount": len(res.get("clients") or []),
-               "apCount": len(res.get("aps") or []), "leasesCount": len(res.get("leases") or [])}
-    req.send_result(res)
+    req.send(200, {"ok": True, "routerType": brand, "model": BRANDS[brand], "clientCount": len(res["clients"]), "apCount": len(res["aps"]), "leasesCount": len(res["leases"])})
 
 
 def _route_new_devices(req: Any) -> None:

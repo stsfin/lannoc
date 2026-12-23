@@ -17,10 +17,10 @@ from __future__ import annotations
 
 import base64
 import datetime
+import hashlib
 import json
 import os
 import re
-import ssl
 import threading
 import time
 import urllib.error
@@ -28,6 +28,9 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
+
+from lannoc_client_sync import device_said, login_refused, not_this_service
+from lannoc_common import KeyedError, open_url, service_refused
 
 USER_AGENT = "asusrouter-Android-DUTUtil-1.0.0.245"
 MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
@@ -91,12 +94,17 @@ def _parse_asus_json(raw: str) -> dict[str, Any]:
         return {}
     try:
         obj = json.loads(text)
-        return obj if isinstance(obj, dict) else {"value": obj}
     except json.JSONDecodeError:
-        # Remove trailing commas occasionally emitted by firmware CGI responses
-        cleaned = re.sub(r",\s*([}\]])", r"\1", text)
-        obj = json.loads(cleaned)
-        return obj if isinstance(obj, dict) else {"value": obj}
+        try:  # some firmware leaves trailing commas
+            obj = json.loads(re.sub(r",\s*([}\]])", r"\1", text))
+        except json.JSONDecodeError:
+            raise not_this_service("ASUS") from None
+    return obj if isinstance(obj, dict) else {"value": obj}
+
+
+def _brackets(raw: Any) -> str:
+    """An nvram list with its "<" and ">": some firmware sends them as "&#60" and "&#62", also without the semicolon."""
+    return re.sub(r"&#(60|62);?", lambda m: chr(int(m[1])), raw) if isinstance(raw, str) else ""
 
 
 def _format_uptime(secs: int) -> str:
@@ -130,11 +138,10 @@ def _band_from_iswl(is_wl: Any, band_hint: str | None = None) -> tuple[bool, str
 
 
 def _parse_dhcp_staticlist(raw: Any) -> dict[str, dict[str, str]]:
-    """Parse ASUSWRT nvram `dhcp_staticlist` (`<MAC>IP>Name<...`) into `{MAC: {ip, name}}`."""
-    if not isinstance(raw, str) or not raw.strip():
-        return {}
+    """Parse ASUSWRT nvram `dhcp_staticlist` (`<MAC>IP>DNS server>Name<...`, older firmware without the
+    DNS server) into `{MAC: {ip, name}}`."""
     out: dict[str, dict[str, str]] = {}
-    for entry in raw.split("<"):
+    for entry in _brackets(raw).split("<"):
         clean = entry.strip()
         if not clean:
             continue
@@ -143,7 +150,7 @@ def _parse_dhcp_staticlist(raw: Any) -> dict[str, dict[str, str]]:
         if not mac:
             continue
         ip = parts[1].strip() if len(parts) >= 2 else ""
-        name = parts[2].strip() if len(parts) >= 3 else ""
+        name = parts[3 if len(parts) >= 4 else 2].strip() if len(parts) >= 3 else ""
         out[mac] = {"ip": ip, "name": name}
     return out
 
@@ -152,10 +159,8 @@ def _parse_vts_rulelist(raw: Any, enabled_val: Any) -> list[dict[str, str]]:
     """Parse ASUSWRT nvram `vts_rulelist` (`<Name>PortRange>IP>LocalPort>Proto<...`)."""
     if str(enabled_val if enabled_val is not None else "").strip() == "0":
         return []
-    if not isinstance(raw, str) or not raw.strip():
-        return []
     rules: list[dict[str, str]] = []
-    for entry in raw.split("<"):
+    for entry in _brackets(raw).split("<"):
         clean = entry.strip()
         if not clean:
             continue
@@ -212,8 +217,21 @@ class AsusConfig:
         )
 
 
-class AsusAuthError(RuntimeError):
-    """Raised on authentication failure against the ASUS router."""
+class AsusAuthError(KeyedError):
+    """The router did not let Z9 in."""
+
+
+# What /login.cgi says in "error_status". It counts wrong passwords: after 5 it locks for some minutes, after 10 for good.
+_LOGIN_ERRORS = {
+    "3": ("vndErrLogin", str(login_refused())),
+    "7": ("routerErrLocked", "The router has locked its sign-in for a few minutes because of too many wrong passwords. Check the password, then wait before you try again."),
+    "9": ("routerErrBusy", "Someone else is signed in to the router right now. Sign out there, or try again later."),
+    "10": ("routerErrCaptcha", "The router asks for a captcha after wrong passwords. Sign in to it once with a browser, then try again."),
+    "11": ("routerErrReset", "The router has locked its sign-in after 10 wrong passwords. ASUS opens it again only with a factory reset."),
+}
+_NEEDS_THE_USER = ("3", "7", "10", "11")
+# The refusals a new try would make worse, by router and sign-in: nothing asks again by itself, only forget_refusal() does.
+_refused: dict[str, AsusAuthError] = {}
 
 
 class AsusClient:
@@ -243,20 +261,17 @@ class AsusClient:
             self._cpu_hook = None
             self._mem_hook = None
 
+    def _sign_in_id(self) -> str:
+        return hashlib.sha256(f"{self.base_url}\n{self.cfg.user}\n{self.cfg.password}".encode("utf-8")).hexdigest()
+
+    def forget_refusal(self) -> None:
+        """Before a try that the user asked for: a refused password may be asked once more."""
+        _refused.pop(self._sign_in_id(), None)
+
     @property
     def base_url(self) -> str:
         scheme = "https" if self.cfg.https else "http"
         return f"{scheme}://{self.cfg.host}:{self.cfg.port}"
-
-    def _ssl_context(self) -> ssl.SSLContext | None:
-        if not self.cfg.https:
-            return None
-        if self.cfg.verify_ssl:
-            return ssl.create_default_context()
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        return ctx
 
     def _http_post(self, path: str, form_data: dict[str, str], with_token: bool) -> tuple[int, str, list[str]]:
         url = f"{self.base_url}{path}"
@@ -270,9 +285,8 @@ class AsusClient:
             headers["Cookie"] = f"asus_token={self._token}"
 
         req = urllib.request.Request(url, data=encoded, headers=headers, method="POST")
-        ctx = self._ssl_context()
         try:
-            with urllib.request.urlopen(req, timeout=self.cfg.timeout_sec, context=ctx) as resp:
+            with open_url(req, self.cfg.timeout_sec, insecure=not self.cfg.verify_ssl) as resp:  # never follows a redirect
                 raw = resp.read().decode("utf-8", errors="replace")
                 set_cookies = resp.headers.get_all("Set-Cookie") or []
                 return resp.status, raw, set_cookies
@@ -282,7 +296,10 @@ class AsusClient:
 
     def login(self) -> str:
         if not self.is_configured:
-            raise AsusAuthError("ASUS router credentials not configured")
+            raise AsusAuthError("errPasswordMissing", "Enter the password of ASUS.", {"service": "ASUS"})
+        before = _refused.get(self._sign_in_id())
+        if before is not None:
+            raise before
 
         creds = f"{self.cfg.user}:{self.cfg.password}".encode("utf-8")
         b64_auth = base64.b64encode(creds).decode("ascii")
@@ -290,21 +307,17 @@ class AsusClient:
             "/login.cgi", {"login_authorization": b64_auth}, with_token=False
         )
         if status >= 400:
-            raise AsusAuthError(f"ASUS router login HTTP {status}")
+            raise service_refused("ASUS", status, "")
 
-        parsed: dict[str, Any] = {}
-        try:
-            parsed = _parse_asus_json(raw)
-        except json.JSONDecodeError:
-            parsed = {}
-
-        if parsed.get("error_status") and str(parsed["error_status"]) not in ("0", ""):
-            code = str(parsed["error_status"])
-            if code in ("3", "7"):
-                raise AsusAuthError("Invalid ASUS router username or password")
-            if code == "11":
-                raise AsusAuthError("ASUS router login temporarily locked out")
-            raise AsusAuthError(f"ASUS router login rejected (error_status={code})")
+        parsed = _parse_asus_json(raw)
+        code = str(parsed.get("error_status") or "0")
+        if code != "0":
+            if code not in _LOGIN_ERRORS:
+                raise device_said("ASUS", f"error_status={code}")
+            exc = AsusAuthError(*_LOGIN_ERRORS[code])
+            if code in _NEEDS_THE_USER:
+                _refused[self._sign_in_id()] = exc
+            raise exc
 
         token = parsed.get("asus_token")
         if not token:
@@ -315,7 +328,7 @@ class AsusClient:
                     break
 
         if not token or token == "null":
-            raise AsusAuthError("ASUS router did not return an asus_token")
+            raise not_this_service("ASUS")
 
         self._token = str(token)
         return self._token
@@ -331,10 +344,10 @@ class AsusClient:
                 if attempt == 0:
                     self.login()
                     continue
-                raise AsusAuthError(f"ASUS router HTTP {status} after re-login")
+                raise AsusAuthError(*_LOGIN_ERRORS["3"])
 
             if status >= 400:
-                raise RuntimeError(f"ASUS appGet HTTP {status}")
+                raise service_refused("ASUS", status, "")
 
             data = _parse_asus_json(raw)
             err_st = data.get("error_status")
@@ -343,7 +356,7 @@ class AsusClient:
                 if attempt == 0:
                     self.login()
                     continue
-                raise AsusAuthError(f"ASUS appGet rejected (error_status={err_st})")
+                raise device_said("ASUS", f"error_status={err_st}")
             return data
         return {}
 
@@ -701,7 +714,7 @@ class AsusClient:
             mem_resp = self._fetch_mem_hook()
             net_resp = self._safe_hook("netdev(appobj)")
             nv_resp = self._safe_hook(
-                "nvram_get(wan0_ipaddr);nvram_get(wan0_state_t);"
+                "nvram_get(wan0_ipaddr);nvram_get(wan0_state_t);nvram_get(wan1_state_t);nvram_get(sw_mode);"
                 "nvram_get(productid);nvram_get(firmver);nvram_get(buildno)"
             )
             audit_resp = self._safe_hook(
@@ -718,11 +731,11 @@ class AsusClient:
             cpu_pct = self._compute_cpu_pct(cpu_resp)
             mem_pct, mem_used_mb, mem_total_mb = self._compute_mem(mem_resp)
             wan_rx_mbps, wan_tx_mbps = self._compute_wan_rates(net_resp)
-            static_macs = _parse_dhcp_staticlist(audit_resp.get("dhcp_staticlist"))
-            port_forwards = _parse_vts_rulelist(
-                audit_resp.get("vts_rulelist"),
-                audit_resp.get("vts_enable_x"),
-            )
+            # None: the router did not say. That is not the same as "nothing is forwarded" or "the line is down".
+            static_macs = _parse_dhcp_staticlist(audit_resp["dhcp_staticlist"]) if "dhcp_staticlist" in audit_resp else None
+            port_forwards = _parse_vts_rulelist(audit_resp["vts_rulelist"], audit_resp.get("vts_enable_x")) if "vts_rulelist" in audit_resp else None
+            lines = [str(nv_resp[k]) for k in ("wan0_state_t", "wan1_state_t") if nv_resp.get(k) not in (None, "")]
+            as_router = str(nv_resp.get("sw_mode") or "1") == "1"  # as an access point or repeater it has no internet line of its own
             dhcp_pool = {
                 "start": str(audit_resp.get("dhcp_start") or "").strip(),
                 "end": str(audit_resp.get("dhcp_end") or "").strip(),
@@ -737,7 +750,8 @@ class AsusClient:
                 "model": model,
                 "fwver": fwver,
                 "wanIp": str(nv_resp.get("wan0_ipaddr") or "").strip(),
-                "wanConnected": str(nv_resp.get("wan0_state_t") or "") == "2",
+                "wanConnected": "2" in lines if lines and as_router else None,
+                "apMode": not as_router,
                 "uptimeSec": uptime_sec,
                 "uptimeHuman": _format_uptime(uptime_sec) if uptime_sec is not None else "",
                 "cpuPct": cpu_pct,
@@ -767,8 +781,9 @@ class AsusClient:
         client = AsusClient(cfg_override) if cfg_override is not None else self
         with client._lock:
             if not client.is_configured:
-                raise AsusAuthError("ASUS router host, username, and password are required")
+                raise AsusAuthError("errPasswordMissing", "Enter the password of ASUS.", {"service": "ASUS"})
             client._token = None
+            client.forget_refusal()
             client.login()
 
             up_resp = client._safe_hook("uptime()")

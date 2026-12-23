@@ -9,6 +9,7 @@ import urllib.request
 from unittest import mock
 
 from live_server import REAL_URLOPEN, LiveServerCase
+from lannoc_client_sync import login_refused
 
 SNAP = {"clients": {"02:00:00:00:00:05": {"ip": "192.0.2.5", "online": True, "name": "syn-laptop"},
                     "02:00:00:00:00:99": {"ip": "192.0.2.99", "online": True, "name": "syn-stranger"}},
@@ -67,7 +68,7 @@ class RouterClientRouteTests(LiveServerCase):
         self.configure(host="", password="")
         st, res = self.call("GET", "/api/asus-status")
         self.assertEqual((st, res["configured"], res["host"]), (200, False, ""))
-        self.assertEqual(self.call("GET", "/api/asus-live")[1]["error"], "ASUS router not configured")
+        self.assertEqual(self.call("GET", "/api/asus-live")[1]["error_key"], "routerNotSetUp")
         st, res = self.call("POST", "/api/asus-sync", {})
         self.assertEqual((st, res["configured"]), (400, False))
         self.configure()
@@ -113,14 +114,18 @@ class RouterClientRouteTests(LiveServerCase):
         def down():
             raise RuntimeError("Synthetic router down")
         self.patch("fetch_snapshot", down)
-        self.assertEqual(self.call("POST", "/api/asus-sync", {}), (500, {"ok": False, "configured": True, "error": "Synthetic router down"}))
+        self.assertEqual(self.call("POST", "/api/asus-sync", {}), (400, {"ok": False, "configured": True, "error": "Synthetic router down"}))
 
     def test_test_uses_typed_values_over_saved_ones(self) -> None:
         self.configure()
         seen = []
         self.patch("test_connection", lambda cfg: seen.append(cfg) or {"ok": True, "model": "Synthetic GT-AX"})
-        self.assertEqual(self.call("POST", "/api/asus-test", {"asus": {"host": "192.0.2.77", "https": True, "port": "x", "password": ""}})[0], 200)
-        self.assertEqual((seen[0].host, seen[0].https, seen[0].port, seen[0].user, seen[0].password), ("192.0.2.77", True, 8443, "admin", "syn-saved"))
+        self.assertEqual(self.call("POST", "/api/asus-test", {"asus": {"host": "192.0.2.77", "https": True, "port": "x", "password": "syn-new"}})[0], 200)
+        self.assertEqual((seen[0].host, seen[0].https, seen[0].port, seen[0].user, seen[0].password), ("192.0.2.77", True, 8443, "admin", "syn-new"))
+        self.assertEqual(self.call("POST", "/api/asus-test", {"asus": {"host": "192.0.2.77", "password": ""}})[1]["error_key"], "errSecretNewAddress")
+        seen.clear()
+        self.assertEqual(self.call("POST", "/api/asus-test", {"password": ""})[0], 200)
+        self.assertEqual(seen[0].password, "syn-saved")
         self.call("POST", "/api/asus-test", {"clearPassword": True})
         self.assertEqual((seen[1].host, seen[1].password), ("192.0.2.1", ""))
 
@@ -131,7 +136,7 @@ class RouterClientRouteTests(LiveServerCase):
         self.assertEqual(self.call("POST", "/api/asus-test", {}, token=False)[0], 401)
 
     # --- UniFi, OPNsense, pfSense, Omada, FRITZ!Box --------------------------------------------------------------
-    def alt(self, res: dict):
+    def alt(self, res: dict, fail=None):
         calls = []
 
         def fetch(*a):
@@ -139,7 +144,7 @@ class RouterClientRouteTests(LiveServerCase):
             return copy.deepcopy(res)
         for mod in (self.sm, getattr(self.sm, "_lannoc_asus_sync_mod", None)):
             if mod is not None and hasattr(mod, "fetch_alt_router_sync"):
-                p = mock.patch.object(mod, "fetch_alt_router_sync", fetch)
+                p = mock.patch.object(mod, "fetch_alt_router_sync", fail or fetch)
                 p.start()
                 self.addCleanup(p.stop)
         self.sm._update_settings_under_lock(lambda cur: cur.update({"asus": {"routerType": "unifi"}}))
@@ -152,18 +157,20 @@ class RouterClientRouteTests(LiveServerCase):
         self.assertEqual(self.call("POST", "/api/asus-sync", {})[0], 400)  # no address yet
         self.configure(host="192.0.2.1", port=8443, https=True)
         st, res = self.call("POST", "/api/asus-sync", {})
-        self.assertEqual((st, res["routerType"], res["matched"], res["clientCount"], res["apCount"], res["leasesCount"]), (200, "unifi", 1, 2, 1, 1), res)
+        self.assertEqual((st, res["routerType"], res["matchedClients"], res["clientCount"]), (200, "unifi", 1, 2), res)
         self.assertEqual(calls[0][:4], ("unifi", "192.0.2.1", 8443, True))
         pc = self.node("pc")
-        self.assertEqual((pc["online"], pc["rssi"], pc["dhcpStatic"], "192.0.2.55" in pc["ips"]), (True, -50, True, True))
-        self.assertEqual(self.node("gw")["wanRxMbps"], 9)
+        self.assertEqual((pc["online"], pc["wifi"]["rssi"], pc["dhcpName"], pc["dhcpStatic"], pc["ips"]), (True, -50, "syn-laptop", True, ["192.0.2.55"]))
         # what the page reads after a sync, as for an ASUS router
         self.assertEqual((res["matchedClients"], res["router"]["wanRxMbps"], res["version"], res["topology"]["meta"]["version"]), (1, 9, 2, 2))
-        self.assertTrue(res["syncedAt"] and res["durationMs"] >= 0 and res["newMacs"] == [])
+        self.assertTrue(res["syncedAt"] and res["durationMs"] >= 0 and [m["mac"] for m in res["newMacs"]] == ["02:00:00:00:00:77"])
         self.assertIs(self.call("GET", "/api/asus-status")[1]["connected"], True)
-        self.alt({"ok": False, "error": "Synthetic login refused"})
-        self.assertEqual(self.call("POST", "/api/asus-sync", {}), (400, {"ok": False, "error": "Synthetic login refused"}))
-        self.assertEqual(self.call("GET", "/api/asus-status")[1]["lastError"], "Synthetic login refused")
+
+        def refuse(*a):
+            raise login_refused()
+        self.alt({}, refuse)
+        st, res = self.call("POST", "/api/asus-sync", {})
+        self.assertEqual((st, res["error_key"], self.call("GET", "/api/asus-status")[1]["lastProblems"][0]["error_key"]), (400, "vndErrLogin", "vndErrLogin"))
 
     def test_brand_choice_is_saved_and_used_everywhere(self) -> None:
         save = lambda **kw: self.call("POST", "/api/settings", {"asus": {"host": "192.0.2.1", "port": 443, "https": True, "user": "syn", "password": "syn-pw", **kw}})
@@ -177,7 +184,7 @@ class RouterClientRouteTests(LiveServerCase):
             self.patch(name, lambda *a: asus_calls.append(a) or {})
         calls = self.alt({"ok": True, "clients": [{"mac": "02:00:00:00:00:05", "ip": "192.0.2.5"}], "leases": [], "aps": [{}], "wan": {}})
         # test: reads the router typed in the form, without touching the map
-        st, res = self.call("POST", "/api/asus-test", {"asus": {"routerType": "omada", "host": "192.0.2.9", "port": 8043}})
+        st, res = self.call("POST", "/api/asus-test", {"asus": {"routerType": "omada", "host": "192.0.2.9", "port": 8043, "password": "syn-pw"}})
         self.assertEqual((st, res["model"], res["clientCount"], res["apCount"]), (200, "TP-Link Omada", 1, 1), res)
         self.assertEqual(calls[-1], ("omada", "192.0.2.9", 8043, True, False, "syn", "syn-pw"))
         self.assertIs(self.node("pc")["online"], False)
@@ -218,15 +225,16 @@ class RouterClientRouteTests(LiveServerCase):
                          {"mode": "sros", "host": "192.0.2.200", "port": 161, "hasPassword": True, "hasCommunity": True, "hasToken": False, "pollMin": 60})
         self.assertNotIn("syn-", json.dumps(res))
         used = []
-        snap = {"ok": True, "elements": [{"name": "syn-7750", "ip": "192.0.2.200", "model": "7750 SR-1", "ports": [],
+        snap = {"ok": True, "mode": "sros", "elementCount": 1, "elements": [{"name": "syn-7750", "ip": "192.0.2.200", "model": "7750 SR-1", "ports": [],
                                           "sros": {"host": "192.0.2.200", "name": "syn-7750", "counts": {"services": 3}}}]}
 
         def client(what):
             return lambda self_: used.append((what, self_.cfg)) or ({"ok": True, "model": "7750 SR-1"} if what == "test" else copy.deepcopy(snap))
         with mock.patch.object(nokia_client.NokiaSwitchClient, "test_connection", client("test")), \
                 mock.patch.object(nokia_client.NokiaSwitchClient, "fetch_snapshot", client("sync")):
-            self.assertEqual(self.call("POST", "/api/v24/nokia/test", {"host": "192.0.2.201"})[1]["model"], "7750 SR-1")
-            self.assertEqual((used[0][1].host, used[0][1].password, used[0][1].community), ("192.0.2.201", "syn-pw", "syn-comm"))
+            self.assertEqual(self.call("POST", "/api/v24/nokia/test", {"host": "192.0.2.201", "community": "syn-new"})[1]["model"], "7750 SR-1")
+            self.assertEqual((used[0][1].host, used[0][1].password, used[0][1].community), ("192.0.2.201", "syn-pw", "syn-new"))
+            self.assertEqual(self.call("POST", "/api/v24/nokia/test", {"host": "192.0.2.201"})[1]["error_key"], "errSecretNewAddress")
             st, res = self.call("POST", "/api/v24/nokia/sync", {"importUnmatched": True})
         self.assertEqual((st, res["imported"], res["version"], res["srosChanges"]), (200, 1, 2, 0), res)
         self.assertEqual(res["snapshot"]["elements"][0]["srosCounts"], {"services": 3})

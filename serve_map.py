@@ -3547,6 +3547,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "connected": bool(_last_asus_status.get("connected")),
             "lastSyncAt": _last_asus_status.get("lastSyncAt"),
             "lastError": _last_asus_status.get("lastError"),
+            "lastProblems": _last_asus_status.get("lastProblems") or [],
         },
         "scanIntervalSeconds": interval,
         "livePollSeconds": live_poll,
@@ -3920,7 +3921,7 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             if (sa.get("host"), _lannoc_asus_sync_mod.router_type({"asus": sa})) != (cur_cfg.host if cur_cfg else "", _lannoc_asus_sync_mod.router_type(saved)):
                 _last_asus_status.update({"connected": False, "lastSyncAt": None, "router": None})  # another router: nothing known yet
             saved["asus"] = sa
-            _last_asus_status["lastError"] = None
+            _last_asus_status.update({"lastError": None, "lastProblems": []})
 
         if "scanIntervalSeconds" in payload:
             try:
@@ -4625,8 +4626,12 @@ def apply_asus_snapshot(
     snap: dict[str, Any],
     now_iso: str,
     seen_ids: set[str] | None = None,
+    main: bool = True,
 ) -> dict[str, Any]:
-    """Merge ASUSWRT router client/AiMesh/telemetry snapshot into topology dict."""
+    """Merges a router's clients, access points and figures into the map: the answer of AsusClient.fetch_snapshot(), or of
+    another brand through as_snapshot(). main=False is a further router: it adds its clients, but does not speak for the
+    internet line, the DHCP list and the port forwards."""
+    brand = str(snap.get("brand") or "asus")
     nodes = topo.get("nodes", [])
     links = topo.get("links", [])
     mac_to_node: dict[str, dict[str, Any]] = {}
@@ -4676,10 +4681,11 @@ def apply_asus_snapshot(
     prev_router = (topo.get("meta") or {}).get("router")
     prev_wan = prev_router.get("wanConnected") if isinstance(prev_router, dict) else None
 
-    for mac, cl in (snap.get("clients") or {}).items():
-        matched = mac_to_node.get(mac)
+    for key, cl in (snap.get("clients") or {}).items():
+        mac = normalize_mac(key) or ""  # a VPN client has only an address
         cl_ip = str(cl.get("ip") or "").strip()
-        if not matched and cl_ip and cl_ip in ip_only_to_node:
+        matched = mac_to_node.get(mac) if mac else ip_any_to_node.get(cl_ip)
+        if not matched and mac and cl_ip and cl_ip in ip_only_to_node:
             matched = ip_only_to_node[cl_ip]
             if mac not in matched["macs"]:
                 matched["macs"].append(mac)
@@ -4695,7 +4701,7 @@ def apply_asus_snapshot(
                 if seen_ids is not None:
                     seen_ids.add(matched["id"])
 
-                if cl_ip and re.match(r"^\d+\.\d+\.\d+\.\d+$", cl_ip):
+                if mac and cl_ip and re.match(r"^\d+\.\d+\.\d+\.\d+$", cl_ip):
                     old_ips = list(matched.get("ips") or [])
                     matched["macIpMap"][mac] = [cl_ip]
                     combined: list[str] = []
@@ -4761,9 +4767,9 @@ def apply_asus_snapshot(
                                 _history.add_event("roam", matched["id"], node_label, detail, now_iso, persist=False)
                                 _alerts.notify("roam", matched["id"], node_label, f"Roamed: {detail}", now_iso)
                             break
-            elif is_online:
+            elif is_online and cl.get("isWireless") is not None:  # None: the router does not tell
                 wired_online_ids.add(matched["id"])
-        elif is_online:
+        elif is_online and mac:
             ips = [cl_ip] if cl_ip else []
             vendor, mac_info = _lookup_new_mac_info(mac, str(cl.get("vendor") or "").strip())
             item: dict[str, Any] = {
@@ -4774,7 +4780,7 @@ def apply_asus_snapshot(
                 "hostname": cl.get("nickName") or cl.get("name") or "",
                 "pingMs": None,
                 "seenAt": now_iso,
-                "source": "asus-router",
+                "source": f"{brand}-router",
             }
             if mac_info is not None:
                 item["macInfo"] = mac_info
@@ -4788,6 +4794,11 @@ def apply_asus_snapshot(
     for am in snap.get("aimeshNodes") or []:
         tnid = ap_mac_to_node_id.get(am.get("mac") or "")
         if tnid and tnid in node_by_id:
+            if am.get("online") is True:  # its controller or main router says so, also when it does not answer a ping
+                node_by_id[tnid]["online"] = True
+                node_by_id[tnid]["lastSeen"] = now_iso
+                if seen_ids is not None:
+                    seen_ids.add(tnid)
             node_by_id[tnid]["aimesh"] = {
                 "model": am.get("model") or "",
                 "fwver": am.get("fwver") or "",
@@ -4795,9 +4806,32 @@ def apply_asus_snapshot(
                 "clientCount": ap_client_counts.get(tnid, 0),
             }
 
+    result = {
+        "matchedClients": matched_clients,
+        "roamed": roamed,
+        "ipChanges": ip_changes,
+        "newMacs": asus_new_macs,
+        "router": snap.get("router"),
+    }
+    if not main:
+        return result
+
     meta = topo.setdefault("meta", {})
     meta["router"] = snap.get("router")
     new_router = snap.get("router") or {}
+    if isinstance(prev_router, dict) and str(prev_router.get("brand") or "asus") != brand:  # another router: the old one's figures say nothing any more
+        for node in nodes:
+            node.pop("dhcpStatic", None)
+            node.pop("portForwards", None)
+            if node.get("id") not in ap_client_counts:
+                node.pop("aimesh", None)
+            if prev_wan is False and is_wan_node(node):
+                node.pop("online", None)
+        prev_wan = None
+    elif isinstance(prev_router, dict) and isinstance(new_router, dict) and not new_router.get("apMode"):  # not told this time: the last known stays
+        for key in ("wanConnected", "staticMacs", "portForwards"):
+            if new_router.get(key) is None and prev_router.get(key) is not None:
+                new_router[key] = prev_router[key]
 
     # Map router static DHCP leases & port forwards onto matching topology nodes
     static_macs_raw = new_router.get("staticMacs") if isinstance(new_router, dict) else None
@@ -4862,16 +4896,10 @@ def apply_asus_snapshot(
         "connected": True,
         "lastSyncAt": now_iso,
         "lastError": None,
+        "lastProblems": [],
         "router": snap.get("router"),
     })
-
-    return {
-        "matchedClients": matched_clients,
-        "roamed": roamed,
-        "ipChanges": ip_changes,
-        "newMacs": asus_new_macs,
-        "router": snap.get("router"),
-    }
+    return result
 
 
 def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = None) -> dict[str, Any]:
@@ -5086,19 +5114,10 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         asus_info: dict[str, Any] = {"configured": bool(_asus and _asus.is_configured), "synced": False, "roamed": [], "error": None}
 
         router_brand = _lannoc_asus_sync_mod.router_type(_read_settings_file())
-        if router_brand != "asus" and _asus and _asus.is_configured:
+        home_router = {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
+        if _lannoc_asus_sync_mod.is_ready(_asus):
             try:
-                alt = _lannoc_asus_sync_mod.read_alt_router({"client": _asus, "status": _last_asus_status, "normalize_mac": normalize_mac}, router_brand, topo, now_iso)
-                if not alt.get("ok"):
-                    raise RuntimeError(str(alt.get("error") or "no answer"))
-                seen_ids |= alt["ids"]
-                asus_info.update({"synced": True, "matchedClients": alt["matched"], "router": alt["router"]})
-            except Exception as exc:
-                asus_info["error"] = str(exc)
-                log(f"Router enrichment of the scan skipped ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
-        elif _asus and _asus.is_configured:
-            try:
-                snap = _asus.fetch_snapshot()
+                snap = _lannoc_asus_sync_mod.read_router(home_router, router_brand, now_iso)
                 asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
                 asus_info.update({
                     "synced": True,
@@ -5116,12 +5135,10 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                             seen_new_macs.add(item["mac"])
             except Exception as exc:
                 asus_info["error"] = str(exc)
-                _last_asus_status.update({"connected": False, "lastError": str(exc)})
-                log(f"ASUS quick-scan enrichment skipped: {exc}")
+                log(f"Router skipped in the scan ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
 
         seen_ids |= _lannoc_network_devices_mod.sync_extras(
-            _read_settings_file(), topo, now_iso,
-            {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}, log)
+            _read_settings_file(), topo, now_iso, home_router, log, new_macs)
 
         hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 

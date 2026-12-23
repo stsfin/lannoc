@@ -177,14 +177,19 @@ def _rate(host: str, key: str, octets: int | None, now: float) -> int | None:
     return int((octets - prev[1]) * 8 / (now - prev[0]))
 
 
-def _table(walk: Callable[..., list], entry: str, cols: dict[str, int], answered: dict[str, bool], label: str,
+def _table(walk: Callable[..., list], entry: str, cols: dict[str, int], answered: dict[str, bool], failed: set[str], label: str,
            *, raw: bool = False) -> dict[tuple[int, ...], dict[str, Any]]:
     """Walk the listed columns of a table and group them by index (tuple of sub-identifiers)."""
     rows: dict[tuple[int, ...], dict[str, Any]] = {}
     any_rows = False
     for key, col in cols.items():
         prefix = f"{entry}.{col}."
-        for oid, val in walk(f"{entry}.{col}", raw):
+        try:
+            got = walk(f"{entry}.{col}", raw)
+        except Exception:  # no answer, which is not the same as an empty table
+            failed.add(label)
+            break
+        for oid, val in got:
             if not oid.startswith(prefix):
                 continue
             try:
@@ -207,16 +212,28 @@ def _octets_index(parts: tuple[int, ...], size: int) -> tuple[bytes, tuple[int, 
 def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, str]) -> dict[str, Any]:
     from snmp_client import snmp_bulk_walk
 
+    silent = 0  # questions without an answer, one after the other
+
     def walk(oid: str, raw: bool = False) -> list[tuple[str, Any]]:
+        nonlocal silent
+        if silent >= 3:
+            raise TimeoutError("the device stopped answering")  # do not wait for each of the other tables too
         try:
-            return snmp_bulk_walk(host, oid, max_rows=MAX_ROWS, raw_octets=raw, **snmp_kw)
+            got = snmp_bulk_walk(host, oid, max_rows=MAX_ROWS, raw_octets=raw, **snmp_kw)
         except Exception:
-            return []  # table not supported on this node: the rest still works
+            silent += 1
+            raise
+        silent = 0
+        return got
 
     now = time.time()
     answered: dict[str, bool] = {}
+    failed: set[str] = set()
 
-    svc_rows = _table(walk, SVC_BASE, SVC_COLS, answered, "services", raw=True)
+    def table(entry: str, cols: dict[str, int], label: str, raw: bool = False) -> dict[tuple[int, ...], dict[str, Any]]:
+        return _table(walk, entry, cols, answered, failed, label, raw=raw)
+
+    svc_rows = table(SVC_BASE, SVC_COLS, "services", raw=True)
     services = []
     svc_names: dict[int, str] = {}
     for idx, r in sorted(svc_rows.items()):
@@ -230,10 +247,10 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
             "saps": _int(r.get("numSaps")), "sdps": _int(r.get("numSdps")),
         })
 
-    sap_rows = _table(walk, SAP_BASE, SAP_COLS, answered, "saps", raw=True)
-    stat_rows = _table(walk, SAP_STATS, SAP_STAT_COLS, answered, "sapStats")
-    ingq = _table(walk, SAP_INGQ, SAP_INGQ_COLS, answered, "sapQueues")
-    egrq = _table(walk, SAP_EGRQ, SAP_EGRQ_COLS, answered, "sapQueues")
+    sap_rows = table(SAP_BASE, SAP_COLS, "saps", raw=True)
+    stat_rows = table(SAP_STATS, SAP_STAT_COLS, "sapStats")
+    ingq = table(SAP_INGQ, SAP_INGQ_COLS, "sapQueues")
+    egrq = table(SAP_EGRQ, SAP_EGRQ_COLS, "sapQueues")
     queues: dict[tuple[int, int, int], list[dict[str, Any]]] = {}
     for idx, r in sorted(ingq.items()):
         if len(idx) >= 4:
@@ -268,7 +285,7 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
             "queues": queues.get((sid, pid, enc), [])[:32],
         })
 
-    sdp_rows = _table(walk, SDP_INFO, SDP_COLS, answered, "sdps", raw=True)
+    sdp_rows = table(SDP_INFO, SDP_COLS, "sdps", raw=True)
     sdps = []
     for idx, r in sorted(sdp_rows.items()):
         flags = _bits(r.get("flags"), SDP_FLAGS)
@@ -283,8 +300,8 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
         })
     sdp_far = {s["id"]: s["farEnd"] for s in sdps}
 
-    bind_rows = _table(walk, SDP_BIND, SDP_BIND_COLS, answered, "sdpBinds", raw=True)
-    bstat = _table(walk, SDP_BIND_STATS, SDP_BIND_STAT_COLS, answered, "sdpBindStats")
+    bind_rows = table(SDP_BIND, SDP_BIND_COLS, "sdpBinds", raw=True)
+    bstat = table(SDP_BIND_STATS, SDP_BIND_STAT_COLS, "sdpBindStats")
     binds = []
     for idx, r in sorted(bind_rows.items()):
         if len(idx) < 2:
@@ -311,8 +328,8 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
             "outBps": _rate(host, f"bind:{sid}:{sdp_id}:{vc_id}:out", out_oct, now),
         })
 
-    lsp_rows = _table(walk, LSP, LSP_COLS, answered, "lsps", raw=True)
-    path_rows = _table(walk, LSP_PATH, LSP_PATH_COLS, answered, "lspPaths")
+    lsp_rows = table(LSP, LSP_COLS, "lsps", raw=True)
+    path_rows = table(LSP_PATH, LSP_PATH_COLS, "lspPaths")
     paths: dict[tuple[int, int], list[dict[str, Any]]] = {}
     for idx, r in sorted(path_rows.items()):
         if len(idx) < 4:
@@ -338,7 +355,7 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
         })
 
     ldp = []
-    ng_rows = _table(walk, LDP_NG_SESS, LDP_NG_SESS_COLS, answered, "ldp", raw=True)
+    ng_rows = table(LDP_NG_SESS, LDP_NG_SESS_COLS, "ldp", raw=True)
     for idx, r in sorted(ng_rows.items()):
         if len(idx) < 3:
             continue
@@ -359,7 +376,7 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
             "upSec": _int(r.get("upTime")) // 100,
         })
     # Releases before 13.0 only fill the old table.
-    ldp_rows = {} if ldp else _table(walk, LDP_SESS, LDP_SESS_COLS, answered, "ldp")
+    ldp_rows = {} if ldp else table(LDP_SESS, LDP_SESS_COLS, "ldp")
     for idx, r in sorted(ldp_rows.items()):
         raw_id, _ = _octets_index(idx[1:], 6)
         if len(raw_id) < 6:
@@ -372,10 +389,10 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
             "upSec": _int(r.get("upTime")) // 100,
         })
 
-    rs_rows = _table(walk, RSVP_SESS, RSVP_SESS_COLS, answered, "rsvp", raw=True)
+    rs_rows = table(RSVP_SESS, RSVP_SESS_COLS, "rsvp", raw=True)
     rsvp_sessions = [{"name": _text(r.get("name")), "state": TMNX_OPER.get(_int(r.get("state")), "?"),
                       "endpoint": _inet(r.get("endpoint"))} for _i, r in sorted(rs_rows.items())]
-    rn_rows = _table(walk, RSVP_NBR, RSVP_NBR_COLS, answered, "rsvp")
+    rn_rows = table(RSVP_NBR, RSVP_NBR_COLS, "rsvp")
     rsvp_nbrs = []
     for idx, r in sorted(rn_rows.items()):
         # vRtrID, ifIndex, addrType, len, addr...
@@ -387,26 +404,32 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
         rsvp_nbrs.append({"ifIndex": idx[1] if len(idx) > 1 else 0, "interface": if_names.get(str(idx[1]), "") if len(idx) > 1 else "",
                           "address": addr, "oper": TMNX_OPER.get(_int(r.get("oper")), "?")})
 
-    def _down(items: list[dict[str, Any]], key: str = "oper") -> int:
-        return sum(1 for x in items if x.get(key) not in ("up", "operational") and x.get("admin") != "down")
-
-    return {
+    data: dict[str, Any] = {
         "polledAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "answered": answered,
+        "failed": sorted(failed & set(_SECTIONS)),
         "services": services[:4096], "saps": saps[:8192], "sdps": sdps[:2048], "sdpBinds": binds[:8192],
         "lsps": lsps[:4096], "ldpSessions": ldp[:1024],
         "rsvpSessions": rsvp_sessions[:4096], "rsvpNeighbors": rsvp_nbrs[:1024],
-        "counts": {
-            "services": len(services), "servicesDown": _down(services),
-            "vpls": sum(1 for s in services if s["type"] == "vpls"),
-            "saps": len(saps), "sapsDown": _down(saps),
-            "sdps": len(sdps), "sdpsDown": _down(sdps),
-            "sdpBinds": len(binds), "sdpBindsDown": _down(binds),
-            "mtuMismatches": sum(1 for b in binds if b["mtuMismatch"]),
-            "lsps": len(lsps), "lspsDown": sum(1 for x in lsps if x["oper"] != "up" and x["admin"] != "down"),
-            "ldpSessions": len(ldp), "ldpDown": sum(1 for x in ldp if x["state"] != "operational"),
-            "rsvpNeighborsDown": sum(1 for x in rsvp_nbrs if x["oper"] != "up"),
-        },
+    }
+    data["counts"] = _counts(data)
+    return data
+
+
+# What a table gives: when it did not answer, record_poll() keeps the last known rows of these.
+_SECTIONS = {"services": ("services",), "saps": ("saps",), "sdps": ("sdps",), "sdpBinds": ("sdpBinds",), "lsps": ("lsps",), "ldp": ("ldpSessions",),
+             "rsvp": ("rsvpSessions", "rsvpNeighbors")}
+
+
+def _counts(d: dict[str, Any]) -> dict[str, int]:
+    down = lambda key: sum(1 for x in d[key] if x["oper"] != "up" and x["admin"] != "down")
+    return {
+        "services": len(d["services"]), "servicesDown": down("services"), "vpls": sum(1 for s in d["services"] if s["type"] == "vpls"),
+        "saps": len(d["saps"]), "sapsDown": down("saps"), "sdps": len(d["sdps"]), "sdpsDown": down("sdps"),
+        "sdpBinds": len(d["sdpBinds"]), "sdpBindsDown": down("sdpBinds"), "mtuMismatches": sum(1 for b in d["sdpBinds"] if b["mtuMismatch"]),
+        "lsps": len(d["lsps"]), "lspsDown": down("lsps"),
+        "ldpSessions": len(d["ldpSessions"]), "ldpDown": sum(1 for x in d["ldpSessions"] if x["state"] != "operational"),
+        "rsvpNeighborsDown": sum(1 for x in d["rsvpNeighbors"] if x["oper"] != "up"),
     }
 
 
@@ -453,14 +476,42 @@ def _states(host_data: dict[str, Any]) -> dict[str, tuple[str, str]]:
 _GOOD = {"up", "operational", "ok"}
 
 
+def _save_state(data_dir: Path, st: dict[str, Any]) -> None:
+    tmp = state_path(data_dir).with_suffix(".tmp")
+    tmp.write_text(json.dumps(st, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(state_path(data_dir))
+
+
+def forget_hosts(data_dir: Path, keep: set[str]) -> None:
+    """Drops the devices that are no longer in the settings."""
+    with _STATE_LOCK:
+        st = load_state(data_dir)
+        gone = [h for h in st.get("hosts") or {} if h not in keep]
+        for h in gone:
+            del st["hosts"][h]
+        if gone:
+            _save_state(data_dir, st)
+
+
 def record_poll(data_dir: Path, host: str, name: str, host_data: dict[str, Any]) -> list[dict[str, Any]]:
-    """Store a poll and return the state changes since the previous one (nothing on the first poll)."""
+    """Stores a poll and returns the state changes since the previous one (nothing on the first poll). Where the device, or one
+    of its tables, did not answer, the last known state stays: no answer says nothing about a service."""
     with _STATE_LOCK:
         st = load_state(data_dir)
         hosts = st.setdefault("hosts", {})
-        prev = hosts.get(host) if isinstance(hosts.get(host), dict) else None
+        prev = hosts.get(host) if isinstance(hosts.get(host), dict) else {}
+        if host_data.get("error"):
+            hosts[host] = {**prev, "host": host, "name": prev.get("name") or name, "error_key": None, "error_params": {},
+                           **{k: host_data[k] for k in ("error", "error_key", "error_params") if k in host_data}}
+            _save_state(data_dir, st)
+            return []
+        for section in host_data.get("failed") or []:
+            for key in _SECTIONS[section]:
+                host_data[key] = prev.get(key) or []
+        if host_data.get("failed"):
+            host_data["counts"] = _counts(host_data)
         events: list[dict[str, Any]] = []
-        if prev and not prev.get("error"):
+        if prev.get("polledAt"):
             old, new = _states(prev), _states(host_data)
             for key, (state, label) in new.items():
                 was = old.get(key, (None, ""))[0]
@@ -476,9 +527,7 @@ def record_poll(data_dir: Path, host: str, name: str, host_data: dict[str, Any])
                                    "severity": "warn", "summary": f"{name}: {label} is gone"})
         hosts[host] = dict(host_data, name=name)
         st["events"] = ((st.get("events") or []) + events)[-300:]
-        tmp = state_path(data_dir).with_suffix(".tmp")
-        tmp.write_text(json.dumps(st, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(state_path(data_dir))
+        _save_state(data_dir, st)
     return events
 
 

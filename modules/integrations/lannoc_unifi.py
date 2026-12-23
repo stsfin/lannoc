@@ -6,13 +6,18 @@ API_KEY_USER as the user name; the page shows that as an empty user name.
 from __future__ import annotations
 
 import json
-import urllib.error
 import urllib.request
 from typing import Any
 
-from lannoc_common import KeyedError, NoRedirect, make_ssl_ctx, to_float
+from lannoc_client_sync import ask_device, ask_device_json, http_status, login_refused, not_this_service
+from lannoc_common import KeyedError, to_float
 
 API_KEY_USER = "api-key"
+_BANDS = {"ng": "2.4 GHz", "na": "5 GHz", "6e": "6 GHz"}
+
+
+def _key_refused() -> KeyedError:
+    return KeyedError("unifiErrKey", "UniFi refused the API key. Make the key on the console itself, not on unifi.ui.com.")
 
 
 class UnifiConsole:
@@ -21,41 +26,41 @@ class UnifiConsole:
         self._timeout = timeout
         self._headers = {"Accept": "application/json"}
         self._by_key = user == API_KEY_USER
-        tls = urllib.request.HTTPSHandler(context=make_ssl_ctx(not verify_ssl))
+        self._verify_ssl = verify_ssl
+        self._cookies = urllib.request.HTTPCookieProcessor()
         if self._by_key:
-            self._opener = urllib.request.build_opener(tls, NoRedirect())
             self._headers["X-API-KEY"] = password
             self._prefix = "/proxy/network/api/s/default/stat/"
         else:
-            self._opener = urllib.request.build_opener(tls, urllib.request.HTTPCookieProcessor())
             self._prefix = self._sign_in(user, password)
 
     def _sign_in(self, user: str, password: str) -> str:
         body = json.dumps({"username": user, "password": password}).encode("utf-8")
-        refused = False
+        problem: KeyedError | None = None
         for path, prefix in (("/api/auth/login", "/proxy/network/api/s/default/stat/"), ("/api/login", "/api/s/default/stat/")):
             req = urllib.request.Request(self._base + path, data=body, method="POST", headers={**self._headers, "Content-Type": "application/json"})
             try:
-                with self._opener.open(req, timeout=self._timeout):
-                    return prefix
-            except urllib.error.HTTPError as exc:  # an older controller does not know the first address
-                if exc.code == 499:  # UniFi OS: the password is right, and it now waits for the code
-                    raise KeyedError("unifiErrMfa", "This UniFi account uses two-factor sign-in. Use an API key made on the console, or a local admin without it.") from None
-                refused = refused or exc.code in (401, 403) or (exc.code == 400 and path == "/api/login")
-                if path == "/api/login" and not refused:
+                text, _ = ask_device("UniFi", req, self._timeout, verify_ssl=self._verify_ssl, handlers=(self._cookies,))
+                if text.lstrip().startswith("<"):
+                    raise not_this_service("UniFi")
+                return prefix
+            except KeyedError as exc:  # an older controller does not know the first address
+                if exc.key == "v60WrFailed":
                     raise
-        raise KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.")
+                if http_status(exc) == 499:  # UniFi OS: the password is right, and it now waits for the code
+                    raise KeyedError("unifiErrMfa", "This UniFi account uses two-factor sign-in. Use an API key made on the console, or a local admin without it.") from None
+                said = login_refused() if http_status(exc) == 400 and path == "/api/login" else exc
+                if problem is None or problem.key == "errServiceAnswer" or said.key == "vndErrLogin":
+                    problem = said
+        raise problem or login_refused()
 
     def rows(self, what: str) -> list[dict[str, Any]]:
         """The rows of stat/<what>: sta, device, health or rogueap."""
-        try:
-            with self._opener.open(urllib.request.Request(self._base + self._prefix + what, headers=self._headers), timeout=self._timeout) as r:
-                data = json.loads(r.read().decode("utf-8", errors="replace"))
-        except urllib.error.HTTPError as exc:
-            if self._by_key and exc.code in (401, 403):
-                raise KeyedError("unifiErrKey", "UniFi refused the API key. Make the key on the console itself, not on unifi.ui.com.") from None
-            raise
-        return [x for x in (data.get("data") if isinstance(data, dict) else None) or [] if isinstance(x, dict)]
+        data = ask_device_json("UniFi", urllib.request.Request(self._base + self._prefix + what, headers=self._headers), self._timeout,
+                               verify_ssl=self._verify_ssl, handlers=(self._cookies,), refused=_key_refused if self._by_key else login_refused)
+        if not isinstance(data, dict) or not isinstance(data.get("data"), list):
+            raise not_this_service("UniFi")
+        return [x for x in data["data"] if isinstance(x, dict)]
 
 
 def signal_dbm(row: dict[str, Any]) -> float | None:
@@ -65,6 +70,11 @@ def signal_dbm(row: dict[str, Any]) -> float | None:
         if v is not None and v < 0:
             return int(v) if v == int(v) else v
     return None
+
+
+def _mbps(kbit: Any) -> float | None:
+    v = to_float(kbit)
+    return round(v / 1000, 1) if v else None
 
 
 def read_neighbours(device: dict[str, Any]) -> dict[str, Any]:
@@ -100,6 +110,9 @@ def read_console(console: UnifiConsole) -> dict[str, Any]:
         "rssi": signal_dbm(st),
         "apMac": str(st.get("ap_mac") or "").upper(),
         "wired": bool(st.get("is_wired")),
+        "band": _BANDS.get(str(st.get("radio") or ""), ""),
+        "txMbps": _mbps(st.get("tx_rate")),
+        "rxMbps": _mbps(st.get("rx_rate")),
     } for st in console.rows("sta")]
     try:
         devices = console.rows("device")
@@ -109,6 +122,9 @@ def read_console(console: UnifiConsole) -> dict[str, Any]:
             "ip": str(dv.get("ip") or "").strip(),
             "model": str(dv.get("model") or "").strip(),
             "clients": int(dv.get("num_sta") or 0),
+            "version": str(dv.get("displayable_version") or dv.get("version") or ""),
+            "online": dv.get("state") in (None, 1),
+            "wifi": dv.get("type") == "uap" or bool(dv.get("radio_table")),
         } for dv in devices]
         gateway = next((d for d in devices if d.get("type") in ("udm", "ugw", "uxg")), None)
         if gateway:
@@ -118,8 +134,9 @@ def read_console(console: UnifiConsole) -> dict[str, Any]:
     try:
         wan = next((h for h in console.rows("health") if h.get("subsystem") == "wan"), None)
         if wan:
-            out["wan"] = {"rxMbps": round(float(wan.get("rx_bytes-r") or 0) * 8 / 1_000_000, 2), "txMbps": round(float(wan.get("tx_bytes-r") or 0) * 8 / 1_000_000, 2),
-                          "up": str(wan.get("status") or "").lower() == "ok"}
+            rate = lambda key: None if to_float(wan.get(key)) is None else round(to_float(wan[key]) * 8 / 1_000_000, 2)
+            out["wan"] = {"rxMbps": rate("rx_bytes-r"), "txMbps": rate("tx_bytes-r"),
+                          "up": {"ok": True, "warning": True, "error": False}.get(str(wan.get("status") or "").lower())}  # None: it does not say
     except Exception:
         pass
     return out

@@ -218,7 +218,7 @@
       if (plat === "windows") {
         setLiveState("windows", payload.error || t("ui.liveAsusWinMsg", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)"));
       } else {
-        setLiveState("unconfigured", (payload.error_key && t(payload.error_key, payload.error)) || payload.error || t("ui.asusNotConfigured", "ASUS router not configured"));
+        setLiveState("unconfigured", window.LanMapCore.errorText(payload));
         if (!payload.error_key) scheduleSlowRetry(30000);
       }
       return;
@@ -238,7 +238,7 @@
     }
 
     if (payload.configured) {
-      setLiveState("error", payload.error || (window.LanMapI18n?.t?.("ui.routerTelemetryUnavail", "Router telemetry temporarily unavailable") || "Router telemetry temporarily unavailable"));
+      setLiveState("error", payload.error ? window.LanMapCore.errorText(payload) : (window.LanMapI18n?.t?.("ui.routerTelemetryUnavail", "Router telemetry temporarily unavailable") || "Router telemetry temporarily unavailable"));
     }
   }
 
@@ -325,7 +325,7 @@
         return;
       }
       if (!lastSettings.asus?.configured) {
-        setLiveState("unconfigured", t("ui.asusNotConfigured", "ASUS router not configured"));
+        setLiveState("unconfigured", t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings."));
         scheduleSlowRetry(30000);
         return;
       }
@@ -481,7 +481,7 @@
           <div class="hud-stat"><span class="hint">CPU</span><strong>${esc(fmtPct(topoRouter.cpuPct))}</strong></div>
           <div class="hud-stat"><span class="hint">${esc(t("ui.memoryWord", "RAM"))}</span><strong>${esc(fmtPct(topoRouter.memPct))}</strong></div>
         </div>
-        <div class="hint" style="font-size:10.5px;margin-top:4px">${esc(liveMessage || t("ui.snapshotLastAsusSync", "Snapshot from last ASUS sync"))}</div>
+        <div class="hint" style="font-size:10.5px;margin-top:4px">${esc(liveMessage || t("ui.snapshotLastSync", "From the last router sync"))}</div>
       `;
       return;
     }
@@ -490,7 +490,7 @@
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       body.innerHTML = `
         <div class="hint" style="font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span>${esc(t("ui.routerApiNotConfigured", "Router telemetry paused (not configured)"))}</span>
+          <span>${esc(lastSettings?.asus?.configured && liveMessage ? liveMessage : t("ui.routerApiNotConfigured", "Router telemetry paused (not configured)"))}</span>
           <button type="button" class="btn xs" id="btn-hud-config">⚙ ${esc(t("ui.hudSetupBtn", "Setup"))}</button>
         </div>
       `;
@@ -1536,7 +1536,7 @@
     if (wanChart) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const emptyMsg = liveMode === "unconfigured" || liveMode === "windows"
-        ? (liveMessage || t("ui.asusStreamConfigHint", "Configure ASUS router in Settings on Linux/Docker to stream live WAN bandwidth."))
+        ? (liveMessage || t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings."))
         : t("ui.collectingWanSamples", "Collecting live WAN throughput samples…");
       wanChart.innerHTML = buildMultiSeriesChartSvg(
         telemetrySamples,
@@ -1642,7 +1642,7 @@
     );
 
     if (!apNodes.length) {
-      el.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noAsusAiMeshNodes", "No ASUS router or AiMesh nodes found in topology.") || "No ASUS router or AiMesh nodes found in topology.")}</div>`;
+      el.innerHTML = `<div class="hint">${esc(window.LanMapCore.serverText("noApNodes", "There are no routers or access points on the map yet."))}</div>`;
       return;
     }
 
@@ -4172,6 +4172,7 @@
     jumpToDeviceOnMap,
     onTabChanged,
     onSettingsLoaded: onSettingsLoadedAll,
+    refreshHud: renderHud,
     refreshBadges: () => { if (lastSettings) onSettingsLoadedAll(lastSettings, true); renderAiMeshList(); },
     refreshAlertHints,
     saveUiPreferences,

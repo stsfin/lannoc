@@ -41,7 +41,7 @@ def _index(nodes: list[dict[str, Any]], normalize_mac: Any) -> tuple[dict[str, d
             nm = normalize_mac(m or "")
             if nm:
                 by_mac[nm] = n
-        for raw in (n.get("label"), n.get("dhcpHostname"), n.get("id")):
+        for raw in (n.get("label"), n.get("dhcpHostname"), n.get("dhcpName"), n.get("id")):
             s = str(raw or "").strip().lower()
             if s:
                 by_name[s] = n
