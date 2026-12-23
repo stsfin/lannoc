@@ -4,7 +4,31 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: 3D Printer on the Map, a Working Proxmox Connection and Devices That Keep Their Settings (v5.27.0)
+## Latest: UniFi API Keys, Honest Reports and an RMM That Finishes the Job (v5.28.0)
+
+### Map
+- **UniFi**: sign in to the console with an API key. Its LLDP neighbours fill the links, and its nearby Wi-Fi shows in the channel view.
+- **Map search in plain words** dims every other device, and **map notes** are saved one by one.
+- **QR codes** are drawn by Z9 itself, not by a website.
+
+### RMM
+- **Rolling runs** wait for the real restart and say why they stopped. Schedules and onboarding rules can be paused.
+- **Log alerts** read only the new lines of a file.
+- **Patching on Linux** covers apt, dnf, yum, apk, zypper, pacman, Flatpak and Snap, and leaves blocked updates alone.
+- **Auto-assignment rules** run by themselves when an endpoint checks in.
+
+### Monitoring
+- **Configuration drift** compares the saved configuration, and the **ISP scorecard** uses your own history and speed tests.
+- The **incident log** keeps an incident open until the device is back, and the **incident report** holds only what Z9 recorded.
+- **Prometheus** names the NAS of every pool. **SNMP traps** are readable.
+- Saved vendor integrations are polled every 15 minutes.
+
+### Business Mode
+- Works with MySQL 8 and MariaDB, tried on real servers together with PostgreSQL.
+
+---
+
+## 3D Printer on the Map, a Working Proxmox Connection and Devices That Keep Their Settings (v5.27.0)
 
 ### Map
 - **3D printer**: the hover box and the side panel show the state, temperatures and progress of a PrusaLink printer, with files, upload, pause and stop.

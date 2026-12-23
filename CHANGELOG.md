@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.28.0] — 2026-12-23
+
 ### Security
 - **TrueNAS API Key Sent Unencrypted**: When the secure connection to TrueNAS failed, the storage pool card tried again over plain HTTP and sent the API key readable. It no longer does. If your TrueNAS was ever unreachable over HTTPS, make a new API key in it.
 - **Saved Passwords Could Go to Another Address**: Changing the address of a saved vendor integration, or the VPN mesh service, kept the old password and sent it to the new address. The password must now be entered again.
