@@ -11,11 +11,24 @@ known endpoint it names by agent id or host name.
 """
 from __future__ import annotations
 
+import json
+import sys
+import traceback
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
 
+
+def _log_failure(what: str, agent_id: str) -> None:
+    print(f"[rmm check-in: {what} of {agent_id}] {traceback.format_exc()}", file=sys.stderr, flush=True)
+
+
 _AGENT_REFUSED = {"ok": False, "error": "Invalid or revoked agent token"}
+
+
+def _body(req: Any, allow_empty: bool = False) -> dict[str, Any]:
+    """What an agent sent. NaN and Infinity are not JSON: stored, they would come back in a list no browser can read."""
+    return json.loads(json.dumps(req.body(allow_empty=allow_empty) or {}), parse_constant=lambda _c: None)
 
 
 def _agent(req: Any) -> dict[str, Any] | None:
@@ -37,24 +50,31 @@ def _route_telemetry(req: Any) -> None:
     ag = _agent(req)
     if not ag:
         return
-    body = req.body(allow_empty=True) or {}
+    body = _body(req, allow_empty=True)
     src_ip = str((req.http.client_address or ("", 0))[0])
     res = _rmm.ingest_agent_telemetry(req.data_dir, ag["agent_id"], body, source_ip=src_ip)
+    # Three things that have nothing to do with each other: one that fails must not hold up the others.
+    data_dir = req.data_dir
     try:
         import lannoc_security_ops as _sec
         rec = _rmm._load_state(req.data_dir).get("agents", {}).get(ag["agent_id"]) or ag
         _sec.record_device_snapshot_and_diff(req.data_dir, ag["agent_id"], str(rec.get("hostname") or ag["agent_id"]),
                                              {"os_version": rec.get("os_version"), "mac": rec.get("mac"), **body, "ip": rec.get("ip") or body.get("ip")})
-        import lannoc_noc_pro as _np
-        data_dir = req.data_dir
+    except Exception:
+        _log_failure("the change log", ag["agent_id"])
+    import lannoc_noc_pro as _np
+    try:
         _np.flush_offline_quick_jobs(
             data_dir,
             ag["agent_id"],
             dispatch_fn=lambda a_id, job: _rmm.dispatch_signed_command(data_dir, a_id, job["script"], shell=job["shell"], script_name=f"[QuickJob] {job.get('name', '')}", timeout_sec=60, actor=job.get("created_by") or "quickjob"),
         )
+    except Exception:
+        _log_failure("the waiting Quick Jobs", ag["agent_id"])
+    try:
         _np.apply_rules_at_check_in(data_dir, _rmm._load_state(data_dir).get("agents", {}).get(ag["agent_id"]) or ag)
     except Exception:
-        pass
+        _log_failure("the rules", ag["agent_id"])
     req.send(200, res)
     _rmm.retry_pending_onboarding(req.data_dir, ag["agent_id"])
 
@@ -63,7 +83,7 @@ def _route_logs_callback(req: Any) -> None:
     ag = _agent(req)
     if not ag:
         return
-    body = req.body() or {}
+    body = _body(req)
     import lannoc_rmm_fleet as _flt
     req.send(200, _flt.store_log_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("channel") or "System"), body.get("entries") or []))
 
@@ -72,7 +92,7 @@ def _route_containers_callback(req: Any) -> None:
     ag = _agent(req)
     if not ag:
         return
-    body = req.body() or {}
+    body = _body(req)
     import lannoc_rmm_fleet as _flt
     req.send(200, _flt.store_container_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [], body.get("stats") or []))
 
@@ -82,29 +102,33 @@ def _route_registry_callback(req: Any) -> None:
     if not ag:
         return
     import lannoc_reg_portal as _rp
-    req.send(200, _rp.store_registry_snapshot(req.data_dir, str(ag.get("agent_id") or ""), req.body() or {}))
+    req.send(200, _rp.store_registry_snapshot(req.data_dir, str(ag.get("agent_id") or ""), _body(req)))
 
 
 def _route_command_chunk(req: Any) -> None:
     ag = _agent(req)
     if ag:
-        req.send_result(_rmm.append_command_chunk(req.data_dir, ag["agent_id"], req.body() or {}))
+        req.send_result(_rmm.append_command_chunk(req.data_dir, ag["agent_id"], _body(req)))
 
 
 def _route_command_result(req: Any) -> None:
     ag = _agent(req)
     if ag:
-        req.send_result(_rmm.submit_command_result(req.data_dir, ag["agent_id"], req.body() or {}))
+        req.send_result(_rmm.submit_command_result(req.data_dir, ag["agent_id"], _body(req)))
 
 
 def _route_script_callback(req: Any) -> None:
     ag = _agent(req)
     if ag:
-        req.send_result(_rmm.handle_script_callback(req.data_dir, ag["agent_id"], req.body() or {}))
+        req.send_result(_rmm.handle_script_callback(req.data_dir, ag["agent_id"], _body(req)))
 
 
 def _route_support_request(req: Any) -> None:
-    req.send_result(_rmm.handle_support_request(req.data_dir, req.body() or {}))
+    res = _rmm.handle_support_request(req.data_dir, _body(req))
+    if res.pop("too_many", False):
+        req.send(429, res)
+    else:
+        req.send_result(res)
 
 
 _R = "/api/v56/rmm-agent/"

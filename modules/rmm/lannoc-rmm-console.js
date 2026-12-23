@@ -1461,7 +1461,7 @@
 
     let listData = { agents: [] };
     try {
-      listData = await fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() });
+      listData = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
     } catch (e) {
       card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
       return;
@@ -1578,7 +1578,7 @@
       try {
         await fetchJson("/api/v56/rmm-agent/update-policy", {
           method: "POST",
-          headers: adminHeaders(),
+          headers: rmmHeaders(),
           body: JSON.stringify({ clear_win_uninstall_pin: true }),
         });
         showToast(t("v56RmmWinPinClearedToast", "Windows Uninstall PIN cleared — local self-removal is now allowed."));
@@ -1695,7 +1695,7 @@
       try {
         await fetchJson("/api/v56/rmm-agent/update-policy", {
           method: "POST",
-          headers: adminHeaders(),
+          headers: rmmHeaders(),
           body: JSON.stringify({ win_tray_theme: _v257Theme }),
         });
         showToast(t("v257TraySavedToast", "White-label Windows tray theme saved and queued for endpoint sync."));
@@ -1707,7 +1707,7 @@
         const en = Boolean(card.querySelector("#v56-rmm-upd-en")?.checked);
         await fetchJson("/api/v56/rmm-agent/update-policy", {
           method: "POST",
-          headers: adminHeaders(),
+          headers: rmmHeaders(),
           body: JSON.stringify({
             enabled: en,
             win_show_tray_icon: Boolean(card.querySelector("#v56-rmm-win-tray")?.checked),
@@ -1717,7 +1717,7 @@
           }),
         });
         if (en) {
-          await fetchJson("/api/v56/rmm-agent/update-check-github", { method: "POST", headers: adminHeaders(), body: "{}" }).catch(() => {});
+          await fetchJson("/api/v56/rmm-agent/update-check-github", { method: "POST", headers: rmmHeaders(), body: "{}" }).catch(() => {});
         }
         showToast(t("v56RmmUpdSavedToast", "RMM Agent Auto-Update policy saved."));
         renderRustRmmCard();
@@ -4622,8 +4622,8 @@
   async function refreshRmmCoreCache() {
     try {
       const [listRes, custRes, prbRes, rolesRes] = await Promise.all([
-        fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
-        fetchJson("/api/v56/rmm-agent/customers", { headers: adminHeaders() }).catch(() => ({ customers: [] })),
+        fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() }),
+        fetchJson("/api/v56/rmm-agent/customers", { headers: rmmHeaders() }).catch(() => ({ customers: [] })),
         fetchJson("/api/v52/probe/list", { headers: adminHeaders() }).catch(() => ({ probes: [] })),
         fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => ({ restricted: false })),
       ]);
@@ -4647,15 +4647,15 @@
   function refreshRmmSecondaryCache(rerenderAfter = false) {
     if (_rmmSecondaryPromise) return _rmmSecondaryPromise;
     _rmmSecondaryPromise = Promise.all([
-      fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }).catch(() => ({ scripts: [] })),
-      fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
-      fetchJson("/api/v56/rmm-agent/schedules", { headers: adminHeaders() }).catch(() => ({ schedules: [] })),
+      fetchJson("/api/v56/rmm-agent/scripts", { headers: rmmHeaders() }).catch(() => ({ scripts: [] })),
+      fetchJson("/api/v56/rmm-agent/groups", { headers: rmmHeaders() }).catch(() => ({ groups: [] })),
+      fetchJson("/api/v56/rmm-agent/schedules", { headers: rmmHeaders() }).catch(() => ({ schedules: [] })),
       fetchJson("/api/v41/flows", { headers: adminHeaders() }).catch(() => ({ flows: [] })),
-      fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
-      fetchJson("/api/v56/rmm-agent/user-groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
-      fetchJson("/api/v56/rmm-agent/log-alerts", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
+      fetchJson("/api/v56/rmm-agent/onboarding", { headers: rmmHeaders() }).catch(() => ({ rules: [] })),
+      fetchJson("/api/v56/rmm-agent/user-groups", { headers: rmmHeaders() }).catch(() => ({ groups: [] })),
+      fetchJson("/api/v56/rmm-agent/log-alerts", { headers: rmmHeaders() }).catch(() => ({ rules: [] })),
       fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
-      fetchJson("/api/v56/rmm-agent/rolling-runs", { headers: adminHeaders() }).catch(() => ({ runs: [] })),
+      fetchJson("/api/v56/rmm-agent/rolling-runs", { headers: rmmHeaders() }).catch(() => ({ runs: [] })),
     ]).then(([scrRes, grpRes, schRes, flRes, onbRes, ugrpRes, lgRes, catRes, rollRes]) => {
       _rmmScriptsCache = scrRes.scripts || [];
       _rmmGroupsCache = grpRes.groups || [];
@@ -5567,12 +5567,13 @@
                   <option value="Critical">Critical</option>
                   <option value="Error">Error</option>
                   <option value="Warning">Warning</option>
-                  <option value="Information">Information</option>
+                  <option value="AuditFailure">AuditFailure</option>
                 </select>
                 <input id="v56-we-id" type="text" placeholder="${esc(t("v56WinEvtIdPh", "Event ID (e.g. 7034)"))}" style="width:130px;font-family:monospace" />
                 <input id="v56-we-q" type="search" placeholder="${esc(t("v56WinEvtSearchPh", "Filter source or message..."))}" style="flex:1;min-width:150px" />
                 <button type="button" class="btn xs primary" id="v56-we-run">${ico("search", 12)} ${esc(t("v56WinEvtFilterBtn", "Filter Events"))}</button>
               </div>
+              <div class="hint" style="margin:0">${esc(t("v91WinEvtWhat", "Shows the 50 newest warnings and errors of System and of Application, and the 20 newest failed audits of Security, such as failed sign-ins. The agent reads them every couple of minutes. Older agents send only the newest errors of System, without a time."))}</div>
               <div id="v56-we-list" style="display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto;font-size:11.5px">
                 <div class="hint" style="margin:0">${esc(t("v56WinEvtHint", "Click Filter Events to inspect Windows Event Viewer entries. Use the Windows Event Viewer ID trigger block in Automation Flows to react automatically to any Event ID."))}</div>
               </div>
@@ -6445,7 +6446,7 @@
       const row = rows.find((x) => x.id === id);
       if (!(await uiConfirm(t(key, english).replace("{name}", row?.name || "")))) return;
       try {
-        await fetchJson(`/api/v56/rmm-agent/${what}/delete`, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id }) });
+        await fetchJson(`/api/v56/rmm-agent/${what}/delete`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id }) });
       } catch (e) { showToast(e.message, "err"); }
       renderRmmTabView(false);
     };
@@ -6454,7 +6455,7 @@
       const row = rows.find((x) => x.id === id);
       if (!row) return;
       try {
-        await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
+        await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
       } catch (e) { showToast(e.message, "err"); }
       renderRmmTabView(false);
     };
@@ -6772,7 +6773,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/customers/save", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({
               name: view.querySelector("#v56-cust-name")?.value || "",
               sites: view.querySelector("#v56-cust-sites")?.value || "",
@@ -6810,7 +6811,7 @@
           const catIds = Array.from(view.querySelectorAll(".v56-onb-cat-cb:checked")).map((cb) => cb.value);
           await fetchJson("/api/v56/rmm-agent/onboarding/save", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({
               name: view.querySelector("#v56-onb-name")?.value || "",
               customer_id: view.querySelector("#v56-onb-cust")?.value || "",
@@ -6859,7 +6860,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/groups/save", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({
               name: view.querySelector("#v56-grp-name")?.value || "",
               customer_id: view.querySelector("#v56-grp-cust")?.value || "",
@@ -6959,7 +6960,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/schedules/save", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({
               name: view.querySelector("#v56-sch-name")?.value || "",
               target_type: ttype || "group",
@@ -6987,7 +6988,7 @@
       view.querySelectorAll("[data-sch-run]").forEach((b) => {
         b.addEventListener("click", async () => {
           try {
-            const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
+            const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
             showToast(window.LanMapCore.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));
           } catch (e) { showToast(e.message, "err"); }
           renderRmmTabView(false);
@@ -7138,7 +7139,7 @@
       b.addEventListener("click", async () => {
         const rid = b.getAttribute("data-roll-id") || "";
         try {
-          await fetchJson("/api/v56/rmm-agent/rolling-runs/abort", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ run_id: rid }) });
+          await fetchJson("/api/v56/rmm-agent/rolling-runs/abort", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ run_id: rid }) });
           showToast(t("v78RollingAborted", "Rolling run aborted."));
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
@@ -7148,18 +7149,18 @@
     const runBulk = async (action, extra = {}, needStepUp = false) => {
       const ids = Array.from(_rmmBulkSel);
       if (!ids.length) return;
-      let hdrs = adminHeaders();
       if (needStepUp) {
-        const tok = await ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`);
-        if (!tok) return;
-        hdrs = { ...hdrs, "X-LanMap-StepUp-Token": tok };
+        const ok = await ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`);
+        if (!ok) return;
       }
       try {
-        const r = await window.LanMapCore.sendUnlessLocked((more) => window.LanMapCore.postJson("/api/v56/rmm-agent/bulk-action", { action, agent_ids: ids, rolling: _rmmBulkRolling, ...extra, ...more }, hdrs));
+        const r = await window.LanMapCore.sendUnlessLocked((more) => window.LanMapCore.postJson("/api/v56/rmm-agent/bulk-action", { action, agent_ids: ids, rolling: _rmmBulkRolling, ...extra, ...more }, rmmHeaders()));
         if (!r) return;
         showToast(r.rolling
-          ? t("v78RollingStarted", "Rolling run started across {n} endpoint(s).").replace("{n}", String(ids.length))
+          ? t("v78RollingStarted", "Rolling run started across {n} endpoint(s).").replace("{n}", String(r.count || 0))
           : t("v78BulkDone", "Bulk action dispatched to {n} endpoint(s).").replace("{n}", String(r.count || 0)));
+        const why = (r.skipped || [])[0];
+        if (why) showToast(`${t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}").replace("{n}", String(r.count || 0)).replace("{s}", String(r.skipped.length))}: ${why.error_key ? t(why.error_key, why.reason) : why.reason}`, "err");
         _rmmBulkSel.clear();
         renderRmmTabView(false);
       } catch (e) { showToast(e.message, "err"); }
@@ -7400,7 +7401,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/scripts/save", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ name, os: sel.os || "linux", shell, script }),
           });
           showToast(t("v62SaveScriptOk", "Custom script saved to library."));
@@ -7442,7 +7443,7 @@
           try {
             await fetchJson("/api/v56/rmm-agent/alerts/clear", {
               method: "POST",
-              headers: adminHeaders(),
+              headers: rmmHeaders(),
               body: JSON.stringify({ agent_id: sel.agent_id, alert_id: b.getAttribute("data-alid") || "" }),
             });
             renderRmmTabView(false);
@@ -7453,7 +7454,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/capabilities", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, remote_exec: !sel.capabilities?.remote_exec }),
           });
           renderRmmTabView(false);
@@ -7465,7 +7466,7 @@
         try {
           const res = await fetchJson("/api/v56/rmm-agent/force-update", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(t(res.message_key || "v58ForceUpdQueued", res.message || "Force update queued!"), "ok");
@@ -7511,7 +7512,7 @@
         box.querySelectorAll("[data-hist-page]").forEach((b) => b.addEventListener("click", () => renderCmdHistory(Number(b.dataset.histPage))));
         const cancelCmds = async (body) => {
           try {
-            const r = await fetchJson("/api/v56/rmm-agent/commands/cancel", { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
+            const r = await fetchJson("/api/v56/rmm-agent/commands/cancel", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(body) });
             showToast(t("v64CmdCancelledToast", "Cancelled: {n} command(s) will not be sent to the endpoint.").replace("{n}", String(r.cancelled || 0)));
           } catch (err) {
             window.LanMapUI?.toast?.(t("v64CmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
@@ -7528,7 +7529,7 @@
           const ok = await uiConfirm(t("v58ClearHistoryConfirm", "Clear command execution history for this endpoint?"));
           if (!ok) return;
           try {
-            await fetchJson("/api/v56/rmm-agent/commands/clear", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+            await fetchJson("/api/v56/rmm-agent/commands/clear", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
             showToast(t("v62HistoryCleared", "Command history cleared."));
             renderCmdHistory(1);
           } catch (err) {
@@ -7614,7 +7615,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/revoke", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, delete: false }),
           });
           showToast(t("v56RmmRevokedToast", "Agent credentials revoked immediately."));
@@ -7630,7 +7631,7 @@
         try {
           const res = await fetchJson("/api/v56/rmm-agent/revoke", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, delete: true, uninstall: !isPend, force_delete: isPend }),
           });
           showToast(res.pending_uninstall
@@ -7648,7 +7649,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/location", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, customer_id: val("#v76-loc-cust"), site: val("#v76-loc-site"), building: val("#v76-loc-building"), room: val("#v76-loc-room"), floor: val("#v76-loc-floor") }),
           });
           showToast(t("v76LocSaved", "Location saved."));
@@ -7666,7 +7667,7 @@
           }
           await fetchJson("/api/v56/rmm-agent/disk-config", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify(payload),
           });
           showToast(t("v56RmmDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
@@ -7677,7 +7678,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/disk-config", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, win_drives: [] }),
           });
           showToast(t("v56RmmDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
@@ -7697,7 +7698,7 @@
             event_id: view.querySelector("#v56-we-id")?.value || "",
             q: view.querySelector("#v56-we-q")?.value || "",
           });
-          const res = await fetchJson(`/api/v56/rmm-agent/events?${qs.toString()}`, { headers: adminHeaders() });
+          const res = await fetchJson(`/api/v56/rmm-agent/events?${qs.toString()}`, { headers: rmmHeaders() });
           const rows = res.events || [];
           if (!rows.length) {
             listEl.innerHTML = `<div class="hint" style="margin:0">${esc(t("v56WinEvtEmpty", "No matching Windows Event Viewer entries found."))}</div>`;
@@ -7714,7 +7715,7 @@
                   <strong>ID ${esc(ev.event_id || "—")}</strong>
                   <span class="hint" style="margin:0">${esc(ev.source)}</span>
                 </div>
-                <span class="hint" style="margin:0;font-size:10.5px">${esc(ev.time || "")}</span>
+                <span class="hint" style="margin:0;font-size:10.5px">${esc(ev.time ? (window.LanMapI18n?.formatTs?.(ev.time) || ev.time) : "")}</span>
               </div>
               <div style="font-family:monospace;font-size:11px;word-break:break-word;opacity:.9">${esc(ev.message)}</div>
             </div>`;
@@ -7779,7 +7780,7 @@
         try {
           const r = await fetchJson("/api/v56/rmm-agent/updates/scan", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
           pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62ScanningUpd", "Scanning endpoint for available updates..."));
@@ -7789,7 +7790,7 @@
         try {
           const r = await fetchJson("/api/v56/rmm-agent/updates/install", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, update_ids: ids, install_all_unblocked: allUnblocked }),
           });
           pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62InstallingUpd", "Installing selected updates (re-scans automatically when finished)..."));
@@ -7813,7 +7814,7 @@
             const blk = btn.dataset.blk === "1";
             await fetchJson("/api/v56/rmm-agent/updates/block", {
               method: "POST",
-              headers: adminHeaders(),
+              headers: rmmHeaders(),
               body: JSON.stringify({ agent_id: sel.agent_id, update_id: btn.dataset.uid, blocked: blk }),
             });
             showToast(blk ? t("v56RmmUpdBlockedToast", "Update blocked for this endpoint.") : t("v56RmmUpdUnblockedToast", "Update unblocked."));
@@ -8117,7 +8118,7 @@
         }
         let updId = "";
         if (hasRmmPerm("rmm_updates")) {
-          try { const r = await fetchJson("/api/v56/rmm-agent/updates/scan", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) }); updId = r.cmd_id || r.command?.cmd_id || ""; }
+          try { const r = await fetchJson("/api/v56/rmm-agent/updates/scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) }); updId = r.cmd_id || r.command?.cmd_id || ""; }
           catch (e) { showToast(e.message, "err"); }
         }
         if (invId || updId) showToast(t("v75RefreshQueued", "Asked the agent for fresh data. It arrives at its next check-in."));

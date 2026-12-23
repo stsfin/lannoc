@@ -1017,6 +1017,11 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     renew_app_copy();
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let mut cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
+    // For the tray's "Request Remote Support": two computers may have the same name.
+    #[cfg(windows)]
+    let _ = Command::new("reg")
+        .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "AgentId", "/t", "REG_SZ", "/d", &cfg.agent_id, "/f"])
+        .output();
     let mut guard = ReplayGuard::new();
     let mut server_pool: Vec<String> = vec![cfg.server.trim_end_matches('/').to_string()];
     for u in &cfg.failover_urls {

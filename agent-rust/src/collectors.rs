@@ -129,6 +129,9 @@ pub struct TelemetryReport {
     pub logged_in_users: Vec<String>,
     pub user_accounts: Vec<UserAccountInfo>,
     pub critical_events: Vec<String>,
+    /// Windows only, and only in the check-ins right after it was read; the server keeps the list until the next one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event_logs: Option<Vec<serde_json::Value>>,
     pub antivirus_active: Option<bool>,
     pub bitlocker_active: Option<bool>,
     /// The OS wants a restart (updates or a rename waiting for it); None when it cannot be told.
@@ -235,6 +238,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         logged_in_users: users,
         user_accounts,
         critical_events,
+        event_logs: EVENT_LOG.lock().ok().and_then(|mut next| next.take()),
         antivirus_active,
         bitlocker_active,
         reboot_pending,
@@ -984,20 +988,86 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
             }
         }
     }
-    let events: Vec<String> = run_capture(
-        "powershell",
-        &[
-            "-NoProfile",
-            "-Command",
-            "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-EventLog -LogName System -EntryType Error -Newest 8 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.EventID): $($_.Source) - $($_.Message.Split([char]10)[0])\" }",
-        ],
-    )
-    .lines()
-    .map(|s| s.to_string())
-    .collect();
+    let events = collect_windows_events();
     let (updates, _scanned) = update_cache();
     let sec = security_count(&updates);
     (services, updates.len() as u32, sec, updates, Vec::new(), events)
+}
+
+/// Newest warnings and errors of System and Application, and failed audits (such as failed sign-ins) of Security.
+/// The times are written with the invariant culture: a plain "HH:mm" follows the system language (09.50 in Finnish).
+#[cfg(target_os = "windows")]
+const EVENT_LOG_PS: &str = r#"$ErrorActionPreference='SilentlyContinue'
+[Console]::OutputEncoding=[System.Text.Encoding]::UTF8
+$inv=[Globalization.CultureInfo]::InvariantCulture
+$out=@()
+foreach ($q in @(@{LogName='System';Level=1,2,3},@{LogName='Application';Level=1,2,3},@{LogName='Security';Keywords=4503599627370496})) {
+  $max = if ($q.LogName -eq 'Security') { 20 } else { 50 }
+  $out += @(Get-WinEvent -FilterHashtable $q -MaxEvents $max -ErrorAction SilentlyContinue | ForEach-Object {
+    $lv = switch ([int]$_.Level) { 1 {'Critical'} 2 {'Error'} 3 {'Warning'} default {'AuditFailure'} }
+    $m = [string]$_.Message
+    if (-not $m) { $m = (@($_.Properties | ForEach-Object { [string]$_.Value }) -join ' | ') }
+    $m = ($m -replace '\s+',' ').Trim()
+    [pscustomobject]@{ time=$_.TimeCreated.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ',$inv); log=[string]$_.LogName; level=$lv; event_id=[string]$_.Id; source=[string]$_.ProviderName; message=$m.Substring(0,[Math]::Min(500,$m.Length)) }
+  })
+}
+ConvertTo-Json -InputObject @($out) -Compress"#;
+#[cfg(target_os = "windows")]
+const EVENT_LOG_EVERY_SEC: u64 = 120;
+
+/// The event log for the next check-in. Only there when it has just been read, so that not every check-in carries it.
+static EVENT_LOG: std::sync::Mutex<Option<Vec<serde_json::Value>>> = std::sync::Mutex::new(None);
+
+/// Reads the event log every EVENT_LOG_EVERY_SEC into EVENT_LOG. Returns the newest errors of the System log as one line each.
+#[cfg(target_os = "windows")]
+fn collect_windows_events() -> Vec<String> {
+    static LAST: std::sync::Mutex<Option<(std::time::Instant, Vec<String>)>> = std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, lines)) = last.as_ref() {
+        if at.elapsed().as_secs() < EVENT_LOG_EVERY_SEC {
+            return lines.clone();
+        }
+    }
+    let raw = run_capture("powershell", &["-NoProfile", "-NonInteractive", "-Command", EVENT_LOG_PS]);
+    let events = raw
+        .lines()
+        .rev()
+        .find(|l| l.trim_start().starts_with('['))
+        .and_then(|l| serde_json::from_str::<Vec<serde_json::Value>>(l.trim()).ok());
+    let lines = match events {
+        Some(events) => {
+            let lines = system_error_lines(&events);
+            if let Ok(mut next) = EVENT_LOG.lock() {
+                *next = Some(events);
+            }
+            lines
+        }
+        None => last.as_ref().map(|(_, lines)| lines.clone()).unwrap_or_default(),
+    };
+    *last = Some((std::time::Instant::now(), lines.clone()));
+    lines
+}
+
+/// "7034: Service Control Manager - The … service terminated unexpectedly." for the 8 newest errors of the System log.
+#[cfg(any(target_os = "windows", test))]
+fn system_error_lines(events: &[serde_json::Value]) -> Vec<String> {
+    let text = |e: &serde_json::Value, k: &str| e.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    events
+        .iter()
+        .filter(|e| text(e, "log") == "System" && matches!(text(e, "level").as_str(), "Error" | "Critical"))
+        .take(8)
+        .map(|e| format!("{}: {} - {}", text(e, "event_id"), text(e, "source"), text(e, "message")))
+        .collect()
+}
+
+#[cfg(test)]
+mod event_log_tests {
+    #[test]
+    fn only_errors_of_the_system_log_are_listed() {
+        let ev = |log: &str, level: &str| serde_json::json!({"log": log, "level": level, "event_id": "7034", "source": "SCM", "message": "ended"});
+        let lines = super::system_error_lines(&[ev("System", "Error"), ev("System", "Warning"), ev("Application", "Error"), ev("System", "Critical")]);
+        assert_eq!(lines, vec!["7034: SCM - ended", "7034: SCM - ended"]);
+    }
 }
 
 static UPDATE_CACHE: std::sync::Mutex<Option<Vec<UpdateInfo>>> = std::sync::Mutex::new(None);

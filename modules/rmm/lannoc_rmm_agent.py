@@ -17,6 +17,7 @@ import datetime
 import hashlib
 import hmac
 import json
+import math
 import pickle
 import re
 import secrets
@@ -26,6 +27,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import lannoc_rmm_event_log as _event_log
 import lannoc_session_log as _slog
 from lannoc_rmm_intel import _OS_EOL_RULES, evaluate_os_eol, record_disk_trend_and_forecast  # noqa: F401
 from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
@@ -635,6 +637,37 @@ def sync_agent_warranty(data_dir: Path, agent_id: str, item: dict[str, Any]) -> 
 # ---------------------------------------------------------------------------
 # Telemetry Ingestion & Pending Signed Command Delivery
 # ---------------------------------------------------------------------------
+# Lists of a check-in: anything else in their place is ignored.
+_TELEMETRY_LISTS = ("critical_events", "disks", "services", "containers", "event_logs", "arp_neighbors", "reboot_reasons",
+                    "logged_in_users", "user_accounts")
+
+
+def _age_sec(iso: Any, now: float) -> float:
+    """Seconds since an ISO time; very old when it cannot be read."""
+    try:
+        return now - datetime.datetime.fromisoformat(str(iso).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return math.inf
+
+
+def _look_up_warranty(data_dir: Path, agent_id: str, vendor: str, serial: str, hostname: str, manufacturer: str) -> None:
+    """Asks the maker for the warranty, on a thread of its own: that takes seconds, and neither the check-in nor the
+    lock on the RMM store may wait for it."""
+    try:
+        from lannoc_rmm_features import lookup_hardware_warranty
+        res = lookup_hardware_warranty(data_dir, vendor, serial, device_id=agent_id, hostname=hostname, manufacturer=manufacturer)
+    except Exception:
+        return
+    if not (isinstance(res, dict) and res.get("ok") and isinstance(res.get("item"), dict)):
+        return
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if ag:
+            ag["warranty"] = res["item"]
+            _save_state(data_dir, st)
+
+
 def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], source_ip: str = "") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -657,6 +690,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             ag["serial"] = str(body["serial_number"])[:160]
         # The macOS agent sends FileVault and battery status as "critical events": they are status notes,
         # not alerts (every Mac used to count as an endpoint with alerts).
+        body = {**body, **{k: v if isinstance(v := body.get(k), list) else [] for k in _TELEMETRY_LISTS if k in body}}
         _raw_ev = [str(x)[:300] for x in (body.get("critical_events") or [])[:40]]
         _notes = [e for e in _raw_ev if e.startswith(("FileVault:", "Battery:"))]
         _crit_ev = [e for e in _raw_ev if e not in _notes][:25]
@@ -664,8 +698,9 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
 
         def _num(v: Any) -> Any:
             try:
-                return round(float(v), 1) if v is not None and v != "" else None
-            except (TypeError, ValueError):
+                n = float(v) if v is not None and v != "" else math.nan
+                return round(n, 1) if math.isfinite(n) else None
+            except (TypeError, ValueError, OverflowError):
                 return None
 
         prev_tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
@@ -715,11 +750,12 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 serial_num != prev_serial
                 or (mfg_now and mfg_now != prev_mfg)
                 or not ag.get("warranty_auto_checked")
-                or prev_w.get("needs_api_key") is True
+                # With the key now entered; if the maker still refuses it, not again at every check-in.
+                or (prev_w.get("needs_api_key") is True and _age_sec(ag.get("warranty_auto_checked"), now) > 3600)
             )
             if should_check:
                 try:
-                    from lannoc_rmm_features import detect_warranty_vendor, get_warranty_api_config, lookup_hardware_warranty
+                    from lannoc_rmm_features import detect_warranty_vendor, get_warranty_api_config
                     w_vendor = detect_warranty_vendor(mfg_now, serial_num, allow_serial_guess=(not mfg_now))
                     if w_vendor:
                         # Avoid re-hitting remote API on every heartbeat when key is still missing
@@ -732,13 +768,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                         if not (prev_w.get("needs_api_key") and not has_key and ag.get("warranty_auto_checked") and serial_num == prev_serial and mfg_now == prev_mfg):
                             ag["warranty_auto_checked"] = _now_iso()
                             ag["_warranty_vendor_checked"] = mfg_now
-                            w_res = lookup_hardware_warranty(
-                                data_dir, w_vendor, serial_num,
-                                device_id=agent_id, hostname=str(ag.get("hostname") or ""),
-                                manufacturer=mfg_now,
-                            )
-                            if isinstance(w_res, dict) and w_res.get("ok") and isinstance(w_res.get("item"), dict):
-                                ag["warranty"] = w_res["item"]
+                            threading.Thread(target=_look_up_warranty, daemon=True, args=(
+                                data_dir, agent_id, w_vendor, serial_num, str(ag.get("hostname") or ""), mfg_now)).start()
                     else:
                         ag["warranty_auto_checked"] = _now_iso()
                         ag["_warranty_vendor_checked"] = mfg_now
@@ -749,8 +780,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             body.get("user_accounts"), body.get("logged_in_users")
         )
         ag["telemetry"] = {
-            "cpu_pct": round(float(body["cpu_pct"]), 1) if body.get("cpu_pct") is not None else None,
-            "mem_pct": round(float(body["mem_pct"]), 1) if body.get("mem_pct") is not None else None,
+            "cpu_pct": _num(body.get("cpu_pct")),
+            "mem_pct": _num(body.get("mem_pct")),
             "mem_used_mb": _num(body.get("mem_used_mb")),
             "mem_total_mb": _num(body.get("mem_total_mb")),
             "load_1m": _num(body.get("load_1m")),
@@ -760,8 +791,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "disks_found": [str(d.get("mount") or "")[:240] for d in (body.get("disks") or [])[:16] if isinstance(d, dict)],
             "services": (body.get("services") or [])[:64],
             # From the list when there is one, so that blocked updates stay out; else what the agent counted.
-            "pending_updates": len(open_updates) if avail_updates else int((body.get("pending_updates") if raw_avail is not None else None) or 0),
-            "security_updates": sum(1 for u in open_updates if u.get("severity") in ("security", "critical")) if avail_updates else int(body.get("security_updates") or 0),
+            "pending_updates": len(open_updates) if avail_updates else int(_num(body.get("pending_updates") if raw_avail is not None else None) or 0),
+            "security_updates": sum(1 for u in open_updates if u.get("severity") in ("security", "critical")) if avail_updates else int(_num(body.get("security_updates")) or 0),
             "available_updates": avail_updates,
             "updates_scanned_at": _now_iso() if isinstance(raw_avail, list) and (body.get("updates_scanned") is True or not prev_tel.get("updates_scanned_at")) else str(prev_tel.get("updates_scanned_at") or ""),
             "containers": (body.get("containers") or [])[:32],
@@ -769,7 +800,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "user_accounts": cleaned_accounts,
             "critical_events": _crit_ev,
             "status_notes": _notes[:6],
-            "event_logs": (body.get("event_logs") or [])[:150],
+            # The agent reads its event log every couple of minutes, and sends it only then.
+            "event_logs_at": _now_iso() if "event_logs" in body else prev_tel.get("event_logs_at"),
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
             "antivirus_active": body.get("antivirus_active") if "antivirus_active" in body else prev_tel.get("antivirus_active"),
             "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else (("is On" in _fv) if _fv else prev_tel.get("bitlocker_active")),
@@ -877,16 +909,21 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 "signature": sign_command_payload(ag["signing_key"], un_payload),
                 "alg": "HMAC-SHA256",
             })
-            st["agents"].pop(agent_id, None)
-            _append_audit(data_dir, {
-                "action": "agent_uninstall_delivered",
-                "agent_id": agent_id,
-                "hostname": ag.get("hostname", ""),
-            })
+            # The answer may get lost on the way. The endpoint stays, and gets the order again, until it no longer
+            # checks in (see _drop_uninstalled); removed at once, the agent would be left running for good.
+            if not ag.get("uninstall_delivered_at"):
+                _append_audit(data_dir, {
+                    "action": "agent_uninstall_delivered",
+                    "agent_id": agent_id,
+                    "hostname": ag.get("hostname", ""),
+                })
+            ag["uninstall_delivered_at"] = _now_iso()
 
         _save_state(data_dir, st)
 
         # Evaluate Phase 16.3 Custom Log & Event Alert Rules against freshly ingested telemetry
+        if "event_logs" in body:
+            _event_log.save(data_dir, agent_id, body["event_logs"])
         _evaluate_log_alerts_in_lock(data_dir, st, agent_id, ag)
 
         # Signed Zero-Trust Auto-Update envelope (if enabled OR force-update requested & agent is behind target_version)
@@ -915,6 +952,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         if force_req and not needs_upd and _vt(cur_ver) >= _vt(tgt_ver or "0"):
             # Already up to date: clear the request so it cannot fire later when the version changes.
             ag["force_update_requested"] = False
+            _save_state(data_dir, st)
         if (upd_pol.get("enabled") or force_req) and needs_upd:
             os_n = str(ag.get("os") or "").lower()
             arch_n = str(ag.get("arch") or "").lower()
@@ -1193,6 +1231,7 @@ def revoke_rmm_agent(
             })
         elif delete:
             st["agents"].pop(agent_id, None)
+            _event_log.forget(data_dir, agent_id)
             _save_state(data_dir, st)
             _append_audit(data_dir, {
             "actor": actor,
@@ -2417,6 +2456,12 @@ def get_command_statuses(data_dir: Path, cmd_ids: list[str]) -> dict[str, dict[s
         }
 
 
+def _last_part(text: Any, limit: int) -> str:
+    """The end of a long output: that is where a script says how it went."""
+    s = str(text or "")
+    return s if len(s) <= limit else "[…]\n" + s[-(limit - 4):]
+
+
 def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     cmd_id = str(body.get("cmd_id") or "").strip()
     if not cmd_id:
@@ -2426,11 +2471,14 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
         cmd = st.get("commands", {}).get(cmd_id)
         if not cmd or cmd.get("agent_id") != agent_id:
             return {"ok": False, "error": "Command not found for this agent"}
+        if cmd.get("status") in ("completed", "failed", "cancelled"):
+            # Sent again because our first answer got lost: what follows from a result happens once.
+            return {"ok": True, "cmd_id": cmd_id, "status": cmd["status"], "ignored": True}
         exit_code = int(body.get("exit_code") if body.get("exit_code") is not None else -1)
         cmd["status"] = "completed" if exit_code == 0 else "failed"
         cmd["exit_code"] = exit_code
-        cmd["stdout"] = str(body.get("stdout") or "")[:32000]
-        cmd["stderr"] = str(body.get("stderr") or "")[:16000]
+        cmd["stdout"] = _last_part(body.get("stdout"), 32000)
+        cmd["stderr"] = _last_part(body.get("stderr"), 16000)
         cmd["duration_ms"] = int(body.get("duration_ms") or 0)
         cmd["completed_at"] = _now_iso()
         cmd["finished_ts"] = time.time()
@@ -2524,20 +2572,33 @@ def is_agent_online(ag: dict[str, Any], now: float | None = None) -> bool:
     return not ag.get("revoked") and (time.time() if now is None else now) - float(ag.get("last_seen_ts") or 0) <= ONLINE_GRACE_SEC
 
 
+UNINSTALL_QUIET_SEC = 150  # agents check in every 30 seconds
+
+
+def _drop_uninstalled(data_dir: Path, st: dict[str, Any], now: float) -> bool:
+    """Removes endpoints that got their uninstall order and have not checked in since (call under _STATE_LOCK and save)."""
+    gone = [aid for aid, ag in (st.get("agents") or {}).items()
+            if ag.get("uninstall_delivered_at") and now - float(ag.get("last_seen_ts") or 0) > UNINSTALL_QUIET_SEC]
+    for aid in gone:
+        ag = st["agents"].pop(aid)
+        _event_log.forget(data_dir, aid)
+        _append_audit(data_dir, {"action": "agent_uninstalled", "agent_id": aid, "hostname": ag.get("hostname", "")})
+    return bool(gone)
+
+
 def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         # Its own copy, not the cache: the answer holds most of the state, and copying that out costs more than parsing it.
         st = _load_state(data_dir)
         now = time.time()
-        # Auto-expire stale 'dispatched' commands (their own time limit + 5 min, at least 10 min, with no agent callback)
+        if _drop_uninstalled(data_dir, st, now):
+            _save_state(data_dir, st)
+        # Commands without a result: their own time limit + 5 min, at least 10 min. Also those that already sent some
+        # output ("running"): the agent stops a script at its limit, so later nothing comes any more.
         stale_ids: list[tuple[str, int]] = []
         for cid, c in (st.get("commands") or {}).items():
-            if c.get("status") == "dispatched":
-                disp_at = str(c.get("dispatched_at") or c.get("created_at") or "")
-                try:
-                    age = now - datetime.datetime.fromisoformat(disp_at.replace("Z", "+00:00")).timestamp()
-                except Exception:
-                    age = 9999.0
+            if c.get("status") in ("dispatched", "running"):
+                age = _age_sec(c.get("dispatched_at") or c.get("created_at"), now)
                 limit = max(600, int(c.get("timeout_sec") or 0) + 300)
                 if age > limit:
                     stale_ids.append((cid, limit))
@@ -2545,7 +2606,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         if stale_ids:
             for cid, limit in stale_ids:
                 c = (st.get("commands") or {}).get(cid)
-                if c and c.get("status") == "dispatched":
+                if c and c.get("status") in ("dispatched", "running"):
                     c["status"] = "timed_out"
                     if not c.get("stderr"):
                         c["stderr"] = f"No response from agent within {limit // 60} minutes (agent may have restarted during execution)."
@@ -2915,10 +2976,11 @@ def query_agent_events(
     source: str = "",
     q: str = "",
     limit: int = 100,
+    only_agents: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Filter structured Windows Event Viewer / journald events across one or all RMM agents."""
+    """Events of one or all endpoints, newest first. only_agents: the endpoints the caller may see (None = all)."""
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         agents = st.get("agents") or {}
         ln_f = (log_name or "").strip().lower()
         lv_f = (level or "").strip().lower()
@@ -2930,19 +2992,23 @@ def query_agent_events(
         for aid, ag in agents.items():
             if agent_id and aid != agent_id and str(ag.get("hostname") or "").lower() != agent_id.lower():
                 continue
+            if only_agents is not None and aid not in only_agents:
+                continue
             tel = ag.get("telemetry") or {}
-            raw_evts = tel.get("event_logs") or []
-            if not raw_evts and tel.get("critical_events"):
-                # Synthesize structured rows from legacy string critical_events
+            raw_evts = _event_log.read(data_dir, aid, tel)
+            if raw_evts is None:
+                raw_evts = []
+                # Agents that send no event log: rows from their short list of errors. It has no times, and the time of the
+                # check-in would make every old error look new at each one.
                 for s in tel.get("critical_events") or []:
                     txt = str(s)
                     eid_m = txt.split(":", 1)[0].strip() if ":" in txt else ""
                     raw_evts.append({
-                        "time": tel.get("reported_at") or "",
+                        "time": "",
                         "log": "System",
                         "level": "Error",
                         "event_id": eid_m if eid_m.isdigit() else "",
-                        "source": txt.split(":", 1)[1].strip()[:60] if ":" in txt else "",
+                        "source": txt.split(":", 1)[1].split(" - ", 1)[0].strip()[:60] if ":" in txt else "",
                         "message": txt,
                     })
             for ev in raw_evts:
@@ -2973,6 +3039,7 @@ def query_agent_events(
                     "source": ev_src,
                     "message": ev_msg[:500],
                 })
+        matched.sort(key=lambda e: e["time"], reverse=True)
         return {"ok": True, "events": matched[:max(1, min(int(limit or 100), 300))], "total": len(matched)}
 
 
@@ -5580,7 +5647,7 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
     if not rules or ag.get("revoked"):
         return 0
     tel = ag.get("telemetry") or {}
-    ev_logs = tel.get("event_logs") or []
+    ev_logs = _event_log.read(data_dir, agent_id, tel)
     crit_ev = tel.get("critical_events") or []
     if not ev_logs and not crit_ev:
         return 0
@@ -5620,9 +5687,7 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
         want_lvl = str(r.get("level") or "").strip().lower()
 
         seen, matches = set(counted.get(rid) or []), []
-        for ev in ev_logs:
-            if not isinstance(ev, dict):
-                continue
+        for ev in ev_logs or []:
             if want_log and want_log != "all" and str(ev.get("log") or "").lower() != want_log:
                 continue
             if want_lvl and want_lvl != "all" and str(ev.get("level") or "").lower() != want_lvl:
@@ -5633,10 +5698,12 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
             if pat_re and not pat_re.search(hay):
                 continue
             matches.append((_sha256_hex(f"{ev.get('time')}|{ev.get('log')}|{hay}")[:16], f"[{ev.get('log', stype)} ID:{ev.get('event_id', '-')}] {str(ev.get('message') or '')[:220]}"))
-        if not matches and crit_ev:
+        # On Windows the short list holds errors of the System log; it only counts when the agent sends no event log.
+        win = stype == "windows_event"
+        if ev_logs is None and (not win or (want_log in ("", "all", "system") and want_lvl in ("", "all", "error"))):
             for line in crit_ev:
                 s = str(line)
-                if want_eid and want_eid not in s:
+                if want_eid and (s.split(":", 1)[0].strip() != want_eid if win else want_eid not in s):
                     continue
                 if pat_re and not pat_re.search(s):
                     continue
@@ -6846,16 +6913,42 @@ def abort_rolling_run(data_dir: Path, run_id: str, actor: str = "admin") -> dict
         return {"ok": True, "run": cur}
 
 
+BULK_MAX_AGENTS = 500
+_WRONG_SHELL = {"error_key": "v91ErrShellOs", "reason": "Wrong shell for its system",
+                "error": "PowerShell scripts run only on Windows, Bash scripts only on Linux and macOS."}
+
+
+def _bulk_answer(action: str, dispatched: list[str], skipped: list[dict[str, Any]]) -> dict[str, Any]:
+    """What was sent where. When nothing was, the answer is an error with the reason of the first endpoint."""
+    out = {"ok": bool(dispatched), "action": action, "count": len(dispatched), "dispatched": dispatched, "skipped": skipped}
+    if not dispatched and skipped:
+        out.update({"error": skipped[0]["reason"], **{k: skipped[0][k] for k in ("error_key", "error_params") if k in skipped[0]}})
+    return out
+
+
 def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     """Execute a bulk action across multiple RMM endpoints (with optional rolling mode)."""
     action = str(body.get("action") or "").strip().lower()
-    agent_ids = [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()]
-    agent_ids = list(dict.fromkeys(agent_ids))[:100]
+    ids = body.get("agent_ids")
+    agent_ids = list(dict.fromkeys(str(x).strip() for x in (ids if isinstance(ids, list) else []) if str(x).strip()))
     rolling = bool(body.get("rolling", False))
     if not agent_ids:
         return {"ok": False, "error_key": "epErrNoTargets", "error": "Select at least one endpoint"}
+    if len(agent_ids) > BULK_MAX_AGENTS:
+        return {"ok": False, "error_key": "v91ErrBulkMax", "error_params": {"n": BULK_MAX_AGENTS}, "error": f"Select at most {BULK_MAX_AGENTS} endpoints at a time."}
     if action not in ("updates", "script", "force_update", "assign_location", "reboot"):
         return {"ok": False, "error": f"Unknown bulk action: {action}"}
+
+    skipped: list[dict[str, Any]] = []
+    if action == "script":
+        with _STATE_LOCK:
+            os_by_id = {aid: ag.get("os") for aid, ag in (_load_state_ro(data_dir).get("agents") or {}).items()}
+        shell = str(body.get("shell") or "bash")
+        wrong = [a for a in agent_ids if a in os_by_id and not shell_fits_os(shell, os_by_id[a])]
+        skipped = [{"agent_id": a, **_WRONG_SHELL} for a in wrong]
+        agent_ids = [a for a in agent_ids if a not in set(wrong)]
+        if not agent_ids:
+            return {"ok": False, **_WRONG_SHELL, "action": action, "count": 0, "dispatched": [], "skipped": skipped}
 
     if rolling and action in ("updates", "reboot", "script") and len(agent_ids) > 1:
         rr = start_rolling_run(
@@ -6869,21 +6962,25 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
             wait_timeout_sec=int(body.get("rolling_wait_sec") or 300),
             actor=actor,
         )
-        return {"ok": bool(rr.get("ok")), "action": action, "rolling": True, "run": rr.get("run"), "count": len(agent_ids), "error": rr.get("error", "")}
+        steps = [s["agent_id"] for s in (rr.get("run") or {}).get("steps") or []]
+        skipped += [{"agent_id": a, "error_key": "v84ErrAgentNotFound", "reason": "Unknown or revoked"} for a in agent_ids if a not in steps]
+        return {**rr, "action": action, "rolling": True, "count": len(steps), "skipped": skipped}
 
     dispatched: list[str] = []
-    skipped: list[dict[str, str]] = []
     if action == "assign_location":
         cust_id = str(body.get("customer_id") or "").strip()[:64]
-        cust_name = str(body.get("customer_name") or "").strip()[:100]
         site = str(body.get("site") or "").strip()[:64]
         with _STATE_LOCK:
             st = _load_state(data_dir)
+            cust = next((c for c in st.get("customers") or [] if c.get("id") == cust_id), None)
+            if cust_id and not cust:
+                return {"ok": False, "error_key": "v63ErrGone", "error": "Unknown customer"}
+            cust_name = str((cust or {}).get("name") or "")[:100]
             agents = st.get("agents") or {}
             for aid in agent_ids:
                 ag = agents.get(aid)
                 if not ag or ag.get("revoked"):
-                    skipped.append({"agent_id": aid, "reason": "Unknown or revoked"})
+                    skipped.append({"agent_id": aid, "error_key": "v84ErrAgentNotFound", "reason": "Unknown or revoked"})
                     continue
                 if "customer_id" in body:
                     ag["customer_id"] = cust_id
@@ -6896,7 +6993,7 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
                 dispatched.append(aid)
             _save_state(data_dir, st)
             _append_audit(data_dir, {"action": "bulk_assign_location", "count": len(dispatched), "customer": cust_name, "site": site, "actor": actor})
-        return {"ok": len(dispatched) > 0, "action": action, "count": len(dispatched), "dispatched": dispatched, "skipped": skipped}
+        return _bulk_answer(action, dispatched, skipped)
 
     for aid in agent_ids:
         if action == "updates":
@@ -6904,7 +7001,7 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
         elif action == "reboot":
             r = queue_agent_reboot(data_dir, aid, actor=actor)
         elif action == "force_update":
-            r = request_force_agent_update(data_dir, aid)
+            r = request_force_agent_update(data_dir, aid, actor=actor)
         elif action == "script":
             r = dispatch_signed_command(
                 data_dir, aid, str(body.get("script") or ""),
@@ -6918,8 +7015,8 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
         if r.get("ok"):
             dispatched.append(aid)
         else:
-            skipped.append({"agent_id": aid, "reason": str(r.get("error") or "skipped")})
-    return {"ok": len(dispatched) > 0, "action": action, "count": len(dispatched), "dispatched": dispatched, "skipped": skipped}
+            skipped.append({"agent_id": aid, "reason": str(r.get("error") or "skipped"), **{k: r[k] for k in ("error_key", "error_params") if k in r}})
+    return _bulk_answer(action, dispatched, skipped)
 
 
 # The Python edition of the agent (lannoc-rmm-agent.py) for Linux devices without a native build.
@@ -6977,6 +7074,10 @@ fi
 GOT="$("$PY" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$TMP")"
 if [ "$GOT" != "{sha}" ]; then echo "[Z9] Download check failed (SHA-256 mismatch)."; rm -f "$TMP"; exit 1; fi
 
+# Enroll first: when that fails (an expired token, no connection), the agent that runs now stays as it is.
+mkdir -p "$CFG_DIR"; chmod 700 "$CFG_DIR"
+"$PY" "$TMP" enroll --server '{srv}' --token '{enroll_token}' --config "$CFG_DIR/config.json"{pin_flag}{exec_flag} || {{ rm -f "$TMP"; exit 1; }}
+
 # Stop an existing agent of either kind so the device does not run two.
 if command -v systemctl >/dev/null 2>&1; then
   systemctl disable --now lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
@@ -6984,9 +7085,7 @@ fi
 [ -x /etc/init.d/lannoc-rmm ] && /etc/init.d/lannoc-rmm stop 2>/dev/null || true
 pkill -f "lannoc-agent[.]py run" 2>/dev/null || true
 
-mv "$TMP" "$AGENT"; chmod 755 "$AGENT"
-mkdir -p "$CFG_DIR"; chmod 700 "$CFG_DIR"
-"$PY" "$AGENT" enroll --server '{srv}' --token '{enroll_token}' --config "$CFG_DIR/config.json"{pin_flag}{exec_flag}
+mv -f "$TMP" "$AGENT"; chmod 755 "$AGENT"
 RUN="$PY $AGENT run --config $CFG_DIR/config.json"
 
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
@@ -7068,21 +7167,26 @@ case "$ARCH" in
   *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
 esac
 
+# Next to its final place, then moved there: a program that is running cannot be written to. An agent that runs now
+# stays as it is until the download and the enrollment have worked.
+mkdir -p /usr/local/bin
+NEW="$(mktemp /usr/local/bin/.lannoc-agent.XXXXXX)"
+trap 'rm -f "$NEW"' EXIT
+echo "[Z9] Downloading $BIN from GitHub Releases..."
+curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o "$NEW"
+chmod 0755 "$NEW"
+
+mkdir -p /etc/lannoc-agent
+chmod 0700 /etc/lannoc-agent
+"$NEW" enroll --server '{srv}' --token '{enroll_token}' --config /etc/lannoc-agent/config.json{pin_flag}{exec_flag}{_failover_flag(failover_urls)}
+chmod 0600 /etc/lannoc-agent/config.json
+mv -f "$NEW" /usr/local/bin/lannoc-agent
+
 # Replace the legacy Python agent if it is installed, so the device does not run two agents.
 if systemctl list-unit-files lannoc-rmm.service >/dev/null 2>&1; then
   systemctl disable --now lannoc-rmm.service 2>/dev/null || true
   rm -f /etc/systemd/system/lannoc-rmm.service /usr/local/bin/lannoc-agent.py
-  systemctl daemon-reload 2>/dev/null || true
 fi
-
-echo "[Z9] Downloading $BIN from GitHub Releases..."
-curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /usr/local/bin/lannoc-agent
-chmod 0755 /usr/local/bin/lannoc-agent
-
-mkdir -p /etc/lannoc-agent
-chmod 0700 /etc/lannoc-agent
-/usr/local/bin/lannoc-agent enroll --server '{srv}' --token '{enroll_token}' --config /etc/lannoc-agent/config.json{pin_flag}{exec_flag}{_failover_flag(failover_urls)}
-chmod 0600 /etc/lannoc-agent/config.json
 
 cat >/etc/systemd/system/lannoc-agent.service <<'UNIT'
 [Unit]
@@ -7102,7 +7206,8 @@ WantedBy=multi-user.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable --now lannoc-agent.service
+systemctl enable lannoc-agent.service
+systemctl restart lannoc-agent.service  # also an agent that was running: it has a new program and a new config
 echo "[Z9] Agent enrolled and running via systemd."
 """
 
@@ -7151,26 +7256,35 @@ New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
 
 $ProgressPreference = 'SilentlyContinue'
 try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 }} catch {{}}
+$WinArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') {{ 'aarch64' }} else {{ 'x86_64' }}
+$BinName = "lannoc-agent-windows-$WinArch.exe"
+$ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
+$NewExe = Join-Path $InstallDir 'lannoc-agent-new.exe'
+$CfgPath = Join-Path $DataDir 'config.json'
+# Download and enroll first: when that fails (an expired token, no connection), the agent that runs now stays as it is.
+Write-Host "[Z9] Downloading $BinName..."
+Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/stsfin/lannoc/releases/latest/download/$BinName" -OutFile $NewExe
+& $NewExe enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}{_failover_flag(failover_urls)}
+# A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
+# still install and start a service without a config.
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $CfgPath)) {{
+    $code = $LASTEXITCODE
+    Remove-Item -Path $NewExe -Force -ErrorAction SilentlyContinue
+    throw "Enrollment failed (exit $code). Check that the token is valid and not expired."
+}}
+
 # Stop any existing native or legacy PowerShell agent process/task/service before replacing binary
 Stop-ScheduledTask -TaskName 'LANNOCAgent' -ErrorAction SilentlyContinue
 Stop-Service -Name 'LANNOCAgent' -Force -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {{ $_.CommandLine -like '*lannoc-rmm-agent.ps1*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}
 Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Remove-Item -Path (Join-Path $InstallDir 'lannoc-rmm-agent.ps1') -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 600
-$WinArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') {{ 'aarch64' }} else {{ 'x86_64' }}
-$BinName = "lannoc-agent-windows-$WinArch.exe"
-Write-Host "[Z9] Downloading $BinName..."
-$ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
-Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/stsfin/lannoc/releases/latest/download/$BinName" -OutFile $ExePath
+foreach ($try in 1..10) {{  # Windows frees the file of a stopped program a moment later
+    Start-Sleep -Milliseconds 600
+    try {{ Move-Item -Path $NewExe -Destination $ExePath -Force; break }} catch {{ if ($try -eq 10) {{ throw }} }}
+}}
 $IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
 try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile $IconFile -TimeoutSec 10 }} catch {{}}
-
-$CfgPath = Join-Path $DataDir 'config.json'
-& $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}{_failover_flag(failover_urls)}
-# A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
-# still install and start a service without a config.
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $CfgPath)) {{ throw "Enrollment failed (exit $LASTEXITCODE). Check that the token is valid and not expired." }}
 
 # Lock down config.json ACL to SYSTEM and Administrators only
 icacls $CfgPath /inheritance:r /grant:r '*S-1-5-18:(F)' '*S-1-5-32-544:(F)' | Out-Null
@@ -7421,7 +7535,12 @@ EOF
 sudo chown root:wheel "$PLIST"
 sudo chmod 0644 "$PLIST"
 sudo launchctl bootout system "$PLIST" 2>/dev/null || true
-sudo launchctl bootstrap system "$PLIST"
+# An agent that was running takes a moment to end, and until then launchd refuses the new one.
+for try in 1 2 3 4 5 6 7 8 9; do
+  sudo launchctl bootstrap system "$PLIST" 2>/dev/null && break
+  sleep 1
+done
+sudo launchctl print system/io.lannoc.rmm-agent >/dev/null 2>&1 || sudo launchctl bootstrap system "$PLIST"
 echo "Z9 Control Center macOS RMM Agent installed and running!"
 """
 
@@ -8236,6 +8355,11 @@ def accept_fim_baseline(data_dir: Path, agent_id: str, path: str = "", actor: st
 # ---------------------------------------------------------------------------
 # Phase 23.2: End-User Self-Service Tray Support Requests
 # ---------------------------------------------------------------------------
+SUPPORT_WINDOW_SEC = 600
+SUPPORT_MAX_PER_AGENT = 5
+SUPPORT_MAX_ALL = 40
+
+
 def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     """Receive an end-user 'Request Remote Support' submission from the Windows/macOS tray icon."""
     aid = str(body.get("agent_id") or "").strip()
@@ -8251,11 +8375,18 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
         agents = st.get("agents") or {}
         ag = agents.get(aid) if aid else None
         if not ag and hostname:
-            hl = hostname.lower()
-            ag = next((a for a in agents.values() if isinstance(a, dict) and not a.get("revoked") and str(a.get("hostname") or "").lower() == hl), None)
-        if not ag:
+            # A computer enrolled again is in the list twice: the one that checked in last.
+            same = [a for a in agents.values() if isinstance(a, dict) and not a.get("revoked") and str(a.get("hostname") or "").lower() == hostname.lower()]
+            ag = max(same, key=lambda a: float(a.get("last_seen_ts") or 0), default=None)
+        if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown endpoint"}
         matched_id = str(ag.get("agent_id") or "")
+        # Anybody who can reach the server may send these, and each makes an alert and perhaps a helpdesk ticket.
+        now = time.time()
+        recent = [r for r in st.get("support_requests") or [] if _age_sec(r.get("ts"), now) < SUPPORT_WINDOW_SEC]
+        if len(recent) >= SUPPORT_MAX_ALL or sum(r.get("agent_id") == matched_id for r in recent) >= SUPPORT_MAX_PER_AGENT:
+            return {"ok": False, "too_many": True, "error_key": "authTooManyAttempts", "error_params": {"s": SUPPORT_WINDOW_SEC},
+                    "error": "Too many support requests. Try again later."}
         req_id = "sup_" + secrets.token_hex(4)
         alerts = ag.setdefault("alerts", [])
         alerts.append({
@@ -8281,7 +8412,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
         st["support_requests"] = reqs[-100:]
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "rmm_support_request", "agent_id": matched_id, "user": user, "message": message[:160]})
-    return {"ok": True, "request_id": req_id, "agent_id": matched_id}
+    return {"ok": True, "request_id": req_id}
 
 
 # ---------------------------------------------------------------------------
@@ -8455,6 +8586,8 @@ def emit_rmm_event(kind: str, payload: dict[str, Any]) -> int:
 
 def wait_rmm_events(since_seq: int = 0, timeout_sec: float = 20.0) -> list[dict[str, Any]]:
     with _SSE_COND:
+        if since_seq > _SSE_SEQ:  # numbered before the server restarted
+            since_seq = 0
         items = [e for e in _SSE_EVENTS if e["seq"] > since_seq]
         if items:
             return items

@@ -146,12 +146,15 @@ def _route_companion_ps1(req: Any) -> None:
         "$Dir = Join-Path $env:LOCALAPPDATA 'LAN-NOC-Companion'\r\n"
         "New-Item -ItemType Directory -Force -Path $Dir | Out-Null\r\n"
         "$Exe = Join-Path $Dir 'lannoc-companion.exe'\r\n"
+        "$New = Join-Path $Dir 'lannoc-companion-new.exe'\r\n"
         "Write-Host \"Downloading $Bin (non-enrolled Tech Companion)...\"\r\n"
-        "Invoke-WebRequest -UseBasicParsing -Uri \"https://github.com/stsfin/lannoc/releases/latest/download/$Bin\" -OutFile $Exe\r\n"
+        "Invoke-WebRequest -UseBasicParsing -Uri \"https://github.com/stsfin/lannoc/releases/latest/download/$Bin\" -OutFile $New\r\n"
+        "Get-Process -Name 'lannoc-companion' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n"
+        # The file of a running program cannot be replaced, and Windows frees it a moment after the end.
+        "foreach ($try in 1..10) { Start-Sleep -Milliseconds 400; try { Move-Item -Path $New -Destination $Exe -Force; break } catch { if ($try -eq 10) { throw } } }\r\n"
         "$RunKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\r\n"
         f"$CompArgs = '{ps_args}'\r\n"
         "Set-ItemProperty -Path $RunKey -Name 'LANNOCCompanion' -Value \"`\"$Exe`\" $CompArgs\" -Type String\r\n"
-        "Get-Process -Name 'lannoc-companion' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n"
         "Start-Process -FilePath $Exe -ArgumentList $CompArgs -WindowStyle Hidden\r\n"
         "Write-Host 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 as your own user (not enrolled in RMM).' -ForegroundColor Green\r\n"
     )
@@ -161,6 +164,7 @@ def _route_companion_ps1(req: Any) -> None:
 def _route_companion_sh(req: Any) -> None:
     comp_origin = _companion_origin(req)
     sh_args = f"companion --allow-origin {comp_origin}" if comp_origin else "companion"
+    plist_args = "".join(f"    <string>{a}</string>\n" for a in sh_args.split())
     sh_script = (
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
@@ -177,11 +181,37 @@ def _route_companion_sh(req: Any) -> None:
         "  linux:aarch64|linux:arm64)   BIN='lannoc-agent-linux-aarch64' ;;\n"
         "  *) echo \"Unsupported platform: $OS/$ARCH\"; exit 1 ;;\n"
         "esac\n"
+        "EXE=\"$HOME/.local/bin/lannoc-companion\"\n"
         "mkdir -p \"$HOME/.local/bin\"\n"
-        "curl -fsSL \"https://github.com/stsfin/lannoc/releases/latest/download/$BIN\" -o \"$HOME/.local/bin/lannoc-companion\"\n"
-        "chmod 0755 \"$HOME/.local/bin/lannoc-companion\"\n"
+        # Moved into place: a program that is running cannot be written to.
+        "curl -fsSL \"https://github.com/stsfin/lannoc/releases/latest/download/$BIN\" -o \"$EXE.new\"\n"
+        "chmod 0755 \"$EXE.new\"\n"
+        "mv -f \"$EXE.new\" \"$EXE\"\n"
         "pkill -f 'lannoc-companion companion' 2>/dev/null || true\n"
-        f"nohup \"$HOME/.local/bin/lannoc-companion\" {sh_args} >/dev/null 2>&1 &\n"
+        # Start it at every sign-in too, as the Windows installer does.
+        "if [ \"$OS\" = darwin ]; then\n"
+        "  PLIST=\"$HOME/Library/LaunchAgents/fi.z9.tech-companion.plist\"\n"
+        "  mkdir -p \"$HOME/Library/LaunchAgents\"\n"
+        "  cat >\"$PLIST\" <<EOF\n"
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+        "<plist version=\"1.0\"><dict>\n"
+        "  <key>Label</key><string>fi.z9.tech-companion</string>\n"
+        "  <key>ProgramArguments</key><array>\n"
+        "    <string>$EXE</string>\n"
+        f"{plist_args}"
+        "  </array>\n"
+        "  <key>RunAtLoad</key><true/>\n"
+        "</dict></plist>\n"
+        "EOF\n"
+        "else\n"
+        "  mkdir -p \"$HOME/.config/autostart\"\n"
+        f"  printf '%s\\n' '[Desktop Entry]' 'Type=Application' 'Name=Z9 Tech Companion' \"Exec=\\\"$EXE\\\" {sh_args}\" 'NoDisplay=true' >\"$HOME/.config/autostart/z9-tech-companion.desktop\"\n"
+        "fi\n"
+        f"nohup \"$EXE\" {sh_args} >/dev/null 2>&1 &\n"
+        "PID=$!\n"
+        "sleep 1\n"
+        "kill -0 \"$PID\" 2>/dev/null || { echo \"The Tech Companion ended right after its start. Run it by hand to see why: $EXE companion\"; exit 1; }\n"
         "echo 'Z9 Control Center Tech Companion installed & running on 127.0.0.1:17945 as your own user (not enrolled in RMM).'\n"
     )
     req.send_bytes(200, "text/plain; charset=utf-8", sh_script.encode("utf-8"))

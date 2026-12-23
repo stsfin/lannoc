@@ -31,9 +31,18 @@ def _step_up(req: Any, body: dict[str, Any], message: str) -> tuple[bool, dict[s
         return True, None
     stp = req.check_step_up(body)
     if not stp:
-        req.send(403, {"ok": False, "step_up_required": True, "error": message})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "liveErrStepUp", "error": message})
         return False, None
     return True, stp
+
+
+def _restart_step_up(req: Any, body: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:
+    """Like _step_up, but always: a restart interrupts whoever works on that computer."""
+    if not req.step_up_available():
+        req.send(403, {"ok": False, "error_key": "v91ErrRestartStepUp",
+                       "error": "Restarting an endpoint needs an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+        return False, None
+    return _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint.")
 
 
 def _locked(req: Any, body: dict[str, Any], agent_ids: list[Any]) -> bool:
@@ -103,13 +112,8 @@ def _route_reboot(req: Any) -> None:
     body = req.body() or {}
     if not _allowed(req, "rmm_scripting"):
         return
-    # Always confirmed: a restart interrupts whoever works on that computer.
-    if not req.step_up_available():
-        req.send(403, {"ok": False, "error": "Restarting an endpoint needs an Admin PIN or SSO for confirmation. Set one up under Settings first."})
-        return
-    stp = req.check_step_up(body)
-    if not stp:
-        req.send(403, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint."})
+    go, stp = _restart_step_up(req, body)
+    if not go:
         return
     if _locked(req, body, [body.get("agent_id")]):
         return
@@ -130,7 +134,7 @@ def _route_bulk_action(req: Any) -> None:
         return
     stp = None
     if act in ("reboot", "script"):
-        go, stp = _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required.")
+        go, stp = _restart_step_up(req, body) if act == "reboot" else _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required.")
         if not go:
             return
     if act == "reboot" and _locked(req, body, list(body.get("agent_ids") or [])):
@@ -155,25 +159,25 @@ def _route_events(req: Any) -> None:
         event_id=str(req.query("event_id")),
         source=str(req.query("source")),
         q=str(req.query("q")),
+        only_agents=seen,
     )
-    if seen is not None:
-        res["events"] = [e for e in res.get("events") or [] if str(e.get("agent_id") or "") in seen]
-        res["total"] = len(res["events"])
     req.send(200, res)
 
 
 def _stream_events(req: Any, seen: set[str] | None) -> None:
-    """Server-Sent Events: RMM telemetry and command chunks after ?since=, or a keepalive after ~15 s."""
+    """Server-Sent Events: RMM telemetry and command chunks after ?since=, or a keepalive after ~15 s. One batch, then the
+    connection ends; the browser's EventSource comes back by itself and says what it had last (Last-Event-ID)."""
     try:
-        since = int(req.query("since", "0") or 0)
+        since = int(req.headers.get("Last-Event-ID") or req.query("since", "0") or 0)
     except (TypeError, ValueError):
         since = 0
     http = req.http
     http.send_response(200)
     http.send_header("Content-Type", "text/event-stream; charset=utf-8")
     http.send_header("Cache-Control", "no-cache")
-    http.send_header("Connection", "keep-alive")
+    http.send_header("Connection", "close")
     http.end_headers()
+    http.close_connection = True
     try:
         evs = _rmm.wait_rmm_events(since_seq=since, timeout_sec=15.0)
         if seen is not None:
