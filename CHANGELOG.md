@@ -12,6 +12,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Mail Password and Alert Token Sent to a New Address**: After changing the mail server or the webhook address, the saved password or token went to the new one. They are now used only for the server they were saved for, and an alert no longer follows a redirect.
 - **Report Settings Visible to Everyone**: Any signed-in user could read the mail server, user name and client ID. They need an administrator now.
 - **Device Names Could Ping Everyone**: A device called *@everyone* pinged the whole Discord or Slack channel.
+- **Device Passwords Sent to Another Address**: A test of another address used the saved iLO or modem password there, and iLO, MikroTik, Aruba and Nebula followed redirects with the password or key. The saved one now stays with its device, and redirects are refused.
 
 ### Added & Changed
 - **Windows Event Logs**: The *Windows Event Viewer Explorer*, log alert rules and the *Windows Event* flow trigger only ever saw the last 8 errors of the System log. With the next agent version they get the 50 newest warnings and errors of System and of Application with their times, and the 20 newest failed audits of Security, such as failed sign-ins.
@@ -33,6 +34,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Report Card Says What Happened**: It shows when the last report was sent and why the newest one failed. Errors of the mail server, Google, Microsoft and the alert services are translated in all 31 languages.
 - **Reports Without Cut Names**: Long device names, IPv6 addresses and lines are printed in full, with letters like ä and é. The full report has the events too, and days until a certificate expires are counted from today.
 - **Alerts Say Z9**: Their titles start with *[Z9]* instead of *[LanMap]*. **Check your filters if they look for the old one.** The JSON for generic webhooks still has `"source": "lanmap"`.
+- **Switches and Servers in the Status Scan**: *Auto-sync during status scans* only worked for the Sagemcom modem. It now works for MikroTik RouterOS and SwOS, HP Aruba, Aruba Central, HP iLO, Zyxel Nebula and SNMP too, and all are read at the same time. **Active devices of the *Network devices* list are now read by every scan.**
+- **What a Switch or Server Refused**: The test and sync of these devices say what is wrong in all 31 languages: a wrong password, something else at the address, or no answer. With several devices, each error has its device's name, and the badge of a card shows the last error.
+- **More From Your Devices**: PoE power of HP Aruba ports, clients of Aruba Central access points, all access points instead of the first 100, neighbours Nebula switches report, and the port speeds and models of SwOS and SwOS Lite.
 
 ### Fixed
 - **Bulk Scripts and Restarts From the Page Never Ran**: With an Admin PIN set, the page sent a wrong confirmation and the server refused every one.
@@ -73,6 +77,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Backup Messages in Your Language**: Errors of map backups, the offsite backup and Google Drive, with Google's own reason, were English or missing.
 - **Backup Alerts Never Went Out**: The alert for a failed offsite or Google Drive backup, new since the last release, stopped with an error of its own.
 - **Digest Said Sent When It Was Not**: *Send Digest Now* reported success with alerts switched off, during the cooldown and when the service refused it.
+- **HP iLO Test That Always Passed**: A wrong password was reported as connected, with a made-up health of *OK*. A server could also be written onto another device with *ilo* in its name, such as *Silo*.
+- **Locked Out After One Wrong Password**: HP Aruba, SwOS and the Sagemcom modem were asked up to three times with the same wrong password, which locks some of them. Now once. The modem is also signed out after each reading.
+- **MikroTik RouterOS Over the API**: Signing in failed on versions before 6.43, and long answers could be cut. Devices without a password were refused.
+- **SwOS Took Any Web Page for a Switch**: Another device at the address was shown as connected with no ports.
+- **Aruba Central Stopped After Two Hours**: The new refresh token was thrown away, so the next renewal failed for good. It is saved now.
+- **Nebula Devices Offline by Mistake**: When Nebula did not tell the state, its devices were set offline, and a failed request showed as no devices. A device could also get the address of one with a similar MAC.
+- **SNMPv1 Devices Without a Value**: One missing value emptied the whole answer. More than 64 ports are counted now, and a late answer is no longer taken for the next one.
+- **Errors When Saving Settings**: What is wrong with an address or number was shown in English on every card.
 - **Telegram Alerts Sent to Discord**: An address left from another service was used even with a bot token.
 - **Alerts That Were Too Long**: Discord and Telegram refused them. They are shortened now.
 - **Microsoft 365 Reports Stopped After 90 Days**: The new sign-in token that Microsoft gives each time was not saved.

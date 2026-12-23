@@ -929,6 +929,34 @@ Audit progress:
     - Tracked domains and certificates are only checked by hand.
     - Alerts and reports are written in English.
   - *Tests*: `test_report_mail_and_alert_delivery`, `test_report_and_alert_routes`, `test_alert_followup`.
+- **Batch 27 (*Test* and *Sync* of switches, routers and servers)**
+  - *Result* (17 features: test and sync of eight brands, and reading them in the status scan):
+    - 0 worked in every case. 16 worked in part: right with a healthy device, wrong with a refused password, a fault or a stranger at the address.
+    - 1 did not work: *Auto-sync during status scans* only read the Sagemcom modem.
+  - *Fixed*:
+    - HP iLO: a wrong password passed the test, and the health was made up.
+    - SwOS: any web page counted as a switch. SwOS Lite and higher speeds were not read.
+    - RouterOS: old sign-in, long words of the API, devices without a password.
+    - HP Aruba: three tries with a wrong password. MAC address and PoE were never filled.
+    - Aruba Central: the new refresh token was lost, only 100 access points, no clients.
+    - Zyxel Nebula: faults shown as 0 devices, unknown state as offline, reported neighbours never read.
+    - Sagemcom: errors swallowed, never signed out.
+    - SNMP: one missing value emptied an SNMPv1 answer.
+    - All: redirects followed with the password, a saved password used for another address, devices matched by a part of their name, English errors.
+    - Saving settings dropped the translation of every error.
+  - *For developers*:
+    - `lannoc_client_sync.py` has the shared parts: `ask_device()` for a request, `find_node()` for the map device, `test_secret()` for the saved password, `read_all()` to ask several at once.
+    - A client reads before the scan lock and merges inside it.
+    - An error is a `KeyedError`. `problem()` turns it into the entry the page shows from `errorList` and `lastProblems`.
+    - `lannoc_client_scan.py` reads the clients during a scan. A new client joins through `_network_clients()`.
+    - The hidden cards of Sagemcom, SwOS, RouterOS and Aruba are gone. The *Network devices* card is the only place.
+  - *Tried*:
+    - Made-up devices of all eight brands: right and wrong passwords, redirects, a stranger, missing values.
+    - In a browser in Finnish: iLO, Nebula, Aruba Central, SNMP, the *Network devices* list, import and the inspector.
+    - SNMP v1 and v2c on a real MikroTik CSS326 (SwOS 2.19), only reading.
+  - *Not tried*: a real Sagemcom, iLO, RouterOS, SwOS sign-in, Nebula, Aruba switch or Aruba Central.
+  - *Left*: Nebula's neighbours follow its published description and may be named differently on a real switch.
+  - *Tests*: `test_network_client_answers`, `test_network_client_routes`, `test_network_devices`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
