@@ -871,7 +871,8 @@ Audit progress:
     - A real Home Assistant 2026.4, read only: sign-in, version, units, the room template. It had no thermostats.
     - The Matter and Thread scan in a real network.
     - Made-up hubs for the rest, and the pages in a browser in Finnish.
-  - *Not tried*: a real DIRIGERA, Hue Bridge or Homey, a real thermostat, pushing sensors to a real Home Assistant.
+    - Jonne's real DIRIGERA with 70 devices on v5.29.0: rooms, batteries and offline states are right.
+  - *Not tried*: a real Hue Bridge or Homey, a real thermostat, pushing sensors to a real Home Assistant.
   - *Tests*: `test_smart_home_hubs`, `test_smart_home_routes`, `test_new_device_names`.
 - **Batch 25 (backups: map backups, offsite copy, Google Drive)**
   - *Result* (14 features):
@@ -1052,6 +1053,36 @@ Audit progress:
   - *Not tried*: a real helpdesk, a real reverse proxy, the site agent at another site.
   - *Left*: an open page does not notice changes made by the server (on the roadmap), the helpdesk settings have no page (part of the desktop tickets page on the roadmap), one API key with full rights, no limit on how often a call may come.
   - *Tests*: `test_inbound_routes`.
+- **Batch 32 (what Z9 works out from the map)**
+  - *Result*, 19 features:
+    - 5 worked as promised: history, new devices, Ansible inventory, VPN overlay settings, public status page.
+    - 14 worked in part: health score, device history, VLAN and port audit, VPN list, sites, public address, blocklists, DNS blocker, what-if simulator, compliance pack, replay clip, enterprise demo, device runbook, dashboard profiles.
+  - *Fixed*:
+    - Health score: an empty map had 100 points, everything offline 87.
+    - Device history: one outage twice, ports kept as objects left out, wrong order across time zones.
+    - Runbook: the cable colour was erased, the map version did not go up.
+    - What-if: cutting the internet isolated nothing, automations were matched by parts of a name.
+    - Audit: ports of services and the inner port of a forwarding were ignored.
+    - Replay clip: nothing moved, unreadable times counted as now.
+    - Profiles: four tabs dropped without a word, read-only did not last, the last one could not be deleted.
+    - Addresses: any text was taken for an IPv4 address, IPv6 skipped the blocklists.
+    - VPN list: wrong kind, made-up other end, one end enough for *online*.
+    - Demo: own internet lines replaced, failed backup ignored. The standby copy had the same fault.
+    - Router outages were kept under a kind no page knows.
+  - *For developers*:
+    - `node_ports()` and `ip_or_blank()` in `lannoc_common.py`: the open ports of a device, and an address from an outside answer.
+    - `leave_demo()` in `lannoc_backup_routes.py` belongs to every way of putting another map in place. `replace_map()` calls it.
+    - WAN events of the router are `wan_down` and `wan_up` with the node `wan`.
+  - *Tried*: made-up maps and answers. In a browser in Finnish: scores, runbook, a read-only profile, the replay clip.
+  - *Not tried*: a real blocklist entry, a real sign-in page, real Tailscale peers.
+  - *Left*: the picture of the replay clip is in English.
+  - *Tests*: `test_insight_routes`.
+- **WAN speed test (reported by Jonne)**
+  - *Cause*: one 8 MB download over one connection, two methods in one curve, and results of the Speedtest Tracker read in no order.
+  - *How it works*: `lannoc_wan_speedtest.py` keeps the results. `lannoc_speedtest_tracker.py` starts and reads tests on the Tracker, `lannoc_wan_measure.py` measures without one.
+  - *Good to know*: Cloudflare allows each address only so much data per hour. A run moves at most 160 MB each way, and a refusal is said in plain words.
+  - *Not tried*: a real Speedtest Tracker.
+  - *Tests*: `test_speed_tests`, `test_wan_speedtest_merge`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

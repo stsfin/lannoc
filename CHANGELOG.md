@@ -8,9 +8,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Webhooks Told Strangers Which Flows Exist**: A call with a wrong secret could tell an unknown flow from a known one, and whether its webhook was turned off. Without the right secret every answer is now the same.
 - **Sender in the Webhook Log Could Be Faked**: The log took the address from a header anyone can write. It now shows the address of the connection, and behind it the one a proxy names.
 - **Remote Site Agents Are Checked**: What a site agent reports must be a real IP address, and names are cut to 64 characters.
+- **Speedtest Tracker Token**: The saved token was sent to any address typed in the test box. It now goes only to the address it was saved with.
 
 ### Added & Changed
 - **API Description**: `/api/docs` was not valid OpenAPI and used an old product name. It now lists the sign-in, the fields and the answers of every call, and also the flow webhooks and the ticket inbox. The manual has a new page for them.
+- **Speedtest Tracker for Every Speed Test**: With the box ticked, the three speed test buttons and the schedule all start a real test on your Speedtest Tracker, and every card shows its results. **The token there needs the right to run speed tests**, not only to read results. Without it Z9 says so.
+- **Lists in the Side Panel Fold Up**: *Connections*, *Devices by Room* and *Offline Since Last Scan* open and close, and Z9 remembers which you chose. Until then, lists of more than six start closed.
+- **Replay Clip Really Replays**: The picture showed only the state at the end. Devices now turn red and green in the order it happened, in step with the bar at the bottom, and the ones with an outage are always in the picture.
+- **Dashboard Profiles**: *Audit*, *Automation*, *RMM*, *Tools* and *Settings* can be chosen too.
 
 ### Fixed
 - **Tickets From a Helpdesk**: A ticket sent with the helpdesk's own number was refused as *not found*. Words such as *Solved* and *On hold* changed nothing, a change was sent straight back to the helpdesk, which could go on without end, and the same new ticket sent twice at once opened two.
@@ -18,6 +23,19 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Flow Webhooks**: `"dryRun": "false"` as text only tried the flow. A secret with letters such as *ä* gave a server error.
 - **Events From Outside**: Texts of any length were kept and empty events were accepted. Long texts are now cut, and an event needs a title or a detail.
 - **Device List of the API**: Some devices were listed without their address.
+- **WAN Speed Test Far Too Low**: Z9's own test timed one short download with its start-up and showed about a tenth of a fast line. It now uses eight connections and counts only the steady part. Results of the old method are no longer in the curve.
+- **Speedtest Tracker Results**: The oldest results could be shown as the latest, times were off by the time zone, *Auto-sync during scans* did nothing, a failed test was not shown, and a grade for bufferbloat was made up. The upload speed is now shown everywhere.
+- **Heat Lines on Smart-Home Devices**: Each Zigbee device showed the ping of its hub as its own. Links nobody has measured are no longer shown as fast.
+- **Health Score**: An empty map had 100 points and a network with every device offline 87. Only devices whose state is known count now, and with nothing known there is no score.
+- **Device History**: One outage was listed twice and in English, new ports were left out for some devices, and the order could be wrong.
+- **Runbook of a Device**: Saving erased the cable colour, and other browsers did not get the change.
+- **What-If Simulator**: Cutting the internet connection isolated nothing, and devices on the way were counted as saved by a second route. It now follows the way to the internet, and lists only the automations that would start.
+- **VLAN and Port Audit**: Ports of services were not checked, and Remote Desktop forwarded from another outside port was only a medium risk. The port on the device decides now.
+- **Read-Only Profiles**: Some tabs stayed visible and the page could be edited after a moment. The last profile could not be deleted.
+- **Public Address**: The page of a hotel sign-in could be shown as your address, and an IPv6 address stood in the IPv4 field, which skipped the blocklists.
+- **VPN List**: Tailscale devices were called WireGuard, and a tunnel was online when only one end was.
+- **Enterprise Demo**: It replaced your own internet lines and went on without a backup. Your lines stay now, and the demo's own go away with it. Loading a standby copy also stops when the map cannot be backed up.
+- **Internet Outages the Router Reports** were missing from the filters and from the ISP report.
 
 ## [5.29.0] — 2026-12-23
 
