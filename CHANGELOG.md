@@ -12,6 +12,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Sessions Ended for Good**: An ended or refused Remote Desktop session came back when a last picture arrived late. A technician who signs out or loses the role is now cut off within about 20 seconds, also in the middle of a session.
 - **Files Copied to an Endpoint Keep Their Rights**: Replacing a file through the file manager gave it new rights and another owner on Linux and macOS, so a private file could become readable. A linked file was replaced by a copy.
 - **Agent Token and Logs on Linux and macOS**: The agent's token no longer stands on the command line of the file manager's helper (with the next agent version), and the helpers' logs have no guessable names in `/tmp`.
+- **The Agent's Token Was Readable on a Mac**: Every user of the Mac could read the agent's config with its token. The next agent version locks the file when it starts, and so does the installer. If others use the Mac, enrol it again to get a new token.
+- **Scans on a Mac Wrote to Guessable Files**: The scans and updates for Homebrew run as root and used fixed names in `/tmp`. Another user of the Mac could place a link there and have any file overwritten. The installer had the same fault.
 
 ### Added & Changed
 - **SQL Server From Docker and Linux**: The Docker image has the driver for SQL Server, `pymssql`, and the Linux packages install it where the system offers it. When it is missing, Z9 says how to install it. The *About* card lists its licence. The untested way over `pyodbc` is gone.
@@ -39,6 +41,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Privacy Curtain** shows *ON* only when the endpoint confirms it, and is not offered on Macs, which do not have it. *Ctrl+Alt+1…9* switches the screen, as the page has always said.
 - **File Manager**: A download is not saved when you close the window halfway, a copy that timed out is not carried out later, half copies are deleted, and a folder with more than 5,000 items says so.
 - **Could Not Start**: Remote Desktop and the file manager show the endpoint's reason, instead of waiting for ever.
+- **Files on a Mac Used an Old Agent**: After an update of the agent, the file manager still started the old copy in the app folder.
+- **Times in a Mac's Log** were in the Mac's time zone but shown like the UTC times of other systems. The log now shows all times in your own time zone.
 - **English Words in Other Languages**: About 180 older texts, such as tab names, flow settings and backup buttons, were still English in up to 29 languages. They are translated now, and a test finds new ones. Words with the wrong meaning are fixed too: *Redfish* had become a fish, and a VLAN *Trunk* the back of a car.
 - **SQL Server Was Very Slow**: Business Mode started a new helper program for every question to the database, which took about a second each time. The helper now stays open, and a question takes a few thousandths of a second. Tried on SQL Server 2022 Express.
 - **SQL Server Passwords With Special Characters**: A password with a semicolon, a quotation mark or braces did not work on Windows.

@@ -788,12 +788,25 @@ Audit progress:
     - A Raspberry Pi with its own config folder: terminal, file manager, links, owners and rights, a helper that cannot start.
     - Windows Server 2025 with the agent program of v5.28.0: terminal, file manager, Remote Desktop on the sign-in screen, privacy curtain.
     - The page in a browser in Finnish, with a made-up endpoint. WebRTC with a made-up partner in the same page.
-  - *Not tried*: WebRTC with a real agent, a real Mac, the change to the agent program (built by CI only).
+  - *Not tried*: WebRTC with a real agent, Remote Desktop on a real Mac, the change to the agent program (built by CI only).
   - *Left*:
     - The consent question and the chat window on the endpoint are in English.
     - The Mac helper still gets the token on its command line, because it runs as the user, who may not read the config.
     - No agent reports the signed-in Windows sessions, so the list to pick one never appears.
   - *Tests*: `test_live_sessions`, `test_rd_webrtc`, `test_rmm_session_routes`, `test_session_replays_routes`, `test_lannoc_core`.
+- **A real Mac (after Batch 22)**
+  - *Result*: on macOS 13 (Intel), as a normal user with an agent of its own, these worked: enrolment, terminal, file manager, processes, services, logs, inventory, updates, watched files, script alerts.
+  - *Fixed*:
+    - The agent's config with its token was readable by every user.
+    - Root wrote to fixed names in `/tmp` in four scripts and in the installer.
+    - `find_bin` took the copy in the app bundle, which an update of the agent does not touch when the service runs `/usr/local/bin/lannoc-agent`.
+    - Log times had no time zone.
+  - *For developers*:
+    - The Remote Desktop helper on a Mac runs as the signed-in user, who may not read the config. The start script gives it the certificate pin.
+    - A script for a Mac keeps lists in variables, or uses `mktemp`. `test_mac_agent` checks this.
+  - *Not tried*: everything that needs root or a click on the Mac: Remote Desktop, isolation, accounts, starting and stopping services, Homebrew (tried with a made-up one), installing and removing the agent.
+  - *Left*: when the service runs `/usr/local/bin/lannoc-agent`, the copy in the app bundle stays old, so Remote Desktop uses an old helper until the installer is run again.
+  - *Tests*: `test_mac_agent`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

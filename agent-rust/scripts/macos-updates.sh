@@ -30,13 +30,14 @@ BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && 
 if [ -n "$BREW" ]; then
   OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"
   if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then RUN="sudo -u $OWNER -H"; else RUN=""; fi
-  $RUN "$BREW" outdated --verbose 2>/dev/null | while IFS= read -r line; do printf '%s\n' "$line"; done > /tmp/.lannoc-brew-outdated 2>/dev/null
+  OUTDATED="$($RUN "$BREW" outdated --verbose 2>/dev/null)"
   while IFS= read -r line; do
     # "name (1.2.3) < 1.2.4"  or  "name (1.0, 1.1) != 2.0"
     PKG="${line%% *}"; CUR="$(printf '%s' "$line" | sed -nE 's/^[^ ]+ \(([^)]*)\).*/\1/p')"; NEW="${line##* }"
     [ -n "$PKG" ] && add "$PKG" "$PKG" "$CUR" "$NEW" "recommended" "brew"
-  done < /tmp/.lannoc-brew-outdated
-  rm -f /tmp/.lannoc-brew-outdated
+  done <<EOF_BREW
+$OUTDATED
+EOF_BREW
 fi
 N="$(printf '%s' "$ITEMS" | grep -o '"id":' | wc -l | tr -d ' ')"
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then

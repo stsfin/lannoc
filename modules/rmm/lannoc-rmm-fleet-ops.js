@@ -565,7 +565,7 @@
         rowsEl.innerHTML = `<table class="v56-tbl" style="width:100%;font-size:11.5px">
           <thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v83ColLevel", "Level"))}</th><th>${esc(t("v74AppsColSrc", "Source"))}</th><th>${esc(t("v41CfgMessage", "Message"))}</th><th></th></tr></thead>
           <tbody>${entries.map((e, i) => `<tr>
-            <td style="white-space:nowrap;font-family:monospace">${esc((e.ts || "").replace("T", " ").slice(0, 19))}</td>
+            <td style="white-space:nowrap;font-family:monospace">${esc(Date.parse(e.ts) ? new Date(e.ts).toLocaleString() : e.ts || "")}</td>
             <td><span class="v24-pill ${/err|crit|alert|emerg/i.test(e.level) ? "err" : (/warn/i.test(e.level) ? "warn" : "ok")}" style="font-size:10px">${esc(fmtLogLevel(e.level))}</span></td>
             <td>${esc(e.source)}${e.id ? ` #${Number(e.id)}` : ""}</td>
             <td style="word-break:break-word">${esc(e.message)}</td>

@@ -633,6 +633,25 @@ fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) 
     Ok(true)
 }
 
+/// Writes the agent's config. It holds the agent's token, so only its owner may read it; on Windows the installer
+/// sets the rights of the folder.
+fn write_config(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    let mut o = fs::OpenOptions::new();
+    o.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let mut f = o.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(fs::Permissions::from_mode(0o600))?; // the file may exist with wider rights
+    }
+    std::io::Write::write_all(&mut f, text.as_bytes())
+}
+
 /// Where the installers put the agent's config.
 fn usual_config() -> Option<&'static std::path::Path> {
     [
@@ -941,6 +960,12 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     // The Tech Companion file bridge is NOT started here: the agent runs as LocalSystem / root, and the
     // bridge reads and writes any path, so any local user could have used it to act as SYSTEM / root.
     // Technicians run it as themselves with `lannoc-agent companion` (see companion.rs).
+    #[cfg(unix)]
+    {
+        // Older versions left it readable for every user of the computer (macOS).
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(config, fs::Permissions::from_mode(0o600));
+    }
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let mut cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
     let mut guard = ReplayGuard::new();
@@ -1002,7 +1027,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     if cfg.server_ed25519_pubkey.is_empty() && parsed.ed25519_pubkey.len() == 64 {
                         cfg.server_ed25519_pubkey = parsed.ed25519_pubkey.clone();
                         if let Ok(txt) = serde_json::to_string_pretty(&cfg) {
-                            let _ = fs::write(config, txt);
+                            let _ = write_config(config, &txt);
                         }
                     }
                     if let Some(ref dc) = parsed.disk_config {
@@ -1183,7 +1208,7 @@ fn main() {
             if let Some(parent) = config.parent() {
                 let _ = fs::create_dir_all(parent);
             }
-            fs::write(&config, serde_json::to_string_pretty(&cfg).unwrap())
+            write_config(&config, &serde_json::to_string_pretty(&cfg).unwrap())
                 .expect("Failed to write config.json");
             println!("Enrolled successfully as {} (remote_exec={})", cfg.agent_id, cfg.allow_remote_exec);
         }

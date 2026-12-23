@@ -221,7 +221,9 @@ def start_session(data_dir: Path, agent_id: str, operator: str, group_id: str) -
     else:
         b64 = base64.b64encode(_linux_relay(sid).encode("utf-8")).decode("ascii")
         has_native_fs = "fs-helper" in (ag.get("features") or [])
-        find_bin = ("BIN='/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent'; "
+        # First the agent that runs (this script's parent): its self-update may have left the copy in the app bundle old.
+        find_bin = ("BIN=\"$(ps -o comm= -p \"$PPID\" 2>/dev/null)\"; case \"$BIN\" in */lannoc-agent) ;; *) BIN='' ;; esac; "
+                    "[ -x \"$BIN\" ] || BIN='/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent'; "
                     "[ -x \"$BIN\" ] || BIN=/usr/local/bin/lannoc-agent; ")
         if "fs-own-config" in (ag.get("features") or []):
             native_prefix = find_bin + f"if [ -x \"$BIN\" ]; then go \"$BIN\" fs-helper --session-id {sid} && exit 0; fi; "

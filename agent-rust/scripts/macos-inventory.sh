@@ -22,11 +22,14 @@ BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && 
 if [ -n "$BREW" ]; then
   OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"
   if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then RUN="sudo -u $OWNER -H"; else RUN=""; fi
-  $RUN "$BREW" list --formula --installed-on-request --versions 2>/dev/null > /tmp/.lannoc-brew-f || $RUN "$BREW" list --formula --versions 2>/dev/null > /tmp/.lannoc-brew-f
-  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew" brew "brew:$P"; done < /tmp/.lannoc-brew-f
-  $RUN "$BREW" list --cask --versions 2>/dev/null > /tmp/.lannoc-brew-c
-  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew cask" cask "cask:$P"; done < /tmp/.lannoc-brew-c
-  rm -f /tmp/.lannoc-brew-f /tmp/.lannoc-brew-c
+  L="$($RUN "$BREW" list --formula --installed-on-request --versions 2>/dev/null)" || L="$($RUN "$BREW" list --formula --versions 2>/dev/null)"
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew" brew "brew:$P"; done <<EOF_F
+$L
+EOF_F
+  L="$($RUN "$BREW" list --cask --versions 2>/dev/null)"
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew cask" cask "cask:$P"; done <<EOF_C
+$L
+EOF_C
 fi
 FV="$(fdesetup status 2>/dev/null | head -n 1)"
 case "$FV" in *"is On"*) ENC=encrypted ;; *"is Off"*) ENC=unencrypted ;; *) ENC=unknown ;; esac

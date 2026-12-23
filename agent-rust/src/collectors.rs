@@ -216,7 +216,7 @@ pub fn collect_telemetry() -> TelemetryReport {
     TelemetryReport {
         hostname: System::host_name().unwrap_or_else(|| "unknown-host".into()),
         os: std::env::consts::OS.to_string(),
-        os_version: System::long_os_version().unwrap_or_default(),
+        os_version: System::long_os_version().unwrap_or_default().trim().replacen("MacOS", "macOS", 1),
         arch: std::env::consts::ARCH.to_string(),
         agent_version: env!("CARGO_PKG_VERSION").to_string(),
         cpu_pct: (sys.global_cpu_usage() * 10.0).round() / 10.0,
@@ -1087,10 +1087,13 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
                 id: lbl.clone(),
                 name: lbl,
                 current_version: String::new(),
-                available_version: "macOS".into(),
+                available_version: String::new(),
                 severity: if is_sec { "security".into() } else { "recommended".into() },
                 source: "softwareupdate".into(),
             });
+        } else if let (Some(u), Some((_, v))) = (avail_updates.last_mut(), t.split_once("Version: ")) {
+            // The line under the label: "Title: macOS Syn 14.6, Version: 14.6, Size: ..."
+            u.available_version = v.split(',').next().unwrap_or("").trim().to_string();
         }
     }
     let brew = {

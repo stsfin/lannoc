@@ -1789,13 +1789,14 @@ BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && 
 if [ -n "$BREW" ]; then
   OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"
   if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then RUN="sudo -u $OWNER -H"; else RUN=""; fi
-  $RUN "$BREW" outdated --verbose 2>/dev/null | while IFS= read -r line; do printf '%s\n' "$line"; done > /tmp/.lannoc-brew-outdated 2>/dev/null
+  OUTDATED="$($RUN "$BREW" outdated --verbose 2>/dev/null)"
   while IFS= read -r line; do
     # "name (1.2.3) < 1.2.4"  or  "name (1.0, 1.1) != 2.0"
     PKG="${line%% *}"; CUR="$(printf '%s' "$line" | sed -nE 's/^[^ ]+ \(([^)]*)\).*/\1/p')"; NEW="${line##* }"
     [ -n "$PKG" ] && add "$PKG" "$PKG" "$CUR" "$NEW" "recommended" "brew"
-  done < /tmp/.lannoc-brew-outdated
-  rm -f /tmp/.lannoc-brew-outdated
+  done <<EOF_BREW
+$OUTDATED
+EOF_BREW
 fi
 N="$(printf '%s' "$ITEMS" | grep -o '"id":' | wc -l | tr -d ' ')"
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
@@ -3225,12 +3226,12 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
         restart = "--restart" if pol["linux_auto_reboot"] else ""
         script = (
             "rc=0\n"
-            "softwareupdate -l 2>&1 | sed -nE 's/^[[:space:]]*\\* Label: (.*)$/\\1/p' > /tmp/.lannoc-su-labels\n"
+            "LABELS=\"$(softwareupdate -l 2>&1 | sed -nE 's/^[[:space:]]*\\* Label: (.*)$/\\1/p')\"\n"
             "while IFS= read -r L; do\n"
+            "  [ -n \"$L\" ] || continue\n"
             f"  case \"$L\" in {blk_case}) echo \"Skipped (blocked): $L\"; continue ;; esac\n"
             f"  softwareupdate -i \"$L\" --agree-to-license {restart} || rc=1\n"
-            "done < /tmp/.lannoc-su-labels\n"
-            "rm -f /tmp/.lannoc-su-labels\n"
+            "done <<EOF_SU_L\n$LABELS\nEOF_SU_L\n"
             "if [ -x /opt/homebrew/bin/brew ] || [ -x /usr/local/bin/brew ]; then\n"
             + brew_as_owner_sh("upgrade") + " || rc=1\n"
             "fi\n"
@@ -3877,10 +3878,9 @@ def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, 
         if not names:
             return None
         # brew upgrade fails as a whole on a name that is not installed: only pass the installed ones.
-        return "bash", brew_as_owner_sh("list --versions > /tmp/.lannoc-brew-inst 2>/dev/null; true") + "\n" + (
-            "INST=\"$( { cat /tmp/.lannoc-brew-inst; } 2>/dev/null | awk '{print $1}')\"\n"
+        return "bash", "INST=\"$(\n" + brew_as_owner_sh("list --versions 2>/dev/null || true") + "\n)\" || exit 1\n" + (
+            "INST=\"$(printf '%s\\n' \"$INST\" | awk '{print $1}')\"\n"
             "HAVE=\"\"; for n in " + " ".join(names) + "; do printf '%s\\n' \"$INST\" | grep -qx \"$n\" && HAVE=\"$HAVE $n\"; done\n"
-            "rm -f /tmp/.lannoc-brew-inst\n"
             "if [ -z \"$HAVE\" ]; then echo 'None of the apps are installed with Homebrew.'; exit 0; fi\n"
         ) + brew_as_owner_sh("upgrade $HAVE") + "\necho \"Updated where needed:$HAVE\""
     if kind == "linux":
@@ -4831,19 +4831,20 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
         '[ -r "$CFG" ] || { echo "Agent config not found: $CFG" >&2; exit 1; }\n'
         # The config is JSON; read two string values without needing python or jq.
         'jv() { /usr/bin/sed -n "s/.*\\"$1\\"[[:space:]]*:[[:space:]]*\\"\\([^\\"]*\\)\\".*/\\1/p" "$CFG" | head -n 1; }\n'
-        'SRV="$(jv server)"; TOK="$(jv agent_token)"\n'
+        # The helper runs as the signed-in user, who may not read the config: hand over the certificate pin too.
+        'SRV="$(jv server)"; TOK="$(jv agent_token)"; PIN="$(jv pin_sha256 | tr -cd 0-9a-fA-F)"\n'
         '[ -n "$SRV" ] && [ -n "$TOK" ] || { echo "server or agent_token missing in $CFG" >&2; exit 1; }\n'
         'U="$(/usr/bin/stat -f %Su /dev/console 2>/dev/null)"\n'
         'if [ -z "$U" ] || [ "$U" = root ] || [ "$U" = loginwindow ] || [ "$U" = _mbsetupuser ]; then\n'
         '  echo "Nobody is signed in on this Mac (login window)."\n'
-        f'  "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn}{req} </dev/null >/dev/null 2>&1\n'
+        f'  "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn} --pin-sha256 "$PIN"{req} </dev/null >/dev/null 2>&1\n'
         '  exit 0\n'
         'fi\n'
         'UIDN="$(/usr/bin/id -u "$U")"\n'
         # No nohup: under launchd it fails with "can't detach from console". Output goes to a file so the
         # agent's script runner does not wait for the helper (it runs as long as the session).
         'LOG="$(mktemp /tmp/lannoc-rd.XXXXXX)" || exit 1\n'
-        f'/bin/launchctl asuser "$UIDN" /usr/bin/sudo -u "$U" "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn}{req} </dev/null >"$LOG" 2>&1 &\n'
+        f'/bin/launchctl asuser "$UIDN" /usr/bin/sudo -u "$U" "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn} --pin-sha256 "$PIN"{req} </dev/null >"$LOG" 2>&1 &\n'
         'RP=$!; sleep 2\n'
         'if ! kill -0 "$RP" 2>/dev/null; then echo "The remote desktop helper stopped right after it started:" >&2; tail -n 15 "$LOG" >&2; rm -f "$LOG"; exit 1; fi\n'
         'rm -f "$LOG"\n'
@@ -6212,11 +6213,14 @@ BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && 
 if [ -n "$BREW" ]; then
   OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"
   if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then RUN="sudo -u $OWNER -H"; else RUN=""; fi
-  $RUN "$BREW" list --formula --installed-on-request --versions 2>/dev/null > /tmp/.lannoc-brew-f || $RUN "$BREW" list --formula --versions 2>/dev/null > /tmp/.lannoc-brew-f
-  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew" brew "brew:$P"; done < /tmp/.lannoc-brew-f
-  $RUN "$BREW" list --cask --versions 2>/dev/null > /tmp/.lannoc-brew-c
-  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew cask" cask "cask:$P"; done < /tmp/.lannoc-brew-c
-  rm -f /tmp/.lannoc-brew-f /tmp/.lannoc-brew-c
+  L="$($RUN "$BREW" list --formula --installed-on-request --versions 2>/dev/null)" || L="$($RUN "$BREW" list --formula --versions 2>/dev/null)"
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew" brew "brew:$P"; done <<EOF_F
+$L
+EOF_F
+  L="$($RUN "$BREW" list --cask --versions 2>/dev/null)"
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew cask" cask "cask:$P"; done <<EOF_C
+$L
+EOF_C
 fi
 FV="$(fdesetup status 2>/dev/null | head -n 1)"
 case "$FV" in *"is On"*) ENC=encrypted ;; *"is Off"*) ENC=unencrypted ;; *) ENC=unknown ;; esac
@@ -7346,20 +7350,21 @@ PLIST="/Library/LaunchDaemons/io.lannoc.rmm-agent.plist"
 
 sudo mkdir -p "$INSTALL_DIR" "$CONFIG_DIR" "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 echo "[1/4] Downloading $BIN & packaging LAN NOC Agent.app..."
-curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /tmp/lannoc-agent
-sudo install -m 0755 /tmp/lannoc-agent "$APP_BIN"
-rm -f /tmp/lannoc-agent
+# A folder of its own: root installs what is in it, so no other user may be able to put a file there.
+DL="$(mktemp -d /tmp/lannoc.XXXXXX)"
+trap 'rm -rf "$DL"' EXIT
+curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o "$DL/lannoc-agent"
+sudo install -m 0755 "$DL/lannoc-agent" "$APP_BIN"
 sudo ln -sf "$APP_BIN" "$INSTALL_DIR/lannoc-agent"
 
 # Build LAN NOC .icns icon for macOS System Settings (Privacy & Security) & dialogs
-if curl -fsSL "{srv}/lannoc-icon.png" -o /tmp/lannoc-icon.png 2>/dev/null || curl -fsSL "https://raw.githubusercontent.com/stsfin/lannoc/main/lannoc-icon.png" -o /tmp/lannoc-icon.png 2>/dev/null; then
-  ICONSET="/tmp/lannoc.iconset"
-  rm -rf "$ICONSET" && mkdir -p "$ICONSET"
+if curl -fsSL "{srv}/lannoc-icon.png" -o "$DL/icon.png" 2>/dev/null || curl -fsSL "https://raw.githubusercontent.com/stsfin/lannoc/main/lannoc-icon.png" -o "$DL/icon.png" 2>/dev/null; then
+  ICONSET="$DL/lannoc.iconset"
+  mkdir -p "$ICONSET"
   for sz in 16 32 64 128 256 512; do
-    sips -z $sz $sz /tmp/lannoc-icon.png --out "$ICONSET/icon_${{sz}}x${{sz}}.png" >/dev/null 2>&1 || true
+    sips -z $sz $sz "$DL/icon.png" --out "$ICONSET/icon_${{sz}}x${{sz}}.png" >/dev/null 2>&1 || true
   done
-  iconutil -c icns "$ICONSET" -o /tmp/lannoc.icns >/dev/null 2>&1 && sudo install -m 0644 /tmp/lannoc.icns "$APP_BUNDLE/Contents/Resources/lannoc.icns" || true
-  rm -rf "$ICONSET" /tmp/lannoc-icon.png /tmp/lannoc.icns
+  iconutil -c icns "$ICONSET" -o "$DL/lannoc.icns" >/dev/null 2>&1 && sudo install -m 0644 "$DL/lannoc.icns" "$APP_BUNDLE/Contents/Resources/lannoc.icns" || true
 fi
 
 sudo tee "$APP_BUNDLE/Contents/Info.plist" >/dev/null <<'INFOEOF'
@@ -7390,6 +7395,7 @@ sudo "$APP_BIN" enroll \\
   --server '{srv}' \\
   --token '{enroll_token}' \\
   --config "$CONFIG_DIR/agent.json"{pin_flag}{exec_flag}{ha_flag}
+sudo chmod 0600 "$CONFIG_DIR/agent.json"  # it holds the agent's token
 
 echo "[4/4] Installing & starting launchd daemon..."
 sudo tee "$PLIST" >/dev/null <<'EOF'

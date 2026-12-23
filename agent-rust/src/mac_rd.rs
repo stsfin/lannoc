@@ -616,7 +616,8 @@ mod imp {
                         if let Ok(exe) = std::env::current_exe() {
                             // Consent was already given for this session: the new copy must not ask again.
                             let _ = Command::new(exe)
-                                .args(["rd-helper", "--server", server, "--token", token, "--session-id", session_id, "--operator", operator, "--reason", reason])
+                                .args(["rd-helper", "--server", server, "--token", token, "--session-id", session_id, "--operator", operator, "--reason", reason,
+                                       "--pin-sha256", crate::tls_pin::current_pin()])
                                 .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
                                 .spawn();
                         }

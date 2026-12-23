@@ -124,11 +124,11 @@ def build_log_tail_script(os_kind: str, channel: str = "System", level: str = "a
         return "bash", (
             f"RAW=$(log show --last 30m --style compact{pred}) || exit 1\n"
             f"RAW=$(printf '%s\\n' \"$RAW\" | grep '^[0-9]' | tail -n {n})\n"
-            "E=''\n"
+            "E=''; Z=$(date +%z)\n"
             "while IFS= read -r l; do\n"
             "  [ -n \"$l\" ] || continue\n"
             "  lv=Info; case \"${l:24:2}\" in E*) lv=Error;; F*) lv=Critical;; Db) lv=Debug;; esac\n"
-            "  E=\"${E:+$E,}{\\\"ts\\\":\\\"$(_lm_js \"${l:0:19}\")\\\",\\\"level\\\":\\\"$lv\\\",\\\"source\\\":\\\"macOS\\\",\\\"id\\\":0,\\\"message\\\":\\\"$(_lm_js \"${l:27:600}\")\\\"}\"\n"
+            "  E=\"${E:+$E,}{\\\"ts\\\":\\\"$(_lm_js \"${l:0:10}T${l:11:8}${Z:0:3}:${Z:3:2}\")\\\",\\\"level\\\":\\\"$lv\\\",\\\"source\\\":\\\"macOS\\\",\\\"id\\\":0,\\\"message\\\":\\\"$(_lm_js \"${l:27:600}\")\\\"}\"\n"
             "done <<< \"$RAW\"\n"
             "printf '{\"channel\":\"macOS\",\"entries\":[%s]}' \"$E\"" + _sh_post_pipe(LOGS_CALLBACK_PATH)
             + "echo \"OK:$(printf '%s\\n' \"$RAW\" | grep -c . || true)\"\n")
@@ -171,13 +171,23 @@ print('OK:' + str(len(entries)))
 """
 
 
+def _utc(ts: str) -> str:
+    """A time with an offset (a Mac's log has the Mac's own time) in UTC, like the times of the other systems."""
+    if re.search(r"[+-]\d\d:\d\d$", ts):
+        try:
+            return datetime.fromisoformat(ts).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        except ValueError:
+            pass
+    return ts
+
+
 def store_log_snapshot(data_dir: Path, agent_id: str, channel: str, entries: list[dict[str, Any]]) -> dict[str, Any]:
     clean = []
     for e in (entries or [])[:250]:
         if not isinstance(e, dict):
             continue
         clean.append({
-            "ts": str(e.get("ts") or "")[:40],
+            "ts": _utc(str(e.get("ts") or "")[:40]),
             "level": str(e.get("level") or "Info")[:24],
             "source": str(e.get("source") or "")[:80],
             "id": int(e.get("id") or 0) if str(e.get("id") or "0").lstrip("-").isdigit() else 0,
