@@ -120,7 +120,6 @@ from lannoc_dns_ha_truenas import (  # noqa: F401
     _dns_cache_lock,
     _fetch_adguard,
     _fetch_pihole,
-    _http_json,
     fetch_dns_blocker_stats,
     fetch_ha_power_sensors,
     fetch_truenas_pools,

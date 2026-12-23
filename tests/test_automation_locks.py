@@ -6,6 +6,7 @@ import time
 import unittest
 from unittest import mock
 
+from http_recorder import Recorder
 from live_server import LiveServerCase
 
 import lannoc_ansible as ansible
@@ -132,12 +133,12 @@ class AutomationLockTests(LiveServerCase):
         self.assertEqual(len(self.done), 2)
 
     def test_a_home_assistant_plug_is_switched_off_and_on(self) -> None:
-        calls = []
-        saved = {**self.rules(through="switch.rack"), "homeAssistant": {"url": "http://192.0.2.30:8123", "token": "syn"}}
-        with mock.patch.object(ops, "power_cycle_plug", plugs.power_cycle_plug), mock.patch.object(plugs.time, "sleep"), \
-                mock.patch.object(plugs, "_http_req", lambda url, **k: calls.append((url.rsplit("/", 1)[1], json.loads(k["body"])["entity_id"])) or (200, "")):
+        ha = Recorder(lambda m, p, b: (200, []))
+        self.addCleanup(ha.close)
+        saved = {**self.rules(through="switch.rack"), "homeAssistant": {"url": ha.url, "token": "syn"}}
+        with mock.patch.object(ops, "power_cycle_plug", plugs.power_cycle_plug), mock.patch.object(plugs.time, "sleep"):
             self.assertTrue(advisor.execute_self_heal_rule(saved, MAP, self.d, "r")["ok"])
-        self.assertEqual(calls, [("turn_off", "switch.rack"), ("turn_on", "switch.rack")])
+        self.assertEqual([(c[1], c[2]) for c in ha.calls], [(f"/api/services/switch/turn_{way}", {"entity_id": "switch.rack"}) for way in ("off", "on")])
 
 
 if __name__ == "__main__":

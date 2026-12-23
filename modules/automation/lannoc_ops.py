@@ -24,6 +24,7 @@ import json
 import math
 import os
 import re
+import select
 import socket
 import ssl
 import subprocess
@@ -38,11 +39,14 @@ from lannoc_alt_router import (  # noqa: F401
     fetch_alt_router_sync,
 )
 from lannoc_auth import AuthManager  # noqa: F401
+from lannoc_client_sync import device_said, refusal
 from lannoc_common import (  # noqa: F401
+    KeyedError,
     build_base_url as _build_base_url,
     http_get_text as _http_get_text,
     local_now_iso as _now_iso,
     make_ssl_ctx as _make_ssl_ctx,
+    number_between,
     redact_secret as _redact_secret,
     to_float as _to_float,
 )
@@ -92,15 +96,18 @@ from lannoc_metrics_probes import (  # noqa: F401
     probe_metrics_targets,
 )
 from lannoc_wan_latency import WanLatencyMonitor  # noqa: F401
+from ssh_password import run_with_password
 
 
 def _fetch_truenas_apps(base_url: str, api_key: str) -> list[dict[str, Any]] | None:
-    """Query TrueNAS SCALE installed Docker Applications via JSON-RPC `app.query` or REST `/api/v2.0/app`."""
+    """Query TrueNAS SCALE installed Docker Applications via JSON-RPC `app.query` or REST `/api/v2.0/app`.
+    Raises the reason of the first when neither answers."""
     apps_raw: Any = None
+    why: Exception | None = None
     try:
         apps_raw = _truenas_ws_call(base_url, api_key, "app.query", [])
-    except Exception:
-        apps_raw = None
+    except Exception as exc:
+        why = exc
     if not isinstance(apps_raw, list):
         try:
             headers = {"Accept": "application/json"}
@@ -108,8 +115,8 @@ def _fetch_truenas_apps(base_url: str, api_key: str) -> list[dict[str, Any]] | N
                 headers["Authorization"] = f"Bearer {api_key}"
             raw = _http_get_text(f"{base_url}/api/v2.0/app", headers=headers, timeout_sec=3.0, insecure_ssl=True, secret_to_redact=api_key)
             apps_raw = json.loads(raw)
-        except Exception:
-            apps_raw = None
+        except Exception as exc:
+            raise why or exc from None
     if not isinstance(apps_raw, list):
         return None
     out: list[dict[str, Any]] = []
@@ -176,6 +183,7 @@ def fetch_docker_containers(raw_ip: Any = "", truenas_cfg: dict[str, Any] | None
 
     raw_json = ""
     source = ""
+    why: Exception | None = None
     if ip_norm:
         try:
             raw_json = _http_get_text(f"http://{ip_norm}:2375/containers/json?all=1", timeout_sec=2.0)
@@ -188,9 +196,11 @@ def fetch_docker_containers(raw_ip: Any = "", truenas_cfg: dict[str, Any] | None
         tn_key = str(truenas_cfg.get("truenasApiKey") or "").strip()
         tn_url, tn_hostname = _build_base_url(tn_host_raw, "https")
         if tn_url and (not ip_norm or ip_norm == tn_hostname):
-            tn_apps = _fetch_truenas_apps(tn_url, tn_key)
-            if tn_apps is None and tn_host_raw and not (tn_host_raw.startswith("http://") or tn_host_raw.startswith("https://")):
-                tn_apps = _fetch_truenas_apps(f"http://{tn_host_raw.rstrip('/')}", tn_key)
+            # Never http:// on its own: the key would cross the network readable, and TrueNAS cancels a key it gets that way.
+            try:
+                tn_apps = _fetch_truenas_apps(tn_url, tn_key)
+            except Exception as exc:
+                tn_apps, why = None, exc
             if tn_apps is not None:
                 return {"ok": True, "source": f"truenas://{tn_hostname} (app.query)", "containers": tn_apps}
 
@@ -217,7 +227,9 @@ def fetch_docker_containers(raw_ip: Any = "", truenas_cfg: dict[str, Any] | None
             sock.close()
 
     if not raw_json:
-        return {"ok": False, "containers": [], "source": "", "error": "No Docker API (:2375) or /var/run/docker.sock reachable"}
+        if why is not None:
+            return {"containers": [], "source": "", **refusal(KeyedError("v60WrFailed", f"TrueNAS did not answer: {why}", {"vendor": "TrueNAS", "detail": str(why)}))}
+        return {"containers": [], "source": "", **refusal(KeyedError("dockerErrNone", "No Docker answered: neither its network interface (port 2375) nor, for this server itself, /var/run/docker.sock."))}
 
     parsed = json.loads(raw_json)
     out: list[dict[str, Any]] = []
@@ -320,78 +332,58 @@ def diff_golden_baseline(baseline_path: str, topo: dict[str, Any]) -> dict[str, 
 from lannoc_vpn_peers import fetch_vpn_peers  # noqa: E402,F401  (one VPN peer lookup)
 
 
-def fetch_dns_guard_stats(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Fetch DNS query/block stats from Pi-hole or AdGuard Home REST API."""
-    kind = str(cfg.get("type") or "pihole").strip().lower()
-    base = str(cfg.get("url") or "").strip().rstrip("/")
-    token = str(cfg.get("token") or "").strip()
-    if not base or not (base.startswith("http://") or base.startswith("https://")):
-        return {"ok": False, "error": "Configure a valid Pi-hole or AdGuard Home URL (http://...)"}
-    if kind == "adguard":
-        headers = {"User-Agent": "LanMap-DNS/1.0"}
-        if token and ":" in token:
-            import base64
-            headers["Authorization"] = "Basic " + base64.b64encode(token.encode("utf-8")).decode("ascii")
-        req = urllib.request.Request(f"{base}/control/stats", headers=headers)
-        with urllib.request.urlopen(req, timeout=3.5) as resp:
-            d = json.loads(resp.read().decode("utf-8", errors="replace"))
-        total = int(d.get("num_dns_queries") or 0)
-        blocked = int(d.get("num_blocked_filtering") or 0)
-        pct = round((blocked / total) * 100.0, 1) if total > 0 else 0.0
-        return {"ok": True, "type": "adguard", "totalQueries": total, "blockedQueries": blocked, "blockedPct": pct, "domainsBlocked": 0}
-    url = f"{base}/admin/api.php?summaryRaw"
-    if token:
-        url += f"&auth={urllib.parse.quote(token)}"
-    req = urllib.request.Request(url, headers={"User-Agent": "LanMap-DNS/1.0"})
-    with urllib.request.urlopen(req, timeout=3.5) as resp:
-        d = json.loads(resp.read().decode("utf-8", errors="replace"))
-    total = int(d.get("dns_queries_today") or 0)
-    blocked = int(d.get("ads_blocked_today") or 0)
-    pct = round(float(d.get("ads_percentage_today") or 0.0), 1)
-    domains = int(d.get("domains_being_blocked") or 0)
-    return {"ok": True, "type": "pihole", "totalQueries": total, "blockedQueries": blocked, "blockedPct": pct, "domainsBlocked": domains}
+def _nut_ask(sock: socket.socket, line: str, end: bytes) -> list[str]:
+    """The lines of a NUT server's answer to a LIST command. KeyedError for its ERR answer, as when it wants a password."""
+    sock.sendall(line.encode("ascii") + b"\n")
+    buf = b""
+    while not (b"\n" + end in buf or (buf.startswith(b"ERR") and buf.endswith(b"\n"))):
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        buf += chunk
+    text = buf.decode("utf-8", errors="replace")
+    if text.startswith("ERR"):
+        code = text.split("\n")[0][3:].strip()
+        raise device_said("NUT", code)
+    return [ln.strip() for ln in text.splitlines()]
 
 
 def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dict[str, Any]:
-    """Query a Network UPS Tools (NUT) daemon over TCP :3493 (`LIST VAR`)."""
-    host = validate_ipv4(raw_host)
-    p = max(1, min(65535, int(port or 3493)))
-    name = re.sub(r"[^a-zA-Z0-9._-]", "", str(ups_name or "ups")) or "ups"
-    vars_map: dict[str, str] = {}
-    with socket.create_connection((host, p), timeout=2.5) as sock:
-        sock.settimeout(2.5)
-        sock.sendall(f"LIST VAR {name}\n".encode("ascii"))
-        buf = b""
-        while True:
-            chunk = sock.recv(4096)
-            if not chunk:
-                break
-            buf += chunk
-            if b"END LIST VAR" in buf or b"ERR " in buf:
-                break
-        try:
-            sock.sendall(b"LOGOUT\n")
-        except Exception:
-            pass
-    text = buf.decode("utf-8", errors="replace")
-    if text.startswith("ERR "):
-        return {"ok": False, "error": text.strip()}
-    for line in text.splitlines():
-        m = re.match(r'^VAR\s+\S+\s+(\S+)\s+"(.*)"$', line.strip())
-        if m:
-            vars_map[m.group(1)] = m.group(2)
-    if not vars_map:
-        return {"ok": False, "error": f"No NUT variables returned for '{name}'"}
+    """The state of a UPS from a Network UPS Tools (NUT) server. Without such a name there, the server's first UPS."""
+    host = str(raw_host or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}", host):
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    p = int(number_between("port", port or 3493, 1, 65535))
+    wanted = re.sub(r"[^a-zA-Z0-9._-]", "", str(ups_name or ""))
+    try:
+        with socket.create_connection((host, p), timeout=2.5) as sock:
+            sock.settimeout(2.5)
+            names = [ln.split()[1] for ln in _nut_ask(sock, "LIST UPS", b"END LIST UPS") if re.match(r'^UPS\s+\S+', ln)]
+            name = wanted if wanted in names else (names[0] if names and wanted in ("", "ups") else "")
+            if not name:
+                raise KeyedError("nutErrName", f"This server has no UPS called {wanted}. It has: {', '.join(names) or '-'}", {"name": wanted, "list": ", ".join(names) or "-"})
+            lines = _nut_ask(sock, f"LIST VAR {name}", b"END LIST VAR")
+            try:
+                sock.sendall(b"LOGOUT\n")
+            except OSError:
+                pass
+    except OSError as exc:
+        raise KeyedError("v60WrFailed", f"{host}:{p} did not answer: {exc}", {"vendor": f"{host}:{p}", "detail": str(exc)}) from exc
+    vals = {m.group(1): m.group(2) for ln in lines if (m := re.match(r'^VAR\s+\S+\s+(\S+)\s+"(.*)"$', ln))}
+    if not vals:
+        raise KeyedError("metricsErrNothing", "It answered, but gave no readings.")
+    runtime = _to_float(vals.get("battery.runtime"))
     return {
         "ok": True,
         "host": host,
         "ups": name,
-        "status": vars_map.get("ups.status", ""),
-        "chargePct": float(vars_map["battery.charge"]) if "battery.charge" in vars_map else None,
-        "runtimeSec": int(float(vars_map["battery.runtime"])) if "battery.runtime" in vars_map else None,
-        "loadPct": float(vars_map["ups.load"]) if "ups.load" in vars_map else None,
-        "realPowerW": float(vars_map["ups.realpower"]) if "ups.realpower" in vars_map else None,
-        "model": vars_map.get("ups.model", ""),
+        "upsNames": names,
+        "status": vals.get("ups.status", ""),
+        "chargePct": _to_float(vals.get("battery.charge")),
+        "runtimeSec": None if runtime is None else int(runtime),
+        "loadPct": _to_float(vals.get("ups.load")),
+        "realPowerW": _to_float(vals.get("ups.realpower")),
+        "model": vals.get("ups.model") or vals.get("device.model", ""),
     }
 
 
@@ -420,9 +412,7 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
                 return {"ok": False, "offline": True, "error": "PrusaLink 3D Printer is offline"}
             return {"ok": False, "error": f"PrusaLink ({base}): {msg}"}
     if k == "truenas":
-        candidates = [base]
-        if raw_h and not (raw_h.startswith("http://") or raw_h.startswith("https://")):
-            candidates.append(f"http://{raw_h.rstrip('/')}")
+        candidates = [base]  # never http:// on its own: TrueNAS cancels a key it gets that way
         errs: list[str] = []
         headers = {"Accept": "application/json"}
         key_clean = str(api_key or "").strip()
@@ -445,7 +435,7 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
         p = int(port or 22)
         if user and api_key and p in (22, 2222):
             try:
-                res = _probe_windows_powershell_ssh(raw_h, p, user, str(api_key), timeout_sec=5.0)
+                res = _probe_windows_powershell_ssh(raw_h, p, user, str(api_key))
             except Exception as exc:
                 return {"ok": False, "error": f"Windows SSH ({user}@{raw_h}:{p}): {exc}"}
         else:
@@ -453,8 +443,8 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
         if not res:
             return {"ok": False, "error": f"Windows Server not reachable at {raw_h}:{p} (enable OpenSSH Server :22 with login, or windows_exporter :9182)"}
         parts = []
-        if res.get("cpuLoad1") is not None:
-            parts.append(f"CPU {res['cpuLoad1']}%")
+        if res.get("cpuPct") is not None:
+            parts.append(f"CPU {res['cpuPct']}%")
         if res.get("memPct") is not None:
             parts.append(f"RAM {res['memPct']}%")
         if res.get("diskPct") is not None:
@@ -466,35 +456,27 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
 
 
 def remote_power_action(kind: str, host: str, action: str, user: str = "", secret: str = "", port: int = 22) -> dict[str, Any]:
-    """Execute a reboot or shutdown command on Windows (SSH) or TrueNAS (JSON-RPC)."""
+    """Restarts or shuts down a Windows computer (over SSH) or a TrueNAS (its JSON-RPC interface; host may be its https:// address)."""
     k = str(kind or "").strip().lower()
     act = str(action or "").strip().lower()
     if act not in ("reboot", "shutdown"):
-        return {"ok": False, "error": "Action must be reboot or shutdown"}
-    h = validate_ipv4(host)
+        raise ValueError("Action must be reboot or shutdown")
     if k == "windows":
-        if not user or not secret:
-            return {"ok": False, "error": "Windows SSH username and password are required"}
-        flag = "/r" if act == "reboot" else "/s"
-        env = dict(os.environ)
-        env["SSHPASS"] = secret
-        safe_user = re.sub(r"[^A-Za-z0-9._@-]", "", str(user or "")).lstrip("-") or "Administrator"
-        cmd = [
-            "sshpass", "-e", "ssh", "-p", str(int(port or 22)),
-            "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-            "-o", "ConnectTimeout=5", "-o", "PubkeyAuthentication=no",
-            "--",
-            f"{safe_user}@{h}", f"shutdown {flag} /t 5",
-        ]
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=8.0)
-        if proc.returncode != 0:
-            return {"ok": False, "error": _redact_secret((proc.stderr or proc.stdout or "SSH power command failed").strip(), secret)}
-        return {"ok": True, "message": f"Windows {act} scheduled in 5s on {h}"}
-    if k == "truenas":
-        method = "system.reboot" if act == "reboot" else "system.shutdown"
-        _truenas_ws_call(f"https://{h}", secret, method, [])
-        return {"ok": True, "message": f"TrueNAS {act} triggered on {h}"}
-    return {"ok": False, "error": f"Unsupported host kind: {k}"}
+        run_with_password(validate_ipv4(host), int(port or 22), user, secret, f"shutdown {'/r' if act == 'reboot' else '/s'} /t 5", 15.0)
+    elif k == "truenas":
+        base, name = _build_base_url(host, "https")
+        if not base.startswith("https://"):  # the key would cross the network readable, and TrueNAS cancels a key it gets that way
+            raise KeyedError("pwrErrTruenasHttp", "TrueNAS takes its API key only over https://. Change its address in Settings.")
+        if not secret:
+            raise KeyedError("errSetUpFirst", "TrueNAS is not set up. Save its address and sign-in details in Settings first.", {"service": "TrueNAS"})
+        try:
+            _truenas_ws_call(base, secret, f"system.{act}", ["Z9 Control Center"])  # the reason, which TrueNAS asks for and logs
+        except Exception as exc:
+            why = _redact_secret(str(exc), secret)
+            raise KeyedError("v60WrFailed", f"TrueNAS did not answer: {why}", {"vendor": f"TrueNAS ({name})", "detail": why}) from None
+    else:
+        raise ValueError("Unsupported power kind")
+    return {"ok": True, "kind": k, "action": act, "host": host}
 
 
 def run_isp_speedtest(history_path: str, sample_only: bool = False) -> dict[str, Any]:
@@ -664,32 +646,45 @@ def discover_ssdp_services(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
         "ST: ssdp:all\r\n\r\n"
     ).encode("ascii")
     found: dict[str, dict[str, Any]] = {}
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    # On every network the server is in: without an address the system sends it to one of them only.
     try:
-        sock.settimeout(0.35)
-        sock.sendto(msg, ("239.255.255.250", 1900))
-        deadline = time.monotonic() + max(0.5, min(4.0, timeout_sec))
-        while time.monotonic() < deadline:
+        own = {ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if not ip.startswith("127.")}
+    except OSError:
+        own = set()
+    socks: list[socket.socket] = []
+    sent: Exception | None = None
+    try:
+        for ip in ["", *sorted(own)]:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+            socks.append(s)
             try:
-                pkt, addr = sock.recvfrom(4096)
-            except socket.timeout:
-                continue
-            except OSError:
-                break
-            ip = addr[0]
-            txt = pkt.decode("utf-8", errors="replace")
-            srv_m = re.search(r"^SERVER:\s*(.+)$", txt, re.IGNORECASE | re.MULTILINE)
-            st_m = re.search(r"^ST:\s*(.+)$", txt, re.IGNORECASE | re.MULTILINE)
-            loc_m = re.search(r"^LOCATION:\s*(.+)$", txt, re.IGNORECASE | re.MULTILINE)
-            if ip not in found:
-                found[ip] = {
-                    "ip": ip,
-                    "server": srv_m.group(1).strip()[:80] if srv_m else "",
-                    "st": st_m.group(1).strip()[:80] if st_m else "",
-                    "location": loc_m.group(1).strip()[:120] if loc_m else "",
-                }
+                if ip:
+                    s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
+                s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+                s.sendto(msg, ("239.255.255.250", 1900))
+            except OSError as exc:
+                sent = exc
+                socks.remove(s)
+                s.close()
+        if not socks:
+            raise KeyedError("v60WrFailed", f"SSDP did not answer: {sent}", {"vendor": "SSDP", "detail": str(sent)})
+        deadline = time.monotonic() + max(0.5, min(4.0, timeout_sec))
+        while (left := deadline - time.monotonic()) > 0:
+            for s in select.select(socks, [], [], left)[0]:
+                try:
+                    pkt, addr = s.recvfrom(4096)
+                except OSError:  # Windows says so when a device refused an earlier packet
+                    continue
+                txt = pkt.decode("utf-8", errors="replace")
+                said = {k: (m.group(1).strip()[:120] if (m := re.search(rf"^{k}:\s*(.+)$", txt, re.IGNORECASE | re.MULTILINE)) else "") for k in ("SERVER", "ST", "LOCATION")}
+                entry = found.setdefault(addr[0], {"ip": addr[0], "server": "", "st": "", "location": "", "services": []})
+                for key, val in (("server", said["SERVER"][:80]), ("st", said["ST"][:80]), ("location", said["LOCATION"])):
+                    entry[key] = entry[key] or val
+                if said["ST"] and said["ST"] not in entry["services"] and len(entry["services"]) < 30:
+                    entry["services"].append(said["ST"])
     finally:
-        sock.close()
+        for s in socks:
+            s.close()
     return list(found.values())
 
 

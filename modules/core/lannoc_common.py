@@ -218,14 +218,15 @@ def http_get_text(
 ) -> str:
     req_headers = {"User-Agent": "LanMap-Metrics/1.0", **(headers or {})}
     req = urllib.request.Request(url, headers=req_headers, method="GET")
-    ctx: ssl.SSLContext | None = None
-    if url.lower().startswith("https://") and insecure_ssl:
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+    ctx = make_ssl_ctx(True) if url.lower().startswith("https://") and insecure_ssl else None
     try:
+        if secret_to_redact:  # open_url: a redirect must not carry the key along
+            with open_url(req, timeout_sec, context=ctx) as resp:
+                return resp.read().decode("utf-8", errors="replace")
         with urllib.request.urlopen(req, timeout=timeout_sec, context=ctx) as resp:
             return resp.read().decode("utf-8", errors="replace")
+    except KeyedError:
+        raise
     except Exception as exc:
         raise RuntimeError(redact_secret(str(exc), secret_to_redact)) from exc
 

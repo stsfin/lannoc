@@ -148,9 +148,11 @@ from lannoc_services import (
     BackupManager,
     HistoryStore,
     MacLookupClient,
+    expiry_text,
     mask_webhook_url,
     probe_topology_services,
 )
+from lannoc_mac_lookup import enrich_saved_map
 from lannoc_noc_features import (
     cancel_deep_port_scan,
     create_guest_token,
@@ -5243,7 +5245,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 "tls_expiring",
                 exp["nodeId"],
                 exp["label"],
-                f"TLS certificate for {exp['name']} (:{exp['port']}) expires in {exp['tlsDaysLeft']}d",
+                expiry_text(f"TLS certificate for {exp['name']} (:{exp['port']})", exp["tlsDaysLeft"]),
                 now_iso,
             )
 
@@ -6029,17 +6031,9 @@ def _startup_mac_enrich() -> None:
     if not (cfg.get("enabled") and cfg.get("autoEnrich")):
         return
     try:
-        with _scan_lock:
-            if _stop_event.is_set():
-                return
-            topo = load_topology()
-            res = _mac_lookup.enrich_topology(topo, only_missing=True, stop_event=_stop_event)
-            if res.get("enriched", 0) > 0:
-                _save_scanned_map(topo)
-                log(
-                    f"Startup MAC enrichment done: {res['enriched']} enriched "
-                    f"({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)"
-                )
+        res, _topo = enrich_saved_map(_mac_lookup, _scan_lock, load_topology, _save_scanned_map, only_missing=True, stop_event=_stop_event)
+        if res.get("enriched", 0) > 0:
+            log(f"Startup MAC enrichment done: {res['enriched']} enriched ({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)")
     except Exception as exc:
         log(f"Startup MAC enrichment skipped: {exc}")
 
@@ -6513,6 +6507,24 @@ def run_due_canary_checks() -> int:
     return sent
 
 
+_tracker_busy = threading.Lock()
+
+
+def _check_due_domains_certs() -> None:
+    if not _tracker_busy.acquire(blocking=False):
+        return
+    try:
+        from cert_domain_tracker import check_due
+        with _settings_lock:
+            saved = _read_settings_file()
+        if n := check_due(saved, _update_settings_under_lock, _alerts.notify):
+            log(f"Checked {n} tracked domain(s) and certificate(s)")
+    except Exception as exc:
+        log(f"Domain and certificate check error: {exc}")
+    finally:
+        _tracker_busy.release()
+
+
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
@@ -6567,6 +6579,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
                 except Exception as war_exc:
                     log(f"Warranty refresh error: {war_exc}")
+                try:
+                    if int(time.time()) % 600 < 30 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
+                        threading.Thread(target=_check_due_domains_certs, daemon=True).start()
+                except Exception as dom_exc:
+                    log(f"Domain and certificate check error: {dom_exc}")
                 try:
                     run_due_canary_checks()
                 except Exception as can_exc:

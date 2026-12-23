@@ -985,7 +985,7 @@
         const lkResp = await fetch(apiUrl(`/api/mac-lookup?mac=${encodeURIComponent(primaryMac)}&refresh=true`));
         const lkRes = await lkResp.json().catch(() => ({}));
         if (!lkResp.ok || !lkRes.ok || !lkRes.info) {
-          throw new Error(lkRes.error || `HTTP ${lkResp.status}`);
+          throw window.LanMapCore.errorFrom(lkRes, lkResp.status);
         }
         node.macInfo = lkRes.info;
         if (lkRes.cacheCount !== undefined) updateMacCacheBadge(lkRes.cacheCount);
@@ -1001,7 +1001,7 @@
       }
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       if (res.topology) {
         app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
@@ -1051,9 +1051,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nodeId ? { nodeIds: [nodeId] } : {}),
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const res = await resp.json();
-      if (!res.ok || !res.topology) throw new Error(res.error || "Service probe failed");
+      const res = await resp.json().catch(() => ({}));
+      if (!resp.ok || !res.ok || !res.topology) throw window.LanMapCore.errorFrom(res, resp.status);
 
       app?.mergeServerSnapshot(res.topology, { version: res.topology.meta?.version });
       // Ensure services array syncs even if mergeServerSnapshot doesn't copy empty arrays
@@ -1077,7 +1076,7 @@
         fetchHistory();
       }
     } catch (err) {
-      app?.flashBanner(`⚠ ${t("ui.probeFailed", "Service probe failed")}: ${err.message}`, 6000);
+      app?.flashBanner(`⚠ ${t("ui.probeFailed", "Service probe failed")}: ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 6000);
     } finally {
       serviceCheckBusy = false;
       btns.forEach((b, idx) => {
@@ -1098,12 +1097,13 @@
     try {
       const res = forceCheck
         ? await authFetch("/api/domains-certs/check", { method: "POST", body: JSON.stringify({}) })
-        : await (await fetch(apiUrl("/api/domains-certs"))).json();
-      if (res && res.ok) {
-        cachedDomainsCerts = Array.isArray(res.items) ? res.items : [];
-        renderDomainsCertsCard();
-      }
-    } catch {}
+        : await authFetch("/api/domains-certs");
+      if (!res?.ok) throw window.LanMapCore.errorFrom(res, "");
+      cachedDomainsCerts = Array.isArray(res.items) ? res.items : [];
+      renderDomainsCertsCard();
+    } catch (err) {
+      if (forceCheck) app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000);
+    }
   }
 
   function renderDomainsCertsCard() {
@@ -1124,11 +1124,15 @@
       const metaTxt = item.type === "ssl"
         ? `:${item.port || 443}${item.issuer ? ` · ${item.issuer}` : ""}`
         : (item.registrar || "RDAP");
+      const notes = [
+        item.error ? window.LanMapCore.errorText(item) : "",
+        item.type === "ssl" && item.verified === false && item.verifyError ? window.LanMapCore.serverText("certNotTrusted", "Browsers do not trust this certificate: {why}", { why: item.verifyError }) : "",
+      ].filter(Boolean).map((x) => `<div class="hint" style="color:var(--amber);white-space:normal;font-size:11px">⚠ ${esc(x)}</div>`).join("");
       return `<div class="event-row" style="justify-content:space-between;gap:8px">
         <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
           <span class="badge">${esc(String(item.type || "domain").toUpperCase())}</span>
           <b>${esc(item.target)}</b>
-          <span class="hint">${esc(metaTxt)}</span>
+          <span class="hint">${esc(metaTxt)}</span>${notes}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${esc(daysTxt)}</span>
@@ -1139,13 +1143,12 @@
     el.querySelectorAll(".btn-del-dc").forEach(btn => {
       btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.idx);
-        const next = cachedDomainsCerts.filter((_, i) => i !== idx);
+        const { type, target, port } = cachedDomainsCerts[idx] || {};
         try {
-          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ items: next }) });
-          if (res.ok) {
-            cachedDomainsCerts = res.items || next;
-            renderDomainsCertsCard();
-          }
+          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ remove: { type, target, port } }) });
+          if (!res.ok) throw window.LanMapCore.errorFrom(res, "");
+          cachedDomainsCerts = res.items || [];
+          renderDomainsCertsCard();
         } catch (err) {
           app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4000);
         }
@@ -2251,10 +2254,10 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
       onSettingsLoaded(res);
-      showBoxMsg("set-mac-msg", "ok", "✓ Saved MACLookup.app API key cleared.");
+      showBoxMsg("set-mac-msg", "ok", `✓ ${window.LanMapCore.serverText("macKeyCleared", "The saved MACLookup.app API key was removed.")}`);
     } catch (err) {
       if (btn) btn.disabled = wasDisabled;
-      showBoxMsg("set-mac-msg", "err", `Failed to clear API key: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     }
   }
 
@@ -2275,7 +2278,7 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.topology) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
       app?.saveData?.(false);
@@ -2288,10 +2291,10 @@
       const apiCalls = Number(res.apiCalls) || 0;
       const errors = Number(res.errors) || 0;
       const totalNodes = Number(res.totalNodes) || 0;
-      const summary = `${t("ui.macEnrichedSummary", "✓ Enriched")} ${enriched}/${totalNodes} ${t("ui.deviceWord", "device(s)")} (fromCache: ${fromCache}, apiCalls: ${apiCalls}, errors: ${errors}).`;
+      const summary = `${t("ui.macEnrichedSummary", "✓ Enriched")} ${enriched}/${totalNodes} ${t("ui.deviceWord", "device(s)")} (${window.LanMapCore.serverText("macEnrichCounts", "{cache} from the cache, {api} asked online, {err} failed", { cache: fromCache, api: apiCalls, err: errors })})`;
       showBoxMsg("set-mac-msg", errors > 0 && enriched === 0 ? "err" : "ok", summary);
     } catch (err) {
-      showBoxMsg("set-mac-msg", "err", `MAC enrichment failed: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -2313,11 +2316,11 @@
         body: JSON.stringify({})
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       updateMacCacheBadge(res.cacheCount ?? 0);
-      showBoxMsg("set-mac-msg", "ok", `✓ MAC lookup cache cleared (${Number(res.cacheCount) || 0} cached).`);
+      showBoxMsg("set-mac-msg", "ok", `✓ ${window.LanMapCore.serverText("macCacheCleared", "The cache of MAC lookups was cleared.")}`);
     } catch (err) {
-      showBoxMsg("set-mac-msg", "err", `Failed to clear MAC cache: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -2348,7 +2351,7 @@
       const resp = await fetch(apiUrl(`/api/mac-lookup?mac=${encodeURIComponent(mac)}`));
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.info) {
-        throw new Error(res.error || `HTTP ${resp.status}`);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       if (res.cacheCount !== undefined) updateMacCacheBadge(res.cacheCount);
       if (resultEl) {
@@ -2365,7 +2368,7 @@
         resultEl.innerHTML = "";
         resultEl.classList.add("hidden");
       }
-      showBoxMsg("set-mac-msg", "err", `MAC lookup test failed: ${err.message}`);
+      showBoxMsg("set-mac-msg", "err", `${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -2705,8 +2708,12 @@
       if ((res.linksCreated || 0) > 0 || (res.linksConfirmed || 0) > 0) {
         await app?.reloadTopology?.();
       }
-      const msg = `${t("ui.lldpSummary", "🔗 LLDP/CDP")}: ${res.polled || 0} ${t("ui.hostsWord", "hosts")}, ${res.neighborsFound || 0} ${t("ui.neighborsWord", "neighbors")}, +${res.linksCreated || 0} ${t("ui.createdWord", "created")}, ${res.linksConfirmed || 0} ${t("ui.confirmedWord", "confirmed")}`;
-      app?.flashBanner?.(msg, 6000);
+      if (!res.ok) throw window.LanMapCore.errorFrom(res, "");
+      const silent = Array.isArray(res.silent) ? res.silent : [];
+      const more = Number(res.silentCount || 0) - Math.min(6, silent.length);
+      const who = silent.length ? ` · ⚠ ${window.LanMapCore.serverText("noAnswerFrom", "No answer from: {list}", { list: silent.slice(0, 6).join(", ") + (more > 0 ? ` +${more}` : "") })}` : "";
+      const msg = `${t("ui.lldpSummary", "🔗 LLDP/CDP")}: ${res.polled || 0} ${t("ui.hostsWord", "hosts")}, ${res.neighborsFound || 0} ${t("ui.neighborsWord", "neighbors")}, +${res.linksCreated || 0} ${t("ui.createdWord", "created")}, ${res.linksConfirmed || 0} ${t("ui.confirmedWord", "confirmed")}${who}`;
+      app?.flashBanner?.(msg, who ? 10000 : 6000);
     } catch (err) {
       app?.flashBanner?.(`⚠ LLDP/CDP: ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 6000);
     } finally {
@@ -2748,7 +2755,7 @@
         const btn = e.currentTarget;
         const type = byId("dc-add-type")?.value || "domain";
         const rawTarget = String(byId("dc-add-target")?.value || "").trim();
-        const target = rawTarget.replace(/^https?:\/\//i, "").split("/")[0].trim();
+        const target = rawTarget;
         const listEl = byId("stats-domains-certs-list");
         if (!target) {
           byId("dc-add-target")?.focus?.({ preventScroll: true });
@@ -2757,24 +2764,16 @@
         }
         const port = Number(byId("dc-add-port")?.value || 443);
         const warnDays = Number(byId("dc-add-warn")?.value || 14);
-        const next = [...cachedDomainsCerts, { type, target, port, warnDays }];
         const origTxt = btn ? btn.textContent : "+ Add";
         if (btn) { btn.disabled = true; btn.textContent = "⏳…"; }
         try {
-          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ items: next }) });
-          if (res && res.ok) {
-            cachedDomainsCerts = res.items || next;
-            if (byId("dc-add-target")) byId("dc-add-target").value = "";
-            renderDomainsCertsCard();
-          } else {
-            const msg = res?.error || "Failed (check Admin PIN / login)";
-            app?.flashBanner?.(`⚠ ${msg}`, 4500);
-            if (listEl) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ ${esc(msg)}</div>`;
-          }
+          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ add: { type, target, port, warnDays } }) });
+          if (!res?.ok) throw window.LanMapCore.errorFrom(res, "");
+          cachedDomainsCerts = res.items || [];
+          if (byId("dc-add-target")) byId("dc-add-target").value = "";
+          renderDomainsCertsCard();
         } catch (err) {
-          const msg = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
-          app?.flashBanner?.(`⚠ ${msg}`, 4500);
-          if (listEl) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ ${esc(msg)}</div>`;
+          app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000); // the list stays on the page
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = origTxt; }
         }
@@ -2941,7 +2940,7 @@
           });
           const res = await resp.json().catch(() => ({}));
           if (!res.ok) {
-            const errTxt = window.LanMapI18n?.translateMsg?.(res.error || "") || res.error || (window.LanMapI18n?.t?.("ui.notConfiguredLabel", "Not configured") || "Not configured");
+            const errTxt = (res.error ? window.LanMapCore.errorText(res) : "") || (window.LanMapI18n?.t?.("ui.notConfiguredLabel", "Not configured") || "Not configured");
             if (bodyEl) bodyEl.innerHTML = `<div class="hint">${esc(errTxt)}</div>`;
             if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${errTxt}`; }
             return;
@@ -3277,7 +3276,7 @@
             winBody.innerHTML = winNodes.map(n => {
               const m = n.metrics || {};
               const dHtml = (m.disks || []).map(d => `<span class="mac-pill ok" style="font-size:10px">${esc(d.drive)} ${esc(d.usedPct)}% (${esc(d.freeGb)}G ${esc(freeW)})</span>`).join(" ");
-              return `<div style="margin-bottom:6px"><div class="kv-row" style="font-size:11px"><b>${esc(n.label)}</b><span>CPU ${m.cpuLoad1 ?? "—"}% · RAM ${m.memPct ?? "—"}%</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${dHtml}</div></div>`;
+              return `<div style="margin-bottom:6px"><div class="kv-row" style="font-size:11px"><b>${esc(n.label)}</b><span>CPU ${m.cpuPct ?? "—"}% · RAM ${m.memPct ?? "—"}%</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${dHtml}</div></div>`;
             }).join("");
           }
         }

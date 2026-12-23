@@ -38,6 +38,7 @@ from lannoc_backup import (  # noqa: F401
     _now_iso,
 )
 from lannoc_history import HistoryStore  # noqa: F401
+from lannoc_router import error_answer
 from lannoc_mac_lookup import (  # noqa: F401
     GENERIC_VENDORS,
     MAC_FULL_HEX_RE,
@@ -79,7 +80,7 @@ DEEP_SCAN_PORTS: tuple[tuple[int, str, str], ...] = (
     (8090, "Web UI", "http"),
     (8181, "Tautulli / Web UI", "http"),
     (8443, "HTTPS Alt", "https"),
-    (8765, "LAN NOC", "http"),
+    (8765, "Z9 Control Center", "http"),
     (8888, "Web UI", "http"),
     (9000, "Portainer / Web UI", "http"),
     (9090, "Cockpit / Prometheus", "http"),
@@ -141,6 +142,23 @@ DEEP_SCAN_PORTS: tuple[tuple[int, str, str], ...] = (
 DEEP_SCAN_BY_PORT: dict[int, tuple[str, str]] = {
     port: (name, proto) for port, name, proto in DEEP_SCAN_PORTS
 }
+
+
+def _addresses(node: dict[str, Any]) -> list[str]:
+    """Where to ask a device: its first three addresses, IPv4 first. One of them may be an old one."""
+    ips = [str(ip).strip() for ip in node.get("ips") or [] if str(ip).strip()]
+    return sorted(ips, key=lambda ip: ":" in ip)[:3]
+
+
+def _probe_service(node_id: str, ips: list[str], *args: Any) -> tuple[str, dict[str, Any]]:
+    """The answer of the first address where the service is up, else that of the first one."""
+    first = _probe_single_service(node_id, ips[0], *args)
+    if not first[1]["ok"]:
+        for ip in ips[1:]:
+            other = _probe_single_service(node_id, ip, *args)
+            if other[1]["ok"]:
+                return other
+    return first
 
 
 def _probe_single_service(
@@ -238,13 +256,13 @@ def probe_topology_services(
 
     prev_state: dict[tuple[str, int], bool] = {}
     node_by_id: dict[str, dict[str, Any]] = {}
-    tasks: list[tuple[str, str, int, str, str]] = []
+    tasks: list[tuple[str, list[str], int, str, str]] = []
 
     if deep:
         # Step 1: fast parallel TCP sweep across all DEEP_SCAN_PORTS on online nodes
         sweep_jobs: list[tuple[str, str, int]] = []
         known_ports_by_node: dict[str, set[int]] = {}
-        online_primary_ip: dict[str, str] = {}
+        online_ips: dict[str, list[str]] = {}
         for node in nodes:
             if not isinstance(node, dict):
                 continue
@@ -257,11 +275,10 @@ def probe_topology_services(
                     prev_state[(nid, prev_svc["port"])] = prev_svc["ok"]
             if node.get("online") is not True:
                 continue
-            ips = [str(ip).strip() for ip in (node.get("ips") or []) if str(ip).strip()]
+            ips = _addresses(node)
             if not ips:
                 continue
-            primary_ip = ips[0]
-            online_primary_ip[nid] = primary_ip
+            online_ips[nid] = ips
             p_set: set[int] = set()
             for raw_p in node.get("ports") or []:
                 try:
@@ -271,7 +288,7 @@ def probe_topology_services(
             known_ports_by_node[nid] = p_set
             candidate_ports = sorted(set(DEEP_SCAN_BY_PORT.keys()) | p_set)
             for p in candidate_ports:
-                sweep_jobs.append((nid, primary_ip, p))
+                sweep_jobs.extend((nid, ip, p) for ip in ips)
 
         open_by_node: dict[str, set[int]] = {}
         if sweep_jobs:
@@ -290,7 +307,7 @@ def probe_topology_services(
                         pass
 
         # Step 2: update node['ports'] with newly discovered open ports & queue HTTP/HTTPS/TCP probes
-        for nid, primary_ip in online_primary_ip.items():
+        for nid, ips in online_ips.items():
             node = node_by_id[nid]
             found_open = open_by_node.get(nid, set())
             if found_open:
@@ -304,7 +321,7 @@ def probe_topology_services(
                 continue
             for p in probe_ports:
                 name, proto = DEEP_SCAN_BY_PORT.get(p) or SERVICE_BY_PORT.get(p) or (f"TCP :{p}", "tcp")
-                tasks.append((nid, primary_ip, p, name, proto))
+                tasks.append((nid, ips, p, name, proto))
     else:
         for node in nodes:
             if not isinstance(node, dict):
@@ -321,7 +338,7 @@ def probe_topology_services(
             if node.get("online") is not True:
                 continue
 
-            ips = [str(ip).strip() for ip in (node.get("ips") or []) if str(ip).strip()]
+            ips = _addresses(node)
             if not ips:
                 continue
 
@@ -333,23 +350,26 @@ def probe_topology_services(
                 except (TypeError, ValueError):
                     continue
 
-            selected = [p for p, _, _ in SERVICE_PRIORITY if p in port_set][:3]
+            # Those the last check knew stay in the list, also the ones that only the deep scan looks for. One that was up is
+            # asked even when a scan no longer finds its port: that is how a service that stopped gets noticed.
+            known = {p for (n_id, p), was_ok in prev_state.items() if n_id == nid and (was_ok or p in port_set)}
+            selected = [p for p, _, _ in SERVICE_PRIORITY if p in port_set or p in known]
+            selected += sorted(known - set(selected))
             if not selected:
                 node.pop("services", None)
                 continue
 
-            primary_ip = ips[0]
             for port in selected:
-                name, proto = SERVICE_BY_PORT[port]
-                tasks.append((nid, primary_ip, port, name, proto))
+                name, proto = SERVICE_BY_PORT.get(port) or DEEP_SCAN_BY_PORT.get(port) or (f"TCP :{port}", "tcp")
+                tasks.append((nid, ips, port, name, proto))
 
     results_by_node: dict[str, list[dict[str, Any]]] = {}
     if tasks:
         max_workers = min(24, max(1, len(tasks)))
         with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
             futures = [
-                pool.submit(_probe_single_service, nid, ip, port, name, proto, timeout_sec, checked_at)
-                for nid, ip, port, name, proto in tasks
+                pool.submit(_probe_service, nid, ips, port, name, proto, timeout_sec, checked_at)
+                for nid, ips, port, name, proto in tasks
             ]
             for fut in concurrent.futures.as_completed(futures):
                 try:
@@ -406,6 +426,27 @@ def probe_topology_services(
     }
 
 
+def expiry_text(what: str, days: int) -> str:
+    """The text of an alert about a certificate or a domain."""
+    return f"{what} expired {-days}d ago" if days < 0 else f"{what} expires in {days}d"
+
+
+def _put_services(topo: dict[str, Any], probed: dict[str, Any]) -> None:
+    """Puts what a check found on the map as it is now."""
+    seen = {str(n.get("id")): n for n in probed.get("nodes") or [] if isinstance(n, dict)}
+    for n in topo.get("nodes") or []:
+        src = seen.get(str(n.get("id"))) if isinstance(n, dict) else None
+        if src is None:
+            continue
+        if "services" in src:
+            n["services"] = src["services"]
+        else:
+            n.pop("services", None)
+        extra = [p for p in src.get("ports") or [] if p not in (n.get("ports") or [])]
+        if extra:
+            n["ports"] = sorted({*(n.get("ports") or []), *extra}, key=lambda p: int(p) if str(p).isdigit() else 0)
+
+
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 # Sign-in and the admin check of the POST routes run in serve_map before the router.
 
@@ -416,15 +457,18 @@ def _route_service_check(req: Any) -> None:
         only = body.get("nodeIds")
         only = [str(x) for x in only if str(x).strip()] if isinstance(only, list) else None
         with req.service("scan_lock"):
+            probed = req.topology()
+        res = probe_topology_services(probed, deep=bool(body.get("deep")), node_ids=only)  # without the lock: a deep scan takes minutes
+        with req.service("scan_lock"):
             topo = req.topology()
-            res = probe_topology_services(topo, deep=bool(body.get("deep")), node_ids=only)
+            _put_services(topo, probed)
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             hist.record_service_latency(topo, now_iso)
             for tr in res.get("downTransitions") or []:
                 hist.add_event("service_down", tr["nodeId"], tr["label"], f"{tr['name']} (:{tr['port']}) unreachable", now_iso, persist=False)
                 notify("service_down", tr["nodeId"], tr["label"], f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down", now_iso)
             for exp in res.get("expiringTls") or []:
-                notify("tls_expiring", exp["nodeId"], exp["label"], f"TLS certificate for {exp['name']} (:{exp['port']}) expires in {exp['tlsDaysLeft']}d", now_iso)
+                notify("tls_expiring", exp["nodeId"], exp["label"], expiry_text(f"TLS certificate for {exp['name']} (:{exp['port']})", exp["tlsDaysLeft"]), now_iso)
             if res.get("downTransitions"):
                 hist.flush()
             req.service("save_topology")(topo)
@@ -432,7 +476,7 @@ def _route_service_check(req: Any) -> None:
         req.send(200, {"ok": True, **{k: res[k] for k in ("checked", "up", "down", "durationMs")}, "topology": topo})
     except Exception as exc:
         log(f"Service check error: {exc}")
-        req.send(500, {"ok": False, "error": str(exc)})
+        req.send(500, error_answer(exc, "service-check"))
 
 
 def _route_discover(req: Any) -> None:
@@ -440,7 +484,7 @@ def _route_discover(req: Any) -> None:
     try:
         req.send(200, {"ok": True, "found": discover_ssdp_services(1.5)})
     except Exception as exc:
-        req.send(200, {"ok": False, "found": [], "error": str(exc)})
+        req.send(200, {"found": [], **error_answer(exc, "discover-services")})
 
 
 ROUTES = [

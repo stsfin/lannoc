@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso, read_json, write_json
+from lannoc_common import KeyedError, now_iso, read_json, write_json
 
 _LAN = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "fc00::/7", "fe80::/10"))
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")
@@ -65,6 +65,18 @@ def _trace(target: str, max_hops: int) -> tuple[str, str]:
         return out.decode("utf-8", "replace") if isinstance(out, bytes) else out, "timed out"
 
 
+def trace_hops(target: str, max_hops: int) -> tuple[list[dict[str, Any]], str]:
+    """The hops on the way to an address, and the output they were read from. KeyedError when there are none."""
+    try:
+        text, problem = _trace(target, max_hops)
+    except OSError as exc:
+        raise KeyedError("traceErrTool", "The traceroute program is not installed on the server.") from exc
+    hops = _parse_hops(text)
+    if not hops:
+        raise KeyedError("traceErrNoHops", f"The traceroute found no hops. {problem}".strip())
+    return hops, text
+
+
 def run_wan_traceroute(data_dir: Path, target: str = "1.1.1.1", max_hops: int = 12, synthetic_hops: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     tgt = str(target or "").strip()
     if not _TARGET_RE.fullmatch(tgt):
@@ -74,13 +86,7 @@ def run_wan_traceroute(data_dir: Path, target: str = "1.1.1.1", max_hops: int = 
                 for i, h in enumerate(synthetic_hops, 1)]
         text = ""
     else:
-        try:
-            text, problem = _trace(tgt, max(3, min(20, int(max_hops))))
-        except OSError:
-            return {"ok": False, "error_key": "traceErrTool", "error": "The traceroute program is not installed on the server."}
-        hops = _parse_hops(text)
-        if not hops:
-            return {"ok": False, "error_key": "traceErrNoHops", "error": f"The traceroute found no hops. {problem}".strip()}
+        hops, text = trace_hops(tgt, max(3, min(20, int(max_hops))))
     try:
         target_ip = str(ipaddress.ip_address(tgt))
     except ValueError:  # a name: the first line of the output says its address

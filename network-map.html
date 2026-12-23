@@ -3903,8 +3903,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   async function sendWolForNode(node) {
     if (isReadOnly()) {
-      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to send Wake-on-LAN.");
-      else flashBanner("Read-Only mode active — switch to Admin mode to send Wake-on-LAN.", 3500);
+      if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.(window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."));
+      else flashBanner(window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN."), 3500);
       return;
     }
     const macVal = (node.macs && node.macs.length) ? node.macs.join("/") : node.mac;
@@ -3917,11 +3917,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 401) {
-        flashBanner("🔒 Admin PIN required to send Wake-on-LAN", 3500);
+        flashBanner(`🔒 ${window.LanMapCore.serverText("wolNeedAdmin", "Only a signed-in administrator can send Wake-on-LAN.")}`, 3500);
         return;
       }
-      if (!resp.ok || !res.ok) throw new Error(res.error || "WoL failed");
-      flashBanner(`⚡ Sent Wake-on-LAN magic packet to ${node.label} (${macVal})`, 5000);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      flashBanner(`⚡ ${window.LanMapI18n?.t?.("ui.v41WolSent", "Magic Packet sent to") || "Magic Packet sent to"} ${node.label} (${macVal})`, 5000);
     } catch (err) {
       reportRequestError(err, "Wake-on-LAN");
     }

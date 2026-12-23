@@ -1664,9 +1664,8 @@
       if (contResp && contResp.ok) {
         try { cachedContainers = await contResp.json(); } catch (_) {}
       }
-      if (!probeResp.ok) throw new Error(`HTTP ${probeResp.status}`);
-      const res = await probeResp.json();
-      if (!res.ok || !res.topology) throw new Error(res.error || t("probeFailed", "Service probe failed"));
+      const res = await probeResp.json().catch(() => ({}));
+      if (!probeResp.ok || !res.ok || !res.topology) throw window.LanMapCore.errorFrom(res, probeResp.status);
 
       const app = window.LanMapApp;
       app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
@@ -3675,7 +3674,7 @@
           <option value="ha">Home Assistant (switch.*)</option>
         </select>
         <input id="v33-pwr-target" type="text" placeholder="192.168.1.42 / switch.modem_plug" style="flex:1;min-width:160px" />
-        <input id="v33-pwr-delay" type="number" min="2" max="30" value="5" style="width:62px" title="Seconds OFF" />
+        <input id="v33-pwr-delay" type="number" min="2" max="30" value="5" style="width:62px" title="${esc(t("plugSecondsOff", "Seconds without power"))}" />
         <button type="button" class="btn xs primary" id="v33-pwr-go">⚡ ${esc(t("v33PowerBtn", "Power-Cycle"))}</button>
       </div>
       <div class="hint" id="v33-pwr-msg" style="margin-top:6px"></div>
@@ -3693,7 +3692,7 @@
         if (!res) { if (msg) msg.textContent = ""; return; }
         if (msg) msg.textContent = `✅ ${t("v33PowerOk", "Power-cycle triggered")} (${res.kind}, ${res.delaySec}s)`;
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + e.message;
+        if (msg) msg.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
       }
     });
   }

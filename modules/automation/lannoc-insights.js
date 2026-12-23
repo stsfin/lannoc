@@ -436,7 +436,7 @@
           if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
           renderDnsBlockerStats();
         } else {
-          if (msg) msg.textContent = `⚠ ${trMsg(res.stats?.error || "Connection failed")}`;
+          if (msg) msg.textContent = `⚠ ${window.LanMapCore.errorText(res.stats)}`;
         }
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -483,7 +483,7 @@
       return;
     }
     if (!d.ok) {
-      body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(d.error || "Unavailable"))}</div>`;
+      body.innerHTML = `<div class="v24-pill err">⚠ ${esc(window.LanMapCore.errorText(d))}</div>`;
       return;
     }
     const provLbl = d.provider === "adguard" ? "AdGuard Home" : "Pi-hole";
@@ -491,7 +491,7 @@
     const clientList = (d.topClients || []).slice(0, 6).map((x) => `<li><span>${esc(x.name || x.ip)}</span><b>${Number(x.queries).toLocaleString()}</b></li>`).join("") || `<li class="hint">—</li>`;
     body.innerHTML = `
       <div class="v28-kpi-row">
-        <div class="v28-kpi"><div class="lbl">${esc(provLbl)}</div><div class="val" style="color:${d.protectionEnabled ? "#34d399" : "#fbbf24"}">${d.protectionEnabled ? esc(t("v28DnsActive", "Active")) : esc(t("v28DnsPaused", "Paused"))}</div></div>
+        <div class="v28-kpi"><div class="lbl">${esc(provLbl)}</div><div class="val" style="color:${d.protectionEnabled === false ? "#fbbf24" : "#34d399"}">${d.protectionEnabled == null ? "—" : d.protectionEnabled ? esc(t("v28DnsActive", "Active")) : esc(t("v28DnsPaused", "Paused"))}</div></div>
         <div class="v28-kpi"><div class="lbl">${esc(t("v28DnsTotalQ", "DNS Queries"))}</div><div class="val">${Number(d.totalQueries || 0).toLocaleString()}</div></div>
         <div class="v28-kpi"><div class="lbl">${esc(t("v28DnsBlocked", "Blocked"))}</div><div class="val" style="color:#f87171">${Number(d.blockedQueries || 0).toLocaleString()} <small>(${d.blockedPct}%)</small></div></div>
         ${d.avgProcessingMs ? `<div class="v28-kpi"><div class="lbl">${esc(t("v28DnsAvgMs", "Avg Lookup"))}</div><div class="val">${d.avgProcessingMs} ms</div></div>` : ""}
