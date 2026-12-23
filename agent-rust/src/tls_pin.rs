@@ -25,6 +25,12 @@ pub fn set_pin(pin: &str) {
     }
 }
 
+/// The pin in use, for a helper this process starts; empty without one.
+#[cfg(target_os = "macos")]
+pub fn current_pin() -> &'static str {
+    PIN.get().map(String::as_str).unwrap_or("")
+}
+
 /// A client builder for talking to the LAN NOC server: pinned when a pin is set.
 pub fn server_client_builder() -> ClientBuilder {
     let b = reqwest::blocking::Client::builder();

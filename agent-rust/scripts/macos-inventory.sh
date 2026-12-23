@@ -22,11 +22,14 @@ BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && 
 if [ -n "$BREW" ]; then
   OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"
   if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then RUN="sudo -u $OWNER -H"; else RUN=""; fi
-  $RUN "$BREW" list --formula --installed-on-request --versions 2>/dev/null > /tmp/.lannoc-brew-f || $RUN "$BREW" list --formula --versions 2>/dev/null > /tmp/.lannoc-brew-f
-  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew" brew "brew:$P"; done < /tmp/.lannoc-brew-f
-  $RUN "$BREW" list --cask --versions 2>/dev/null > /tmp/.lannoc-brew-c
-  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew cask" cask "cask:$P"; done < /tmp/.lannoc-brew-c
-  rm -f /tmp/.lannoc-brew-f /tmp/.lannoc-brew-c
+  L="$($RUN "$BREW" list --formula --installed-on-request --versions 2>/dev/null)" || L="$($RUN "$BREW" list --formula --versions 2>/dev/null)"
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew" brew "brew:$P"; done <<EOF_F
+$L
+EOF_F
+  L="$($RUN "$BREW" list --cask --versions 2>/dev/null)"
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew cask" cask "cask:$P"; done <<EOF_C
+$L
+EOF_C
 fi
 FV="$(fdesetup status 2>/dev/null | head -n 1)"
 case "$FV" in *"is On"*) ENC=encrypted ;; *"is Off"*) ENC=unencrypted ;; *) ENC=unknown ;; esac
@@ -34,8 +37,10 @@ BAT="$(pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -n 1 | tr -d '%')"
 [ -n "$BAT" ] || BAT=null
 OSB="$(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -buildVersion 2>/dev/null))"
 OSB="$(printf '%s' "$OSB" | tr -cd 'A-Za-z0-9 .()_-')"
+ADM=""; for u in $(dscl . -read /Groups/admin GroupMembership 2>/dev/null | sed 's/^GroupMembership://'); do ADM="${ADM:+$ADM,}\"$(jesc "$u")\""; done
+if [ -n "$ADM" ]; then ADM="[$ADM]"; else ADM=null; fi
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_inventory","software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ITEMS" "$ENC" "$OSB" "$BAT" \
+  printf '{"action":"report_inventory","local_admins":%s,"software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ADM" "$ITEMS" "$ENC" "$OSB" "$BAT" \
     | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
 fi
 echo "Collected $N apps, FileVault=$ENC."

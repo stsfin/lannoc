@@ -92,7 +92,7 @@ Z9 Control Center itself is light: with a demo network it uses about 80–90 MB 
 | CPU | 1 core (a 64-bit Raspberry Pi 4 or 5 is enough) | 2 cores |
 | RAM | 512 MB | 2 GB |
 | Disk | 1 GB free | 10 GB free (backups, history, session recordings) |
-| Database | None needed: data is kept in files (bundled SQLite if you turn on user accounts) | PostgreSQL or MySQL / MariaDB for Business Mode (user accounts, several technicians at once); Microsoft SQL Server is supported but not yet tried on a real server |
+| Database | None needed: data is kept in files (bundled SQLite if you turn on user accounts) | PostgreSQL or MySQL / MariaDB for Business Mode (user accounts, several technicians at once); Microsoft SQL Server also works |
 | Size | A home lab, up to about 100 devices and a few agents | Several sites, hundreds of devices and agents |
 
 **Server operating system**

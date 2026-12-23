@@ -944,7 +944,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.28.0</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.28.1</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -2960,7 +2960,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v5.28.0</span>
+        <span class="badge ok">v5.28.1</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -2981,6 +2981,9 @@
         <div class="kv-row"><span><code>sshpass</code> <span class="about-desc">SSH sign-in with a password</span></span><span>GPL-2.0-or-later</span></div>
         <div class="kv-row"><span><code>tzdata</code> <span class="about-desc">time zones</span></span><span>Public Domain</span></div>
         <div class="kv-row"><span><code>openssl</code> <span class="about-desc">optional: Let&#39;s Encrypt, TLS and Google Cloud sign-in</span></span><span>Apache-2.0</span></div>
+        <div class="kv-row"><span><a href="https://github.com/pymssql/pymssql" target="_blank" rel="noopener"><code>pymssql</code></a> (2.4) <span class="about-desc">SQL Server connection for Business Mode</span></span><span>LGPL-2.1</span></div>
+        <div class="kv-row"><span><a href="https://www.freetds.org" target="_blank" rel="noopener"><code>FreeTDS</code></a> / <code>libiconv</code> / <code>keyutils</code> <span class="about-desc">comes with pymssql</span></span><span>LGPL</span></div>
+        <div class="kv-row"><span><code>MIT Kerberos</code> <span class="about-desc">comes with pymssql</span></span><span>MIT License</span></div>
         <div class="kv-row"><span><a href="https://lucide.dev" target="_blank" rel="noopener"><code>Lucide</code></a> <span class="about-desc">icons</span></span><span>ISC License</span></div>
         <div class="kv-row"><span><a href="https://github.com/kirbah/apc-ups" target="_blank" rel="noopener"><code>kirbah/apc-ups</code></a> <span class="about-desc">APC UPS protocol documentation</span></span><span>MIT License</span></div>
       </div>
@@ -3317,6 +3320,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/security/lannoc-honeypot-sensors.js"></script>
 <script src="modules/map/lannoc-rack-power.js"></script>
 <script src="modules/core/lannoc-custom-dashboards.js"></script>
+<script src="modules/rmm/lannoc-rmm-endpoint-tools.js"></script>
+<script src="modules/rmm/lannoc-rmm-admin-accounts.js"></script>
+<script src="modules/rmm/lannoc-rmm-registry.js"></script>
+<script src="modules/rmm/lannoc-rmm-host-isolation.js"></script>
 <script src="modules/rmm/lannoc-rmm-fleet-ops.js"></script>
 <script src="modules/rmm/lannoc-rmm-msp-hub.js"></script>
 <script src="modules/core/lannoc-modules.js"></script>
@@ -3939,7 +3946,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }
 
   function formatScanTime(iso) {
-    if (!iso) return "Not seen in last scan";
+    if (!iso) return window.LanMapI18n?.t?.("ui.scanNever", "Never") || "Never";
     if (window.LanMapI18n?.formatDateTime) return window.LanMapI18n.formatDateTime(iso);
     const d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
@@ -5305,7 +5312,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       summary.textContent = `${rows.length} ${devWord} (${zigbeeCount} Zigbee · ${matterCount} Matter · ${onlineCount} ${onWord}${offlineCount ? ` · ${offlineCount} ${offWord}` : ""})`;
     }
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No Zigbee or Matter devices found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">${escapeHtml(window.LanMapI18n?.t?.("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet.") || "No paired Zigbee/Matter devices reported yet.")}</td></tr>`;
       return;
     }
     tbody.innerHTML = rows.map(n => {
@@ -5584,7 +5591,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           <div class="link-list">${roomChips}</div>
         </div>
         <p class="hint" id="insp-overview-tip">
-          <b>Tips:</b> Click <b>🔄 Check Online Status</b> to refresh live status &amp; find unmapped MACs. Drag devices or edit fields and hit <b>💾 Save</b> to persist straight to the server <code>topology.json</code>.
+          Click <b>🔄 Scan</b> to see what is online and to find new devices. Drag devices or edit their details, then click <b>💾 Save</b>.
         </p>
       `;
       inspBody.querySelectorAll(".offline-jump").forEach(el => {

@@ -84,5 +84,13 @@ try {
   if (-not $cap) { $cap = [string]$cv.ProductName }
   $osb = ('{0} {1} (build {2}.{3})' -f $cap, [string]$cv.DisplayVersion, [string]$cv.CurrentBuild, [string]$cv.UBR) -replace '\s+', ' '
 } catch {}
-Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; os_build=$osb; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
+$adm = $null
+try {
+  $gn = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
+  $adm = @(([ADSI]"WinNT://$env:COMPUTERNAME/$gn,group").psbase.Invoke('Members') | ForEach-Object {
+    $w = @(([string]([ADSI]$_).Path -replace '^WinNT://', '') -split '/')
+    if ($w.Count -lt 2 -or $w[-2] -eq $env:COMPUTERNAME) { $w[-1] } else { $w[-2] + '\' + $w[-1] }
+  } | Sort-Object -Unique)
+} catch {}
+Invoke-RmmCallback @{ action='report_inventory'; software=$sw; local_admins=$adm; encryption=$enc; os_build=$osb; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
 Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($disks.Count)."

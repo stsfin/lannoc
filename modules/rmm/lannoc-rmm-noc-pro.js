@@ -1,6 +1,4 @@
-/* Z9 Control Center — RMM endpoint response and NOC tools UI:
- * Ransomware Canary & Isolate Host, the device change timeline ("What Changed?"),
- * rule-based auto-assignment, custom SNMP OID / TCP / HTTP probes, and Quick Jobs with offline queueing.
+/* Z9 Control Center — RMM NOC tools UI: rule-based auto-assignment, custom SNMP OID / TCP / HTTP probes, and Quick Jobs with offline queueing.
  */
 (function () {
   "use strict";
@@ -30,50 +28,6 @@
     }
     return j;
   };
-
-  // ── Isolate Host & Canary, and the device change timeline ───────────────────
-  async function mountEndpointSecurityOps(container, agent) {
-    if (!container || !agent) return;
-    let st;
-    try { st = await api(`/api/v56/rmm-agent/ops/security-ops?agent_id=${encodeURIComponent(agent.agent_id)}`); } catch (_) { return; }
-    const iso = st.isolation || {};
-    const diffs = st.diffs || [];
-    container.innerHTML = `
-      <div class="ep-sec" style="margin-top:10px">
-        <div class="ep-sec-h" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
-          <span>${esc(t("v282IsoTitle", "Ransomware Canary & Network Isolation (Isolate Host)"))}</span>
-          <span class="v24-pill ${iso.isolated ? "err" : "ok"}" style="font-size:10.5px">${iso.isolated ? esc(t("v282IsolatedBadge", "HOST ISOLATED")) : esc(t("v282NormalBadge", "Normal Network"))}</span>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px">
-          <input id="v282-pin" type="password" placeholder="${esc(t("v2512PinPh", "Admin Step-Up PIN"))}" style="width:150px" />
-          <button type="button" class="btn xs ${iso.isolated ? "primary" : ""}" id="v282-iso-btn" style="${iso.isolated ? "" : "color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)"}">${iso.isolated ? esc(t("v282UnisolateBtn", "Restore Network")) : esc(t("v282IsolateBtn", "Isolate Host Now"))}</button>
-          <button type="button" class="btn xs" id="v282-canary-btn">${esc(t("v282DeployCanary", "Deploy Canary Files"))}</button>
-        </div>
-        ${iso.isolated && iso.reason ? `<div class="hint" style="margin:6px 0 0;color:var(--danger,#ef4444);font-size:11.5px">${esc(iso.reason_key ? tf(iso.reason_key, iso.reason, iso.reason_params || {}) : iso.reason)}</div>` : ""}
-      </div>
-      <div class="ep-sec" style="margin-top:10px">
-        <div class="ep-sec-h"><span>${esc(t("v286DiffTitle", "Device Audit Timeline (What Changed?)"))}</span> <span class="badge" style="font-size:10px">${diffs.length}</span></div>
-        ${diffs.length ? `<table class="v56-tbl" style="width:100%;font-size:11.5px"><thead><tr><th>${esc(t("v2517ColTime", "Time"))}</th><th>${esc(t("v83ColField", "Field"))}</th><th>${esc(t("v83ColBeforeAfter", "Before → After"))}</th></tr></thead>
-          <tbody>${diffs.slice(0, 20).map((d) => `<tr><td style="font-family:monospace;white-space:nowrap">${esc((d.ts || "").replace("T", " ").slice(0, 19))}</td><td><strong>${esc(d.field)}</strong></td><td><code>${esc(d.old)}</code> → <code>${esc(d.new)}</code></td></tr>`).join("")}</tbody></table>`
-          : `<div class="hint" style="margin:4px 0 0">${esc(t("v286DiffEmpty", "No hardware, OS, IP, or security changes recorded yet."))}</div>`}
-      </div>`;
-    container.querySelector("#v282-iso-btn")?.addEventListener("click", async () => {
-      try {
-        await api("/api/v56/rmm-agent/ops/isolate", {
-          method: "POST", headers: hdrs(),
-          body: JSON.stringify({ agent_id: agent.agent_id, isolate: !iso.isolated, pin: container.querySelector("#v282-pin")?.value || "" }),
-        });
-        toast(!iso.isolated ? t("v282IsoQueued", "Host isolation queued — only Z9 server traffic remains allowed.") : t("v282RestoredQueued", "Network restore queued."));
-        mountEndpointSecurityOps(container, agent);
-      } catch (e) { toast(e.message, "err"); }
-    });
-    container.querySelector("#v282-canary-btn")?.addEventListener("click", async () => {
-      try {
-        await api("/api/v56/rmm-agent/ops/canary-deploy", { method: "POST", headers: hdrs(), body: JSON.stringify({ agent_id: agent.agent_id }) });
-        toast(t("v282CanaryQueued", "Ransomware canary deployment queued."));
-      } catch (e) { toast(e.message, "err"); }
-    });
-  }
 
   // ── Auto-assign rules, custom probes and Quick Jobs tab ────────────────────
   async function renderNocProTab(box) {
@@ -193,5 +147,5 @@
     });
   }
 
-  window.LanNocNocPro = { mountEndpointSecurityOps, renderNocProTab };
+  window.LanNocNocPro = { renderNocProTab };
 })();

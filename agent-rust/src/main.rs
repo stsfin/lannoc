@@ -93,10 +93,11 @@ enum Commands {
     #[command(hide = true)]
     MacPermCheck,
     /// Remote file manager: answer LAN NOC's file requests (list, read, write, make folder) for one session.
+    /// Without --server and --token it reads both from the agent's config, so the token is not in the process list.
     FsHelper {
-        #[arg(long)]
+        #[arg(long, default_value = "")]
         server: String,
-        #[arg(long)]
+        #[arg(long, default_value = "")]
         token: String,
         #[arg(long)]
         session_id: String,
@@ -632,6 +633,46 @@ fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) 
     Ok(true)
 }
 
+/// Writes the agent's config. It holds the agent's token, so only its owner may read it; on Windows the installer
+/// sets the rights of the folder.
+fn write_config(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    let mut o = fs::OpenOptions::new();
+    o.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let mut f = o.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(fs::Permissions::from_mode(0o600))?; // the file may exist with wider rights
+    }
+    std::io::Write::write_all(&mut f, text.as_bytes())
+}
+
+/// Where the installers put the agent's config.
+fn usual_config() -> Option<&'static std::path::Path> {
+    [
+        r"C:\ProgramData\LAN-NOC-Agent\config.json",
+        "/etc/lannoc-agent/config.json",
+        "/etc/lannoc-rmm/config.json",
+        "/Library/Application Support/LAN-NOC/agent.json",
+    ]
+    .into_iter()
+    .map(std::path::Path::new)
+    .find(|p| p.exists())
+}
+
+/// The server address and agent token from the agent's config.
+fn server_and_token() -> Option<(String, String)> {
+    let txt = fs::read_to_string(usual_config()?).ok()?;
+    let v: serde_json::Value = serde_json::from_str(txt.trim_start_matches('\u{feff}')).ok()?;
+    let text = |k: &str| v.get(k).and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(str::to_string);
+    Some((text("server")?, text("agent_token")?))
+}
+
 /// Pin from config.json, for the connection to the server (see tls_pin.rs).
 fn load_pin_from_config(config: &std::path::Path) {
     if let Ok(txt) = fs::read_to_string(config) {
@@ -919,6 +960,12 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     // The Tech Companion file bridge is NOT started here: the agent runs as LocalSystem / root, and the
     // bridge reads and writes any path, so any local user could have used it to act as SYSTEM / root.
     // Technicians run it as themselves with `lannoc-agent companion` (see companion.rs).
+    #[cfg(unix)]
+    {
+        // Older versions left it readable for every user of the computer (macOS).
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(config, fs::Permissions::from_mode(0o600));
+    }
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let mut cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
     let mut guard = ReplayGuard::new();
@@ -980,7 +1027,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     if cfg.server_ed25519_pubkey.is_empty() && parsed.ed25519_pubkey.len() == 64 {
                         cfg.server_ed25519_pubkey = parsed.ed25519_pubkey.clone();
                         if let Ok(txt) = serde_json::to_string_pretty(&cfg) {
-                            let _ = fs::write(config, txt);
+                            let _ = write_config(config, &txt);
                         }
                     }
                     if let Some(ref dc) = parsed.disk_config {
@@ -1100,15 +1147,8 @@ fn main() {
         // Helpers (file manager, remote desktop) are started by scripts or in another session: read the pin
         // from the agent's usual config file.
         _ => {
-            for p in [
-                r"C:\ProgramData\LAN-NOC-Agent\config.json",
-                "/etc/lannoc-agent/config.json",
-                "/Library/Application Support/LAN-NOC/agent.json",
-            ] {
-                if std::path::Path::new(p).exists() {
-                    load_pin_from_config(std::path::Path::new(p));
-                    break;
-                }
+            if let Some(p) = usual_config() {
+                load_pin_from_config(p);
             }
         }
     }
@@ -1168,7 +1208,7 @@ fn main() {
             if let Some(parent) = config.parent() {
                 let _ = fs::create_dir_all(parent);
             }
-            fs::write(&config, serde_json::to_string_pretty(&cfg).unwrap())
+            write_config(&config, &serde_json::to_string_pretty(&cfg).unwrap())
                 .expect("Failed to write config.json");
             println!("Enrolled successfully as {} (remote_exec={})", cfg.agent_id, cfg.allow_remote_exec);
         }
@@ -1230,6 +1270,17 @@ fn main() {
         }
         Commands::MacPermCheck => mac_rd::print_permission_check(),
         Commands::FsHelper { server, token, session_id } => {
+            let (server, token) = if token.is_empty() {
+                match server_and_token() {
+                    Some(found) => found,
+                    None => {
+                        eprintln!("[lannoc-agent] fs-helper: no readable agent config with a server and a token");
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                (server, token)
+            };
             fs_helper::run_fs_helper(&server, &token, &session_id);
         }
         Commands::RdSpawn {

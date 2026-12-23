@@ -121,12 +121,12 @@ class TestPhase25Wave2(unittest.TestCase):
         self.assertTrue(c["ok"])
         rid = c["rollout"]["id"]
         # Unhealthy pilot -> auto-halts
-        bad_agents = [{"agent_id": "a1", "hostname": "pilot-1", "groups": ["pilot"], "last_telemetry": {"stopped_watched_services": ["spooler"]}}]
+        bad_agents = [{"agent_id": "a1", "hostname": "pilot-1", "groups": ["pilot"], "watched_services_down": [{"service": "spooler", "status": "stopped"}]}]
         ev1 = pr.evaluate_rollout_health(self.data_dir, rid, bad_agents, now=t0 + timedelta(hours=2))
         self.assertEqual(ev1["rollout"]["status"], "halted")
         # Healthy pilot past soak -> auto-promotes
         c2 = pr.create_rollout(self.data_dir, {"name": "Clean Rollout", "pilot_group_id": "pilot", "prod_group_id": "prod", "soak_hours": 24}, now=t0)
-        good_agents = [{"agent_id": "a1", "hostname": "pilot-1", "groups": ["pilot"], "online": True, "last_telemetry": {}}]
+        good_agents = [{"agent_id": "a1", "hostname": "pilot-1", "groups": ["pilot"], "online": True, "telemetry": {}}]
         ev2 = pr.evaluate_rollout_health(self.data_dir, c2["rollout"]["id"], good_agents, now=t0 + timedelta(hours=25))
         self.assertEqual(ev2["rollout"]["status"], "promoted")
 
@@ -147,10 +147,10 @@ class TestPhase25Wave2(unittest.TestCase):
 
     # 25.12 — Local Admin / sudo Drift & Account Actions
     def test_2512_admin_drift_and_actions(self):
-        ag_base = {"agent_id": "ag1", "hostname": "srv-01", "last_telemetry": {"local_users": [{"name": "Administrator", "is_admin": True}]}}
+        ag_base = {"agent_id": "ag1", "hostname": "srv-01", "local_admins": ["Administrator"]}
         r1 = flt.check_admin_drift(self.data_dir, ag_base)
         self.assertFalse(r1["drift"])
-        ag_drift = {"agent_id": "ag1", "hostname": "srv-01", "last_telemetry": {"local_users": [{"name": "Administrator", "is_admin": True}, {"name": "rogue_admin", "groups": ["Administrators"]}]}}
+        ag_drift = {"agent_id": "ag1", "hostname": "srv-01", "local_admins": ["Administrator", "rogue_admin"]}
         r2 = flt.check_admin_drift(self.data_dir, ag_drift)
         self.assertTrue(r2["drift"])
         self.assertEqual(r2["added"], ["rogue_admin"])
@@ -192,9 +192,9 @@ class TestPhase25Wave2(unittest.TestCase):
         self.assertEqual(fleet["total"], 2)
         self.assertEqual(fleet["running"], 1)
         self.assertEqual(fleet["restart_loops"], 1)
-        interp, cmd = flt.build_container_op_script("linux", "pull_update", "c1", "nginx:1.27")
+        interp, cmd = flt.build_container_op_script("linux", "pull_update", "c1")
         self.assertEqual(interp, "bash")
-        self.assertIn("pull 'nginx:1.27'", cmd)
+        self.assertIn('pull "$IMG"', cmd)
 
     # 25.16 — Technician <-> End-User Live Support Chat
     def test_2516_live_support_chat(self):

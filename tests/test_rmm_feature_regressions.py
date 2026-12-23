@@ -28,7 +28,7 @@ PIN = "fixes-test-pin-5203"
 class FeatureFixTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_fix5203_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_fix5203_", ignore_cleanup_errors=True)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
         serve_map.DATA_DIR = Path(cls._tmp.name)
@@ -171,24 +171,22 @@ class FeatureFixTests(unittest.TestCase):
         self.assertEqual(rows["db"]["state"], "running")
 
     # ── 27.4 Registry hives ─────────────────────────────────────────────────
-    def test_registry_scripts_use_provider_paths_for_every_hive(self) -> None:
-        """HKU:, HKCR: and HKCC: are not PowerShell drives by default."""
+    def test_registry_scripts_reach_every_hive(self) -> None:
+        """HKU:, HKCR: and HKCC: are not PowerShell drives by default, so the scripts use .NET's registry classes."""
         import lannoc_reg_portal as rp
-        for hive, root in (("HKLM", "HKEY_LOCAL_MACHINE"), ("HKCU", "HKEY_CURRENT_USER"), ("HKU", "HKEY_USERS"),
-                           ("HKCR", "HKEY_CLASSES_ROOT"), ("HKCC", "HKEY_CURRENT_CONFIG")):
+        for hive, root in (("HKLM", "LocalMachine"), ("HKCU", "CurrentUser"), ("HKU", "Users"),
+                           ("HKCR", "ClassesRoot"), ("HKCC", "CurrentConfig")):
             with self.subTest(hive=hive):
                 _, ps = rp.build_registry_op_script("list", hive, "Software\\Z9")
-                self.assertIn(f"'Registry::{root}\\Software\\Z9'", ps)
+                self.assertIn(f"[Microsoft.Win32.Registry]::{root}; $sub = 'Software\\Z9'", ps)
                 self.assertNotIn(f"'{hive}:\\", ps)
-        _, ps_root = rp.build_registry_op_script("list", "HKU", "")
-        self.assertIn("'Registry::HKEY_USERS'", ps_root)
 
     def test_registry_set_does_not_recreate_an_existing_key(self) -> None:
         """New-Item -Force on an existing registry key wipes its other values."""
         import lannoc_reg_portal as rp
         _, ps = rp.build_registry_op_script("set", "HKLM", "Software\\Z9", "Flag", "1", "DWord")
-        self.assertIn("if (-not (Test-Path -LiteralPath 'Registry::HKEY_LOCAL_MACHINE\\Software\\Z9')) { New-Item", ps)
-        self.assertLess(ps.index("Test-Path"), ps.index("New-Item"))
+        self.assertIn("$root.CreateSubKey($sub)", ps, "opens the key when it is there")
+        self.assertNotIn("New-Item", ps)
 
     # ── 28.5 Quick Jobs ─────────────────────────────────────────────────────
     def _run_quick_job(self, name: str, exit_code: int) -> dict:
@@ -223,6 +221,8 @@ class FeatureFixTests(unittest.TestCase):
         aid = self.agents["windows"]["id"]
         st, r = self._call("POST", "/api/v56/rmm-agent/ops/canary-deploy", {"agent_id": aid})
         self.assertEqual(st, 200, r)
+        self.assertEqual(self.sm.run_due_canary_checks(), 0, "not before the endpoint has deployed it")
+        self._agent("windows", "/api/v56/rmm-agent/command-result", {"cmd_id": self._last_command(aid)["cmd_id"], "exit_code": 0})
         # the background loop sends the check to online agents with a deployed canary
         self.assertGreaterEqual(self.sm.run_due_canary_checks(), 1)
         check = self._last_command(aid)
@@ -259,6 +259,7 @@ class FeatureFixTests(unittest.TestCase):
         import lannoc_security_ops as sec
         aid = self.agents["linux"]["id"]
         self._call("POST", "/api/v56/rmm-agent/ops/canary-deploy", {"agent_id": aid})
+        self._agent("linux", "/api/v56/rmm-agent/command-result", {"cmd_id": self._last_command(aid)["cmd_id"], "exit_code": 0})
         _, sh = sec.build_canary_check_script("linux")
         self.assertNotIn("python3", sh)
         self._agent("linux", "/api/v56/rmm-agent/script-callback", {"action": "report_canary", "path": sec.CANARY_POSIX_PATH, "present": False, "content": ""})

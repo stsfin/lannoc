@@ -57,7 +57,7 @@ class FakeGoogle:
 class BackupRouteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_backup_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_backup_", ignore_cleanup_errors=True)
         cls.d = Path(cls._tmp.name)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map

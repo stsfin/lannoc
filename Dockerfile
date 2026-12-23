@@ -3,6 +3,10 @@ FROM python:3.12-alpine
 # iputils (ICMP ping), iproute2 (`ip neigh` / `ip addr`), openssh-client + sshpass (Windows Server PowerShell metrics), openssl (Google Cloud service accounts), iperf3 (LAN speed test)
 RUN apk add --no-cache iputils iproute2 tzdata openssh-client sshpass openssl iperf3
 
+# pymssql: Business Mode on Microsoft SQL Server. Only the ready-made builds whose checksums are listed.
+COPY deploy/docker/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --root-user-action=ignore --only-binary=:all: --require-hashes -r /tmp/requirements.txt && rm /tmp/requirements.txt
+
 WORKDIR /app
 
 ARG BUILD_BRANCH=""

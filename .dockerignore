@@ -15,7 +15,8 @@ mac-cache.json
 images/
 tests/
 packaging/
-deploy/
+deploy/*
+!deploy/docker
 playbooks/
 agent-rust/
 netbrain/

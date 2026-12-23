@@ -48,10 +48,19 @@
       }
       const err = new Error(msg);
       err.stepUpRequired = Boolean(j && j.step_up_required);
+      err.status = r.status;
+      err.key = (j && j.error_key) || "";
       throw err;
     }
     return j || {};
   }
+
+  // What a refusal inside a 200 answer or a WebSocket message says, in the user's language.
+  const refusalText = (j) => (j?.error_key
+    ? String(t(j.error_key, j.error || "")).replace(/\{(\w+)\}/g, (m, k) => (j.error_params && k in j.error_params ? String(j.error_params[k]) : m))
+    : String(j?.error || ""));
+  // A live session that is gone or no longer ours: asking again does not help.
+  const sessionLost = (e) => [401, 403, 404].includes(e?.status);
 
   function uiConfirm(msg) {
     return window.LanMapUI?.confirm
@@ -1946,10 +1955,10 @@
       await new Promise((r) => setTimeout(r, 2500));
       let c = null;
       try {
-        const h = await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(agentId)}&page=1&per_page=25`, { headers: rmmHeaders() });
-        c = (h.commands || []).find((x) => x.cmd_id === cmdId) || null;
+        // A process list leaves the history once it has worked, so nothing found means done.
+        c = (await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(agentId)}&cmd_id=${encodeURIComponent(cmdId)}`, { headers: rmmHeaders() })).command
+          || { status: "completed", exit_code: 0 };
       } catch (_) { continue; }
-      if (!c) continue;
       if (c.status === "queued" || c.status === "dispatched" || c.status === "running") {
         const stage = c.status === "queued" ? "queued" : "running";
         if (stage !== _rmmOpTrack.stage) {
@@ -1971,6 +1980,43 @@
       renderRmmTabView(false);
     }
   }
+
+  // Follows a command by toast: true when the endpoint did it. The page then shows the new data, unless refresh is false.
+  async function followRmmToast(agentId, cmdId, done = "", refresh = true) {
+    const { follow, failText } = window.LanNocEpTools;
+    const res = await follow(agentId, cmdId);
+    if (!res?.ok) { showToast(failText(res), "err"); return false; }
+    showToast(done || t("v87Done", "Done."));
+    if (refresh && _rmmSelId === agentId) await reloadRmmPage();
+    return true;
+  }
+
+  // The same service under its long and short name ("nginx.service", "nginx").
+  const svcKey = (name) => String(name || "").trim().toLowerCase().replace(/\.service$/, "");
+  const svcStatusText = (s) => {
+    const st = String(s || "").toLowerCase();
+    return ({
+      running: t("v2514Running", "Running"), active: t("v2514Running", "Running"), stopped: t("stoppedWord", "Stopped"), dead: t("stoppedWord", "Stopped"),
+      inactive: t("stoppedWord", "Stopped"), failed: t("v87StFailed", "Failed"), exited: t("v90SvcExited", "Finished"), idle: t("v90SvcIdle", "Waits for its trigger"),
+      missing: t("v90SvcMissing", "Not on this endpoint"), ready: t("v87BinReady", "Ready"), disabled: t("disabledLabel", "Disabled"),
+      unknown: t("unknown", "Unknown"), "": "—",
+    })[st] || st;
+  };
+  const svcStartupText = (s) => {
+    const v = String(s || "").toLowerCase();
+    return ({
+      auto: t("v90SvcAuto", "Automatic"), automatic: t("v90SvcAuto", "Automatic"), enabled: t("v90SvcAuto", "Automatic"), manual: t("v47GwManual", "Manual"),
+      disabled: t("disabledLabel", "Disabled"), static: t("v90SvcStatic", "Started by others"), "": "—",
+    })[v] || v;
+  };
+  const taskTime = (ts) => (/^\d{4}-\d\d-\d\d/.test(ts || "") ? window.LanMapI18n?.formatTs?.(ts) || ts : ts || "—");
+  const warnRejected = (res) => {
+    const bad = res?.rejected || [];
+    if (bad.length) showToast(t("v90SvcRejected", "Not service names, so they were left out: {names}").replace("{names}", bad.join(", ")), "err");
+    return bad.length > 0;
+  };
+  const fimKindText = (ev) => ({ missing: t("v90FimMissing", "Deleted"), created: t("v90FimCreated", "New file") })[ev.kind] || t("v78FimStDrift", "Warning · Drift");
+  const fimDiffText = (ev) => ev.diff || (ev.kind === "missing" ? t("v90SvcMissing", "Not on this endpoint") : t("v90FimNoDiff", "The content changed. What changed is not shown for this file."));
   let _rmmScriptsCache = [];
   let _rmmGroupsCache = [];
   let _rmmSchedsCache = [];
@@ -2241,7 +2287,7 @@
     let res;
     try { res = await start(); }
     catch (e) {
-      if (!String(e.message || "").toLowerCase().includes("step-up")) { showToast(e.message, "err"); return; }
+      if (!e.stepUpRequired) { showToast(e.message, "err"); return; }
       _rmmStepUpToken = ""; _rmmStepUpExp = 0;
       if (!(await ensureRmmStepUp(label))) return;
       try { res = await start(); } catch (e2) { showToast(e2.message, "err"); return; }
@@ -2255,7 +2301,7 @@
     const fmtTime = (s) => (s ? (window.LanMapI18n?.formatTs?.(s) ?? new Date(s * 1000).toLocaleString()) : "");
     const rq = async (op, args = {}) => {
       const r = await fetchJson("/api/v56/rmm-agent/fs/request", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid, op }, args)) });
-      if (!r.ok) throw new Error(r.error || "Failed");
+      if (!r.ok) throw Object.assign(new Error(refusalText(r)), { pending: Boolean(r.pending), ended: Boolean(r.ended) });
       return r;
     };
     const b64 = (buf) => { let s2 = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 32768) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s2); };
@@ -2445,9 +2491,11 @@
         }
         el.querySelector("#v69fm-rpath").value = rDir;
         renderRemoteList();
-        status(rDir ? `${rEntries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it."));
+        const cut = Number(r.total || 0) > rEntries.length;
+        status(cut ? t("fmListCut", "Only the first {n} of {total} items are shown.").replace("{n}", String(rEntries.length)).replace("{total}", String(r.total))
+          : rDir ? `${rEntries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it."));
       } catch (e) {
-        const waiting = !connected && /not connected yet|did not answer/i.test(e.message);
+        const waiting = !connected && e.pending;
         if (!waiting && fallbackOnErr && dir) {
           connected = true;
           loadRemote("", false);
@@ -2462,7 +2510,7 @@
     el.querySelector("#v69fm-rpath").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); loadRemote(ev.target.value.trim()); } });
     el.querySelector("#v69fm-rmk").addEventListener("click", async () => {
       if (!rDir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
-      const name = (prompt(t("v69FmNewFolderQ", "Name of the new folder:")) || "").trim();
+      const name = String((await window.LanMapUI.prompt(t("v69FmNewFolderQ", "Name of the new folder:"), "", { title: t("v69FmNewFolder", "New folder") })) || "").trim();
       if (!name || /[\\/]/.test(name)) return;
       try { await rq("mkdir", { path: joinPath(rDir, name) }); loadRemote(rDir); } catch (e) { status(e.message, true); }
     });
@@ -2471,6 +2519,7 @@
     let lDirStack = [], lEntries = [], lDisplay = [], pickedFiles = [];
     let compInfo = null, compDir = "", compSep = "\\";
     const COMP_BASE = "http://127.0.0.1:17945";
+    const localErr = (r) => t("fmErrLocal", "This computer's file helper reported: {why}").replace("{why}", r?.error || "?");
     const compJoin = (d, n) => (!d ? n : (d.endsWith(compSep) ? d + n : d + compSep + n));
     const compParent = (pth) => {
       if (!pth) return "";
@@ -2504,7 +2553,7 @@
       try {
         const u = dir ? `${COMP_BASE}/list?path=${encodeURIComponent(dir)}` : `${COMP_BASE}/roots`;
         const r = await fetch(u).then((x) => x.json());
-        if (!r.ok) { status(r.error || "Local companion error", true); return; }
+        if (!r.ok) { status(localErr(r), true); return; }
         compDir = dir || "";
         pickedFiles = [];
         lEntries = sortEntries(r.entries || [], lSort);
@@ -2623,7 +2672,7 @@
       if (!files.length) { status(t("v69FmSelectLocal", "Select one or more files on the left first (folders are not copied)."), true); return; }
       if (!rDir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
       const clash = files.filter((f) => rEntries.some((r) => r.name.toLowerCase() === f.name.toLowerCase()));
-      if (clash.length && !confirm(t("v69FmOverwriteQ", "These already exist in the remote folder and will be replaced:") + "\n" + clash.map((f) => f.name).join("\n"))) return;
+      if (clash.length && !(await uiConfirm(t("v69FmOverwriteQ", "These already exist in the remote folder and will be replaced:") + "\n" + clash.map((f) => f.name).join("\n")))) return;
       let done = 0;
       for (const e of files) {
         const target = joinPath(rDir, e.name);
@@ -2632,14 +2681,15 @@
           let off = 0, sz = e.size || 0;
           for (;;) {
             const cr = await fetch(`${COMP_BASE}/read`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: srcLocal, offset: off, length: CH }) }).then((x) => x.json());
-            if (!cr.ok) throw new Error(cr.error || "Local read failed");
+            if (!cr.ok) throw new Error(localErr(cr));
             sz = cr.size || sz;
             const rawLen = cr.data_b64 ? Math.floor(cr.data_b64.length * 3 / 4) : 0;
             await rq("write", { path: target, offset: off, data_b64: cr.data_b64 || "", final: Boolean(cr.eof) });
             off += rawLen;
             prog.value = sz ? Math.min(1, off / sz) : 1;
             status(`→ ${e.name} · ${fmtSize(Math.min(sz, off))} / ${fmtSize(sz)}`);
-            if (cr.eof || !alive) break;
+            if (!alive) return;
+            if (cr.eof) break;
           }
           done++;
           continue;
@@ -2674,11 +2724,12 @@
             const r = await rq("read", { path: src, offset: off, length: CH });
             size = r.size || size;
             const wr = await fetch(`${COMP_BASE}/write`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: dstLocal, offset: off, data_b64: r.data_b64 || "", final: Boolean(r.eof) }) }).then((x) => x.json());
-            if (!wr.ok) throw new Error(wr.error || "Local write failed");
+            if (!wr.ok) throw new Error(localErr(wr));
             off += (wr.written || 0);
             prog.value = size ? Math.min(1, off / size) : 1;
             status(`← ${e.name} · ${fmtSize(off)} / ${fmtSize(size)}`);
-            if (r.eof || !alive) break;
+            if (!alive) return;
+            if (r.eof) break;
           }
           done++;
           continue;
@@ -2687,7 +2738,7 @@
         if (dir) {
           let exists = false;
           try { await dir.getFileHandle(e.name); exists = true; } catch (_) {}
-          if (exists && !confirm(t("v69FmLocalOverwriteQ", "Replace the file on this computer?") + "\n" + e.name)) continue;
+          if (exists && !(await uiConfirm(t("v69FmLocalOverwriteQ", "Replace the file on this computer?") + "\n" + e.name))) continue;
           writable = await (await dir.getFileHandle(e.name, { create: true })).createWritable();
         }
         try {
@@ -2699,7 +2750,8 @@
             off += bytes.length; size = r.size || size;
             prog.value = size ? Math.min(1, off / size) : 1;
             status(`← ${e.name} · ${fmtSize(off)} / ${fmtSize(size)}`);
-            if (r.eof || !bytes.length || !alive) break;
+            if (!alive) { if (writable) await writable.abort(); return; } // the window was closed: no half a file
+            if (r.eof || !bytes.length) break;
           }
           if (writable) await writable.close();
           else {
@@ -2729,7 +2781,7 @@
   window.LanMapV55 = Object.assign(window.LanMapV55 || {}, { openRemoteFileManager });
 
   async function openLinuxPtyTerminal(ag) {
-    const okStep = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+    const okStep = await ensureRmmStepUp(`${t("v56PtyTitle", "Web Terminal")} (${ag.hostname || ag.agent_id})`);
     if (!okStep) return;
     let sid = "";
     try {
@@ -2740,10 +2792,10 @@
       });
       sid = res.session_id || res.session?.session_id || "";
     } catch (e) {
-      if (String(e.message || "").toLowerCase().includes("step-up")) {
+      if (e.stepUpRequired) {
         _rmmStepUpToken = "";
         _rmmStepUpExp = 0;
-        const okRetry = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+        const okRetry = await ensureRmmStepUp(`${t("v56PtyTitle", "Web Terminal")} (${ag.hostname || ag.agent_id})`);
         if (!okRetry) return;
         try {
           const res2 = await fetchJson("/api/v56/rmm-agent/pty/start", {
@@ -2809,8 +2861,10 @@
         fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, resize: { cols, rows } }) }).catch(() => {});
       }, 150);
     };
+    let cleaned = false;
     const cleanup = async () => {
-      if (!active) return;
+      if (cleaned) return;
+      cleaned = true;
       active = false;
       clearTimeout(resizeTmr);
       try { ptyWs?.close(); } catch (_) {}
@@ -2825,7 +2879,7 @@
     bodyEl.querySelector("#v69-pty-files")?.addEventListener("click", () => openRemoteFileManager(ag));
     const termHost = bodyEl.querySelector("#v56-pty-term");
     const term = window.LanMapTerm?.create(termHost, { onData: sendData, onResize: sendSize });
-    if (!term) { showToast("Terminal module missing", "err"); return; }
+    if (!term) { showToast(t("termErrMissing", "The terminal could not be loaded. Reload the page and try again."), "err"); return; }
     term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
     requestAnimationFrame(() => { const sz = term.fit(); sendSize(sz.cols, sz.rows); term.focus(); });
     const tmPanel = attachProcessPanel(termHost, bodyEl.querySelector("#v56-pty-stop")?.parentElement, ag, () => { const sz = term.fit(); sendSize(sz.cols, sz.rows); });
@@ -2839,6 +2893,11 @@
     const stEl = bodyEl.querySelector("#v56-pty-st");
     const setSt = (cls, txt) => { if (stEl) { stEl.className = `v24-pill ${cls}`; stEl.textContent = txt; } };
     let connected = false;
+    const endPty = (why) => {
+      active = false;
+      setSt("warn", why);
+      term.write(`\r\n\x1b[90m[${why}]\x1b[0m\r\n`);
+    };
     const applyPtyPayload = (p) => {
       if (!active || !p) return false;
       const chunks = Array.isArray(p.chunks) ? p.chunks : [];
@@ -2869,9 +2928,9 @@
         active = false;
         return false;
       }
+      if (p.refused) { endPty(refusalText(p)); return false; }
       if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
-        setSt("warn", p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
-        term.write(`\r\n\x1b[90m[${p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended")}]\x1b[0m\r\n`);
+        endPty(ptyEndText(p.status));
         active = false;
         return false;
       }
@@ -2882,7 +2941,8 @@
         try {
           const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}&wait=20`, { headers: rmmHeaders() });
           if (!applyPtyPayload(p)) break;
-        } catch (_) {
+        } catch (e) {
+          if (active && sessionLost(e)) { endPty(e.message); break; }
           await new Promise((r) => setTimeout(r, 1500));
         }
       }
@@ -2907,6 +2967,12 @@
       startPtyHttpFallback();
     }
   }
+
+  // Why a terminal ended, from the status of its session.
+  const ptyEndText = (status) => ({
+    idle_timeout: t("v56PtyIdle", "Closed after inactivity"),
+    not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),
+  }[status] || t("v56PtyEnded", "Session ended"));
 
   // A terminal (cmd / PowerShell on Windows) drawn into `host`, e.g. a Remote Desktop tab. Started on demand;
   // returns { cleanup, fit, focus }. Same server protocol as the Web Terminal window.
@@ -2954,7 +3020,7 @@
     };
     const termHost = host.querySelector(".v74-pt-term");
     term = window.LanMapTerm?.create(termHost, { onData: (d) => { if (active && d) { pending += d; flush(); } }, onResize: sendSize });
-    if (!term) { setSt("err", "Terminal module missing"); return { cleanup() {}, fit() {}, focus() {} }; }
+    if (!term) { setSt("err", t("termErrMissing", "The terminal could not be loaded. Reload the page and try again.")); return { cleanup() {}, fit() {}, focus() {} }; }
     host.querySelector(".v74-pt-copy").addEventListener("click", async () => { if (!(await term.copySelection())) showToast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err"); term.focus(); });
     host.querySelector(".v74-pt-paste").addEventListener("click", async () => {
       try { term.paste(await navigator.clipboard.readText()); }
@@ -2972,12 +3038,13 @@
         let res;
         try { res = await fetchJson("/api/v56/rmm-agent/pty/start", { method: "POST", headers: rmmHeaders(), body }); }
         catch (e) {
-          if (!String(e.message || "").toLowerCase().includes("step-up")) throw e;
+          if (!e.stepUpRequired) throw e;
           _rmmStepUpToken = ""; _rmmStepUpExp = 0;
           if (!(await ensureRmmStepUp(`${shell === "powershell" ? "PowerShell" : "cmd"} (${ag.hostname || ag.agent_id})`))) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
           res = await fetchJson("/api/v56/rmm-agent/pty/start", { method: "POST", headers: rmmHeaders(), body });
         }
         sid = res.session_id || "";
+        if (sid && !active) { stopSession(); return; } // the tab was closed while the session was being started
         if (!sid) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
       } catch (e) {
         active = false;
@@ -3000,7 +3067,7 @@
           if (p.status === "failed" || p.stop || p.status === "ended" || p.status === "idle_timeout") {
             const failed = p.status === "failed";
             const txt = failed ? t("v70PtyRelayFailed", "The terminal could not start on the endpoint.")
-              : (p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
+              : ptyEndText(p.status);
             setSt(failed ? "err" : "warn", failed ? t("v70PtyFailed", "Could not start") : txt);
             term.write(`\r\n\x1b[${failed ? 31 : 90}m[${txt}]\x1b[0m\r\n`);
             if (failed && p.error) term.write(`\x1b[90m${String(p.error).replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
@@ -3008,7 +3075,15 @@
             restartBtn.style.display = "";
             break;
           }
-        } catch (_) { await new Promise((r) => setTimeout(r, 1500)); }
+        } catch (e) {
+          if (active && sid === mySid && sessionLost(e)) {
+            active = false;
+            setSt("warn", e.message);
+            restartBtn.style.display = "";
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 1500));
+        }
       }
     };
     restartBtn.addEventListener("click", async () => { await stopSession(); term.write("\x1b[2J\x1b[H"); start(); });
@@ -3045,8 +3120,7 @@
     stageEl.style.minWidth = "0";
     const panel = document.createElement("aside");
     panel.className = "v73-tm";
-    panel.hidden = true;
-    panel.style.cssText = "flex:0 0 360px;max-width:42vw;display:flex;flex-direction:column;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);padding:8px;font-size:11.5px;min-height:0;max-height:min(68vh,640px)";
+    panel.style.cssText = "flex:0 0 360px;max-width:42vw;display:none;flex-direction:column;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);padding:8px;font-size:11.5px;min-height:0;max-height:min(68vh,640px)";
     panel.innerHTML = `
       <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
         <strong style="font-size:12px">${esc(title)}</strong>
@@ -3086,7 +3160,7 @@
       const up = sm.uptime_sec != null ? `${t("v73TmUp", "up")} ${fmtUp(sm.uptime_sec)}` : "";
       const load = Array.isArray(sm.load) ? `${t("v73TmLoad", "load average")}: ${sm.load.map((x) => Number(x).toFixed(2)).join(", ")}` : "";
       lines.push([up, load].filter(Boolean).join(",  "));
-      lines.push(`${t("v73TmTasks", "Tasks")}: ${sm.tasks ?? (data.processes || []).length}   ${t("v73TmCpu", "CPU")}: ${sm.cpu_pct != null ? Number(sm.cpu_pct).toFixed(1) + "%" : "—"}${sm.cores ? ` (${sm.cores} cores)` : ""}`);
+      lines.push(`${t("v73TmTasks", "Tasks")}: ${sm.tasks ?? (data.processes || []).length}   ${t("v73TmCpu", "CPU")}: ${sm.cpu_pct != null ? Number(sm.cpu_pct).toFixed(1) + "%" : "—"}${sm.cores ? ` (${t("v90TmCores", "{n} cores").replace("{n}", sm.cores)})` : ""}`);
       if (sm.mem_total_mb) lines.push(`${t("v73TmMem", "Mem")}: ${gb(sm.mem_used_mb)} / ${gb(sm.mem_total_mb)} GB (${Math.round((100 * sm.mem_used_mb) / sm.mem_total_mb)}%)`);
       if (sm.swap_total_mb) lines.push(`${t("v73TmSwap", "Swap")}: ${gb(sm.swap_used_mb)} / ${gb(sm.swap_total_mb)} GB`);
       panel.querySelector(".v73-tm-sum").textContent = lines.filter(Boolean).join("\n");
@@ -3139,11 +3213,18 @@
       try {
         if (!ag.capabilities?.remote_exec) { msgEl.textContent = t("v73TmNoExec", "Remote execution is turned off on this agent, so its processes cannot be listed."); return; }
         if (!data) msgEl.textContent = t("v73TmWaiting", "Asking the endpoint for its process list…");
-        await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
+        const cmdId = (await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) })).command?.cmd_id || "";
         for (let i = 0; i < 20 && open && panel.isConnected; i++) {
           await sleep(i < 3 ? 700 : 1500);
           const r = await fetchJson(`/api/v56/rmm-agent/ops/processes?agent_id=${encodeURIComponent(ag.agent_id)}`, { headers: rmmHeaders() });
           if (r.at && r.at !== lastAt) { lastAt = r.at; data = r; msgEl.textContent = ""; render(); break; }
+          if (cmdId && i > 2 && i % 3 === 0) {
+            const c = (await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(ag.agent_id)}&cmd_id=${encodeURIComponent(cmdId)}`, { headers: rmmHeaders() })).command;
+            if (c && (c.status === "failed" || c.status === "timed_out")) {
+              msgEl.textContent = "❌ " + window.LanNocEpTools.failText({ output: c.stderr || c.stdout || "", code: c.exit_code });
+              break;
+            }
+          }
           if (i === 19) msgEl.textContent = t("v73TmSlow", "The endpoint has not answered yet; retrying.");
         }
       } catch (e) {
@@ -3156,7 +3237,7 @@
     };
     btn.addEventListener("click", () => {
       open = !open;
-      panel.hidden = !open;
+      panel.style.display = open ? "flex" : "none"; // an inline display wins over the hidden attribute
       btn.setAttribute("aria-expanded", String(open));
       btn.classList.toggle("primary", open);
       if (typeof onLayout === "function") requestAnimationFrame(onLayout);
@@ -3166,14 +3247,14 @@
   }
 
   async function openWindowsRemoteDesktop(ag) {
-    const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
+    const okStep = await ensureRmmStepUp(`${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`);
     if (!okStep) return;
     const needsConsent = !(ag.device_role === "server" && ag.rd_require_consent === false);
     const reason = needsConsent
       ? await (window.LanMapUI?.prompt
-        ? window.LanMapUI.prompt(isMacAgent(ag) ? t("v76MacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: isMacAgent(ag) ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop") })
-        : Promise.resolve("Remote support"))
-      : "Unattended server session";
+        ? window.LanMapUI.prompt(isMacAgent(ag) ? t("v76MacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title: isMacAgent(ag) ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop") })
+        : Promise.resolve(t("rdReasonDefault", "Remote support")))
+      : t("rdReasonUnattended", "Unattended server session");
     if (reason === null) return;
     let sess = null;
     try {
@@ -3184,10 +3265,10 @@
       });
       sess = res.session;
     } catch (e) {
-      if (String(e.message || "").toLowerCase().includes("step-up")) {
+      if (e.stepUpRequired) {
         _rmmStepUpToken = "";
         _rmmStepUpExp = 0;
-        const okRetry = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
+        const okRetry = await ensureRmmStepUp(`${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`);
         if (!okRetry) return;
         try {
           const res2 = await fetchJson("/api/v56/rmm-agent/rd/start", {
@@ -3310,7 +3391,7 @@
           }
           try {
             await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid }, ev)) });
-          } catch (e) { if (/not active/i.test(e.message || "")) inQ.length = 0; }
+          } catch (e) { if (e.key === "liveErrNotActive" || sessionLost(e)) inQ.length = 0; }
         }
       } finally { inBusy = false; }
     };
@@ -3333,12 +3414,14 @@
       const st = stageEl();
       return Boolean(st && (document.fullscreenElement === st || document.activeElement === st));
     };
+    let rdHotkey = () => false; // Ctrl+Alt+1..9, set below once the monitors are known
     const onRdKeyDown = (ev) => {
       if (!stageActive()) return;
       if (ev.target?.closest?.("#v56-rd-ovl, #v2516-rd-chat-drawer")) return; // the quality bar and the chat in fullscreen
       if (ev.key === "Escape" && document.fullscreenElement) return; // let the browser leave fullscreen
       ev.stopPropagation(); // keys belong to the remote computer: no page shortcuts, Escape does not close the dialog
       if (["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"].includes(ev.key)) return;
+      if (rdHotkey(ev)) { ev.preventDefault(); return; }
       if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === "v") return; // the paste event carries the text
       ev.preventDefault();
       // AltGr (@, €, {, ] on many European layouts) reaches the browser as Ctrl+Alt: a symbol means typed text,
@@ -3385,12 +3468,16 @@
       if (!termCtl[k]) termCtl[k] = mountPtyTerminal(termPanes[k], ag, k);
       requestAnimationFrame(() => { termCtl[k].fit(); termCtl[k].focus(); });
     });
+    let cleaned = false;
     const cleanup = async () => {
       for (const k of Object.keys(termCtl)) { try { termCtl[k].cleanup(); } catch (_) {} delete termCtl[k]; }
-      if (!active) return;
+      if (cleaned) return;
+      cleaned = true;
       active = false;
       window.removeEventListener("keydown", onRdKeyDown, true);
       document.removeEventListener("paste", onRdPaste);
+      document.removeEventListener("fullscreenchange", placeRdChat);
+      document.removeEventListener("fullscreenchange", onRdFullscreen);
       window.removeEventListener("mouseup", onRdMouseUp);
       try { rdWs?.close(); } catch (_) {}
       rdWs = null;
@@ -3545,17 +3632,14 @@
     };
     bodyEl.querySelectorAll(".v56-rd-mon").forEach((sel) => sel.addEventListener("change", () => switchRdMonitor(Number(sel.value || 0))));
     // Phase 30.4: Ctrl+Alt+1..9 multi-monitor switcher hotkeys
-    stageEl()?.addEventListener("keydown", (ev) => {
-      if (ev.ctrlKey && ev.altKey && !ev.shiftKey && !ev.metaKey && /^[1-9]$/.test(ev.key)) {
-        const idx = Number(ev.key) - 1;
-        if (rdMonitorsList.some((m) => Number(m.index) === idx)) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          switchRdMonitor(idx);
-          showToast(t("v86RdMonSwitched", "Switched to Monitor #{n}").replace("{n}", String(idx + 1)), "ok");
-        }
-      }
-    }, true);
+    rdHotkey = (ev) => {
+      const n = /^Digit([1-9])$/.exec(ev.code || "")?.[1];
+      if (!n || !ev.ctrlKey || !ev.altKey || ev.shiftKey || ev.metaKey || ev.getModifierState?.("AltGraph")) return false;
+      if (!rdMonitorsList.some((m) => Number(m.index) === Number(n) - 1)) return false;
+      switchRdMonitor(Number(n) - 1);
+      showToast(t("v86RdMonSwitched", "Switched to Monitor #{n}").replace("{n}", n), "ok");
+      return true;
+    };
     // Phase 30.4: Drag-and-drop file upload directly onto Remote Desktop canvas
     const dropOvl = bodyEl.querySelector("#v86-rd-drop-ovl");
     let dropDepth = 0;
@@ -3589,7 +3673,8 @@
           return;
         }
         if (!(await ensureRmmStepUp(t("v86RdDropTitle", "Drop file to upload to remote endpoint")))) return;
-        const isWinHost = /win/i.test(String(ag.os || ag.os_name || ""));
+        const { follow, failText } = window.LanNocEpTools;
+        const isWinHost = /^win/i.test(String(ag.os || ag.os_name || ""));
         const remoteDesktopDir = resolveRemoteDesktopDir();
         for (const f of files) {
           try {
@@ -3602,16 +3687,18 @@
             const shell = isWinHost ? "powershell" : "bash";
             const dirSafe = remoteDesktopDir.replace(/['"`$]/g, "");
             const script = isWinHost
-              ? `$dst = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) '${safeName}'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String('${b64}')); Write-Output "UPLOADED=$dst"`
-              : `DST='${dirSafe}/${safeName}'; mkdir -p '${dirSafe}' 2>/dev/null || DST='/tmp/${safeName}'; printf '%s' '${b64}' | base64 -d > "$DST" && echo "UPLOADED=$DST"`;
-            await fetchJson("/api/v56/rmm-agent/command", {
+              ? `$ErrorActionPreference = 'Stop'; $dst = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) '${safeName}'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String('${b64}')); Write-Output "UPLOADED=$dst"`
+              : `DST='${dirSafe}/${safeName}'; mkdir -p '${dirSafe}' 2>/dev/null || exit 1; printf '%s' '${b64}' | base64 -d > "$DST" || exit 1; chown "$(stat -f %u:%g '${dirSafe}' 2>/dev/null || stat -c %u:%g '${dirSafe}')" "$DST"; echo "UPLOADED=$DST"`;
+            const sent = await fetchJson("/api/v56/rmm-agent/dispatch", {
               method: "POST",
               headers: rmmHeaders(),
               body: JSON.stringify({ agent_id: ag.agent_id, shell, script, script_name: `[RD Drop] ${safeName}`, timeout_sec: 60 }),
             });
-            showToast(t("v86RdDropOk", "Uploaded {name} to remote endpoint.").replace("{name}", safeName), "ok");
+            const done = await follow(ag.agent_id, sent.command?.cmd_id || "", null, 3);
+            if (done?.ok) showToast(t("v86RdDropOk", "Uploaded {name} to remote endpoint.").replace("{name}", safeName), "ok");
+            else showToast(`${safeName}: ${failText(done)}`, "err");
           } catch (e) {
-            showToast(e.message || "Upload failed", "err");
+            showToast(e.message, "err");
           }
         }
       });
@@ -3619,17 +3706,21 @@
     // Phase 25.8: Privacy Curtain & Input Lock + WTS Multi-Session Picker
     let rdPrivacyOn = false;
     const privBtn = bodyEl.querySelector("#v258-rd-privacy");
+    let rdPrivacyAsked = null;
+    if (privBtn && isMacAgent(ag)) privBtn.style.display = "none"; // the Mac helper cannot do it
     const syncPrivacyBtn = (on) => {
       rdPrivacyOn = Boolean(on);
       if (!privBtn) return;
+      if (rdPrivacyAsked === rdPrivacyOn) {
+        rdPrivacyAsked = null;
+        showToast(rdPrivacyOn ? t("v258RdPrivacyEnabledToast", "Privacy curtain enabled — remote screen blanked and local input locked.") : t("v258RdPrivacyDisabledToast", "Privacy curtain disabled — local input restored."), "ok");
+      }
       privBtn.classList.toggle("primary", rdPrivacyOn);
       privBtn.innerHTML = `${ico("lock", 12)} ${esc(rdPrivacyOn ? t("v258RdPrivacyOn", "Privacy: ON") : t("v258RdPrivacyOff", "Privacy: OFF"))}`;
     };
     privBtn?.addEventListener("click", () => {
-      const next = !rdPrivacyOn;
-      syncPrivacyBtn(next);
-      sendInput({ type: "privacy", enabled: next });
-      showToast(next ? t("v258RdPrivacyEnabledToast", "Privacy curtain enabled — remote screen blanked and local input locked.") : t("v258RdPrivacyDisabledToast", "Privacy curtain disabled — local input restored."), "ok");
+      rdPrivacyAsked = !rdPrivacyOn; // said when the endpoint reports that it is so
+      sendInput({ type: "privacy", enabled: rdPrivacyAsked });
       stageEl()?.focus?.({ preventScroll: true });
     });
     let rdWtsSig = "";
@@ -3678,7 +3769,7 @@
     };
     // Fullscreen shows only the stage, so the chat drawer moves into it as a panel on the right, and back on exit.
     const chatDrawerHome = chatDrawer ? { parent: chatDrawer.parentElement, next: chatDrawer.nextSibling } : null;
-    const placeRdChat = () => {
+    function placeRdChat() {
       const st = stageEl();
       if (!chatDrawer || !st || !chatDrawerHome) return;
       if (document.fullscreenElement === st) {
@@ -3689,7 +3780,7 @@
         if (chatDrawer.parentElement !== chatDrawerHome.parent) chatDrawerHome.parent.insertBefore(chatDrawer, chatDrawerHome.next);
         Object.assign(chatDrawer.style, { position: "", top: "", right: "", bottom: "", zIndex: "", maxHeight: "", boxShadow: "" });
       }
-    };
+    }
     document.addEventListener("fullscreenchange", placeRdChat);
     const renderRdChat = (msgs) => {
       if (!chatList || !Array.isArray(msgs)) return;
@@ -3770,7 +3861,7 @@
     let rdRtcTried = false;
     const setCodecPill = (label) => {
       const el = bodyEl.querySelector("#v78-rd-codec-pill");
-      if (!el) return;
+      if (!el || (rdRtcActive && label && !label.startsWith("WebRTC"))) return; // the pictures from the server go on behind the video
       el.textContent = label;
       el.style.display = label ? "" : "none";
     };
@@ -3787,68 +3878,74 @@
       // avoids a 4s wait on older agents and never contacts a STUN server while disabled.
       if (!rdRtcTried && (ag.features || []).includes("rd-webrtc") && typeof RTCPeerConnection === "function") {
         rdRtcTried = true;
-        startRdWebRtc().catch(() => {});
+        startRdWebRtc();
       }
     };
+    // Back to the picture that comes through the server.
+    const endRdWebRtc = (pc, mySid, state) => {
+      if (rdRtcPc !== pc) return;
+      rdRtcPc = null;
+      rdRtcActive = false;
+      try { pc.close(); } catch (_) {}
+      const vidEl = bodyEl.querySelector("#v88-rd-video");
+      if (vidEl) { vidEl.srcObject = null; vidEl.style.display = "none"; }
+      if (imgEl?.src) imgEl.style.display = "block";
+      setCodecPill("");
+      if (active && mySid === sid) fetchJson("/api/v56/rmm-agent/rd/rtc/signal", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: mySid, kind: "state", state }) }).catch(() => {});
+    };
     const startRdWebRtc = async () => {
-      try {
-        const init = await fetchJson(`/api/v56/rmm-agent/rd/rtc/signal?session_id=${encodeURIComponent(sid)}&since_ice=0`, { headers: rmmHeaders() });
-        if (!init || init.disabled) return;
-        const pc = new RTCPeerConnection({ iceServers: init.ice_servers || [] });
-        rdRtcPc = pc;
+      const mySid = sid;
+      const here = () => active && sid === mySid;
+      const sigUrl = "/api/v56/rmm-agent/rd/rtc/signal";
+      const signal = (body) => fetchJson(sigUrl, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: mySid, ...body }) });
+      let init;
+      try { init = await fetchJson(`${sigUrl}?session_id=${encodeURIComponent(mySid)}&since_ice=0`, { headers: rmmHeaders() }); } catch (_) { return; } // turned off
+      if (!here()) return;
+      const pc = new RTCPeerConnection({ iceServers: init.ice_servers || [] });
+      rdRtcPc = pc;
+      let stream = null;
+      const showVideo = () => {
         const vidEl = bodyEl.querySelector("#v88-rd-video");
+        if (!vidEl || !stream || pc.connectionState !== "connected") return; // a track without a connection is a black picture
+        vidEl.srcObject = stream;
+        vidEl.style.display = "block";
+        if (imgEl) imgEl.style.display = "none";
+        const ph = bodyEl.querySelector("#v56-rd-ph");
+        if (ph) ph.style.display = "none";
+        rdRtcActive = true;
+        setCodecPill(`WebRTC H.264 · ${t("v88RdFpsN", "{n} FPS").replace("{n}", rdTargetFps)}`);
+      };
+      pc.ontrack = (ev) => { stream = ev.streams?.[0] || new MediaStream([ev.track]); showVideo(); };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "connected") { showVideo(); if (here()) signal({ kind: "state", state: "connected" }).catch(() => {}); }
+        else if (pc.connectionState === "failed" || pc.connectionState === "disconnected") endRdWebRtc(pc, mySid, "failed");
+      };
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate && here()) signal({ kind: "ice", candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate }).catch(() => {});
+      };
+      try {
         pc.addTransceiver("video", { direction: "recvonly" });
-        pc.ontrack = (ev) => {
-          if (vidEl && ev.streams && ev.streams[0]) {
-            vidEl.srcObject = ev.streams[0];
-            vidEl.style.display = "block";
-            if (imgEl) imgEl.style.display = "none";
-            const ph = bodyEl.querySelector("#v56-rd-ph");
-            if (ph) ph.style.display = "none";
-            rdRtcActive = true;
-            setCodecPill(`WebRTC H.264 · ${t("v88RdFpsN", "{n} FPS").replace("{n}", rdTargetFps)}`);
-          }
-        };
-        pc.onicecandidate = (ev) => {
-          if (ev.candidate) {
-            fetchJson("/api/v56/rmm-agent/rd/rtc/signal", {
-              method: "POST", headers: rmmHeaders(),
-              body: JSON.stringify({ session_id: sid, kind: "ice", candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate }),
-            }).catch(() => {});
-          }
-        };
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        await fetchJson("/api/v56/rmm-agent/rd/rtc/signal", {
-          method: "POST", headers: rmmHeaders(),
-          body: JSON.stringify({ session_id: sid, kind: "offer", sdp: offer.sdp }),
-        });
+        await signal({ kind: "offer", sdp: offer.sdp });
         let iceSeq = 0;
-        const deadline = Date.now() + 4000;
-        while (!stopped && Date.now() < deadline && pc.connectionState !== "connected") {
+        const early = [];
+        const deadline = Date.now() + 4000; // the picture through the server goes on meanwhile
+        while (here() && rdRtcPc === pc && Date.now() < deadline && pc.connectionState !== "connected") {
           await new Promise((r) => setTimeout(r, 500));
-          if (stopped) break;
-          const st = await fetchJson(`/api/v56/rmm-agent/rd/rtc/signal?session_id=${encodeURIComponent(sid)}&since_ice=${iceSeq}`, { headers: rmmHeaders() }).catch(() => null);
+          if (!here()) break;
+          const st = await fetchJson(`${sigUrl}?session_id=${encodeURIComponent(mySid)}&since_ice=${iceSeq}`, { headers: rmmHeaders() }).catch(() => null);
           if (!st || st.stop) break;
-          if (st.answer && st.answer.sdp && !pc.currentRemoteDescription) {
-            await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: st.answer.sdp }));
-          }
+          if (st.answer?.sdp && !pc.currentRemoteDescription) await pc.setRemoteDescription({ type: "answer", sdp: st.answer.sdp });
           for (const ic of (st.ice_candidates || [])) {
             iceSeq = Math.max(iceSeq, Number(ic.seq || 0));
-            if (ic.candidate) { try { await pc.addIceCandidate(ic.candidate); } catch (_) {} }
+            if (ic.candidate) early.push(ic.candidate);
           }
-          if (pc.connectionState === "connected") {
-            rdRtcActive = true;
-            await fetchJson("/api/v56/rmm-agent/rd/rtc/signal", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, kind: "state", state: "connected" }) }).catch(() => {});
-            return;
-          }
+          // Candidates can only be used once the answer is there.
+          while (pc.currentRemoteDescription && early.length) { try { await pc.addIceCandidate(early.shift()); } catch (_) {} }
         }
-        if (!rdRtcActive) {
-          try { pc.close(); } catch (_) {}
-          rdRtcPc = null;
-          fetchJson("/api/v56/rmm-agent/rd/rtc/signal", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, kind: "state", state: "fallback_ws" }) }).catch(() => {});
-        }
-      } catch (_) {}
+      } catch (e) { console.warn("Remote Desktop WebRTC:", e); }
+      if (pc.connectionState !== "connected") endRdWebRtc(pc, mySid, "fallback_ws");
     };
     const fpsSel = bodyEl.querySelector("#v88-rd-fps");
     if (fpsSel) {
@@ -3938,7 +4035,7 @@
     ovl?.addEventListener("mouseleave", showOvl);
     bodyEl.querySelector("#v56-rd-ovl-exit")?.addEventListener("click", () => document.exitFullscreen?.().catch(() => {}));
     bodyEl.querySelector("#v56-rd-ovl-cad")?.addEventListener("click", () => bodyEl.querySelector("#v56-rd-cad")?.click());
-    document.addEventListener("fullscreenchange", () => {
+    function onRdFullscreen() {
       const img = bodyEl.querySelector("#v56-rd-img");
       const stage = bodyEl.querySelector("#v56-rd-stage");
       if (ovl) {
@@ -3947,7 +4044,8 @@
       }
       if (img && !document.fullscreenElement) Object.assign(img.style, { width: "", height: "", maxWidth: "100%", maxHeight: "68vh" });
       if (stage && !document.fullscreenElement) Object.assign(stage.style, { borderRadius: "8px", border: "1px solid var(--border)" });
-    });
+    }
+    document.addEventListener("fullscreenchange", onRdFullscreen);
     bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
       if (rdAsSystem === false) {
         window.LanMapUI?.toast?.(t("v65RdCadNeedsSystem", "Ctrl+Alt+Del needs the remote helper to run as SYSTEM. On this computer it runs as the signed-in user, so Windows ignores it."), "err");
@@ -4014,25 +4112,19 @@
         pb.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
             <span id="v56-hf-lbl" style="font-size:12.5px;font-weight:600">${esc(t("v56RdFixRunning", "Running headless display fix on endpoint (Virtual Display check + tscon)…"))}</span>
-            <span id="v56-hf-pct" class="badge">15%</span>
-          </div>
-          <div style="height:8px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden">
-            <div id="v56-hf-bar" style="width:15%;height:100%;background:var(--accent,#38bdf8);transition:width .35s ease"></div>
+            <span id="v56-hf-pct" class="badge">${esc(window.LanNocEpTools.stageText("queued"))}</span>
           </div>
           <pre id="v56-hf-out" style="margin:0;padding:8px 10px;border-radius:8px;background:#090d16;border:1px solid var(--border);font-size:11px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cbd5e1">${esc(t("v56RdFixQueued", "Command queued — waiting for next agent check-in…"))}</pre>
-          <div id="v56-hf-done" class="hint" style="display:none;margin:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.10);color:#4ade80;font-size:12px;font-weight:600"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px">
             <button type="button" class="btn xs primary" id="v56-hf-reconn" style="display:none">${ico("monitor", 12)} ${esc(t("v56RdFixReconnect", "Reconnect Remote Desktop"))}</button>
             <button type="button" class="btn xs" id="v56-hf-close">${esc(t("closeBtn", "Close"))}</button>
           </div>
         `;
-        let hfTmr = 0;
         const hfModal = window.LanMapUI?.openModal?.({
           title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`,
           icon: "monitor",
           maxWidth: "560px",
           content: pb,
-          onClose: () => { if (hfTmr) { clearInterval(hfTmr); hfTmr = 0; } },
         });
         pb.querySelector("#v56-hf-close")?.addEventListener("click", () => hfModal?.close?.());
         pb.querySelector("#v56-hf-reconn")?.addEventListener("click", async () => {
@@ -4041,38 +4133,15 @@
           window.LanMapUI?.closeModal?.(modal);
           setTimeout(() => openWindowsRemoteDesktop(ag), 250);
         });
-        let step = 15;
-        const lblEl = pb.querySelector("#v56-hf-lbl");
-        const pctEl = pb.querySelector("#v56-hf-pct");
-        const barEl = pb.querySelector("#v56-hf-bar");
-        const outEl = pb.querySelector("#v56-hf-out");
-        const doneEl = pb.querySelector("#v56-hf-done");
-        const recBtn = pb.querySelector("#v56-hf-reconn");
-        hfTmr = setInterval(async () => {
-          try {
-            const d = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
-            const c = (d.commands || []).find((x) => x.cmd_id === cmdId);
-            step = Math.min(92, step + 9);
-            if (barEl) barEl.style.width = step + "%";
-            if (pctEl) pctEl.textContent = step + "%";
-            if (c && (c.stdout || c.stderr) && outEl) {
-              outEl.textContent = (c.stdout || c.stderr || "").trim();
-            }
-            if (c && (c.status === "completed" || c.status === "failed" || c.status === "timed_out")) {
-              clearInterval(hfTmr); hfTmr = 0;
-              const ok = c.status === "completed";
-              if (barEl) { barEl.style.width = "100%"; barEl.style.background = ok ? "#22c55e" : "#ef4444"; }
-              if (pctEl) { pctEl.textContent = ok ? "100% ✓" : c.status; pctEl.className = "badge " + (ok ? "ok" : "err"); }
-              if (lblEl) lblEl.textContent = ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.") : t("v56RdFixFailed", "Headless display fix reported an error — check output below.");
-              if (doneEl && ok) {
-                doneEl.textContent = t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.");
-                doneEl.style.display = "block";
-              }
-              if (recBtn) recBtn.style.display = "";
-            }
-          } catch (_) {}
-        }, 2500);
-        setTimeout(() => { if (hfTmr) { clearInterval(hfTmr); hfTmr = 0; if (recBtn) recBtn.style.display = ""; } }, 180000);
+        const { follow, failText, stageText } = window.LanNocEpTools;
+        const at = (id) => pb.querySelector(`#v56-hf-${id}`);
+        const fix = await follow(ag.agent_id, cmdId, (stage) => { at("pct").textContent = stageText(stage); }, 10);
+        if (fix?.output) at("out").textContent = fix.output;
+        at("pct").textContent = fix?.ok ? "✓" : t("v87StFailed", "Failed");
+        at("pct").className = `badge ${fix?.ok ? "ok" : "err"}`;
+        at("lbl").textContent = fix?.ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.")
+          : fix ? t("v56RdFixFailed", "Headless display fix reported an error — check output below.") : failText(null);
+        at("reconn").style.display = "";
       } catch (e) {
         showToast(e.message, "err");
       } finally {
@@ -4144,6 +4213,7 @@
                 rdCompCv.width = vf.displayWidth; rdCompCv.height = vf.displayHeight;
               }
               rdCompCtx.drawImage(vf, 0, 0);
+              rdHasKeyframe = true;
               if (imgEl) { imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.9); imgEl.style.display = "block"; }
               const ph = bodyEl.querySelector("#v56-rd-ph"); if (ph) ph.style.display = "none";
             } finally { vf.close(); }
@@ -4170,9 +4240,9 @@
             body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
           });
         } catch (e) {
-          if (manual && String(e.message || "").toLowerCase().includes("step-up")) {
+          if (manual && e.stepUpRequired) {
             _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-            if (await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`)) {
+            if (await ensureRmmStepUp(`${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`)) {
               res = await fetchJson("/api/v56/rmm-agent/rd/start", {
                 method: "POST",
                 headers: rmmHeaders(),
@@ -4212,14 +4282,23 @@
       }
     };
     bodyEl.querySelector("#v78-rd-reconnect")?.addEventListener("click", () => reconnectRd(true));
+    // The server ended it without us (signed out, role taken away, session forgotten).
+    const endRd = (why) => {
+      active = false;
+      const stEl = bodyEl.querySelector("#v56-rd-status");
+      if (stEl) { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdEnded", "Session Ended"); }
+      showToast(why, "err");
+    };
     const applyRdPayload = async (p, pollMs = 0) => {
       if (!active || !p) return;
       const stEl = bodyEl.querySelector("#v56-rd-status");
+      if (p.refused) { endRd(refusalText(p)); return; }
       if (p.width) screenW = p.width;
       if (p.height) screenH = p.height;
       const gotNewFrame = typeof p.frame_seq === "number" && p.frame_seq > frameSeq;
       if (typeof p.frame_seq === "number") frameSeq = p.frame_seq;
       const wsTag = rdWsActive ? " · WS" : "";
+      const hasTiles = Array.isArray(p.tiles) && p.tiles.length > 0;
       if (p.frame_b64 && imgEl) {
         const im = await drawImgFromB64(p.frame_b64);
         if (im && rdCompCtx) {
@@ -4229,20 +4308,13 @@
           rdCompCtx.drawImage(im, 0, 0);
           rdHasKeyframe = true;
         }
-        imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
-        imgEl.style.display = "block";
+        if (!hasTiles) imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
+        if (!rdRtcActive) imgEl.style.display = "block";
         setCodecPill("JPEG" + wsTag);
         const ph = bodyEl.querySelector("#v56-rd-ph");
         if (ph) ph.style.display = "none";
-      } else if (Array.isArray(p.tiles) && p.tiles.length && rdHasKeyframe && rdCompCtx && imgEl) {
-        const decoded = await Promise.all(p.tiles.map(async (tl) => ({ tl, im: await drawImgFromB64(tl.b64) })));
-        for (const { tl, im } of decoded) {
-          if (im) rdCompCtx.drawImage(im, Number(tl.x || 0), Number(tl.y || 0), Number(tl.w || im.naturalWidth), Number(tl.h || im.naturalHeight));
-        }
-        imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.92);
-        imgEl.style.display = "block";
-        setCodecPill("Tiles" + wsTag);
-      } else if (p.video_chunk_b64) {
+      }
+      if (p.video_chunk_b64) {
         const dec = ensureWebCodecsDecoder(p.video_codec || "h264");
         if (dec) {
           try {
@@ -4252,9 +4324,20 @@
             const encTag = p.hw_encoder ? ` (${p.hw_encoder})` : "";
             const fpsTag = p.actual_fps > 0 ? ` · ${t("v88RdFpsN", "{n} FPS").replace("{n}", Math.round(p.actual_fps))}` : "";
             setCodecPill(`${cname}${encTag}${fpsTag}${wsTag}`);
+            if (hasTiles) await dec.flush();
           } catch (_) {}
         }
-      } else if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
+      }
+      if (hasTiles && rdHasKeyframe && rdCompCtx && imgEl) {
+        const decoded = await Promise.all(p.tiles.map(async (tl) => ({ tl, im: await drawImgFromB64(tl.b64) })));
+        for (const { tl, im } of decoded) {
+          if (im) rdCompCtx.drawImage(im, Number(tl.x || 0), Number(tl.y || 0), Number(tl.w || im.naturalWidth), Number(tl.h || im.naturalHeight));
+        }
+        imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.92);
+        if (!rdRtcActive) imgEl.style.display = "block";
+        setCodecPill("Tiles" + wsTag);
+      }
+      if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
         fixBtn.style.display = "";
       }
       if (gotNewFrame && pollMs > 1800 && rdQuality !== "low") {
@@ -4346,6 +4429,12 @@
           stEl.className = "v24-pill err"; stEl.textContent = t("v56RdLockedPill", "Nobody to approve"); active = false;
           showToast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
         }
+        else if (p.status === "failed" || p.status === "not_connected") {
+          active = false;
+          stEl.className = "v24-pill err"; stEl.textContent = t("v70PtyFailed", "Could not start");
+          const ph = bodyEl.querySelector("#v56-rd-ph");
+          if (ph) { ph.style.display = "block"; ph.textContent = p.status === "failed" && p.error ? p.error : t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."); }
+        }
         else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); active = false; }
       }
     };
@@ -4362,7 +4451,8 @@
             if (!active) break;
             if (pollSid !== sid) continue;
             await applyRdPayload(p, performance.now() - tPoll0);
-          } catch (_) {
+          } catch (e) {
+            if (active && sessionLost(e)) { endRd(e.message); break; }
             await new Promise((r) => setTimeout(r, 1500));
           }
         }
@@ -4469,6 +4559,8 @@
   window.LanMapRmmConsole = {
     openAgent: (id) => { _rmmCustFilter = ""; _rmmSearch = ""; openRmmTabForAgent(id); },
     openCustomer: openRmmTabForCustomer,
+    headers: () => rmmHeaders(),
+    can: (perm) => hasRmmPerm(perm),
   };
 
   function syncRmmTabVisibility(enrolledCount = -1) {
@@ -4590,6 +4682,12 @@
   }
 
   let _rmmRefreshInFlight = null;
+
+  // After a change: fetches first, then draws. renderRmmTabView(true) alone draws what the page already had.
+  async function reloadRmmPage() {
+    await Promise.all([refreshRmmCoreCache(), refreshRmmSecondaryCache(false)]);
+    await renderRmmTabView(true);
+  }
 
   async function renderRmmTabView(skipFetch = false) {
     const view = document.getElementById("rmm-view");
@@ -4979,7 +5077,7 @@
                 ${tel.safe_mode ? `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v78SafeModePillTip", "This Windows endpoint is currently booted in Safe Mode."))}">${esc(t("v78SafeModePill", "Safe Mode"))}</span>` : ""}
                 ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
               </h2>
-              <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · <code>${esc(sel.ip || sel.source_ip || "—")}</code> · ${esc(sel.device_role === "server" ? t("v75RoleServer", "Server") : t("v75RoleWorkstation", "Workstation"))}${sel.customer_name ? ` · ${esc(sel.customer_name)}` : ""}${sel.site ? ` · ${esc(sel.site)}` : ""}${sel.last_seen ? ` · ${esc(t("v56RmmLastSeen", "Last seen"))} ${esc(window.LanMapI18n?.formatTs?.(sel.last_seen) || String(sel.last_seen))}` : ""}</div>
+              <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || [sel.os, sel.arch].filter(Boolean).join("/"))} · <code>${esc(sel.ip || sel.source_ip || "—")}</code> · ${esc(sel.device_role === "server" ? t("v75RoleServer", "Server") : t("v75RoleWorkstation", "Workstation"))}${sel.customer_name ? ` · ${esc(sel.customer_name)}` : ""}${sel.site ? ` · ${esc(sel.site)}` : ""}${sel.last_seen ? ` · ${esc(t("v56RmmLastSeen", "Last seen"))} ${esc(window.LanMapI18n?.formatTs?.(sel.last_seen) || String(sel.last_seen))}` : ""}</div>
               ${Array.isArray(tel.status_notes) && tel.status_notes.length ? `<div class="hint" style="margin:2px 0 0">${tel.status_notes.map((n) => esc(String(n))).join(" · ")}</div>` : ""}
               ${interactiveOld && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<div class="hint" id="v67-interactive-old" style="margin:6px 0 0;color:var(--amber);display:flex;align-items:center;gap:6px">${ico("alert", 12)} ${esc(interactiveOldMsg)}</div>` : ""}
             </div>
@@ -5260,23 +5358,28 @@
             const svList = Array.isArray(svInv.services) ? svInv.services : [];
             const tkList = Array.isArray(svInv.tasks) ? svInv.tasks : [];
             const wl = (sel.service_watchlist && typeof sel.service_watchlist === "object") ? sel.service_watchlist : {};
-            const effW = new Set((wl.effective_watched || []).map((x) => String(x).toLowerCase()));
-            const ownW = new Set((wl.watched || []).map((x) => String(x).toLowerCase()));
-            const rows = svList.map((s) => {
+            const effW = new Set((wl.effective_watched || []).map(svcKey));
+            const ownW = new Set((wl.watched || []).map(svcKey));
+            // Watched services the endpoint does not have at all stand first, so they are not overlooked.
+            const known = new Set(svList.map((s) => svcKey(s.name)));
+            const shownSvcs = [...(svList.length ? (sel.watched_services_down || []) : []).filter((d) => d.status === "missing" && !known.has(svcKey(d.service)))
+              .map((d) => ({ name: d.service, status: "missing", startup: "" })), ...svList];
+            const rows = shownSvcs.map((s) => {
               const nm = String(s.name || "");
               const st = String(s.status || "unknown").toLowerCase();
               const isRun = /^(running|active|started|ok)$/.test(st);
-              const isWatched = effW.has(nm.toLowerCase());
-              const isOwnW = ownW.has(nm.toLowerCase());
+              const isQuiet = /^(idle|exited)$/.test(st); // waits for its trigger, or did its one job
+              const isWatched = effW.has(svcKey(nm));
+              const isOwnW = ownW.has(svcKey(nm));
               return `<tr data-svc-row="${esc(nm.toLowerCase())} ${esc(String(s.display || "").toLowerCase())}" data-svc-w="${isWatched ? "1" : "0"}">
                 <td><div style="font-weight:600;font-family:monospace;font-size:11.5px">${esc(nm)}</div>${s.display && s.display !== nm ? `<div class="hint" style="margin:0;font-size:10.5px">${esc(s.display)}</div>` : ""}</td>
-                <td><span class="v24-pill ${isRun ? "ok" : (isWatched ? "err" : "warn")}" style="font-size:10px">${esc(st || "—")}</span></td>
-                <td style="font-size:11.5px;color:var(--muted)">${esc(s.startup || "—")}</td>
-                <td><button type="button" class="btn xs ${isWatched ? "primary" : ""}" data-svc-watch="${esc(nm)}" title="${esc(t("v79SvcWatchTip", "Toggle whether this service is watched (alerts & Flow triggers if stopped)"))}">${isWatched ? "★" : "☆"}${isWatched && !isOwnW ? " (grp)" : ""}</button></td>
+                <td><span class="${isQuiet ? "badge" : `v24-pill ${isRun ? "ok" : (isWatched ? "err" : "warn")}`}" style="font-size:10px">${esc(svcStatusText(st))}</span></td>
+                <td style="font-size:11.5px;color:var(--muted)">${esc(svcStartupText(s.startup))}</td>
+                <td><button type="button" class="btn xs ${isWatched ? "primary" : ""}" data-svc-watch="${esc(nm)}" title="${esc(t("v79SvcWatchTip", "Toggle whether this service is watched (alerts & Flow triggers if stopped)"))}">${isWatched ? "★" : "☆"}${isWatched && !isOwnW ? ` (${esc(t("v90SvcFromGroup", "from its group"))})` : ""}</button></td>
                 <td style="white-space:nowrap">
                   ${hasRmmPerm("rmm_scripting") ? `
-                    <button type="button" class="btn xs" data-svc-act="start" data-svc-name="${esc(nm)}" ${!execOn || isRun ? "disabled" : ""}>${esc(t("v79SvcStart", "Start"))}</button>
-                    <button type="button" class="btn xs" data-svc-act="restart" data-svc-name="${esc(nm)}" ${!execOn ? "disabled" : ""}>${esc(t("v79SvcRestart", "Restart"))}</button>
+                    <button type="button" class="btn xs" data-svc-act="start" data-svc-name="${esc(nm)}" ${!execOn || isRun || st === "missing" ? "disabled" : ""}>${esc(t("v79SvcStart", "Start"))}</button>
+                    <button type="button" class="btn xs" data-svc-act="restart" data-svc-name="${esc(nm)}" ${!execOn || st === "missing" ? "disabled" : ""}>${esc(t("v79SvcRestart", "Restart"))}</button>
                     <button type="button" class="btn xs" data-svc-act="stop" data-svc-name="${esc(nm)}" ${!execOn || !isRun ? "disabled" : ""}>${esc(t("v79SvcStop", "Stop"))}</button>
                   ` : "—"}
                 </td>
@@ -5284,9 +5387,9 @@
             }).join("");
             const tkRows = tkList.map((tk) => `<tr>
               <td style="font-family:monospace;font-size:11.5px">${esc(tk.name)}</td>
-              <td><span class="badge" style="font-size:10px">${esc(tk.status || "—")}</span></td>
-              <td style="font-size:11px;color:var(--muted)">${esc(tk.next_run || "—")}</td>
-              <td style="font-size:11px;color:var(--muted)">${esc(tk.last_run || "—")}</td>
+              <td><span class="badge" style="font-size:10px">${esc(svcStatusText(tk.status))}</span></td>
+              <td style="font-size:11px;color:var(--muted)">${esc(taskTime(tk.next_run))}</td>
+              <td style="font-size:11px;color:var(--muted)">${esc(taskTime(tk.last_run))}</td>
             </tr>`).join("");
             return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
               <div class="ep-sec-h" style="flex-wrap:wrap;gap:6px">
@@ -5341,7 +5444,11 @@
               const dr = driftMap.get(fp);
               const bm = baseObj[fp];
               const stHtml = dr
-                ? `<span class="v24-pill err" style="font-size:10px">${esc(t("v78FimStDrift", "Warning · Drift"))}</span>`
+                ? `<span class="v24-pill err" style="font-size:10px">${esc(fimKindText(dr))}</span>`
+                : (sel.fim_unreadable || []).includes(fp)
+                  ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v90FimUnreadable", "Cannot be read"))}</span>`
+                : bm?.missing
+                  ? `<span class="badge" style="font-size:10px">${esc(t("v90SvcMissing", "Not on this endpoint"))}</span>`
                 : bm
                   ? `<span class="v24-pill ok" style="font-size:10px">OK</span>`
                   : `<span class="badge" style="font-size:10px">${esc(t("v78FimStUnscanned", "Unscanned"))}</span>`;
@@ -5376,7 +5483,7 @@
               </div>
               ${driftList.length ? `<div style="padding:8px 10px;border:1px solid rgba(245,158,11,0.45);border-radius:8px;background:rgba(245,158,11,0.08)">
                 <strong style="color:#fbbf24;font-size:12px">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${driftList.length})</strong>
-                ${driftList.map((fe) => `<details style="margin-top:6px"><summary style="cursor:pointer;font-family:monospace;font-size:11.5px">${esc(fe.path)} <span class="hint">(${esc((fe.detected_at || "").slice(0, 19).replace("T", " "))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:160px;overflow:auto;font-size:10.5px">${esc(fe.diff || "Hash changed")}</pre></details>`).join("")}
+                ${driftList.map((fe) => `<details style="margin-top:6px"><summary style="cursor:pointer;font-family:monospace;font-size:11.5px">${esc(fe.path)} <span class="hint">(${esc(fimKindText(fe))} · ${esc(taskTime(fe.detected_at))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:160px;overflow:auto;font-size:10.5px">${esc(fimDiffText(fe))}</pre></details>`).join("")}
               </div>` : ""}
             </div>
             <div id="v2512-admin-radar"></div>
@@ -5681,7 +5788,7 @@
                     <strong style="color:#fbbf24">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${sel.fim_events.length})</strong>
                     <button type="button" class="btn xs" id="v78-fim-accept-all">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>
                   </div>
-                  ${sel.fim_events.slice(0, 4).map((fe) => `<details style="margin-top:4px"><summary style="cursor:pointer;font-family:monospace;font-size:11px">${esc(fe.path)} <span class="hint">(${esc((fe.detected_at || "").slice(0, 19).replace("T", " "))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:140px;overflow:auto;font-size:10.5px">${esc(fe.diff || "Hash changed")}</pre></details>`).join("")}
+                  ${sel.fim_events.slice(0, 4).map((fe) => `<details style="margin-top:4px"><summary style="cursor:pointer;font-family:monospace;font-size:11px">${esc(fe.path)} <span class="hint">(${esc(fimKindText(fe))} · ${esc(taskTime(fe.detected_at))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:140px;overflow:auto;font-size:10.5px">${esc(fimDiffText(fe))}</pre></details>`).join("")}
                 </div>` : ""}
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
                   <span class="hint" style="margin:0;font-weight:600">${esc(t("v56OpsWolLbl", "Subnet WoL Relay"))}:</span>
@@ -6308,7 +6415,7 @@
             });
             showToast(t("v78AutoLinkDone", "Linked {n} RMM endpoint(s) to LAN Map").replace("{n}", String(r.confirmed || 0)), "ok");
             window._lannocTopoLinksCache = null;
-            renderRmmTabView(true);
+            await reloadRmmPage();
           } catch (e) { showToast(e.message, "err"); }
         };
         autoSlot.querySelector("#v78-autolink-all")?.addEventListener("click", () => doConfirm(sugs));
@@ -6372,7 +6479,7 @@
             body: JSON.stringify({ name: String(name).trim(), sites: siteStr, contact: "" }),
           });
           showToast(t("v56MspCustSavedToast", "Customer saved."));
-          renderRmmTabView(true);
+          await reloadRmmPage();
         } catch (err) {
           window.LanMapUI?.toast?.(err.message || "Failed to create tenant", "err");
         }
@@ -6392,7 +6499,7 @@
             body: JSON.stringify({ name: String(gname).trim(), customer_id: custId, role_filter: roleFilter, os_filter: "", site_filter: "" }),
           });
           showToast(t("v56RmmGrpSavedToast", "Asset group saved."));
-          renderRmmTabView(true);
+          await reloadRmmPage();
         } catch (err) {
           window.LanMapUI?.toast?.(err.message || "Failed to create asset group", "err");
         }
@@ -6739,11 +6846,11 @@
       const logHost = view.querySelector("#v2511-log-tailer");
       if (logHost) window.LanNocOps25?.mountLogTailer(logHost, sel);
       const admHost = view.querySelector("#v2512-admin-radar");
-      if (admHost) window.LanNocOps25?.mountAdminRadar(admHost, sel);
+      if (admHost) window.LanNocAdminAccounts?.mount(admHost, sel);
       const regHost = view.querySelector("#v274-reg-editor");
-      if (regHost) window.LanNocMspHub?.mountRegistryEditor(regHost, sel);
+      if (regHost) window.LanNocRegistry?.mount(regHost, sel);
       const secOpsHost = view.querySelector("#v282-sec-ops");
-      if (secOpsHost) window.LanNocNocPro?.mountEndpointSecurityOps(secOpsHost, sel);
+      if (secOpsHost) window.LanNocHostIsolation?.mount(secOpsHost, sel);
     }
 
     if (_rmmSub === "groups") {
@@ -7042,7 +7149,7 @@
       if (!ids.length) return;
       let hdrs = adminHeaders();
       if (needStepUp) {
-        const tok = await ensureRmmStepUp(`${action} (${ids.length})`);
+        const tok = await ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`);
         if (!tok) return;
         hdrs = { ...hdrs, "X-LanMap-StepUp-Token": tok };
       }
@@ -7317,7 +7424,7 @@
             }
           });
         }
-        const okStep = await ensureRmmStepUp(`Script Runner (${sel.hostname})`);
+        const okStep = await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sel.hostname})`);
         if (!okStep) return;
         try {
           await fetchJson("/api/v56/rmm-agent/dispatch", {
@@ -7360,7 +7467,7 @@
             headers: adminHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
-          if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(res.message || t("v58ForceUpdQueued", "Force update queued!"), "ok");
+          if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(t(res.message_key || "v58ForceUpdQueued", res.message || "Force update queued!"), "ok");
           renderRmmTabView(false);
         } catch (err) {
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
@@ -7458,7 +7565,7 @@
           _rmmStepUpToken = ""; _rmmStepUpExp = 0;
           if (!(await ensureRmmStepUp(`${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} (${host})`))) return;
           try {
-            await fetchJson("/api/v56/rmm-agent/ops/safe-mode", {
+            const sent = await fetchJson("/api/v56/rmm-agent/ops/safe-mode", {
               method: "POST",
               headers: rmmHeaders(),
               body: JSON.stringify({ agent_id: sel.agent_id, action: act, delay_sec: 15 }),
@@ -7469,6 +7576,7 @@
               : t("v78SafeModeExitQueued", "Normal Boot restored — endpoint will reboot in ~15 seconds."));
             _rmmStepUpToken = ""; _rmmStepUpExp = 0;
             renderCmdHistory(1);
+            if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id);
           } catch (e) { showToast(e.message, "err"); }
         };
         // If the endpoint is already booted in Safe Mode, skip the modal and exit Safe Mode directly.
@@ -7716,15 +7824,16 @@
       // Phase 16.5 Task Manager, Inventory, Escrow Key & WoL Relay handlers
       view.querySelector("#v78-ops-identify")?.addEventListener("click", async () => {
         try {
-          await fetchJson("/api/v56/rmm-agent/ops/identify", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, duration_sec: 30 }) });
-          showToast(t("v78IdentifyHostToast", "Blinking chassis / NIC LEDs for 30 seconds"), "ok");
+          const sent = await fetchJson("/api/v56/rmm-agent/ops/identify", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, duration_sec: 30 }) });
+          showToast(opStageText("queued"));
+          if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id, t("v78IdentifyHostToast", "Blinking chassis / NIC LEDs for 30 seconds"), false);
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelector("#v78-ops-fim")?.addEventListener("click", () => {
         const host = sel.hostname || sel.agent_id;
         const defaults = Array.isArray(sel.fim_default_paths) && sel.fim_default_paths.length
           ? sel.fim_default_paths
-          : (/win/i.test(sel.os || "") ? ["C:\\Windows\\System32\\drivers\\etc\\hosts"] : ["/etc/ssh/sshd_config", "/root/.ssh/authorized_keys", "/etc/hosts", "/etc/sudoers"]);
+          : (/^win/i.test(sel.os || "") ? ["C:\\Windows\\System32\\drivers\\etc\\hosts"] : ["/etc/ssh/sshd_config", "/root/.ssh/authorized_keys", "/etc/hosts", "/etc/sudoers"]);
         const curPaths = Array.isArray(sel.fim_effective_paths) && sel.fim_effective_paths.length ? sel.fim_effective_paths : defaults;
         const srcBadge = sel.fim_paths_source === "group"
           ? `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcGroup", "Inherited from Asset Group"))}</span>`
@@ -7748,7 +7857,7 @@
           <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
             <strong>${esc(t("v78FimBaseLbl", "Recorded baseline"))} (${baseRows.length})</strong>
             ${baseRows.length ? `<div style="max-height:140px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:var(--panel2);font-family:monospace;font-size:11px;display:flex;flex-direction:column;gap:3px">
-              ${baseRows.map(([fp, m]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fp)}</span><span class="hint" style="margin:0;white-space:nowrap">${esc(String(m?.sha256 || "").slice(0, 12))}…</span></div>`).join("")}
+              ${baseRows.map(([fp, m]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fp)}</span><span class="hint" style="margin:0;white-space:nowrap">${m?.missing ? esc(t("v90SvcMissing", "Not on this endpoint")) : `${esc(String(m?.sha256 || "").slice(0, 12))}…`}</span></div>`).join("")}
             </div>` : `<div class="hint" style="margin:0">${esc(t("v78FimBaseEmpty", "No baseline recorded yet. Run a FIM scan to capture the initial file hashes."))}</div>`}
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -7787,9 +7896,10 @@
         bg.querySelector("#v78-fim-run")?.addEventListener("click", async () => {
           try {
             const paths = await doSave();
-            await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, paths }) });
+            const sent = await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, paths }) });
             closeM();
-            showToast(t("v78FimQueuedToast", "FIM integrity check queued — refresh after next check-in."), "ok");
+            showToast(opStageText("queued"));
+            if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id);
           } catch (e) { showToast(e.message, "err"); }
         });
         document.body.appendChild(bg);
@@ -7801,11 +7911,9 @@
         b.disabled = true;
         b.textContent = t("v79SvcScanning", "Scanning…");
         try {
-          await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "list" }) });
+          const sent = await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "list" }) });
           showToast(t("v79SvcScanQueued", "Service scan queued — refreshing shortly…"), "ok");
-          setTimeout(() => renderRmmTabView(true), 6000);
-          setTimeout(() => renderRmmTabView(true), 16000);
-          setTimeout(() => renderRmmTabView(true), 32000);
+          if (sent.command?.cmd_id && !(await followRmmToast(sel.agent_id, sent.command.cmd_id))) { b.disabled = false; b.innerHTML = orig; }
         } catch (e) { showToast(e.message, "err"); b.disabled = false; b.innerHTML = orig; }
       });
       const filterSvcRows = () => {
@@ -7824,19 +7932,21 @@
         const nm = btn.dataset.svcName;
         btn.disabled = true;
         try {
-          await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: act, service_name: nm }) });
-          showToast(`${act}: ${nm}`, "ok");
+          const label = `${btn.textContent.trim()}: ${nm}`;
+          const sent = await fetchJson("/api/v56/rmm-agent/ops/services", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: act, service_name: nm }) });
+          showToast(`${label} · ${opStageText("queued")}`);
+          if (sent.command?.cmd_id && !(await followRmmToast(sel.agent_id, sent.command.cmd_id, `${label} · ${t("v87Done", "Done.")}`))) btn.disabled = false;
         } catch (e) { showToast(e.message, "err"); btn.disabled = false; }
       }));
       view.querySelectorAll("[data-svc-watch]").forEach((btn) => btn.addEventListener("click", async () => {
         const nm = btn.dataset.svcWatch;
         const wl = sel.service_watchlist || {};
         const cur = Array.isArray(wl.watched) ? wl.watched.slice() : [];
-        const idx = cur.findIndex((x) => String(x).toLowerCase() === nm.toLowerCase());
+        const idx = cur.findIndex((x) => svcKey(x) === svcKey(nm));
         if (idx >= 0) cur.splice(idx, 1); else cur.push(nm);
         try {
-          await fetchJson("/api/v56/rmm-agent/services/watchlist", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ target_type: "agent", target_id: sel.agent_id, watched: cur, ignored: wl.ignored || [] }) });
-          renderRmmTabView(true);
+          warnRejected(await fetchJson("/api/v56/rmm-agent/services/watchlist", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ target_type: "agent", target_id: sel.agent_id, watched: cur, ignored: wl.ignored || [] }) }));
+          await reloadRmmPage();
         } catch (e) { showToast(e.message, "err"); }
       }));
       view.querySelector("#v79-svc-wl-edit")?.addEventListener("click", () => {
@@ -7866,10 +7976,10 @@
           const watched = String(mEl.querySelector("#v79-swl-w")?.value || "");
           const ignored = String(mEl.querySelector("#v79-swl-i")?.value || "");
           try {
-            await fetchJson("/api/v56/rmm-agent/services/watchlist", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ target_type: tt || "agent", target_id: tid || sel.agent_id, watched, ignored }) });
-            showToast(t("v79SvcWlSaved", "Service watchlist saved"), "ok");
+            const saved = await fetchJson("/api/v56/rmm-agent/services/watchlist", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ target_type: tt || "agent", target_id: tid || sel.agent_id, watched, ignored }) });
+            if (!warnRejected(saved)) showToast(t("v79SvcWlSaved", "Service watchlist saved"), "ok");
             window.LanMapUI?.closeModal?.(modal);
-            renderRmmTabView(true);
+            await reloadRmmPage();
           } catch (e) { showToast(e.message, "err"); }
         });
       });
@@ -7887,8 +7997,9 @@
       view.querySelector("#v78-sec-fim-edit")?.addEventListener("click", () => view.querySelector("#v78-ops-fim")?.click());
       view.querySelector("#v78-sec-fim-scan")?.addEventListener("click", async () => {
         try {
-          await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
-          showToast(t("v78FimQueuedToast", "FIM integrity check queued — refresh after next check-in."), "ok");
+          const sent = await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          showToast(opStageText("queued"));
+          if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id);
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelector("#v78-sec-fim-accept")?.addEventListener("click", () => view.querySelector("#v78-fim-accept-all")?.click());
@@ -7896,7 +8007,7 @@
         try {
           await fetchJson("/api/v56/rmm-agent/ops/fim-accept", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
           showToast(t("v78FimAcceptedToast", "FIM baseline updated."), "ok");
-          renderRmmTabView(true);
+          await reloadRmmPage();
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelector("#v56-ops-procs")?.addEventListener("click", async () => {
@@ -8025,24 +8136,26 @@
           const ok = await uiConfirm(t("v56RmmTerminateQ", "End process PID {pid}? Unsaved work in it is lost.").replace("{pid}", b.dataset.pid));
           if (!ok) return;
           try {
-            await fetchJson("/api/v56/rmm-agent/ops/action", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "kill_pid", target: b.dataset.pid }) });
-            showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
+            const sent = await fetchJson("/api/v56/rmm-agent/ops/action", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "kill_pid", target: b.dataset.pid }) });
+            showToast(opStageText("queued"));
+            if (sent.command?.cmd_id && await followRmmToast(sel.agent_id, sent.command.cmd_id, "", false)) view.querySelector("#v56-ops-procs")?.click();
           } catch (e) { showToast(e.message, "err"); }
         });
       });
       view.querySelector("#v56-ops-escrow")?.addEventListener("click", async () => {
-        const okStep = await ensureRmmStepUp("Reveal BitLocker Recovery Key");
+        const okStep = await ensureRmmStepUp(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"));
         if (!okStep) return;
         try {
           const res = await fetchJson("/api/v56/rmm-agent/ops/escrow-key", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
-          window.LanMapUI?.alert?.(`BitLocker Recovery Key (${sel.hostname}):\n\n${res.recovery_key}`, { title: "BitLocker Recovery Key Escrow" });
+          window.LanMapUI?.alert?.(res.recovery_key, { title: t("v90EscrowOf", "BitLocker recovery key of {host}").replace("{host}", sel.hostname || sel.agent_id) });
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelector("#v56-ops-wol-send")?.addEventListener("click", async () => {
         const mac = view.querySelector("#v56-ops-wol-mac")?.value || "";
         try {
-          await fetchJson("/api/v56/rmm-agent/ops/wol", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ relay_agent_id: sel.agent_id, mac }) });
+          const sent = await fetchJson("/api/v56/rmm-agent/ops/wol", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ relay_agent_id: sel.agent_id, mac }) });
           showToast(t("v56OpsWolQueuedToast", "Wake-on-LAN Magic Packet relay queued on endpoint."));
+          if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id, t("v90WolSent", "The wake-up packet was sent to {mac}.").replace("{mac}", mac), false);
         } catch (e) { showToast(e.message, "err"); }
       });
     }

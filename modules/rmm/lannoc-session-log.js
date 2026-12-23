@@ -5,7 +5,17 @@
 
   async function open(opts = {}) {
     const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop"), files: t("v69FmTitle", "Files") };
-    const statusCls = (st) => (/completed|ended|active/.test(st) ? "ok" : (/failed|denied|timed_out|locked/.test(st) ? "err" : "warn"));
+    // How a session or script ended, or where it is.
+    const statusText = (st) => ({
+      active: t("v2514Running", "Running"), queued: t("v56CmdStQueued", "queued"), completed: t("v56CmdStCompleted", "completed"), ended: t("v68LogEnded", "Ended"),
+      failed: t("v87StFailed", "Failed"), cancelled: t("v64CmdStCancelled", "cancelled"), timed_out: t("v45AiErrTimedOut", "timed out"),
+      denied: t("v56RdDenied", "Denied by user"), locked: t("v56RdLockedPill", "Nobody to approve"),
+      pending_consent: t("slStConsent", "Waiting for the user's permission"), connecting: t("v56PtyConnecting", "Connecting…"),
+      idle_timeout: t("v56PtyIdle", "Closed after inactivity"), window_closed: t("slStWindow", "Ended: its window was closed"),
+      no_answer: t("slStNoAnswer", "Ended: the user did not answer"), not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),
+      connection_lost: t("slStLost", "Ended: connection to the endpoint lost"),
+    }[st] || st || "");
+    const statusCls = (st) => (/^(completed|ended|active)$/.test(st) ? "ok" : (/failed|denied|timed_out|locked|not_connected|lost/.test(st) ? "err" : "warn"));
     const fmtDur = (sec) => {
       if (sec == null) return "";
       const n = Math.round(Number(sec));
@@ -50,7 +60,7 @@
             <span>${esc(e.operator || "")}</span>
             ${e.kind === "script" ? `<span class="hint" style="margin:0">${esc(e.script_name || "")}</span>` : ""}
             ${e.kind === "rd" && e.reason ? `<span class="hint" style="margin:0">${esc(e.reason)}</span>` : ""}
-            <span class="v24-pill ${statusCls(e.status || "")}" style="font-size:10px">${esc(e.status || "")}</span>
+            <span class="v24-pill ${statusCls(e.status || "")}" style="font-size:10px">${esc(statusText(e.status))}</span>
             ${e.has_recording ? `<span class="badge" style="font-size:10px">${ico("play", 10)} ${esc(t("v68LogRecording", "recording"))}</span>` : ""}
             ${e.has_summary ? `<span class="badge" style="font-size:10px">${esc(t("v68AiSumBadge", "AI summary"))}</span>` : ""}
           </span>
@@ -81,7 +91,7 @@
           ${e.kind === "rd" ? row(t("v68LogConnected", "Connected"), fmtTs(e.connected_at)) : ""}
           ${row(t("v68LogEnded", "Ended"), fmtTs(e.ended_at))}
           ${row(t("v68LogDuration", "Duration"), fmtDur(e.duration_sec))}
-          ${row(t("v68LogStatus", "Status"), e.status)}
+          ${row(t("v68LogStatus", "Status"), statusText(e.status))}
           ${e.kind === "rd" ? row(t("v68LogReason", "Reason"), e.reason) : ""}
           ${e.kind === "rd" ? row(t("v68LogConsent", "User consent asked"), e.require_consent ? t("v68Yes", "yes") : t("v68No", "no (unattended)")) : ""}
           ${e.kind === "script" ? row(t("v68LogScript", "Script"), `${e.script_name || ""} (${e.shell || ""})`) : ""}

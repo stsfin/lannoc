@@ -1,6 +1,6 @@
 /* Z9 Control Center — MSP Hub UI (Policy Folders & Inheritance,
  * 27.2 PSA Timers/Contracts/Invoicing, 27.3 Customer Self-Service Portal,
- * 27.4 Silent Remote Registry Editor, 27.5 Custom Fields, 27.6 Alert Dedup/SLA,
+ * 27.5 Custom Fields, 27.6 Alert Dedup/SLA,
  * 27.7 M365 & EDR Integrations).
  */
 (function () {
@@ -312,46 +312,6 @@
     });
   }
 
-  // ── 27.4 Silent Remote Windows Registry Editor (Mounted in Endpoint Security)
-  async function mountRegistryEditor(container, agent) {
-    if (!container || !agent || !String(agent.os || "").toLowerCase().includes("win")) return;
-    container.innerHTML = `
-      <div class="ep-sec" style="margin-top:10px">
-        <div class="ep-sec-h" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-          <span>${esc(t("v274RegTitle", "Silent Background Tools: Live Windows Registry Editor"))}</span>
-          <select id="v274-hive" style="font-size:11.5px"><option>HKLM</option><option>HKCU</option><option>HKU</option><option>HKCR</option><option>HKCC</option></select>
-          <input id="v274-sub" type="text" value="SOFTWARE\\LAN-NOC\\Agent" style="flex:1;min-width:180px;font-family:monospace;font-size:11.5px" />
-          <button type="button" class="btn xs primary" id="v274-browse">${esc(t("v274BrowseBtn", "Browse Key"))}</button>
-          <button type="button" class="btn xs" id="v274-reload">${esc(t("v2511RefreshBtn", "Reload"))}</button>
-        </div>
-        <div id="v274-out" style="margin-top:6px;font-size:11.5px"></div>
-      </div>`;
-    const loadSnap = async () => {
-      const out = container.querySelector("#v274-out");
-      try {
-        const res = await api(`/api/v56/rmm-agent/ops/registry?agent_id=${encodeURIComponent(agent.agent_id)}`);
-        const s = res.snapshot || {};
-        if (!(s.subkeys || []).length && !(s.values || []).length) {
-          out.innerHTML = `<div class="hint">${esc(t("v274Empty", "Click Browse Key to inspect this registry path silently in the background."))}</div>`;
-          return;
-        }
-        out.innerHTML = `<div style="margin-bottom:4px;font-family:monospace"><strong>${esc(s.hive)}\\${esc(s.subkey)}</strong></div>
-          ${(s.subkeys || []).length ? `<div style="margin-bottom:6px">${esc(t("v83Subkeys", "Subkeys"))}: ${(s.subkeys || []).slice(0, 20).map((k) => `<code style="margin-right:4px">${esc(k)}</code>`).join("")}</div>` : ""}
-          <table class="v56-tbl" style="width:100%;font-size:11px"><thead><tr><th>${esc(t("v74AppsColName", "Name"))}</th><th>${esc(t("v74UpcColType", "Type"))}</th><th>${esc(t("v83ColValue", "Value"))}</th></tr></thead>
-          <tbody>${(s.values || []).map((v) => `<tr><td><code>${esc(v.name || t("v83RegDefault", "(Default)"))}</code></td><td>${esc(v.kind)}</td><td style="word-break:break-all">${esc(v.value)}</td></tr>`).join("")}</tbody></table>`;
-      } catch (e) { out.innerHTML = `<div class="hint">${esc(e.message)}</div>`; }
-    };
-    container.querySelector("#v274-browse")?.addEventListener("click", async () => {
-      try {
-        await api("/api/v56/rmm-agent/ops/registry", { method: "POST", headers: hdrs(), body: JSON.stringify({ agent_id: agent.agent_id, action: "list", hive: container.querySelector("#v274-hive").value, subkey: container.querySelector("#v274-sub").value }) });
-        toast(t("v83RegBrowseQueued", "Registry read queued. Reloading in 4 seconds…"));
-        setTimeout(loadSnap, 4000);
-      } catch (e) { toast(e.message, "err"); }
-    });
-    container.querySelector("#v274-reload")?.addEventListener("click", loadSnap);
-    loadSnap();
-  }
-
   function mountPhase27Hub(container) {
     if (!container) return;
     if (!modOn(TAB_MODULE[_p27Tab])) _p27Tab = "policies";
@@ -378,5 +338,5 @@
     else renderIntegrations(body);
   }
 
-  window.LanNocMspHub = { mountPhase27Hub, mountRegistryEditor };
+  window.LanNocMspHub = { mountPhase27Hub };
 })();

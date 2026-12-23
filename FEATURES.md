@@ -4,7 +4,29 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: UniFi API Keys, Honest Reports and an RMM That Finishes the Job (v5.28.0)
+## Latest: Remote Sessions That End, Buttons That Tell the Truth and SQL Server From Docker (v5.28.1)
+
+### Remote Sessions
+- **Remote Desktop, web terminal and files**: nothing is typed before the user agrees, a closed window ends the session on the endpoint, and an ended session stays ended.
+- **Direct connection (WebRTC)** and **dropping a small file** on the remote screen work now.
+- **File manager**: a replaced file keeps its owner and rights on Linux and macOS.
+- The **session log** says how each session ended.
+
+### One Endpoint
+- **Every button follows its command** and shows the endpoint's own reason when it could not do it.
+- **Watched services** are checked every 5 minutes and **watched files** every hour. A new **administrator** gives an alert.
+- **Isolation** closes both directions, and undoes itself if the endpoint can no longer reach Z9.
+- **Containers**: scan an endpoint, start, stop, update and read logs from the fleet page.
+
+### Business Mode
+- **SQL Server** also from Docker and Linux, encrypted, tried on SQL Server 2022 Express.
+
+### Languages
+- About 180 older texts that were still English are translated.
+
+---
+
+## UniFi API Keys, Honest Reports and an RMM That Finishes the Job (v5.28.0)
 
 ### Map
 - **UniFi**: sign in to the console with an API key. Its LLDP neighbours fill the links, and its nearby Wi-Fi shows in the channel view.
@@ -176,7 +198,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **ComStore asks first** before *Queue* installs an app on every online endpoint.
 - **Remote Desktop file drop**: files up to 12 KB go straight to the remote user's Desktop; larger files (up to 25 MB) open the file manager with the files and the Desktop folder already chosen. Scripts over the server's 24,000-character limit are refused instead of cut off.
 - **Remote Desktop frame rate** (v5.22.1): pick 10, 30 or 60 FPS in the toolbar; the status pill shows the measured rate. With a hardware H.264 / VP8 / VP9 encoder (ffmpeg on the endpoint) the agent sends up to the chosen rate.
-- **WebRTC Remote Desktop, off by default** (v5.23.0): the native agent can stream H.264 over a direct WebRTC connection. Turn it on in *Settings → MSP & RMM* (*Remote Desktop: WebRTC*); the browser then contacts STUN servers (Cloudflare and Google unless you set your own), which see its public IP address. Without a direct connection within about 4 seconds, the session uses the normal connection. New and not yet tested widely on real endpoints.
+- **WebRTC Remote Desktop, off by default** (v5.23.0): the native agent can stream H.264 over a direct WebRTC connection. Turn it on in *Settings → MSP & RMM* (*Remote Desktop: WebRTC*); the browser then contacts STUN servers (Cloudflare and Google unless you set your own), which see its public IP address. Without a direct connection within about 4 seconds, the session uses the normal connection. The page part did not work up to v5.28.0. Not yet tested with a real agent.
 
 ### Agent security
 - **Ed25519 can't be stripped**: once the native agent has pinned the server's Ed25519 key (at its first check-in), it refuses commands, updates and uninstall orders that carry no Ed25519 signature. The server never replaces an unreadable `rmm_ed25519_key.json` with a new key, which would lock out pinned agents, so back that file up.

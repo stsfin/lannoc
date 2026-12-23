@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 class LanNocApiSmokeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_smoke_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_smoke_", ignore_cleanup_errors=True)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
         cls.sm = serve_map

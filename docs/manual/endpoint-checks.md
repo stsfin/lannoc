@@ -1,0 +1,68 @@
+# Checks and actions on one endpoint
+
+What the tabs *Services*, *Security*, *Activity* and *Software* of an RMM endpoint do, and *Ops & Radars → Docker / Podman Fleet*.
+
+## How an action runs
+
+Every button sends a signed command. The page follows it: first *Queued*, then *Running*, then the result. Only the result changes what the page shows. If the endpoint could not do it, you see its own error message. A command to an endpoint that is offline waits in the queue.
+
+The endpoint needs **remote execution** to be on. The role needs *Scripting* for logs, services, registry, isolation, canary and containers, and *Agent admin* for local accounts.
+
+## Checks that repeat by themselves
+
+| Check | How often | When |
+|---|---|---|
+| Watched services | every 5 minutes | the endpoint, its group or its policy has services to watch |
+| Watched files | every hour | after the first *FIM Check* |
+| Canary file | every 5 minutes | after *Deploy Canary Files* |
+| Isolation on Linux and macOS | after a restart | a restart removes the firewall rules, so Z9 sets them again |
+
+These stay out of the command history. Only the latest failure is shown there, until the check works again.
+
+## Services
+
+- A watched service that stops gives one alert, which goes away when the service runs again.
+- *Finished* (a Linux service that did its job) is not an alarm.
+- Names with a dollar sign work, for example `MSSQL$SQLEXPRESS`. A name that cannot be a service name is refused, and the page says which one.
+
+## Watched files
+
+- The first check is the baseline, also for a file that is not there. Later a change, a deletion or a new file is reported once.
+- The report goes away when the file is back as it was, or when you accept the change.
+- Only the checksum of password files, private keys and tokens leaves the endpoint (for example `/etc/shadow`, `id_ed25519`, `*.key`, `.env`). For other files the first 16,000 characters are kept, to show what changed.
+
+## Administrators and local accounts
+
+- The inventory scan lists the administrators: the *Administrators* group on Windows, and `root`, the sudo groups and the sudoers files on Linux and macOS.
+- The first scan is the baseline. A new administrator gives an alert until you accept it or the rights are taken away.
+- *Unlock*, *Enable*, *Disable* and *Reset Password* fail with a reason when the account does not exist.
+
+## Registry (Windows)
+
+You can browse, add, change and delete values. Types that can be written: `String`, `ExpandString`, `DWord` and `QWord`. A number can be written as `31` or `0x1F`. Other types are shown and can be deleted.
+
+## Isolating an endpoint
+
+*Isolate Host Now* closes the firewall in both directions, IPv4 and IPv6. The endpoint reaches only the Z9 servers in its agent's own settings, the DNS servers it uses, and DHCP to keep its address.
+
+- If it cannot reach Z9 afterwards, the script puts the network back and the page says that the isolation failed.
+- *Restore Network* brings back the earlier firewall settings.
+- Windows uses its own firewall, Linux `nftables` or else `iptables`, and macOS `pf`.
+- A Windows computer whose firewall is set by group policy cannot be isolated; the page says so.
+
+## Containers
+
+- *Look for containers* lists the Docker or Podman containers of the chosen endpoint.
+- *Pull & Update* fetches the image and replaces the container when it was made with Docker Compose. Other containers are not replaced, because their settings would be lost; the page says so.
+
+## Where it is kept
+
+| What | Where in the data folder |
+|---|---|
+| Services, watched files and their baseline, alerts | `rmm_agents.json` |
+| Logs, administrators' baseline, containers | `rmm_fleet_ops.json` |
+| Isolation, canary, *What changed* | `z9_security_ops.json` |
+
+## Not tested
+
+The macOS scripts have not been run on a real Mac.

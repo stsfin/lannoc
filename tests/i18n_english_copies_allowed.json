@@ -109,6 +109,7 @@
  ],
  "da": [
   "dirigeraHubTitle",
+  "hpIloTitle",
   "hueBridgeTitle",
   "lldpSummary",
   "nocSuiteTitle",
@@ -219,6 +220,7 @@
  ],
  "el": [
   "dirigeraHubTitle",
+  "hpIloTitle",
   "hueBridgeTitle",
   "lldpSummary",
   "nocTabDiagPlusShort",
@@ -366,6 +368,7 @@
   "v83SevUrgent"
  ],
  "ga": [
+  "hpIloTitle",
   "hueBridgeTitle",
   "lldpSummary",
   "p19CmkTitle",
@@ -440,6 +443,7 @@
  ],
  "hu": [
   "dirigeraHubTitle",
+  "hpIloTitle",
   "hueBridgeTitle",
   "lldpSummary",
   "p19CmkTitle",
@@ -805,6 +809,7 @@
   "zigbeeMacLabel"
  ],
  "nb": [
+  "hpIloTitle",
   "hueBridgeTitle",
   "lldpSummary",
   "p19CmkTitle",
@@ -859,6 +864,7 @@
  ],
  "nl": [
   "dirigeraHubTitle",
+  "hpIloTitle",
   "iperfOpen",
   "nocTabDiagPlusShort",
   "p19CmkTitle",
@@ -979,6 +985,7 @@
   "v83SevOk"
  ],
  "sk": [
+  "hpIloTitle",
   "hueBridgeTitle",
   "lldpSummary",
   "p17HaTitle",
@@ -1032,6 +1039,7 @@
   "v83SevOk"
  ],
  "sl": [
+  "hpIloTitle",
   "lldpSummary",
   "p19CmkTitle",
   "presetMatrix",

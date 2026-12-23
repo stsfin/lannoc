@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Z9 Control Center Phase 28.2 & 28.6 — Ransomware Canary Detection + Automatic Network
-Isolation ("Isolate Host") and Device Audit Timeline ("What Changed?" Diff History).
-"""
+"""Z9 Control Center: ransomware canary, which endpoints are isolated, and the "What changed?" history of a device.
+The firewall scripts that isolate a host are in lannoc_host_isolation.py."""
 from __future__ import annotations
 
 import json
 import re
 import secrets
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 _LOCK = threading.RLock()
-_HOST_RE = re.compile(r"^[A-Za-z0-9._:-]{1,253}$")
 
 
 def _store_path(data_dir: Path) -> Path:
@@ -50,72 +49,6 @@ def _save(data_dir: Path, st: dict[str, Any]) -> None:
     tmp.replace(p)
 
 
-# ── 28.2 Ransomware Canary Detection & Network Isolation ("Isolate Host") ────
-def build_isolate_host_script(os_kind: str, isolate: bool, server_host: str, server_port: int = 443) -> tuple[str | None, str]:
-    """Generate OS-specific firewall lockdown script that blocks ALL LAN/WAN traffic
-    EXCEPT the Z9 Control Center server (so techs can still connect and remediate)."""
-    sh = str(server_host or "").strip()
-    if isolate and (not sh or not _HOST_RE.match(sh)):
-        return None, "Valid Z9 server_host is required before isolating a host"
-    port = max(1, min(65535, int(server_port or 443)))
-    os_l = str(os_kind or "linux").strip().lower()
-
-    if "win" in os_l:
-        if isolate:
-            sh_esc = sh.replace("'", "''")
-            ps = (
-                "$ErrorActionPreference='SilentlyContinue'\n"
-                "Get-NetFirewallRule -DisplayName 'Z9_Isolate_*' | Remove-NetFirewallRule\n"
-                f"$ips = @('{sh_esc}')\n"
-                f"try {{ $ips = @([System.Net.Dns]::GetHostAddresses('{sh_esc}') | Where-Object {{ $_.AddressFamily -eq 'InterNetwork' }} | ForEach-Object {{ $_.IPAddressToString }}) }} catch {{}}\n"
-                "if (-not $ips.Count) { $ips = @('" + sh_esc + "') }\n"
-                "New-NetFirewallRule -DisplayName 'Z9_Isolate_AllowServer' -Direction Outbound -Action Allow -Protocol TCP -RemoteAddress $ips -RemotePort " + str(port) + " | Out-Null\n"
-                "New-NetFirewallRule -DisplayName 'Z9_Isolate_AllowDNS' -Direction Outbound -Action Allow -Protocol UDP -RemotePort 53 | Out-Null\n"
-                "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True -DefaultInboundAction Block -DefaultOutboundAction Block\n"
-                "Write-Output 'OK:isolated'\n"
-            )
-            return "powershell", ps
-        ps = (
-            "$ErrorActionPreference='SilentlyContinue'\n"
-            "Get-NetFirewallRule -DisplayName 'Z9_Isolate_*' | Remove-NetFirewallRule\n"
-            "Set-NetFirewallProfile -Profile Domain,Public,Private -DefaultOutboundAction Allow\n"
-            "Write-Output 'OK:unisolated'\n"
-        )
-        return "powershell", ps
-
-    if "mac" in os_l or "darwin" in os_l:
-        if isolate:
-            sh_c = (
-                "#!/usr/bin/env bash\nset -e\n"
-                "cat <<EOF > /etc/pf.z9_isolate.conf\n"
-                "set skip on lo0\n"
-                "block drop all\n"
-                f"pass out proto tcp to {sh} port {port} keep state\n"
-                "pass out proto udp to any port 53 keep state\n"
-                "EOF\n"
-                "pfctl -f /etc/pf.z9_isolate.conf -e 2>/dev/null || true\n"
-                "echo OK:isolated\n"
-            )
-            return "bash", sh_c
-        return "bash", "#!/usr/bin/env bash\npfctl -f /etc/pf.conf 2>/dev/null || true\nrm -f /etc/pf.z9_isolate.conf\necho OK:unisolated\n"
-
-    # Linux iptables isolation
-    if isolate:
-        sh_c = (
-            "#!/usr/bin/env bash\nset -e\n"
-            "iptables -N Z9_ISOLATE 2>/dev/null || iptables -F Z9_ISOLATE\n"
-            "iptables -A Z9_ISOLATE -o lo -j ACCEPT\n"
-            "iptables -A Z9_ISOLATE -m state --state ESTABLISHED,RELATED -j ACCEPT\n"
-            f"iptables -A Z9_ISOLATE -p tcp -d '{sh}' --dport {port} -j ACCEPT\n"
-            "iptables -A Z9_ISOLATE -p udp --dport 53 -j ACCEPT\n"
-            "iptables -A Z9_ISOLATE -j DROP\n"
-            "iptables -C OUTPUT -j Z9_ISOLATE 2>/dev/null || iptables -I OUTPUT 1 -j Z9_ISOLATE\n"
-            "echo OK:isolated\n"
-        )
-        return "bash", sh_c
-    return "bash", "#!/usr/bin/env bash\niptables -D OUTPUT -j Z9_ISOLATE 2>/dev/null || true\niptables -F Z9_ISOLATE 2>/dev/null || true\niptables -X Z9_ISOLATE 2>/dev/null || true\necho OK:unisolated\n"
-
-
 CANARY_MARKER = "Z9-CANARY-TRIPWIRE-DO-NOT-MODIFY"
 CANARY_WIN_PATH = "C:\\Users\\Public\\Documents\\.z9_canary\\00_z9_canary_finance.docx"
 CANARY_POSIX_PATH = "/var/tmp/.z9_canary/00_z9_canary_finance.docx"
@@ -123,17 +56,22 @@ CANARY_CHECK_INTERVAL_SEC = 300
 _CANARY_SAFE_RE = re.compile(r"[^A-Za-z0-9 _.-]")
 
 
+def _is_windows(os_name: str) -> bool:
+    from lannoc_rmm_agent import os_kind
+    return os_kind(os_name) == "windows"
+
+
 def canary_path(os_kind: str) -> str:
-    return CANARY_WIN_PATH if "win" in str(os_kind or "").lower() else CANARY_POSIX_PATH
+    return CANARY_WIN_PATH if _is_windows(os_kind) else CANARY_POSIX_PATH
 
 
 def build_canary_deploy_script(os_kind: str) -> tuple[str, str]:
-    os_l = str(os_kind or "linux").strip().lower()
-    if "win" in os_l:
+    if _is_windows(os_kind):
         ps = (
+            "$ErrorActionPreference='Stop'\n"
             "$dir = 'C:\\Users\\Public\\Documents\\.z9_canary'\n"
             "New-Item -ItemType Directory -Force -Path $dir | Out-Null\n"
-            "(Get-Item $dir).Attributes = 'Hidden'\n"
+            "(Get-Item -Force $dir).Attributes = 'Hidden'\n"
             f"Set-Content -Path \"$dir\\00_z9_canary_finance.docx\" -Value '{CANARY_MARKER}' -Force\n"
             "Write-Output 'OK:canary_deployed'\n"
         )
@@ -149,7 +87,7 @@ def build_canary_deploy_script(os_kind: str) -> tuple[str, str]:
 def build_canary_check_script(os_kind: str) -> tuple[str, str]:
     """Report whether the canary file is still there and unchanged (`report_canary` via the RMM Scripting SDK
     that dispatch injects). Plain shell on Linux/macOS: a stock Mac has no working python3."""
-    if "win" in str(os_kind or "").lower():
+    if _is_windows(os_kind):
         return "powershell", (
             f"$f = '{CANARY_WIN_PATH}'\n"
             "$p = [bool](Test-Path -LiteralPath $f -PathType Leaf)\n"
@@ -233,11 +171,46 @@ def set_isolation_state(data_dir: Path, agent_id: str, isolated: bool, reason: s
                 # The console translates the default reason; a reason the operator typed is shown as written.
                 "reason_key": "" if reason else "v83IsoManualReason",
                 "actor": str(actor or "admin")[:64],
+                "applied_ts": time.time(),
             }
         else:
             st.setdefault("isolated_agents", {}).pop(agent_id, None)
+        st.setdefault("isolation_errors", {}).pop(agent_id, None)
         _save(data_dir, st)
     return {"ok": True, "agent_id": agent_id, "isolated": isolated}
+
+
+def set_isolation_error(data_dir: Path, agent_id: str, wanted: str, detail: str) -> None:
+    """The firewall script failed: the host is as it was before, and the console says why."""
+    with _LOCK:
+        st = _load(data_dir)
+        st.setdefault("isolation_errors", {})[agent_id] = {"wanted": wanted, "detail": str(detail or "").strip()[-400:], "at": _now_iso()}
+        _save(data_dir, st)
+
+
+def note_isolation_applied(data_dir: Path, agent_id: str) -> None:
+    with _LOCK:
+        st = _load(data_dir)
+        rec = st.setdefault("isolated_agents", {}).get(agent_id)
+        if rec:
+            rec["applied_ts"] = time.time()
+        st.setdefault("isolation_errors", {}).pop(agent_id, None)
+        _save(data_dir, st)
+
+
+def isolations_to_repeat(data_dir: Path, agents: list[dict[str, Any]], now: float) -> list[dict[str, Any]]:
+    """Isolated Linux and macOS endpoints that restarted after their rules were set: the rules do not outlive a restart
+    there. Windows keeps its rules."""
+    with _LOCK:
+        isolated = _load(data_dir).get("isolated_agents") or {}
+    out = []
+    for ag in agents:
+        rec, uptime = isolated.get(str(ag.get("agent_id") or "")), (ag.get("telemetry") or {}).get("uptime_sec")
+        if not rec or not rec.get("applied_ts") or not uptime or _is_windows(ag.get("os")):
+            continue
+        if float(ag.get("last_seen_ts") or now) - float(uptime) > float(rec["applied_ts"]) + 30:
+            out.append(ag)
+    return out
 
 
 def record_canary_trip(data_dir: Path, agent_id: str, hostname: str, file_path: str, auto_isolated: bool = False) -> dict[str, Any]:
@@ -274,7 +247,7 @@ def get_security_ops_status(data_dir: Path, agent_id: str = "") -> dict[str, Any
         evs = [e for e in st.get("canary_events", []) if e.get("agent_id") == agent_id][:20]
         diffs = list(st.get("device_diffs", {}).get(agent_id) or [])[:50]
         canary = (st.get("canaries") or {}).get(agent_id)
-        return {"ok": True, "isolation": iso, "canary": canary, "canary_events": evs, "diffs": diffs}
+        return {"ok": True, "isolation": iso, "isolation_error": (st.get("isolation_errors") or {}).get(agent_id), "canary": canary, "canary_events": evs, "diffs": diffs}
     return {
         "ok": True,
         "isolated_agents": st.get("isolated_agents", {}),
@@ -282,7 +255,7 @@ def get_security_ops_status(data_dir: Path, agent_id: str = "") -> dict[str, Any
     }
 
 
-# ── 28.6 Device Audit Timeline & "What Changed?" Diff History ────────────────
+# --- What changed ---
 _TRACKED_FIELDS: tuple[tuple[str, str], ...] = (
     ("os_version", "info"),
     ("ram_gb", "warn"),
@@ -296,6 +269,11 @@ _TRACKED_FIELDS: tuple[tuple[str, str], ...] = (
 )
 
 
+def _on_off(value: Any) -> str:
+    """The agents report antivirus and BitLocker as true, false or null (not known); the console translates on and off."""
+    return "" if value is None else ("on" if value else "off")
+
+
 def _extract_snapshot(tel: dict[str, Any]) -> dict[str, Any]:
     disks = tel.get("disks") if isinstance(tel.get("disks"), list) else []
     sw = tel.get("software") if isinstance(tel.get("software"), list) else []
@@ -307,8 +285,8 @@ def _extract_snapshot(tel: dict[str, Any]) -> dict[str, Any]:
         "cpu_model": str(tel.get("cpu_model") or "")[:100],
         "ip": str(tel.get("ip") or tel.get("primary_ip") or "")[:64],
         "mac": str(tel.get("mac") or "")[:32],
-        "av_status": str(tel.get("av_status") or tel.get("antivirus") or "")[:64],
-        "bitlocker_status": str(tel.get("bitlocker_status") or tel.get("disk_encryption") or "")[:64],
+        "av_status": str(tel.get("av_status") or tel.get("antivirus") or _on_off(tel.get("antivirus_active")))[:64],
+        "bitlocker_status": str(tel.get("bitlocker_status") or tel.get("disk_encryption") or _on_off(tel.get("bitlocker_active")))[:64],
         "disk_count": len(disks) if disks else "",
         "software_count": len(sw) if sw else "",
     }
@@ -351,6 +329,6 @@ def record_device_snapshot_and_diff(data_dir: Path, agent_id: str, hostname: str
             for d in new_diffs:
                 dl.insert(0, d)
             st["device_diffs"][agent_id] = dl[:100]
-        if new_diffs or prev is None:
+        if new_diffs or prev != snaps[agent_id]:  # also when a field is known for the first time
             _save(data_dir, st)
     return new_diffs

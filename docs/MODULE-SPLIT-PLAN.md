@@ -729,8 +729,84 @@ Audit progress:
     - The Python agent in an Alpine container: install, command, update scan, install with one update blocked, log alert, uninstall.
     - The cards in a browser in Finnish, with made-up endpoints.
   - *Left*: names of the ready-made scripts are in English.
-  - *Not tried*: SQL Server, AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
+  - *Tried later*:
+    - SQL Server 2022 Express with the Business Mode tests. Each query started a PowerShell of its own (1.1 s); `_ask_worker()` in `mssql_client.py` now keeps one open.
+    - The network probe as a systemd service on an x64 Ubuntu server: enrol, restart, update itself, revoke.
+    - SQL Server from Linux, with `pymssql` 2.4 on Alpine and 2.3 on Debian. `_freetds()` writes the settings file that makes FreeTDS encrypt and check the certificate.
+  - *Not tried*: AWX, a rolling run over real endpoints, the native agent's uninstall after this change.
   - *Tests*: `test_rmm_fleet_admin`, `test_rmm_agent_removal`, `test_database_engines`, `test_probe_alert_tickets`, `test_rmm_admin_routes`.
+- **Batch 21 (work on one endpoint)**
+  - *Result*: of 14 features,
+    - 3 worked: *Identify*, *Report now*, the recovery key.
+    - 8 in part: services, watched files, registry, canary, live logs, Task manager, Wake-on-LAN, Safe Mode.
+    - 3 not what they said: administrators, isolation, *Pull & Update* of containers.
+  - *Fixed*:
+    - No agent ever sent the administrators, so the card had nothing to compare.
+    - Isolation left incoming traffic, IPv6 and programs with a rule of their own open.
+    - The state on the page changed when a command was queued, not when it had run.
+    - A search for "win" also found "darwin", so Macs got PowerShell.
+    - Watched files sent the text of password files.
+  - *For developers*:
+    - `effect=` of `dispatch_signed_command()` says what a command changes. `lannoc_rmm_command_effects.py` applies it when the result comes in.
+    - `background=True` keeps a repeated check out of the command history. `lannoc_rmm_endpoint_checks.py` sends them.
+    - `commands/history?cmd_id=` gives one command. `null` means a background check that worked.
+    - `LanNocEpTools.run()` in `lannoc-rmm-endpoint-tools.js` sends a command and follows it.
+    - `reloadRmmPage()` fetches and draws. `renderRmmTabView(true)` only draws what the page has.
+    - `os_kind()` is the only way to tell systems apart.
+  - *New files*:
+    - Server: `lannoc_host_isolation`, `lannoc_rmm_command_effects`, `lannoc_rmm_endpoint_checks`, `lannoc_rmm_file_integrity`.
+    - Page: `lannoc-rmm-endpoint-tools`, `lannoc-rmm-admin-accounts`, `lannoc-rmm-registry`, `lannoc-rmm-host-isolation`.
+  - *Tried*:
+    - Windows Server 2025: services, processes, files, logs, accounts, registry, inventory, isolation.
+    - A Raspberry Pi (services, processes, files, logs), and Debian and Alpine containers (accounts, administrators, isolation).
+    - Containers on a real Docker 28, with and without Compose.
+    - The cards in a browser in Finnish, with made-up endpoints.
+  - *Not tried*: a real Mac, Podman, a real Safe Mode restart, isolation through a real agent.
+  - *Left*: the start type of a service can only be changed through the API.
+  - *Tests*: `test_rmm_endpoint_actions`, `test_rmm_services`, `test_fleet_ops`, `test_rmm_ops_routes`.
+- **Batch 22 (live sessions)**
+  - *Result*: of 13 features,
+    - 3 worked: sessions without consent on servers, the shared clipboard, the chat.
+    - 7 in part: picture and input, consent, privacy curtain, *Fix Headless*, web terminal, file manager, session log.
+    - 3 did not work: WebRTC, dropping a small file, the shortcuts for the screens.
+  - *Fixed*:
+    - `stopped` did not exist in `startRdWebRtc()`, and the error was swallowed.
+    - `rd_agent_sync()` took a late picture as a sign of life and made an ended session active again.
+    - Input was queued before the user had agreed.
+    - The command that starts a session stayed in the queue after the window was closed.
+    - Nothing ended a session whose browser was gone.
+    - The server kept only the last changed parts of the picture.
+  - *For developers*:
+    - `lannoc_live_session_sweep.py` runs once a minute and ends sessions by `operator_seen_ts` and `agent_seen_ts`. The limits are at its top.
+    - A session ends once: `ended_ts` is set, and nothing changes its status afterwards.
+    - `tiles` of a Remote Desktop session holds each changed part with its number. A poll gives the last whole picture and what is newer than the page has.
+    - `session_refusal()` in `lannoc_rmm_scope_gate.py` asks again whether the caller may see a session. An open WebSocket does so every 20 seconds.
+    - `_live_launch_failed()` tells all three kinds of session that their helper did not start.
+    - The agent feature `fs-own-config` means that `fs-helper` reads the address and token from the agent's config.
+  - *Removed*: the hidden Remote Desktop script for Linux. It was never offered on the page and did not ask for consent.
+  - *Tried*:
+    - A Raspberry Pi with its own config folder: terminal, file manager, links, owners and rights, a helper that cannot start.
+    - Windows Server 2025 with the agent program of v5.28.0: terminal, file manager, Remote Desktop on the sign-in screen, privacy curtain.
+    - The page in a browser in Finnish, with a made-up endpoint. WebRTC with a made-up partner in the same page.
+  - *Not tried*: WebRTC with a real agent, Remote Desktop on a real Mac, the change to the agent program (built by CI only).
+  - *Left*:
+    - The consent question and the chat window on the endpoint are in English.
+    - The Mac helper still gets the token on its command line, because it runs as the user, who may not read the config.
+    - No agent reports the signed-in Windows sessions, so the list to pick one never appears.
+  - *Tests*: `test_live_sessions`, `test_rd_webrtc`, `test_rmm_session_routes`, `test_session_replays_routes`, `test_lannoc_core`.
+- **A real Mac (after Batch 22)**
+  - *Result*: on macOS 13 (Intel), as a normal user with an agent of its own, these worked: enrolment, terminal, file manager, processes, services, logs, inventory, updates, watched files, script alerts.
+  - *Fixed*:
+    - The agent's config with its token was readable by every user.
+    - Root wrote to fixed names in `/tmp` in four scripts and in the installer.
+    - `find_bin` took the copy in the app bundle, which an update of the agent does not touch when the service runs `/usr/local/bin/lannoc-agent`.
+    - Log times had no time zone.
+  - *For developers*:
+    - The Remote Desktop helper on a Mac runs as the signed-in user, who may not read the config. The start script gives it the certificate pin.
+    - A script for a Mac keeps lists in variables, or uses `mktemp`. `test_mac_agent` checks this.
+  - *Not tried*: everything that needs root or a click on the Mac: Remote Desktop, isolation, accounts, starting and stopping services, Homebrew (tried with a made-up one), installing and removing the agent.
+  - *Left*: when the service runs `/usr/local/bin/lannoc-agent`, the copy in the app bundle stays old, so Remote Desktop uses an old helper until the installer is run again.
+  - *Tests*: `test_mac_agent`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

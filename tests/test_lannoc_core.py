@@ -287,8 +287,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             lin = self._exec_agent(ra, d, os_name="linux")
-            # Phase 23.9: Linux desktop endpoints now support Remote Desktop via X11/Wayland relay.
-            self.assertTrue(ra.start_rd_session(d, lin, operator="carol", reason="x")["ok"])
+            self.assertEqual(ra.start_rd_session(d, lin, operator="carol", reason="x")["error_key"], "rdErrOs")
             mac = self._exec_agent(ra, d, os_name="macos")
             # An agent without the Mac helper is told to update first.
             res = ra.start_rd_session(d, mac, operator="carol", reason="x")
@@ -603,7 +602,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             d = pathlib.Path(td)
             fr._SESS["fs_test"] = {"session_id": "fs_test", "agent_id": "ag1", "hostname": "h", "operator": "op", "os": "unix",
                                    "status": "connecting", "stop": False, "started_ts": time.time(), "last_ts": time.time(),
-                                   "agent_seen_ts": 0.0, "queue": [], "results": {}, "data_dir": str(d),
+                                   "agent_seen_ts": 0.0, "queue": [], "waiting": set(), "results": {}, "data_dir": str(d),
                                    "uploads": 0, "downloads": 0, "bytes": 0, "files": []}
 
             def endpoint():

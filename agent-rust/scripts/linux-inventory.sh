@@ -142,6 +142,39 @@ if shutil.which("smartctl"):
                 "wear_pct": wear, "temp_c": temp, "power_on_hours": poh, "read_errors": errs,
             })
     except Exception: pass
-print(json.dumps({"action": "report_inventory", "software": sw[:1500], "encryption": enc, "os_build": osb, "hardware_health": {"disks": disks, "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}))
+def admins():
+    # root, and everyone a sudo rule names, with the members of the groups in those rules.
+    import grp, pwd, re
+    users = pwd.getpwall()
+    found, groups, alias, text = set(u.pw_name for u in users if u.pw_uid == 0), set(), {}, ""
+    for f in ["/etc/sudoers"] + sorted(x for x in glob.glob("/etc/sudoers.d/*") if "." not in os.path.basename(x) and not x.endswith("~")):
+        try: text += open(f, errors="replace").read() + "\n"
+        except OSError: pass
+    if not text: groups = {"sudo", "wheel", "admin"}
+    for ln in text.replace("\\\n", " ").splitlines():
+        ln = re.sub(r"(^|\s)#(?!\d).*", "", ln).strip()
+        m = re.match(r"User_Alias\s+(.*)", ln)
+        if m:
+            for part in m.group(1).split(":"):
+                k, _, v = part.partition("=")
+                alias[k.strip()] = [x.strip() for x in v.split(",")]
+        elif "=" in ln and not re.match(r"(Defaults|\w+_Alias)\b", ln):
+            who = re.match(r"((?:\\.|[^\s,\\])+(?:\s*,\s*(?:\\.|[^\s,\\])+)*)\s", ln)
+            for w in (re.split(r"\s*,\s*", who.group(1)) if who else []):
+                for x in alias.get(w, [w]):
+                    x = re.sub(r"\\(.)", r"\1", x)
+                    if x.startswith("%"): groups.add(x[1:])
+                    elif x and not x.startswith("!"): found.add(x)
+    for g in groups:
+        try: e = grp.getgrnam(g)
+        except KeyError:
+            if text: found.add("%" + g)
+            continue
+        found.update(e.gr_mem)
+        found.update(u.pw_name for u in users if u.pw_gid == e.gr_gid)
+    return sorted(found)
+try: adm = admins()
+except Exception: adm = None
+print(json.dumps({"action": "report_inventory", "local_admins": adm, "software": sw[:1500], "encryption": enc, "os_build": osb, "hardware_health": {"disks": disks, "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}))
 sys.stderr.write("Collected %d packages, encryption=%s.\n" % (len(sw), enc["status"]))
 PYINV

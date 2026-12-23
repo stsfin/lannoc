@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 class SettingsLockTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_lock_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_lock_", ignore_cleanup_errors=True)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
         cls.sm = serve_map

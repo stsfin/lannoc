@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 for _d in ("", "core", "map", "iot", "integrations", "automation", "security", "rmm"):
-    _p = str(ROOT / _d if _d else ROOT)
+    _p = str(ROOT / "modules" / _d if _d else ROOT)
     if _p not in sys.path:
         sys.path.insert(0, _p)
 import lannoc_rmm_agent as srv  # noqa: E402

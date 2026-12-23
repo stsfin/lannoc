@@ -90,7 +90,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "list", group="ugrp_syn_missing")[0], 403)
         st, res = self.call("GET", "ops/processes", qs={"agent_id": ["ag1"]})
         self.assertEqual((st, res["processes"][0]["name"], res["os"]), (200, "System", "windows"))
-        self.assertEqual(self.call("GET", "ops/processes", qs={"agent_id": ["nope"]}), (404, {"ok": False, "error": "Unknown agent"}))
+        self.assertEqual(self.call("GET", "ops/processes", qs={"agent_id": ["nope"]}), (404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"}))
 
     def test_actions_queue_signed_commands(self):
         before = len(self.commands("ag2"))
@@ -108,7 +108,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         st, res = self.call("POST", "ops/logs", {"agent_id": "ag3"})
         self.assertEqual((st, res.get("error_key")), (400, "v84ErrRemoteExecDisabled"))
         for path in ("ops/logs", "ops/containers", "ops/canary-deploy", "ops/account-action"):
-            self.assertEqual(self.call("POST", path, {"agent_id": "nope"}), (404, {"ok": False, "error": "Agent not found"}), path)
+            self.assertEqual(self.call("POST", path, {"agent_id": "nope"}), (404, {"ok": False, "error": "Agent not found", "error_key": "v84ErrAgentNotFound"}), path)
 
     def test_step_up_and_pin(self):
         self.step_up = True
@@ -119,7 +119,8 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "ops/account-action", {**body, "pin": "wrong"})[0], 403)
         self.assertEqual(self.call("POST", "ops/account-action", {**body, "pin": PIN})[0], 200)
         self.assertEqual(self.call("POST", "ops/account-action", body, headers={"X-LanMap-StepUp-Token": "syn-fresh"})[0], 200)
-        self.assertEqual(self.call("POST", "ops/account-action", {**body, "action": "accept_baseline"})[0], 200)
+        st, res = self.call("POST", "ops/account-action", {**body, "action": "accept_baseline"})
+        self.assertEqual((st, res.get("error_key")), (400, "v90ErrNoAdminScan"), "nothing to accept before a scan")
         # registry: listing needs nothing, a write needs step-up, and the refusal has its error key
         self.assertEqual(self.call("POST", "ops/registry", {"agent_id": "ag1", "action": "list", "subkey": "SOFTWARE\\Syn"})[0], 200)
         st, res = self.call("POST", "ops/registry", {"agent_id": "ag1", "action": "set", "subkey": "SOFTWARE\\Syn", "name": "x", "value": "1"})

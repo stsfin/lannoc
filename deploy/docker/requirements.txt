@@ -1,0 +1,4 @@
+# Python packages of the Docker image, for the musl builds of Python 3.12. A new version needs its new checksums (pypi.org, Download files).
+pymssql==2.4.8 \
+    --hash=sha256:974bc7974b85e10c833afc8b717535ca0dd5410a9144070c53374337172de6a5 \
+    --hash=sha256:2ee832cbf634e3a4ecdf22e930fcc2e43514d83e3cad564b6686a719934c637a

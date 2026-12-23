@@ -22,6 +22,16 @@ For PostgreSQL and MySQL / MariaDB, add `?sslmode=` to the end of the address:
 
 Without it, Z9 encrypts the connection to MySQL 8, because the server asks for it, and leaves the others unencrypted.
 
+The connection to SQL Server is always encrypted. Add `?trustServerCertificate=false` to check the certificate of the server too.
+
+### SQL Server
+
+- Z9 on Windows needs nothing extra.
+- The Docker image has the driver.
+- The `.deb` and `.rpm` packages install the driver `python3-pymssql` when the system offers it. If it is missing, install it with `sudo apt install python3-pymssql` and start Z9 again.
+- Turn on TCP/IP for the server in *SQL Server Configuration Manager*. SQL Server Express has it off at first.
+- Create the database yourself first. Z9 makes only the tables.
+
 ## Accounts
 
 - The pencil opens an account in the form. An empty password field keeps the old password.

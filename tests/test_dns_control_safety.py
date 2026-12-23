@@ -227,7 +227,7 @@ other.example.net.  300 IN A   198.51.100.1
 class DnsControlHttpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_dns_http_")
+        cls._tmp = tempfile.TemporaryDirectory(prefix="z9_dns_http_", ignore_cleanup_errors=True)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
         cls.sm = serve_map

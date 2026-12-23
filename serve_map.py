@@ -629,7 +629,7 @@ from lannoc_tls import (
 )
 import lannoc_session_log
 import lannoc_status_history
-import lannoc_file_relay
+import lannoc_live_session_sweep
 import lannoc_noc_features as _nocf  # noqa: E402  (see the note below)
 import lannoc_ops_features as _v38f  # noqa: E402
 import lannoc_ops_features as _v40f  # noqa: E402
@@ -748,7 +748,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.28.0"
+APP_VERSION = "5.28.1"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -6392,9 +6392,12 @@ def background_ops_monitor() -> None:
         now_mono = time.monotonic()
         try:
             lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
-            lannoc_file_relay.sweep_idle()  # end file manager sessions nobody uses any more
         except Exception as exc:
             log(f"Status history sample error: {exc}")
+        try:
+            lannoc_live_session_sweep.sweep(DATA_DIR)  # sessions whose window or endpoint is gone
+        except Exception as exc:
+            log(f"Live session check failed: {exc}")
         if _get_wan_monitor_enabled() and (last_wan_mono == 0.0 or (now_mono - last_wan_mono) >= 58.0):
             try:
                 sample = _wan_latency.sample_now()
@@ -6514,7 +6517,7 @@ def run_due_canary_checks() -> int:
     sent = 0
     for aid_c, os_c in _sec.due_canary_checks(DATA_DIR, online):
         interp_c, scr_c = _sec.build_canary_check_script(os_c)
-        if dispatch_signed_command(DATA_DIR, aid_c, scr_c, shell=interp_c, script_name="[Security] Ransomware Canary Check", timeout_sec=30, actor="z9-canary").get("ok"):
+        if dispatch_signed_command(DATA_DIR, aid_c, scr_c, shell=interp_c, script_name="[Security] Ransomware Canary Check", timeout_sec=30, actor="z9-canary", background=True).get("ok"):
             sent += 1
     return sent
 
@@ -6577,6 +6580,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     run_due_canary_checks()
                 except Exception as can_exc:
                     log(f"Ransomware canary check error: {can_exc}")
+                try:
+                    import lannoc_rmm_endpoint_checks
+                    lannoc_rmm_endpoint_checks.run_due_checks(DATA_DIR)
+                except Exception as chk_exc:
+                    log(f"Endpoint check error: {chk_exc}")
                 # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
                 try:
                     import lannoc_noc_pro as _np30

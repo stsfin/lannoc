@@ -13,13 +13,15 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from typing import Any
 
 import lannoc_file_relay
 import lannoc_rmm_agent as _rmm
-from lannoc_rmm_scope_gate import session_allowed
+from lannoc_rmm_scope_gate import session_allowed, session_refusal
 
 _AGENT_REFUSED = {"ok": False, "error": "Invalid or revoked agent token"}
+RIGHTS_EVERY_SEC = 20.0  # how often an open WebSocket checks that its caller is still signed in and still has the role
 _SYNC_REFUSED = {"ok": False, "error": "Invalid agent Bearer token", "stop": True}
 
 
@@ -42,14 +44,21 @@ def _step_up(req: Any, body: dict[str, Any], message: str) -> tuple[bool, dict[s
         return True, None
     stp = req.check_step_up(body)
     if not stp:
-        req.send(403, {"ok": False, "step_up_required": True, "error": message})
+        req.send(403, {"ok": False, "step_up_required": True, "error_key": "liveErrStepUp", "error": message})
         return False, None
     return True, stp
 
 
-def _ws_relay(req: Any, sid: str, first: dict[str, Any], poll: Any, on_message: Any, name: str) -> None:
+def _still_refused(req: Any, session: dict[str, Any] | None, permission: str) -> dict[str, Any] | None:
+    """session_refusal, asked again: the handler remembers the role of a request, and this one goes on for hours."""
+    req.http._rmm_group_cache = None
+    return session_refusal(req, session, permission)
+
+
+def _ws_relay(req: Any, sid: str, first: dict[str, Any], poll: Any, on_message: Any, name: str, session: dict[str, Any] | None,
+              permission: str) -> None:
     """Serves one live session over a WebSocket: messages from the browser go to on_message, poll(last) is sent back
-    until the session stops or either side closes."""
+    until the session stops, either side closes, or the caller signs out or loses the role."""
     import lannoc_ws as _ws
     ws = _ws.accept_ws(req.http)
     if ws is None:
@@ -80,7 +89,14 @@ def _ws_relay(req: Any, sid: str, first: dict[str, Any], poll: Any, on_message: 
         last = first
         if not ws.send_json(first):
             return
+        checked = time.monotonic()
         while not stop_ev.is_set() and not ws.closed:
+            if time.monotonic() - checked >= RIGHTS_EVERY_SEC:
+                checked = time.monotonic()
+                refusal = _still_refused(req, session, permission)
+                if refusal:
+                    ws.send_json({**refusal, "refused": True})
+                    break
             p = poll(last)
             if not p.get("ok"):
                 ws.send_json(p)
@@ -141,7 +157,7 @@ def _route_rd_ws(req: Any) -> None:
         if payload.get("type"):
             _rmm.rd_operator_input(sid, payload)
 
-    _ws_relay(req, sid, init_res, poll, on_message, "rd-ws-in")
+    _ws_relay(req, sid, init_res, poll, on_message, "rd-ws-in", _rmm._RD_SESSIONS.get(sid), "rmm_remote_desktop")
 
 
 def _route_rd_poll(req: Any) -> None:
@@ -293,7 +309,7 @@ def _route_pty_ws(req: Any) -> None:
     def on_message(payload: dict[str, Any]) -> None:
         _rmm.pty_operator_input(sid, str(payload.get("data") or ""), payload.get("resize"))
 
-    _ws_relay(req, sid, init_res, poll, on_message, "pty-ws-in")
+    _ws_relay(req, sid, init_res, poll, on_message, "pty-ws-in", _rmm._PTY_SESSIONS.get(sid), "rmm_scripting")
 
 
 def _route_pty_poll(req: Any) -> None:
@@ -340,7 +356,7 @@ def _route_pty_input(req: Any) -> None:
 def _route_pty_stop(req: Any) -> None:
     if not _pty_ok(req, str(req.body().get("session_id") or "")):
         return
-    req.send(200, _rmm.stop_pty_session(req.data_dir, str(req.body().get("session_id") or "")))
+    req.send(200, _rmm.stop_pty_session(req.data_dir, str(req.body().get("session_id") or ""), actor=req.actor()))
 
 
 def _sync_route(fn: Any) -> Any:

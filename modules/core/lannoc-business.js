@@ -242,7 +242,7 @@
           <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v34PgHint", "Enable Business Mode to store topology with optimistic version locking (prevents multi-user overwrites), persistent multi-browser sessions, Security Groups (RBAC), and an Audit Log in a SQL database (PostgreSQL, MySQL/MariaDB, MSSQL, or bundled SQLite)."))}</p>
+      <p class="hint">${esc(t("v34PgHint", "Keeps the map, sign-ins, user groups and audit log in an SQL database (PostgreSQL, MySQL/MariaDB, MSSQL or the built-in SQLite), so several people can work at the same time without overwriting each other's changes."))}</p>
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v34-bm-en" ${cfg.enabled ? "checked" : ""} />
         <span>${esc(t("v34PgEnable", "Enable Business Mode (SQL-Backed Multi-User)"))}</span>

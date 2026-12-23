@@ -1,12 +1,17 @@
 """Business Mode SQL on the four database engines: what the clients make of it, without the servers themselves."""
 import base64
+import datetime
 import json
+import os
 import socket
+import sys
 import tempfile
 import threading
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
+from urllib.parse import quote
 
 import _paths  # noqa: F401
 import business_mode as bm
@@ -49,14 +54,106 @@ class DatabaseEngineTests(unittest.TestCase):
         skip = _translate_pg_to_mssql("INSERT INTO g (n) VALUES ('a') ON CONFLICT (n) DO NOTHING;")
         self.assertTrue(skip.startswith("BEGIN TRY INSERT INTO g (n) VALUES (N'a'); END TRY") and "2627" in skip, skip)
 
+    def _helper(self, answers: list[str]) -> tuple[object, mock.Mock]:
+        """Stands in for the PowerShell that talks to SQL Server."""
+        proc = mock.Mock(**{"poll.return_value": None, "stdout.readline.side_effect": answers})
+        self.addCleanup(mssql_client._idle.clear)
+        return mock.patch.object(mssql_client, "_start_worker", return_value=proc), proc
+
     def test_a_large_map_reaches_sql_server(self) -> None:
         rows = base64.b64encode(json.dumps([{"username": "Mäki"}]).encode()).decode()
+        starts, proc = self._helper([f"K{rows}\n"] * 2)
         db = MSSQLWireClient("mssql://syn:syn@127.0.0.1/z9")
-        with mock.patch.object(mssql_client.shutil, "which", return_value="powershell"), \
-                mock.patch.object(mssql_client.subprocess, "run", return_value=mock.Mock(returncode=0, stdout=rows + "\n", stderr="")) as run:
-            self.assertEqual(db.query("SELECT username, '" + "ä" * 40000 + "' AS x"), [{"username": "Mäki"}])
-        self.assertLess(max(map(len, run.call_args.kwargs["env"].values())), 32767)
-        self.assertIn("ä" * 40000, base64.b64decode(run.call_args.kwargs["input"]).decode())
+        with starts as start:
+            for _ in range(2):
+                self.assertEqual(db.query("SELECT username, '" + "ä" * 40000 + "' AS x"), [{"username": "Mäki"}])
+        self.assertEqual(start.call_count, 1)  # starting it takes a second, so it stays open
+        self.assertIn("ä" * 40000, base64.b64decode(proc.stdin.write.call_args.args[0]).decode())
+
+    def test_sql_server_says_what_is_wrong(self) -> None:
+        starts, proc = self._helper(["E" + base64.b64encode(b"Login failed for user 'syn'.").decode() + "\n", ""])
+        db = MSSQLWireClient("mssql://syn:syn@127.0.0.1/z9")
+        with starts:
+            with self.assertRaisesRegex(RuntimeError, "^Login failed for user 'syn'.$"):
+                db.query("SELECT 1")
+            proc.kill.assert_not_called()
+            with self.assertRaisesRegex(RuntimeError, "did not answer"):
+                db.query("SELECT 1")
+            proc.kill.assert_called_once()  # one that hangs is not used again
+        self.assertEqual(mssql_client._idle, [])
+
+    def test_sql_server_password_cannot_add_settings(self) -> None:
+        db = MSSQLWireClient("mssql://syn:" + quote('a";Encrypt=False;{b}', safe="") + "@127.0.0.1/z9")
+        self.assertIn('Server="127.0.0.1,1433";', db._conn_str())
+        self.assertIn('Password="a"";Encrypt=False;{b}";', db._conn_str())
+
+    def _pymssql(self, answer: object) -> tuple[object, list[tuple[str, dict]]]:
+        """A stand-in for the driver that Z9 uses on Linux. Notes the settings file that FreeTDS would read at each sign-in."""
+        seen: list[tuple[str, dict]] = []
+        mod = types.ModuleType("pymssql")
+        mod.Error = type("Error", (Exception,), {})
+
+        def connect(**kw: object) -> object:
+            seen.append((Path(os.environ["FREETDSCONF"]).read_text(encoding="utf-8"), kw))
+            if isinstance(answer, tuple):
+                raise mod.Error(answer)  # as the real one does
+            return answer
+        mod.connect = connect
+        for p in (mock.patch.dict(sys.modules, {"pymssql": mod}), mock.patch.object(mssql_client.sys, "platform", "linux"), mock.patch.dict(os.environ)):
+            p.start()
+            self.addCleanup(p.stop)
+        return mod, seen
+
+    def test_sql_server_on_linux_is_encrypted(self) -> None:
+        cur = mock.Mock(description=[("n",), ("created_at",)], **{"fetchall.return_value": [("Mäki", datetime.datetime(2026, 12, 23, 8, 0))]})
+        _, seen = self._pymssql(mock.Mock(**{"cursor.return_value": cur}))
+        for more, checked in (("", False), ("?trustServerCertificate=false", True)):
+            with MSSQLWireClient("mssql://syn:s%3Byn@127.0.0.1/z9" + more) as db:
+                self.assertEqual(db.query("SELECT 1"), [{"n": "Mäki", "created_at": "2026-12-23T08:00:00"}])
+            conf, kw = seen[-1]
+            self.assertIn("encryption = require", conf)
+            self.assertEqual("ca file = " in conf and "check certificate hostname = yes" in conf, checked)
+            self.assertEqual(kw["password"], "s;yn")
+
+    def test_sql_server_sign_ins_with_and_without_check_take_turns(self) -> None:
+        self._pymssql(None)
+        order: list[str] = []
+
+        def other() -> None:
+            with mssql_client._freetds(False):
+                order.append("checked")
+        with mssql_client._freetds(True):
+            t = threading.Thread(target=other)
+            t.start()
+            t.join(0.2)
+            with mssql_client._freetds(True):  # the same setting need not wait
+                order.append("not checked")
+            self.assertNotIn("ca file", Path(os.environ["FREETDSCONF"]).read_text(encoding="utf-8"))
+        t.join(5)
+        self.assertEqual(order, ["not checked", "checked"])
+
+    def test_sql_server_on_linux_says_what_is_wrong(self) -> None:
+        for answer, key, text in (((18456, b"Login failed for user 'syn'.DB-Lib error message 20018, severity 14:\nGeneral"), "", "Login failed for user 'syn'."),
+                                  ((20002, b"DB-Lib error message 20002, severity 9:\nTDS server connection failed"), "v90DbCert", ""),
+                                  ((18456, b"DB-Lib error message 20009, severity 9:\nUnable to connect: nobody there (127.0.0.1)\nNet-Lib error"), "", "Unable to connect: nobody there (127.0.0.1)"),
+                                  ((20002, b"DB-Lib error message 20002, severity 9:\nServer connection failed (127.0.0.1)\n"), "", "Server connection failed (127.0.0.1)")):
+            self._pymssql(answer)
+            with self.assertRaises(Exception) as cm:
+                MSSQLWireClient("mssql://syn:syn@127.0.0.1/z9" + ("?trustServerCertificate=false" if key else "")).connect()
+            if key:
+                self.assertEqual(cm.exception.refusal()["error_key"], key)
+            else:
+                self.assertEqual(str(cm.exception), text)
+        with mock.patch.dict(sys.modules, {"pymssql": None}), mock.patch.object(mssql_client.shutil, "which", return_value=None), \
+                self.assertRaises(KeyedError) as cm:
+            MSSQLWireClient("mssql://syn:syn@127.0.0.1/z9").connect()
+        self.assertEqual(cm.exception.refusal()["error_key"], "v90DbNoMssql")
+
+    def test_docker_image_gets_the_driver(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        self.assertIn("COPY deploy/docker/requirements.txt", (root / "Dockerfile").read_text(encoding="utf-8"))
+        self.assertIn("!deploy/docker", (root / ".dockerignore").read_text(encoding="utf-8").split())
+        self.assertIn("pymssql==", (root / "deploy/docker/requirements.txt").read_text(encoding="utf-8"))
 
     def _mysql(self, more: str = "") -> tuple[Exception, bytes]:
         """A made-up MySQL 8 without encryption that asks for the password itself."""
