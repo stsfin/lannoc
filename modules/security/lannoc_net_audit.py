@@ -27,7 +27,7 @@ from typing import Any, Callable
 
 import lannoc_status_history
 import lannoc_wan_speedtest
-from lannoc_common import first_node_ip, number_between, to_float, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import first_node_ip, node_ports, number_between, to_float, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 # ---------------------------------------------------------------------------
 # 1. WireGuard & Tailscale VPN Overlay
@@ -68,15 +68,27 @@ def compute_isp_sla(settings: dict[str, Any], history_payload: dict[str, Any], t
             return False
         return (at if at.tzinfo else at.astimezone()) >= since
 
+    # A router that reports its own line writes wan_down and wan_up under "wan": that is the one line on the map.
+    only_line = next(iter(lines)) if len(lines) == 1 else ""
     outages, ended = [], {}
     for ev in (history_payload or {}).get("events") or []:  # newest first
         nid = str(ev.get("nodeId") or "") if isinstance(ev, dict) else ""
+        nid = only_line if nid == "wan" and nid not in lines else nid
         if nid not in lines or not recent(ev.get("ts")):
             continue
-        if ev.get("kind") == "online":
-            ended[nid] = ev["ts"]
-        elif ev.get("kind") == "offline":
-            outages.append({"ts": ev["ts"], "until": ended.pop(nid, ""), "label": lines[nid]})
+        by_router = str(ev.get("kind")).startswith("wan_")
+        if ev.get("kind") in ("online", "wan_up"):
+            ended[(nid, by_router)] = ev["ts"]
+        elif ev.get("kind") in ("offline", "wan_down"):
+            outages.append({"ts": ev["ts"], "until": ended.pop((nid, by_router), ""), "label": lines[nid], "byRouter": by_router})
+
+    def started(o: dict[str, Any]) -> float:
+        return datetime.datetime.fromisoformat(str(o["ts"]).replace("Z", "+00:00")).timestamp()
+
+    # The scan usually sees the same outage: it counts once.
+    outages = [o for o in outages if not (o["byRouter"] and any(not x["byRouter"] and abs(started(x) - started(o)) <= 900 for x in outages))]
+    for o in outages:
+        del o["byRouter"]
 
     tests = [r for r in lannoc_wan_speedtest.get_status(data_dir, settings)["history"] if not r.get("error") and recent(r.get("ts"))]
 
@@ -123,6 +135,16 @@ RISKY_PORTS: dict[int, tuple[str, str]] = {
 }
 
 
+def _port_spans(text: Any) -> list[tuple[int, int]]:
+    """The ports of a forwarding rule: "443", "8000:8010", "5000-5010" or "80,443"."""
+    spans = []
+    for part in str(text or "").split(","):
+        nums = [int(x) for x in re.findall(r"\d+", part)[:2]]
+        if nums:
+            spans.append((min(nums), max(nums)))
+    return spans
+
+
 def compute_vlan_and_nat_audit(topo: dict[str, Any], asus_telemetry: dict[str, Any] | None = None) -> dict[str, Any]:
     nodes = topo.get("nodes") if isinstance(topo.get("nodes"), list) else []
     vlan_groups: dict[str, list[dict[str, Any]]] = {}
@@ -133,8 +155,7 @@ def compute_vlan_and_nat_audit(topo: dict[str, Any], asus_telemetry: dict[str, A
             continue
         nid = str(n.get("id") or "")
         label = str(n.get("label") or nid)
-        ips = [str(x).strip() for x in (n.get("ips") or []) if str(x).strip()]
-        ip = ips[0] if ips else ""
+        ip = first_node_ip(n)
         vlan = str(n.get("vlan") or "").strip()
         if not vlan:
             if ip and "." in ip:
@@ -150,11 +171,7 @@ def compute_vlan_and_nat_audit(topo: dict[str, Any], asus_telemetry: dict[str, A
         })
 
         # Check open ports on each device for high/medium risk services
-        for raw_p in (n.get("ports") or []):
-            try:
-                p = int(raw_p.get("port") if isinstance(raw_p, dict) else raw_p)
-            except (TypeError, ValueError):
-                continue
+        for p in node_ports(n):
             if p in RISKY_PORTS:
                 desc, risk = RISKY_PORTS[p]
                 exposures.append({
@@ -174,20 +191,21 @@ def compute_vlan_and_nat_audit(topo: dict[str, Any], asus_telemetry: dict[str, A
         for pf in pf_list:
             if not isinstance(pf, dict):
                 continue
-            # ASUS rules carry extPort as text ("443", "8000:8010"); take the first port of a range.
             ext_raw = str(pf.get("extPort") or pf.get("port") or "").strip()
             ext_digits = re.match(r"\d+", ext_raw)
             ext_p = int(ext_digits.group(0)) if ext_digits else 0
             int_ip = str(pf.get("intIp") or pf.get("ip") or pf.get("targetIp") or "")
             name = str(pf.get("name") or pf.get("desc") or f"NAT :{ext_p}")
-            risk = RISKY_PORTS.get(ext_p, ("NAT Forward", "medium"))[1]
+            # What the internet reaches is the port on the device, whatever number it has outside.
+            opened = [RISKY_PORTS[p] for p in RISKY_PORTS if any(lo <= p <= hi for lo, hi in _port_spans(pf.get("intPort")) or _port_spans(ext_raw))]
+            dangerous = next((what for what, risk in opened if risk == "high"), "")
             exposures.append({
                 "source": "nat-forward",
                 "device": name,
                 "ip": int_ip,
                 "port": ext_p,
-                "service": f"WAN NAT → :{ext_p}",
-                "risk": "high" if risk == "high" else "medium",
+                "service": f"WAN NAT → :{ext_p}" + (f" · {dangerous}" if dangerous else ""),
+                "risk": "high" if dangerous else "medium",
             })
 
     risk_rank = {"high": 0, "medium": 1, "low": 2}
@@ -252,27 +270,12 @@ def _extract_node_ports(topology: dict[str, Any]) -> dict[str, dict[str, Any]]:
         nid = str(n.get("id") or "")
         if not nid:
             continue
-        ports: set[int] = set()
-        for p in (n.get("ports") or []):
-            try:
-                pv = int(p.get("port") if isinstance(p, dict) else p)
-                if 1 <= pv <= 65535:
-                    ports.add(pv)
-            except (TypeError, ValueError):
-                pass
-        for s in (n.get("services") or []):
-            if isinstance(s, dict) and s.get("port"):
-                try:
-                    pv = int(s["port"])
-                    if 1 <= pv <= 65535:
-                        ports.add(pv)
-                except (TypeError, ValueError):
-                    pass
+        ports = node_ports(n)
         if ports:
             out[nid] = {
                 "label": str(n.get("label") or nid),
                 "ip": first_node_ip(n),
-                "ports": sorted(ports),
+                "ports": ports,
             }
     return out
 

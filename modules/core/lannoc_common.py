@@ -330,6 +330,29 @@ def node_ips(node: Any) -> list[str]:
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
 
 
+def node_ports(node: Any) -> list[int]:
+    """Every open port of a map device: the ones a scan found and those of its services."""
+    if not isinstance(node, dict):
+        return []
+    listed = [x for key in ("ports", "services") if isinstance(node.get(key), list) for x in node[key]]
+    out = set()
+    for x in listed:
+        try:
+            out.add(int(x.get("port") if isinstance(x, dict) else x))
+        except (TypeError, ValueError):
+            continue
+    return sorted(p for p in out if 1 <= p <= 65535)
+
+
+def ip_or_blank(text: Any, version: int) -> str:
+    """The address in an answer from outside when it is one of this version; "" for anything else, such as a sign-in page."""
+    try:
+        ip = ipaddress.ip_address(str(text or "").strip())
+    except ValueError:
+        return ""
+    return str(ip) if ip.version == version else ""
+
+
 def clean_mac(raw: Any) -> str:
     """AA:BB:CC:DD:EE:FF from any usual way to write it, or "" when it is no device's address."""
     s = str(raw or "").strip().upper()

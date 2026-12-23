@@ -2671,9 +2671,11 @@
         },
       };
       try {
-        await fetchJson("/api/v25/runbook", { method: "POST", headers: adminHeaders(), body: JSON.stringify(payload) });
-        node.runbook = payload.runbook;
-        node.layer1 = payload.layer1;
+        const j = await fetchJson("/api/v25/runbook", { method: "POST", headers: adminHeaders(), body: JSON.stringify(payload) });
+        node.runbook = j.node.runbook;
+        node.layer1 = j.node.layer1;
+        const meta = window.LanMapApp?.getData?.()?.meta;
+        if (meta && j.version) meta.version = j.version;  // this page has the change already
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -3031,14 +3033,15 @@
   // -------------------------------------------------------------------------
   async function mountSpeedtestOverlay() {
     const latChart = document.getElementById("wan-lat-chart");
-    if (!latChart || document.getElementById("v29-st-overlay")) return;
+    if (!latChart) return;
     try {
-      // The speedtest history (Stats > Speedtest): newest entry last, download only.
+      // The speedtest history (Stats > Speedtest): newest entry last.
       const st = await fetchJson("/api/v42/speedtest").catch(() => null);
       const last = (st?.history || []).filter((h) => Number(h.downMbps) > 0).pop();
       if (!last) return;
-      const d = { downloadMbps: last.downMbps, pingMs: Number(last.pingMs) >= 0 ? last.pingMs : null };
+      const d = { downloadMbps: last.downMbps, uploadMbps: last.upMbps, pingMs: last.pingMs != null && Number(last.pingMs) >= 0 ? last.pingMs : null };
       const strip = document.createElement("div");
+      document.getElementById("v29-st-overlay")?.remove();
       strip.id = "v29-st-overlay";
       strip.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--panel2);border:1px solid rgba(56,189,248,0.28);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px";
       strip.innerHTML = `
@@ -3231,12 +3234,13 @@
       const prof = (j.profiles || []).find((p) => p.id === pid);
       if (!prof) return;
       const allowed = new Set(prof.tabs || ["map"]);
-      const tabIds = ["map", "table", "rack", "ipam", "zigbee", "services", "stats", "settings"];
-      for (const tid of tabIds) {
-        const el = document.getElementById(`tab-${tid}`);
-        if (el) el.style.display = allowed.has(tid) ? "" : "none";
-      }
-      if (prof.readOnly) document.body.classList.add("readonly-mode");
+      // A style rule, because other parts of the page show and hide the same tabs by themselves.
+      const hidden = Array.from(document.querySelectorAll(".tab-btn[id^='tab-']")).map((el) => el.id.slice(4)).concat(["rmm", "msp", "campus"]).filter((id) => !allowed.has(id));
+      const style = document.createElement("style");
+      style.id = "v29-profile-tabs";
+      style.textContent = hidden.map((id) => `#tab-${id}`).join(",") + "{display:none!important}";
+      document.head.appendChild(style);
+      if (prof.readOnly) window.LanMapPro?.setViewReadOnly?.();
       if (prof.defaultTab) document.getElementById(`tab-${prof.defaultTab}`)?.click();
     } catch (_) {}
   }
@@ -3261,7 +3265,7 @@
     loadProfilesUi();
   }
 
-  const ALL_PROFILE_TABS = ["map", "table", "rack", "ipam", "zigbee", "services", "stats", "audit", "flows", "tools"];
+  const ALL_PROFILE_TABS = ["map", "table", "rack", "ipam", "zigbee", "services", "stats", "audit", "flows", "rmm", "tools", "settings"];
 
   function locProfileTabName(tb) {
     const btn = document.getElementById("tab-" + tb);
@@ -3368,6 +3372,7 @@
       if (j.ok && Array.isArray(j.profiles)) cachedProfiles = j.profiles;
       renderProfilesUi();
     } catch (err) {
+      loadProfilesUi();  // nothing was saved: show what the server has
       (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
     }
   }
@@ -3459,7 +3464,8 @@
     loadZfsPools();
     loadPortDiff();
     loadAnnotations();
-    setTimeout(mountSpeedtestOverlay, 800);
+  setTimeout(mountSpeedtestOverlay, 800);
+    window.addEventListener("lanmap:speedtest", mountSpeedtestOverlay);
   }
 
   if (document.readyState === "loading") {

@@ -250,8 +250,15 @@
     return Boolean(authState.pinEnabled && !authState.unlocked);
   }
 
+  // Opened through the link of a read-only profile: it stays read-only as long as the page is open.
+  let viewReadOnly = false;
+  function setViewReadOnly() {
+    viewReadOnly = true;
+    applyAuthState();
+  }
+
   function isReadOnly() {
-    if (isLocked()) return true;
+    if (isLocked() || viewReadOnly) return true;
     if (localReadOnlyOverride !== null) return Boolean(localReadOnlyOverride);
     try {
       if (authState.unlocked && sessionStorage.getItem("lanmap_unlocked_admin_v1") === "1") {
@@ -2935,6 +2942,7 @@
     exportMarkdown,
     isLocked,
     isReadOnly,
+    setViewReadOnly,
     refreshAuthStatus,
     openPinModal,
     getAuthToken,

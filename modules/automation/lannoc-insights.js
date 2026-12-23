@@ -66,11 +66,11 @@
     if (!body) return;
     try {
       const j = await fetchJson("/api/v26/health-score");
-      const sc = Number(j.score) || 0;
-      const color = j.status === "ok" ? "#34d399" : (j.status === "warn" ? "#fbbf24" : "#f87171");
+      const sc = j.score == null ? null : Number(j.score);
+      const color = sc === null ? "#94a3b8" : j.status === "ok" ? "#34d399" : (j.status === "warn" ? "#fbbf24" : "#f87171");
       const r = 30;
       const circ = 2 * Math.PI * r;
-      const offset = circ * (1 - sc / 100);
+      const offset = circ * (1 - (sc || 0) / 100);
       const b = j.breakdown || {};
       const av = b.availability || {};
       const ws = b.wanSla || {};
@@ -83,13 +83,13 @@
               <circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="7"/>
               <circle cx="38" cy="38" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
                 stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" transform="rotate(-90 38 38)"/>
-              <text x="38" y="42" text-anchor="middle" fill="${color}" font-size="18" font-weight="900">${sc}</text>
+              <text x="38" y="42" text-anchor="middle" fill="${color}" font-size="18" font-weight="900">${sc ?? "—"}</text>
             </svg>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;flex:1;min-width:240px">
-            <button type="button" class="v24-pill ${av.criticalOffline ? "err" : "ok"}" data-health-cat="discovery" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
+            <button type="button" class="v24-pill ${av.criticalOffline ? "err" : "ok"}" data-health-cat="discovery"${av.unknown ? ` title="${esc(t("healthUnknown", "Devices left out because their state is not known: {n}").replace("{n}", av.unknown))}"` : ""} style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
               <span>${esc(t("v26HealthAvail", "Availability"))} ↗</span>
-              <b>${av.online ?? 0}/${av.total ?? 0} (${av.score ?? 0}/${av.max ?? 40})</b>
+              <b>${av.score == null ? esc(t("noDataShort", "no data")) : `${av.online}/${av.total} (${av.score}/${av.max})`}</b>
             </button>
             <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
               <span>${esc(t("v26HealthWan", "WAN SLA"))} ↗</span>
@@ -128,6 +128,14 @@
       status: t("v24ColStatus", "Status"),
       ports: t("v24ColPorts", "Ports"),
       firmware: t("v26FieldFirmware", "Firmware"),
+      offline: t("evOffline", "OFFLINE"),
+      critical_offline: t("evOffline", "OFFLINE"),
+      online: t("evOnline", "ONLINE"),
+      roam: t("evRoam", "ROAM"),
+      new_mac: t("evNewMac", "NEW MAC"),
+      service_down: t("evSvcDown", "SVC DOWN"),
+      wan_down: t("evWanDown", "WAN DOWN"),
+      wan_up: t("evWanUp", "WAN UP"),
     };
     return map[f] || f;
   }
@@ -155,7 +163,8 @@
       const j = await fetchJson(`/api/v26/device-history?nodeId=${encodeURIComponent(node.id)}`);
       const rows = (j.entries || []).slice(0, 15).map((e) => {
         const dt = (window.LanMapI18n?.formatTs?.(e.ts) ?? String(e.ts || "").replace("T", " ").slice(0, 16));
-        const detail = e.from ? `${e.from} → ${e.to}` : e.to;
+        const word = (v) => (e.field !== "status" ? v : v === "online" ? t("onlineWord", "Online") : v === "offline" ? t("offlineWord", "Offline") : v);
+        const detail = e.from ? `${word(e.from)} → ${word(e.to)}` : trMsg(e.to);
         return `<tr><td style="white-space:nowrap;font-size:11px;opacity:0.8">${esc(dt)}</td><td><span class="v24-pill" style="font-size:10px">${esc(fieldLabel(e.field))}</span></td><td style="font-size:11px">${esc(detail)}</td></tr>`;
       }).join("");
       body.innerHTML = rows
@@ -434,7 +443,7 @@
         });
         if (res.stats?.ok) {
           lastDnsStats = res.stats;
-          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${Number(res.stats.totalQueries || 0).toLocaleString()} queries, ${res.stats.blockedPct ?? 0}% blocked)`;
+          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${t("v28DnsTotalQ", "DNS Queries")}: ${Number(res.stats.totalQueries || 0).toLocaleString()}, ${t("v28DnsBlocked", "Blocked")}: ${res.stats.blockedPct ?? 0} %)`;
           renderDnsBlockerStats();
         } else if (res.stats?.configured === false) {
           lastDnsStats = res.stats;
@@ -892,16 +901,23 @@
     return neighborLats.length ? Math.min(...neighborLats) : null;
   }
 
+  // Nobody pings a device behind a smart-home hub, and the ping of the hub says nothing about its radio link.
+  const isHubChild = (n) => Boolean(n && (n.dirigeraId || n.hueId || n.homeyId || n.haEntityId));
+
+  /** The slower end of a link, or null when that is not known. */
+  function getLinkLatencyMs(a, b) {
+    if ([a, b].some((n) => isHubChild(n) && getNodeLatencyMs(n) === null)) return null;
+    const vals = [getInferredSwitchLatencyMs(a), getInferredSwitchLatencyMs(b)].filter((v) => v !== null);
+    return vals.length ? Math.max(...vals) : null;
+  }
+
   function getHeatLinkSuffix(link, a, b) {
     if (!heatLinesOn) return "";
     if (a?.online === false || b?.online === false) {
       return `(${t("offlineWord", "Offline")})`;
     }
-    const latA = getInferredSwitchLatencyMs(a);
-    const latB = getInferredSwitchLatencyMs(b);
-    const vals = [latA, latB].filter((v) => v !== null);
-    if (!vals.length) return "";
-    const maxLat = Math.max(...vals);
+    const maxLat = getLinkLatencyMs(a, b);
+    if (maxLat === null) return "";
     return `(${maxLat < 1 ? "<1" : Math.round(maxLat)}ms)`;
   }
 
@@ -933,9 +949,10 @@
     if (offline) {
       return { offline: true, isWireless, tBlue, tAmber, tOrange, maxLat: null, color: "#ef4444", label: t("offlineWord", "Offline") };
     }
-    const latA = getInferredSwitchLatencyMs(a) ?? 0;
-    const latB = getInferredSwitchLatencyMs(b) ?? 0;
-    const maxLat = Math.max(latA, latB);
+    const maxLat = getLinkLatencyMs(a, b);
+    if (maxLat === null) {
+      return { offline: false, isWireless, tBlue, tAmber, tOrange, maxLat, color: "#94a3b8", label: t("noDataShort", "no data") };
+    }
     let color = "#22c55e";
     let label = t("v78HeatFast", "Fast");
     if (maxLat >= tOrange) { color = "#f97316"; label = t("v78HeatHigh", "High latency"); }
@@ -954,6 +971,7 @@
       path.setAttribute("stroke-opacity", "0.85");
       return;
     }
+    if (hm.maxLat === null && !tp) return;  // nothing measured: the link keeps its own colour
     const mbps = tp ? (Number(tp.rxMbps || 0) + Number(tp.txMbps || 0)) : 0;
     // Scale stroke width smoothly with throughput (2.2px .. 6px)
     const baseW = Number(baseStyle?.width || 2.2);
@@ -973,12 +991,12 @@
       const swatch = (col, dashed) =>
         `<span style="display:inline-block;width:14px;height:0;border-top:2.5px ${dashed ? "dashed" : "solid"} ${col};vertical-align:middle;flex-shrink:0"></span>`;
       let rows = "";
-      if (link._noTelemetry || ((link.type === "zigbee" || link.type === "matter") && getInferredSwitchLatencyMs(a) === null && getInferredSwitchLatencyMs(b) === null)) {
+      if (link._noTelemetry || ((link.type === "zigbee" || link.type === "matter") && getLinkLatencyMs(a, b) === null)) {
         const col = baseStyle?.color || (link.type === "matter" ? "#2dd4bf" : "#c084fc");
         rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(col, true)}<span style="color:var(--muted,#94a3b8)">${esc(t("v78ZigbeeNoData", "Zigbee / Matter — no live link data available"))}</span></div>`;
       } else if (heatLinesOn) {
         const hm = getHeatMeta(link, a, b);
-        const latStr = hm.offline ? "" : ` (${hm.maxLat < 1 ? "<1" : Math.round(hm.maxLat)} ms)`;
+        const latStr = hm.offline || hm.maxLat === null ? "" : ` (${hm.maxLat < 1 ? "<1" : Math.round(hm.maxLat)} ms)`;
         rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(hm.color, hm.offline || hm.isWireless)}<b style="color:${hm.color}">${esc(hm.label)}${esc(latStr)}</b></div>`;
         rows += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);font-size:9.5px;color:var(--muted,#94a3b8)">` +
           `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#22c55e"></span>&lt;${hm.tBlue}ms</span>` +

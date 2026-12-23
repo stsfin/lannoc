@@ -8,6 +8,11 @@ from lannoc_probe_netbrain import list_probes
 from lannoc_rmm_agent import check_rmm_permission, known_rmm_sites, rmm_group_customer_scope
 
 
+def _rows(where: dict[str, Any], key: str) -> list[Any]:
+    """A list of the map; an imported map may hold anything there."""
+    return where[key] if isinstance(where.get(key), list) else []
+
+
 def known_sites(data_dir: Path, topo: dict[str, Any], group: str) -> list[dict[str, Any]]:
     """Map devices and networks, sites created from a picker (topology meta.sites), and what the RMM group may see: customers
     and endpoints within its customer scope, and network probes. Nothing is invented: no site means an empty list."""
@@ -21,15 +26,15 @@ def known_sites(data_dir: Path, topo: dict[str, Any], group: str) -> list[dict[s
         if source not in rec["sources"]:
             rec["sources"].append(source)
 
-    for n in topo.get("nodes") or []:
+    for n in _rows(topo, "nodes"):
         if isinstance(n, dict):
             add(n.get("site"), "map")
     meta = topo.get("meta") if isinstance(topo.get("meta"), dict) else {}
-    for net in meta.get("networks") or []:
+    for net in _rows(meta, "networks"):
         if isinstance(net, dict):
             add(net.get("site"), "network")
-    for nm in meta.get("sites") or []:
-        add(nm, "created")
+    for nm in _rows(meta, "sites"):
+        add(nm if isinstance(nm, str) else "", "created")
     if check_rmm_permission(data_dir, group, "rmm_view")[0]:
         scope = rmm_group_customer_scope(data_dir, group)
         for nm, src in known_rmm_sites(data_dir, set(scope) if scope is not None else None):

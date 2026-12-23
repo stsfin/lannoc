@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import list_full, node_ips, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import list_full, node_ips, node_ports, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 _hist_lock = threading.Lock()
 
@@ -40,25 +40,21 @@ def compute_health_score(
     expiry_events: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
-    total_nodes = len(nodes)
-    online_nodes = sum(1 for n in nodes if n.get("online") is not False)
-    crit_nodes = [n for n in nodes if n.get("critical")]
-    crit_offline = [n for n in crit_nodes if n.get("online") is False]
+    known = [n for n in nodes if isinstance(n.get("online"), bool)]
+    offline = [n for n in known if not n["online"]]
+    crit_nodes = [n for n in known if n.get("critical")]
+    crit_offline = [n for n in crit_nodes if not n["online"]]
 
-    # Weighted 100-point score:
-    # - Critical & fleet availability: 40 pts
+    # Weighted 100-point score. What nobody has measured is left out, and the others make up the 100.
+    # - Availability: 40 pts, 30 of them for the critical devices when there are any
     # - WAN / ISP SLA: 25 pts
     # - Security / Exposed Ports audit: 20 pts
     # - SSL / Domain / Warranty expiries: 15 pts
-    avail_score = 40.0
-    if crit_nodes:
-        avail_score -= min(30.0, (len(crit_offline) / len(crit_nodes)) * 30.0)
-    if total_nodes > 0:
-        offline_ratio = (total_nodes - online_nodes) / total_nodes
-        avail_score -= min(10.0, offline_ratio * 10.0)
-    avail_score = max(0.0, round(avail_score, 1))
+    avail_score = None
+    if known:
+        gone = len(offline) / len(known)
+        avail_score = round(40.0 - (30.0 * len(crit_offline) / len(crit_nodes) + 10.0 * gone if crit_nodes else 40.0 * gone), 1)
 
-    # Without a measured uptime the internet part is left out and the others make up the 100.
     uptime_pct, sla_met = (sla_data or {}).get("uptimePct"), (sla_data or {}).get("slaMet")
     wan_score = None if uptime_pct is None else round(max(0.0, min(25.0, uptime_pct / 4.0 - (0.0 if sla_met else 4.0))), 1)
 
@@ -74,10 +70,13 @@ def compute_health_score(
     exp_penalty = min(15.0, expired_cnt * 6.0 + crit_exp_cnt * 3.0 + warn_exp_cnt * 1.0)
     exp_score = round(max(0.0, 15.0 - exp_penalty), 1)
 
-    points = avail_score + sec_score + exp_score
-    total_score = int(round(max(0.0, min(100.0, points / 0.75 if wan_score is None else points + wan_score))))
-    grade = "A" if total_score >= 90 else ("B" if total_score >= 78 else ("C" if total_score >= 62 else "D"))
-    status = "ok" if total_score >= 80 else ("warn" if total_score >= 60 else "err")
+    parts = [(got, most) for got, most in ((avail_score, 40), (wan_score, 25), (sec_score, 20), (exp_score, 15)) if got is not None]
+    if avail_score is None and wan_score is None:  # an empty map has no health
+        total_score, grade, status = None, "", "none"
+    else:
+        total_score = int(round(max(0.0, min(100.0, 100.0 * sum(p[0] for p in parts) / sum(p[1] for p in parts)))))
+        grade = "A" if total_score >= 90 else ("B" if total_score >= 78 else ("C" if total_score >= 62 else "D"))
+        status = "ok" if total_score >= 80 else ("warn" if total_score >= 60 else "err")
 
     return {
         "ok": True,
@@ -85,7 +84,7 @@ def compute_health_score(
         "grade": grade,
         "status": status,
         "breakdown": {
-            "availability": {"score": avail_score, "max": 40, "online": online_nodes, "total": total_nodes, "criticalOffline": len(crit_offline)},
+            "availability": {"score": avail_score, "max": 40, "online": len(known) - len(offline), "total": len(known), "unknown": len(nodes) - len(known), "criticalOffline": len(crit_offline)},
             "wanSla": {"score": wan_score, "max": 25, "uptimePct": uptime_pct, "slaMet": sla_met},
             "security": {"score": sec_score, "max": 20, "highRisk": high_risk, "mediumRisk": med_risk},
             "expiries": {"score": exp_score, "max": 15, "expired": expired_cnt, "critical": crit_exp_cnt, "warning": warn_exp_cnt},
@@ -120,10 +119,7 @@ def address_changes(data_dir: Path) -> dict[str, list[dict[str, Any]]]:
 
 
 def _save_dev_hist(data_dir: Path, store: dict[str, list[dict[str, Any]]]) -> None:
-    p = _dev_hist_path(data_dir)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(store, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    _write_json(_dev_hist_path(data_dir), store)
 
 
 def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: dict[str, Any]) -> int:
@@ -155,8 +151,7 @@ def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: 
             if isinstance(prev.get("online"), bool) and isinstance(n.get("online"), bool) and prev["online"] != n["online"]:
                 changes.append({"ts": ts, "field": "status", "from": "online" if prev["online"] else "offline", "to": "online" if n["online"] else "offline"})
             # Ports change
-            old_p = sorted(int(x) for x in (prev.get("ports") or []) if str(x).isdigit())
-            new_p = sorted(int(x) for x in (n.get("ports") or []) if str(x).isdigit())
+            old_p, new_p = node_ports(prev), node_ports(n)
             if old_p != new_p and (len(new_p) > len(old_p) or (old_p and new_p)):
                 added_p = [str(p) for p in new_p if p not in old_p]
                 removed_p = [str(p) for p in old_p if p not in new_p]
@@ -183,26 +178,33 @@ def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: 
     return added
 
 
+def _epoch(ts: Any) -> float:
+    """The scans write local times with an offset, other parts UTC with a Z: as text they do not sort."""
+    try:
+        return datetime.datetime.fromisoformat(str(ts or "").replace("Z", "+00:00")).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return 0.0
+
+
 def get_device_history(data_dir: Path, node_id: str, history_payload: dict[str, Any] | None = None) -> dict[str, Any]:
     nid = str(node_id or "").strip()
     with _hist_lock:
         store = _load_dev_hist(data_dir)
-    entries = list(store.get(nid) or [])
+    entries = [e for e in (store.get(nid) or []) if isinstance(e, dict)]
+    turned = [(str(e.get("to")), _epoch(e.get("ts"))) for e in entries if e.get("field") == "status"]
 
     # Merge matching timeline events from history.json
     events = (history_payload or {}).get("events") if isinstance(history_payload, dict) else []
     for ev in (events or []):
-        if isinstance(ev, dict) and str(ev.get("nodeId") or "") == nid:
-            entries.append({
-                "ts": str(ev.get("ts") or ev.get("time") or ""),
-                "field": str(ev.get("kind") or "event"),
-                "from": "",
-                "to": " · ".join(str(x) for x in (ev.get("label"), ev.get("detail")) if x) or str(ev.get("message") or ""),
-            })
+        if not isinstance(ev, dict) or str(ev.get("nodeId") or "") != nid:
+            continue
+        kind, ts = str(ev.get("kind") or "event"), str(ev.get("ts") or ev.get("time") or "")
+        if any(state == kind and abs(at - _epoch(ts)) <= 120 for state, at in turned):
+            continue  # the same scan already wrote the change of state down
+        entries.append({"ts": ts, "field": kind, "from": "", "to": str(ev.get("detail") or ev.get("label") or ev.get("message") or "")})
 
-    entries.sort(key=lambda e: str(e.get("ts") or ""), reverse=True)
+    entries.sort(key=lambda e: _epoch(e.get("ts")), reverse=True)
     return {"ok": True, "nodeId": nid, "entries": entries[:40]}
-
 
 
 _ann_lock = threading.RLock()

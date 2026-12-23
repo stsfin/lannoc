@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_client_sync import ask_device_json, not_this_service
-from lannoc_common import KeyedError, Remembered, open_url, service_refused, to_float, write_json
+from lannoc_common import KeyedError, Remembered, ip_or_blank, open_url, service_refused, to_float, write_json
 from lannoc_router import error_answer
 
 _overview = Remembered(60)
@@ -375,30 +375,30 @@ def check_public_ip(data_dir: Path) -> dict[str, Any]:
     try:
         _, raw = _http_req("https://ipinfo.io/json", timeout=6.0)
         j = json.loads(raw)
-        ipv4 = str(j.get("ip") or "")
+        ipv4, ipv6 = ip_or_blank(j.get("ip"), 4), ip_or_blank(j.get("ip"), 6)
         org = str(j.get("org") or "")
         if org.startswith("AS"):
             asn = org.split(" ", 1)[0]
         country = str(j.get("country") or "")
         city = str(j.get("city") or "")
     except Exception:
+        pass
+    if not ipv4:
         try:
             _, raw = _http_req("https://api.ipify.org?format=json", timeout=5.0)
-            ipv4 = str(json.loads(raw).get("ip") or "")
+            ipv4 = ip_or_blank(json.loads(raw).get("ip"), 4)
         except Exception:
             pass
 
     try:
         _, raw6 = _http_req("https://api6.ipify.org?format=json", timeout=4.0)
-        cand6 = str(json.loads(raw6).get("ip") or "")
-        if ":" in cand6:
-            ipv6 = cand6
+        ipv6 = ip_or_blank(json.loads(raw6).get("ip"), 6) or ipv6
     except Exception:
         pass
 
-    if ipv4:
+    if ipv4 or ipv6:
         try:
-            rdns = socket.gethostbyaddr(ipv4)[0]
+            rdns = socket.gethostbyaddr(ipv4 or ipv6)[0]
         except Exception:
             rdns = ""
 

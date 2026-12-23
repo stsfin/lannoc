@@ -19,6 +19,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
+from lannoc_backup_routes import leave_demo
 from lannoc_common import KeyedError, first_node_ip, open_url, secret_for, service_refused, to_float
 
 
@@ -445,6 +446,7 @@ def _route_git_backup_restore(req: Any) -> None:
         meta["version"] = 1 + max(int(to_float((m or {}).get("version")) or 1) for m in (meta, now.get("meta")))
         req.service("save_topology")(restored)
         req.service("forget_new_macs_on_map")(restored)
+        leave_demo(req, restored)
     req.send(200, {"ok": True, "sha": sha, "nodes": len(restored["nodes"])})
 
 

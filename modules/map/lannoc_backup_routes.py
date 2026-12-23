@@ -15,14 +15,6 @@ from lannoc_common import KeyedError
 from lannoc_backup_offsite import load_offsite_config, save_offsite_config, sync_backup_offsite
 
 
-def backup_before_replacing(req: Any, what: str) -> None:
-    """Backs up the map that something is about to replace (call under the scan lock)."""
-    try:
-        req.service("backups").create_backup(req.topology(), label="pre-replace")
-    except Exception as exc:
-        req.service("log")(f"Backup before {what} failed: {exc}")
-
-
 def _back_up_first(req: Any, what: str) -> dict[str, Any] | None:
     """The current map, now also in a backup. Raises when there is no room for one; None for a map that cannot be read, where
     there is nothing to back up and a new map is what helps."""
@@ -38,6 +30,13 @@ def _back_up_first(req: Any, what: str) -> dict[str, Any] | None:
     return old
 
 
+def leave_demo(req: Any, topo: dict[str, Any]) -> None:
+    """The enterprise demo brings internet lines of its own. They go with it, or Z9 would check them for ever."""
+    if (topo.get("meta") or {}).get("demoProfile") != "enterprise":
+        from lannoc_demo_replay import forget_demo_lines
+        req.update_settings(forget_demo_lines)
+
+
 def replace_map(req: Any, topo: dict[str, Any], what: str, before_saving: Callable[[], Any] | None = None) -> None:
     """Puts topo in the place of the map, which is backed up first. before_saving runs once that backup is there."""
     with req.service("scan_lock"):
@@ -50,6 +49,7 @@ def replace_map(req: Any, topo: dict[str, Any], what: str, before_saving: Callab
         meta.pop("pgVersion", None)
         req.service("save_topology")(topo)
         req.service("forget_new_macs_on_map")(topo)
+        leave_demo(req, topo)
 
 
 def _route_list(req: Any) -> None:
@@ -109,6 +109,7 @@ def _route_restore(req: Any) -> None:
             (restored.get("meta") or {}).pop("pgVersion", None)
             req.service("save_topology")(restored)
             req.service("forget_new_macs_on_map")(restored)
+            leave_demo(req, restored)
             items = backups.list_backups()
             ver = int((restored.get("meta") or {}).get("version") or 1)
         log(f"Restored topology v{ver} from backup {name}")

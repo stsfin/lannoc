@@ -59,17 +59,62 @@ class InsightRouteTests(LiveServerCase):
         row = next(r for r in rows if r["field"] == "offline")
         self.assertIn("No answer to ping", row["to"])
 
+    def test_device_history_tells_one_outage_once_and_in_order(self) -> None:
+        from lannoc_health_history import get_device_history, record_topology_changes
+        import datetime
+        base = {"id": "h1", "ips": ["192.0.2.7"], "ports": [{"port": 80}]}
+        record_topology_changes(self.d, {"nodes": [{**base, "online": True}]}, {"nodes": [{**base, "online": False, "ports": [{"port": 80}, {"port": 22}]}]})
+        now = datetime.datetime.now(datetime.timezone.utc)
+        utc = lambda s: (now - datetime.timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+        rows = get_device_history(self.d, "h1", {"events": [{"nodeId": "h1", "kind": "offline", "ts": utc(1), "detail": "Device went offline"},
+                                                            {"nodeId": "h1", "kind": "roam", "ts": utc(-60), "label": "H1", "detail": "AP 2"}]})["entries"]
+        self.assertEqual([(r["field"], r["to"]) for r in rows], [("roam", "AP 2"), ("status", "offline"), ("ports", "+22")])
+
     def test_scores_and_audit(self) -> None:
         st, res = self.call("GET", "/api/v26/health-score")
         self.assertEqual((st, res["breakdown"]["availability"]["total"]), (200, 3))
         self.assertTrue(0 < res["score"] <= 100)
         self.assertEqual(self.call("GET", "/api/v25/vlan-audit")[0], 200)
 
+    def test_health_score_only_counts_what_is_known(self) -> None:
+        from lannoc_health_history import compute_health_score
+        score = lambda *on: compute_health_score({"nodes": [{"id": str(i), "online": o} for i, o in enumerate(on)]})  # noqa: E731
+        self.assertEqual((score()["score"], score()["grade"], score(None)["score"]), (None, "", None))
+        self.assertEqual((score(True)["score"], score(False, False)["breakdown"]["availability"]["score"], score(False, False)["grade"]), (100, 0.0, "D"))
+        self.assertEqual(score(True, None)["breakdown"]["availability"]["unknown"], 1)
+
+    def test_vlan_audit_looks_at_services_and_inner_ports(self) -> None:
+        from lannoc_net_audit import compute_vlan_and_nat_audit
+        res = compute_vlan_and_nat_audit({"nodes": [{"id": "a", "ip": "192.0.2.9", "ports": 5, "services": [{"name": "Share", "port": 445}]}]}, {"portForwards": [
+            {"name": "Desk", "extPort": "50000", "intPort": "3389"}, {"name": "Range", "extPort": "3300:3400"}, {"name": "Web", "extPort": "443"}, {"name": "Moved", "extPort": "3389", "intPort": "443"}]})
+        self.assertEqual((res["vlans"][0]["name"], res["highRiskCount"]), ("192.0.2.0/24", 3))
+        self.assertEqual({e["device"]: e["risk"] for e in res["exposures"]}, {"a": "high", "Desk": "high", "Range": "high", "Web": "medium", "Moved": "medium"})
+
+    def test_an_outage_the_router_reports_counts_once(self) -> None:
+        from lannoc_net_audit import compute_isp_sla
+        now = time.time()
+        ts = lambda ago: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - ago))  # noqa: E731
+        ev = [{"kind": "wan_up", "nodeId": "wan", "ts": ts(100)}, {"kind": "wan_down", "nodeId": "wan", "ts": ts(500)}, {"kind": "offline", "nodeId": "w", "ts": ts(480)},
+              {"kind": "wan_up", "nodeId": "wan", "ts": ts(8000)}, {"kind": "wan_down", "nodeId": "wan", "ts": ts(9000)}]
+        res = compute_isp_sla({}, {"events": ev}, {"nodes": [{"id": "w", "label": "Internet", "category": "wan"}]}, self.d)
+        self.assertEqual([(o["ts"], o["until"]) for o in res["outages"]], [(ts(480), ""), (ts(9000), ts(8000))])
+
     def test_vpn_inventory(self) -> None:
         self.patch_everywhere("fetch_vpn_peers", lambda: {"ok": True, "peers": [{"name": "Laptop", "ip": "192.0.2.5", "online": False, "type": "WireGuard"}, "junk"]})
         items = self.call("GET", "/api/vpn-inventory")[1]["items"]
         self.assertEqual([(i["name"], i["mac"], i["online"], i["source"]) for i in items],
                          [("Laptop", "02:00:00:00:00:0A", False, "vpn-peers"), ("Gateway ↔ Far end", "", True, "topology")])
+
+    def test_vpn_list_names_the_kind_and_both_ends(self) -> None:
+        self.patch_everywhere("fetch_vpn_peers", lambda: {"ok": True, "peers": [{"name": "Phone", "ip": "192.0.2.77", "kind": "tailscale"}]})
+        self.save_map({"meta": {"version": 1}, "nodes": [{"id": "a", "category": "router", "label": "A", "online": False}, {"id": "b", "label": "B", "online": True, "macs": ["02:00:00:00:00:0B"]}],
+                       "links": [{"from": "a", "to": "b", "type": "s2s-vpn"}]})
+        items = self.call("GET", "/api/vpn-inventory")[1]["items"]
+        self.assertEqual([(i["type"], i["connectedTo"], i["online"], i["mac"]) for i in items], [("Tailscale", "", True, ""), ("Site-to-Site VPN", "A", False, "02:00:00:00:00:0B")])
+
+    def test_sites_of_an_odd_map(self) -> None:
+        from lannoc_sites import known_sites
+        self.assertEqual(known_sites(self.d, {"nodes": [], "meta": {"sites": "Cabin", "networks": 5}}, "admin"), [])
 
     def test_sites(self) -> None:
         res = self.call("GET", "/api/v76/sites")[1]["sites"]
@@ -112,6 +157,14 @@ class InsightRouteTests(LiveServerCase):
         res = self.call("GET", "/api/v44/net-intel")[1]
         self.assertTrue(res["ipv4"] == "192.0.2.200" and res["listedCount"] == len(res["dnsbl"]) > 0)
 
+    def test_an_answer_that_is_no_address_is_not_shown_as_one(self) -> None:
+        import lannoc_chaos_compliance as cc
+        self.patch(cc, "_http_get_text", lambda url, **k: json.dumps({"ip": "2001:db8::5"}) if "ipwho" in url else "192.0.2.201" if "api.ipify" in url else "<html>:Sign in")
+        self.patch(cc.socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
+        self.patch(cc.socket, "gethostbyname", lambda q: "127.0.0.2")
+        res = self.call("GET", "/api/v44/net-intel")[1]
+        self.assertEqual((res["ipv4"], res["ipv6"], len(res["dnsbl"])), ("192.0.2.201", "2001:db8::5", 3))
+
     def test_dns_blocker(self) -> None:
         import lannoc_dns_ha_truenas as dns
         seen = []
@@ -134,6 +187,19 @@ class InsightRouteTests(LiveServerCase):
         self.assertTrue(st == 200 and "pc" in json.dumps(res), res)
         self.assertEqual(self.node("pc")["online"], True)
 
+    def test_what_if_follows_the_way_to_the_internet(self) -> None:
+        import lannoc_chaos_compliance as cc
+        topo = {"nodes": [{"id": "wan", "category": "wan"}, {"id": "gw", "category": "router"}, {"id": "s1"}, {"id": "s2"}, {"id": "pc", "ip": "192.0.2.5"}, "junk"],
+                "links": [{"from": a, "to": b} for a, b in (("wan", "gw"), ("gw", "s1"), ("gw", "s2"), ("s1", "pc"), ("s2", "pc"))]}
+        flows = [{"id": k, "name": k, "nodes": [{"type": kind, "cfg": {"target": tgt}}]} for k, kind, tgt in
+                 (("hit", "trigger_offline", "192.0.2.5"), ("part", "trigger_offline", "192.0.2.50"), ("hook", "trigger_webhook", "pc"))]
+        self.patch(cc.v41, "list_flows", lambda saved: flows)
+        run = lambda *cut: cc.simulate_chaos_failover({}, topo, list(cut))  # noqa: E731
+        res = run("wan")
+        self.assertEqual(([x["id"] for x in res["isolated"]], [f["id"] for f in res["triggeredFlows"]]), (["gw", "pc", "s1", "s2"], ["hit"]))
+        self.assertEqual((run("wan", "gw")["isolatedCount"], [x["id"] for x in run("s1")["failoverSurvived"]], run("s1")["isolatedCount"]), (3, ["pc"], 0))
+        self.assertEqual(cc.simulate_chaos_failover({}, topo, "wan", 5)["cutNodes"], ["wan"])
+
     def test_compliance_pack_is_for_administrators(self) -> None:
         self.patch_everywhere("scan_ssl_watchtower", lambda saved, *a, **k: {"results": []})
         st, raw, hdr = self.raw("GET", "/api/v44/compliance-pack")
@@ -146,14 +212,28 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.raw("GET", "/api/v44/compliance-pack", token=False, headers={"X-LanMap-Token": "bm-user"})[0], 403)
 
     def test_replay_clip_shows_the_latest_events(self) -> None:
+        had = self.call("GET", "/api/v55/replay-clip?hours=6")[1]["eventCount"]
         for i in range(14):
             self.sm._history.add_event("offline", "pc", f"Outage {i}", "")
         res = self.call("GET", "/api/v55/replay-clip?hours=6")[1]
-        self.assertEqual((res["eventCount"], res["nodeCount"]), (12, 3))
+        self.assertEqual((res["eventCount"], res["nodeCount"]), (had + 14, 3))
         self.assertIn("Outage 13", res["svg"])  # the newest
         self.assertNotIn("No outage", res["svg"])
         self.assertNotIn("LAN NOC", res["svg"])
         self.assertEqual(self.call("GET", "/api/v55/replay-clip?hours=x")[0], 200)
+
+    def test_replay_clip_plays_what_happened(self) -> None:
+        from lannoc_demo_replay import generate_replay_clip_svg
+        ago = lambda h: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - h * 3600))  # noqa: E731
+        nodes = [{"id": f"n{i}", "label": f"N{i}", "x": "odd" if i == 1 else i, "y": 0} for i in range(80)]
+        nodes[79]["online"] = True
+        res = generate_replay_clip_svg({"nodes": nodes, "links": []}, [
+            {"kind": "online", "nodeId": "n79", "label": "N79", "ts": ago(1)}, {"kind": "roam", "nodeId": "n79", "ts": ago(2)},
+            {"kind": "offline", "nodeId": "n79", "label": "N79", "ts": ago(3)}, {"kind": "offline", "nodeId": "n2", "ts": "yesterday"}], 4)
+        self.assertEqual(res["eventCount"], 2)
+        dot = next(line for line in res["svg"].splitlines() if 'attributeName="fill"' in line)  # the 80th device is drawn, and is green now
+        self.assertTrue('fill="#22c55e"' in dot and 'values="#22c55e;#ef4444;#22c55e"' in dot, dot)
+        self.assertEqual([round(float(x), 2) for x in dot.split('keyTimes="')[1].split('"')[0].split(";")], [0, 0.25, 0.75])
 
     def test_public_status_page(self) -> None:
         self.assertEqual(self.raw("GET", "/api/v57/status-pages/none", token=False)[0], 404)
@@ -169,6 +249,9 @@ class InsightRouteTests(LiveServerCase):
     def test_runbook(self) -> None:
         st, res = self.call("POST", "/api/v25/runbook", {"nodeId": "pc", "runbook": "Restart it", "layer1": {"cableColor": "blue", "patchPort": "12"}})
         self.assertEqual((st, res["node"]["runbook"], self.node("pc")["layer1"]["patchPort"], self.node("pc")["runbook"]), (200, "Restart it", "12", "Restart it"))
+        had = self.sm.load_topology()["meta"]["version"]
+        res = self.call("POST", "/api/v25/runbook", {"nodeId": "pc", "layer1": {"patchPort": "13"}})[1]
+        self.assertEqual((res["node"]["layer1"]["cableColor"], res["node"]["layer1"]["patchPort"], res["version"]), ("blue", "13", had + 1))
         self.assertEqual(self.call("POST", "/api/v25/runbook", {"nodeId": "none"})[0], 404)
         self.assertEqual(self.call("POST", "/api/v25/runbook", {})[0], 400)
 
@@ -178,6 +261,12 @@ class InsightRouteTests(LiveServerCase):
         res = self.call("POST", "/api/v29/profiles", {"profiles": [{"id": "Kids!", "name": "Kids", "tabs": ["map", "nope"], "defaultTab": "nope"}]})[1]
         self.assertEqual(res["profiles"], [{"id": "kids", "name": "Kids", "tabs": ["map"], "readOnly": True, "defaultTab": "map"}])
         self.assertEqual(self.call("GET", "/api/v29/profiles")[1]["profiles"], res["profiles"])
+        res = self.call("POST", "/api/v29/profiles", {"profiles": [{"id": "a", "tabs": ["audit", "tools"]}, {"id": "a", "tabs": ["flows"]}]})[1]["profiles"]
+        self.assertEqual([(p["id"], p["tabs"]) for p in res], [("a", ["audit", "tools"]), ("a-2", ["flows"])])
+        self.assertEqual(self.call("POST", "/api/v29/profiles", {"profiles": [{"id": f"p{i}"} for i in range(21)]})[1]["error_key"], "v63ErrFull")
+        self.assertEqual(self.call("POST", "/api/v29/profiles", {})[0], 400)
+        self.call("POST", "/api/v29/profiles", {"profiles": []})
+        self.assertEqual(self.call("GET", "/api/v29/profiles")[1]["profiles"], [])  # the last one can go too
         self.call("POST", "/api/v29/profiles", {"profiles": before})
 
     def test_vpn_overlay(self) -> None:
@@ -202,6 +291,20 @@ class InsightRouteTests(LiveServerCase):
         t.join(10)
         self.assertEqual((done[0][0], done[0][1]["nodeCount"]), (200, len(self.sm.load_topology()["nodes"])))
         self.assertEqual((waited, len(self.sm._backups.list_backups()) - had), (True, 1), "(waited for the scan, backups made)")
+
+    def test_enterprise_demo_leaves_the_own_lines_alone_and_takes_its_own_along(self) -> None:
+        saved = self.sm._read_settings_file().get("multiWan")
+        self.addCleanup(self.sm._update_settings_under_lock, lambda cur: cur.update({"multiWan": saved}) if saved else cur.pop("multiWan", None))
+        lines = lambda: [x["name"] for x in (self.sm._read_settings_file().get("multiWan") or {}).get("isps") or []]  # noqa: E731
+        for own in ([], [{"id": "isp-1", "name": "My line", "carrier": "Mine"}]):
+            self.sm._update_settings_under_lock(lambda cur, own=own: cur.update({"multiWan": {"isps": own}}))
+            had = self.sm.load_topology()["meta"]["version"]
+            self.assertEqual(self.call("POST", "/api/v55/demo/enterprise", {})[0], 200)
+            self.assertGreater(self.sm.load_topology()["meta"]["version"], had)
+            self.assertEqual(lines(), ["My line"] if own else ["HQ Primary Fiber", "HQ Backup 5G/Fiber"])
+            backup = self.sm._backups.list_backups()[0]["name"]
+            self.assertEqual(self.call("POST", "/api/backups/restore", {"name": backup})[0], 200)
+            self.assertEqual(lines(), ["My line"] if own else [])
 
 
 if __name__ == "__main__":
