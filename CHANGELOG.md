@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.28.1] — 2026-12-23
+
 ### Security
 - **SQL Server From Linux Was Not Encrypted**: Z9 on Linux with the `pymssql` package talked to SQL Server without encryption, and did not follow `trustServerCertificate=false`. The connection is now always encrypted, and the certificate is checked when you ask for it.
 - **Isolate Host Did Not Isolate Everything**: On Windows, programs with a firewall rule of their own still got out, and open ports such as file sharing and Remote Desktop stayed open. On Linux, incoming traffic and IPv6 were not blocked. Both directions are closed now, and if the endpoint cannot reach Z9 afterwards, it puts the network back by itself.
@@ -28,7 +30,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Isolated Before It Was**: The page showed an endpoint as isolated, in Safe Mode or with a canary as soon as the command was queued, also when it then failed.
 - **Watched Services Gave No Alert**: They were only looked at when you pressed *Scan Services*. A stopped one now gives an alert, which goes away when it runs again. Names with a dollar sign, such as `MSSQL$SQLEXPRESS`, work.
 - **Pull & Update Kept the Old Container**: It fetched the image and restarted the container, which still ran the old one. Containers made with Docker Compose are now replaced; for others Z9 says that it cannot.
-- **Macs Got Windows Commands**: Isolation, containers, logs, accounts and the registry sent PowerShell to Macs. They get their own commands now, which need no Python. Not yet tried on a real Mac.
+- **Macs Got Windows Commands**: Isolation, containers, logs, accounts and the registry sent PowerShell to Macs. They get their own commands now, which need no Python. Reading logs and services is tried on a real Mac, the rest is not.
 - **Deleted Files Went Unnoticed**: File integrity now also reports a watched file that is deleted, appears or cannot be read, and gives one alert for one change.
 - **Local Accounts**: Disabling, enabling or resetting an account that does not exist was reported as done. Names with spaces or letters such as ä work.
 - **The Page Kept Old Data**: After a scan, or after saving a customer, a group or a watchlist, the RMM page showed the old data until you refreshed it.

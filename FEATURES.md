@@ -4,7 +4,29 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: UniFi API Keys, Honest Reports and an RMM That Finishes the Job (v5.28.0)
+## Latest: Remote Sessions That End, Buttons That Tell the Truth and SQL Server From Docker (v5.28.1)
+
+### Remote Sessions
+- **Remote Desktop, web terminal and files**: nothing is typed before the user agrees, a closed window ends the session on the endpoint, and an ended session stays ended.
+- **Direct connection (WebRTC)** and **dropping a small file** on the remote screen work now.
+- **File manager**: a replaced file keeps its owner and rights on Linux and macOS.
+- The **session log** says how each session ended.
+
+### One Endpoint
+- **Every button follows its command** and shows the endpoint's own reason when it could not do it.
+- **Watched services** are checked every 5 minutes and **watched files** every hour. A new **administrator** gives an alert.
+- **Isolation** closes both directions, and undoes itself if the endpoint can no longer reach Z9.
+- **Containers**: scan an endpoint, start, stop, update and read logs from the fleet page.
+
+### Business Mode
+- **SQL Server** also from Docker and Linux, encrypted, tried on SQL Server 2022 Express.
+
+### Languages
+- About 180 older texts that were still English are translated.
+
+---
+
+## UniFi API Keys, Honest Reports and an RMM That Finishes the Job (v5.28.0)
 
 ### Map
 - **UniFi**: sign in to the console with an API key. Its LLDP neighbours fill the links, and its nearby Wi-Fi shows in the channel view.

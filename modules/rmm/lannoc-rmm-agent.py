@@ -31,7 +31,7 @@ import time
 import urllib.parse
 
 # Kept equal to the server's APP_VERSION (tests/test_lannoc_core.py checks it).
-AGENT_VERSION = "5.28.0-py"
+AGENT_VERSION = "5.28.1-py"
 MAX_TTL_SEC = 60
 DEFAULT_CONFIG = "/etc/lannoc-rmm/config.json"
 
