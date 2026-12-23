@@ -101,6 +101,12 @@ class SwosTests(DeviceCase):
     def switch(self, sys: str, link: str) -> Recorder:
         return self.device(lambda m, p, b: (200, {"/sys.b": sys, "/link.b": link}.get(p, "")))
 
+    def test_a_wrong_address_is_explained(self) -> None:
+        for host, key in (("", "hwErrHost"), ("192.0.2.1 x", "shErrHost")):
+            with self.assertRaises(KeyedError) as cm:
+                swos.validate_swos_host(host)
+            self.assertEqual(cm.exception.key, key)
+
     def test_swos(self) -> None:
         snap = self.fetch(self.switch(self.SYS, self.LINK))
         self.assertEqual((snap["identity"], snap["board"], snap["mac"], snap["portCount"], snap["uptimeSec"]), ("Syn", "CSS326", MAC + "20", 6, 100))

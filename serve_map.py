@@ -53,7 +53,7 @@ import zipfile
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 import urllib.parse
 from urllib.parse import parse_qs, unquote, urlparse
 

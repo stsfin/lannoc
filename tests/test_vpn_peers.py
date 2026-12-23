@@ -50,7 +50,7 @@ class WireGuardRuleTests(unittest.TestCase):
         self.assertEqual(peers[1]["endpoint"], "")
 
     def test_every_view_agrees_on_wireguard(self):
-        with mock.patch("subprocess.run", _run({"wg": WG_DUMP})):
+        with mock.patch("subprocess.run", _run({"wg": WG_DUMP})), mock.patch("time.time", lambda: NOW):  # the suite may run for minutes before this
             overlay = audit.get_vpn_overlay({})
             local = ops.fetch_vpn_peers()
         self.assertEqual((overlay["wireguard"]["online"], overlay["wireguard"]["total"]), (1, 3))
