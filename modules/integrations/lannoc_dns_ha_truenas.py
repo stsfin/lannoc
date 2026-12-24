@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_client_sync import ask_device_json, login_refused, not_this_service, refusal
-from lannoc_common import KeyedError, build_base_url, to_float
+from lannoc_common import KeyedError, build_base_url, open_url, to_float
 from lannoc_router import error_answer
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 from lannoc_metrics_probes import switched_on
@@ -268,7 +268,7 @@ def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeou
                 f"{base}/api/v2.0/pool",
                 headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
             )
-            with urllib.request.urlopen(req, timeout=timeout, context=ssl._create_unverified_context()) as resp:
+            with open_url(req, timeout, insecure=True) as resp:
                 raw_pools = json.loads(resp.read().decode("utf-8", errors="replace"))
         except Exception as exc:
             err_msg = str(exc)

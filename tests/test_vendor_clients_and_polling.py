@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
+import lannoc_containers as containers
 import lannoc_device_poll as poll
 import lannoc_dns_ha_truenas as truenas
 import lannoc_vendor_clients as clients
@@ -95,6 +96,10 @@ class ClientTests(unittest.TestCase):
         r = truenas.fetch_truenas_pools({"integrations": {"truenasHost": f"127.0.0.1:{dev.port}", "truenasApiKey": "syn-key"}})
         self.assertFalse(r["ok"])
         self.assertEqual(dev.calls, [], "https failed: no second try over http")
+        r = containers.fetch_truenas_apps(f"127.0.0.1:{dev.port}", "syn-key")
+        self.assertFalse(r["ok"])
+        self.assertEqual(dev.calls, [], "the same for the apps")
+        self.assertTrue(containers.fetch_truenas_apps(f"http://127.0.0.1:{dev.port}", "syn-key")["ok"], "typed with http://: as asked")
 
 
 class PollTests(unittest.TestCase):

@@ -19,6 +19,7 @@ import lannoc_git_backup  # noqa: F401  (git export is checked through the store
 import lannoc_msp
 import lannoc_noc_features
 import lannoc_ops_features
+from lannoc_common import KeyedError
 
 CFG_A = "/system identity set name=core-sw1\n/ip address add address=192.168.50.2/24\n"
 CFG_B = CFG_A + "/interface vlan add name=guest vlan-id=30\n"
@@ -32,7 +33,7 @@ def _fake_rest(content):
 
         def __exit__(self, *a):
             return False
-    return mock.patch.object(lannoc_noc_features.urllib.request, "urlopen", lambda *a, **k: Resp(content.encode()))
+    return mock.patch.object(lannoc_noc_features, "open_url", lambda *a, **k: Resp(content.encode()))
 
 
 class StoreCase(unittest.TestCase):
@@ -59,6 +60,36 @@ class NocBackupTests(StoreCase):
         self.assertIn("+/interface vlan add name=guest vlan-id=30", d["diff"])
         bad = lannoc_noc_features.diff_config_backups(self.data, "core-sw1", "../../settings.cfg", r2["file"])
         self.assertFalse(bad["ok"])
+
+    def pull(self, ssh, kind="routeros_rest", password="syn-pw"):
+        """A device without REST over https. ssh: what SSH answers. Returns the result, the addresses tried and the SSH calls."""
+        urls, calls = [], []
+
+        def closed(req, *a, **k):
+            urls.append(req.full_url)
+            raise OSError("closed")
+
+        def over_ssh(*a):
+            calls.append(a)
+            if isinstance(ssh, Exception):
+                raise ssh
+            return ssh
+        with mock.patch.object(lannoc_noc_features, "open_url", closed), \
+             mock.patch.object(lannoc_noc_features, "run_with_password", over_ssh):
+            return lannoc_noc_features.backup_device_config(self.data, "sw", "192.0.2.7", kind, "admin", password, 2222), urls, calls
+
+    def test_the_password_never_goes_over_http(self):
+        res, urls, calls = self.pull(CFG_A)
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(urls, ["https://192.0.2.7/rest/export"])
+        self.assertEqual(calls[0][:5], ("192.0.2.7", 2222, "admin", "syn-pw", "/export terse"))
+        self.assertEqual(self.pull(CFG_A, kind="cisco")[2][0][4], "show running-config")
+
+    def test_a_refused_or_empty_answer_saves_nothing(self):
+        refused = KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.")
+        self.assertEqual(self.pull(refused)[0]["error_key"], "vndErrLogin")
+        self.assertFalse(self.pull("  \n")[0]["ok"])
+        self.assertEqual(lannoc_noc_features.list_config_backups(self.data, "sw")["files"], [])
 
     def test_scheduled_backup_alerts_on_drift_for_ids_with_dots(self):
         # The scheduler used to look in "192.168.50.2/" while the file went to "192_168_50_2/".
@@ -207,6 +238,9 @@ class GitExportAndSafetyTests(StoreCase):
         lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", CFG_A)
         sent = []
         class _Req:
+            def is_admin(self):
+                return True
+
             data_dir = self.data
             def query(self, k, default=""):
                 return {"device": "core-sw1", "a": "abc", "b": "xyz"}.get(k, default)

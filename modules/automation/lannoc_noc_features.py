@@ -26,11 +26,14 @@ from typing import Any
 
 import lannoc_config_backup as _cfgstore
 from lannoc_common import (  # noqa: F401
+    KeyedError,
+    open_url,
     now_iso as _now_iso,
     read_json as _read_json,
     write_json as _write_json,
 )
 from lannoc_ops import validate_ipv4
+from ssh_password import run_with_password
 
 # Re-exports keeping all legacy `from lannoc_noc_features import ...` callers intact
 from lannoc_port_scanner import (  # noqa: F401
@@ -99,36 +102,36 @@ def backup_device_config(
 
     if kind_l == "routeros_rest":
         auth = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
-        for scheme in ("https", "http"):
-            try:
-                req = urllib.request.Request(
-                    f"{scheme}://{ip_norm}/rest/export",
-                    data=json.dumps({}).encode("utf-8"),
-                    headers={"Authorization": f"Basic {auth}", "Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=8, context=ctx if scheme == "https" else None) as resp:
-                    content = resp.read().decode("utf-8", errors="replace")
-                    break
-            except Exception:
-                continue
+        # Never http:// on its own: the password would cross the network readable. Without https:// SSH is tried.
+        try:
+            req = urllib.request.Request(
+                f"https://{ip_norm}/rest/export",
+                data=b"{}",
+                headers={"Authorization": f"Basic {auth}", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with open_url(req, 8, insecure=True) as resp:
+                content = resp.read().decode("utf-8", errors="replace")
+        except Exception:
+            pass
+
+    remote_cmd = "/export terse" if "routeros" in kind_l else "show running-config"
+    if not content and password:
+        try:
+            content = run_with_password(ip_norm, int(port or 22), str(username or "admin"), str(password), remote_cmd, 15.0)
+        except KeyedError as exc:
+            return exc.refusal()
+        if not content.strip():
+            return {"ok": False, "error": "Empty SSH config output"}
 
     if not content:
         ssh_bin = shutil.which("ssh")
         if not ssh_bin:
             return {"ok": False, "error": "SSH client not available and REST export failed"}
-        remote_cmd = "/export terse" if "routeros" in kind_l else "show running-config"
         safe_user = re.sub(r"[^a-zA-Z0-9._-]", "", str(username or "admin")).lstrip("-") or "admin"
-        cmd = []
-        run_env = os.environ.copy()
-        if password and shutil.which("sshpass"):
-            cmd = ["sshpass", "-e"]
-            run_env["SSHPASS"] = str(password)
-        cmd += [
+        cmd = [  # without a password: the SSH key of the server
             ssh_bin,
+            "-o", "BatchMode=yes",
             "-o", "StrictHostKeyChecking=no",
             "-o", "UserKnownHostsFile=/dev/null",
             "-o", "ConnectTimeout=6",
@@ -138,7 +141,7 @@ def backup_device_config(
             remote_cmd,
         ]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15, env=run_env)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
             if proc.returncode != 0 or not proc.stdout.strip():
                 return {"ok": False, "error": (proc.stderr or "Empty SSH config output").strip()[:300]}
             content = proc.stdout
