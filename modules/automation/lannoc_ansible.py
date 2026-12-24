@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from business_mode import get_session_user
-from lannoc_common import KeyedError, node_macs, number_between, open_url, replace_file, secret_for, service_refused, url_without_secrets
+from lannoc_common import KeyedError, no_permission, node_macs, number_between, open_url, replace_file, secret_for, service_refused, url_without_secrets
 
 
 _jobs_lock = threading.Lock()
@@ -520,7 +520,7 @@ def _may_run(req: Any) -> bool:
 
 
 def _no_permission(req: Any, perm: str) -> None:
-    req.send(403, {"ok": False, "error": f"Missing permission: {perm}"})
+    req.send(403, no_permission(perm))
 
 
 def _route_playbooks_get(req: Any) -> None:

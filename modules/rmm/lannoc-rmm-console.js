@@ -2074,7 +2074,7 @@
         _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
         return true;
       }
-      showToast(res.error || t("v68StepUpSsoFailed", "SSO verification failed."), "err");
+      showToast(window.LanMapCore.serverText(res.error_key || "v68StepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
       return false;
     }
     showToast(t("v68StepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");

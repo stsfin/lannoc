@@ -30,7 +30,7 @@
     const txt = await r.text();
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    if (!r.ok) throw window.LanMapCore.errorFrom(j, r.status);
     return j || {};
   }
 
@@ -100,7 +100,7 @@
         <input id="v35-oidc-ge" type="text" placeholder="${esc(t("v37OidcEngGrpPh", "Engineer group (default: Network Engineers)"))}" value="${esc(c.engineerGroup || "")}" style="flex:1;min-width:130px" />
         <input id="v35-oidc-go" type="text" placeholder="${esc(t("v37OidcOpGrpPh", "Operator group (default: Operators)"))}" value="${esc(c.operatorGroup || "")}" style="flex:1;min-width:130px" />
       </div>
-      <div class="hint" id="v35-oidc-msg" style="margin-top:6px"></div>
+      <div class="hint" id="v35-oidc-msg" style="margin-top:6px">${c.needsBusinessMode ? `⚠️ ${esc(t("oidcNeedsBm", "Single sign-on needs Business Mode, which is off. Until then nobody sees the sign-in button."))}` : ""}</div>
     `;
     card.querySelector("#v35-oidc-preset")?.addEventListener("change", (ev) => {
       const p = PRESETS[ev.target.value];
@@ -132,8 +132,11 @@
             operatorGroup: card.querySelector("#v35-oidc-go")?.value?.trim() || "",
           }),
         });
+        const secretGone = Boolean(_oidcCfg?.hasSecret && !res.config?.hasSecret);
         _oidcCfg = res.config || _oidcCfg;
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        mountOidcSettingsCard();
+        const done = document.getElementById("v35-oidc-msg");
+        done.textContent = [t("v24SavedOk", "✓ Saved."), secretGone ? t("errSecretNewAddress", "The address changed. Enter the password or token again.") : "", done.textContent].filter(Boolean).join(" ");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }

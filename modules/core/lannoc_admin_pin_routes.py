@@ -11,21 +11,22 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
-from business_mode import get_session_user
+from business_mode import get_session_user, logout_session
+from lannoc_common import KeyedError
 from lannoc_saved_views import is_valid_guest_token
 
 
 class _Refused(Exception):
     """Ends a change before anything is saved, with the answer to send."""
 
-    def __init__(self, status: int, error: str, **more: Any) -> None:
+    def __init__(self, status: int, error: str, key: str = "", params: dict[str, Any] | None = None, **more: Any) -> None:
         super().__init__(error)
         self.status = status
-        self.answer = {"ok": False, **more, "error": error}
+        self.answer = {"ok": False, **more, **({"error_key": key, "error_params": params or {}} if key else {}), "error": error}
 
 
 def _too_many(wait: int) -> _Refused:
-    return _Refused(429, f"Too many attempts. Try again in {wait} s.", retryAfterSec=wait)
+    return _Refused(429, f"Too many attempts. Try again in {wait} s.", "authTooManyAttempts", {"s": wait}, retryAfterSec=wait)
 
 
 def _json_body(req: Any) -> dict[str, Any]:
@@ -51,9 +52,11 @@ def _answer(req: Any, what: str, handler: Any) -> None:
 def _checked_new_pin(si: dict[str, Any], pin: Any, name: str) -> str:
     shortest, longest = si["pin_length"]
     if pin is None or isinstance(pin, bool) or len(str(pin)) < shortest:
-        raise _Refused(400, f"{name} must be at least {shortest} characters")
+        raise _Refused(400, f"{name} must be at least {shortest} characters", "authPinTooShort", {"n": shortest})
     if len(str(pin)) > longest:
-        raise _Refused(400, f"{name} is too long")
+        raise _Refused(400, f"{name} is too long", "authPinTooLong")
+    if str(pin) != str(pin).strip():  # some fields leave out such spaces, and the PIN would then be wrong
+        raise _Refused(400, f"{name} cannot start or end with a space", "authPinSpaces")
     return str(pin)
 
 
@@ -105,10 +108,10 @@ def _setup(req: Any) -> None:
     with si["settings_lock"]:
         sec = _saved_security(req.settings(), si)
         if str(sec.get("pinHash") or "").strip():
-            raise _Refused(409, "Admin PIN is already set. Use Unlock instead.")
+            raise _Refused(409, "Admin PIN is already set. Use Unlock instead.", "authPinAlreadySet")
         if not si["check_setup_token"](body.get("setupToken")):
             si["throttle"].failure(key)
-            raise _Refused(401, "Invalid setup token. Copy it from the server log or setup-token.txt in the data folder.")
+            raise _Refused(401, "Invalid setup token. Copy it from the server log or setup-token.txt in the data folder.", "authSetupTokenInvalid")
         token = _save_new_pin(req, si, sec, pin)
     si["end_setup"]()
     si["throttle"].success(key)
@@ -128,7 +131,7 @@ def _unlock(req: Any) -> None:
     if wait:
         raise _too_many(wait)
     if pin is None or isinstance(pin, bool) or not si["auth"].verify_pin(str(pin), pin_hash):
-        raise _Refused(401, "Invalid PIN")
+        raise _Refused(401, "Invalid PIN", "invalidPin")
     si["throttle"].success(key)
     req.send(200, {"ok": True, "token": si["auth"].issue_token(), "expiresInSec": si["auth"].TOKEN_TTL_SEC})
 
@@ -142,18 +145,21 @@ def _set_pin(req: Any) -> None:
         pin_hash = str(sec.get("pinHash") or "").strip()
         if not pin_hash:
             # The first PIN can only be set through /api/auth/setup (requires the setup token).
-            raise _Refused(401, "Admin PIN setup required", setupRequired=True)
+            raise _Refused(401, "Admin PIN setup required", "authSetupRequired", setupRequired=True)
         if body.get("clearPin") is True:
-            raise _Refused(400, "The Admin PIN is mandatory and cannot be removed. Set a new PIN instead.")
+            raise _Refused(400, "The Admin PIN is mandatory and cannot be removed. Set a new PIN instead.", "authPinCannotRemove")
         wait = si["throttle"].retry_after(key)
         if wait:
             raise _too_many(wait)
         old = body.get("currentPin")
-        if not si["auth"].is_valid_token(req.headers.get("X-LanMap-Token")) and not (
-                old is not None and not isinstance(old, bool) and si["auth"].verify_pin(str(old), pin_hash)):
+        if old in (None, ""):
+            allowed = si["auth"].is_valid_token(req.headers.get("X-LanMap-Token"))
+        else:  # optional while unlocked, but checked when it is given
+            allowed = not isinstance(old, bool) and si["auth"].verify_pin(str(old), pin_hash)
+        if not allowed:
             if old:
                 si["throttle"].failure(key)
-            raise _Refused(401, "Current PIN or valid admin token required", locked=True)
+            raise _Refused(401, "Current PIN or valid admin token required", "authErrCurrentPin", locked=True)
         token = _save_new_pin(req, si, sec, _checked_new_pin(si, body.get("newPin"), "New PIN"))
         si["throttle"].success(key)
     req.service("log")("Admin PIN updated")
@@ -177,6 +183,10 @@ def _route_lock(req: Any) -> None:
     for tok in {req.headers.get("X-LanMap-Token"), req.http._cookie_token()}:
         if tok:
             auth.revoke_token(tok)
+            try:
+                logout_session(req.settings(), tok)
+            except Exception as exc:  # the database is down: a session there ends by itself
+                req.service("log")(f"The Business Mode session was not ended: {exc}")
     req.http._set_session_cookie("")
     req.send(200, {"ok": True})
 
@@ -184,9 +194,12 @@ def _route_lock(req: Any) -> None:
 def _route_api_key(req: Any) -> None:
     auth = req.service("sign_in")["auth"]
     if req.service("is_pin_enabled") and not auth.is_valid_token(req.headers.get("X-LanMap-Token")):
-        req.send(401, {"ok": False, "error": "Unlock Admin PIN first to manage API keys"})
+        req.send(401, _Refused(401, "Unlock Admin PIN first to manage API keys", "apiKeyErrUnlock").answer)
         return
-    revoke = str(req.body(allow_empty=True).get("action") or "generate").strip().lower() == "revoke"
+    action = str(req.body(allow_empty=True).get("action") or "generate").strip().lower()
+    if action not in ("generate", "create", "revoke"):  # a new key ends the old one
+        raise ValueError('action must be "generate" or "revoke"')
+    revoke = action == "revoke"
     key = "" if revoke else "lm_" + secrets.token_urlsafe(24)
 
     def change(cur: dict[str, Any]) -> None:
@@ -199,9 +212,10 @@ def _route_api_key(req: Any) -> None:
 def _ways_to_sign_in(saved: dict[str, Any]) -> dict[str, bool]:
     oidc = saved.get("oidc") if isinstance(saved.get("oidc"), dict) else {}
     sec = saved.get("security") if isinstance(saved.get("security"), dict) else {}
+    business = bool((saved.get("businessMode") or {}).get("enabled"))
     return {
-        "businessEnabled": bool((saved.get("businessMode") or {}).get("enabled")),
-        "oidcEnabled": bool(oidc.get("enabled") and oidc.get("issuerUrl") and oidc.get("clientId")),
+        "businessEnabled": business,
+        "oidcEnabled": bool(business and oidc.get("enabled") and oidc.get("issuerUrl") and oidc.get("clientId")),
         "pinEnabled": bool(sec.get("pinHash")),
     }
 
@@ -225,11 +239,13 @@ def _route_require_login_get(req: Any) -> None:
 
 
 def _route_require_login_post(req: Any) -> None:
-    want = bool(req.body().get("requireLogin"))
+    want = req.body().get("requireLogin")
+    if not isinstance(want, bool):  # anything else used to open the server to everyone
+        raise ValueError("requireLogin must be true or false")
 
     def change(cur: dict[str, Any]) -> None:
         if want and not any(_ways_to_sign_in(cur).values()):
-            raise ValueError("Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
+            raise KeyedError("v37ReqLoginNeedAuth", "Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
         cur["security"] = {**(cur["security"] if isinstance(cur.get("security"), dict) else {}), "requireLogin": want}
     si = req.service("sign_in")
     with si["settings_lock"]:

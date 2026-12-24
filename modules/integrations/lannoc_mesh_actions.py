@@ -32,7 +32,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 from lannoc_cloud_hybrid import _ssl_ctx
-from lannoc_common import KeyedError, number_between
+from lannoc_common import KeyedError, no_permission, number_between
 from lannoc_sso_totp import _http_json
 
 # ── 2. Tailscale / Headscale / NetBird Live VPN Mesh ────────────────────────
@@ -293,7 +293,7 @@ def save_proxmox_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
 
 def _route_proxmox_config_get(req: Any) -> None:
     if not req.is_admin():
-        req.send(403, {"ok": False, "error": "Missing permission: settings:write"})
+        req.send(403, no_permission("settings:write"))
         return
     req.send(200, {"ok": True, "config": proxmox_public_config(req.settings())})
 

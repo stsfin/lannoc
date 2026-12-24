@@ -316,6 +316,7 @@
         const isUnlockCall = /\/api\/auth\/unlock(?:[?#]|$)/.test(urlStr);
         if (!isUnlockCall) {
           const payload = await resp.clone().json().catch(() => null);
+          if (payload?.requireLogin) window.dispatchEvent(new CustomEvent("lanmap:login-required"));
           const isAuthLock = Boolean(payload && (payload.locked || /Admin PIN|API Key required|Business Mode login/i.test(String(payload.error || ""))));
           if (isAuthLock) {
             setAuthToken("");
@@ -324,7 +325,7 @@
             authState.unlocked = false;
             localReadOnlyOverride = null;
             applyAuthState();
-            openPinModal(payload.error || "Admin PIN required to perform this action.");
+            openPinModal(window.LanMapCore.serverText(payload.error_key, payload.error, payload.error_params));
           }
         }
       }
@@ -430,9 +431,6 @@
     const roChk = byId("set-readonly-default");
     if (roChk) roChk.checked = Boolean(authState.readOnlyDefault);
 
-    const clearPinBtn = byId("btn-clear-pin");
-    if (clearPinBtn) clearPinBtn.disabled = !authState.pinEnabled;
-
     const curPinInp = byId("set-pin-current");
     if (curPinInp) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -517,9 +515,9 @@
   async function submitPinUnlock() {
     const inp = byId("pin-modal-input");
     const btn = byId("btn-pin-submit");
-    const pin = (inp?.value || "").trim();
-    if (!pin) {
-      showBoxMsg("pin-modal-msg", "err", "Enter the Admin PIN.");
+    const pin = inp?.value || "";
+    if (!pin.trim()) {
+      showBoxMsg("pin-modal-msg", "err", window.LanMapCore.serverText("authEnterPin", "Enter your Admin PIN"));
       inp?.focus();
       return;
     }
@@ -533,8 +531,7 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.token) {
-        const rawErr = String(res.error || "Invalid PIN");
-        throw new Error(/invalid pin/i.test(rawErr) ? (window.LanMapI18n?.t?.("ui.invalidPin", "Invalid PIN") || "Invalid PIN") : rawErr);
+        throw window.LanMapCore.errorFrom(res, resp.status);
       }
       setAuthToken(res.token);
       authState.pinEnabled = true;
@@ -546,10 +543,8 @@
       window.LanNocModules?.mountModulesCard?.();  // the module switches could not be read before signing in
       app?.flashBanner?.(window.LanMapI18n?.t?.("ui.adminUnlockedBanner", "🔓 Admin mode unlocked") || "🔓 Admin mode unlocked", 4000);
     } catch (err) {
-      const m = String(err?.message || "Invalid PIN");
-      const msg = /failed to fetch/i.test(m)
-        ? (window.LanMapI18n?.t?.("ui.failedToFetch", "Network error: failed to reach server") || m)
-        : (/invalid pin/i.test(m) ? (window.LanMapI18n?.t?.("ui.invalidPin", "Invalid PIN") || m) : m);
+      const m = String(err?.message || "");
+      const msg = /failed to fetch/i.test(m) ? window.LanMapCore.serverText("failedToFetch", m) : m;
       showBoxMsg("pin-modal-msg", "err", msg);
       if (inp) {
         inp.focus();
@@ -601,19 +596,13 @@
         body: JSON.stringify({ security: { readOnlyDefault: nextVal } })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       localReadOnlyOverride = null;
       onSettingsLoaded(res);
-      showBoxMsg(
-        "set-auth-msg",
-        "ok",
-        nextVal
-          ? "✓ Read-Only default enabled for new sessions."
-          : "✓ Read-Only default disabled."
-      );
+      showBoxMsg("set-auth-msg", "ok", window.LanMapCore.serverText("v24SavedOk", "✓ Saved."));
     } catch (err) {
       chk.checked = Boolean(authState.readOnlyDefault);
-      showBoxMsg("set-auth-msg", "err", `Failed to update read-only setting: ${err.message}`);
+      showBoxMsg("set-auth-msg", "err", `⚠ ${err.message}`);
     }
   }
 
@@ -622,7 +611,7 @@
     const newEl = byId("set-pin-new");
     const btn = byId("btn-set-pin");
     const currentPin = curEl?.value || "";
-    const newPin = (newEl?.value || "").trim();
+    const newPin = newEl?.value || "";
 
     showBoxMsg("set-auth-msg", "", "");
     const minLen = Number(window.__lanmapPinMinLength) || 6;
@@ -640,7 +629,7 @@
         body: JSON.stringify({ currentPin, newPin })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       if (res.token) setAuthToken(res.token);
       if (curEl) curEl.value = "";
       if (newEl) newEl.value = "";
@@ -648,40 +637,9 @@
       await refreshAuthStatus();
       showBoxMsg("set-auth-msg", "ok", window.LanMapI18n?.t?.("ui.pinSavedUnlocked", "✓ Admin PIN saved and session unlocked.") || "✓ Admin PIN saved and session unlocked.");
     } catch (err) {
-      showBoxMsg("set-auth-msg", "err", `Failed to set PIN: ${err.message}`);
+      showBoxMsg("set-auth-msg", "err", `⚠ ${err.message}`);
     } finally {
       if (btn) btn.disabled = false;
-    }
-  }
-
-  async function submitClearPin() {
-    if (!confirm(window.LanMapI18n?.t?.("ui.pinRemoveConfirm", "Remove the Admin PIN lock? Anyone with network access will be able to edit the topology unless Read-Only Default is enabled.") || "Remove the Admin PIN lock? Anyone with network access will be able to edit the topology unless Read-Only Default is enabled.")) {
-      return;
-    }
-    const curEl = byId("set-pin-current");
-    const newEl = byId("set-pin-new");
-    const btn = byId("btn-clear-pin");
-    const currentPin = curEl?.value || "";
-    showBoxMsg("set-auth-msg", "", "");
-    if (btn) btn.disabled = true;
-    try {
-      const resp = await fetch(apiUrl("/api/auth/set-pin"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPin, clearPin: true })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      setAuthToken("");
-      if (curEl) curEl.value = "";
-      if (newEl) newEl.value = "";
-      localReadOnlyOverride = null;
-      await refreshAuthStatus();
-      showBoxMsg("set-auth-msg", "ok", window.LanMapI18n?.t?.("ui.pinRemoved", "✓ Admin PIN removed.") || "✓ Admin PIN removed.");
-    } catch (err) {
-      showBoxMsg("set-auth-msg", "err", `Failed to clear PIN: ${err.message}`);
-    } finally {
-      applyAuthState();
     }
   }
 
@@ -2619,9 +2577,6 @@
     const setPinBtn = byId("btn-set-pin");
     if (setPinBtn) setPinBtn.addEventListener("click", submitSetPin);
 
-    const clearPinBtn = byId("btn-clear-pin");
-    if (clearPinBtn) clearPinBtn.addEventListener("click", submitClearPin);
-
     const exportCsvBtn = byId("btn-export-csv");
     if (exportCsvBtn) exportCsvBtn.addEventListener("click", exportCsv);
 
@@ -2717,6 +2672,7 @@
     byId("btn-test-windows")?.addEventListener("click", (e) => testIntegrationConn("windows", e.currentTarget));
     byId("btn-gen-api-key")?.addEventListener("click", async () => {
       const msgEl = byId("set-apikey-msg");
+      if (!byId("btn-revoke-api-key")?.disabled && !(await window.LanMapUI.confirm(window.LanMapCore.serverText("apiKeyNewAsk", "Create a new API key? The current one stops working at once."), { danger: true }))) return;
       try {
         const resp = await fetch(apiUrl("/api/auth/api-key"), {
           method: "POST",
@@ -2724,7 +2680,7 @@
           body: JSON.stringify({ action: "generate" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
         if (msgEl) {
           const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
           msgEl.classList.remove("hidden");
@@ -2738,6 +2694,7 @@
     });
     byId("btn-revoke-api-key")?.addEventListener("click", async () => {
       const msgEl = byId("set-apikey-msg");
+      if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText("apiKeyRevokeAsk", "Revoke the API key? Programs that use it lose access at once."), { danger: true }))) return;
       try {
         const resp = await fetch(apiUrl("/api/auth/api-key"), {
           method: "POST",
@@ -2745,7 +2702,7 @@
           body: JSON.stringify({ action: "revoke" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
         if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = window.LanMapI18n?.t?.("ui.apiKeyRevoked", "🗑 API Key revoked.") || "🗑 API Key revoked."; }
         const revBtn = byId("btn-revoke-api-key");
         if (revBtn) revBtn.disabled = true;

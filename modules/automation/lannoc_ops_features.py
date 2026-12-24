@@ -72,7 +72,6 @@ from lannoc_sso_totp import (  # noqa: F401
     save_oidc_config,
     setup_user_totp,
     verify_totp,
-    verify_user_totp_login,
 )
 from lannoc_mesh_actions import (  # noqa: F401
     _UnixHTTPConnection,

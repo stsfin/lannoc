@@ -283,7 +283,7 @@
             try {
               const r = await fetch("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: inp.value }) });
               const j = await r.json().catch(() => ({}));
-              if (!r.ok || !j.token) throw new Error(j.error || t("v69StPinWrong", "Wrong PIN."));
+              if (!r.ok || !j.token) throw new Error(t(j.error_key || "v69StPinWrong", j.error || "Wrong PIN.").replace("{s}", j.error_params?.s ?? ""));
               try { localStorage.setItem("lanmap_admin_token_v1", j.token); sessionStorage.setItem("lanmap_auth_token_v1", j.token); } catch (_) {}
               inp.value = "";
               close();
@@ -295,9 +295,10 @@
         bd.style.display = "flex";
         setTimeout(() => $("m-pin-input")?.focus(), 40);
       };
-      $("m-pin-btn").addEventListener("click", () => {
+      $("m-pin-btn").addEventListener("click", async () => {
         if (!token()) { openPin(); return; }
         if (!confirm(t("v69MobLockQ", "Lock the Admin session on this phone?"))) return;
+        try { await fetch("/api/auth/lock", { method: "POST", headers: { "X-LanMap-Token": token() } }); } catch (_) {}
         try { localStorage.removeItem("lanmap_admin_token_v1"); sessionStorage.removeItem("lanmap_auth_token_v1"); } catch (_) {}
         showAuth();
         load();

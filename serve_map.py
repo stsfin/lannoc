@@ -133,7 +133,7 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import KeyedError, main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
+from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -5676,6 +5676,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             "ok": False,
             "setupRequired": True,
             "locked": True,
+            "error_key": "authSetupRequired",
             "error": "Admin PIN setup required. Open the web UI and enter the setup token from the server log.",
         })
 
@@ -5816,7 +5817,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8",
                                  b"window.TOPOLOGY_DATA = null; window.LANMAP_LOGIN_REQUIRED = true;\n")
                 return
-            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error_key": "authLoginRequired", "error": "Login required"})
             return
         if path.startswith("/api/v56/rmm-agent/") and (qs.get("agent_id") or qs.get("agentId")):
             why = self._rmm_agent_scope_refusal([*qs.get("agent_id", []), *qs.get("agentId", [])])
@@ -5923,7 +5924,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 and not path.startswith(LOGIN_GATE_EXEMPT_POST_PREFIXES)
                 and _is_require_login()
                 and not self._post_session_ok()):
-            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error_key": "authLoginRequired", "error": "Login required"})
             return
         # Whatever the Content-Type says: the routes read the body as JSON in any case.
         if path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS:
@@ -5974,6 +5975,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.UNAUTHORIZED, {
                         "ok": False,
                         "locked": True,
+                        "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
                         "error": "Business Mode login or Admin PIN required" if _bm_on else "Admin PIN or API Key required",
                     })
                     return
@@ -5981,7 +5983,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     perms = set(_bm_usr.get("permissions") or [])
                     req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
                     if req_perm not in perms:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"Missing permission: {req_perm}"})
+                        self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
                         return
 
         if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):

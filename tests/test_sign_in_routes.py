@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import http.client
+import http.server
 import json
 import re
 import socket
@@ -58,7 +59,15 @@ class SignInRouteTests(LiveServerCase):
         return st, json.loads(raw)
 
     def code(self, secret: str) -> str:
+        left = 30 - time.time() % 30
+        if left < 2:  # not one that ends before it arrives
+            time.sleep(left)
         return sso._totp_at(secret, int(time.time() // 30))
+
+    def earlier(self, secret: str) -> str:
+        """The code before the current one: still good, and leaves the current one for the next step."""
+        self.code(secret)
+        return sso._totp_at(secret, int(time.time() // 30) - 1)
 
     def get(self, path: str, **headers: str) -> tuple[int, str, http.client.HTTPMessage]:
         """Without following redirects."""
@@ -86,6 +95,7 @@ class SignInRouteTests(LiveServerCase):
 
     def test_changing_the_pin_ends_other_sessions(self) -> None:
         for body, tok, want in (({"newPin": "another-pin-1"}, "", 401), ({"currentPin": "wrong", "newPin": "another-pin-1"}, "", 401),
+                                ({"currentPin": "wrong", "newPin": "another-pin-1"}, self.token, 401),
                                 ({"newPin": "1"}, self.token, 400), ({"clearPin": True}, self.token, 400), ({"newPin": "x" * 5000}, self.token, 400)):
             self.assertEqual(self.as_user(tok, "POST", "/api/auth/set-pin", body)[0], want, str(body)[:60])
         old = self.token
@@ -145,7 +155,7 @@ class SignInRouteTests(LiveServerCase):
         st, res = self.as_user(ann, "POST", "/api/v37/totp/setup", {})  # everyone may protect their own account
         self.assertEqual((st, res.get("username")), (200, "ann"), res)
         self.assertEqual(self.as_user(ann, "POST", "/api/v37/totp/enable", {"code": "000"})[0], 400)
-        self.assertEqual(self.as_user(ann, "POST", "/api/v37/totp/enable", {"code": self.code(res["secret"])})[0], 200)
+        self.assertEqual(self.as_user(ann, "POST", "/api/v37/totp/enable", {"code": self.earlier(res["secret"])})[0], 200)
         self.assertTrue(self.as_user(ann, "GET", "/api/v37/totp/status")[1]["enabled"])
         secret = res["secret"]
         for path in ("setup", "disable", "enable"):  # but not touch another one
@@ -167,7 +177,7 @@ class SignInRouteTests(LiveServerCase):
     def test_a_name_the_database_takes_for_the_same_still_needs_the_code(self) -> None:
         self.business(ann="Viewers")
         secret = self.call("POST", "/api/v37/totp/setup", {"username": "ann"})[1]["secret"]
-        self.assertEqual(self.call("POST", "/api/v37/totp/enable", {"username": "ann", "code": self.code(secret)})[0], 200)
+        self.assertEqual(self.call("POST", "/api/v37/totp/enable", {"username": "ann", "code": self.earlier(secret)})[0], 200)
         real = bm.SQLiteWireClient.query  # MySQL and SQL Server compare names without accents by default
         self.patch(bm.SQLiteWireClient, "query", lambda s, q, *a: real(s, q.replace("'änn'", "'ann'"), *a))
         self.assertEqual(self.login("änn")[1].get("requiresTotp"), True)
@@ -235,15 +245,16 @@ class SignInRouteTests(LiveServerCase):
         self.assertEqual(self.as_user(tok, "GET", "/api/v34/business/me")[1]["user"]["groups"], ["Administrators"])
         self.assertIn("HttpOnly", hdr["Set-Cookie"])
         self.assertEqual({v for _, v in asked}, {True})  # the provider's certificate is checked
-        self.assertEqual(self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)[0], 400)  # once
+        self.assertEqual(self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)[0], 302)  # once
 
     def test_single_sign_on_started_in_another_browser_is_refused(self) -> None:
         self.business()
         self.provider({"preferred_username": "mallory"})
         state, _ = self.start()
-        self.assertEqual(self.get(f"/api/v35/oidc/callback?code=c&state={state}")[0], 400)
+        self.assertEqual(self.get(f"/api/v35/oidc/callback?code=c&state={state}")[2]["Location"], "/#sign-in-error=signInErrSsoState")
 
     def test_return_address_with_built_in_https(self) -> None:
+        self.business()
         self.provider({})
         self.patch(ssl, "SSLSocket", socket.socket)  # as if this connection were HTTPS
         _, _, hdr = self.get("/api/v35/oidc/login")
@@ -252,6 +263,7 @@ class SignInRouteTests(LiveServerCase):
         self.assertIn("Secure", hdr["Set-Cookie"])
 
     def test_own_certificate_authority_can_be_allowed(self) -> None:
+        self.business()
         asked = self.provider({}, verifySsl=False)
         self.start()
         self.assertEqual({v for _, v in asked}, {False})
@@ -262,7 +274,7 @@ class SignInRouteTests(LiveServerCase):
         cfg = self.business()
         self.provider({"preferred_username": "admin", "email": "someone@example.com"})
         state, cookies = self.start()
-        self.assertEqual(self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)[0], 400)
+        self.assertEqual(self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)[2]["Location"], "/#sign-in-error=signInErrSsoAdmin")
         with bm.open_db_client(cfg["dsn"]) as db:
             got = db.query("SELECT g.name FROM lanmap_user_groups ug JOIN lanmap_security_groups g ON g.id = ug.group_id JOIN lanmap_users u ON u.id = ug.user_id WHERE u.username = 'admin';")
         self.assertEqual([r["name"] for r in got], ["Administrators"])
@@ -276,6 +288,225 @@ class SignInRouteTests(LiveServerCase):
         self.assertEqual((full["adminEmails"], full["hasSecret"]), ("boss@example.com", True))
         self.assertNotIn("syn-secret", json.dumps(full))
         self.assertEqual(self.call("POST", "/api/v35/oidc/config", {"enabled": False}, token=False)[0], 401)
+
+    # --- found when the sign-in was read again -----------------------------------------------------------------------
+    def back(self, state: str, cookies: str, more: str = "&code=c") -> tuple[int, str, str]:
+        """The provider sends the browser back: (status, page, Location)"""
+        st, page, hdr = self.get(f"/api/v35/oidc/callback?state={state}{more}", Cookie=cookies)
+        return st, page, str(hdr["Location"] or "")
+
+    def with_code(self, name: str, tok: str) -> str:
+        """Turns 2FA on for the account and gives its secret."""
+        secret = self.as_user(tok, "POST", "/api/v37/totp/setup", {"username": name})[1]["secret"]
+        self.assertEqual(self.as_user(tok, "POST", "/api/v37/totp/enable", {"username": name, "code": self.earlier(secret)})[0], 200)
+        return secret
+
+    def test_an_email_address_the_provider_has_not_checked_gives_no_rights(self) -> None:
+        self.business()
+        for said in (False, "false"):
+            self.provider({"preferred_username": "mallory", "email": "boss@example.com", "email_verified": said})
+            st, page, where = self.back(*self.start())
+            self.assertEqual((st, where, "lmb_" in page), (302, "/#sign-in-error=signInErrSsoEmail", False), said)
+        self.provider({"preferred_username": "boss", "email": "boss@example.com", "email_verified": True})
+        self.assertIn("lmb_", self.back(*self.start())[1])
+        # Keycloak and Authentik mark every address so by default: that must not lock out people whose rights come from groups.
+        self.provider({"preferred_username": "eve", "email": "eve@example.com", "email_verified": False, "groups": ["Operators"]})
+        self.assertIn("lmb_", self.back(*self.start())[1])
+
+    def test_the_client_secret_does_not_follow_a_redirect(self) -> None:
+        got = []
+
+        class Provider(http.server.BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                got.append(self.path)
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                self.send_response(302)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+
+            def do_GET(self) -> None:
+                got.append((self.path, self.headers.get("Authorization")))
+                self.send_response(302 if self.path != "/elsewhere" else 200)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+
+            def log_message(self, *a) -> None:
+                pass
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        for kw in ({"method": "POST", "body": b"client_secret=syn"}, {"headers": {"Authorization": "Bearer syn"}}):
+            with self.assertRaises(ValueError):
+                sso._http_json(base + "/token", **kw)
+        self.assertEqual(got, ["/token", ("/token", "Bearer syn")])
+
+    def test_a_code_works_once(self) -> None:
+        self.business(ann="Viewers")
+        secret = self.with_code("ann", self.login("ann")[1]["token"])
+        code = self.code(secret)
+        self.assertEqual(self.login("ann", code=code)[0], 200)
+        st, res = self.login("ann", code=code)
+        self.assertEqual((st, res.get("error_key")), (401, "signInErrCodeUsed"))
+
+    def test_own_2fa_is_not_turned_off_or_replaced_without_a_code(self) -> None:
+        self.business(ann="Viewers", uma="Administrators")
+        ann, uma = (self.login(n)[1]["token"] for n in ("ann", "uma"))
+        secret = self.with_code("ann", ann)
+        for path in ("disable", "setup"):
+            st, res = self.as_user(ann, "POST", f"/api/v37/totp/{path}", {})
+            self.assertEqual((st, res.get("error_key")), (400, "signInErrCodeNeeded"), path)
+            self.assertEqual(self.as_user(ann, "POST", f"/api/v37/totp/{path}", {"code": "000000"})[0], 400, path)
+        self.assertTrue(self.as_user(ann, "GET", "/api/v37/totp/status")[1]["enabled"])
+        self.assertEqual(self.as_user(ann, "POST", "/api/v37/totp/disable", {"code": self.code(secret)})[0], 200)
+        self.with_code("uma", uma)  # may manage accounts, but this is their own
+        self.assertEqual(self.as_user(uma, "POST", "/api/v37/totp/disable", {"username": "UMA"})[0], 400)
+
+    def test_guesses_at_the_code_to_turn_2fa_off_are_limited(self) -> None:
+        self.business(ann="Viewers")
+        ann = self.login("ann")[1]["token"]
+        self.with_code("ann", ann)
+        got = [self.as_user(ann, "POST", "/api/v37/totp/disable", {"code": f"{i:06d}"})[0] for i in range(9)]
+        self.assertEqual((got[0], got[-1]), (400, 429))
+
+    def test_2fa_belongs_to_an_account_that_exists(self) -> None:
+        st, res = self.call("POST", "/api/v37/totp/setup", {})  # only the Admin PIN: its sign-in never asks for a code
+        self.assertEqual((st, res.get("error_key")), (400, "totpErrNeedsBm"))
+        self.business(ann="Viewers")
+        self.assertEqual(self.call("POST", "/api/v37/totp/setup", {"username": "nobody"})[1].get("error_key"), "bmErrNoUser")
+        self.with_code("ann", self.login("ann")[1]["token"])
+        rows = self.call("GET", "/api/v34/business/users")[1]["users"]
+        self.assertEqual({u["username"]: u.get("twoFactor") for u in rows}, {"admin": False, "ann": True})
+        uid = next(u["id"] for u in rows if u["username"] == "ann")
+        self.assertEqual(self.call("POST", "/api/v34/business/users/delete", {"id": uid})[0], 200)
+        self.call("POST", "/api/v34/business/users", {"username": "ann", "password": PW, "groupIds": []})
+        self.assertEqual(self.login("ann")[0], 200)  # someone new with the same name does not get the old code
+
+    def test_who_has_2fa_is_not_told_to_strangers(self) -> None:
+        self.business(ann="Viewers")
+        self.with_code("ann", self.login("ann")[1]["token"])
+        self.addCleanup(self.call, "POST", "/api/v37/security/require-login", {"requireLogin": True})
+        self.call("POST", "/api/v37/security/require-login", {"requireLogin": False})
+        self.assertFalse(self.call("GET", "/api/v37/totp/status?username=ann", token=False)[1].get("enabled"))
+        self.assertTrue(self.call("GET", "/api/v37/totp/status?username=ann")[1]["enabled"])
+
+    def test_the_lock_button_ends_the_session_of_an_account(self) -> None:
+        self.business(ann="Viewers")
+        tok = self.login("ann")[1]["token"]
+        self.assertEqual(self.as_user(tok, "POST", "/api/auth/lock", {})[0], 200)
+        self.assertEqual(self.as_user(tok, "GET", "/api/topology")[0], 401)
+        self.assertIn("/api/auth/lock", (ROOT / "mobile.html").read_text(encoding="utf-8"))  # the phone only forgot its token
+
+    def test_a_request_that_does_not_say_what_it_wants_changes_nothing(self) -> None:
+        self.addCleanup(self.call, "POST", "/api/v37/security/require-login", {"requireLogin": True})
+        for body in ({}, {"requireLogin": "false"}, {"requireLogin": None}):
+            self.assertEqual(self.call("POST", "/api/v37/security/require-login", body)[0], 400, body)
+        self.assertEqual(self.call("GET", "/api/topology", token=False)[0], 401)
+        key = self.call("POST", "/api/auth/api-key", {})[1]["apiKey"]
+        self.assertEqual(self.call("POST", "/api/auth/api-key", {"action": "status"})[0], 400)
+        self.assertEqual(self.raw("GET", "/api/settings", token=False, headers={"X-Api-Key": key})[0], 200)
+        self.call("POST", "/api/auth/api-key", {"action": "revoke"})
+
+    def test_single_sign_on_needs_business_mode(self) -> None:
+        self.provider({"preferred_username": "boss"})
+        self.assertFalse(self.call("GET", "/api/v37/security/require-login", token=False)[1]["oidcEnabled"])
+        self.assertEqual(self.get("/api/v35/oidc/login")[2]["Location"], "/#sign-in-error=signInErrSsoOff")
+        self.assertTrue(self.call("POST", "/api/v35/oidc/config", {"enabled": True})[1]["config"]["needsBusinessMode"])
+
+    def test_a_failed_single_sign_on_comes_back_to_the_page(self) -> None:
+        self.business()
+        self.provider({"preferred_username": "boss", "email": "boss@other.example"}, allowedDomain="example.com")
+        self.assertEqual(self.back(*self.start())[2], "/#sign-in-error=signInErrSsoDomain")
+        self.assertEqual(self.back(self.start()[0], "")[2], "/#sign-in-error=signInErrSsoState")
+        self.assertEqual(self.back(*self.start(), more="&error=access_denied")[2], "/#sign-in-error=signInErrSsoCancelled")
+
+        def down(url, **kw):
+            raise RuntimeError("HTTP 500: internal detail of idp.example")
+        with mock.patch.object(sso, "_http_json", down):
+            st, page, hdr = self.get("/api/v35/oidc/login")
+        self.assertEqual((st, hdr["Location"], "internal detail" in page), (302, "/#sign-in-error=signInErrSsoProvider", False))
+
+    def test_groups_are_not_lost_when_the_provider_does_not_answer(self) -> None:
+        cfg = self.business(boss="Administrators")
+        self.provider({"preferred_username": "boss"})
+        real = sso._http_json
+
+        def no_groups(url, **kw):
+            if url.endswith("/me"):
+                raise RuntimeError("HTTP 503")
+            return real(url, **kw)
+        self.patch(sso, "_http_json", no_groups)
+        self.assertEqual(self.back(*self.start())[2], "/#sign-in-error=signInErrSsoProvider")
+        self.assertEqual(self.groups(cfg, "boss"), ["Administrators"])
+
+    def groups(self, cfg: dict, name: str) -> list[str]:
+        with bm.open_db_client(cfg["dsn"]) as db:
+            return [r["name"] for r in db.query(f"SELECT g.name FROM lanmap_user_groups ug JOIN lanmap_security_groups g ON g.id = ug.group_id JOIN lanmap_users u ON u.id = ug.user_id WHERE u.username = '{name}';")]
+
+    def test_single_sign_on_does_not_remove_the_last_administrator(self) -> None:
+        cfg = self.business(boss="Administrators")
+        with bm.open_db_client(cfg["dsn"]) as db:
+            db.query("UPDATE lanmap_users SET is_active = FALSE WHERE username = 'admin';")
+        self.provider({"preferred_username": "boss"})
+        self.assertEqual(self.back(*self.start())[2], "/#sign-in-error=signInErrSsoLastAdmin")
+        self.assertEqual(self.groups(cfg, "boss"), ["Administrators"])
+
+    def test_single_sign_on_settings_that_cannot_work(self) -> None:
+        self.provider({})
+        for body in ({"issuerUrl": ""}, {"clientId": ""}, {"issuerUrl": "https://login.microsoftonline.com/<TENANT_ID>/v2.0"}, {"issuerUrl": "idp"}):
+            st, res = self.call("POST", "/api/v35/oidc/config", {"enabled": True, **body})
+            self.assertEqual((st, res.get("error_key")), (400, "oidcErrAddress"), body)
+        self.assertTrue(self.call("POST", "/api/v35/oidc/config", {"issuerUrl": "https://idp.example/"})[1]["config"]["hasSecret"])
+        self.assertFalse(self.call("POST", "/api/v35/oidc/config", {"issuerUrl": "https://other.example"})[1]["config"]["hasSecret"])  # not sent to a new address
+
+    def test_a_step_up_that_fails_is_told_to_the_window_that_waits(self) -> None:
+        self.business(boss="Administrators")
+        self.provider({"preferred_username": "boss"})
+        tok = self.login("boss")[1]["token"]
+        st, res = self.as_user(tok, "POST", "/api/v56/rmm-agent/step-up/sso-start", {})
+        self.assertEqual(st, 200, res)
+        state = urllib.parse.parse_qs(urllib.parse.urlparse(res["url"]).query)["state"][0]
+        self.back(state, "", "&error=access_denied")
+        got = self.as_user(tok, "GET", f"/api/v56/rmm-agent/step-up/sso-result?ticket={res['ticket']}")[1]
+        self.assertEqual((got["pending"], (got["result"] or {}).get("error_key")), (False, "signInErrSsoCancelled"))
+
+    def test_started_sign_ins_do_not_pile_up(self) -> None:
+        self.business()
+        self.provider({})
+        self.patch(sso, "_OIDC_STATES", {str(i): {"createdAt": time.time()} for i in range(3000)})
+        self.start()
+        self.assertLessEqual(len(sso._OIDC_STATES), 1000)
+
+    def test_an_unknown_name_takes_as_long_as_a_wrong_password(self) -> None:
+        self.business(ann="Viewers")
+        checked = []
+        real = bm._verify_password
+        self.patch(bm, "_verify_password", lambda pw, stored: checked.append(stored) or real(pw, stored))
+        self.login("ann", "wrong")
+        self.login("nobody" + "x" * 5000)
+        self.assertEqual(len(checked), 2)
+        with bm.open_db_client(self.sm._read_settings_file()["businessMode"]["dsn"]) as db:
+            names = [r["username"] for r in db.query("SELECT username FROM lanmap_audit_log WHERE action = 'auth.login_failed';")]
+        self.assertLessEqual(max(map(len, names)), 120)
+
+    def test_refusals_can_be_translated(self) -> None:
+        got = {}
+        for name, path, body, tok in (("wrong", "/api/auth/unlock", {"pin": "wrong"}, False), ("short", "/api/auth/set-pin", {"newPin": "1"}, None),
+                                      ("space", "/api/auth/set-pin", {"newPin": " secret-pin-1"}, None), ("current", "/api/auth/set-pin", {"newPin": "another-pin-1"}, False),
+                                      ("set", "/api/auth/setup", {"setupToken": "x", "newPin": "another-pin-1"}, False), ("key", "/api/auth/api-key", {}, False)):
+            res = self.call("POST", path, body, token=False)[1] if tok is False else self.call("POST", path, body)[1]
+            got[name] = res.get("error_key")
+        self.assertEqual(got, {"wrong": "invalidPin", "short": "authPinTooShort", "space": "authPinSpaces", "current": "authErrCurrentPin",
+                               "set": "authPinAlreadySet", "key": "apiKeyErrUnlock"})
+        for i in range(8):
+            res = self.call("POST", "/api/auth/unlock", {"pin": "wrong"}, token=False)[1]
+        self.assertEqual((res["error_key"], res["error_params"]["s"]), ("authTooManyAttempts", res["retryAfterSec"]))
+        self.business(ann="Viewers")
+        for i in range(8):
+            res = self.login("ann", "wrong")[1]
+        self.assertEqual((res["error_key"], res["error_params"]["s"]), ("authTooManyAttempts", res["retryAfterSec"]))
+        self.assertEqual(self.login("")[1].get("error_key"), "signInErrEmpty")
 
 
 if __name__ == "__main__":
