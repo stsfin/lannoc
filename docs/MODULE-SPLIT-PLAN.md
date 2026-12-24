@@ -1264,7 +1264,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_automationpy))
 - [x] `modules/map/lannoc_visibility.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_visibilitypy))
 - [x] `modules/core/lannoc_core_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_core_featurespy))
-- [ ] `modules/automation/lannoc_ops_features.py`
+- [x] `modules/automation/lannoc_ops_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_ops_featurespy))
 - [ ] `modules/automation/lannoc_ops.py`
 - [ ] `modules/map/lannoc_telemetry.py`
 - [ ] `modules/map/lannoc_services.py`
@@ -1288,7 +1288,7 @@ Size on 2026-12-22, before the audit:
 | `modules/automation/lannoc_automation.py` | 4,322 (4,280 when read) | 171 | **yes**, into 22 modules, see [below](#read-lannoc_automationpy) |
 | `modules/map/lannoc_visibility.py` | 820 (685 when read) | 37 (29 when read) | **yes**, its two features get a module each and it goes away; 7 modules that came out of it need splitting, see [below](#read-lannoc_visibilitypy) |
 | `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **yes**, its three features move out and it goes away; 5 modules that came out of it need splitting, see [below](#read-lannoc_core_featurespy) |
-| `modules/automation/lannoc_ops_features.py` | 215 | 3 | to decide |
+| `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **no split**: its three functions move to `lannoc_config_backup.py` and it goes away; all 7 modules that came out of it need splitting, see [below](#read-lannoc_ops_featurespy) |
 | `modules/automation/lannoc_ops.py` | 746 | 17 | to decide |
 | `modules/map/lannoc_telemetry.py` | 89 | 0 | to decide |
 | `modules/map/lannoc_services.py` | 452 | 5 | to decide |
@@ -1662,6 +1662,55 @@ Read from the first line to the last on 2026-12-24, with the code around the bac
   2. The five modules, each on its own.
   3. The remaining imports point to the real modules (`serve_map.py`, `lannoc_rack_power.py`, `lannoc_rack_env_power.py` and 4 test files), and `lannoc_core_features.py` is deleted.
 - *Watch out*: the bundle decides which passwords leave the server and which are kept. Move it with a security review.
+
+<a id="read-lannoc_ops_featurespy"></a>
+#### Read: `lannoc_ops_features.py`
+
+Read from the first line to the last on 2026-12-24, with the backup store it uses (`lannoc_config_backup.py`), the card on the page and the rule for who may read. For the modules that came out of it, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 212 lines with one feature of its own, the card *Oxidized-Lite Config Diff Viewer* (paste a configuration, compare the two newest), and the one-time move of its old file into the shared store. The rest passes on 82 names from 7 modules.
+
+**Fix first: everyone who is signed in can read the saved configurations**
+
+- `GET /api/v39/config-diff` has no check of the role. A read-only user, or one limited to some customers, gets the text of any device's configuration, and those often hold password hashes, SNMP names and VPN keys.
+- `GET /api/v57/config-backup/diff` is the same.
+- With *Require login* turned off, nobody has to sign in for it. It is on by default, and guest links do not reach it.
+
+**Also noticed**
+
+- *The card*:
+  - It compares only the two newest. The server can compare any two and sends the list of the newest 20, but the page has nothing to choose them with.
+  - A long comparison is cut at 400 lines, and a single configuration at 120, without a word.
+  - A snapshot cannot be deleted, neither here nor through the API. Nothing limits how many are kept.
+  - If loading fails, the card shows nothing about it.
+- *The one-time move of the old file*: if it is interrupted, the next start moves everything again, and the snapshots are there twice.
+- *English only*: "Device name/ID and config text are required" and the two other errors.
+- *Three ways to compare*: here, in `lannoc_noc_features.py` and in `lannoc_msp_ops.py`, all over the same store. One function is enough; the three APIs can keep their answers.
+- *Tidying*: `serve_map.py` imports 41 names from here and uses 5. 25 standard imports are not used.
+
+**Split: no. Move and remove.** The three functions go to `automation/lannoc_config_backup.py`, where their routes already are.
+
+**All seven modules that came out of it hold several features:**
+
+| Module | Lines | Becomes |
+| --- | ---: | --- |
+| `automation/lannoc_ops_advisor.py` | 763 | `automation/`: `lannoc_health_advisor.py`, `lannoc_executive_report.py`, `lannoc_self_healing.py`; `map/`: `lannoc_subnet_planner.py`, `lannoc_power_outage.py`, `lannoc_split_dns.py`, `lannoc_asset_register.py`; maintenance windows go to the existing `rmm/lannoc_maintenance.py` |
+| `map/lannoc_ipam_lldp.py` | 700 | `map/`: `lannoc_ipam.py`, `lannoc_neighbour_links.py`, `lannoc_port_matrix.py`, `lannoc_routing_tunnels.py`, `lannoc_change_feed.py`; `core/lannoc_qr_code.py`; for the ping matrix see below |
+| `core/lannoc_sso_totp.py` | 597 | `core/lannoc_sso.py`, `core/lannoc_totp.py` |
+| `integrations/lannoc_cloud_hybrid.py` | 562 | `integrations/lannoc_cloud_accounts.py`, `integrations/lannoc_smart_plugs.py`, `map/lannoc_public_ip.py` |
+| `automation/lannoc_site_alerts.py` | 467 | `automation/lannoc_site_agents.py`, `automation/lannoc_alert_routing.py` |
+| `integrations/lannoc_mesh_actions.py` | 364 | `integrations/lannoc_vpn_mesh.py`, `integrations/lannoc_docker_actions.py`, `automation/lannoc_digest_preview.py`; Proxmox goes to the existing `integrations/lannoc_proxmox.py` |
+| `map/lannoc_status_page.py` | 179 | keeps the status page; `integrations/lannoc_uptime_kuma.py` |
+
+- *Three features ping between devices*: `run_ping_matrix()` in `lannoc_ipam_lldp.py`, another in `lannoc_fed_cam_smart.py`, and `run_mesh_latency()` in `lannoc_network_tools.py`. Decide with Jonne if they become one, before `lannoc_ping_matrix.py` and `lannoc_ping_mesh.py` are made.
+- *Order*:
+  1. Who may read the configurations, as a commit of its own.
+  2. The three functions move.
+  3. The seven modules, each on its own; single sign-on and 2FA last, with a security review.
+  4. The remaining imports point to the real modules (`serve_map.py`, `lannoc_automation.py`, `lannoc_ops_advisor.py`, `lannoc_cable_labels.py`, `lannoc_ipam_lldp.py`, `lannoc_chaos_compliance.py` and 4 test files), and `lannoc_ops_features.py` is deleted.
+- *Watch out*:
+  - The move of the old file is registered when this file is imported. Without that import, old snapshots would never be moved.
+  - `_http_json()` in `lannoc_sso_totp.py` looks up this file by name, so that tests can replace it. That goes too.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
