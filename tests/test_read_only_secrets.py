@@ -78,6 +78,8 @@ class ReadOnlyUserTests(LiveServerCase):
     def test_only_an_administrator_reads_device_configurations(self) -> None:
         store.save_snapshot(self.d, "syn-sw", "hostname one\nsnmp-server community syn-community\n")
         store.save_snapshot(self.d, "syn-sw", "hostname two\nsnmp-server community syn-community\n")
+        st, res = self.viewer("GET", "/api/noc/config-schedules")
+        self.assertEqual((st, res["error_key"]), (403, "errNoPermission"))
         for path in ("/api/v39/config-diff?device=syn-sw", "/api/v57/config-backup/diff?device_id=syn-sw"):
             st, res = self.call("GET", path)
             self.assertEqual(st, 200, path)

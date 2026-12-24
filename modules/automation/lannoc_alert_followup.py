@@ -17,7 +17,7 @@ from lannoc_site_alerts import get_alert_routing_config, send_routed_alert
 
 # kind of alert -> switch on the Alert Routing card
 EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "new_mac": "unknownMac",
-                 "tls_expiring": "sslExpiry", "baseline_drift": "drift"}
+                 "tls_expiring": "sslExpiry", "baseline_drift": "drift", "config_changed": "drift"}
 OUTAGE_SOURCE = "outage"
 # An unknown device, a certificate or a drift is reported at every scan for as long as it stands: once a day is enough.
 REPEAT_SEC = {"outage": 900, "unknownMac": 86400, "sslExpiry": 86400, "drift": 86400}

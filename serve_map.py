@@ -191,7 +191,7 @@ from lannoc_core_features import (
     get_vendor_configs,
     get_vendor_live_state,
     poll_all_vendor_configs,
-    run_due_config_backups,
+    start_config_backup_scheduler,
     save_vendor_configs,
     start_syslog_trap_listeners,
     stop_syslog_trap_listeners,
@@ -5326,10 +5326,6 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             evaluate_rogue_devices(DATA_DIR, nodes)
         except Exception as exc:
             log(f"Scan: the history or the known devices were not updated: {exc}")
-        try:  # on its own: a file of the known devices that cannot be read must not stop the backups
-            run_due_config_backups(DATA_DIR, _alerts.notify)
-        except Exception as exc:
-            log(f"Scan: scheduled configuration backups failed: {exc}")
 
         duration_ms = int((time.monotonic() - t0) * 1000)
         _last_new_macs = list(new_macs)
@@ -6738,6 +6734,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
+    start_config_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
     _isp_multiwan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log, settings=_read_settings_file)
     try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart

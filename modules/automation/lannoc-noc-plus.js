@@ -993,11 +993,20 @@
             <option value="ssh">${esc(t("ui.optGenericSsh", "Generic SSH (running-config)"))}</option>
           </select>
           <input type="text" id="nocp-cfg-user" placeholder="admin" style="width:100px" />
-          <input type="password" id="nocp-cfg-pass" placeholder="${esc(t("ui.passwordPh", "Password"))}" style="width:110px" />
+          <input type="password" id="nocp-cfg-pass" autocomplete="new-password" placeholder="${esc(t("ui.passwordPh", "Password"))}" style="width:110px" />
+          <input type="number" id="nocp-cfg-port" value="22" min="1" max="65535" title="${esc(t("ui.portPh", "Port"))} (SSH)" aria-label="${esc(t("ui.portPh", "Port"))} (SSH)" style="width:70px" />
           <button type="button" class="btn primary xs" id="nocp-cfg-snap">${esc(t("ui.snapshotNowBtn", "Snapshot Now"))}</button>
-          <button type="button" class="btn xs" id="nocp-cfg-sched">${esc(t("ui.scheduleDriftBtn", "Schedule Daily + Drift Alert"))}</button>
+        </div>
+        <div class="nocp-row">
+          <select id="nocp-cfg-every">${[6, 12, 24, 72, 168].map((h) => `<option value="${h}" ${h === 24 ? "selected" : ""}>${esc(t("ui.everyHoursOpt", "Every {h}h", { h }))}</option>`).join("")}</select>
+          <label class="hint" style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="nocp-cfg-alert" checked /> ${esc(t("cfgSchedAlert", "Alert me when the configuration changes"))}</label>
+          <label class="hint" style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="nocp-cfg-key" /> ${esc(t("cfgSchedUseKey", "Sign in with the SSH key of the Z9 server instead of a password"))}</label>
+          <button type="button" class="btn xs" id="nocp-cfg-sched">${esc(t("cfgSchedSave", "Save schedule"))}</button>
         </div>
         <div id="nocp-cfg-out"></div>
+        <div style="font-weight:600;margin:10px 0 2px">${esc(t("cfgSchedTitle", "Scheduled backups"))}</div>
+        <div class="hint" style="font-size:11.5px;margin-bottom:6px">${esc(t("cfgSchedHint", "A failed backup is alerted too, when alerts are turned on."))}</div>
+        <div id="nocp-cfg-list"></div>
       </div>
     `;
 
@@ -1084,49 +1093,109 @@
             body: JSON.stringify({ action: "diff", nodeId: nid, fileA: document.getElementById("nocp-diff-a").value, fileB: document.getElementById("nocp-diff-b").value }),
           });
           const dd = await dr.json();
-          document.getElementById("nocp-diff-view").innerHTML = `<pre class="nocp-diff">${esc(dd.diff || dd.error || "")}</pre>`;
+          document.getElementById("nocp-diff-view").innerHTML = `<pre class="nocp-diff">${esc(dd.ok ? dd.diff : errText(dd))}</pre>`;
         };
       }
     };
-    cfgSel.onchange = refreshCfgList;
-    document.getElementById("nocp-cfg-snap").onclick = async () => {
-      const opt = cfgSel.selectedOptions[0];
-      const ip = cfgSel.value;
-      const nid = opt?.dataset?.nid || ip;
-      if (!ip) return;
-      const r = await authFetch(`${apiBase()}/api/noc/config-backups`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "backup", nodeId: nid, ip,
-          kind: document.getElementById("nocp-cfg-kind").value,
-          username: document.getElementById("nocp-cfg-user").value.trim(),
-          password: document.getElementById("nocp-cfg-pass").value,
-        }),
-      });
-      const d = await r.json();
-      if (!d.ok) document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
+    cfgSel.onchange = () => {
+      document.getElementById("nocp-cfg-pass").placeholder = t("ui.passwordPh", "Password");
+      document.getElementById("nocp-cfg-out").innerHTML = "";
+      refreshCfgList();
+    };
+    const byId = (id) => document.getElementById(id);
+    const cfgSay = (text, good) => { byId("nocp-cfg-out").innerHTML = `<span style="color:var(--${good ? "green" : "red"})">${good ? "✓ " : ""}${esc(text)}</span>`; };
+    const cfgForm = () => ({
+      nodeId: cfgSel.selectedOptions[0]?.dataset?.nid || cfgSel.value, ip: cfgSel.value,
+      kind: byId("nocp-cfg-kind").value,
+      username: byId("nocp-cfg-user").value.trim() || "admin",
+      password: byId("nocp-cfg-key").checked ? "" : byId("nocp-cfg-pass").value,
+      port: Number(byId("nocp-cfg-port").value) || 22,
+    });
+    const cfgPost = (path, body) => authFetch(`${apiBase()}${path}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    }).then((r) => r.json()).catch((err) => ({ ok: false, error: err.message }));
+
+    byId("nocp-cfg-key").onchange = () => { byId("nocp-cfg-pass").disabled = byId("nocp-cfg-key").checked; };
+    byId("nocp-cfg-snap").onclick = async () => {
+      if (!cfgSel.value) return;
+      byId("nocp-cfg-out").innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const d = await cfgPost("/api/noc/config-backups", { action: "backup", ...cfgForm() });
+      if (!d.ok) cfgSay(errText(d));
       else refreshCfgList();
     };
-    document.getElementById("nocp-cfg-sched").onclick = async () => {
-      const opt = cfgSel.selectedOptions[0];
-      const ip = cfgSel.value;
-      const nid = opt?.dataset?.nid || ip;
-      if (!ip) return;
-      const cur = await authFetch(`${apiBase()}/api/noc/config-schedules`).then((r) => r.json());
-      const list = cur.schedules || [];
-      list.push({
-        nodeId: nid, ip,
-        kind: document.getElementById("nocp-cfg-kind").value,
-        username: document.getElementById("nocp-cfg-user").value.trim() || "admin",
-        password: document.getElementById("nocp-cfg-pass").value,
-        intervalHours: 24, alertOnDrift: true, enabled: true,
-      });
-      await authFetch(`${apiBase()}/api/noc/config-schedules`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ schedules: list }),
-      });
-      document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--green)">✓ ${esc(t("ui.scheduleSavedMsg", "Daily config backup + drift alert scheduled"))}</span>`;
+
+    const when = (sec) => window.LanMapI18n.formatTs(sec);
+    const schedState = (s) => {
+      if (s.lastError) return `<span style="color:var(--red)">${esc(t("cfgSchedFailed", "Failed (×{n}): {why}", { n: s.failCount || 1, why: errText(s.lastError) }))}</span>`;
+      if (!s.lastOkTs) return `<span class="hint">${esc(t("cfgSchedNotYet", "Not run yet"))}</span>`;
+      return `<span style="color:var(--green)">✓ ${esc(when(s.lastOkTs))}</span>`;
     };
+    const schedRow = (s) => `<tr data-id="${esc(s.id)}" ${s.enabled ? "" : 'style="opacity:.6"'}>
+      <td>${esc(s.label || s.nodeId)}<div class="hint">${esc(s.ip)}</div></td>
+      <td>${esc(t("ui.everyHoursOpt", "Every {h}h", { h: s.intervalHours }))}${s.enabled ? "" : ` · ${esc(t("ui.paused", "Paused"))}`}</td>
+      <td>${schedState(s)}${s.lastChangeTs ? `<div class="hint">${esc(t("cfgSchedChanged", "Last change: {when}", { when: when(s.lastChangeTs) }))}</div>` : ""}</td>
+      <td>${s.nextRunTs ? esc(when(Math.max(s.nextRunTs, Date.now() / 1000))) : "–"}</td>
+      <td style="white-space:nowrap">
+        <button type="button" class="btn xs" data-act="run">${esc(t("ui.v56RmmRunNowBtn", "Run Now"))}</button>
+        <button type="button" class="btn xs" data-act="toggle">${esc(s.enabled ? t("ui.v73TmPause", "Pause") : t("ui.v73TmResume", "Resume"))}</button>
+        <button type="button" class="btn xs" data-act="edit">${esc(t("v87EditProv", "Edit"))}</button>
+        <button type="button" class="btn xs danger" data-act="delete">${esc(t("ui.deleteBtn", "Delete"))}</button>
+      </td></tr>`;
+    const showSchedules = (d) => {
+      const box = byId("nocp-cfg-list");
+      if (!box) return;
+      const list = d.schedules || [];
+      if (!d.ok) { box.innerHTML = `<span style="color:var(--red)">${esc(errText(d))}</span>`; return; }
+      box.innerHTML = list.length
+        ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th></th><th>${esc(t("ui.colStatus", "Status"))}</th><th>${esc(t("v56RmmNextRun", "Next run"))}</th><th></th></tr></thead><tbody>${list.map(schedRow).join("")}</tbody></table>`
+        : `<span class="hint">${esc(t("cfgSchedNone", "No scheduled backups yet."))}</span>`;
+      box.querySelectorAll("[data-act]").forEach((btn) => {
+        const s = list.find((x) => x.id === btn.closest("tr").dataset.id);
+        btn.onclick = () => schedAct(btn, s);
+      });
+    };
+    const schedAct = async (btn, s) => {
+      const act = btn.dataset.act;
+      if (act === "edit") {
+        const opt = [...cfgSel.options].find((o) => o.dataset.nid === s.nodeId) || [...cfgSel.options].find((o) => o.value === s.ip);
+        if (opt) cfgSel.value = opt.value;
+        byId("nocp-cfg-kind").value = s.kind;
+        byId("nocp-cfg-user").value = s.username;
+        byId("nocp-cfg-port").value = s.port;
+        byId("nocp-cfg-pass").value = "";
+        byId("nocp-cfg-pass").placeholder = s.hasPassword ? t("v43SecTokSavedPh", "saved, leave empty to keep it") : t("ui.passwordPh", "Password");
+        byId("nocp-cfg-key").checked = !s.hasPassword;
+        byId("nocp-cfg-key").onchange();
+        const every = byId("nocp-cfg-every");
+        if (![...every.options].some((o) => Number(o.value) === s.intervalHours)) every.add(new Option(t("ui.everyHoursOpt", "Every {h}h", { h: s.intervalHours }), s.intervalHours));
+        every.value = s.intervalHours;
+        byId("nocp-cfg-alert").checked = s.alertOnDrift;
+        refreshCfgList();
+        return;
+      }
+      if (act === "delete" && !(await window.LanMapUI.confirm(t("askDelete", "Delete “{name}”?", { name: s.label || s.ip })))) return;
+      btn.disabled = true;
+      const url = "/api/noc/config-schedules";
+      const d = await (act === "toggle" ? cfgPost(url, { action: "save", schedule: { id: s.id, enabled: !s.enabled } }) : cfgPost(url, { action: act, id: s.id }));
+      btn.disabled = false;
+      if (!d.ok) { cfgSay(errText(d)); return; }
+      showSchedules(d);
+      if (act === "run") refreshCfgList();
+    };
+    byId("nocp-cfg-sched").onclick = async () => {
+      if (!cfgSel.value) return;
+      const useKey = byId("nocp-cfg-key").checked;
+      const label = (getNodes().find((n) => n.id === cfgSel.selectedOptions[0]?.dataset?.nid) || {}).label || "";
+      const d = await cfgPost("/api/noc/config-schedules", { action: "save", schedule: {
+        ...cfgForm(), label, clearPassword: useKey, intervalHours: Number(byId("nocp-cfg-every").value),
+        alertOnDrift: byId("nocp-cfg-alert").checked, enabled: true,
+      } });
+      if (!d.ok) { cfgSay(errText(d)); return; }
+      byId("nocp-cfg-pass").value = "";
+      byId("nocp-cfg-out").innerHTML = "";
+      showSchedules(d);
+    };
+    authFetch(`${apiBase()}/api/noc/config-schedules`).then((r) => r.json()).then(showSchedules).catch((err) => showSchedules({ ok: false, error: err.message }));
   }
 
   // --- Tab 4b: Vendor & IoT APIs (TP-Link, ZTE Goform, Huawei, Netgear SOAP, Linksys JNAP, FortiGate, HomeKit HAP) ---

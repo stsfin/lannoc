@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -20,8 +19,6 @@ from lannoc_common import first_node_ip, node_ips, now_iso
 _WATCHED = ("router", "firewall", "switch", "ap", "modem", "infra")
 _EVERY_SECONDS = 15 * 60
 _last_run = 0.0
-# Lines that a device writes anew into every export: the time of the export or of the last change.
-_NOT_CONFIG = re.compile(r"^\s*([#!;].*\d{1,2}:\d{2}|ntp clock-period\b|Current configuration\s*:)", re.I)
 
 
 def _digest(value: Any) -> str:
@@ -31,7 +28,7 @@ def _digest(value: Any) -> str:
 def _saved_config(data_dir: Path, node_id: str) -> str | None:
     newest = lannoc_config_backup.list_snapshots(data_dir, node_id)[:1]
     text = lannoc_config_backup.read_snapshot(data_dir, node_id, newest[0]["id"]) if newest else None
-    return None if text is None else _digest([ln.rstrip() for ln in text.splitlines() if not _NOT_CONFIG.match(ln)])
+    return None if text is None else _digest(lannoc_config_backup.comparable_lines(text))
 
 
 def _state_now(topology: dict[str, Any], data_dir: Path) -> dict[str, dict[str, Any]]:
