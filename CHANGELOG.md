@@ -16,6 +16,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **App Installs Could Reach Every Endpoint**: When the search in Deep Control found nothing, or a request named one endpoint in another form, the app was installed on or removed from all of them. Unclear requests are now refused, and Z9 asks before it changes more than one endpoint.
 - **Quotes in Paths and Registry Values**: A typographic quote ended the text early on Windows, so the rest could run as a command.
 - **MXToolbox Key**: It no longer follows a redirect to another server.
+- **Customer Portals Need a Password**: One without a password was open to anyone who knew its address, and a new portal could take over the address and the old password of another customer. Portals without a password stay closed until you set one of at least 8 characters.
+- **Runbooks, Portals and MDM Devices of Other Customers**: A role limited to some customers could change or delete all runbooks and see all portals and all MDM devices with their users.
+- **Warranties**: A role that may only look could change them, and by serial number it reached the devices of other customers.
+- **Saved Tokens Stay Where They Belong**: The tokens of ntfy, Gotify and Workspace ONE no longer go to a new address, and neither they nor the keys of Intune and the warranty services follow a redirect to another server.
+- **Your ntfy Topic**: Every signed-in user could read it, and whoever knows a topic on ntfy.sh can read its messages. Now only administrators see it.
 
 ### Added & Changed
 - **Sign In With the PIN When the Database Is Down**: With Business Mode on, the sign-in page asked only for an account, so nobody got in while the database did not answer. It now has a button for the Admin PIN.
@@ -27,6 +32,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Blocklists Check Your Mail Servers**: For a domain, its mail servers are now checked too, not only the address of its website.
 - **Your Own Apps Can Be Removed** from the app catalog, and all Macs can be chosen as a group.
 - **Built-In Network Probe**: Deep Control had a switch for it and the install page promised it, but no agent ever scanned anything. Both are gone until it exists. It is on the roadmap.
+- **MDM Devices Come by Themselves**: A connector that is on now syncs every six hours. The card lists the devices with user, system and compliance, and says when the last sync was and why one failed.
+- **Workspace ONE Sign-In With OAuth**: Enter the client ID, the secret and the token address of your region. Until now only a ready-made token worked, and it expired.
+- **Warranty List**: It shows every entry, with a link to the maker, and entries can be deleted. A serial number finds its endpoint by itself.
+- **Runbooks Can Be Edited**, show their tags, and ask before they are deleted.
+- **Port-Exposure Check** covers up to 256 devices of the map instead of 16, and names those that did not answer.
+- **Step-Up Card**: The action list, the PIN and SSO switches and the SSO fields are gone, because nothing ever used them. Nothing changes in what asks for a confirmation.
+- **QR Labels** warn you when their codes would point to this computer only.
 
 ### Fixed
 - **Single Sign-On Failures**: A failed sign-in ended on a page of raw code. You now come back to the sign-in page, which says what went wrong. The window that waits for a confirmation is told too.
@@ -45,6 +57,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **DHCP Pools**: Devices with several addresses were counted wrong, and public addresses became pools.
 - **VLANs and Ports**: Almost every device on a switch counted as a VLAN mismatch, and every Nokia port as unused.
 - **SNMP Trap Receiver**: The card forgot the saved port, and some old devices were listed as `0.0.0.0`.
+- **Customers Could Not Open Their Portal**: They were asked to sign in to Z9 first.
+- **Warranty Status**: It stayed green after the date had passed, and the last day counted as expired. A date that does not exist was accepted.
+- **Warranty Lookup**: Unknown serial numbers were sent to Lenovo. A lookup replaced the device name with the serial number, and a Mac overwrote what you had typed.
+- **Port-Exposure Check**: A device that was off at its first check later reported every open port as new. Devices with an IPv6 address first were checked wrong.
+- **Packet Storm on the Phone Page**: It said it shuts the switch port. It only records your approval, and now says so.
+- **Ask My Network**: *offline switch* listed everything that was offline, *windows* found Macs, *av off* found nothing, and unchecked devices were shown as online. You can now also search by address, MAC and maker.
+- **Disconnected MDM**: Its devices stayed on the bill.
 - **Typed Text Disappeared** in Deep Control when you searched for an endpoint.
 
 ## [5.29.1] — 2026-12-23

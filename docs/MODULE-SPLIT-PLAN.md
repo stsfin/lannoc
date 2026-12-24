@@ -1146,6 +1146,28 @@ Audit progress:
   - *Not tried*: a real USB drive, the USB guard on a real Linux system, real app installs, the new commands on a real Mac (on the roadmap), MXToolbox and the mail server lookup over the internet, a real trap sender.
   - *Left*: DHCP pools and allowed DHCP servers have no form. The rest is on the roadmap.
   - *Tests*: `test_rmm_endpoint_tools_routes`, `test_net_sensor_routes`.
+- **Batch 36 (portal, step-up, warranties, runbooks, security checks, MDM)**
+  - *Result*, 11 features:
+    - 9 worked in part: step-up and passkeys, warranties, runbooks, port exposure, packet storms, QR labels, *Ask My Network*, mobile push, MDM connectors.
+    - 2 did not work: the customer portal (customers were asked for a Z9 sign-in), and `/api/v60/walls`, which nothing uses. The map has its own *Draw Wall*.
+  - *Fixed*:
+    - Step-up: the action list, the PIN and SSO switches and the SSO fields were saved and never used. They are gone.
+    - MDM: the switches did nothing, Workspace ONE had no OAuth sign-in, the devices were only counted, and a disconnected service was still billed.
+    - Warranties: unknown serial numbers became Lenovo, the last day counted as expired, a status never changed, a Mac wrote its warranty at every check-in over what was typed, nothing could be deleted.
+    - Port exposure: a device that was off got an empty baseline, so every port was news later. Only 16 devices were checked.
+    - Packet storms: the phone page said it shuts the port. It does not.
+    - Runbooks: no way to edit one, and a limited role could change those of other customers.
+    - *Ask My Network*: conditions were not combined, *windows* found Macs, unchecked devices were shown as online.
+    - Portal: no password was needed, and a new customer could take over the address of another.
+  - *For developers*:
+    - `with_status()` in `lannoc_hardware_warranty.py` gives the warranty status of today. Never show the stored one.
+    - `sync_due_connectors()` is the timer of the MDM connectors. It counts from the last try, so a service that refuses is not asked again for six hours.
+    - Requests that carry a secret go through `open_url()`, and a saved secret goes only to the address it was entered for: `secret_for()`.
+  - *Good to know*: runbooks without a customer can be read by a limited role, but not changed. Refusals of the customer portal are in English: it has no page yet.
+  - *Tried*: made-up services in both directions, among them one that redirects. In a browser in Finnish: the four cards, the whole *Ask / Wiki / Storm* window, the warranty on the endpoint page, and a storm on the phone page.
+  - *Not tried*: real Intune, Workspace ONE, Dell, HP, Lenovo, ntfy and Gotify, a real passkey, a switch that sends its counters, scanning a printed QR label.
+  - *Left*: on the roadmap: a page for the customer portal, encrypted runbook secrets, choosing what step-up asks for, reading storm counters from switches.
+  - *Tests*: `test_customer_portal_routes`, `test_passkey_policy_routes`, `test_warranty_routes`, `test_runbook_wiki_routes`, `test_port_exposure_and_storm_routes`, `test_mobile_push_and_mdm_routes`, `test_labels_walls_and_ask_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
