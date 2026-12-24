@@ -73,8 +73,9 @@ class SideBySideTests(Case):
         with mock.patch.object(auto, "execute_flow", side_effect=RuntimeError("synthetic fault")):
             self.tick([flow("bad", CRON)], background=True)
             self.assertTrue(soon(lambda: not auto._RUNNING_FLOWS))
+        told = auto._SCHED_STATE["lastError"]  # the fault may come before the end of this round or after it
         self.tick([], background=True)
-        self.assertIn("synthetic fault", auto._SCHED_STATE["lastError"])
+        self.assertIn("synthetic fault", told + auto._SCHED_STATE["lastError"])
 
     def test_a_flow_of_an_rmm_schedule_holds_up_nothing(self):
         go, started = threading.Event(), []
@@ -353,6 +354,47 @@ class DescriptionTests(Case):
         self.build("x")
         self.assertEqual([k for k in page if k not in self.asked], [])
         self.assertIn("blockId", self.asked)
+
+
+class RealModelAnswerTests(FlowCase):
+    """What a real 9B model answered on 2026-12-24, with synthetic names."""
+
+    def build(self, prompt, *answers):
+        with mock.patch.object(auto, "_call_local_llm", side_effect=[(json.dumps(a) if isinstance(a, dict) else a, "synthetic") for a in answers]) as llm:
+            res = auto.generate_flow_from_prompt({}, prompt)
+        return res["source"], res["flow"]["nodes"], llm
+
+    @staticmethod
+    def answer(*nodes):
+        return {"name": "x", "nodes": [{"id": f"n{i}", "type": t, "cfg": c} for i, (t, c) in enumerate(nodes)], "edges": []}
+
+    def test_an_invented_block_name_gets_a_second_try(self):
+        bad = self.answer(("trigger_offline", {"target": "nas"}), ("act_rmm_open_ticket", {}))
+        good = self.answer(("trigger_offline", {"target": "nas"}), ("act_plug", {"plug": "nas_smart_plug", "offSec": 0}), ("logic_delay", {"delaySec": 60}), ("act_ticket", {}))
+        src, nodes, llm = self.build("When the NAS is offline, power cycle its plug, wait 60 seconds and open a ticket", bad, good)
+        self.assertEqual((src, [n["type"] for n in nodes]), ("synthetic", ["trigger_offline", "act_plug", "logic_delay", "act_ticket"]))
+        self.assertIn("act_rmm_open_ticket", llm.call_args_list[1].args[2])
+        self.assertEqual((nodes[0]["cfg"]["target"], nodes[1]["cfg"]), ("nas", {"plug": "", "offSec": 10}))
+        self.assertEqual(self.build("When the NAS is offline open a ticket", bad, bad)[0], "fallback_invalid_answer")
+        self.assertEqual(self.build("When the NAS is offline open a ticket", "Sorry, no.", ""), ("fallback_invalid_answer", mock.ANY, mock.ANY))
+
+    def test_names_that_nobody_said_stay_empty(self):
+        src, nodes, llm = self.build("Every weekday at 7:30 wake syn-desk, run updates and mail ops@syn.test", self.answer(
+            ("trigger_cron", {"cron": "30 7 * * 1-5"}), ("act_wol", {"mac": "syn-desk-mac-address"}), ("act_ansible", {"playbook": "updates.yml", "limit": "all_hosts"}),
+            ("act_email", {"to": "ops@syn.test", "subject": "Done"}), ("act_email", {"to": "user@example.com"}), ("act_bash_ssh", {"host": "syn-desk", "user": "root", "script": "uptime"})))
+        self.assertEqual([n["cfg"] for n in nodes[1:]], [{"mac": ""}, {"playbook": "updates.yml", "limit": ""}, {"to": "ops@syn.test", "subject": "Done"}, {"to": ""},
+                                                         {"host": "syn-desk", "user": "", "script": "uptime"}])
+        self.assertEqual(llm.call_count, 1)
+
+    def test_a_condition_that_does_not_exist_is_not_taken(self):
+        src, nodes, _ = self.build("When a backup fails open a ticket", self.answer(("trigger_rmm_endpoint", {"condition": "backup_fail"}), ("act_ticket", {})),
+                                   self.answer(("trigger_webhook", {}), ("act_ticket", {})))
+        self.assertEqual((src, nodes[0]["type"]), ("synthetic", "trigger_webhook"))
+
+    def test_a_model_that_is_loaded_first_gets_the_time(self):
+        with mock.patch.object(auto, "_call_local_llm", return_value=("WARN x", "synthetic")) as llm:
+            auto.ai_triage_for_flow({}, "x")
+        self.assertGreaterEqual(llm.call_args.kwargs["timeout"], 60)
 
 
 class SmallerTests(Case):

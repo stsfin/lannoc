@@ -436,6 +436,18 @@ def resolve_secret(value: str, saved: dict[str, Any] | None = None) -> str:
     return val
 
 
+def require_secret(value: str) -> str:
+    """Like resolve_secret(), but a reference that cannot be looked up is refused (KeyedError): its text must not be sent as a password."""
+    if not SECRET_REF_RE.match(str(value or "").strip()):
+        return str(value or "")
+    val, provider, err = resolve_secret_ref(value, (_settings_reader() if _settings_reader else {}) or {})
+    if val is not None and not err:
+        return val
+    if isinstance(err, _Reason):
+        raise KeyedError(err.key, str(err), err.params)
+    raise KeyedError("v60WrFailed", f"{provider} did not answer: {err}", {"vendor": provider, "detail": str(err)})
+
+
 def test_secret_ref(saved: dict[str, Any], ref_str: str) -> dict[str, Any]:
     val, provider, err = resolve_secret_ref(ref_str, saved)
     if err or val is None:
@@ -3516,7 +3528,7 @@ def ai_triage_for_flow(saved: dict[str, Any], text: str, mode: str = "triage", i
     if m == "triage":
         sys_p += " Start your answer with exactly one of the words CRITICAL, WARN or IGNORE, whatever its language."
 
-    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=20)
+    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=90)
     if not ans:  # nothing is guessed: whoever reads the text gets it as it came
         return {"ok": False, "source": src, "mode": m, "severity": "unknown", "branch": "fail", "summary": raw[:600]}
     severity = _severity_said(ans)
@@ -3691,7 +3703,11 @@ FLOW_BLOCKS: dict[str, tuple[str, ...]] = {
     "act_plugin_block": ("pluginId", "blockId", "input"), "act_quarantine": ("target", "reason"), "act_subflow": ("flowId",),
     "notify_alert": ("message",), "act_email": ("to", "subject", "body"), "notify_audio": ("kind", "message"),
 }
+_ENDPOINT_CONDITIONS = ("agent_offline", "service_down", "disk_full", "cpu_high")
 _BLOCK_HINTS = (
+    "trigger_offline: a device on the network is offline, down or does not answer. trigger_rmm_endpoint: only for an endpoint (a computer with the Z9 agent) or a service on it. "
+    "For an event that no trigger names, such as a failed backup, use trigger_webhook. act_plug: restart a device through its smart plug; offSec is how long it has no power, 10 unless stated. "
+    "act_bash_ssh: a command on another computer over SSH. notify_alert: a notification or push message; act_email only when the user asks for an email. act_ticket: open a ticket. "
     'trigger_presence event: "arrived" or "departed". trigger_rmm_endpoint condition: "agent_offline", "service_down", "disk_full" or "cpu_high"; an empty agentId means any endpoint. '
     'logic_if and rmm_branch op: "==", "!=", "contains", ">", "<"; field: "prev.output" or "exit_code". logic_and_or mode: "AND" or "OR"; rules: [{"field","op","value"}]. '
     'act_ai_analyze mode: "triage", "extract" or "summarize". priority: "low", "medium", "high" or "critical". '
@@ -3699,11 +3715,46 @@ _BLOCK_HINTS = (
 )
 
 
-def _without_made_up_addresses(cfg: dict[str, Any], prompt: str) -> dict[str, Any]:
-    """A model knows no address of this network: one that is not in the description is left empty, to be filled in."""
-    def _known(v: Any) -> bool:
-        return all(ip in prompt for ip in re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", str(v)))
-    return {k: v if k not in ("target", "host", "url", "limit", "source", "plug") or _known(v) else "" for k, v in cfg.items()}
+# Settings that name something of this network. A model cannot know them.
+_NAMED_SETTINGS = ("target", "host", "url", "limit", "source", "plug", "to", "agentId", "keyId", "user", "playbook", "container", "vmid", "templateId",
+                   "flowId", "pluginId", "blockId", "serviceName", "service_name")
+
+
+def _only_what_was_said(cfg: dict[str, Any], prompt: str) -> dict[str, Any]:
+    """Leaves empty what the description does not say: addresses, names and IDs that the model made up."""
+    low, out = prompt.lower(), dict(cfg)
+    for k, v in cfg.items():
+        said = str(v or "").strip().lower()
+        if k == "mac":
+            if not (re.fullmatch(r"(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", said) and said in low):
+                out[k] = ""
+        elif k in _NAMED_SETTINGS and said:
+            name = (urllib.parse.urlsplit(said).hostname or said) if k == "url" else re.sub(r"\.ya?ml$", "", said)
+            if name not in low:
+                out[k] = ""
+    return out
+
+
+def _flow_from_answer(answer: str, prompt: str) -> tuple[dict[str, Any] | None, str]:
+    """(flow, "") or (None, what is wrong with the answer)."""
+    m = re.search(r"\{.*\}", answer, re.S)
+    try:
+        flow = json.loads(m.group(0)) if m else None
+    except ValueError:
+        flow = None
+    nodes = flow.get("nodes") if isinstance(flow, dict) else None
+    if not isinstance(nodes, list) or not nodes or not all(isinstance(n, dict) for n in nodes):
+        return None, "The answer was not the JSON object that was asked for."
+    unknown = sorted({str(n.get("type")) for n in nodes if n.get("type") not in FLOW_BLOCKS})
+    if unknown:
+        return None, f"These types do not exist: {', '.join(unknown)}. Use only the allowed types."
+    for n in nodes:
+        cfg = n["cfg"] = _only_what_was_said(n["cfg"], prompt) if isinstance(n.get("cfg"), dict) else {}
+        if n["type"] == "trigger_rmm_endpoint" and cfg.get("condition") not in _ENDPOINT_CONDITIONS:
+            return None, f"trigger_rmm_endpoint has no condition {cfg.get('condition')}. Use one of {', '.join(_ENDPOINT_CONDITIONS)}, or trigger_webhook."
+        if n["type"] == "act_plug" and (to_float(cfg.get("offSec")) or 0) < 2:
+            cfg["offSec"] = 10
+    return flow, ""
 
 
 _PROMPT_DAYS = (("weekday", "1-5"), ("arkipäiv", "1-5"), ("arkisin", "1-5"), ("weekend", "6,0"), ("viikonlop", "6,0"),
@@ -3766,21 +3817,14 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
         + _BLOCK_HINTS +
         "Never make up an address, a host name, an ID or a file name: leave a setting that the user did not state empty (\"\")."
     )
-    ans, src = _call_local_llm(saved, sys_p, f"Build a Z9 Control Center flow for: {p}", timeout=30, lang=lang)
-    flow_obj = None
-    if ans:
-        m = re.search(r"\{.*\}", ans, re.S)
-        if m:
-            try:
-                parsed = json.loads(m.group(0))
-                if isinstance(parsed, dict) and isinstance(parsed.get("nodes"), list) and parsed["nodes"] and all(isinstance(n, dict) and n.get("type") in FLOW_BLOCKS for n in parsed["nodes"]):
-                    for n in parsed["nodes"]:
-                        n["cfg"] = _without_made_up_addresses(n["cfg"], p) if isinstance(n.get("cfg"), dict) else {}
-                    flow_obj = parsed
-            except Exception:
-                pass
-        if not flow_obj:
-            src = "fallback_invalid_answer"  # the model answered, but not with a usable flow: say so, not the model's name
+    ask = f"Build a Z9 Control Center flow for: {p}"
+    # The first answer after a pause takes long: the server loads the model first.
+    ans, src = _call_local_llm(saved, sys_p, ask, timeout=90, lang=lang)
+    flow_obj, wrong = _flow_from_answer(ans, p) if ans else (None, "")
+    if wrong:  # small models invent a block name now and then: one more try, told what was wrong
+        again, src2 = _call_local_llm(saved, sys_p, f"{ask}\n\nYour last answer could not be used. {wrong}\nLast answer:\n{ans[:4000]}", timeout=90, lang=lang)
+        flow_obj = _flow_from_answer(again, p)[0] if again else None
+        src = src2 if flow_obj else "fallback_invalid_answer"  # the model answered, but not with a usable flow: say so, not the model's name
 
     if not flow_obj:
         # Without a model: whole words of the description decide, in English and Finnish. What it does not state stays empty.
