@@ -4,6 +4,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Guest Wi-Fi Passwords**: Every signed-in role could read the passwords of the router and the FTP server, the webhook address and the older guest passwords. Without administrator rights you now see only the current guest login, and the saved passwords are no longer sent to the page at all. A new router or FTP address needs its password again.
+- **Saved Device Configurations**: Every signed-in role could read them, with the password hashes and SNMP names in them. Now only administrators can.
+- **SNMP Community** of the network devices and the fibre modem is shown only to administrators.
+- **TrueNAS Key and MikroTik Password**: When a device didn't answer over `https://`, Z9 sent them again over plain `http://`. It no longer does. A TrueNAS that only has `http://` needs that at the start of its address, and a MikroTik without `https://` is read over SSH. The TrueNAS key no longer follows a redirect either.
+
 ### Added & Changed
 - **Rack Power**: You see how full a feed gets when the other one fails.
 - **Idle Machines**: The card says how many machines were checked and which hosts could not be read.
@@ -20,6 +26,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Standby Copy and Rack Temperatures**: In Business Mode they used an older map than the one in the database.
 - **Contracts** of customers you have removed no longer show as overdue.
 - **War Room Report**: An error is shown in your language instead of as a number.
+- **Config Backup Over SSH**: A typed password was ignored where `sshpass` is not installed, as on Windows.
+- **Config Diff Viewer**: An error is shown instead of an empty card.
 
 ## [5.30.0] — 2026-12-24
 

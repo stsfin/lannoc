@@ -1661,14 +1661,16 @@ Read from the first line to the last on 2026-12-24, with the code around the bac
 <a id="read-lannoc_ops_featurespy"></a>
 #### Read: `lannoc_ops_features.py`
 
-Read from the first line to the last on 2026-12-24, with the backup store it uses (`lannoc_config_backup.py`), the card on the page and the rule for who may read. For the modules that came out of it, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24, with the backup store it uses (`lannoc_config_backup.py`), the card on the page and the rule for who may read. For the modules that came out of it, only the list of their functions was looked at. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 212 lines with one feature of its own, the card *Oxidized-Lite Config Diff Viewer* (paste a configuration, compare the two newest), and the one-time move of its old file into the shared store. The rest passes on 82 names from 7 modules.
 
 **Fix first: everyone who is signed in can read the saved configurations**
 
 - `GET /api/v39/config-diff` has no check of the role. A read-only user, or one limited to some customers, gets the text of any device's configuration, and those often hold password hashes, SNMP names and VPN keys.
+  - **Fixed** on 2026-12-24: only administrators (`test_read_only_secrets`).
 - `GET /api/v57/config-backup/diff` is the same.
+  - **Fixed** on 2026-12-24 the same way.
 - With *Require login* turned off, nobody has to sign in for it. It is on by default, and guest links do not reach it.
 
 **Also noticed**
@@ -1710,7 +1712,7 @@ Read from the first line to the last on 2026-12-24, with the backup store it use
 <a id="read-lannoc_opspy"></a>
 #### Read: `lannoc_ops.py`
 
-Read from the first line to the last on 2026-12-24, with the code that calls it and `lannoc_containers.py`, which does nearly the same for containers. For the other modules that came out of it, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24, with the code that calls it and `lannoc_containers.py`, which does nearly the same for containers. For the other modules that came out of it, only the list of their functions was looked at. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 592 lines with seven features of its own:
 
@@ -1728,6 +1730,7 @@ The rest passes on 40 names from 10 modules.
 
 - The code here never does that: the key could be read on the network, and TrueNAS cancels a key that it gets that way.
 - `fetch_truenas_apps()` in `lannoc_containers.py` still does. When the address is saved without `https://` and TrueNAS does not answer over HTTPS, it sends the key to `http://` as well. The containers card asks it, so a TrueNAS that is restarting may be enough.
+  - **Fixed** on 2026-12-24: `http://` only when it is typed (`test_vendor_clients_and_polling`).
 
 **Also noticed**
 
@@ -1869,13 +1872,14 @@ The four modules behind it hold one feature each and stay.
 <a id="read-lannoc_guest_wifipy"></a>
 #### Read: `lannoc_guest_wifi.py`
 
-Read from the first line to the last on 2026-12-24, with its card in `lannoc-shell.js` and its public pages in `serve_map.py`. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24, with its card in `lannoc-shell.js` and its public pages in `serve_map.py`. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: the guest Wi-Fi password and its rotation, sending it to the router, posters in five formats, printing, sending pictures to a signage server, a schedule, and a QR code encoder that the IPAM labels use too.
 
 **Fix first**
 
 - *Passwords everyone signed in can read*: `GET /api/v47/guest-wifi` answers any role with the password of the router, the password of the FTP server, the address of the webhook and the last 14 guest passwords.
+  - **Fixed** on 2026-12-24: other roles get only the guest login, and administrators a mask (`test_read_only_secrets`). The SNMP community of `/api/network-devices` and `/api/v32/fiber/config` had the same problem.
 - *Only OpenWrt really gets the new password*:
   - The card also offers ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box and Zyxel. For those, Z9 sends a message of its own making to the typed address, which no such router understands.
   - If the address answers at all, the card says "Pushed to UNIFI API".
@@ -1927,7 +1931,7 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 <a id="read-lannoc_noc_featurespy"></a>
 #### Read: `lannoc_noc_features.py`
 
-Read from the first line to the last on 2026-12-24, and so were the eight modules split out of it earlier. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24, and so were the eight modules split out of it earlier. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 175 lines. It passes on 34 names from 9 modules, and has three functions of its own: fetching the configuration of a device, the list of saved ones, and the comparison of two. `serve_map.py` imports 26 of the names and uses 6.
 
@@ -1936,7 +1940,9 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
 - *Known devices (`lannoc_rogue_mac.py`)*: if the file of known devices can't be read, the next scan starts from nothing and approves every device on the network, without an alert.
 - *Fetching a configuration*:
   - From MikroTik over REST, the user name and password go over plain `http://` when `https://` doesn't answer.
+    - **Fixed** on 2026-12-24: then SSH is tried (`test_config_backup_store`).
   - Over SSH, a typed password is used only where `sshpass` is installed, as in the Docker image. On Windows it is ignored. `core/ssh_password.py` already solves that.
+    - **Fixed** on 2026-12-24 with `run_with_password()`.
   - Over SSH, it isn't checked whether the device is the same as before, so the password can go to another one at that address.
 
 **Also noticed**
