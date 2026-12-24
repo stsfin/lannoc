@@ -1259,7 +1259,7 @@ Audit progress:
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
 - [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, nothing tested or fixed yet: see [below](#read-lannoc_rmm_agentpy))
-- [ ] `modules/rmm/lannoc_rmm_features.py`
+- [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_rmm_featurespy))
 - [ ] `modules/rmm/lannoc_msp.py`
 - [ ] `modules/automation/lannoc_automation.py`
 - [ ] `modules/map/lannoc_visibility.py`
@@ -1283,7 +1283,7 @@ Size on 2026-12-22, before the audit:
 | File | Lines | Functions and classes of its own | Split? |
 | --- | ---: | ---: | --- |
 | `modules/rmm/lannoc_rmm_agent.py` | 8,108 (8,568 when read) | 201 (232 when read) | **yes**, into about 30 modules, see [below](#read-lannoc_rmm_agentpy) |
-| `modules/rmm/lannoc_rmm_features.py` | 329 | 8 | to decide |
+| `modules/rmm/lannoc_rmm_features.py` | 329 (290 when read) | 8 (0 when read) | **no**, it can go away, see [below](#read-lannoc_rmm_featurespy) |
 | `modules/rmm/lannoc_msp.py` | 222 | 2 | to decide |
 | `modules/automation/lannoc_automation.py` | 4,322 | 171 | to decide |
 | `modules/map/lannoc_visibility.py` | 820 | 37 | to decide |
@@ -1401,6 +1401,37 @@ Read from the first line to the last on 2026-12-24. **Everything here was notice
   - Tests that replace a function in `lannoc_rmm_agent` must then replace it in its new module.
   - `packaging/gen_agent_scripts.py` must write the same agent scripts before and after.
 - *Before the split*: the points under **Fix first**, each with a test and in commits of their own.
+
+<a id="read-lannoc_rmm_featurespy"></a>
+#### Read: `lannoc_rmm_features.py`
+
+Read from the first line to the last on 2026-12-24, together with `lannoc_rmm_endpoint_tools.py`, the helpers that its modules share. **Noticed while reading, nothing changed yet.** The modules that were split out of it were checked in their own batches.
+
+**What it is now**: only a list of imports. It has no function of its own. It passes on 154 names from 37 modules, and the program itself uses 9 of them:
+
+| Used by | Names |
+| --- | --- |
+| `serve_map.py` | `autostart_snmp_trap_listener`, `passkey_stepup_available` |
+| `lannoc_rmm_agent.py` | `detect_warranty_vendor`, `get_warranty_api_config`, `lookup_hardware_warranty`, `save_hardware_warranty`, `list_software_catalog` |
+| `lannoc_rmm_step_up_routes.py` | `passkey_stepup_available`, `issue_webauthn_stepup_challenge`, `verify_webauthn_stepup_assertion` |
+
+**Noticed**
+
+- *One for all*: whoever needs one name loads all 37 modules. An error in any of them, for example in the cable labels, would also stop passkeys, warranty lookups and the start of the SNMP trap receiver.
+- *A door for one test in the real program*: `_queue_agent_cmd()` first looks here for a replacement of itself. Only `test_lannoc_core` uses that. The replacement does not get the time limit and the effect of the command either.
+- *Errors as they are*: `_queue_agent_cmd()` answers with the bare English error text when something goes wrong.
+- *Audit*: when the audit log cannot be written, `_audit()` says nothing.
+- *Three ways to tell the system of an endpoint*: `_agent_os_kind()` here, `os_kind()` and comparing with `windows` in `lannoc_rmm_agent.py`.
+- *Tidying*: 22 unused imports. The comment in `lannoc_rmm_step_up_routes.py` still says that passkeys live here; they are in `lannoc_stepup_policy.py`.
+
+**Split: no. Remove it**, in one commit of its own that changes nothing else:
+
+1. The three files above import from the modules that hold the names.
+2. The 10 test files that use it do the same. Tests that replace a function must replace it in its own module.
+3. The door in `_queue_agent_cmd()` goes, and `test_lannoc_core` no longer expects the file.
+4. The file is deleted. `lannoc_rmm_endpoint_tools.py` stays: it holds shared helpers only.
+
+It does not have to wait for the split of `lannoc_rmm_agent.py`, and doing it first makes that split a little smaller.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
