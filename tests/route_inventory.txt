@@ -884,6 +884,7 @@ POST /api/v59/macos/filevault/reveal
 POST /api/v59/netflow/control
 POST /api/v59/netflow/ingest
 POST /api/v59/software/deploy
+POST /api/v59/software/remove
 POST /api/v59/software/save
 POST /api/v59/traps/control
 POST /api/v59/traps/test

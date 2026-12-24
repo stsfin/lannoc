@@ -4,12 +4,13 @@ from __future__ import annotations
 import re
 import secrets
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import node_ips, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, node_ips, now_iso as _now_iso, number_between, read_json as _read_json, to_float, write_json as _write_json
 
 
 _TRAP_LOCK = threading.Lock()
@@ -38,7 +39,7 @@ def record_snmp_trap(
         "ts": _now_iso(),
         "source_ip": str(source_ip or ""),
         "oid": str(trap_oid or "1.3.6.1.6.3.1.1.5"),
-        "summary": str(summary or "SNMP Trap received"),
+        "summary": str(summary or "SNMP Trap received")[:500],
         "severity": str(severity or "warn"),
         "varbinds": [[str(o), str(v)[:120]] for o, v in (varbinds or [])[:12]],
         "triggered_flows": [],
@@ -105,6 +106,11 @@ def _trap_cfg_path(data_dir: Path) -> Path:
     return data_dir / "snmp_traps_v59_cfg.json"
 
 
+def _saved_port(data_dir: Path) -> int:
+    cfg = _read_json(_trap_cfg_path(data_dir), {})
+    return int(to_float(cfg.get("port")) or 1162) if isinstance(cfg, dict) else 1162
+
+
 def get_snmp_traps_status(data_dir: Path) -> dict[str, Any]:
     rows = _read_json(_traps_path(data_dir), [])
     if not isinstance(rows, list):
@@ -112,7 +118,7 @@ def get_snmp_traps_status(data_dir: Path) -> dict[str, Any]:
     return {
         "ok": True,
         "running": _TRAP_RUNNING,
-        "port": _TRAP_PORT,
+        "port": _TRAP_PORT if _TRAP_RUNNING else _saved_port(data_dir),
         "traps": list(reversed(rows[-100:])),
         "count": len(rows),
     }
@@ -165,7 +171,9 @@ def start_snmp_trap_listener(
                     topo = topo_loader() if topo_loader else None
                 except Exception:
                     pass
-                record_snmp_trap(data_dir, trap.get("agentAddr") or src, trap.get("trapOid") or "", summary, severity=sev,
+                # A v1 trap names the device that sent it. Many write 0.0.0.0 or 127.0.0.1 there.
+                named = str(trap.get("agentAddr") or "")
+                record_snmp_trap(data_dir, src if named in ("", "0.0.0.0") or named.startswith("127.") else named, trap.get("trapOid") or "", summary, severity=sev,
                                  trigger_flows=saved is not None, saved=saved, topology=topo, varbinds=trap.get("varbinds"))
             except socket.timeout:
                 continue
@@ -180,7 +188,9 @@ def start_snmp_trap_listener(
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
                 # Linux keeps the port of a closed socket until its thread wakes up: without this, stop and start at once fails.
-                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                # On Windows it would share the port with another program, and each would get only some of the traps.
+                if sys.platform != "win32":
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 s.bind(("0.0.0.0", p))
                 s.settimeout(0.5)
             except OSError as exc:
@@ -197,13 +207,13 @@ def start_snmp_trap_listener(
 def autostart_snmp_trap_listener(data_dir: Path, settings_loader=None, topo_loader=None) -> dict[str, Any]:
     cfg = _read_json(_trap_cfg_path(data_dir), {})
     if isinstance(cfg, dict) and cfg.get("autoStart"):
-        return start_snmp_trap_listener(data_dir, int(cfg.get("port") or 1162), settings_loader, topo_loader, remember=False)
+        return start_snmp_trap_listener(data_dir, _saved_port(data_dir), settings_loader, topo_loader, remember=False)
     return {"ok": True, "running": False}
 
 
 def stop_snmp_trap_listener(data_dir: Path | None = None) -> dict[str, Any]:
     if data_dir is not None:
-        _write_json(_trap_cfg_path(data_dir), {"autoStart": False, "port": _TRAP_PORT})
+        _write_json(_trap_cfg_path(data_dir), {"autoStart": False, "port": _TRAP_PORT if _TRAP_RUNNING else _saved_port(data_dir)})
     with _TRAP_LOCK:
         _close_listener()
     return {"ok": True, "running": False}
@@ -217,10 +227,14 @@ def _route_status(req: Any) -> None:
 
 def _route_control(req: Any) -> None:
     body = req.body()
-    if str(body.get("action") or "").lower() == "start":
-        req.send_result(start_snmp_trap_listener(req.data_dir, port=int(body.get("port") or 1162), settings_loader=req.settings, topo_loader=req.topology))
-    else:
+    action = str(body.get("action") or "").lower()
+    if action == "start":
+        port = int(number_between("port", body.get("port") or _saved_port(req.data_dir), 1, 65535))
+        req.send_result(start_snmp_trap_listener(req.data_dir, port=port, settings_loader=req.settings, topo_loader=req.topology))
+    elif action == "stop":
         req.send_result(stop_snmp_trap_listener(req.data_dir))
+    else:
+        raise KeyedError("errUnknownAction", "Unknown action.")
 
 
 def _route_test(req: Any) -> None:

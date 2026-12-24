@@ -992,7 +992,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             import lannoc_netflow
             lannoc_netflow.reset_for_tests()
             self.assertTrue(v59.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
-            va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "10", "ports": [{"name": "p1", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1"}]})
+            va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "1", "ports": [{"name": "p1", "vlan": "10", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1", "srcPort": "p1"}]})
             self.assertEqual(va["unused_count"], 1)
             self.assertEqual(va["mismatch_count"], 1)
 
