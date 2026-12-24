@@ -1249,13 +1249,6 @@ Audit progress:
   - *For developers*: use `first_node_ip()` and `node_ips()` from `lannoc_common.py`, and `LanMapCore.nodeIp()` on the page.
   - *Tests*: `test_node_addresses`.
 
-**Still open from the audit:**
-
-- **Left for later batches**
-  - Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
-  - `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
-  - `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
-
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
 - [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, nothing tested or fixed yet: see [below](#read-lannoc_rmm_agentpy))
@@ -2076,6 +2069,13 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 - *Watch out*: a mistake here reaches every feature. Run all the tests, not only `test_router`.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
+
+### Before Step 5 — Three points left open by the audit
+To be done before the UI is split. (Asked for by Jonne.)
+
+- [ ] Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
+- [ ] `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
+- [ ] `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
 
 ### Step 5 — Split the UI
 First pilot: **context-aware help (?)**.
