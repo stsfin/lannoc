@@ -22,6 +22,8 @@ import threading
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_common import no_permission
+
 _LOCK = threading.RLock()
 _FILE_RE = re.compile(r"^[A-Za-z0-9_-]+\.cfg$")
 _MIGRATIONS: list[Callable[[Path], None]] = []
@@ -291,6 +293,14 @@ def export_for_git(data_dir: Path, per_device: int = 20) -> dict[str, list[dict[
 # The three APIs keep their old paths and answers. The modules behind them import this store, so
 # they are imported here inside each handler. Admin-only POSTs stay in serve_map's gate lists.
 
+def _may_read(req: Any) -> bool:
+    """Configurations hold password hashes, SNMP names and VPN keys: only administrators read them."""
+    if req.is_admin():
+        return True
+    req.send(403, no_permission("settings:write"))
+    return False
+
+
 def route_noc_list(req: Any) -> None:
     import lannoc_noc_features
     req.send(200, lannoc_noc_features.list_config_backups(req.data_dir, req.query("nodeId")))
@@ -332,6 +342,8 @@ def _safe_int(raw: str, default: int) -> int:
 
 
 def route_panel_diff(req: Any) -> None:
+    if not _may_read(req):
+        return
     import lannoc_ops_features
     req.send(200, lannoc_ops_features.list_and_diff_configs(
         req.data_dir, device_id=req.query("device").strip(),
@@ -350,6 +362,8 @@ def route_msp_list(req: Any) -> None:
 
 
 def route_msp_diff(req: Any) -> None:
+    if not _may_read(req):
+        return
     import lannoc_msp
     res = lannoc_msp.get_config_diff(req.data_dir, req.query("device_id").strip(),
                                      from_id=req.query("from_id").strip(), to_id=req.query("to_id").strip())

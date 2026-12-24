@@ -7101,6 +7101,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "이 요청은 더 이상 응답을 기다리지 않습니다.",
   "errIpOrMac": "IP 주소 또는 MAC 주소를 입력하세요.",
   "errFlowLimited": "플로우를 보고 변경하려면 관리자로 로그인하세요.",
+  "errSettingsLimited": "이 설정을 보고 변경하려면 관리자로 로그인하세요.",
   "v41BaLive": "사용 중인 맵과 설정",
   "v41BaSnap": "최신 맵 스냅샷",
   "v41BaOffsite": "다른 위치로의 암호화된 백업",

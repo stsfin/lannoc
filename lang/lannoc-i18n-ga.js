@@ -7096,6 +7096,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Níl an iarraidh seo ag fanacht le freagra a thuilleadh.",
   "errIpOrMac": "Cuir isteach seoladh IP nó seoladh MAC.",
   "errFlowLimited": "Sínigh isteach mar riarthóir chun sreabhaidh a fheiceáil agus a athrú.",
+  "errSettingsLimited": "Sínigh isteach mar riarthóir chun na socruithe seo a fheiceáil agus a athrú.",
   "v41BaLive": "Léarscáil agus socruithe in úsáid",
   "v41BaSnap": "An grianghraf is déanaí den léarscáil",
   "v41BaOffsite": "Cúltaca criptithe in áit eile",

@@ -7096,6 +7096,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Kjo kërkesë nuk pret më përgjigje.",
   "errIpOrMac": "Shkruani një adresë IP ose një adresë MAC.",
   "errFlowLimited": "Hyni si administrator për të parë dhe ndryshuar rrjedhat.",
+  "errSettingsLimited": "Hyni si administrator për të parë dhe ndryshuar këto cilësime.",
   "v41BaLive": "Harta dhe cilësimet në përdorim",
   "v41BaSnap": "Pamja më e re e hartës",
   "v41BaOffsite": "Kopje e koduar në një vend tjetër",

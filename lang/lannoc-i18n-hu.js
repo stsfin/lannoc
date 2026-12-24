@@ -7094,6 +7094,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Ez a kérés már nem vár válaszra.",
   "errIpOrMac": "Adjon meg egy IP-címet vagy MAC-címet.",
   "errFlowLimited": "A folyamatok megtekintéséhez és módosításához jelentkezzen be rendszergazdaként.",
+  "errSettingsLimited": "A beállítások megtekintéséhez és módosításához jelentkezzen be rendszergazdaként.",
   "v41BaLive": "A használt térkép és beállítások",
   "v41BaSnap": "A térkép legújabb pillanatképe",
   "v41BaOffsite": "Titkosított mentés másik helyre",

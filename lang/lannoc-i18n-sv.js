@@ -7426,6 +7426,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Begäran väntar inte längre på svar.",
   "errIpOrMac": "Ange en IP-adress eller en MAC-adress.",
   "errFlowLimited": "Logga in som administratör för att se och ändra flöden.",
+  "errSettingsLimited": "Logga in som administratör för att se och ändra dessa inställningar.",
   "v41BaLive": "Karta och inställningar som används",
   "v41BaSnap": "Senaste ögonblicksbilden av kartan",
   "v41BaOffsite": "Krypterad säkerhetskopia till en annan plats",

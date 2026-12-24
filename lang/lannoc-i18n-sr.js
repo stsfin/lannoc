@@ -7096,6 +7096,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Ovaj zahtev više ne čeka odgovor.",
   "errIpOrMac": "Unesite IP adresu ili MAC adresu.",
   "errFlowLimited": "Prijavite se kao administrator da biste videli i menjali tokove.",
+  "errSettingsLimited": "Prijavite se kao administrator da biste videli i menjali ova podešavanja.",
   "v41BaLive": "Mapa i podešavanja u upotrebi",
   "v41BaSnap": "Najnoviji snimak mape",
   "v41BaOffsite": "Šifrovana rezervna kopija na drugom mestu",

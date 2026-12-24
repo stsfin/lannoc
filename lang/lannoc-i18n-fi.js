@@ -7097,6 +7097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Tämä pyyntö ei enää odota vastausta.",
   "errIpOrMac": "Anna IP- tai MAC-osoite.",
   "errFlowLimited": "Kirjaudu ylläpitäjänä, niin näet työnkulut ja voit muokata niitä.",
+  "errSettingsLimited": "Kirjaudu ylläpitäjänä, niin näet nämä asetukset ja voit muokata niitä.",
   "v41BaLive": "Käytössä oleva kartta ja asetukset",
   "v41BaSnap": "Uusin tilannekuva kartasta",
   "v41BaOffsite": "Salattu varmuuskopio toiseen paikkaan",

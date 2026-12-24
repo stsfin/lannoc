@@ -7423,6 +7423,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Šis pieprasījums vairs negaida atbildi.",
   "errIpOrMac": "Ievadiet IP adresi vai MAC adresi.",
   "errFlowLimited": "Lai redzētu un mainītu plūsmas, pierakstieties kā administrators.",
+  "errSettingsLimited": "Lai redzētu un mainītu šos iestatījumus, pierakstieties kā administrators.",
   "v41BaLive": "Izmantotā karte un iestatījumi",
   "v41BaSnap": "Jaunākais kartes momentuzņēmums",
   "v41BaOffsite": "Šifrēts dublējums citā vietā",

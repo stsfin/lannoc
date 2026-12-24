@@ -7104,6 +7104,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Beiðnin bíður ekki lengur eftir svari.",
   "errIpOrMac": "Sláðu inn IP-tölu eða MAC-vistfang.",
   "errFlowLimited": "Skráðu þig inn sem stjórnandi til að sjá og breyta flæðum.",
+  "errSettingsLimited": "Skráðu þig inn sem stjórnandi til að sjá og breyta þessum stillingum.",
   "v41BaLive": "Kort og stillingar í notkun",
   "v41BaSnap": "Nýjasta skyndimynd af kortinu",
   "v41BaOffsite": "Dulritað afrit á annan stað",

@@ -7097,6 +7097,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Цей запит уже не чекає на відповідь.",
   "errIpOrMac": "Введіть IP-адресу або MAC-адресу.",
   "errFlowLimited": "Увійдіть як адміністратор, щоб бачити й змінювати Flow.",
+  "errSettingsLimited": "Увійдіть як адміністратор, щоб бачити й змінювати ці налаштування.",
   "v41BaLive": "Карта й налаштування, що використовуються",
   "v41BaSnap": "Найновіший знімок карти",
   "v41BaOffsite": "Зашифрована копія в іншому місці",

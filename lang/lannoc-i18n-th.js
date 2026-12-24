@@ -7095,6 +7095,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "คำขอนี้ไม่ได้รอคำตอบแล้ว",
   "errIpOrMac": "ป้อนที่อยู่ IP หรือที่อยู่ MAC",
   "errFlowLimited": "ลงชื่อเข้าใช้เป็นผู้ดูแลระบบเพื่อดูและแก้ไขโฟลว์",
+  "errSettingsLimited": "ลงชื่อเข้าใช้เป็นผู้ดูแลระบบเพื่อดูและแก้ไขการตั้งค่าเหล่านี้",
   "v41BaLive": "แผนที่และการตั้งค่าที่ใช้อยู่",
   "v41BaSnap": "สแนปช็อตล่าสุดของแผนที่",
   "v41BaOffsite": "ข้อมูลสำรองเข้ารหัสไปยังที่อื่น",

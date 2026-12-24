@@ -7094,6 +7094,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Táto žiadosť už na odpoveď nečaká.",
   "errIpOrMac": "Zadajte IP adresu alebo MAC adresu.",
   "errFlowLimited": "Ak chcete flow vidieť a meniť, prihláste sa ako správca.",
+  "errSettingsLimited": "Ak chcete tieto nastavenia vidieť a meniť, prihláste sa ako správca.",
   "v41BaLive": "Používaná mapa a nastavenia",
   "v41BaSnap": "Najnovšia snímka mapy",
   "v41BaOffsite": "Šifrovaná záloha na iné miesto",

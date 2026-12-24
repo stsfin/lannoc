@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import KeyedError, make_ssl_ctx, number_between, open_url, secret_for
+from lannoc_common import SECRET_MASK, KeyedError, make_ssl_ctx, number_between, open_url, secret_for
 from lannoc_router import error_answer
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
@@ -802,7 +802,7 @@ def _with(saved_f: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         model = str(body["model"] or "auto").strip().lower()
         f["model"] = model if model in SUPPORTED_MODELS else "auto"
     for key, size in (("host", 120), ("user", 80), ("snmpCommunity", 64)):
-        if key in body:
+        if key in body and body[key] != SECRET_MASK:
             f[key] = str(body[key] or "").strip()[:size]
     if "port" in body:
         f["port"] = int(number_between("port", body["port"], 1, 65535)) if body["port"] else None
@@ -835,7 +835,8 @@ def _route_fiber_overview(req: Any) -> None:
 
 
 def _route_fiber_config_get(req: Any) -> None:
-    req.send(200, {"ok": True, "config": get_fiber_public_config(req.settings())})
+    cfg = get_fiber_public_config(req.settings())
+    req.send(200, {"ok": True, "config": cfg if req.is_admin() else {**cfg, "snmpCommunity": SECRET_MASK}})  # it works like a password
 
 
 def _route_fiber_config_post(req: Any) -> None:

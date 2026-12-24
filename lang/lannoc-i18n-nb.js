@@ -7105,6 +7105,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Forespørselen venter ikke lenger på svar.",
   "errIpOrMac": "Skriv inn en IP-adresse eller en MAC-adresse.",
   "errFlowLimited": "Logg inn som administrator for å se og endre flyter.",
+  "errSettingsLimited": "Logg inn som administrator for å se og endre disse innstillingene.",
   "v41BaLive": "Kart og innstillinger i bruk",
   "v41BaSnap": "Nyeste øyeblikksbilde av kartet",
   "v41BaOffsite": "Kryptert sikkerhetskopi til et annet sted",

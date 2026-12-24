@@ -7426,6 +7426,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Ši užklausa atsakymo nebelaukia.",
   "errIpOrMac": "Įveskite IP adresą arba MAC adresą.",
   "errFlowLimited": "Kad matytumėte ir keistumėte srautus, prisijunkite kaip administratorius.",
+  "errSettingsLimited": "Kad matytumėte ir keistumėte šiuos nustatymus, prisijunkite kaip administratorius.",
   "v41BaLive": "Naudojamas žemėlapis ir nustatymai",
   "v41BaSnap": "Naujausia žemėlapio momentinė kopija",
   "v41BaOffsite": "Užšifruota atsarginė kopija kitoje vietoje",

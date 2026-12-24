@@ -7426,6 +7426,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Cette demande n'attend plus de réponse.",
   "errIpOrMac": "Saisissez une adresse IP ou une adresse MAC.",
   "errFlowLimited": "Connectez-vous en tant qu'administrateur pour voir et modifier les flux.",
+  "errSettingsLimited": "Connectez-vous en tant qu'administrateur pour voir et modifier ces paramètres.",
   "v41BaLive": "Carte et paramètres utilisés",
   "v41BaSnap": "Dernier instantané de la carte",
   "v41BaOffsite": "Sauvegarde chiffrée vers un autre emplacement",

@@ -319,10 +319,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 
   // ── Sub-View 3: Daily Guest-Network Login & Auto-Rotating QR (Router APIs) ─
   async function renderGuestWifiStudio(body) {
+    let limited = false;  // without administrator rights the server sends only the guest login
     body.innerHTML = `<div class="hint" style="padding:20px">${esc(t("v24Loading", "Loading…"))}</div>`;
     try {
       const r = await fetchJson("/api/v47/guest-wifi");
       _guestCfg = r.config || {};
+      limited = !!r.limited;
     } catch (_) {
       _guestCfg = { ssid: "Guest-WiFi", password: "", routerType: "manual", rotation: "daily" };
     }
@@ -526,6 +528,17 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       if (p) p.href = `/api/v47/guest-wifi/poster.pdf?lang=${lg}`;
       const s = body.querySelector("#v47-gw-screen-link");
       if (s) s.href = `/guest-wifi/screen?lang=${lg}&theme=${th}`;
+    });
+    if (limited) {
+      if (msg) msg.textContent = t("errSettingsLimited", "Sign in as an administrator to see and change these settings.");
+      ["#v47-gw-rotate", "#v47-gw-save", "#v52-gw-save2", "#v52-gw-test-print", "#v52-gw-test-ftp"].forEach((sel) => {
+        const btn = body.querySelector(sel);
+        if (btn) btn.disabled = true;
+      });
+    }
+    ["#v47-gw-rpass", "#v52-gw-fpass"].forEach((sel) => {
+      const inp = body.querySelector(sel);
+      inp?.addEventListener("focus", () => inp.select());  // a saved password shows as dots: typing replaces them
     });
     const collect = () => ({
       ssid: body.querySelector("#v47-gw-ssid")?.value?.trim(),

@@ -7096,6 +7096,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "यह अनुरोध अब जवाब की प्रतीक्षा में नहीं है।",
   "errIpOrMac": "IP पता या MAC पता दर्ज करें।",
   "errFlowLimited": "फ़्लो देखने और बदलने के लिए व्यवस्थापक के रूप में साइन इन करें।",
+  "errSettingsLimited": "ये सेटिंग्स देखने और बदलने के लिए व्यवस्थापक के रूप में साइन इन करें।",
   "v41BaLive": "उपयोग में मानचित्र और सेटिंग्स",
   "v41BaSnap": "मानचित्र का नवीनतम स्नैपशॉट",
   "v41BaOffsite": "दूसरी जगह पर एन्क्रिप्टेड बैकअप",

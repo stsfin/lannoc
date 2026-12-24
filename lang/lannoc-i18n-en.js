@@ -6305,6 +6305,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "This request is no longer waiting for an answer.",
   "errIpOrMac": "Enter an IP address or a MAC address.",
   "errFlowLimited": "Sign in as an administrator to see and change flows.",
+  "errSettingsLimited": "Sign in as an administrator to see and change these settings.",
   "v41BaLive": "Map and settings in use",
   "v41BaSnap": "Newest map snapshot",
   "v41BaOffsite": "Encrypted backup to another place",

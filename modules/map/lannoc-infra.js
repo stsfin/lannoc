@@ -4589,7 +4589,7 @@
         <button type="button" class="btn xs primary" id="v39-snap-add">＋ ${esc(t("v39SnapSaveBtn", "Save Snapshot"))}</button>
       </div>
       <textarea id="v39-snap-txt" rows="2" placeholder="${esc(t("v39SnapTxtPh", "Paste running-config / export text to save a new versioned snapshot…"))}" style="width:100%;margin-top:6px;font-family:ui-monospace,Consolas,monospace;font-size:11px"></textarea>
-      <div class="hint" id="v39-diff-msg" style="margin-top:4px"></div>
+      <div class="hint" id="v39-diff-msg" style="margin-top:4px">${esc(d.refused || "")}</div>
       ${lines ? `<pre style="margin:8px 0 0;max-height:220px;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 0;font-size:11px;line-height:1.4">${lines}</pre>` : ""}
     `;
     card.querySelector("#v39-diff-dev")?.addEventListener("change", (ev) => loadConfigDiff(ev.target.value));
@@ -4712,9 +4712,11 @@
 
   async function loadConfigDiff(devId) {
     try {
-      _diffData = await fetchJson(`/api/v39/config-diff?device=${encodeURIComponent(devId || "")}`);
-      mountConfigDiffCard();
-    } catch (_) {}
+      _diffData = await window.LanMapCore.fetchJson(`/api/v39/config-diff?device=${encodeURIComponent(devId || "")}`);
+    } catch (e) {
+      _diffData = { refused: e.message };
+    }
+    mountConfigDiffCard();
   }
 
   async function refreshKumaStats() {

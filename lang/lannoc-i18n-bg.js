@@ -7122,6 +7122,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Тази заявка вече не чака отговор.",
   "errIpOrMac": "Въведете IP адрес или MAC адрес.",
   "errFlowLimited": "Влезте като администратор, за да виждате и променяте flow-овете.",
+  "errSettingsLimited": "Влезте като администратор, за да виждате и променяте тези настройки.",
   "v41BaLive": "Използвани карта и настройки",
   "v41BaSnap": "Най-нова моментна снимка на картата",
   "v41BaOffsite": "Криптирано копие на друго място",

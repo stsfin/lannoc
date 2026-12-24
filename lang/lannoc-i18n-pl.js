@@ -7436,6 +7436,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Ta prośba nie czeka już na odpowiedź.",
   "errIpOrMac": "Podaj adres IP lub adres MAC.",
   "errFlowLimited": "Zaloguj się jako administrator, aby zobaczyć i zmieniać przepływy.",
+  "errSettingsLimited": "Zaloguj się jako administrator, aby zobaczyć i zmieniać te ustawienia.",
   "v41BaLive": "Używana mapa i ustawienia",
   "v41BaSnap": "Najnowsza migawka mapy",
   "v41BaOffsite": "Szyfrowana kopia w innym miejscu",

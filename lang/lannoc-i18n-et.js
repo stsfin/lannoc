@@ -7423,6 +7423,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "See taotlus ei oota enam vastust.",
   "errIpOrMac": "Sisesta IP-aadress või MAC-aadress.",
   "errFlowLimited": "Voogude nägemiseks ja muutmiseks logi sisse administraatorina.",
+  "errSettingsLimited": "Nende seadete nägemiseks ja muutmiseks logige sisse administraatorina.",
   "v41BaLive": "Kasutusel olev kaart ja seaded",
   "v41BaSnap": "Kaardi uusim hetktõmmis",
   "v41BaOffsite": "Krüpteeritud varukoopia teise kohta",

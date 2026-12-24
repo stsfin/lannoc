@@ -148,6 +148,9 @@ def _origin(url: Any) -> tuple[str, str, int]:
         return "", s, 0
 
 
+SECRET_MASK = "•" * 8  # stands for a saved secret in an answer; sent back unchanged, it means: keep what is saved
+
+
 def secret_for(typed: Any, saved: Any, new_url: Any, saved_url: Any) -> str:
     """The password or token to use with an address. An empty field means the saved one, but only for the server it was
     saved for: otherwise a changed address would be enough to have it sent anywhere."""

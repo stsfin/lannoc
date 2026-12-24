@@ -7432,6 +7432,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Tato žádost už na odpověď nečeká.",
   "errIpOrMac": "Zadejte IP adresu nebo MAC adresu.",
   "errFlowLimited": "Chcete-li toky vidět a měnit, přihlaste se jako správce.",
+  "errSettingsLimited": "Chcete-li tato nastavení vidět a měnit, přihlaste se jako správce.",
   "v41BaLive": "Používaná mapa a nastavení",
   "v41BaSnap": "Nejnovější snímek mapy",
   "v41BaOffsite": "Šifrovaná záloha na jiné místo",

@@ -7104,6 +7104,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Dit verzoek wacht niet meer op een antwoord.",
   "errIpOrMac": "Voer een IP-adres of een MAC-adres in.",
   "errFlowLimited": "Meld je aan als beheerder om flows te zien en te wijzigen.",
+  "errSettingsLimited": "Meld u aan als beheerder om deze instellingen te zien en te wijzigen.",
   "v41BaLive": "Kaart en instellingen in gebruik",
   "v41BaSnap": "Nieuwste snapshot van de kaart",
   "v41BaOffsite": "Versleutelde back-up naar een andere plek",

@@ -7095,6 +7095,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Din it-talba m'għadhiex tistenna risposta.",
   "errIpOrMac": "Daħħal indirizz IP jew indirizz MAC.",
   "errFlowLimited": "Idħol bħala amministratur biex tara u tibdel il-flussi.",
+  "errSettingsLimited": "Idħol bħala amministratur biex tara u tibdel dawn is-settings.",
   "v41BaLive": "Mappa u settings li qed jintużaw",
   "v41BaSnap": "L-aħħar snapshot tal-mappa",
   "v41BaOffsite": "Backup kriptat f'post ieħor",

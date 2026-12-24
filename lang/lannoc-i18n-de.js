@@ -7425,6 +7425,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errApprDone": "Diese Anfrage wartet nicht mehr auf eine Antwort.",
   "errIpOrMac": "Gib eine IP-Adresse oder eine MAC-Adresse ein.",
   "errFlowLimited": "Melde dich als Administrator an, um Flows zu sehen und zu ändern.",
+  "errSettingsLimited": "Melden Sie sich als Administrator an, um diese Einstellungen zu sehen und zu ändern.",
   "v41BaLive": "Karte und Einstellungen im Einsatz",
   "v41BaSnap": "Neuester Snapshot der Karte",
   "v41BaOffsite": "Verschlüsseltes Backup an einen anderen Ort",
