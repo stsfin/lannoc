@@ -1258,7 +1258,7 @@ Audit progress:
 
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
-- [ ] `modules/rmm/lannoc_rmm_agent.py`
+- [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, nothing tested or fixed yet: see [below](#read-lannoc_rmm_agentpy))
 - [ ] `modules/rmm/lannoc_rmm_features.py`
 - [ ] `modules/rmm/lannoc_msp.py`
 - [ ] `modules/automation/lannoc_automation.py`
@@ -1282,7 +1282,7 @@ Size on 2026-12-22, before the audit:
 
 | File | Lines | Functions and classes of its own | Split? |
 | --- | ---: | ---: | --- |
-| `modules/rmm/lannoc_rmm_agent.py` | 8,108 | 201 | to decide |
+| `modules/rmm/lannoc_rmm_agent.py` | 8,108 (8,568 when read) | 201 (232 when read) | **yes**, into about 30 modules, see [below](#read-lannoc_rmm_agentpy) |
 | `modules/rmm/lannoc_rmm_features.py` | 329 | 8 | to decide |
 | `modules/rmm/lannoc_msp.py` | 222 | 2 | to decide |
 | `modules/automation/lannoc_automation.py` | 4,322 | 171 | to decide |
@@ -1295,6 +1295,112 @@ Size on 2026-12-22, before the audit:
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | to decide |
 | `modules/core/lannoc_tls.py` | 1,424 | 44 | to decide |
 | `modules/automation/lannoc_noc_features.py` | 175 | 3 | to decide |
+
+<a id="read-lannoc_rmm_agentpy"></a>
+#### Read: `lannoc_rmm_agent.py`
+
+Read from the first line to the last on 2026-12-24. **Everything here was noticed while reading. Nothing has been proven with a test or fixed yet.**
+
+**Fix first**
+
+- *Data can be lost*
+  - When `rmm_agents.json` cannot be read, `_load_state()` goes on with an empty list and says nothing. The next save then writes that empty list over the file: every endpoint, customer, script and role is gone.
+  - There is no spare copy of the file.
+- *Rolling runs*: while the next endpoint is being started, its step has no start time yet. A second check in that moment counts from the start of the whole run, finds it too late and stops the run, although the command was sent.
+- *Roles*
+  - A person with two roles gets the first one in the list. Saving a role moves it to the end, so editing a role can change who gets what.
+  - An empty role counts as administrator in `check_rmm_permission()`. It should be refused.
+- *Recovery keys*
+  - The comment at enrolment says that BitLocker keys are only collected when an administrator asks. The first check-in collects them by itself, and again every 8 hours.
+  - They are stored as plain text, and deleting an endpoint deletes its key too.
+- *Uninstall*: a second *Delete & uninstall* removes the record at once, so the agent stays on the computer.
+- *Commands never expire*: a script or restart for an endpoint that is switched off runs when it comes back, even weeks later. A daily schedule adds one more every day.
+
+**Security**
+
+- The installers for Linux, Windows and macOS do not check the SHA-256 of the program they download. The Python one does.
+- *Check GitHub now* answers with the whole update policy, including the hash of the uninstall PIN. The other two routes hide it.
+- Remote Desktop on Windows puts the agent's token on the command line of its helper. The same is on the roadmap for the Mac.
+- A search text of a log rule can be written so that it takes for ever. It runs while the whole RMM waits.
+- The recovery key is left out of the read-only inventory by replacing an exact piece of text. If that text changes, nothing says that it no longer works.
+- Telemetry lists (services, containers, neighbours) are stored as they come: the number is limited, not the size.
+
+**Wrong or misleading**
+
+- *Alerts*: most are put first in the list and the end is cut off, but disk health alerts and support requests are put last, so those are lost first. A disk alert also stays after the disk was replaced.
+- *Results*
+  - A command that was sent but whose answer got lost waits until somebody opens the endpoint list.
+  - A result that comes after the time limit is still taken in, so what follows a command can happen twice.
+- *Updates*
+  - Scheduled updates get 10 minutes, the same updates by hand 60.
+  - After one failed Linux update, the new scan and the planned shutdown are skipped.
+  - *Exclude kernel* does not know the kernel packages of Arch, Alpine and openSUSE.
+  - `win_reboot_defer` and `win_max_snooze` are saved, but nothing uses them.
+  - Security updates are always 0 on Fedora, openSUSE and Arch, because the scan does not read it.
+  - When a release has no checksum file, the update stops without a word.
+- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script.
+- *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion.
+- *Left behind when something is deleted*: commands, schedules, group members and customer filters. Live sessions end by themselves after some minutes.
+- *Custom fields*: when filling them in fails, the script runs with `{{asset...}}` still in it.
+- *WebRTC*: an offer over 16 KB is cut and can then not be read.
+
+**Speed**
+
+- The whole file is read and written for nearly everything: once per agent request, several times per check-in, and for every piece of live command output.
+- Reading the endpoint list also changes data (time limits, uninstalled endpoints, looking for a release).
+- The audit file is read whole each time and never gets shorter.
+
+**Tidying**
+
+- English-only refusals, skip reasons and output of scripts, some with the old product name. Comments and headings with phase numbers.
+- The same thing built twice: comparing versions, warranty at check-in, finding winget and Homebrew, three signed envelopes.
+- An `id` from the caller is accepted as it is when scripts, groups, schedules, customers, roles and rules are saved, and a bad number gives a server error.
+- Other modules use private names (`_RD_SESSIONS`, `_STATE_LOCK`, `_load_state`).
+
+**Split: yes.** It holds about 30 features. The new modules, all in `modules/rmm/`:
+
+| Step | New module | What moves into it |
+| ---: | --- | --- |
+| 1 | `lannoc_rmm_store.py` | Loading and saving the RMM file, its lock, the audit log, translated alert texts |
+| 1 | `lannoc_rmm_signing.py` | Signing of commands, updates and uninstalls: one envelope for all three |
+| 1 | `lannoc_rmm_live_events.py` | Live events for open pages |
+| 2 | `lannoc_rmm_roles.py` | Roles, permissions, customer scope, refusals (security review) |
+| 2 | `lannoc_rmm_step_up.py` | Step-up tokens (security review) |
+| 2 | `lannoc_rmm_enrollment.py` | Enrolment, tokens for many endpoints, agent sign-in (security review) |
+| 3 | `lannoc_rmm_command_queue.py` | Sending, waking, cancelling, history, results, live output |
+| 3 | `lannoc_rmm_script_sdk.py` | The helper functions put in front of scripts, custom fields |
+| 3 | `lannoc_rmm_script_library.py` | Saved scripts, automatic repair scripts |
+| 3 | `lannoc_rmm_alerts.py` | Alerts, messages from scripts, helpdesk tickets, support requests |
+| 4 | `lannoc_rmm_remote_desktop.py` | Remote Desktop sessions, start scripts, consent, chat (security review) |
+| 4 | `lannoc_rmm_remote_desktop_webrtc.py` | WebRTC setting and signalling |
+| 4 | `lannoc_rmm_web_terminal.py` | Web terminal and its relay, Python on a Mac (security review) |
+| 5 | `lannoc_rmm_updates.py` | Scanning, installing and blocking updates |
+| 5 | `lannoc_rmm_patch_policy.py` | Patch policy and its scripts |
+| 5 | `lannoc_rmm_agent_updates.py` | Agent versions, GitHub release, update policy, tray look |
+| 5 | `lannoc_rmm_power.py` | Restart, Safe Mode, Wake-on-LAN, blinking lights |
+| 6 | `lannoc_rmm_asset_groups.py` | Groups and sending to a group |
+| 6 | `lannoc_rmm_schedules.py` | Schedules and coming runs |
+| 6 | `lannoc_rmm_rolling_runs.py` | One endpoint after the other |
+| 6 | `lannoc_rmm_bulk_actions.py` | One action on many endpoints |
+| 7 | `lannoc_rmm_inventory.py` | Inventory, apps and removing them, recovery key |
+| 7 | `lannoc_rmm_processes.py` | Process list, ending a process |
+| 7 | `lannoc_rmm_log_alerts.py` | Rules for events and log files |
+| 7 | `lannoc_rmm_warranty_digest.py` | Weekly warranty lookup and its overview |
+| 7 | `lannoc_rmm_map_links.py` | Links between endpoints and the map |
+| 8 | `lannoc_rmm_customers.py` | Customers, sites |
+| 8 | `lannoc_rmm_onboarding.py` | Rules for new endpoints |
+| 8 | `lannoc_rmm_installers.py` | Installers for Linux, Windows, macOS and Python |
+| 9 | `lannoc_rmm_checkin.py` | The check-in, once everything it calls has its own module |
+| 9 | `lannoc_rmm_endpoint_list.py` | The endpoint list, endpoint settings, removing endpoints, CSV |
+
+- *Into modules that exist*: app patching to `lannoc_app_patching.py`, file integrity to `lannoc_rmm_file_integrity.py`, maintenance windows to `lannoc_maintenance.py`.
+- *Order*: by the step in the table, each step a batch of its own. The store comes first, because everything needs it. Steps 2 and 4 are the sensitive ones.
+- *What stays*: `lannoc_rmm_agent.py` only re-exports the old names, because over 100 files name it.
+- *Watch out*
+  - The lock and the caches may exist only once. A second copy would let two saves overwrite each other.
+  - Tests that replace a function in `lannoc_rmm_agent` must then replace it in its new module.
+  - `packaging/gen_agent_scripts.py` must write the same agent scripts before and after.
+- *Before the split*: the points under **Fix first**, each with a test and in commits of their own.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
@@ -1325,7 +1431,7 @@ First pilot: **context-aware help (?)**.
 
 ## 5. Not in this plan
 
-- `modules/rmm/lannoc_rmm_agent.py` (7,410 lines) is the RMM server core and the most security-sensitive file. Split it last, separately, after the router has proven itself, with a security review.
+- `modules/rmm/lannoc_rmm_agent.py` is the RMM server core and the most security-sensitive file. Split it last, separately, after the router has proven itself, with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
 - The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs.
 - Renaming the old `v87…`-style translation keys: 31 packs of churn for no user-visible gain. New features use feature prefixes.
 
