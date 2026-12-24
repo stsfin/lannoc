@@ -1210,6 +1210,9 @@ Audit progress:
   - *Not tried*: `tcpdump` on a real Linux or Mac, updates with real winget, Homebrew, dnf and zypper, loading the zone into BIND, installing the root certificate on a device.
   - *Left*: on the roadmap: a revocation list, a root key backup, looking inside captures.
   - *Tests*: `test_private_ca_routes`, `test_packet_capture_routes`, `test_wan_trace_and_bufferbloat_routes`, `test_ipam_tools_routes`, `test_app_patching_routes`.
+
+**Done between the batches**, not part of any of them:
+
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
@@ -1220,6 +1223,9 @@ Audit progress:
   - *Fixed*: maps keep addresses in `ips`, but many places read only `ip` and did not find the device: the *Device Offline* trigger, self-healing, presence, TLS and crypto checks, ARP baseline, rogue devices, DNS check.
   - *For developers*: use `first_node_ip()` and `node_ips()` from `lannoc_common.py`, and `LanMapCore.nodeIp()` on the page.
   - *Tests*: `test_node_addresses`.
+
+**Still open from the audit:**
+
 - **Left for later batches**
   - Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
   - `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
