@@ -926,6 +926,9 @@ def resolve_ssh_key_path(data_dir: Path, key_id: str) -> Path | None:
 
 # ── 2. Quick Remote Console & Script Runner (Bash / PowerShell) ──────────────
 
+SCRIPT_TIMEOUT_SEC = 180  # the same as for an Ansible playbook, which runs over SSH and PowerShell too
+
+
 def _run_script(cmd: list[str], stdin: bytes | None, timeout: int) -> "subprocess.CompletedProcess[bytes]":
     try:  # bytes: text mode would send the script with this computer's line ends and character set
         return subprocess.run(cmd, input=stdin if stdin is not None else b"", capture_output=True, timeout=timeout)
@@ -975,14 +978,14 @@ def run_remote_script(
     user: str = "root",
     port: int = 22,
     key_id: str = "",
-    timeout: int = 25,
+    timeout: int = SCRIPT_TIMEOUT_SEC,
 ) -> dict[str, Any]:
     """Execute Bash over SSH, PowerShell over SSH (Windows OpenSSH), or local PowerShell."""
     mode = str(mode or "bash_ssh").strip().lower()
     script_text = str(script or "").strip()
     if not script_text:
         raise ValueError("Script or command is required")
-    timeout = max(3, min(120, int(timeout or 25)))
+    timeout = max(3, min(SCRIPT_TIMEOUT_SEC, int(timeout or SCRIPT_TIMEOUT_SEC)))
     t0 = time.monotonic()
 
     if mode == "powershell_local":
@@ -4274,7 +4277,7 @@ def _route_console_run(req: Any) -> None:
         user=str(body.get("user") or "root"),
         port=int(body.get("port") or 22),
         key_id=str(body.get("keyId") or ""),
-        timeout=int(body.get("timeout") or 25),
+        timeout=int(body.get("timeout") or SCRIPT_TIMEOUT_SEC),
     ))
 
 

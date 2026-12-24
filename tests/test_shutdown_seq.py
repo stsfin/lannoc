@@ -53,7 +53,7 @@ class ShutdownTests(unittest.TestCase):
         self.assertTrue(sd.run_shutdown_seq(self.d, self.save(), dry_run=False)["started"])
         run = self.done()
         self.assertEqual([s["status"] for s in run["steps"]], ["error", "ok"])
-        self.assertEqual(self.ssh[0], ("10.9.0.11", "sudo shutdown -h now", {"user": "ops", "key_id": "k1"}))
+        self.assertEqual(self.ssh[0], ("10.9.0.11", "sudo shutdown -h now", {"user": "ops", "key_id": "k1", "timeout": 25}))
         self.assertEqual(self.waits, [300])
 
     def test_a_host_that_hangs_up_is_going_down_but_a_refused_login_is_an_error(self):
