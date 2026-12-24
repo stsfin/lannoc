@@ -1168,6 +1168,27 @@ Audit progress:
   - *Not tried*: real Intune, Workspace ONE, Dell, HP, Lenovo, ntfy and Gotify, a real passkey, a switch that sends its counters, scanning a printed QR label.
   - *Left*: on the roadmap: a page for the customer portal, encrypted runbook secrets, choosing what step-up asks for, reading storm counters from switches.
   - *Tests*: `test_customer_portal_routes`, `test_passkey_policy_routes`, `test_warranty_routes`, `test_runbook_wiki_routes`, `test_port_exposure_and_storm_routes`, `test_mobile_push_and_mdm_routes`, `test_labels_walls_and_ask_routes`.
+- **Batch 37 (search, start page, audit bundles, MSP dashboard and billing, flow palette, power calculator)**
+  - *Result*, 7 features: all 7 worked in part.
+  - *Fixed*:
+    - Billing: network gear was always 0, because the code read `type` and the map stores `category`. A past month was billed with the seats of today.
+    - Search All: the same field, so devices were not found by their kind. A late answer replaced a newer one, and a runbook opened only the list.
+    - Dashboard: empty when the billing module was off, an error as the start page for people without access, and dark, cut-off prints.
+    - Audit bundles: any account that sees every customer could download the audit log. An imported bundle could not be read or deleted, and an older one replaced a newer one.
+    - Flow palette: it asked only once per page load which integrations are set up. Email was judged by other rules than the mailer uses.
+    - Power calculator: it counted Monday to Friday without saying so, and kept the price of the day it was saved.
+    - Start page: a setting per role was saved and never read. It is gone.
+  - *For developers*:
+    - `node_kind()` in `lannoc_msp_fleet_data.py` says what a map device is. Map devices have `category`, not `type`.
+    - `mail_ready()` in `report_mailer.py` is the one check whether a mail can be sent.
+    - `LanMapApp.categoryLabel()` is translated now.
+  - *Good to know*:
+    - Devices on the map belong to no customer, so network gear is billed under *No customer*. Unmanaged switches are not billed.
+    - Schedules that sent their own price over the API before this follow the power card now, until they are saved again with a price.
+  - *Tried*: made-up customers, endpoints and maps, a bundle out and in again. In a browser in Finnish: the dashboard with and without billing, the CSV, the print rules, the start page, search, both cards and the flow palette.
+  - *Not tried*: a bundle carried between two real servers, a printout on paper.
+  - *Left*: on the roadmap: network gear per customer, bills for past months.
+  - *Tests*: `test_omni_search_routes`, `test_msp_dashboard_and_billing_routes`, `test_flow_integrations_routes`, `test_power_schedule_routes`, `test_airgap_bundle_routes`. The map in `msp_fleet_case.py` had the wrong field too, which hid the fault.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

@@ -21,6 +21,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Warranties**: A role that may only look could change them, and by serial number it reached the devices of other customers.
 - **Saved Tokens Stay Where They Belong**: The tokens of ntfy, Gotify and Workspace ONE no longer go to a new address, and neither they nor the keys of Intune and the warranty services follow a redirect to another server.
 - **Your ntfy Topic**: Every signed-in user could read it, and whoever knows a topic on ntfy.sh can read its messages. Now only administrators see it.
+- **Audit Bundles**: Any account that sees every customer could download the whole audit log. It now needs an administrator.
 
 ### Added & Changed
 - **Sign In With the PIN When the Database Is Down**: With Business Mode on, the sign-in page asked only for an account, so nobody got in while the database did not answer. It now has a button for the Admin PIN.
@@ -39,6 +40,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Port-Exposure Check** covers up to 256 devices of the map instead of 16, and names those that did not answer.
 - **Step-Up Card**: The action list, the PIN and SSO switches and the SSO fields are gone, because nothing ever used them. Nothing changes in what asks for a confirmation.
 - **QR Labels** warn you when their codes would point to this computer only.
+- **Look Into Imported Audit Bundles**: You can open what a site sent (open tickets, audit log and devices) and delete it. Until now only the numbers were shown.
+- **Days in the Power Savings Calculator**: Choose the weekdays. It always counted Monday to Friday without saying so.
+- **Customers in RMM**: The filter can show endpoints that have no customer.
 
 ### Fixed
 - **Single Sign-On Failures**: A failed sign-in ended on a page of raw code. You now come back to the sign-in page, which says what went wrong. The window that waits for a confirmation is told too.
@@ -65,6 +69,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Ask My Network**: *offline switch* listed everything that was offline, *windows* found Macs, *av off* found nothing, and unchecked devices were shown as online. You can now also search by address, MAC and maker.
 - **Disconnected MDM**: Its devices stayed on the bill.
 - **Typed Text Disappeared** in Deep Control when you searched for an endpoint.
+- **MSP Billing**: Network gear was never counted, so bills were too low. A bill for another month showed the seats of today; it is now refused. The CSV file follows the role you picked.
+- **MSP Dashboard**: Nothing was shown when the billing module was off. As the start page it showed an error to people who may not see it; they now get the map. Printing gives a readable page.
+- **Search All**: Devices are found by their kind, such as *switch*. A slow answer could replace the results of what you typed last. A runbook opens at the right place.
+- **Audit Bundles**: An older bundle could replace a newer one, and the kind of each device was missing.
+- **Flow Builder**: Blocks of a newly set up integration appeared only after reloading the page. Email counted as set up when the sign-in belonged to another provider.
+- **Power Savings Calculator**: The price from the power card is followed when it changes, and a schedule without devices is refused.
 
 ## [5.29.1] — 2026-12-23
 
