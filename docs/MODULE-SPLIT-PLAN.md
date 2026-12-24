@@ -1189,6 +1189,27 @@ Audit progress:
   - *Not tried*: a bundle carried between two real servers, a printout on paper.
   - *Left*: on the roadmap: network gear per customer, bills for past months.
   - *Tests*: `test_omni_search_routes`, `test_msp_dashboard_and_billing_routes`, `test_flow_integrations_routes`, `test_power_schedule_routes`, `test_airgap_bundle_routes`. The map in `msp_fleet_case.py` had the wrong field too, which hid the fault.
+- **Batch 38 (private CA, packet capture, traceroute, IPAM tools, app updates, bufferbloat)**
+  - *Result*, 6 features:
+    - 1 worked: bufferbloat.
+    - 5 worked in part: the private CA, packet capture, traceroute, IPAM tools, app updates.
+  - *Fixed*:
+    - App updates: `apt-get` got all the names at once and updates nothing when it doesn't know one. The run still ended as done. *Update now* used the saved ticks, and a weekly window without a day ran daily.
+    - Packet capture: Windows wrote every packet once per network layer. A command that timed out was shown as running for ever, and a capture became *unknown* when its command left the history.
+    - Traceroute: one slow answer was marked as the jump, and private addresses inside your own network as CGNAT.
+    - IPAM: the BIND file had no address for its name server, so BIND refused it. Letters like ö cut names apart.
+    - Private CA: an expired root blocked everything, and certificates in use fell off the list after 200.
+  - *For developers*:
+    - `build_app_patch_script()` names only what is installed and exits with 1 when something failed. Add a package manager with its `update()` helper.
+    - The result of a capture is copied from its command into `v62_pcap_captures.json` when the list is read.
+  - *Good to know*: `pacman` names are not in the built-in list, because updating single packages is not supported on Arch.
+  - *Tried*:
+    - Packet capture on a real Windows Server 2025, with and without a filter.
+    - The update script on a real Raspberry Pi, with a stand-in for `apt-get`, so nothing was updated.
+    - In a browser in Finnish: all cards, the DNS export and the traceroute window.
+  - *Not tried*: `tcpdump` on a real Linux or Mac, updates with real winget, Homebrew, dnf and zypper, loading the zone into BIND, installing the root certificate on a device.
+  - *Left*: on the roadmap: a revocation list, a root key backup, looking inside captures.
+  - *Tests*: `test_private_ca_routes`, `test_packet_capture_routes`, `test_wan_trace_and_bufferbloat_routes`, `test_ipam_tools_routes`, `test_app_patching_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

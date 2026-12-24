@@ -43,6 +43,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Look Into Imported Audit Bundles**: You can open what a site sent (open tickets, audit log and devices) and delete it. Until now only the numbers were shown.
 - **Days in the Power Savings Calculator**: Choose the weekdays. It always counted Monday to Friday without saying so.
 - **Customers in RMM**: The filter can show endpoints that have no customer.
+- **App Updates on Fedora and openSUSE**: Next to `apt`, app updates now use `dnf` and `zypper`. You pick the day and time instead of typing them.
+- **Packet Captures**: *Files* opens the file manager right at the capture.
+- **Private CA**: An expired root can be replaced, and certificates with less than 30 days left are marked.
 
 ### Fixed
 - **Single Sign-On Failures**: A failed sign-in ended on a page of raw code. You now come back to the sign-in page, which says what went wrong. The window that waits for a confirmation is told too.
@@ -75,6 +78,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Audit Bundles**: An older bundle could replace a newer one, and the kind of each device was missing.
 - **Flow Builder**: Blocks of a newly set up integration appeared only after reloading the page. Email counted as set up when the sign-in belonged to another provider.
 - **Power Savings Calculator**: The price from the power card is followed when it changes, and a schedule without devices is refused.
+- **App Updates on Linux**: One app that the package sources don't know, such as Google Chrome, stopped the updates of all the others, and the run was still shown as done. Failed updates on Linux and macOS now count as failed.
+- **Update Now** used the saved list instead of the ticks on the screen, so an app you had just unticked was updated. A weekly schedule without a day ran every day.
+- **Packet Captures on Windows** held every packet twice or more. A capture whose endpoint never answered was shown as running, and old ones as unknown.
+- **Traceroute**: One router that is slow to answer was marked as the place where the delay starts. A name that doesn't exist is now named.
+- **DNS Export**: BIND files without a name server are refused, because BIND doesn't load them. *Työhuone* becomes `tyohuone` instead of `ty-huone`, a full host name keeps only its first part, and the internet is left out.
+- **Private CA**: After 200 certificates the oldest one dropped off the list even when it was in use, and names after the 32nd were left out without a word.
 
 ## [5.29.1] — 2026-12-23
 
