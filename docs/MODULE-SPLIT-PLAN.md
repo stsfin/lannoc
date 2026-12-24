@@ -1260,7 +1260,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 
 - [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, nothing tested or fixed yet: see [below](#read-lannoc_rmm_agentpy))
 - [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_rmm_featurespy))
-- [ ] `modules/rmm/lannoc_msp.py`
+- [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_msppy))
 - [ ] `modules/automation/lannoc_automation.py`
 - [ ] `modules/map/lannoc_visibility.py`
 - [ ] `modules/core/lannoc_core_features.py`
@@ -1284,7 +1284,7 @@ Size on 2026-12-22, before the audit:
 | --- | ---: | ---: | --- |
 | `modules/rmm/lannoc_rmm_agent.py` | 8,108 (8,568 when read) | 201 (232 when read) | **yes**, into about 30 modules, see [below](#read-lannoc_rmm_agentpy) |
 | `modules/rmm/lannoc_rmm_features.py` | 329 (290 when read) | 8 (0 when read) | **no**, it can go away, see [below](#read-lannoc_rmm_featurespy) |
-| `modules/rmm/lannoc_msp.py` | 222 | 2 | to decide |
+| `modules/rmm/lannoc_msp.py` | 222 (220 when read) | 2 | **no**, it can go away, but 5 modules that came out of it need splitting, see [below](#read-lannoc_msppy) |
 | `modules/automation/lannoc_automation.py` | 4,322 | 171 | to decide |
 | `modules/map/lannoc_visibility.py` | 820 | 37 | to decide |
 | `modules/core/lannoc_core_features.py` | 396 | 11 | to decide |
@@ -1432,6 +1432,51 @@ Read from the first line to the last on 2026-12-24, together with `lannoc_rmm_en
 4. The file is deleted. `lannoc_rmm_endpoint_tools.py` stays: it holds shared helpers only.
 
 It does not have to wait for the split of `lannoc_rmm_agent.py`, and doing it first makes that split a little smaller.
+
+<a id="read-lannoc_msppy"></a>
+#### Read: `lannoc_msp.py`
+
+Read from the first line to the last on 2026-12-24. For the modules that came out of it, only the list of their functions was looked at here; what they do was checked in their own batches. **Noticed while reading, nothing changed yet.**
+
+**What it is now**: a list of imports, and two small functions that the program never calls (`_resolve_secret()`, `_mask()`). It passes on 150 names from 12 modules. The program itself uses 16 of them:
+
+| Used by | Names |
+| --- | --- |
+| `serve_map.py` | `generate_report`, `due_report_schedules`, `mark_report_schedule_run`, `render_status_page_html` |
+| `lannoc_automation.py` | `create_ticket`, `list_tickets`, `create_psa_ticket`, `list_psa_tickets`, `run_plugin_action`, `sync_itglue`, `get_branding_config` |
+| `lannoc_config_backup.py` | `list_config_backups`, `get_config_diff`, `save_config_snapshot`, `accept_config_baseline` |
+| `lannoc_customer_portal.py`, `lannoc_syslog_rules.py` | `create_ticket`, `list_tickets`, and the portal also `create_psa_ticket` |
+| `lannoc_guest_wifi.py`, `lannoc_visibility.py` | `get_branding_config`, and guest Wi-Fi also `read_branding_logo` |
+
+**Noticed**
+
+- *Data can be lost*, as in `lannoc_rmm_agent.py`: when `v57_enterprise.json` cannot be read, `_load_state()` in `lannoc_msp_ops.py` goes on with an empty one and says nothing. The next save then wipes tickets, status pages, standby servers and report times.
+  - The shared `read_json()` in `lannoc_common.py` does the same, and 84 modules name it. Best fixed there once, for all of them: put the unreadable file aside, say so, and never save over it.
+- *Old imports in `serve_map.py`*: it takes 58 names from here in four blocks and uses 4. The rest are left from before their routes moved out. `import lannoc_msp as _v48f` is not used at all.
+- *The same two helpers in 12 files*: `_mask()` and `_resolve_secret()` were copied into every module that was split off. `_mask()` is called in 2 of the 12, `_resolve_secret()` in 4. One copy of each in `lannoc_common.py` is enough.
+- *Config backups go in a circle*: the routes in `lannoc_config_backup.py` call this file, which calls `lannoc_msp_ops.py`, which calls `lannoc_config_backup.py`.
+- *Tidying*: about 30 unused imports.
+
+**Split: no. Remove it**, but after the splits below. Then everything that uses it has to be changed only once.
+
+**The first split stopped halfway**: these five modules each hold several features. Their names even say so:
+
+| Module | Lines | Becomes |
+| --- | ---: | --- |
+| `core/lannoc_branding_psa.py` | 895 | `core/lannoc_branding.py` (name, logo), `integrations/lannoc_helpdesk.py` (Zendesk, Jira, Zoho Desk, Zammad), `integrations/lannoc_itglue.py` |
+| `integrations/lannoc_probe_netbrain.py` | 986 | `integrations/lannoc_probe_hub.py` (remote probes), `integrations/lannoc_netbrain.py` (device suggestions) |
+| `core/lannoc_plugins_warroom.py` | 719 | `core/lannoc_plugins.py`, `automation/lannoc_warroom.py` (war room and device locks), `integrations/lannoc_remote_edge.py` |
+| `rmm/lannoc_msp_ops.py` | 894 | `rmm/lannoc_tickets.py` (tickets, helpdesk webhooks), `core/lannoc_status_pages.py`; config backups go to `automation/lannoc_config_backup.py`, report times to the reports module |
+| `core/lannoc_ha_reports.py` | 563 | `core/lannoc_standby_servers.py`, `core/lannoc_ui_visibility.py`, `core/lannoc_scheduled_reports.py` |
+
+- *Order*:
+  1. `_mask()` and `_resolve_secret()` once, in `lannoc_common.py`.
+  2. `lannoc_msp_ops.py` and `lannoc_ha_reports.py` together, because they share the report times and one state file.
+  3. The other three, each on its own.
+  4. The 7 files above and the 7 test files import from the real modules, the unused imports in `serve_map.py` go, and `lannoc_msp.py` is deleted.
+- *Watch out*:
+  - Tickets, status pages, standby servers, tab visibility and report times are in one file with one lock. Loading, saving and the lock move to one shared module, `core/lannoc_enterprise_store.py`. `lannoc_ha_snapshot.py` uses them too.
+  - The probe store is locked too, and probes sign in with their own token: move that part with a security review.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
