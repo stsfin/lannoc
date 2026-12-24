@@ -15,14 +15,14 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import append_audit, now_iso, read_json, write_json
+from lannoc_common import append_audit, list_full, now_iso, read_json, write_json
 from lannoc_tls import (
     _der_bitstr, _der_int, _der_octets, _der_oid, _der_seq, _der_set, _der_tlv, _der_utf8, _pem_decode_first, _pem_encode,
     generate_p256_key, load_p256_private_key_from_pem, p256_private_key_to_pem, p256_sign_rs,
 )
 
 DEFAULT_ROOT_CN = "Z9 Control Center Internal Root CA"
-MAX_CERTS = 200
+MAX_CERTS, MAX_NAMES = 200, 32
 _LOCK = threading.Lock()
 _NAME_RE = re.compile(r"(?=.{1,253}\Z)(\*\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*")
 
@@ -41,10 +41,14 @@ def _load(data_dir: Path) -> dict[str, Any]:
     return ca if isinstance(ca, dict) and ca.get("root_pem") and _key_file(data_dir).exists() else {}
 
 
+def _expired(ca_or_cert: dict[str, Any]) -> bool:
+    return datetime.datetime.fromisoformat(ca_or_cert["expires_at"]) <= datetime.datetime.now(datetime.timezone.utc)
+
+
 def _public(ca: dict[str, Any]) -> dict[str, Any]:
     now = datetime.datetime.now(datetime.timezone.utc)
     certs = [{**c, "days_left": (datetime.datetime.fromisoformat(c["expires_at"]) - now).days} for c in ca.get("certs") or []]
-    return {"ok": True, "initialized": True, **ca, "certs": certs}
+    return {"ok": True, "initialized": True, **ca, "expired": _expired(ca), "certs": certs}
 
 
 def get_private_ca_status(data_dir: Path) -> dict[str, Any]:
@@ -106,7 +110,8 @@ def _span(days: int) -> tuple[datetime.datetime, datetime.datetime]:
 def init_private_ca(data_dir: Path, root_cn: str = DEFAULT_ROOT_CN, valid_days: int = 3650, actor: str = "admin") -> dict[str, Any]:
     cn = " ".join(str(root_cn or "").split())[:64] or DEFAULT_ROOT_CN
     with _LOCK:
-        if _load(data_dir):
+        old = _load(data_dir)
+        if old and not _expired(old):
             return {"ok": False, "error_key": "caErrExists", "error": "There is a CA already. A new root would make every certificate it issued invalid."}
         start, end = _span(max(365, min(7300, int(valid_days or 3650))))
         key = generate_p256_key()
@@ -141,16 +146,25 @@ def issue_internal_cert(data_dir: Path, common_name: str, sans: list[str] | str 
                         valid_days: int = 397, actor: str = "admin") -> dict[str, Any]:
     """The answer holds cert_pem (the certificate and the root) and key_pem, which is not stored."""
     extra = sans.split(",") if isinstance(sans, str) else sans if isinstance(sans, list) else []
-    wanted = [common_name, *[x for x in extra if str(x).strip()]][:32]
+    wanted = [common_name, *[x for x in extra if str(x).strip()]]
     names = [_clean_name(x) for x in wanted]
     if not all(names):
         bad = str(wanted[names.index("")] or "")[:80]
         return {"ok": False, "error_key": "caErrName", "error_params": {"name": bad}, "error": f"Not a host name or IP address: {bad}"}
     names = list(dict.fromkeys(names))
+    if len(names) > MAX_NAMES:
+        raise list_full(MAX_NAMES)
     with _LOCK:
         ca = _load(data_dir)
         if not ca:
             return {"ok": False, "error_key": "caErrNoCa", "error": "Set up the root CA first."}
+        if _expired(ca):
+            return {"ok": False, "error_key": "caErrExpired", "error": "The root certificate has expired. Set up a new root CA."}
+        while len(ca["certs"]) >= MAX_CERTS:  # the oldest expired or revoked one makes room, never one in use
+            gone = next((c for c in reversed(ca["certs"]) if _expired(c) or c["status"] == "revoked"), None)
+            if not gone:
+                raise list_full(MAX_CERTS)
+            ca["certs"].remove(gone)
         root_key = load_p256_private_key_from_pem(_key_file(data_dir).read_text(encoding="ascii"))
         start, end = _span(max(30, min(825, int(valid_days or 397))))
         end = min(end, datetime.datetime.fromisoformat(ca["expires_at"]))
@@ -158,7 +172,7 @@ def issue_internal_cert(data_dir: Path, common_name: str, sans: list[str] | str 
         pem, serial, fingerprint = _certificate(names[0][:64], ca["root_cn"], key, root_key, start, end, names)
         cert = {"cert_id": f"crt_{uuid.uuid4().hex[:10]}", "common_name": names[0], "sans": names, "device_label": str(device_label or names[0])[:80],
                 "serial": serial, "fingerprint_sha256": fingerprint, "issued_at": now_iso(), "expires_at": end.isoformat(), "status": "active"}
-        ca["certs"] = [cert, *ca["certs"]][:MAX_CERTS]
+        ca["certs"] = [cert, *ca["certs"]]
         write_json(_list_file(data_dir), ca)
     append_audit(data_dir, "private_ca_issue", actor=actor, detail=f"{names[0]} ({serial})")
     return {"ok": True, "cert": cert, "cert_pem": pem + ca["root_pem"], "key_pem": p256_private_key_to_pem(*key)}

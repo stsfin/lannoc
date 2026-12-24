@@ -3,8 +3,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
+import shutil
+import subprocess
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from live_server import LiveServerCase
 
@@ -62,10 +67,10 @@ class AppPatchingTests(LiveServerCase):
         self.assertTrue(self.go("GET", "policy")[1]["last_run_at"])
 
     def test_a_window_that_cannot_be_read_is_refused(self) -> None:
-        for bad in ("whenever", "Xyz 03:00", "Sun 25:00", "03:77"):
+        for bad in ("whenever", "Xyz 03:00", "Sun 25:00", "03:77", "03:15"):
             st, res = self.go("POST", "policy", {"maintenance_window": bad})
             self.assertEqual((st, res.get("error_key")), (400, "apErrWindow"), bad)
-        for good in ("Sun 03:00", "monday 22:30", "03:15"):
+        for good in ("Sun 03:00", "monday 22:30"):
             self.assertEqual(self.go("POST", "policy", {"maintenance_window": good})[0], 200, good)
 
     def test_the_policy_is_kept_and_a_part_of_it_can_be_changed(self) -> None:
@@ -83,6 +88,39 @@ class AppPatchingTests(LiveServerCase):
         self.assertIsNone(evaluate_due_app_patching(self.d))
         self.go("POST", "policy", {"enabled": False})
         self.assertIsNone(evaluate_due_app_patching(self.d))
+
+    def test_a_run_follows_the_ticks_on_the_screen(self) -> None:
+        self.go("POST", "run", {"dry_run": False, "rules": {"google-chrome": "block"}})
+        for c in self.rmm._load_state(self.d)["commands"].values():
+            self.assertNotIn("Google.Chrome", c["script"])
+        self.assertNotIn("Google.Chrome", self.go("POST", "run", {"rules": {"google-chrome": "block"}})[1]["scripts"]["windows"])
+        self.assertIn("Google.Chrome", self.go("POST", "run", {})[1]["scripts"]["windows"])
+
+    def test_text_does_not_switch_the_schedule_on(self) -> None:
+        self.go("POST", "policy", {"enabled": "false"})
+        self.assertFalse(self.go("GET", "policy")[1]["enabled"])
+
+    @unittest.skipUnless(shutil.which("sh"), "no sh on this computer")
+    def test_the_linux_script_updates_only_what_is_installed(self) -> None:
+        """With made-up package programs. apt-get updates nothing when it doesn't know one of the names."""
+        apps = [{"apt": "git", "dnf": "git"}, {"apt": "zoom", "dnf": "zoom"}]
+        script = self.rmm.build_app_patch_script("linux", apps)[1]
+        query = {"apt-get": ("dpkg-query", 'case "$*" in *git*) echo "install ok installed";; *) exit 1;; esac'), "dnf": ("rpm", '[ "$2" = git ]')}
+        for tool, (ask, body) in query.items():
+            for code in (0, 100):
+                with self.subTest(tool, code=code), tempfile.TemporaryDirectory() as td:
+                    log = (Path(td) / "log").as_posix()
+                    progs = {ask: body, tool: f'echo "$*" >>"{log}"; case "$*" in *update*-qq|*zoom*) ;; *) exit {code};; esac'}
+                    for name, text in progs.items():
+                        (Path(td) / name).write_bytes(f"#!/bin/sh\n{text}\n".encode())
+                        (Path(td) / name).chmod(0o755)
+                    if tool == "dnf" and shutil.which("apt-get"):
+                        self.skipTest("a real apt-get is here")
+                    p = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env={**os.environ, "PATH": td + os.pathsep + os.environ["PATH"]}, timeout=30)
+                    asked = Path(log).read_text()
+                    self.assertIn("git", asked)
+                    self.assertNotIn("zoom", asked)
+                    self.assertEqual(p.returncode, 1 if code else 0, p.stdout + p.stderr)
 
     def test_no_made_up_vulnerability_rating(self) -> None:
         self.assertNotIn("cve", json.dumps(self.go("GET", "policy")[1]).lower())

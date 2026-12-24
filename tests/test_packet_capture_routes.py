@@ -68,6 +68,35 @@ class PacketCaptureTests(LiveServerCase):
         row = self.listed()[0]
         self.assertEqual((row["status"], row["error"]), ("failed", "tcpdump is not installed"))
 
+    def answer(self, **fields: object) -> None:
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            for c in st["commands"].values():
+                c.update(fields)
+            self.rmm._save_state(self.d, st)
+
+    def test_what_became_of_a_capture_outlives_the_command_history(self) -> None:
+        self.start("syn-lin")
+        self.answer(status="completed", stdout="Z9-CAPTURE 77\n")
+        self.listed()
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["commands"] = {}
+            self.rmm._save_state(self.d, st)
+        row = self.listed()[0]
+        self.assertEqual((row["status"], row["size_bytes"], "result" in row), ("done", 77, False))
+
+    def test_an_endpoint_that_never_answers_is_not_shown_as_running(self) -> None:
+        self.start("syn-lin")
+        self.answer(status="timed_out")
+        self.assertEqual((self.listed()[0]["status"], self.listed()[0]["error_key"]), ("failed", "pcapErrTimeout"))
+        self.answer(status="cancelled")
+        self.assertEqual(self.listed()[0]["status"], "cancelled")
+
+    def test_windows_records_a_packet_once(self) -> None:
+        self.start("syn-win")
+        self.assertIn("--comp nics", self.commands()[0]["script"])
+
     def test_a_filter_cannot_carry_a_command(self) -> None:
         for bad in ("port 443' ; id ; '", "$(id)", "-z /bin/sh", "port 1\nid", "`id`"):
             for aid in ("syn-lin", "syn-win"):

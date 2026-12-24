@@ -48,6 +48,27 @@ class WanTraceTests(LiveServerCase):
         self.assertAlmostEqual(res["hops"][2]["loss_pct"], 33.3, 1)
         self.assertEqual(self.call("GET", "/api/v62/wan-trace/last")[1]["hop_count"], 6)
 
+    def test_one_slow_answer_is_not_where_the_delay_starts(self) -> None:
+        """A router may take its time to answer traceroute itself: what passes through it is not slower."""
+        _, res, _ = self.trace(out=" 1  192.168.77.1  1.0 ms\n 2  203.0.113.1  90.0 ms\n 3  203.0.113.5  9.0 ms\n 4  198.51.100.9  10.0 ms\n")
+        self.assertEqual((res["bottleneck"], [h["spike"] for h in res["hops"]]), (None, [False] * 4))
+
+    def test_a_route_inside_your_own_network(self) -> None:
+        out = " 1  192.168.77.1  1.0 ms\n 2  10.1.0.1  1.0 ms\n 3  10.2.0.1  1.0 ms\n 4  10.3.0.9  1.0 ms\n"
+        self.assertEqual([h["segment"] for h in self.trace("10.3.0.9", out)[1]["hops"]], ["LAN"] * 3 + ["Destination"])
+
+    def test_a_name_without_an_address_is_named(self) -> None:
+        import socket
+        real = socket.getaddrinfo
+
+        def lookup(host, *a, **k):
+            if host == "no-such.example":
+                raise socket.gaierror()
+            return real(host, *a, **k)
+        with mock.patch("socket.getaddrinfo", lookup):
+            st, res, seen = self.trace("no-such.example")
+        self.assertEqual((st, res.get("error_key"), res.get("error_params"), seen), (400, "traceErrName", {"name": "no-such.example"}, []))
+
     def test_a_target_that_was_not_reached_is_not_called_the_destination(self) -> None:
         _, res, _ = self.trace(out="\n".join(OUT.splitlines()[:6]))
         self.assertNotIn("Destination", [h["segment"] for h in res["hops"]])

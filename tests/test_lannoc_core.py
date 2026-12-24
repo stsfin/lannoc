@@ -1047,7 +1047,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             ]}
             st = v62.find_stale_reserved_ips(topo, stale_days=60)
             self.assertEqual(st["count"], 1)
-            zone_bind, _ = v62.export_dns_zone(topo, fmt="bind", domain="corp.lan")
+            zone_bind, _ = v62.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
             self.assertIn("oldprinter", zone_bind)
             zone_pihole, _ = v62.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)

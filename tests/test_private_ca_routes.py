@@ -110,6 +110,34 @@ class PrivateCaTests(LiveServerCase):
         self.assertEqual(self.call("GET", CA + "status")[1]["certs"][0]["status"], "revoked")
         self.assertEqual(self.go("revoke", {"cert_id": "nope"})[0], 400)
 
+    def change(self, fn) -> None:
+        p = self.d / "v62_private_ca.json"
+        ca = json.loads(p.read_text(encoding="utf-8"))
+        fn(ca)
+        p.write_text(json.dumps(ca), encoding="utf-8")
+
+    def test_an_expired_root_can_be_replaced(self) -> None:
+        first = self.start()["fingerprint_sha256"]
+        self.change(lambda ca: ca.update(expires_at="2020-01-01T00:00:00+00:00"))
+        self.assertTrue(self.call("GET", CA + "status")[1]["expired"])
+        self.assertEqual(self.go("issue", {"common_name": "nas.syn.test"})[1].get("error_key"), "caErrExpired")
+        self.assertNotEqual(self.start()["fingerprint_sha256"], first)
+        self.assertEqual(self.go("issue", {"common_name": "nas.syn.test"})[0], 200)
+
+    def test_a_certificate_in_use_never_drops_off_the_list(self) -> None:
+        self.start()
+        self.go("issue", {"common_name": "first.syn.test"})
+        self.change(lambda ca: ca.update(certs=[{**ca["certs"][0], "cert_id": f"c{i}"} for i in range(200)]))
+        self.assertEqual(self.go("issue", {"common_name": "nas.syn.test"})[1].get("error_key"), "v63ErrFull")
+        self.go("revoke", {"cert_id": "c5"})
+        self.assertEqual(self.go("issue", {"common_name": "nas.syn.test"})[0], 200)
+        ids = [c["cert_id"] for c in self.call("GET", CA + "status")[1]["certs"]]
+        self.assertEqual((len(ids), "c5" in ids, "c199" in ids), (200, False, True))
+
+    def test_names_are_not_left_out_silently(self) -> None:
+        self.start()
+        self.assertEqual(self.go("issue", {"common_name": "a.test", "sans": ",".join(f"n{i}.test" for i in range(40))})[0], 400)
+
     def test_a_ca_of_an_older_version_counts_as_not_set_up(self) -> None:
         """It was only a list: no key and no certificate was ever made."""
         (self.d / "v62_private_ca.json").write_text(json.dumps({"initialized": True, "root_cn": "Old", "serial": "AB", "certs": [{"cert_id": "crt_1", "common_name": "x", "status": "active"}]}), encoding="utf-8")

@@ -54,7 +54,7 @@
   async function postConfirmed(url, body, label) {
     if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
-    return fetchJson(url, { method: "POST", headers: { ...authHeaders(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
+    return fetchJson(url, { method: "POST", headers: { ...(window.LanMapCore?.rmmHeaders || authHeaders)(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
 
   // ── 1. Dynamic Stats & Audit Card Visibility + Audit Header Bar ───────────
@@ -1109,7 +1109,7 @@
   async function postConfirmed(url, body, label) {
     if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
-    return fetchJson(url, { method: "POST", headers: { ...authHeaders(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
+    return fetchJson(url, { method: "POST", headers: { ...(window.LanMapCore?.rmmHeaders || authHeaders)(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
   const ask = (text) => (window.LanMapUI?.confirm ? window.LanMapUI.confirm(text) : Promise.resolve(window.confirm(text)));
   const saveFile = (name, text) => {
@@ -1135,16 +1135,18 @@
       window._refreshSettingsHub?.();
     }
     let st = { initialized: false, certs: [] };
-    try { st = await fetchJson("/api/v62/ca/status", { headers: authHeaders() }); } catch (_) {}
+    let failed = "";
+    try { st = await fetchJson("/api/v62/ca/status", { headers: authHeaders() }); } catch (e) { failed = e.message; }
     const until = (iso) => esc(fill(t("caUntil", "valid until {date}"), { date: String(iso || "").slice(0, 10) }));
     const title = t("v71CaTitle", "Private CA for Your LAN");
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>${ico("lock", 16)} ${esc(title)}</h3>
-        <span class="badge ${st.initialized ? "ok" : ""}">${esc(st.initialized ? t("v43WhActive", "Active") : t("caNotSet", "Not set up"))}</span>
+        ${failed ? "" : `<span class="badge ${st.expired ? "err" : st.initialized ? "ok" : ""}">${esc(st.expired ? t("v83SevExpired", "expired") : st.initialized ? t("v43WhActive", "Active") : t("caNotSet", "Not set up"))}</span>`}
       </div>
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71CaDesc", "Create your own root certificate and sign HTTPS certificates for switches, NAS and printers with it. Computers that have the root certificate installed trust them."))}</div>
-      ${!st.initialized ? `
+      ${failed ? `<div class="hint" style="color:var(--warn,#f59e0b)">${esc(failed)}</div>` : !st.initialized || st.expired ? `
+        ${st.expired ? `<div class="hint" style="margin-bottom:8px;color:var(--warn,#f59e0b)">${esc(t("caErrExpired", "The root certificate has expired. Set up a new root CA."))}</div>` : ""}
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="v62-ca-cn" type="text" value="Z9 Control Center Internal Root CA" maxlength="64" style="flex:1;min-width:200px" />
           <button type="button" class="btn xs primary" id="v62-ca-init">${esc(t("v71CaInit", "Initialize Root CA"))}</button>
@@ -1162,8 +1164,8 @@
         <div style="display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto">
           ${(st.certs || []).map((c) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px">
-              <div><strong>${esc(c.common_name)}</strong> <span class="badge ${c.status === "active" && c.days_left >= 0 ? "ok" : "err"}">${esc(c.status !== "active" ? t("caRevoked", "revoked") : c.days_left < 0 ? t("v83SevExpired", "expired") : t("v43WhActive", "Active"))}</span> <span class="hint">${until(c.expires_at)}</span></div>
-              ${c.status === "active" ? `<button type="button" class="btn xs v62-crt-rev" data-cid="${esc(c.cert_id)}" data-name="${esc(c.common_name)}">${esc(t("v34RevokeBtn", "Revoke"))}</button>` : ""}
+              <div><strong>${esc(c.common_name)}</strong> <span class="badge ${c.status === "active" && c.days_left >= 0 ? "ok" : "err"}">${esc(c.status !== "active" ? t("caRevoked", "revoked") : c.days_left < 0 ? t("v83SevExpired", "expired") : t("v43WhActive", "Active"))}</span> <span class="hint">${until(c.expires_at)}</span>${c.status === "active" && c.days_left >= 0 && c.days_left < 30 ? ` <span class="badge warn">${esc(fill(t("ipamDays", "{n} days"), { n: c.days_left }))}</span>` : ""}</div>
+              ${c.status === "active" ? `<button type="button" class="btn xs v62-crt-rev" data-cid="${esc(c.cert_id)}" data-name="${esc(c.common_name)}">${esc(t("caRevokeBtn", "Mark as revoked"))}</button>` : ""}
             </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v71CaNone", "No internal certificates issued yet."))}</div>`}
         </div>
       `}
@@ -1238,8 +1240,13 @@
       grid.appendChild(card);
       window._refreshSettingsHub?.();
     }
-    let pol = { enabled: false, apps: [] };
-    try { pol = await fetchJson("/api/v62/app-patching/policy", { headers: authHeaders() }); } catch (_) {}
+    let pol;
+    try { pol = await fetchJson("/api/v62/app-patching/policy", { headers: C.rmmHeaders() }); } catch (e) {
+      card.innerHTML = `<div class="settings-card-head"><h3>${ico("download", 16)} ${esc(t("v71ApTitle", "Third-Party App Auto-Patching (winget / apt / brew)"))}</h3></div><div class="hint">${esc(e.message)}</div>`;
+      return;
+    }
+    const [, day = "Sun", time = "03:00"] = /^(?:([A-Za-z]{3})[a-z]*\s+)?(\d{1,2}:\d{2})$/.exec(String(pol.maintenance_window || "").trim()) || [];
+    const dayName = (i) => new Intl.DateTimeFormat(window.LanMapI18n?.getLang?.() || "en", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)));
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>${ico("download", 16)} ${esc(t("v71ApTitle", "Third-Party App Auto-Patching (winget / apt / brew)"))}</h3>
@@ -1261,7 +1268,8 @@
           <select id="v62-ap-cad"><option value="weekly" ${pol.cadence !== "daily" ? "selected" : ""}>${esc(t("v56RmmInt10080", "Weekly"))}</option><option value="daily" ${pol.cadence === "daily" ? "selected" : ""}>${esc(t("v56RmmInt1440", "Daily"))}</option></select>
         </label>
         <label style="display:flex;align-items:center;gap:6px">${esc(t("v74ApWindow", "Maintenance window (server time)"))}
-          <input id="v62-ap-win" type="text" value="${esc(pol.maintenance_window || "Sun 03:00")}" placeholder="Sun 03:00" style="width:110px" />
+          <select id="v62-ap-day" aria-label="${esc(t("v74ApWindow", "Maintenance window (server time)"))}" ${pol.cadence === "daily" ? "hidden" : ""}>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d, i) => `<option value="${d}" ${d.toLowerCase() === day.toLowerCase() ? "selected" : ""}>${esc(dayName(i))}</option>`).join("")}</select>
+          <input id="v62-ap-win" type="time" value="${esc(time.padStart(5, "0"))}" required />
         </label>
       </div>
       <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v74ApHow", "Ticked apps are updated where they are installed (winget on Windows, Homebrew on macOS, apt on Linux), on every online endpoint that allows remote execution. Apps that are not installed are never added."))}
@@ -1273,17 +1281,19 @@
       </div>
       <pre id="v62-ap-out" style="display:none;margin:8px 0 0;max-height:260px;overflow:auto;padding:8px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);font-size:11px;white-space:pre-wrap"></pre>
     `;
+    // The preview and the run follow the ticks on the screen, saved or not.
+    const ticked = () => Object.fromEntries([...card.querySelectorAll(".v62-ap-cb")].map((cb) => [cb.dataset.aid, cb.checked ? "allow" : "block"]));
+    card.querySelector("#v62-ap-cad")?.addEventListener("change", (ev) => { card.querySelector("#v62-ap-day").hidden = ev.target.value === "daily"; });
     card.querySelector("#v62-ap-save")?.addEventListener("click", async () => {
-      const rules = {};
-      card.querySelectorAll(".v62-ap-cb").forEach((cb) => { rules[cb.dataset.aid] = cb.checked ? "allow" : "block"; });
       try {
-        await fetchJson("/api/v62/app-patching/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled: Boolean(card.querySelector("#v62-ap-en")?.checked), rules, cadence: card.querySelector("#v62-ap-cad")?.value || "weekly", maintenance_window: card.querySelector("#v62-ap-win")?.value || "Sun 03:00" }) });
+        await fetchJson("/api/v62/app-patching/policy", { method: "POST", headers: C.rmmHeaders(), body: JSON.stringify({ enabled: Boolean(card.querySelector("#v62-ap-en")?.checked), rules: ticked(), cadence: card.querySelector("#v62-ap-cad")?.value || "weekly", maintenance_window: `${card.querySelector("#v62-ap-day")?.value} ${card.querySelector("#v62-ap-win")?.value}` }) });
         toast(t("v74ApSaved", "App patching policy saved."));
+        renderAppPatchingCard();
       } catch (e) { toast(e.message); }
     });
     card.querySelector("#v62-ap-dry")?.addEventListener("click", async () => {
       try {
-        const r = await fetchJson("/api/v62/app-patching/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ dry_run: true }) });
+        const r = await fetchJson("/api/v62/app-patching/run", { method: "POST", headers: C.rmmHeaders(), body: JSON.stringify({ dry_run: true, rules: ticked() }) });
         const out = card.querySelector("#v62-ap-out");
         const sc = r.scripts || {};
         out.textContent = ["windows", "macos", "linux"].map((k) => `# ${k}\n${sc[k] || "–"}`).join("\n\n");
@@ -1293,10 +1303,9 @@
     card.querySelector("#v62-ap-run")?.addEventListener("click", async () => {
       if (!(await ask(t("v74ApRunQ", "Update the ticked apps now on every online endpoint that allows remote execution?")))) return;
       try {
-        const r = await postConfirmed("/api/v62/app-patching/run", { dry_run: false }, t("v74ApRunNow", "Update now"));
+        const r = await postConfirmed("/api/v62/app-patching/run", { dry_run: false, rules: ticked() }, t("v74ApRunNow", "Update now"));
         if (!r) return;
-        toast(t("v74ApSentTo", "sent to {n} endpoint(s)").replace("{n}", r.sent ?? 0));
-        renderAppPatchingCard?.();
+        toast(fill(t("v90SchedSent", "Sent to {n} endpoint(s), skipped {s}"), { n: r.sent ?? 0, s: r.skipped ?? 0 }));
       } catch (e) { toast(e.message); }
     });
   }
@@ -1316,15 +1325,15 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <input id="v62-dns-dom" type="text" value="lan.local" aria-label="${esc(t("ipamDomain", "DNS domain"))}" title="${esc(t("ipamDomain", "DNS domain"))}" style="width:110px;font-family:monospace;font-size:11.5px" />
           <input id="v62-dns-ns" type="text" value="" placeholder="ns1" aria-label="${esc(t("ipamNsIp", "IP address of the name server"))}" title="${esc(t("ipamNsIp", "IP address of the name server"))}" style="width:96px;font-family:monospace;font-size:11.5px" />
-          <a class="btn xs" href="/api/v62/ipam/export-dns?format=bind" download="lan.zone">BIND</a>
-          <a class="btn xs" href="/api/v62/ipam/export-dns?format=pihole" download="pihole-dnsmasq.conf">Pi-hole / dnsmasq</a>
-          <a class="btn xs" href="/api/v62/ipam/export-dns?format=adguard" download="adguard-rewrites.txt">AdGuard</a>
-          <a class="btn xs" href="/api/v62/ipam/export-dns?format=csv" download="dhcp-dns-export.csv">CSV</a>
+          <button type="button" class="btn xs" data-dns="bind" data-file="lan.zone">BIND</button>
+          <button type="button" class="btn xs" data-dns="pihole" data-file="pihole-dnsmasq.conf">Pi-hole / dnsmasq</button>
+          <button type="button" class="btn xs" data-dns="adguard" data-file="adguard-rewrites.txt">AdGuard</button>
+          <button type="button" class="btn xs" data-dns="csv" data-file="dhcp-dns-export.csv">CSV</button>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input id="v62-cidr-in" type="text" value="192.168.0.0/24" style="width:170px;font-family:monospace" />
-        <input id="v62-cidr-split" type="number" min="8" max="30" placeholder="${esc(t("v62IpamSplitPh", "Split /prefix (e.g. 26)"))}" style="width:160px" />
+        <input id="v62-cidr-split" type="number" min="1" max="128" placeholder="${esc(t("v62IpamSplitPh", "Split /prefix (e.g. 26)"))}" style="width:160px" />
         <button type="button" class="btn xs primary" id="v62-cidr-go">${esc(t("v62IpamCalcBtn", "Calculate"))}</button>
         <button type="button" class="btn xs" id="v62-stale-go">${esc(t("v62IpamStaleBtn", "Find Stale IPs (>60d)"))}</button>
       </div>
@@ -1334,24 +1343,23 @@
     // the zone was always lan.local with a name server that had no address
     const nsIn = box.querySelector("#v62-dns-ns");
     if (nsIn && !nsIn.value) nsIn.value = String(window.LanMapApp?.getData?.()?.meta?.gateway || "");
-    const syncDnsLinks = () => {
-      const dom = encodeURIComponent((box.querySelector("#v62-dns-dom")?.value || "lan.local").trim());
-      const ns = encodeURIComponent((nsIn?.value || "").trim());
-      box.querySelectorAll('a[href^="/api/v62/ipam/export-dns"]').forEach((a) => {
-        const fmt = new URL(a.href, location.origin).searchParams.get("format") || "bind";
-        a.href = `/api/v62/ipam/export-dns?format=${fmt}&domain=${dom}&ns=${ns}`;
-      });
-    };
-    box.querySelector("#v62-dns-dom")?.addEventListener("input", syncDnsLinks);
-    nsIn?.addEventListener("input", syncDnsLinks);
-    syncDnsLinks();
+    box.querySelectorAll("[data-dns]").forEach((b) => b.addEventListener("click", async () => {
+      const q = new URLSearchParams({ format: b.dataset.dns, domain: box.querySelector("#v62-dns-dom")?.value.trim() || "lan.local", ns: nsIn?.value.trim() || "" });
+      const out = box.querySelector("#v62-ipam-out");
+      try {
+        const r = await fetch(`/api/v62/ipam/export-dns?${q}`, { headers: authHeaders() });
+        if (!r.ok) throw C.errorFrom(await r.json().catch(() => ({})), r.status);
+        C.saveFile(b.dataset.file, await r.blob());
+        out.textContent = "";
+      } catch (e) { out.textContent = e.message; }
+    }));
     box.querySelector("#v62-cidr-go")?.addEventListener("click", async () => {
       const cidr = box.querySelector("#v62-cidr-in")?.value || "192.168.0.0/24";
       const sp = box.querySelector("#v62-cidr-split")?.value || "";
       try {
         const r = await fetchJson(`/api/v62/ipam/calc?cidr=${encodeURIComponent(cidr)}&split=${encodeURIComponent(sp)}`, { headers: authHeaders() });
         const splitErr = r.split_error ? fill(t(r.split_error_key, r.split_error), r.split_error_params) : "";
-        box.querySelector("#v62-ipam-out").innerHTML = `<strong>${esc(r.cidr)}</strong> · ${esc(fill(t("ipamRange", "Mask {mask} · usable {first} – {last} · {n} hosts"), { mask: r.netmask, first: r.first_usable, last: r.last_usable, n: r.usable_hosts }))}${splitErr ? `<div style="margin-top:4px;color:var(--warn,#f59e0b)">${esc(splitErr)}</div>` : ""}${r.subnets?.length ? `<div style="margin-top:4px">${esc(fill(t("ipamNets", "Subnets: {n}"), { n: r.subnet_total }))} · <code>${esc(r.subnets.slice(0, 16).join(", "))}${r.subnet_total > 16 ? ", …" : ""}</code></div>` : ""}`;
+        box.querySelector("#v62-ipam-out").innerHTML = `<strong>${esc(r.cidr)}</strong> · ${esc(fill(t("ipamRange", "Mask {mask} · usable {first} – {last} · {n} hosts"), { mask: r.netmask, first: r.first_usable, last: r.last_usable, n: r.usable_text }))}${splitErr ? `<div style="margin-top:4px;color:var(--warn,#f59e0b)">${esc(splitErr)}</div>` : ""}${r.subnets?.length ? `<div style="margin-top:4px">${esc(fill(t("ipamNets", "Subnets: {n}"), { n: r.subnet_total }))} · <code>${esc(r.subnets.slice(0, 16).join(", "))}${r.subnet_total > 16 ? ", …" : ""}</code></div>` : ""}`;
       } catch (e) { box.querySelector("#v62-ipam-out").textContent = e.message; }
     });
     box.querySelector("#v62-stale-go")?.addEventListener("click", async () => {
@@ -1411,28 +1419,29 @@
     });
 
     const pick = wrap.querySelector("#v62-pcap-aid");
-    fetchJson("/api/v56/rmm-agent/list", { headers: authHeaders() }).then((d) => {
-      const rows = (d.agents || []).filter((a) => !a.revoked).sort((a, b) => Number(Boolean(b.online)) - Number(Boolean(a.online)) || String(a.hostname).localeCompare(String(b.hostname)));
+    let agents = [];
+    fetchJson("/api/v56/rmm-agent/list", { headers: C.rmmHeaders() }).then((d) => {
+      const rows = agents = (d.agents || []).filter((a) => !a.revoked).sort((a, b) => Number(Boolean(b.online)) - Number(Boolean(a.online)) || String(a.hostname).localeCompare(String(b.hostname)));
       pick.innerHTML = rows.map((a) => `<option value="${esc(a.agent_id)}">${esc(a.hostname || a.agent_id)}${a.online ? "" : ` (${esc(t("v61Offline", "offline"))})`}</option>`).join("") || `<option value="">${esc(t("pcapNone", "No endpoints yet."))}</option>`;
     }).catch(() => {});
-    const word = { queued: ["v56CmdStQueued", "queued"], running: ["v56CmdStRunning", "running"], done: ["v56CmdStCompleted", "completed"], failed: ["v56CmdStFailed", "failed"] };
+    const word = { queued: ["v56CmdStQueued", "queued"], running: ["v56CmdStRunning", "running"], done: ["v56CmdStCompleted", "completed"], failed: ["v56CmdStFailed", "failed"], cancelled: ["v64CmdStCancelled", "cancelled"] };
     let timer = 0;
     const showCaptures = async () => {
       clearTimeout(timer);
       const out = wrap.querySelector("#v62-pcap-out");
       let caps = [];
-      try { caps = (await fetchJson("/api/v62/pcap/list", { headers: authHeaders() })).captures || []; } catch (_) { return; }
+      try { caps = (await fetchJson("/api/v62/pcap/list", { headers: C.rmmHeaders() })).captures || []; } catch (_) { return; }
       out.innerHTML = caps.slice(0, 5).map((c) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px">
           <div style="min-width:0"><strong>${esc(c.hostname)}</strong> <span class="badge ${c.status === "done" ? "ok" : c.status === "failed" ? "err" : ""}">${esc(t(...(word[c.status] || (c.status === "unknown" ? ["v69StUnknown", "Unknown"] : word.running))))}</span> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(c.created_at) || c.created_at)}${c.size_bytes == null ? "" : ` · ${(c.size_bytes / 1024).toFixed(1)} KB`}</span>
-            ${c.status === "done" ? `<div><code style="word-break:break-all">${esc(c.path)}</code></div>` : c.error ? `<div class="hint" style="word-break:break-word">${esc(c.error)}</div>` : ""}</div>
-          ${c.status === "done" ? `<button type="button" class="btn xs v62-pcap-open" data-aid="${esc(c.agent_id)}" style="white-space:nowrap">${esc(t("pcapOpen", "Open endpoint"))}</button>` : ""}
+            ${c.status === "done" ? `<div><code style="word-break:break-all">${esc(c.path)}</code></div>` : c.error ? `<div class="hint" style="word-break:break-word">${esc(c.error_key ? t(c.error_key, c.error) : c.error)}</div>` : ""}</div>
+          ${c.status === "done" ? `<button type="button" class="btn xs v62-pcap-open" data-aid="${esc(c.agent_id)}" data-dir="${esc(c.path.replace(/[\\/][^\\/]*$/, ""))}" style="white-space:nowrap">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
         </div>`).join("");
       out.querySelectorAll(".v62-pcap-open").forEach((b) => b.addEventListener("click", () => {
         window.LanMapUI?.closeModal?.(modal);
-        window.LanMapRmmConsole?.openAgent(b.dataset.aid);
+        window.LanMapV55?.openRemoteFileManager(agents.find((a) => a.agent_id === b.dataset.aid) || { agent_id: b.dataset.aid }, [], b.dataset.dir);
       }));
-      if (caps.some((c) => !["done", "failed", "unknown"].includes(c.status)) && wrap.isConnected) timer = setTimeout(() => { if (wrap.isConnected) showCaptures(); }, 4000);
+      if (caps.some((c) => !["done", "failed", "cancelled", "unknown"].includes(c.status)) && wrap.isConnected) timer = setTimeout(() => { if (wrap.isConnected) showCaptures(); }, 4000);
     };
     showCaptures();
     wrap.querySelector("#v62-pcap-go")?.addEventListener("click", async () => {
