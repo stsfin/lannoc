@@ -56,6 +56,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## automation: flows and approvals
 
+- **Max runtime of a flow block**: *exists*: fixed limits. A script over SSH or in PowerShell is given up after 25 seconds, an Ansible playbook after 3 minutes, and a plug in Home Assistant can be off for 30 seconds at most. That is too short for longer scripts, above all on Windows. *To do*: a *Max runtime* field on these blocks, in seconds or minutes, with 30 seconds as the default for scripts. A block that runs out of time says so and counts as failed.
 - **Approve / Deny from the phone notification** [32.6]: *exists*: alerts on `/mobile`, and browser notifications while a Z9 page is open. Needs *Real push notifications* below first. *To do*: **Approve** and **Deny** buttons in the notification itself for step-up requests and flow approval gates.
 - **Real push notifications**: alerts on the phone when Z9 is closed. Browser alerts work only while a Z9 page is open: `sw.js` has a receiver for push messages, but the server does not send any. Needs a key pair for the server (VAPID), saved subscriptions per user and device, encrypted messages (RFC 8291) without outside packages, and HTTPS on the phone.
 - **Own security groups in Business Mode**: groups can only be chosen today. A page for making and editing them with their permissions; `/api/v34/business/groups` exists already, but no page uses it.

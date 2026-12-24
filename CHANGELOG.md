@@ -6,6 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Fixed
 - **Update Check**: Turned off, it only hid the notice and still asked GitHub. Now GitHub is asked only when you press *Check Now* or *What's New*.
+- **Remote Edge Devices**: Of two saved in the same millisecond, only the last one was kept.
 
 ## [5.31.0] — 2026-12-24
 
