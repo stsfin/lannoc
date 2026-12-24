@@ -94,6 +94,12 @@ The router gives "off means off" (MODULE-LAYOUT 5.3) to every moved route for fr
 
 Each step is its own commit (or a few), ships on its own, and leaves the app working. Nothing in step N needs step N+1.
 
+**Before the removals and splits that came out of the audit (decided 2026-12-24)**
+
+1. Finish the *Fix first* points of the files that were read.
+2. Push, merge to `main` and release, so that the fixes are out before any code moves.
+3. Then the removals and splits, `telemetry` first and `lannoc_rmm_agent.py` last.
+
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
 - **Asset inventory test:** every `<script src>` in `network-map.html` and `mobile.html` exists on disk and is in the static allowlist.
@@ -1302,30 +1308,45 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
   - When `rmm_agents.json` cannot be read, `_load_state()` goes on with an empty list and says nothing. The next save then writes that empty list over the file: every endpoint, customer, script and role is gone.
     - **Fixed** on 2026-12-24: see `load_json()` under [`lannoc_msp.py`](#read-lannoc_msppy). While the file cannot be opened, agents get an error instead of "revoked" (`test_damaged_data_files`).
   - There is no spare copy of the file.
+    - **Fixed** on 2026-12-24: once a day the file is copied to `rmm_agents.spare.json`, never when it has no endpoints (`test_endpoint_commands_and_roles`). It is put back by hand.
 - *Rolling runs*: while the next endpoint is being started, its step has no start time yet. A second check in that moment counts from the start of the whole run, finds it too late and stops the run, although the command was sent.
+  - **Fixed** on 2026-12-24: the start time is saved together with the step. When the run is stopped in that moment, the command is taken back.
 - *Roles*
   - A person with two roles gets the first one in the list. Saving a role moves it to the end, so editing a role can change who gets what.
+    - **Fixed** on 2026-12-24: the strongest role counts (administrators, then most permissions, then no customer limit), and a saved role keeps its place.
   - An empty role counts as administrator in `check_rmm_permission()`. It should be refused.
+    - **Fixed** on 2026-12-24: it is refused and sees no customers. No caller passes one.
 - *Recovery keys*
   - The comment at enrolment says that BitLocker keys are only collected when an administrator asks. The first check-in collects them by itself, and again every 8 hours.
+    - **Fixed** on 2026-12-24: the first key is only collected by the scan button. After that the scans keep it up to date.
   - They are stored as plain text, and deleting an endpoint deletes its key too.
+    - **Fixed** on 2026-12-24, the second half: the page warns before it deletes the key. *Left*: encrypting the keys (roadmap), because a restored backup must still be able to read them.
 - *Uninstall*: a second *Delete & uninstall* removes the record at once, so the agent stays on the computer.
+  - **Fixed** on 2026-12-24: it keeps waiting for the agent. *Force delete* still removes the record at once.
 - *Commands never expire*: a script or restart for an endpoint that is switched off runs when it comes back, even weeks later. A daily schedule adds one more every day.
+  - **Fixed** on 2026-12-24: a command waits 7 days, a restart or Safe Mode 1 hour. Isolation, USB blocking and uninstalling wait as long as it takes. A schedule keeps one waiting run per endpoint.
 
 **Security**
 
 - The installers for Linux, Windows and macOS do not check the SHA-256 of the program they download. The Python one does.
+  - **Fixed** on 2026-12-24: they compare it with the list of the release and stop when it differs. The list comes from the same place, so this finds broken downloads, not somebody who can change the release.
 - *Check GitHub now* answers with the whole update policy, including the hash of the uninstall PIN. The other two routes hide it.
+  - **Fixed** on 2026-12-24.
 - Remote Desktop on Windows puts the agent's token on the command line of its helper. The same is on the roadmap for the Mac.
+  - *Left*: needs a change in the agent, now on the roadmap for both.
 - A search text of a log rule can be written so that it takes for ever. It runs while the whole RMM waits.
+  - **Fixed** on 2026-12-24: such a text is refused, and a saved one is skipped and marked in the list. Only the first 4,000 characters of an event are searched.
 - The recovery key is left out of the read-only inventory by replacing an exact piece of text. If that text changes, nothing says that it no longer works.
+  - **Fixed** on 2026-12-24: the scan stops with an error instead of collecting the key.
 - Telemetry lists (services, containers, neighbours) are stored as they come: the number is limited, not the size.
+  - **Fixed** on 2026-12-24: each entry is cut at about 4,000 characters.
 
 **Wrong or misleading**
 
 - *Alerts*: most are put first in the list and the end is cut off, but disk health alerts and support requests are put last, so those are lost first. A disk alert also stays after the disk was replaced.
 - *Results*
   - A command that was sent but whose answer got lost waits until somebody opens the endpoint list.
+    - **Fixed** on 2026-12-24: the server ends it by itself.
   - A result that comes after the time limit is still taken in, so what follows a command can happen twice.
 - *Updates*
   - Scheduled updates get 10 minutes, the same updates by hand 60.

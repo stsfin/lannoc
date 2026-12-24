@@ -9,13 +9,26 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Saved Device Configurations**: Every signed-in role could read them, with the password hashes and SNMP names in them. Now only administrators can.
 - **SNMP Community** of the network devices and the fibre modem is shown only to administrators.
 - **TrueNAS Key and MikroTik Password**: When a device didn't answer over `https://`, Z9 sent them again over plain `http://`. It no longer does. A TrueNAS that only has `http://` needs that at the start of its address, and a MikroTik without `https://` is read over SSH. The TrueNAS key no longer follows a redirect either.
+- **BitLocker Recovery Keys** were collected at the first check-in, although nobody had asked for them. Now they are only collected after an administrator starts the scan, and kept up to date after that.
+- **People With Two Roles** got the first one in the list, and saving a role changed the order. Now the strongest one counts.
+- **Agent Installers** for Windows, Linux and macOS check the SHA-256 of the download and stop when it is wrong.
+- **Uninstall PIN**: *Check GitHub now* no longer sends its hash to the page.
+- **Slow Search Texts in Log Rules** could stop the whole RMM. They are refused now, and saved ones are skipped and marked.
+- **Oversized Reports From an Agent** are cut before they are saved.
 
 ### Added & Changed
+- **Commands Expire**: A command for an endpoint that is off waits 7 days, a restart 1 hour. Isolation, USB blocking and uninstalling wait until it is back. The history shows how long.
+- **Schedules** keep one waiting run per endpoint instead of one for every day it was off.
+- **Spare Copy**: The list of endpoints is copied once a day to `rmm_agents.spare.json`.
+- **Deleting an Endpoint** warns when its BitLocker recovery key goes too.
 - **Rack Power**: You see how full a feed gets when the other one fails.
 - **Idle Machines**: The card says how many machines were checked and which hosts could not be read.
 - **Deleting** a mesh peer or a saved board asks first.
 
 ### Fixed
+- **Rolling Runs** could stop by mistake while the next endpoint was being started.
+- **Delete & Uninstall** clicked twice removed the endpoint from the list and left the agent on the computer.
+- **Commands Without an Answer** ended only when somebody opened the endpoint list.
 - **Data Loss After an Unreadable File**: When Z9 could not read one of its data files, it started from an empty one, and the next save wiped the endpoints, the known devices, the guest Wi-Fi password, tickets, schedules and more. Now a damaged file is kept under another name, and the log, an alert and the 3-2-1 backup card tell you. A file that only cannot be opened right now is left alone, and the save is refused with a reason.
 - **Known Devices**: After such a loss every device on the network was approved without an alert. They now show as new.
 - **Key of the Saved Administrator Passwords**: A damaged key file was replaced by a new key, which could not open any saved password. Z9 now asks you to restore the file.
