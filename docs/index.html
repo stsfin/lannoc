@@ -323,7 +323,7 @@
           <h3>🌐 Enterprise MSP <span class="tag amber">Full Suite</span></h3>
           <p>Multi-tenant MSP setup with PSA, Customer Portal, App Store and a hash-chained NIS2 audit log.</p>
           <ul>
-            <li>Multi-Tier Tenancy (SO → Customer → Site) &amp; Co-Managed RBAC</li>
+            <li>Multi-Tier Tenancy (SO → Customer → Site) &amp; Roles Limited to Customers</li>
             <li>Hierarchical Policy Folders, PSA Timers &amp; Invoicing</li>
             <li>Ransomware Canary + Isolate Host &amp; SHA-256 Audit Chain</li>
             <li>PostgreSQL / MySQL / MSSQL Multi-User Database</li>
@@ -363,7 +363,7 @@
         </div>
         <div class="card" data-cat="msp">
           <h3>Hierarchical Policy Folders &amp; App Store <span class="tag">MSP</span></h3>
-          <p>Inherit patch schedules, watched services, FIM paths, scheduled scripts, alert thresholds and tray branding across Base → Customer → Role folders, with rule-based auto-assignment. Install software from the App Store through winget, Chocolatey or Homebrew.</p>
+          <p>Watch services on many endpoints at once: folders inherit from each other (Base → Customer → Role) and can be assigned by rules. Install software from the App Store through winget, Chocolatey or Homebrew.</p>
         </div>
         <div class="card" data-cat="msp">
           <h3>Built-In PSA, Timers &amp; Customer Portal <span class="tag">PSA</span></h3>
@@ -387,7 +387,7 @@
         </div>
         <div class="card" data-cat="noc">
           <h3>TLS, Docker, Config Drift &amp; WAN Radars <span class="tag">Radar</span></h3>
-          <p>TLS expiry radar (30/14/7d), unified Docker/Podman fleet view, switch/firewall config compliance checks &amp; drift diffs, and a WAN bufferbloat SLA tracker.</p>
+          <p>TLS expiry radar (30/14/7d), unified Docker/Podman fleet view, scheduled switch/router config backups with compliance checks &amp; drift diffs, and a WAN bufferbloat SLA tracker.</p>
         </div>
         <div class="card" data-cat="msp">
           <h3>Local Ollama Z9 Copilot &amp; Multi-Tier Tenancy <span class="tag">AI &amp; Scale</span></h3>
@@ -573,7 +573,7 @@ docker run -d --name z9-cc \
             <button class="copy-btn" data-copy="winget install stsfin.LANNOC">Copy</button>
           </div>
           <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, set your Admin PIN, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
-          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\Z9 Control Center</code>).</p>
+          <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\LAN NOC</code>).</p>
         </div>
       </div>
     </div>
@@ -582,7 +582,7 @@ docker run -d --name z9-cc \
   <section id="security">
     <div class="wrap">
       <h2>Your Server. Your Data. Zero-Trust by Default.</h2>
-      <p class="sub">No telemetry and no vendor cloud: everything runs on your infrastructure. Managed endpoints need no inbound ports; the server needs one HTTPS port (8765 by default, or your reverse proxy) that the agents can reach. Apart from the update check against GitHub Releases, the server only contacts the services you connect.</p>
+      <p class="sub">No telemetry and no vendor cloud: everything runs on your infrastructure. Managed endpoints need no inbound ports; the server needs one HTTPS port (8765 by default, or your reverse proxy) that the agents can reach. Besides the services you connect, the server contacts GitHub (update check), Cloudflare (speed test) and ipify / ipinfo (public IP address).</p>
       <div class="grid-3">
         <div class="card">
           <h3>Outbound-Only HTTPS Relay</h3>
@@ -622,7 +622,7 @@ docker run -d --name z9-cc \
       </details>
       <details>
         <summary>How do I run it for several customers and technicians?</summary>
-        <p>Enable <strong>Business Mode</strong> with a PostgreSQL, MySQL or MSSQL database for multi-user sign-in, and scope technicians and co-managed IT teams with <strong>Multi-Tier Tenancy (SO → Customer → Site)</strong>.</p>
+        <p>Enable <strong>Business Mode</strong> with a PostgreSQL, MySQL or MSSQL database for multi-user sign-in, and give technicians roles that are limited to certain customers. Customers and their sites are kept in <strong>Multi-Tier Tenancy (SO → Customer → Site)</strong>.</p>
       </details>
       <details>
         <summary>A feature is missing?</summary>
