@@ -13,12 +13,20 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Lock Really Signs Out**: On the phone page the lock only forgot the session on the phone, and on the desktop it left the session of an account open.
 - **Usernames Could Be Guessed**: An unknown name was refused faster than a wrong password. Who uses 2FA is no longer told to strangers either.
 - **Wrong Current PIN**: A wrong PIN typed as the current one was ignored while the page was unlocked. It is now refused.
+- **App Installs Could Reach Every Endpoint**: When the search in Deep Control found nothing, or a request named one endpoint in another form, the app was installed on or removed from all of them. Unclear requests are now refused, and Z9 asks before it changes more than one endpoint.
+- **Quotes in Paths and Registry Values**: A typographic quote ended the text early on Windows, so the rest could run as a command.
+- **MXToolbox Key**: It no longer follows a redirect to another server.
 
 ### Added & Changed
 - **Sign In With the PIN When the Database Is Down**: With Business Mode on, the sign-in page asked only for an account, so nobody got in while the database did not answer. It now has a button for the Admin PIN.
 - **Lost Phone**: The list of accounts shows who uses 2FA, and an administrator can turn it off for someone else.
 - **2FA and Single Sign-On Say What They Need**: Both work only with Business Mode on. The settings accepted them without it, and nothing happened.
 - **Questions Before Big Changes**: Z9 asks before it replaces or revokes the API key, or turns the sign-in off.
+- **Deep Control Shows the Answer**: Folder lists and downloaded files appear in the window. It used to say only that a command was queued. *Read current* fills in the previous value.
+- **USB Guard Shows the State**: You see whether USB drives are blocked, allowed, or allowed until a certain time. It changes only when the endpoint has done it.
+- **Blocklists Check Your Mail Servers**: For a domain, its mail servers are now checked too, not only the address of its website.
+- **Your Own Apps Can Be Removed** from the app catalog, and all Macs can be chosen as a group.
+- **Built-In Network Probe**: Deep Control had a switch for it and the install page promised it, but no agent ever scanned anything. Both are gone until it exists. It is on the roadmap.
 
 ### Fixed
 - **Single Sign-On Failures**: A failed sign-in ended on a page of raw code. You now come back to the sign-in page, which says what went wrong. The window that waits for a confirmation is told too.
@@ -27,6 +35,17 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **PIN With a Space**: The space at the start or end was dropped on some pages and kept on others, so the new PIN did not work everywhere. Such a PIN is now refused.
 - **Requests That Do Not Say What They Want**: An unknown action made a new API key, and `"false"` as text turned the sign-in on.
 - **English Texts**: The messages about signing in, the PIN and missing rights are translated.
+- **USB Guard**: Fast USB drives (UAS) were not blocked. *Re-enable* during the 30 minutes was undone when they ended. On Linux a restart during the 30 minutes left USB open, and a system running from a USB drive could lose it.
+- **App Installs**: Large apps were stopped after five minutes. On Linux, Snap and Flatpak were never tried when the normal package manager did not have the app.
+- **Registry and Config Editor**: The value `0` was saved as empty, lists became one line, and `HKCR` and `HKU` did not work. An empty value could empty a file. A rollback counted as done before the endpoint had done it, and could write back only part of a large file.
+- **Files on a Mac**: Downloads and the check after an upload failed. Uploading into a folder failed on every system.
+- **Automatic Role**: Every endpoint became a workstation, servers too.
+- **macOS Security State**: Things no agent had reported were shown as on. They are now unknown, and every Mac with the agent is listed.
+- **Blocklist Check**: An IPv6 address was shown as clean although nothing was checked, and an MXToolbox failure was not mentioned. A wrong domain is now named.
+- **DHCP Pools**: Devices with several addresses were counted wrong, and public addresses became pools.
+- **VLANs and Ports**: Almost every device on a switch counted as a VLAN mismatch, and every Nokia port as unused.
+- **SNMP Trap Receiver**: The card forgot the saved port, and some old devices were listed as `0.0.0.0`.
+- **Typed Text Disappeared** in Deep Control when you searched for an endpoint.
 
 ## [5.29.1] — 2026-12-23
 

@@ -181,10 +181,12 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ### Endpoints (Deep Control)
 - **Asks first**: files, registry and config files, app installs, the USB guard and FileVault keys need the Admin PIN, a passkey or single sign-on, follow the RMM role and its customers, and are logged with who did it.
 - **Registry / config editor**: changes one value and keeps the rest of the key; a rollback needs the previous value.
-- **USB guard**: Windows and Linux endpoints; not macOS yet.
+- **Files**: the list of a folder or the downloaded file appears in the window.
+- **App catalog**: one endpoint, a group or all of them, with a question before more than one. Linux tries the system's own packages, then Snap and Flatpak.
+- **USB guard**: Windows and Linux endpoints; not macOS yet. Shows the state the endpoint confirmed.
 
 ### Network checks
-- **Blocklists**: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.
+- **Blocklists** for the public address, your domains and their mail servers: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.
 - **Gateway address alarm** with *Accept the new address* for a replaced router, and **unused switch ports**, counted from when Z9 first saw a port without a link.
 
 ### Backups and reports

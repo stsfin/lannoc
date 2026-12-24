@@ -1124,6 +1124,28 @@ Audit progress:
   - *Not tried*: a real Google, Entra ID, Authentik, Authelia or Keycloak.
   - *Left*: `engineerEmails` has no field on the page. The rest is on the roadmap.
   - *Tests*: `test_sign_in_routes`.
+- **Batch 35 (Deep Control and network sensors)**
+  - *Result*, 12 features:
+    - 1 worked as promised: the alarm when the gateway's address changes.
+    - 10 worked in part: files, registry and config editor, app catalog, USB guard, roles, FileVault and the state of Macs, blocklists, DHCP pools, SNMP traps, VLANs and unused ports.
+    - 1 did not work: the network probe built into the server agent. No agent has one.
+  - *Fixed*:
+    - App catalog: an empty search or an unclear request reached every endpoint, installs stopped after five minutes, Snap and Flatpak were never tried, own apps could not be removed.
+    - Files: the window never showed the answer, downloads failed on a Mac, uploads into a folder failed.
+    - Config editor: `0` became empty, an empty value emptied a file, `HKCR` and `HKU` did not work, rollbacks counted before they were done.
+    - USB guard: UAS drives were not blocked, *Re-enable* was undone after 30 minutes, the state changed before the endpoint did.
+    - Roles and Macs: *auto* made every endpoint a workstation, unknown states were shown as on.
+    - Blocklists: mail servers were not checked, IPv6 and MXToolbox failures looked clean.
+    - Pools, traps, VLANs: addresses counted wrong, saved port forgotten, false VLAN alarms, Nokia ports counted as unused.
+  - *For developers*:
+    - Get the endpoint with `endpoint()` and put text into a script with `quoted()`, both from `lannoc_rmm_endpoint_tools.py`.
+    - What a command changes on the server goes into its `effect` (`usb` and `config` are new), never into the route that queues it.
+    - A list of targets that arrives empty or damaged is refused. It never means all endpoints.
+  - *Good to know*: on Linux the 30 minutes end at a restart, because the block stays on disk. Config files over 17 KB are not opened: they could not be written back.
+  - *Tried*: the USB and registry commands on a real Windows Server 2025, the Linux commands in bash against stand-ins, the file commands in Windows PowerShell. In a browser in Finnish: every tab of the window, an answer, a refusal and no answer, and both cards on the Audit page.
+  - *Not tried*: a real USB drive, the USB guard on a real Linux system, real app installs, the new commands on a real Mac (on the roadmap), MXToolbox and the mail server lookup over the internet, a real trap sender.
+  - *Left*: DHCP pools and allowed DHCP servers have no form. The rest is on the roadmap.
+  - *Tests*: `test_rmm_endpoint_tools_routes`, `test_net_sensor_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.
