@@ -1104,6 +1104,26 @@ Audit progress:
   - *Not tried*: a real TrueNAS, two real Windows servers at once, a real update of an installed server.
   - *Left*: a device removed on one page comes back when another open page saves (on the roadmap with *open pages that follow the map*).
   - *Tests*: `test_map_and_settings_routes`.
+- **Batch 34 (signing in)**
+  - *Result*, 12 features:
+    - 3 worked as promised: the first PIN, unlocking with its limit on tries, signing an account out.
+    - 9 worked in part: changing the PIN, the lock button, the API key, the sign-in requirement, signing in with an account, single sign-on, its settings, confirming with it, 2FA.
+  - *Fixed*:
+    - Single sign-on: unchecked email addresses gave rights, the client secret followed redirects, failures ended on a page of raw code, groups were lost when the provider did not answer.
+    - 2FA: codes worked more than once, no code was needed to turn it off, it could be set up without Business Mode, where it protects nothing.
+    - Accounts: nobody could sign in with the database down, unknown names were refused faster, the lock left the session open.
+    - PIN and API key: spaces were handled in two ways, a wrong current PIN was ignored, an unknown action replaced the key.
+    - Page: an ended session gave only errors, English texts.
+  - *For developers*:
+    - Refuse a missing right with `no_permission(permission)` from `lannoc_common.py`.
+    - Check a 2FA code with `use_code()`, never with `verify_totp()` alone: only the first one remembers used codes.
+    - A failed single sign-on goes back to `/#sign-in-error=<key>`. The page shows only keys that start with `signInErr`.
+    - The page sends `lanmap:login-required` when the server answers 401 because of the sign-in requirement.
+  - *Good to know*: an unchecked address is refused only where something depends on it, because Keycloak and newer Authentik mark every address as unchecked by default. The current PIN is optional while the page is unlocked, on purpose.
+  - *Tried*: a made-up sign-in service, accounts in SQLite. In a browser in Finnish: the sign-in page with the PIN button, a failed single sign-on, 2FA on and a used code, turning it off for someone else, an ended session, the settings cards, the lock on the phone page.
+  - *Not tried*: a real Google, Entra ID, Authentik, Authelia or Keycloak.
+  - *Left*: `engineerEmails` has no field on the page. The rest is on the roadmap.
+  - *Tests*: `test_sign_in_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

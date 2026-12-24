@@ -4,6 +4,30 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Unverified Email Addresses in Single Sign-On**: An address the sign-in service had marked as unchecked could give administrator rights. It is now refused wherever rights, the allowed domain or the username depend on it.
+- **2FA Codes Work Once**: A code could be used again for about 90 seconds.
+- **Turning Off Your Own 2FA Needs a Code**: So does making a new secret. An unlocked browser was enough before.
+- **Client Secret of Single Sign-On**: It could follow a redirect to another server, or go to a new address typed in the settings. A new address now needs the secret again.
+- **Keys of Tailscale, Headscale and NetBird**: They no longer follow a redirect to another server either.
+- **Lock Really Signs Out**: On the phone page the lock only forgot the session on the phone, and on the desktop it left the session of an account open.
+- **Usernames Could Be Guessed**: An unknown name was refused faster than a wrong password. Who uses 2FA is no longer told to strangers either.
+- **Wrong Current PIN**: A wrong PIN typed as the current one was ignored while the page was unlocked. It is now refused.
+
+### Added & Changed
+- **Sign In With the PIN When the Database Is Down**: With Business Mode on, the sign-in page asked only for an account, so nobody got in while the database did not answer. It now has a button for the Admin PIN.
+- **Lost Phone**: The list of accounts shows who uses 2FA, and an administrator can turn it off for someone else.
+- **2FA and Single Sign-On Say What They Need**: Both work only with Business Mode on. The settings accepted them without it, and nothing happened.
+- **Questions Before Big Changes**: Z9 asks before it replaces or revokes the API key, or turns the sign-in off.
+
+### Fixed
+- **Single Sign-On Failures**: A failed sign-in ended on a page of raw code. You now come back to the sign-in page, which says what went wrong. The window that waits for a confirmation is told too.
+- **Groups Lost at Single Sign-On**: When the sign-in service did not answer the question about groups, the account lost its rights. The last administrator can no longer lose them this way.
+- **Session That Ends While the Page Is Open**: The page went on with errors. The sign-in page now comes up.
+- **PIN With a Space**: The space at the start or end was dropped on some pages and kept on others, so the new PIN did not work everywhere. Such a PIN is now refused.
+- **Requests That Do Not Say What They Want**: An unknown action made a new API key, and `"false"` as text turned the sign-in on.
+- **English Texts**: The messages about signing in, the PIN and missing rights are translated.
+
 ## [5.29.1] — 2026-12-23
 
 ### Security

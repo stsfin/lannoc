@@ -79,9 +79,9 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Not tried on real endpoints yet. *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
 - **Private CA: revocation and root key backup**: revoking a certificate only marks it in the list. Publish a revocation list that devices can check. The root key (`private_ca/root.key.pem`) is not in the cloud backup, so a restored server has no CA; offer an encrypted export and import of it.
-- **Only trust verified SSO email addresses**: Z9 does not check whether the SSO provider has verified a user's email address (the `email_verified` claim), and administrator rights can depend on that address. Refuse an address the provider marks as unverified, and say so on the sign-in page.
-- **Use each 2FA code only once**: a 2FA code can be used again for about 90 seconds, for as long as it is valid. Remember the last code period used per account and refuse it a second time.
-- **Ask for a code before turning off 2FA**: a signed-in user can turn off their own 2FA without a code, so an unlocked browser is enough. Ask for a current 2FA code first.
+- **Tie single sign-on accounts to the provider's own ID**: *exists*: an account is found by its username, so someone who signs in with the same name as a local account gets that account. *To do*: remember the provider's ID (`sub`) for each account and refuse a different one.
+- **QR code for 2FA**: the settings show the secret as text only. Draw a QR code for the phone, in the browser, so that the secret goes nowhere else.
+- **Sign in with an account on the phone page**: it knows only the Admin PIN.
 - **Watch for unknown DHCP servers**: the check exists and can raise an alert, but nothing tells it which DHCP servers answer on the network, so it never finds one. Listen for DHCP offers, or ask for them on a schedule.
 - **Blocklist check on a schedule**: *alert when listed* is saved, but the check runs only by hand and sends no alert.
 - **Encrypt FileVault recovery keys**: they are stored as plain text in the data folder, and no agent sends them yet; they only arrive through the API.
