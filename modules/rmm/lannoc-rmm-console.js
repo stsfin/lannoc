@@ -5226,11 +5226,12 @@
                         const portal = w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
                         return kv(t("v77Warranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}${recheckBtn}`);
                       }
-                      if (detectedV && (sel.serial_number || sel.serial)) {
+                      if (detectedV && w && w.needs_api_key && (sel.serial_number || sel.serial)) {
                         const msg = t("v77WarrantyNeedsApi", "{vendor} detected — please configure API credentials in Settings").replace("{vendor}", detectedV);
                         const portal = w && w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` · <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
                         return kv(t("v77Warranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>${portal}${recheckBtn}`);
                       }
+                      if (!w && detectedV && recheckBtn) return kv(t("v77Warranty", "Warranty"), `—${recheckBtn}`);
                       if (w && w.portal_url && /^https?:\/\//i.test(w.portal_url)) {
                         return kv(t("v77Warranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>${recheckBtn}`);
                       }

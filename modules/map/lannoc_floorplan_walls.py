@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import to_float, read_json as _read_json, write_json as _write_json
+from lannoc_common import list_full, to_float, read_json as _read_json, write_json as _write_json
 
 _LOCK = threading.Lock()
 
@@ -27,20 +27,25 @@ def get_floorplan_walls(data_dir: Path, floor_key: str = "") -> dict[str, Any]:
 
 def save_floorplan_walls(data_dir: Path, floor_key: str, walls: list[dict[str, Any]]) -> dict[str, Any]:
     fk = str(floor_key or "default").strip()
+    if len(fk) > 120:
+        return {"ok": False, "error": "floor_key: at most 120 characters"}
     clean = []
     for w in (walls if isinstance(walls, list) else [])[:200]:
         if not isinstance(w, dict):
             continue
-        mat = str(w.get("material") or "drywall").lower()
+        mat = str(w.get("material") or "").lower()
+        mat = mat if mat in WALL_MATERIAL_DB else "drywall"
         pos = {k: to_float(w.get(k) or 0) for k in ("x1", "y1", "x2", "y2")}
         if None in pos.values():
             continue
         loss = to_float(w.get("loss_db"))
-        clean.append({**pos, "material": mat, "loss_db": WALL_MATERIAL_DB.get(mat, 3.5) if loss is None else loss})
+        clean.append({**pos, "material": mat, "loss_db": WALL_MATERIAL_DB[mat] if loss is None else min(100.0, max(0.0, loss))})
     with _LOCK:
         db = _read_json(_walls_path(data_dir), {})
         if not isinstance(db, dict):
             db = {}
+        if fk not in db and len(db) >= 200:
+            raise list_full(200)
         db[fk] = clean
         _write_json(_walls_path(data_dir), db)
     return {"ok": True, "floor_key": fk, "wall_count": len(clean)}

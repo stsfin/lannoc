@@ -155,7 +155,6 @@ from lannoc_customer_portal import (  # noqa: F401
     submit_portal_ticket_hybrid,
 )
 from lannoc_stepup_policy import (  # noqa: F401
-    DEFAULT_STEPUP_ACTIONS,
     _WEBAUTHN_CHALLENGES,
     _stepup_path,
     create_webauthn_challenge,

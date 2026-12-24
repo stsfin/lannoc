@@ -1001,10 +1001,10 @@ class TestPhase19Endpoints(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({"agents": {"a1": {"agent_id": "a1", "hostname": "SRV", "os": "Windows Server", "customer_id": "c1", "online": True, "bitlocker_active": False, "available_updates": [1, 2, 3, 4, 5, 6]}}}), encoding="utf-8")
-            self.assertTrue(v60.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "pw"})["ok"])
+            self.assertTrue(v60.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "syn-pass-1"})["ok"])
             self.assertFalse(v60.get_customer_portal_data(d, "acme", password="bad")["ok"])
-            self.assertTrue(v60.get_customer_portal_data(d, "acme", password="pw")["ok"])
-            self.assertFalse(v60.save_stepup_policy(d, {"allow_pin": False, "allow_passkey": False, "allow_sso": False})["ok"])
+            self.assertTrue(v60.get_customer_portal_data(d, "acme", password="syn-pass-1")["ok"])
+            self.assertFalse(v60.save_stepup_policy(d, {"allow_passkey": False})["policy"]["allow_passkey"])
             self.assertEqual(v60.lookup_hardware_warranty(d, "auto", "7ABC123")["item"]["vendor"], "Dell")
             self.assertEqual(v60.save_runbook_wiki(d, {"title": "SOP", "secret_snippet": "s3cr3t"})["article"]["secret_snippet"], "••••••••")
             self.assertIn("english", v60.ask_my_network(d, {"nodes": []}, "windows servers bitlocker off")["language_notice"].lower())

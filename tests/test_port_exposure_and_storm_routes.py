@@ -4,6 +4,7 @@ from __future__ import annotations
 import socket
 import time
 import unittest
+from unittest import mock
 
 from live_server import LiveServerCase
 
@@ -43,6 +44,42 @@ class PortExposureTests(LiveServerCase):
         self.assertEqual((st, [r["label"] for r in res["results"]]), (200, ["SYN"]))
         self.assertLess(time.time() - t0, 3.0, "ports are tried side by side")
 
+    def test_a_device_that_was_off_gets_no_empty_baseline(self) -> None:
+        import lannoc_port_exposure as pe
+        t = [{"ip": "192.0.2.7", "label": "SYN", "ports": [22, 80]}]
+        with mock.patch.object(socket, "create_connection", side_effect=TimeoutError("synthetic: no answer")):
+            res = pe.run_port_exposure_audit(self.d, t)
+        self.assertEqual((res["results"][0].get("answered"), res["results"][0]["baseline_ports"]), (False, []))
+
+        def on(addr, timeout=0):
+            if addr[1] == 80:
+                raise ConnectionRefusedError("synthetic")
+            return mock.MagicMock()
+        with mock.patch.object(socket, "create_connection", on):
+            res = pe.run_port_exposure_audit(self.d, t)
+        self.assertEqual((res["drift_count"], res["results"][0]["baseline_ports"]), (0, [22]), "its first check is this one")
+
+    def test_every_device_of_the_map_is_checked_at_its_private_ipv4_address(self) -> None:
+        self.save_map({"nodes": [{"id": f"n{i}", "label": f"N{i}", "ips": ["fe80::1", f"127.0.1.{i}"]} for i in range(1, 21)]
+                       + [{"id": "wan", "label": "WAN", "ip": "8.8.8.8"}, {"id": "same", "label": "Same", "ip": "127.0.1.1"}], "links": []})
+        with mock.patch.object(socket, "create_connection", side_effect=ConnectionRefusedError("synthetic")):
+            res = self.call_in_process()
+        self.assertEqual(sorted(r["ip"] for r in res["results"]), sorted(f"127.0.1.{i}" for i in range(1, 21)))
+
+    def call_in_process(self) -> dict:
+        import lannoc_port_exposure as pe
+        out = {}
+        req = mock.MagicMock(data_dir=self.d)
+        req.body.return_value, req.topology.return_value = {}, self.sm.load_topology()
+        req.send_result.side_effect = lambda r, *a: out.update(r)
+        pe._route_run(req)
+        return out
+
+    def test_wrong_ports_are_refused(self) -> None:
+        for ports in (["ssh"], [0], [70000]):
+            st, res = self.call("POST", V + "port-exposure/run", {"targets": [{"ip": "127.0.0.1", "ports": ports}]})
+            self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
+
 
 class PacketStormTests(LiveServerCase):
     def setUp(self) -> None:
@@ -73,6 +110,12 @@ class PacketStormTests(LiveServerCase):
         self.assertEqual((st, res["event"]["approved_by"]), (200, "Admin PIN"))
         self.assertNotIn("port_isolated", (self.d / "rmm_audit.jsonl").read_text(encoding="utf-8"), "Z9 does not shut the port")
         self.assertEqual(self.call("POST", V + "packet-storm/approve", {"storm_id": "storm_x"})[0], 400)
+
+    def test_counters_without_a_port_or_a_number_are_refused(self) -> None:
+        good = {"device_id": "syn-sw", "interface": "eth1", "bcast_pkts": 1}
+        for bad in ({"device_id": ""}, {"interface": ""}, {"bcast_pkts": "many"}, {"bcast_pkts": -1}, {"threshold_pps": 0}, {"threshold_pps": "x"}):
+            st, res = self.call("POST", V + "packet-storm/evaluate", {**good, **bad})
+            self.assertEqual((st, bool(res.get("error_key"))), (400, True), (bad, res))
 
 
 if __name__ == "__main__":

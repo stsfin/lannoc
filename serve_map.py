@@ -1979,6 +1979,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/stepup/passkeys/delete",
     "/api/v60/warranties/config",
     "/api/v60/warranties/save",
+    "/api/v60/warranties/delete",
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",
     "/api/v60/wiki/delete",
@@ -2260,7 +2261,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
 })
-LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
+LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
 
@@ -2275,8 +2276,8 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
 })
-# The same for paths that end in an id: a flow webhook checks the secret of its flow.
-LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/",)
+# The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.
+LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/")
 
 
 # ---------------------------------------------------------------------------
@@ -6583,6 +6584,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
                 except Exception as war_exc:
                     log(f"Warranty refresh error: {war_exc}")
+                try:
+                    if int(time.time()) % 600 < 30:  # every 6 hours, for connectors that are on; the services can answer slowly
+                        threading.Thread(target=_lannoc_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
+                except Exception as mdm_exc:
+                    log(f"MDM sync error: {mdm_exc}")
                 try:
                     if int(time.time()) % 600 < 30 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
                         threading.Thread(target=_check_due_domains_certs, daemon=True).start()

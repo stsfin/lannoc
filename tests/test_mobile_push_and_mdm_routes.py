@@ -1,8 +1,12 @@
 """Mobile push (ntfy, Gotify) and the MDM connectors (Intune, Workspace ONE) against faked servers."""
 from __future__ import annotations
 
+import contextlib
+import http.server
 import io
 import json
+import threading
+import time
 import unittest
 import urllib.request
 from email.header import decode_header
@@ -26,7 +30,19 @@ class FakeNet:
         return io.BytesIO(json.dumps(self.answer(req.full_url)).encode())
 
     def on(self):
-        return mock.patch.object(urllib.request, "urlopen", self)
+        return outgoing(self)
+
+
+def outgoing(answer):
+    """Every way out of these two modules goes to answer(request, timeout=…)."""
+    stack = contextlib.ExitStack()
+    for target in ("urllib.request.urlopen", "lannoc_mobile_push.open_url", "lannoc_mdm_connectors.open_url"):
+        stack.enter_context(mock.patch(target, answer, create=True))
+    return stack
+
+
+def offline(*_a, **_k):
+    raise OSError("synthetic: refused")
 
 
 class MobilePushTests(LiveServerCase):
@@ -62,9 +78,62 @@ class MobilePushTests(LiveServerCase):
 
     def test_a_failure_is_reported(self) -> None:
         self.call("POST", V + "mobile-push/config", {"ntfy_topic": "syn"})
-        with mock.patch.object(urllib.request, "urlopen", side_effect=OSError("synthetic: refused")):
+        with outgoing(offline):
             st, res = self.call("POST", V + "mobile-push/test")
         self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
+
+    def test_the_token_stays_with_the_server_it_was_entered_for(self) -> None:
+        self.call("POST", V + "mobile-push/config", {"ntfy_url": "https://ntfy.example", "ntfy_topic": "syn", "ntfy_token": "syn-n",
+                                                     "gotify_url": "https://gotify.example", "gotify_token": "syn-g"})
+        for body in ({"ntfy_url": "https://elsewhere.example", "ntfy_token": "__KEEP__"}, {"ntfy_url": "https://elsewhere.example"},
+                     {"gotify_url": "https://elsewhere.example", "gotify_token": "__KEEP__"}):
+            st, res = self.call("POST", V + "mobile-push/config", body)
+            self.assertEqual((st, res.get("error_key")), (400, "errSecretNewAddress"), res)
+        self.assertEqual(self.call("POST", V + "mobile-push/config", {"ntfy_url": "https://elsewhere.example", "ntfy_token": "syn-new"})[0], 200)
+
+    def test_a_redirect_does_not_get_the_token(self) -> None:
+        got = []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                self.send_response(302)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+
+            def do_GET(self) -> None:
+                got.append(self.headers.get("Authorization"))
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_a) -> None:
+                pass
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        self.call("POST", V + "mobile-push/config", {"ntfy_url": f"http://127.0.0.1:{srv.server_port}", "ntfy_topic": "syn", "ntfy_token": "syn-n"})
+        self.assertEqual((self.call("POST", V + "mobile-push/test")[0], got), (400, []))
+
+    def test_one_of_two_failing_is_said(self) -> None:
+        self.call("POST", V + "mobile-push/config", {"ntfy_topic": "syn", "gotify_url": "https://gotify.example", "gotify_token": "syn-g"})
+
+        def answer(req, timeout=0):
+            if "gotify" in req.full_url:
+                raise OSError("synthetic: refused")
+            return io.BytesIO(b"{}")
+        with outgoing(answer):
+            st, res = self.call("POST", V + "mobile-push/test")
+        self.assertEqual((st, res["sent"], len(res["errors"])), (200, ["ntfy"], 1))
+
+    def test_the_topic_is_for_administrators(self) -> None:
+        # On ntfy.sh whoever knows the topic reads the messages.
+        self.call("POST", V + "mobile-push/config", {"ntfy_topic": "syn-secret-topic"})
+        with mock.patch.dict(self.sm._security_settings, {"requireLogin": False}):
+            self.assertNotIn("syn-secret-topic", json.dumps(self.call("GET", V + "mobile-push/config", token=False)[1]))
+
+    def test_only_web_addresses(self) -> None:
+        self.assertEqual(self.call("POST", V + "mobile-push/config", {"ntfy_url": "file:///etc"})[0], 400)
 
 
 class MdmTests(LiveServerCase):
@@ -123,7 +192,7 @@ class MdmTests(LiveServerCase):
         self.assertEqual(self.sync("workspace_one", answer)[1]["synced"], 503)
 
     def test_refusals_can_be_translated(self) -> None:
-        with mock.patch.object(urllib.request, "urlopen", side_effect=OSError("synthetic: offline")):
+        with outgoing(offline):
             for p in ("intune", "workspace_one"):
                 st, res = self.call("POST", V + "mdm/sync", {"provider": p})
                 self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
@@ -131,6 +200,56 @@ class MdmTests(LiveServerCase):
         for p in ("intune", "workspace_one"):
             st, res = self.call("POST", V + "mdm/sync", {"provider": p})
             self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
+
+    def test_the_secret_stays_with_the_address_it_was_entered_for(self) -> None:
+        st, res = self.call("POST", V + "mdm/config", {"ws1_api_url": "https://elsewhere.example", "ws1_client_secret": "__KEEP__"})
+        self.assertEqual((st, res.get("error_key")), (400, "errSecretNewAddress"), res)
+        self.assertEqual(self.call("POST", V + "mdm/config", {"ws1_api_url": "https://elsewhere.example", "ws1_client_secret": "syn-new"})[0], 200)
+        self.assertEqual(self.call("POST", V + "mdm/config", {"ws1_api_url": "ftp://elsewhere.example", "ws1_client_secret": "syn-new"})[0], 400)
+
+    def test_workspace_one_signs_in_with_a_client(self) -> None:
+        self.call("POST", V + "mdm/config", {"ws1_client_id": "syn-client", "ws1_token_url": "https://auth.example/connect/token", "ws1_client_secret": "syn-o"})
+        st, res = self.sync("workspace_one", lambda url: {"access_token": "syn-fresh"} if "auth.example" in url else {"Devices": [{"Id": {"Value": 1}}], "Total": 1})
+        self.assertEqual((st, res.get("synced")), (200, 1), res)
+        first, second = self.asked[0], self.asked[-1]
+        self.assertIn(b"grant_type=client_credentials", first.data)
+        self.assertEqual(second.get_header("Authorization"), "Bearer syn-fresh")
+
+    def test_a_connector_that_is_on_syncs_by_itself(self) -> None:
+        import lannoc_mdm_connectors as mdm
+        net = FakeNet(self.graph([[{"id": "1", "deviceName": "SYN-1"}]]))
+        with net.on():
+            self.assertEqual(mdm.sync_due_connectors(self.d), 0, "both are off")
+            self.call("POST", V + "mdm/config", {"intune_enabled": True})
+            self.assertEqual(mdm.sync_due_connectors(self.d), 1)
+            self.assertEqual(mdm.sync_due_connectors(self.d), 0, "not again within six hours")
+            self.assertEqual(mdm.sync_due_connectors(self.d, now=time.time() + 7 * 3600), 1)
+        res = self.call("GET", V + "mdm/devices")[1]
+        self.assertEqual((res["count"], bool(res["state"]["intune"]["synced_at"]), res["state"]["intune"].get("error")), (1, True, None))
+
+    def test_a_failed_sync_is_remembered_and_keeps_the_devices(self) -> None:
+        self.sync("intune", self.graph([[{"id": "1", "deviceName": "SYN-1"}]]))
+        with outgoing(offline):
+            self.call("POST", V + "mdm/sync", {"provider": "intune"})
+        res = self.call("GET", V + "mdm/devices")[1]
+        self.assertEqual((res["count"], bool(res["state"]["intune"]["error"]["error_key"]), bool(res["state"]["intune"]["synced_at"])), (1, True, True))
+
+    def test_a_disconnected_mdm_leaves_no_devices(self) -> None:
+        self.sync("intune", self.graph([[{"id": "1", "deviceName": "SYN-1"}]]))
+        self.call("POST", V + "mdm/config", {"intune_tenant_id": ""})
+        self.assertEqual(self.call("GET", V + "mdm/devices")[1]["count"], 0, "they are billed")
+
+    def test_a_role_limited_to_customers_sees_no_mdm_devices(self) -> None:
+        import lannoc_rmm_agent as rmm
+        rmm.save_user_group(self.d, {"id": "ugrp_syn_mdm_a", "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
+        self.sync("intune", self.graph([[{"id": "1", "deviceName": "SYN-1", "userPrincipalName": "ann@b.example"}]]))
+        raw = self.raw("GET", V + "mdm/devices", headers={"X-LanMap-Rmm-Group": "ugrp_syn_mdm_a"})[1]
+        self.assertNotIn("ann@b.example", raw.decode())
+
+    def test_an_unknown_provider_is_refused(self) -> None:
+        st, res = self.call("POST", V + "mdm/sync", {"provider": "jamf"})
+        self.assertEqual((st, bool(res.get("error_key")), self.call("POST", V + "mdm/config", {"intune_enabled": "false"})[1].get("config", {}).get("intune_enabled")),
+                         (400, True, False), res)
 
 
 if __name__ == "__main__":

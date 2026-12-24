@@ -722,25 +722,29 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         agent_w_end = str(body.get("warranty_end") or "").strip()[:10]
         agent_w_tier = str(body.get("warranty_tier") or "").strip()[:120]
         if agent_w_end and re.match(r"^20\d{2}-\d{2}-\d{2}$", agent_w_end):
-            try:
-                from lannoc_rmm_features import save_hardware_warranty
-                w_saved = save_hardware_warranty(data_dir, {
-                    "device_id": agent_id,
-                    "hostname": str(ag.get("hostname") or ""),
-                    "vendor": mfg_now or "Apple",
-                    "model": str(ag.get("model") or ""),
-                    "serial": serial_num,
-                    "warranty_end": agent_w_end,
-                    "support_tier": agent_w_tier or "AppleCare / Limited Warranty",
-                    "source": "macos_local_applecare",
-                    "portal_url": "https://checkcoverage.apple.com/",
-                    "needs_api_key": False,
-                })
-                if isinstance(w_saved, dict) and w_saved.get("ok") and isinstance(w_saved.get("item"), dict):
-                    ag["warranty"] = w_saved["item"]
-                    ag["warranty_auto_checked"] = _now_iso()
-            except Exception:
-                pass
+            had = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else {}
+            same_machine = had.get("warranty_end") and str(had.get("serial") or "") == serial_num.upper()
+            # At every check-in: nothing to write when it says the same, and what a person entered stays.
+            if not (same_machine and (had.get("source") == "manual" or had["warranty_end"] == agent_w_end)):
+                try:
+                    from lannoc_rmm_features import save_hardware_warranty
+                    w_saved = save_hardware_warranty(data_dir, {
+                        "device_id": agent_id,
+                        "hostname": str(ag.get("hostname") or ""),
+                        "vendor": mfg_now or "Apple",
+                        "model": str(ag.get("model") or ""),
+                        "serial": serial_num,
+                        "warranty_end": agent_w_end,
+                        "support_tier": agent_w_tier or "AppleCare / Limited Warranty",
+                        "source": "macos_local_applecare",
+                        "portal_url": "https://checkcoverage.apple.com/",
+                        "needs_api_key": False,
+                    })
+                    if isinstance(w_saved, dict) and w_saved.get("ok") and isinstance(w_saved.get("item"), dict):
+                        ag["warranty"] = w_saved["item"]
+                        ag["warranty_auto_checked"] = _now_iso()
+                except Exception:
+                    pass
         elif serial_num:
             prev_serial = str(ag.get("serial_number") or "")
             prev_mfg = str(ag.get("_warranty_vendor_checked") or "")
@@ -2634,6 +2638,9 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     safe["inventory"] = {**(ag.get("inventory") or {}), "uninstalling": live}
             safe["has_escrow_key"] = bool(ag.get("escrow_recovery_key"))
             safe["online"] = online
+            if isinstance(safe.get("warranty"), dict) and safe["warranty"]:
+                from lannoc_hardware_warranty import with_status
+                safe["warranty"] = with_status(safe["warranty"])
             safe["os_eol"] = evaluate_os_eol(str(ag.get("os") or ""), str((ag.get("inventory") or {}).get("os_build") or ""))
             if isinstance(safe.get("fim_baseline"), dict):
                 safe["fim_baseline"] = {

@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, now_iso as _now_iso, number_between, read_json as _read_json, write_json as _write_json
 from lannoc_rmm_endpoint_tools import _audit
 
 _LOCK = threading.Lock()
@@ -34,7 +34,9 @@ def evaluate_packet_storm(
     now = float(ts_now if ts_now is not None else time.time())
     key = f"{device_id}::{interface}"
     with _LOCK:
-        prev = _STORM_PREV.get(key)
+        prev = _STORM_PREV.pop(key, None)
+        if len(_STORM_PREV) >= 5000:  # the counters longest without news
+            _STORM_PREV.pop(next(iter(_STORM_PREV)))
         _STORM_PREV[key] = {"ts": now, "bcast": bcast_pkts, "mcast": mcast_pkts, "err": err_pkts}
     bcast_pps = 0.0
     mcast_pps = 0.0
@@ -103,10 +105,12 @@ def _route_events(req: Any) -> None:
 
 def _route_evaluate(req: Any) -> None:
     body = req.body()
-    req.send_result(evaluate_packet_storm(
-        req.data_dir, str(body.get("device_id") or "switch"), str(body.get("interface") or "eth0"),
-        int(body.get("bcast_pkts") or 0), int(body.get("mcast_pkts") or 0), int(body.get("err_pkts") or 0),
-        threshold_pps=float(body.get("threshold_pps") or 1000.0)))
+    device, port = (str(body.get(k) or "").strip()[:120] for k in ("device_id", "interface"))
+    if not (device and port):
+        raise KeyedError("v60ErrStormPort", "Name the switch (device_id) and its port (interface).")
+    counted = [int(number_between(k, body.get(k, 0), 0, 2**64)) for k in ("bcast_pkts", "mcast_pkts", "err_pkts")]
+    req.send_result(evaluate_packet_storm(req.data_dir, device, port, *counted,
+                                          threshold_pps=number_between("threshold_pps", body.get("threshold_pps", 1000), 1, 1e9)))
 
 
 def _route_approve(req: Any) -> None:

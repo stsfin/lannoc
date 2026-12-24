@@ -21,12 +21,16 @@ class PasskeyPolicyTests(LiveServerCase):
         return st, json.loads(raw)
 
     def test_the_policy_is_stored(self) -> None:
-        st, res = self.go("policy", {"allow_sso": False, "require_stepup_for": ["script_exec"], "sso_provider": "okta"})
-        self.assertEqual((st, res["policy"]["allow_sso"], res["policy"]["allow_pin"]), (200, False, True))
-        pol = self.call("GET", V + "policy")[1]["policy"]
-        self.assertEqual((pol["require_stepup_for"], pol["sso_provider"]), (["script_exec"], "okta"))
-        st, res = self.go("policy", {"allow_pin": False, "allow_passkey": False, "allow_sso": False})
-        self.assertEqual((st, bool(res.get("error_key"))), (400, True))
+        st, res = self.go("policy", {"allow_passkey": False})
+        self.assertEqual((st, res["policy"]["allow_passkey"]), (200, False))
+        self.assertFalse(self.call("GET", V + "policy")[1]["policy"]["allow_passkey"])
+        st, res = self.go("policy", {"allow_passkey": "false"})
+        self.assertFalse(res.get("policy", {}).get("allow_passkey"), "text is not a yes")
+
+    def test_no_switch_that_does_nothing(self) -> None:
+        # These were stored and never read: the Admin PIN kept working after it was unticked.
+        self.go("policy", {"allow_pin": False, "require_stepup_for": [], "sso_provider": "okta"})
+        self.assertEqual(set(self.call("GET", V + "policy")[1]["policy"]) - {"updated_at"}, {"allow_passkey", "passkeys"})
 
     def test_a_signed_in_session_alone_cannot_change_who_confirms(self) -> None:
         # With an open session but no PIN, adding a key here would make every later Step-Up worthless.

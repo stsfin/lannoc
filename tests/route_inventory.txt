@@ -905,6 +905,7 @@ POST /api/v60/stepup/policy
 POST /api/v60/timemachine/snapshot
 POST /api/v60/walls/save
 POST /api/v60/warranties/config
+POST /api/v60/warranties/delete
 POST /api/v60/warranties/lookup
 POST /api/v60/warranties/save
 POST /api/v60/wiki/delete

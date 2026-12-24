@@ -43,6 +43,7 @@ class LabelsWallsAskTests(LiveServerCase):
         self.assertIn("/mobile?device=sw%201", html)
         self.assertEqual(html.count('class="lbl"'), 3)
         self.assertNotIn("LAN NOC", html)
+        self.assertNotIn("LAN</div>", html, "a device without a room gets no made-up place")
 
     def test_the_codes_point_to_https_behind_a_proxy(self) -> None:
         self.assertIn("https://z9.example/mobile", self.labels(Host="z9.example", **{"X-Forwarded-Proto": "https"}))
@@ -61,6 +62,13 @@ class LabelsWallsAskTests(LiveServerCase):
         self.assertEqual([w["loss_db"] for w in res["walls"]], [8.0, 0.0])
         self.assertIn("syn", self.call("GET", V + "walls")[1]["floors"])
 
+    def test_a_wall_does_not_strengthen_the_signal(self) -> None:
+        good = {"x1": 0, "y1": 0, "x2": 5, "y2": 5}
+        self.call("POST", V + "walls/save", {"floor_key": "syn", "walls": [{**good, "loss_db": -40}, {**good, "material": "cheese"}]})
+        walls = self.call("GET", V + "walls?floor=syn")[1]["walls"]
+        self.assertEqual([(w["material"], w["loss_db"]) for w in walls], [("drywall", 0.0), ("drywall", 3.5)])
+        self.assertEqual(self.call("POST", V + "walls/save", {"floor_key": "x" * 300, "walls": []})[0], 400)
+
     # --- ask ---
 
     def ask(self, q: str, group: str = "ugrp_admins") -> tuple[list[str], list[str]]:
@@ -76,6 +84,28 @@ class LabelsWallsAskTests(LiveServerCase):
         self.assertEqual(self.ask("bitlocker off")[0], ["SYN-A1"])
         self.assertEqual(self.ask("antivirus off")[0], ["SYN-A1"])
         self.assertEqual(self.ask(">5 patches")[0], ["SYN-A1"])
+
+    def test_ask_reads_every_word(self) -> None:
+        import lannoc_rmm_agent as rmm
+        self.save_map({"nodes": [{"id": "sw1", "label": "Core", "category": "switch", "ip": "192.0.2.2", "online": True, "vendor": "Synthetic Networks"},
+                                 {"id": "sw2", "label": "Attic", "category": "switch", "ip": "192.0.2.9", "mac": "02:00:00:00:00:09", "online": False},
+                                 {"id": "nas", "label": "NAS", "category": "server", "online": False}, {"id": "cam", "label": "Camera", "category": "iot"}], "links": []})
+        self.assertEqual(self.ask("offline switch")[1], ["sw2"])
+        self.assertEqual(self.ask("switches")[1], ["sw1", "sw2"])
+        for q, want in (("192.0.2.9", ["sw2"]), ("02:00:00:00:00:09", ["sw2"]), ("synthetic networks", ["sw1"]), ("online", ["sw1"])):
+            self.assertEqual(self.ask(q)[1], want, q)
+        self.assertEqual(self.ask("syn-b1")[0], ["SYN-B1"])
+        with rmm._STATE_LOCK:
+            st = rmm._load_state(self.d)
+            st["agents"]["syn-m1"] = {"agent_id": "syn-m1", "hostname": "SYN-M1", "os": "Darwin 24", "customer_id": "syn-a"}
+            st["agents"]["syn-l1"] = {"agent_id": "syn-l1", "hostname": "SYN-L1", "os": "Rocky 9", "customer_id": "syn-a"}
+            rmm._save_state(self.d, st)
+        self.assertEqual(self.ask("windows")[0], ["SYN-A1", "SYN-B1"], "Darwin has win in it")
+        self.assertEqual((self.ask("macos")[0], self.ask("linux agent")[0], self.ask("av off")[0]), (["SYN-M1"], ["SYN-L1"], ["SYN-A1"]))
+
+    def test_a_device_nobody_checked_is_not_online(self) -> None:
+        res = self.call("GET", V + "ask?q=camera")[1]
+        self.assertIsNone(res["matched_nodes"][0]["online"])
 
     def test_a_role_does_not_find_another_customers_endpoints(self) -> None:
         self.assertEqual(self.ask("windows")[0], ["SYN-A1", "SYN-B1"])
