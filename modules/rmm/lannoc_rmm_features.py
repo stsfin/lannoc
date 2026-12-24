@@ -60,83 +60,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-_LOCK = threading.Lock()
-
-
-def _now_iso() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.is_file():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
-
-
-def _audit(data_dir: Path, action: str, actor: str = "admin", agent_id: str = "", detail: str = "") -> None:
-    try:
-        from lannoc_rmm_agent import _append_audit  # type: ignore
-        _append_audit(data_dir, action, agent_id=agent_id, actor=actor, detail=detail)
-    except Exception:
-        try:
-            p = data_dir / "rmm_audit.jsonl"
-            p.parent.mkdir(parents=True, exist_ok=True)
-            entry = {"ts": _now_iso(), "action": action, "agent_id": agent_id, "actor": actor, "detail": detail}
-            with p.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        except Exception:
-            pass
-
-
-def _load_agents(data_dir: Path) -> dict[str, Any]:
-    return _read_json(data_dir / "rmm_agents.json", {"agents": {}})
-
-
-def _save_agents(data_dir: Path, store: dict[str, Any]) -> None:
-    _write_json(data_dir / "rmm_agents.json", store)
-
-
-def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin") -> dict[str, Any]:
-    try:
-        from lannoc_rmm_agent import dispatch_signed_command  # type: ignore
-        res = dispatch_signed_command(
-            data_dir,
-            agent_id,
-            script=script,
-            shell=shell,
-            script_name=title,
-            timeout_sec=300,
-            actor=actor,
-            inject_sdk=False,
-        )
-        if res.get("ok") and not res.get("command_id"):
-            res["command_id"] = res.get("cmd_id") or (res.get("command") or {}).get("cmd_id")
-        return res
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
-
-
-def _agent_os_kind(agent: dict[str, Any]) -> str:
-    os_s = str(agent.get("os") or agent.get("platform") or "").lower()
-    # Check macOS first: "darwin" contains "win".
-    if "mac" in os_s or "darwin" in os_s:
-        return "macos"
-    if "win" in os_s:
-        return "windows"
-    return "linux"
-
-
-
+from lannoc_rmm_endpoint_tools import (  # noqa: F401
+    _LOCK,
+    _agent_os_kind,
+    _audit,
+    _load_agents,
+    _now_iso,
+    _queue_agent_cmd,
+    _read_json,
+    _save_agents,
+    _validate_remote_path,
+    _write_json,
+)
 from lannoc_rmm_probe_mode import (  # noqa: F401
     get_probe_vs_agent_guide,
     ingest_server_agent_probe,
@@ -173,9 +108,6 @@ from lannoc_rmm_filevault import (  # noqa: F401
     get_macos_posture_summary,
     reveal_filevault_key,
     store_filevault_escrow,
-)
-from lannoc_rmm_endpoint_tools import (  # noqa: F401
-    _validate_remote_path,
 )
 from lannoc_dnsbl_audit import (  # noqa: F401
     DNSBL_ZONES,
@@ -223,7 +155,6 @@ from lannoc_customer_portal import (  # noqa: F401
     submit_portal_ticket_hybrid,
 )
 from lannoc_stepup_policy import (  # noqa: F401
-    DEFAULT_STEPUP_ACTIONS,
     _WEBAUTHN_CHALLENGES,
     _stepup_path,
     create_webauthn_challenge,

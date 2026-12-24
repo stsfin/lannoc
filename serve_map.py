@@ -133,7 +133,7 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import KeyedError, main_ip_follows, node_macs as get_node_mac_list, read_text_file, replace_file
+from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -738,7 +738,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.29.1"
+APP_VERSION = "5.30.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1451,6 +1451,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v61/green-energy/delete",
     "/api/v61/green-energy/run",
     "/api/v61/airgap/import-audit",
+    "/api/v61/airgap/delete",
     "/api/v62/pcap/start",
     "/api/v62/ca/init",
     "/api/v62/ca/issue",
@@ -1979,6 +1980,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/stepup/passkeys/delete",
     "/api/v60/warranties/config",
     "/api/v60/warranties/save",
+    "/api/v60/warranties/delete",
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",
     "/api/v60/wiki/delete",
@@ -2260,7 +2262,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
 })
-LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
+LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
 
@@ -2275,8 +2277,8 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
 })
-# The same for paths that end in an id: a flow webhook checks the secret of its flow.
-LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/",)
+# The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.
+LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/")
 
 
 # ---------------------------------------------------------------------------
@@ -5676,6 +5678,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             "ok": False,
             "setupRequired": True,
             "locked": True,
+            "error_key": "authSetupRequired",
             "error": "Admin PIN setup required. Open the web UI and enter the setup token from the server log.",
         })
 
@@ -5816,7 +5819,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8",
                                  b"window.TOPOLOGY_DATA = null; window.LANMAP_LOGIN_REQUIRED = true;\n")
                 return
-            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error_key": "authLoginRequired", "error": "Login required"})
             return
         if path.startswith("/api/v56/rmm-agent/") and (qs.get("agent_id") or qs.get("agentId")):
             why = self._rmm_agent_scope_refusal([*qs.get("agent_id", []), *qs.get("agentId", [])])
@@ -5923,7 +5926,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 and not path.startswith(LOGIN_GATE_EXEMPT_POST_PREFIXES)
                 and _is_require_login()
                 and not self._post_session_ok()):
-            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error_key": "authLoginRequired", "error": "Login required"})
             return
         # Whatever the Content-Type says: the routes read the body as JSON in any case.
         if path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS:
@@ -5974,6 +5977,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.UNAUTHORIZED, {
                         "ok": False,
                         "locked": True,
+                        "error_key": "authLoginRequired" if _bm_on else "baselineAuthReq",
                         "error": "Business Mode login or Admin PIN required" if _bm_on else "Admin PIN or API Key required",
                     })
                     return
@@ -5981,7 +5985,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     perms = set(_bm_usr.get("permissions") or [])
                     req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
                     if req_perm not in perms:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"Missing permission: {req_perm}"})
+                        self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
                         return
 
         if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):
@@ -6581,6 +6585,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
                 except Exception as war_exc:
                     log(f"Warranty refresh error: {war_exc}")
+                try:
+                    if int(time.time()) % 600 < 30:  # every 6 hours, for connectors that are on; the services can answer slowly
+                        threading.Thread(target=_lannoc_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
+                except Exception as mdm_exc:
+                    log(f"MDM sync error: {mdm_exc}")
                 try:
                     if int(time.time()) % 600 < 30 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
                         threading.Thread(target=_check_due_domains_certs, daemon=True).start()

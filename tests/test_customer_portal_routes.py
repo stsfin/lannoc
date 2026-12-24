@@ -97,6 +97,39 @@ class CustomerPortalTests(LiveServerCase):
         self.assertEqual(codes[-1], 429)
         self.assertEqual(self.portal(slug="syn-guess")[0], 429)
 
+    def test_a_customer_gets_in_without_a_z9_account(self) -> None:
+        self.save()
+        st, raw, _ = self.raw("GET", V + "portal/syn-a", token=False, headers={"X-Portal-Password": "syn-pass-1"})
+        self.assertEqual((st, "SYN-A1" in raw.decode()), (200, True), raw[:200])
+        self.assertEqual(self.call("GET", V + "portal/syn-a", token=False)[0], 403)
+        st, res = self.call("POST", V + "portal/syn-a/ticket", {"subject": "Printer", "password": "syn-pass-1"}, token=False)
+        self.assertEqual(st, 200, res)
+        self.assertIn(self.call("GET", V + "portals", token=False)[0], (401, 403), "the list of portals stays inside")
+
+    def test_no_portal_without_a_password(self) -> None:
+        self.assertEqual(self.save(slug="syn-open", password="")[0], 400)
+        self.assertEqual(self.save(slug="syn-short", password="123")[0], 400)
+        (self.d / "customer_portals.json").write_text(json.dumps([{"slug": "syn-old", "customer_id": "syn-a", "brand_name": "Old", "brand_color": "", "enabled": True,
+                                                                   "allow_ticket_submit": True, "password_hash": ""}]), encoding="utf-8")
+        self.assertNotIn("SYN-", json.dumps(self.portal("", "syn-old")[1]))
+
+    def test_a_portal_does_not_change_hands_with_its_old_password(self) -> None:
+        self.save()
+        self.assertEqual(self.call("POST", V + "portals/save", {"slug": "syn-a", "customer_id": "syn-b"})[0], 400)
+        self.assertNotIn("SYN-B1", json.dumps(self.portal()[1]))
+        self.assertEqual(self.save(customer_id="syn-b", password="syn-pass-2")[0], 200)
+
+    def test_text_is_not_a_yes(self) -> None:
+        self.assertEqual(self.save(enabled="false")[1]["portal"]["enabled"], False)
+
+    def test_a_limited_role_sees_its_own_portals(self) -> None:
+        import lannoc_rmm_agent as rmm
+        rmm.save_user_group(self.d, {"id": "ugrp_syn_portal_a", "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
+        self.save()
+        self.save(slug="syn-b", customer_id="syn-b", brand_name="Synthetic B")
+        raw = self.raw("GET", V + "portals", headers={"X-LanMap-Rmm-Group": "ugrp_syn_portal_a"})[1]
+        self.assertEqual([p["slug"] for p in json.loads(raw)["portals"]], ["syn-a"])
+
 
 if __name__ == "__main__":
     unittest.main()

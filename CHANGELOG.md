@@ -4,6 +4,89 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.30.0] — 2026-12-24
+
+### Security
+- **Unverified Email Addresses in Single Sign-On**: An address the sign-in service had marked as unchecked could give administrator rights. It is now refused wherever rights, the allowed domain or the username depend on it.
+- **2FA Codes Work Once**: A code could be used again for about 90 seconds.
+- **Turning Off Your Own 2FA Needs a Code**: So does making a new secret. An unlocked browser was enough before.
+- **Client Secret of Single Sign-On**: It could follow a redirect to another server, or go to a new address typed in the settings. A new address now needs the secret again.
+- **Keys of Tailscale, Headscale and NetBird**: They no longer follow a redirect to another server either.
+- **Lock Really Signs Out**: On the phone page the lock only forgot the session on the phone, and on the desktop it left the session of an account open.
+- **Usernames Could Be Guessed**: An unknown name was refused faster than a wrong password. Who uses 2FA is no longer told to strangers either.
+- **Wrong Current PIN**: A wrong PIN typed as the current one was ignored while the page was unlocked. It is now refused.
+- **App Installs Could Reach Every Endpoint**: When the search in Deep Control found nothing, or a request named one endpoint in another form, the app was installed on or removed from all of them. Unclear requests are now refused, and Z9 asks before it changes more than one endpoint.
+- **Quotes in Paths and Registry Values**: A typographic quote ended the text early on Windows, so the rest could run as a command.
+- **MXToolbox Key**: It no longer follows a redirect to another server.
+- **Customer Portals Need a Password**: One without a password was open to anyone who knew its address, and a new portal could take over the address and the old password of another customer. Portals without a password stay closed until you set one of at least 8 characters.
+- **Runbooks, Portals and MDM Devices of Other Customers**: A role limited to some customers could change or delete all runbooks and see all portals and all MDM devices with their users.
+- **Warranties**: A role that may only look could change them, and by serial number it reached the devices of other customers.
+- **Saved Tokens Stay Where They Belong**: The tokens of ntfy, Gotify and Workspace ONE no longer go to a new address, and neither they nor the keys of Intune and the warranty services follow a redirect to another server.
+- **Your ntfy Topic**: Every signed-in user could read it, and whoever knows a topic on ntfy.sh can read its messages. Now only administrators see it.
+- **Audit Bundles**: Any account that sees every customer could download the whole audit log. It now needs an administrator.
+
+### Added & Changed
+- **Sign In With the PIN When the Database Is Down**: With Business Mode on, the sign-in page asked only for an account, so nobody got in while the database did not answer. It now has a button for the Admin PIN.
+- **Lost Phone**: The list of accounts shows who uses 2FA, and an administrator can turn it off for someone else.
+- **2FA and Single Sign-On Say What They Need**: Both work only with Business Mode on. The settings accepted them without it, and nothing happened.
+- **Questions Before Big Changes**: Z9 asks before it replaces or revokes the API key, or turns the sign-in off.
+- **Deep Control Shows the Answer**: Folder lists and downloaded files appear in the window. It used to say only that a command was queued. *Read current* fills in the previous value.
+- **USB Guard Shows the State**: You see whether USB drives are blocked, allowed, or allowed until a certain time. It changes only when the endpoint has done it.
+- **Blocklists Check Your Mail Servers**: For a domain, its mail servers are now checked too, not only the address of its website.
+- **Your Own Apps Can Be Removed** from the app catalog, and all Macs can be chosen as a group.
+- **Built-In Network Probe**: Deep Control had a switch for it and the install page promised it, but no agent ever scanned anything. Both are gone until it exists. It is on the roadmap.
+- **MDM Devices Come by Themselves**: A connector that is on now syncs every six hours. The card lists the devices with user, system and compliance, and says when the last sync was and why one failed.
+- **Workspace ONE Sign-In With OAuth**: Enter the client ID, the secret and the token address of your region. Until now only a ready-made token worked, and it expired.
+- **Warranty List**: It shows every entry, with a link to the maker, and entries can be deleted. A serial number finds its endpoint by itself.
+- **Runbooks Can Be Edited**, show their tags, and ask before they are deleted.
+- **Port-Exposure Check** covers up to 256 devices of the map instead of 16, and names those that did not answer.
+- **Step-Up Card**: The action list, the PIN and SSO switches and the SSO fields are gone, because nothing ever used them. Nothing changes in what asks for a confirmation.
+- **QR Labels** warn you when their codes would point to this computer only.
+- **Look Into Imported Audit Bundles**: You can open what a site sent (open tickets, audit log and devices) and delete it. Until now only the numbers were shown.
+- **Days in the Power Savings Calculator**: Choose the weekdays. It always counted Monday to Friday without saying so.
+- **Customers in RMM**: The filter can show endpoints that have no customer.
+- **App Updates on Fedora and openSUSE**: Next to `apt`, app updates now use `dnf` and `zypper`. You pick the day and time instead of typing them.
+- **Packet Captures**: *Files* opens the file manager right at the capture.
+- **Private CA**: An expired root can be replaced, and certificates with less than 30 days left are marked.
+
+### Fixed
+- **Single Sign-On Failures**: A failed sign-in ended on a page of raw code. You now come back to the sign-in page, which says what went wrong. The window that waits for a confirmation is told too.
+- **Groups Lost at Single Sign-On**: When the sign-in service did not answer the question about groups, the account lost its rights. The last administrator can no longer lose them this way.
+- **Session That Ends While the Page Is Open**: The page went on with errors. The sign-in page now comes up.
+- **PIN With a Space**: The space at the start or end was dropped on some pages and kept on others, so the new PIN did not work everywhere. Such a PIN is now refused.
+- **Requests That Do Not Say What They Want**: An unknown action made a new API key, and `"false"` as text turned the sign-in on.
+- **English Texts**: The messages about signing in, the PIN and missing rights are translated.
+- **USB Guard**: Fast USB drives (UAS) were not blocked. *Re-enable* during the 30 minutes was undone when they ended. On Linux a restart during the 30 minutes left USB open, and a system running from a USB drive could lose it.
+- **App Installs**: Large apps were stopped after five minutes. On Linux, Snap and Flatpak were never tried when the normal package manager did not have the app.
+- **Registry and Config Editor**: The value `0` was saved as empty, lists became one line, and `HKCR` and `HKU` did not work. An empty value could empty a file. A rollback counted as done before the endpoint had done it, and could write back only part of a large file.
+- **Files on a Mac**: Downloads and the check after an upload failed. Uploading into a folder failed on every system.
+- **Automatic Role**: Every endpoint became a workstation, servers too.
+- **macOS Security State**: Things no agent had reported were shown as on. They are now unknown, and every Mac with the agent is listed.
+- **Blocklist Check**: An IPv6 address was shown as clean although nothing was checked, and an MXToolbox failure was not mentioned. A wrong domain is now named.
+- **DHCP Pools**: Devices with several addresses were counted wrong, and public addresses became pools.
+- **VLANs and Ports**: Almost every device on a switch counted as a VLAN mismatch, and every Nokia port as unused.
+- **SNMP Trap Receiver**: The card forgot the saved port, and some old devices were listed as `0.0.0.0`.
+- **Customers Could Not Open Their Portal**: They were asked to sign in to Z9 first.
+- **Warranty Status**: It stayed green after the date had passed, and the last day counted as expired. A date that does not exist was accepted.
+- **Warranty Lookup**: Unknown serial numbers were sent to Lenovo. A lookup replaced the device name with the serial number, and a Mac overwrote what you had typed.
+- **Port-Exposure Check**: A device that was off at its first check later reported every open port as new. Devices with an IPv6 address first were checked wrong.
+- **Packet Storm on the Phone Page**: It said it shuts the switch port. It only records your approval, and now says so.
+- **Ask My Network**: *offline switch* listed everything that was offline, *windows* found Macs, *av off* found nothing, and unchecked devices were shown as online. You can now also search by address, MAC and maker.
+- **Disconnected MDM**: Its devices stayed on the bill.
+- **Typed Text Disappeared** in Deep Control when you searched for an endpoint.
+- **MSP Billing**: Network gear was never counted, so bills were too low. A bill for another month showed the seats of today; it is now refused. The CSV file follows the role you picked.
+- **MSP Dashboard**: Nothing was shown when the billing module was off. As the start page it showed an error to people who may not see it; they now get the map. Printing gives a readable page.
+- **Search All**: Devices are found by their kind, such as *switch*. A slow answer could replace the results of what you typed last. A runbook opens at the right place.
+- **Audit Bundles**: An older bundle could replace a newer one, and the kind of each device was missing.
+- **Flow Builder**: Blocks of a newly set up integration appeared only after reloading the page. Email counted as set up when the sign-in belonged to another provider.
+- **Power Savings Calculator**: The price from the power card is followed when it changes, and a schedule without devices is refused.
+- **App Updates on Linux**: One app that the package sources don't know, such as Google Chrome, stopped the updates of all the others, and the run was still shown as done. Failed updates on Linux and macOS now count as failed.
+- **Update Now** used the saved list instead of the ticks on the screen, so an app you had just unticked was updated. A weekly schedule without a day ran every day.
+- **Packet Captures on Windows** held every packet twice or more. A capture whose endpoint never answered was shown as running, and old ones as unknown.
+- **Traceroute**: One router that is slow to answer was marked as the place where the delay starts. A name that doesn't exist is now named.
+- **DNS Export**: BIND files without a name server are refused, because BIND doesn't load them. *Työhuone* becomes `tyohuone` instead of `ty-huone`, a full host name keeps only its first part, and the internet is left out.
+- **Private CA**: After 200 certificates the oldest one dropped off the list even when it was in use, and names after the 32nd were left out without a word.
+
 ## [5.29.1] — 2026-12-23
 
 ### Security

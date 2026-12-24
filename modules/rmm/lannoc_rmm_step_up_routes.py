@@ -54,7 +54,7 @@ def _route_step_up(req: Any) -> None:
     body = req.body(allow_empty=True) or {}
     pin_set = req.service("is_pin_enabled")
     if not pin_set and req.service("oidc_enabled"):
-        req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead."})
+        req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "v68StepUpSsoFailed"})
         return
     if pin_set and not req.admin_pin_ok(str(body.get("pin") or "").strip()):
         req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "v84ErrInvalidPin"})
@@ -86,7 +86,7 @@ def _route_sso_start(req: Any) -> None:
     saved = req.settings()
     usr = _session_user(req, saved)
     if not req.service("oidc_enabled") or not usr:
-        req.send(400, {"ok": False, "error": "SSO step-up needs SSO to be configured and a signed-in SSO user."})
+        req.send(400, {"ok": False, "error": "SSO step-up needs SSO to be configured and a signed-in SSO user.", "error_key": "v68StepUpSsoFailed"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)
     ticket = secrets.token_urlsafe(24)

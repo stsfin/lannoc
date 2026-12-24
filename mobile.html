@@ -283,7 +283,7 @@
             try {
               const r = await fetch("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: inp.value }) });
               const j = await r.json().catch(() => ({}));
-              if (!r.ok || !j.token) throw new Error(j.error || t("v69StPinWrong", "Wrong PIN."));
+              if (!r.ok || !j.token) throw new Error(t(j.error_key || "v69StPinWrong", j.error || "Wrong PIN.").replace("{s}", j.error_params?.s ?? ""));
               try { localStorage.setItem("lanmap_admin_token_v1", j.token); sessionStorage.setItem("lanmap_auth_token_v1", j.token); } catch (_) {}
               inp.value = "";
               close();
@@ -295,9 +295,10 @@
         bd.style.display = "flex";
         setTimeout(() => $("m-pin-input")?.focus(), 40);
       };
-      $("m-pin-btn").addEventListener("click", () => {
+      $("m-pin-btn").addEventListener("click", async () => {
         if (!token()) { openPin(); return; }
         if (!confirm(t("v69MobLockQ", "Lock the Admin session on this phone?"))) return;
+        try { await fetch("/api/auth/lock", { method: "POST", headers: { "X-LanMap-Token": token() } }); } catch (_) {}
         try { localStorage.removeItem("lanmap_admin_token_v1"); sessionStorage.removeItem("lanmap_auth_token_v1"); } catch (_) {}
         showAuth();
         load();
@@ -344,7 +345,7 @@
         const items = [];
         S.storms.filter((e) => e.isolation_status === "awaiting_approval").forEach((e) => items.push({
           lvl: 0, icon: "shield", title: `${t("v69MobStorm", "Packet storm")} · ${e.device_id} ${e.interface || ""}`,
-          sub: `${e.bcast_pps} ${t("v69MobPps", "broadcast packets/s")}`, action: `<button type="button" class="btn sm accent" data-isolate="${esc(e.id)}">${esc(t("v69MobIsolate", "Isolate port"))}</button>`,
+          sub: `${e.bcast_pps} ${t("v69MobPps", "broadcast packets/s")}`, action: `<button type="button" class="btn sm accent" data-isolate="${esc(e.id)}">${esc(t("v60StormApprove", "Approve isolation"))}</button>`,
         }));
         down.filter(isInfra).forEach((n) => items.push({ lvl: 1, icon: "radio", title: n.label || n.id, sub: `${t("v69MobInfraDown", "Infrastructure offline")} · ${firstIp(n)}`, dev: n.id }));
         openTickets().filter((x) => x.sla_breached || x.priority === "critical").forEach((x) => items.push({
@@ -368,9 +369,8 @@
           else if (it.pane) go(it.pane);
         }));
         document.querySelectorAll("[data-isolate]").forEach((b) => b.addEventListener("click", async () => {
-          if (!confirm(t("v69MobIsolateQ", "Shut down this switch port to stop the storm?"))) return;
           b.disabled = true;
-          try { await post("/api/v60/packet-storm/approve", { storm_id: b.dataset.isolate }); toast("✓ " + t("v69MobIsolated", "Port isolation approved")); load(); }
+          try { await post("/api/v60/packet-storm/approve", { storm_id: b.dataset.isolate }); toast("✓ " + t("v60StormApproved", "Isolation approved. Shut the port on the switch.")); load(); }
           catch (e) { toast("⚠ " + e.message); b.disabled = false; }
         }));
 

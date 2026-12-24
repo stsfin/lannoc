@@ -75,6 +75,11 @@ class KeyedError(ValueError):
         return {"ok": False, "error_key": self.key, "error": str(self), "error_params": self.params}
 
 
+def no_permission(permission: str) -> dict[str, Any]:
+    """The 403 answer for a signed-in user without this Business Mode permission."""
+    return KeyedError("errNoPermission", f"Missing permission: {permission}", {"permission": permission}).refusal()
+
+
 def list_full(limit: int) -> KeyedError:
     return KeyedError("v63ErrFull", f"At most {limit} can be saved. Delete one first.", {"n": limit})
 

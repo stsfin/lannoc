@@ -19,15 +19,18 @@ Settings cards are searched in the page itself, by everything written on them: t
 
 Devices, endpoints, tickets and the rest are searched on the server: `GET /api/v61/omni-search?q=…&limit=…`.
 
+Devices are found by name, address, maker, model, notes and kind. The kind is the English word the map stores, such as `switch`, `ap` or `router`.
+
 What a click opens:
 
 | Result | Opens |
 |---|---|
 | Device | the map, with the device selected |
-| Endpoint, MDM device, warranty | the endpoint's page in RMM, when there is one |
+| Endpoint, warranty | the endpoint's page in RMM, when there is one |
+| MDM device | its card in Settings |
 | Ticket | its endpoint, or else its customer. A ticket with neither opens nothing: the desktop pages have no ticket list yet |
 | Change request, incident | its card on the Audit tab |
-| Runbook | the runbook |
+| Runbook | the runbook wiki, at that runbook |
 | Flow | the flow builder with that flow |
 | Customer | RMM, showing only that customer |
 

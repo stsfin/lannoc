@@ -27,6 +27,12 @@ def command_ended(data_dir: Path, cmd: dict[str, Any], ok: bool, detail: str = "
     elif kind == "canary" and ok:
         import lannoc_security_ops as _sec
         _sec.mark_canary_deployed(data_dir, aid, str(eff.get("os") or ""))
+    elif kind == "config":
+        from lannoc_rmm_config_editor import config_change_ended
+        config_change_ended(data_dir, str(eff.get("snapshot") or ""), str(eff.get("undoes") or ""), ok)
+    elif kind == "usb" and ok:
+        from lannoc_rmm_usb_guard import usb_policy_applied
+        usb_policy_applied(data_dir, aid, str(eff.get("mode") or ""), actor)
     elif kind == "safe_mode" and ok:
         import lannoc_rmm_agent as _rmm
         with _rmm._STATE_LOCK:

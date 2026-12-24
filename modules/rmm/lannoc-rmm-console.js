@@ -2074,7 +2074,7 @@
         _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
         return true;
       }
-      showToast(res.error || t("v68StepUpSsoFailed", "SSO verification failed."), "err");
+      showToast(window.LanMapCore.serverText(res.error_key || "v68StepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
       return false;
     }
     showToast(t("v68StepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");
@@ -4727,7 +4727,8 @@
     const q = _rmmSearch.trim().toLowerCase();
 
     const filtered = agents.filter((a) => {
-      if (_rmmCustFilter && String(a.customer_id || "") !== _rmmCustFilter) return false;
+      // "-": without a customer, or with one that was deleted
+      if (_rmmCustFilter === "-" ? _rmmCustomersCache.some((c) => c.id === a.customer_id) : _rmmCustFilter && String(a.customer_id || "") !== _rmmCustFilter) return false;
       const tel = a.telemetry || {};
       const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
       if (_rmmFilter === "online" && !a.online) return false;
@@ -5226,11 +5227,12 @@
                         const portal = w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
                         return kv(t("v77Warranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}${recheckBtn}`);
                       }
-                      if (detectedV && (sel.serial_number || sel.serial)) {
+                      if (detectedV && w && w.needs_api_key && (sel.serial_number || sel.serial)) {
                         const msg = t("v77WarrantyNeedsApi", "{vendor} detected — please configure API credentials in Settings").replace("{vendor}", detectedV);
                         const portal = w && w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` · <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
                         return kv(t("v77Warranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>${portal}${recheckBtn}`);
                       }
+                      if (!w && detectedV && recheckBtn) return kv(t("v77Warranty", "Warranty"), `—${recheckBtn}`);
                       if (w && w.portal_url && /^https?:\/\//i.test(w.portal_url)) {
                         return kv(t("v77Warranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>${recheckBtn}`);
                       }
@@ -5830,6 +5832,7 @@
           </select>` : (_rmmMyRoles && (_rmmMyRoles.allowed || []).length === 1 ? `<span class="v24-pill" style="font-size:10.5px">${esc(t("v68RoleLbl", "Role: {r}").replace("{r}", (_rmmUserGroupsCache.find((g) => g.id === _rmmMyRoles.allowed[0]) || {}).name || _rmmMyRoles.allowed[0]))}</span>` : "")}
           ${_rmmCustomersCache.length ? `<select id="v56-rmm-cust-filter" style="font-size:11.5px;min-width:160px">
             <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+            <option value="-" ${_rmmCustFilter === "-" ? "selected" : ""}>${esc(t("v61NoCustomer", "No customer"))}</option>
             ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}" ${_rmmCustFilter === c.id ? "selected" : ""}>${esc(c.name)} (${c.online_count}/${c.agent_count})</option>`).join("")}
           </select>` : ""}
         </div>
@@ -5847,7 +5850,7 @@
             <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v58RmmDeployTitle", "Deploy / Enroll Native Rust RMM Agent"))}</h3>
             <span class="badge" style="font-size:11px">v${esc(_latestAgentVer)} · ${esc(t("v83AgentSignedBadge", "Signed commands (HMAC-SHA256)"))}</span>
           </div>
-          <p class="hint" style="margin:0;font-size:12px">${esc(t("v58RmmDeployDesc", "Generate a single-use enrollment token and 1-line installer for Windows (Workstation / Server), Linux (systemd), or macOS (launchd). Server builds include optional LAN Probe telemetry and unattended remote access override."))}</p>
+          <p class="hint" style="margin:0;font-size:12px">${esc(t("v58RmmDeployDesc", "Generate a single-use enrollment token and 1-line installer for Windows (Workstation / Server), Linux (systemd), or macOS (launchd)."))}</p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
               <span>${esc(t("v55RmmTargetOs", "Target OS & Role"))}</span>

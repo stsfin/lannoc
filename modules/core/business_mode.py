@@ -384,11 +384,24 @@ class SignInError(ValueError):
         super().__init__(text)
         self.error_key = error_key
 
+    def refusal(self) -> dict[str, Any]:
+        return {"ok": False, "error_key": self.error_key, "error": str(self)}
+
 
 def account_key(username: str) -> str:
     """One key for all spellings of a name that a database may take for the same (case, accents, spaces)."""
     plain = unicodedata.normalize("NFKD", str(username or "").strip().casefold())
     return "".join(c for c in plain if not unicodedata.combining(c))[:64]
+
+
+def account_name(saved: dict[str, Any], username: str) -> str:
+    """The name as the database has it, or "" when there is no such account."""
+    with open_db_client(_get_dsn(saved)) as pg:
+        rows = pg.query(f"SELECT username FROM lanmap_users WHERE username = {sql_lit(str(username or '').strip())};")
+    return str(rows[0]["username"]) if rows else ""
+
+
+_NOBODY = _hash_password(secrets.token_urlsafe(16))  # checked for a name that does not exist, so both take as long
 
 
 def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: str = "", user_agent: str = "",
@@ -398,12 +411,12 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
     u = (username or "").strip()
     p = password or ""
     if not u or not p:
-        raise ValueError("Username and password are required")
+        raise SignInError("Enter your username and password.", "signInErrEmpty")
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
     with open_db_client(dsn) as pg:
         rows = pg.query(f"SELECT id, username, display_name, password_hash, is_active FROM lanmap_users WHERE username = {sql_lit(u)};")
-        if not rows or not _verify_password(p, rows[0]["password_hash"]):
-            log_audit(pg, None, u, "auth.login_failed", ip_addr, {})
+        if not _verify_password(p, rows[0]["password_hash"] if rows else _NOBODY) or not rows:
+            log_audit(pg, None, u[:100], "auth.login_failed", ip_addr, {})
             raise SignInError("Wrong username or password.", "signInErrWrong")
         usr = rows[0]
         if usr["username"] == "admin" and p == "admin":
@@ -482,11 +495,13 @@ def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
         groups = pg.query("SELECT id, name, permissions, description FROM lanmap_security_groups ORDER BY id;")
         ug = pg.query("SELECT user_id, group_id FROM lanmap_user_groups;")
         by_u: dict[int, list[int]] = {}
+        codes = (saved.get("businessMode") or {}).get("totpUsers") or {}
         for r in ug:
             by_u.setdefault(int(r["user_id"]), []).append(int(r["group_id"]))
         for u in users:
             u["groupIds"] = by_u.get(int(u["id"]), [])
             u["created_at"] = str(u.get("created_at") or "")
+            u["twoFactor"] = bool((codes.get(str(u["username"]).strip().lower()) or {}).get("enabled"))
         admin = pg.query("SELECT password_hash FROM lanmap_users WHERE username = 'admin';")
         old_default = bool(admin) and _verify_password("admin", str(admin[0].get("password_hash") or ""))
         return {"ok": True, "users": users, "groups": groups, "allPermissions": list(ALL_PERMISSIONS),
@@ -552,7 +567,8 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
         return {"ok": True, "id": uid}
 
 
-def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
+def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> str:
+    """Gives the name of the account that is gone."""
     dsn = _get_dsn(saved)
     with open_db_client(dsn) as pg:
         rows = pg.query(f"SELECT username FROM lanmap_users WHERE id = {int(uid)};")
@@ -568,12 +584,13 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
             pg.query(f"DELETE FROM {table} WHERE user_id = {int(uid)};")
         pg.query(f"DELETE FROM lanmap_users WHERE id = {int(uid)};")
         log_audit(pg, None, actor, "user.delete", name, {"id": int(uid)})
+        return name
 
 
 def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
     # It would get this user's group, and the real administrator would lose theirs.
     if account_key(username) == "admin" and group_name != "Administrators":
-        raise ValueError("The built-in admin account is not open to this single sign-on user")
+        raise SignInError("The built-in admin account is not open to this single sign-on user.", "signInErrSsoAdmin")
     dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
     with open_db_client(dsn) as pg:
@@ -581,8 +598,11 @@ def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_n
         rows = pg.query(f"SELECT id, is_active FROM lanmap_users WHERE username = {sql_lit(username)};")
         if rows:
             if not rows[0].get("is_active", True):
-                raise RuntimeError("Account is disabled; contact an administrator")
+                raise SignInError("This account is disabled.", "signInErrDisabled")
             uid = int(rows[0]["id"])
+            if group_name != "Administrators" and _administrators(pg) == {uid}:
+                raise SignInError("You are the last administrator here, but the sign-in service puts you in a smaller group. "
+                                  "Nothing was changed.", "signInErrSsoLastAdmin")
             pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)} WHERE id = {uid};")
         else:
             pw_hash = _hash_password(secrets.token_urlsafe(32))
@@ -801,7 +821,10 @@ def _route_users_post(req: Any) -> None:
 def _route_users_delete(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    delete_user(cur, int(body.get("id") or 0), actor=_actor(req, cur))
+    name = delete_user(cur, int(body.get("id") or 0), actor=_actor(req, cur)).strip().lower()
+    if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
+        from lannoc_sso_totp import disable_user_totp
+        req.update_settings(lambda now: disable_user_totp(now, name))
     req.send(200, {"ok": True})
 
 
@@ -845,7 +868,8 @@ def _route_login(req: Any) -> None:
         key = f"login:{req.http._client_key()}:{account_key(uname)}"
         wait = throttle.begin(key)
         if wait:
-            req.send(429, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+            req.send(429, {"ok": False, "error_key": "authTooManyAttempts", "error_params": {"s": wait},
+                           "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
             return
         res = login_user(
             cur, uname, str(body.get("password") or ""),

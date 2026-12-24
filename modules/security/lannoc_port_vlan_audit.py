@@ -1,11 +1,36 @@
 """VLAN and switch port audit: ports nobody uses, and links between devices in different VLANs."""
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from typing import Any
 
 from lannoc_common import read_json, to_float, write_json
+
+
+# These carry several VLANs; the one on the map is that of their own address.
+_CARRIES_VLANS = {"switch", "router", "firewall", "gateway", "ap", "modem"}
+
+
+def _port_up(pt: dict[str, Any]) -> bool:
+    return any(pt.get(k) is True for k in ("up", "linkUp")) or str(pt.get("status") or pt.get("operState") or "").lower() in ("up", "active", "connected")
+
+
+def _vlan(raw: Any) -> str:
+    """"VLAN 20" and 20 are the same."""
+    text = str(raw or "").strip().lower()
+    m = re.fullmatch(r"(?:vlan)?[ _-]*0*(\d+)", text)
+    return m[1] if m else text
+
+
+def _link_vlan(node: dict[str, Any], port: Any) -> str:
+    """The VLAN this end of a link is in, "" when the map does not say."""
+    want = str(port or "").strip().lower()
+    for pt in node.get("ports") if want and isinstance(node.get("ports"), list) else []:
+        if isinstance(pt, dict) and want in (str(pt.get(k) or "").strip().lower() for k in ("port", "name", "id")):
+            return "" if pt.get("tagged") or pt.get("trunk") else _vlan(pt.get("vlan"))
+    return "" if str(node.get("category") or node.get("type") or "").lower() in _CARRIES_VLANS else _vlan(node.get("vlan"))
 
 
 def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 30, data_dir: Path | None = None) -> dict[str, Any]:
@@ -36,13 +61,12 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
         sw_label = str(n.get("label") or n.get("id"))
         ports = n.get("ports") or n.get("switchPorts") or []
         if isinstance(ports, list):
-            for pt in ports:
+            for i, pt in enumerate(ports, 1):
                 if not isinstance(pt, dict):
                     continue
-                link_up = bool(pt.get("up") or pt.get("linkUp") or str(pt.get("status") or "").lower() in ("up", "active", "connected"))
-                if link_up:
+                if _port_up(pt):
                     continue
-                name = str(pt.get("name") or pt.get("port") or pt.get("id") or "?")
+                name = str(pt.get("name") or pt.get("port") or pt.get("id") or i)
                 key = f"{n.get('id')}|{name}"
                 since = down_since[key] = to_float(pt.get("lastUpTs")) or to_float(before.get(key)) or now_ts
                 if now_ts - since >= cutoff_sec:
@@ -54,7 +78,7 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
                         "down_since": int(since),
                     })
 
-    # 2. Check link VLAN mismatches (two connected nodes with different non-empty VLAN tags on an access link)
+    # 2. Links whose two ends are in different VLANs: a device against the switch port it is on, or two devices
     for lk in links:
         if not isinstance(lk, dict):
             continue
@@ -64,15 +88,15 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
         b = node_by_id.get(str(lk.get("target") or lk.get("to") or ""))
         if not a or not b:
             continue
-        va = str(a.get("vlan") or "").strip()
-        vb = str(b.get("vlan") or "").strip()
+        pa, pb = lk.get("srcPort") or lk.get("sourcePort"), lk.get("dstPort") or lk.get("targetPort")
+        va, vb = _link_vlan(a, pa), _link_vlan(b, pb)
         if va and vb and va != vb:
             vlan_mismatches.append({
                 "source": str(a.get("label") or a.get("id")),
                 "source_vlan": va,
                 "target": str(b.get("label") or b.get("id")),
                 "target_vlan": vb,
-                "port": str(lk.get("port") or lk.get("sourcePort") or ""),
+                "port": str(pa or pb or ""),
             })
 
     if path and down_since != before:

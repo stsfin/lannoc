@@ -992,7 +992,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             import lannoc_netflow
             lannoc_netflow.reset_for_tests()
             self.assertTrue(v59.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
-            va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "10", "ports": [{"name": "p1", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1"}]})
+            va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "1", "ports": [{"name": "p1", "vlan": "10", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1", "srcPort": "p1"}]})
             self.assertEqual(va["unused_count"], 1)
             self.assertEqual(va["mismatch_count"], 1)
 
@@ -1001,10 +1001,10 @@ class TestPhase19Endpoints(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({"agents": {"a1": {"agent_id": "a1", "hostname": "SRV", "os": "Windows Server", "customer_id": "c1", "online": True, "bitlocker_active": False, "available_updates": [1, 2, 3, 4, 5, 6]}}}), encoding="utf-8")
-            self.assertTrue(v60.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "pw"})["ok"])
+            self.assertTrue(v60.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "syn-pass-1"})["ok"])
             self.assertFalse(v60.get_customer_portal_data(d, "acme", password="bad")["ok"])
-            self.assertTrue(v60.get_customer_portal_data(d, "acme", password="pw")["ok"])
-            self.assertFalse(v60.save_stepup_policy(d, {"allow_pin": False, "allow_passkey": False, "allow_sso": False})["ok"])
+            self.assertTrue(v60.get_customer_portal_data(d, "acme", password="syn-pass-1")["ok"])
+            self.assertFalse(v60.save_stepup_policy(d, {"allow_passkey": False})["policy"]["allow_passkey"])
             self.assertEqual(v60.lookup_hardware_warranty(d, "auto", "7ABC123")["item"]["vendor"], "Dell")
             self.assertEqual(v60.save_runbook_wiki(d, {"title": "SOP", "secret_snippet": "s3cr3t"})["article"]["secret_snippet"], "••••••••")
             self.assertIn("english", v60.ask_my_network(d, {"nodes": []}, "windows servers bitlocker off")["language_notice"].lower())
@@ -1047,7 +1047,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             ]}
             st = v62.find_stale_reserved_ips(topo, stale_days=60)
             self.assertEqual(st["count"], 1)
-            zone_bind, _ = v62.export_dns_zone(topo, fmt="bind", domain="corp.lan")
+            zone_bind, _ = v62.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
             self.assertIn("oldprinter", zone_bind)
             zone_pihole, _ = v62.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)

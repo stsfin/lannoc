@@ -4,6 +4,7 @@ from __future__ import annotations
 import ipaddress
 import platform
 import re
+import socket
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -38,7 +39,8 @@ def _parse_hops(text: str) -> list[dict[str, Any]]:
     return hops
 
 
-def _classify_hop(idx: int, ip: str, target_ip: str) -> str:
+def _classify_hop(idx: int, ip: str, target_ip: str, inside: bool = False) -> str:
+    """inside: the target has a private address, so the private addresses on the way are your own network."""
     if not ip or ip == "*":
         return "timeout"
     if ip == target_ip:
@@ -47,7 +49,7 @@ def _classify_hop(idx: int, ip: str, target_ip: str) -> str:
     if addr in _CGNAT:
         return "ISP-CGNAT"
     if any(addr in net for net in _LAN):
-        return "LAN" if idx <= 2 else "ISP-CGNAT"
+        return "LAN" if inside or idx <= 2 else "ISP-CGNAT"
     return "ISP First Hop" if idx <= 3 else "IXP / Transit"
 
 
@@ -86,17 +88,24 @@ def run_wan_traceroute(data_dir: Path, target: str = "1.1.1.1", max_hops: int = 
                 for i, h in enumerate(synthetic_hops, 1)]
         text = ""
     else:
+        try:
+            socket.getaddrinfo(tgt, None)
+        except (OSError, UnicodeError):
+            return {"ok": False, "error_key": "traceErrName", "error_params": {"name": tgt}, "error": f"No address was found for {tgt}."}
         hops, text = trace_hops(tgt, max(3, min(20, int(max_hops))))
     try:
         target_ip = str(ipaddress.ip_address(tgt))
     except ValueError:  # a name: the first line of the output says its address
         target_ip = next((ip for ip in (_hop_ip(ln) for ln in text.splitlines()[:3] if not re.match(r"^\s*\d+\s", ln)) if ip != "*"), "")
 
-    # The hop where the delay jumps by 30 ms or more
+    inside = bool(target_ip) and any(ipaddress.ip_address(target_ip) in net for net in _LAN)
+    # The delay jumps at a hop when it and all the hops after it are slower by 30 ms or more. A single slow hop is a
+    # router that takes its time to answer traceroute; the traffic passing through it is not slowed down.
     prev_rtt, bottleneck = 0.0, None
-    for h in hops:
-        h["segment"] = _classify_hop(h["hop"], h["ip"], target_ip)
-        h["spike"] = h["rtt_ms"] > 0 and prev_rtt > 0 and h["rtt_ms"] - prev_rtt >= 30.0
+    for i, h in enumerate(hops):
+        h["segment"] = _classify_hop(h["hop"], h["ip"], target_ip, inside)
+        after = min((x["rtt_ms"] for x in hops[i:] if x["rtt_ms"] > 0), default=0.0)
+        h["spike"] = h["rtt_ms"] > 0 and prev_rtt > 0 and after - prev_rtt >= 30.0
         bottleneck = bottleneck or (h if h["spike"] else None)
         prev_rtt = h["rtt_ms"] or prev_rtt
     res = {"ok": True, "target": tgt, "traced_at": now_iso(), "hop_count": len(hops), "reached": any(h["segment"] == "Destination" for h in hops),

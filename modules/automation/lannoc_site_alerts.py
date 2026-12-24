@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 from lannoc_alerts import mask_webhook_url
 from lannoc_cloud_hybrid import _ssl_ctx
-from lannoc_common import node_ips, to_float
+from lannoc_common import no_permission, node_ips, to_float
 
 # Z9 Control Center v3.8.0 — Remote Site Agent Receiver, Alert Routing + Quiet Hours
 #   (Slack / Microsoft Teams / Ntfy / Gotify), IPAM Pro (Utilization, Next Free IP,
@@ -437,7 +437,7 @@ def _route_agent_report(req: Any) -> None:
         req.send(401, {"ok": False, "error": "Valid X-Api-Key or session required"})
         return
     if not caller["admin"] and "map:write" not in caller["permissions"]:
-        req.send(403, {"ok": False, "error": "Missing permission: map:write"})
+        req.send(403, no_permission("map:write"))
         return
     body = req.body(allow_empty=False)
     peer = req.http.client_address

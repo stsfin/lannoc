@@ -39,6 +39,31 @@ The connection to SQL Server is always encrypted. Add `?trustServerCertificate=f
 - A new password, or turning an account off, signs it out on every other device.
 - At least one active account must be able to manage users and settings, so Z9 refuses to delete the last one, turn it off or take its groups away.
 
+### Two-factor sign-in (2FA)
+
+2FA protects the accounts of Business Mode, not the Admin PIN.
+
+1. Sign in with your account and open *Settings → Two-Factor Authentication (TOTP 2FA)*.
+2. Press **Generate 2FA Secret** and type the secret into an authenticator app.
+3. Type the code of the app and press **Verify & Enable**.
+
+- Each code works once. If one is refused as used, wait for the next.
+- Turning 2FA off, or making a new secret, needs a current code.
+- **Lost phone**: an administrator turns 2FA off for you in *Users & Security Groups*.
+
+### Single sign-on
+
+People can sign in with Google, Entra ID, Authentik, Authelia, Keycloak or another OpenID Connect service. It needs Business Mode.
+
+- **Unchecked email address**: Z9 refuses it when rights, the allowed domain or the username depend on the address. Mark the address as verified in the sign-in service, or give the rights through groups.
+- **Groups** are read at every sign-in. The last administrator keeps the rights even if the service says otherwise.
+- The built-in account `admin` cannot use single sign-on.
+- **New address of the service**: type the client secret again.
+
+### If the database is down
+
+Accounts cannot sign in then. Press **Sign in with the Admin PIN instead** on the sign-in page.
+
 ## The map
 
 - If someone else saved the map after you opened it, Z9 does not overwrite their work. It asks you to load the page again.

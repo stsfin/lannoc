@@ -55,6 +55,24 @@ class IpamToolsTests(LiveServerCase):
     def test_without_a_name_server_a_device_keeps_the_name_ns1(self) -> None:
         self.assertRegex(self.export("format=bind&domain=syn.test")[0], r"(?m)^ns1 +IN A 192.0.2.12")
 
+    def test_a_zone_that_no_name_server_would_load_is_refused(self) -> None:
+        self.save_map({"nodes": [{"id": "a", "label": "Synthetic NAS", "ip": "192.0.2.10"}], "links": []})
+        for q, key in (("format=bind", "ipamErrNs"), ("format=bind&ns=router", "ipamErrNs"), ("format=bind&ns=192.0.2.1&domain=two%20words", "ipamErrDomain"),
+                       ("format=csv&domain=a..b", "ipamErrDomain")):
+            st, res = self.call("GET", I + "export-dns?" + q)
+            self.assertEqual((st, res.get("error_key")), (400, key), q)
+        self.assertEqual(self.export("format=pihole")[0].count("address="), 1)
+
+    def test_names_of_devices(self) -> None:
+        self.save_map({"nodes": [
+            {"id": "a", "label": "Työhuone", "ip": "192.0.2.10"}, {"id": "b", "label": "x", "hostname": "nas.example.lan", "ip": "192.0.2.11"},
+            {"id": "c", "label": "192.0.2.12", "ip": "192.0.2.12"}, {"id": "w", "label": "Internet", "category": "wan", "ip": "198.51.100.1"}], "links": []})
+        rows = self.export("format=csv&domain=syn.test")[0].splitlines()[1:]
+        self.assertEqual([r.split(",")[0] for r in rows], ["tyohuone", "nas", "192-0-2-12"])
+
+    def test_the_size_of_an_ipv6_network_is_exact(self) -> None:
+        self.assertEqual(self.call("GET", I + "calc?cidr=2001:db8::/64")[1]["usable_text"], str(2 ** 64 - 1))
+
     def test_the_other_formats(self) -> None:
         self.assertIn("address=/synthetic-nas.syn.test/192.0.2.10", self.export("format=pihole&domain=syn.test")[0])
         self.assertIn("||synthetic-nas.syn.test^$dnsrewrite=192.0.2.10", self.export("format=adguard&domain=syn.test")[0])

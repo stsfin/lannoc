@@ -6,7 +6,7 @@
 
 **A self-hosted network map, monitoring dashboard, RMM, and remote control platform in one place — for home labs, small offices, and MSPs.**
 
-Z9 Control Center scans your network and draws it as an editable map. It shows which devices are online, how they are connected, and how your routers, switches, access points, and servers are doing. With its native Rust agents it also manages Windows, Linux, and macOS computers: inventory, updates, Canary Patch Rings, Services, WebSocket Remote Desktop, Live Support Chat, FileZilla-style File Manager, Web Terminal, and NOC radars (TLS Certs, Docker/Podman Fleet, Admin Drift, WAN Bufferbloat SLA) — without opening any inbound ports on the computers you manage.
+Z9 Control Center scans your network and draws it as an editable map. It shows which devices are online, how they are connected, and how your routers, switches, access points, and servers are doing. With its native Rust agents it also manages Windows, Linux, and macOS computers: inventory, updates, Services, WebSocket Remote Desktop, Live Support Chat, FileZilla-style File Manager, Web Terminal, and NOC radars (TLS Certs, Docker/Podman Fleet, Admin Drift, WAN Bufferbloat SLA) — without opening any inbound ports on the computers you manage.
 
 It is free (MIT license) and has zero runtime dependencies: the server is plain Python 3.12 and the web UI is plain HTML and JavaScript in 31 native languages.
 

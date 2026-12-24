@@ -1238,72 +1238,35 @@
     return fetchJson(url, { method: "POST", headers: { ...authHeaders(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
 
+  const askDelete = (name) => window.LanMapUI.confirm(fill(t("v90DelQ", "Delete {name}?"), { name }), { danger: true });
+
   async function renderStepUpPolicyCard() {
     const card = ensureSettingsCard("settings-v60-stepup-card", "security");
     if (!card) return;
     try {
       const { policy } = await fetchJson("/api/v60/stepup/policy");
       const p = policy || {};
-      const reqSet = new Set(p.require_stepup_for || []);
-      const actions = [
-        ["remote_desktop", t("v60SuActRd", "Remote Desktop")],
-        ["pty_terminal", t("v60SuActPty", "Ephemeral PTY Terminal")],
-        ["script_exec", t("v60SuActScript", "RMM Script Runner")],
-        ["usb_disable_all", t("v60SuActUsb", "Full USB Disable (Server)")],
-        ["uninstall_agent", t("v60SuActUninstall", "Delete & Uninstall Agent")],
-        ["bitlocker_reveal", t("v60SuActBitlocker", "BitLocker Key Reveal")],
-        ["filevault_reveal", t("v60SuActFilevault", "FileVault Key Reveal")],
-        ["mdm_wipe", t("v60SuActMdmWipe", "MDM Lock / Wipe")],
-      ];
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"))}</h2>
           <span class="badge ok">${(p.passkeys || []).length} ${esc(t("v60SuPasskeysBadge", "Passkey(s)"))}</span>
         </div>
-        <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login)."))}</p>
+        <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Destructive and risky RMM actions ask you to confirm again: with the Admin PIN, an SSO sign-in or a registered passkey, whichever is set up."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> ${esc(t("v60SuSsoReLogin", "SSO Re-Login (OIDC / SAML 2.0)"))}</label>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;font-size:11.5px">
-          ${actions.map(([k, lbl]) => `<label style="display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px"><input type="checkbox" data-su-act="${k}" ${reqSet.has(k) ? "checked" : ""} /> ${esc(lbl)}</label>`).join("")}
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
-          <select id="v60-sso-prov">
-            <option value="entra_id" ${p.sso_provider === "entra_id" ? "selected" : ""}>Microsoft Entra ID</option>
-            <option value="google" ${p.sso_provider === "google" ? "selected" : ""}>Google Workspace</option>
-            <option value="authentik" ${p.sso_provider === "authentik" ? "selected" : ""}>Authentik</option>
-            <option value="keycloak" ${p.sso_provider === "keycloak" ? "selected" : ""}>Keycloak</option>
-          </select>
-          <select id="v60-sso-proto">
-            <option value="oidc" ${p.sso_protocol === "oidc" ? "selected" : ""}>OIDC</option>
-            <option value="saml2" ${p.sso_protocol === "saml2" ? "selected" : ""}>SAML 2.0</option>
-          </select>
-          <input id="v60-sso-iss" type="text" value="${esc(p.sso_issuer_url || "")}" placeholder="${esc(t("v60SuIssuerPh", "Issuer / SAML SSO URL"))}" />
-          <input id="v60-sso-cid" type="text" value="${esc(p.sso_client_id || "")}" placeholder="${esc(t("v60SuClientIdPh", "Client ID / Entity ID"))}" />
-        </div>
-        <div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("v87SuOthersNotActive", "The action list, the Admin PIN and SSO switches and the SSO fields above are saved only: Step-Up still uses the Admin PIN and the server's SSO sign-in whenever they are set up."))}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("v82SaveBtn", "Save"))}</button>
           <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
           <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} ${esc(t("v60SuPkRegBtn", "Register Passkey / YubiKey"))}</button>
         </div>
-        ${(p.passkeys || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${(p.passkeys || []).map((pk) => `<span class="badge">${esc(pk.label)}${pk.public_key ? ` <span class="hint" style="font-size:10.5px">${esc(pk.rp_id || "")}</span>` : ` <span style="color:var(--danger,#ef4444);font-size:10.5px">(${esc(t("v87PkNeedsReReg", "remove and register again"))})</span>`} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
+        ${(p.passkeys || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${(p.passkeys || []).map((pk) => `<span class="badge">${esc(pk.label)}${pk.public_key ? ` <span class="hint" style="font-size:10.5px">${esc(pk.rp_id || "")}</span>` : ` <span style="color:var(--danger,#ef4444);font-size:10.5px">(${esc(t("v87PkNeedsReReg", "remove and register again"))})</span>`} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
         <div class="hint" style="margin:2px 0 0;font-size:11px">${esc(t("v87PkHint", "A registered passkey or YubiKey can confirm Step-Up instead of the Admin PIN: touch the key when asked. It works on the address it was registered on, over HTTPS (or on localhost)."))}</div>
       `;
       card.querySelector("#v60-su-save")?.addEventListener("click", async () => {
-        const reqs = Array.from(card.querySelectorAll("[data-su-act]:checked")).map((c) => c.dataset.suAct);
         try {
           const done = await postConfirmed("/api/v60/stepup/policy", {
-              allow_pin: card.querySelector("#v60-su-pin")?.checked,
               allow_passkey: card.querySelector("#v60-su-pk")?.checked,
-              allow_sso: card.querySelector("#v60-su-sso")?.checked,
-              require_stepup_for: reqs,
-              sso_provider: card.querySelector("#v60-sso-prov")?.value,
-              sso_protocol: card.querySelector("#v60-sso-proto")?.value,
-              sso_issuer_url: card.querySelector("#v60-sso-iss")?.value,
-              sso_client_id: card.querySelector("#v60-sso-cid")?.value,
           }, t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"));
           if (!done) return;
           toast(t("v87SuPolicySaved", "Step-Up confirmation policy saved"), "ok");
@@ -1353,6 +1316,7 @@
       });
       card.querySelectorAll("[data-pk-del]").forEach((b) => b.addEventListener("click", async () => {
         const label = (p.passkeys || []).find((k) => k.id === b.dataset.pkDel)?.label || "";
+        if (!(await askDelete(label))) return;
         try {
           if (await postConfirmed("/api/v60/stepup/passkeys/delete", { id: b.dataset.pkDel }, label)) renderStepUpPolicyCard();
         } catch (e) { toast(e.message, "err"); }
@@ -1367,12 +1331,20 @@
     try {
       const d = await fetchJson("/api/v60/mdm/devices");
       const c = d.config || {};
+      const NAMES = { intune: "Microsoft Intune", workspace_one: "Workspace ONE" };
+      const when = (v) => (v && !Number.isNaN(Date.parse(v)) ? window.LanMapI18n?.formatDateTime?.(v) || v : "—");
+      const how = (prov) => {
+        const st = (d.state || {})[prov] || {};
+        const err = st.error ? fill(t(st.error.error_key, st.error.error), st.error.error_params || {}) : "";
+        return `<div class="hint" style="margin:0;font-size:11px">${esc(t("lastSyncLabel", "Last sync"))}: ${esc(when(st.synced_at))}${err ? `<div style="color:var(--danger,#ef4444)">${esc(err)}</div>` : ""}</div>`;
+      };
+      const state = (s) => ({ compliant: [t("v61StCompliant", "compliant"), "ok"], noncompliant: [t("v61StNoncompliant", "not compliant"), "err"], unknown: [t("unknown", "Unknown"), ""] }[s] || [s, ""]);
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("monitor", 15)} ${esc(t("v60MdmTitle", "Microsoft Intune & Omnissa Workspace ONE UEM"))}</h2>
           <span class="badge">${d.count || 0}</span>
         </div>
-        <p class="hint" style="margin:0">${esc(t("v60MdmDesc", "Opt-in MDM connectors syncing managed Windows, macOS, iOS, and Android devices, compliance state, serial numbers (for warranty tracking), and Wi-Fi MACs."))}</p>
+        <p class="hint" style="margin:0">${esc(t("v60MdmDesc", "Opt-in MDM connectors syncing managed Windows, macOS, iOS, and Android devices, compliance state, serial numbers, and Wi-Fi MACs."))}</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:6px">
             <label style="font-weight:700;font-size:12px"><input type="checkbox" id="v60-in-en" ${c.intune_enabled ? "checked" : ""} /> Microsoft Intune (Graph API)</label>
@@ -1380,16 +1352,22 @@
             <input id="v60-in-cid" type="text" value="${esc(c.intune_client_id || "")}" placeholder="App Client ID" />
             <input id="v60-in-sec" type="password" value="${c.intune_has_secret ? "__KEEP__" : ""}" placeholder="Client Secret" />
             <button type="button" class="btn xs" id="v60-in-sync">${esc(t("v48SyncNow", "Sync Now"))}</button>
+            ${how("intune")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:6px">
             <label style="font-weight:700;font-size:12px"><input type="checkbox" id="v60-ws-en" ${c.ws1_enabled ? "checked" : ""} /> Omnissa Workspace ONE UEM</label>
             <input id="v60-ws-url" type="text" value="${esc(c.ws1_api_url || "")}" placeholder="https://asXXX.awmdm.com" />
             <input id="v60-ws-ten" type="text" value="${esc(c.ws1_tenant_code || "")}" placeholder="aw-tenant-code" />
+            <input id="v60-ws-cid" type="text" value="${esc(c.ws1_client_id || "")}" placeholder="OAuth Client ID" />
+            <input id="v60-ws-tokurl" type="text" value="${esc(c.ws1_token_url || "")}" placeholder="https://emea.uemauth.workspaceone.com/connect/token" />
             <input id="v60-ws-sec" type="password" value="${c.ws1_has_secret ? "__KEEP__" : ""}" placeholder="OAuth Token / Secret" />
             <button type="button" class="btn xs" id="v60-ws-sync">${esc(t("v48SyncNow", "Sync Now"))}</button>
+            ${how("workspace_one")}
           </div>
         </div>
+        <p class="hint" style="margin:0;font-size:11px">${esc(t("v60MdmHint", "A connector that is on syncs every 6 hours. Workspace ONE: with an OAuth client, enter its ID, secret and the token address of your region. Without a client ID the secret is sent as a ready-made token, which expires."))}</p>
         <div><button type="button" class="btn primary xs" id="v60-mdm-save">${esc(t("v82SaveBtn", "Save"))}</button></div>
+        ${(d.devices || []).length ? `<div style="max-height:260px;overflow:auto;font-size:11.5px">${d.devices.map((x) => { const [label, cls] = state(x.compliance); return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(x.name)}</b> · ${esc([x.os, x.os_version, x.user, x.serial].filter(Boolean).join(" · "))}<div class="hint" style="margin:0;font-size:10.5px">${esc(NAMES[x.provider] || x.provider)} · ${esc(when(x.last_sync))}</div></span><span class="badge ${cls}" style="align-self:center">${esc(label)}</span></div>`; }).join("")}</div>` : ""}
       `;
       const saveMdm = () => fetchJson("/api/v60/mdm/config", {
         method: "POST", headers: authHeaders(),
@@ -1401,17 +1379,24 @@
           ws1_enabled: card.querySelector("#v60-ws-en")?.checked,
           ws1_api_url: card.querySelector("#v60-ws-url")?.value,
           ws1_tenant_code: card.querySelector("#v60-ws-ten")?.value,
+          ws1_client_id: card.querySelector("#v60-ws-cid")?.value,
+          ws1_token_url: card.querySelector("#v60-ws-tokurl")?.value,
           ws1_client_secret: card.querySelector("#v60-ws-sec")?.value,
         }),
       });
+      // After a refusal the page keeps what was typed; a sync that failed shows its reason in the card.
+      const refreshState = async () => {
+        const now = await fetchJson("/api/v60/mdm/devices").catch(() => null);
+        if (now && JSON.stringify(now.state) !== JSON.stringify(d.state)) renderMdmConnectorsCard();
+      };
       card.querySelector("#v60-mdm-save")?.addEventListener("click", async () => {
         try { await saveMdm(); toast(t("v61Saved", "Saved"), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
       });
       card.querySelector("#v60-in-sync")?.addEventListener("click", async () => {
-        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "intune" }) }); toast(fill(t("v60MdmSynced", "{name}: {n} devices synced"), { name: "Microsoft Intune", n: r.synced }), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "intune" }) }); toast(fill(t("v60MdmSynced", "{name}: {n} devices synced"), { name: "Microsoft Intune", n: r.synced }), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); refreshState(); }
       });
       card.querySelector("#v60-ws-sync")?.addEventListener("click", async () => {
-        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "workspace_one" }) }); toast(fill(t("v60MdmSynced", "{name}: {n} devices synced"), { name: "Workspace ONE", n: r.synced }), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "workspace_one" }) }); toast(fill(t("v60MdmSynced", "{name}: {n} devices synced"), { name: "Workspace ONE", n: r.synced }), "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); refreshState(); }
       });
     } catch (_) {}
   }
@@ -1461,8 +1446,8 @@
           <button type="button" class="btn primary xs" id="v60-wr-lookup">${esc(t("v60WrLookup", "Look up warranty"))}</button>
           <button type="button" class="btn xs" id="v60-wr-save">${esc(t("v60WrSaveManual", "Save manual entry"))}</button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
-          ${(d.items || []).slice(0, 6).map((it) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span><b>${esc(it.hostname)}</b> · ${esc(it.vendor)} <code>${esc(it.serial)}</code></span><span class="badge ${it.status === "expired" ? "err" : (it.status === "expiring_soon" || it.status === "api_key_required" ? "warn" : "ok")}">${esc(it.warranty_end || (it.needs_api_key ? t("v77ApiKeyNeededBadge", "API key needed") : it.status))}</span></div>`).join("")}
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;max-height:260px;overflow:auto">
+          ${(d.items || []).map((it) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)"><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(it.hostname)}</b> · ${esc(it.vendor)} <code>${esc(it.serial)}</code>${/^https?:\/\//i.test(it.portal_url || "") ? ` <a href="${esc(it.portal_url)}" target="_blank" rel="noopener noreferrer">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : ""}</span><span style="display:inline-flex;gap:6px;align-items:center;flex-shrink:0"><span class="badge ${{ expired: "err", expiring_soon: "warn", api_key_required: "warn", active: "ok" }[it.status] || ""}">${esc(it.warranty_end || (it.needs_api_key ? t("v77ApiKeyNeededBadge", "API key needed") : t("unknown", "Unknown")))}</span><button type="button" class="btn xs" data-wr-del="${esc(it.id)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">✕</button></span></div>`).join("")}
         </div>
       `;
       card.querySelector("#v77-wr-api-save")?.addEventListener("click", async () => {
@@ -1481,6 +1466,14 @@
           renderWarrantyCard();
         } catch (e) { toast(e.message, "err"); }
       });
+      card.querySelectorAll("[data-wr-del]").forEach((b) => b.addEventListener("click", async () => {
+        const it = (d.items || []).find((x) => x.id === b.dataset.wrDel) || {};
+        if (!(await askDelete(`${it.hostname || ""} ${it.serial || ""}`.trim()))) return;
+        try {
+          await fetchJson("/api/v60/warranties/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.wrDel }) });
+          renderWarrantyCard();
+        } catch (e) { toast(e.message, "err"); }
+      }));
       card.querySelector("#v60-wr-lookup")?.addEventListener("click", async () => {
         try {
           const r = await fetchJson("/api/v60/warranties/lookup", {
@@ -1543,14 +1536,14 @@
         try { await saveP(); toast(t("v61Saved", "Saved"), "ok"); } catch (e) { toast(e.message, "err"); }
       });
       card.querySelector("#v60-push-test")?.addEventListener("click", async () => {
-        try { await saveP(); const r = await fetchJson("/api/v60/mobile-push/test", { method: "POST", headers: authHeaders(), body: "{}" }); toast(`${t("v69MobTestSent", "Test alert sent")}: ${(r.sent || []).join(", ")}`, "ok"); }
+        try { await saveP(); const r = await fetchJson("/api/v60/mobile-push/test", { method: "POST", headers: authHeaders(), body: "{}" }); toast(`${t("v69MobTestSent", "Test alert sent")}: ${(r.sent || []).join(", ")}`, "ok"); if ((r.errors || []).length) toast(fill(t("v60ErrPushSend", "The notification could not be sent: {detail}"), { detail: r.errors.join("; ") }), "err"); }
         catch (e) { toast(e.message, "err"); }
       });
     } catch (_) {}
   }
 
   // ── 19.16–19.23 Enterprise Ops & Ask My Network Modal ─────────────────────
-  async function openEnterpriseOpsModal(initialTab = "ask") {
+  async function openEnterpriseOpsModal(initialTab = "ask", itemId = "") {
     let tab = initialTab;
     let bd = document.getElementById("v60-ent-modal");
     if (!bd) {
@@ -1568,7 +1561,7 @@
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("search", 14)} ${esc(t("v60AskTitle", "Natural-Language Search — \"Ask My Network\""))}</h4>
             <div style="padding:7px 10px;border:1px solid rgba(56,189,248,.4);border-radius:8px;background:rgba(56,189,248,.08);font-size:11.5px">
-              ℹ ${esc(t("v60AskLangNotice", "Language notice: The built-in zero-dependency heuristic parser currently supports English queries only. Enable Local Ollama AI in Settings → Local AI for multilingual natural-language queries."))}
+              ℹ ${esc(t("v60AskLangNotice", "This search understands English keywords only, and does not use Local AI: offline, switch, router, windows, linux, macos, server, agent, bitlocker off, antivirus off, >N patches, or part of a device name."))}
             </div>
             <div style="display:flex;gap:8px">
               <input id="v60-ask-q" type="text" placeholder="${esc(fill(t("v60AskPh", "e.g. {example}"), { example: "windows server bitlocker off" }))}" style="flex:1" />
@@ -1589,7 +1582,7 @@
           }
           const rows = [
             ...(r.matched_agents || []).map((a) => `<div><b>[${esc(t("v60AskAgent", "Agent"))}] ${esc(a.hostname)}</b> (${esc(a.os)}) · ${esc(fill(t("v60AskUpdates", "Updates: {n}"), { n: a.pending_updates }))} · BitLocker: ${esc(a.bitlocker_active === true ? t("v60AskOn", "On") : (a.bitlocker_active === false ? t("v60AskOff", "Off") : "—"))}</div>`),
-            ...(r.matched_nodes || []).map((n) => `<div><b>[${esc(t("v60AskDevice", "Device"))}] ${esc(n.label)}</b> (${esc(n.category)}) · ${esc(n.online ? t("v60AskOnline", "Online") : t("v60AskOffline", "Offline"))}</div>`),
+            ...(r.matched_nodes || []).map((n) => `<div><b>[${esc(t("v60AskDevice", "Device"))}] ${esc(n.label)}</b> (${esc(n.category)}) · ${esc(n.online === true ? t("v60AskOnline", "Online") : (n.online === false ? t("v60AskOffline", "Offline") : t("unknown", "Unknown")))}</div>`),
           ];
           out.innerHTML = rows.length ? rows.join("") : esc(t("v60AskNone", "No matching devices or agents found."));
         };
@@ -1597,6 +1590,7 @@
         box.querySelector("#v60-ask-q")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runAsk(); });
       } else if (tab === "wiki") {
         const w = await fetchJson("/api/v60/wiki").catch(() => ({ articles: [] }));
+        let editing = null; // the runbook in the form; null: a new one
         box.innerHTML = `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("v60WikiTitle", "Runbook & knowledge base wiki"))}</h4>
@@ -1605,15 +1599,15 @@
               <input id="v60-wk-tags" type="text" placeholder="${esc(t("v60WikiTagsPh", "Tags (comma-separated)"))}" />
             </div>
             <textarea id="v60-wk-body" rows="3" placeholder="${esc(t("v60WikiBodyPh", "SOP steps in Markdown…"))}"></textarea>
-            <div><button type="button" class="btn primary xs" id="v60-wk-save">${esc(t("v60WikiSave", "Save runbook"))}</button> <span id="v60-wk-msg" class="hint" style="font-size:12px"></span></div>
+            <div><button type="button" class="btn primary xs" id="v60-wk-save">${esc(t("v60WikiSave", "Save runbook"))}</button> <button type="button" class="btn xs" id="v60-wk-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button> <span id="v60-wk-msg" class="hint" style="font-size:12px"></span></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            ${(w.articles || []).map((a) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><b>${esc(a.title)}</b><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
+            ${(w.articles || []).map((a) => `<div data-wk-id="${esc(a.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><span><b>${esc(a.title)}</b>${(a.tags || []).map((x) => ` <span class="badge">${esc(x)}</span>`).join("")}</span><span style="display:inline-flex;gap:4px;flex-shrink:0"><button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("v74RoleEdit", "Edit"))}</button><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></span></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
           </div>
         `;
         box.querySelector("#v60-wk-save")?.addEventListener("click", async () => {
           try {
-            await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify({ title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value }) });
+            await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify({ ...(editing ? { id: editing } : {}), title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value }) });
           } catch (e) {
             const m = box.querySelector("#v60-wk-msg");
             if (m) m.textContent = "❌ " + trMsg(e.message);
@@ -1622,7 +1616,24 @@
           toast(t("v60WikiSaved", "Runbook saved."), "ok");
           renderBody();
         });
+        const fillForm = (a) => {
+          editing = a ? a.id : null;
+          box.querySelector("#v60-wk-title").value = a ? a.title : "";
+          box.querySelector("#v60-wk-tags").value = a ? (a.tags || []).join(", ") : "";
+          box.querySelector("#v60-wk-body").value = a ? a.body_md : "";
+          box.querySelector("#v60-wk-body").rows = a ? 10 : 3;
+          box.querySelector("#v60-wk-cancel").hidden = !a;
+          if (a) box.querySelector("#v60-wk-title").focus();
+        };
+        if (itemId) { // a runbook found with Search All
+          const row = [...box.querySelectorAll("[data-wk-id]")].find((x) => x.dataset.wkId === itemId);
+          itemId = "";
+          if (row) { row.style.outline = "2px solid var(--accent, #0ea5e9)"; row.scrollIntoView({ block: "center" }); }
+        }
+        box.querySelector("#v60-wk-cancel")?.addEventListener("click", () => fillForm(null));
+        box.querySelectorAll("[data-wk-edit]").forEach((b) => b.addEventListener("click", () => fillForm((w.articles || []).find((a) => a.id === b.dataset.wkEdit))));
         box.querySelectorAll("[data-wk-del]").forEach((b) => b.addEventListener("click", async () => {
+          if (!(await askDelete((w.articles || []).find((a) => a.id === b.dataset.wkDel)?.title || ""))) return;
           try {
             await fetchJson("/api/v60/wiki/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.wkDel }) });
           } catch (e) { toast("❌ " + trMsg(e.message), "error"); return; }
@@ -1635,6 +1646,7 @@
             <h4 style="margin:0">${ico("clock", 14)} ${esc(t("timeTravelTitle", "Topology time travel"))}</h4>
             <div id="v60-tm-view"></div>
             <div><a class="btn xs" href="/api/v60/cable-qr-labels?title=${encodeURIComponent(t("timeTravelQrLabels", "Print cable & rack QR labels"))}" target="_blank" rel="noopener">${esc(t("timeTravelQrLabels", "Print cable & rack QR labels"))} ↗</a></div>
+            ${/^(localhost|127\.|\[::1\])/.test(location.hostname) ? `<div class="hint" style="color:var(--warn,#f59e0b);font-size:11.5px">${esc(fill(t("timeTravelQrLocal", "The codes open the address you are using now, {host}, which no phone can reach. Open Z9 Control Center at its network address before you print."), { host: location.host }))}</div>` : ""}
           </div>
         `;
         if (window.LanMapV42?.renderTimeTravel) await window.LanMapV42.renderTimeTravel(box.querySelector("#v60-tm-view"));
@@ -1643,7 +1655,7 @@
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("zap", 14)} ${esc(t("v60StormTitle", "Packet storm detection & port-exposure drift"))}</h4>
-            <div class="hint" style="font-size:11.5px">${esc(t("v60ExposureHint", "Checks up to 16 devices from the map for open high-risk TCP ports. A device's first check saves its baseline; later checks report ports that were closed then."))}</div>
+            <div class="hint" style="font-size:11.5px">${esc(t("v60ExposureHint", "Checks up to 256 devices from the map for open high-risk TCP ports. A device's first check saves its baseline; later checks report ports that were closed then."))}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" class="btn primary xs" id="v60-pe-run">${esc(t("v60ExposureRun", "Run port-exposure drift audit"))}</button>
             </div>
@@ -1660,6 +1672,8 @@
             const r = await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: "{}" });
             out.textContent = fill(t("v60ExposureResult", "Scanned {n} hosts · drifted: {d}"), { n: (r.results || []).length, d: r.drift_count || 0 });
             const drifted = (r.results || []).filter((x) => x.drifted);
+            const silent = (r.results || []).filter((x) => x.answered === false).map((x) => x.label);
+            if (silent.length) out.textContent += " · " + fill(t("noAnswerFrom", "No answer from: {list}"), { list: silent.slice(0, 20).join(", ") + (silent.length > 20 ? " …" : "") });
             if (drifted.length) {
               out.innerHTML = `<div>${esc(out.textContent)}</div>${drifted.map((x) => `<div>${esc(fill(t("v60ExposureDrift", "{host}: newly open ports {ports}"), { host: x.label, ports: x.unexpected_ports.join(", ") }))}</div>`).join("")}
                 <button type="button" class="btn xs" id="v60-pe-accept" style="margin-top:6px">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>`;

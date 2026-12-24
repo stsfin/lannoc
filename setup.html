@@ -267,7 +267,8 @@
       if (resp.status === 409) { location.replace("/"); return; }
       if (!resp.ok || !res.ok || !res.token) {
         if (/token/i.test(res.error || "")) { showTokenEntry(true); $("setup-token").focus(); }
-        showServer(res.error || `HTTP ${resp.status}`);
+        if (res.error_key) show("err", res.error_key, res.error_params);
+        else showServer(res.error || `HTTP ${resp.status}`);
         btn.disabled = false;
         return;
       }

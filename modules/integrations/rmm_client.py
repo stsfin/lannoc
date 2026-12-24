@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import Remembered
+from lannoc_common import Remembered, no_permission
 from lannoc_msp_fleet_data import customer_scope
 
 _datto_tok_lock = threading.Lock()
@@ -263,7 +263,7 @@ def _route_rmm(req: Any) -> None:
 
 def _route_rmm_config_get(req: Any) -> None:
     if not req.is_admin():
-        req.send(403, {"ok": False, "error": "Missing permission: settings:write"})
+        req.send(403, no_permission("settings:write"))
         return
     req.send(200, {"ok": True, "config": _public_config(req.settings())})
 

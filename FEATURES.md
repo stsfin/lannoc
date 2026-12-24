@@ -4,7 +4,34 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Right Speed Tests, a Map That Keeps Its Devices and Safer Settings (v5.29.1)
+## Latest: Safer Sign-In, App Updates That Finish and MDM Devices on Their Own (v5.30.0)
+
+### Signing In
+- **Single sign-on, 2FA and the PIN**: 2FA codes work once, turning 2FA off needs a code, and *Lock* really signs you out.
+- **Lost phone**: the list of accounts shows who uses 2FA, and an administrator can turn it off for someone.
+- **Sign in with the PIN** when the database of Business Mode is down.
+
+### Endpoints
+- **App updates** on Linux work with `apt`, `dnf` and `zypper`, name only what is installed, and say when something failed.
+- **Deep Control** shows folder lists, files, registry and configuration values in its window.
+- **USB guard** shows whether USB drives are blocked, allowed, or allowed until a certain time.
+- **Packet capture** opens the file manager right at the file.
+
+### MSP
+- **MDM devices** from Microsoft Intune and Workspace ONE are read every six hours and listed with user, system and compliance.
+- **Warranties** in one list, with links to the makers.
+- **Billing** counts routers, switches, access points and modems.
+- **Runbooks** can be edited, and *Search All* opens them at the right place.
+- **Audit bundles** from sites without internet can be opened and deleted.
+
+### Network
+- **Port-exposure check** for up to 256 devices of the map.
+- **Blocklists** also check your mail servers.
+- **DNS export** for BIND, Pi-hole, AdGuard and CSV, with names that a DNS server accepts.
+
+---
+
+## Right Speed Tests, a Map That Keeps Its Devices and Safer Settings (v5.29.1)
 
 ### Internet
 - **Speed test**: on your own Speedtest Tracker from every button and schedule, or Z9's own test with eight connections.
@@ -181,10 +208,12 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ### Endpoints (Deep Control)
 - **Asks first**: files, registry and config files, app installs, the USB guard and FileVault keys need the Admin PIN, a passkey or single sign-on, follow the RMM role and its customers, and are logged with who did it.
 - **Registry / config editor**: changes one value and keeps the rest of the key; a rollback needs the previous value.
-- **USB guard**: Windows and Linux endpoints; not macOS yet.
+- **Files**: the list of a folder or the downloaded file appears in the window.
+- **App catalog**: one endpoint, a group or all of them, with a question before more than one. Linux tries the system's own packages, then Snap and Flatpak.
+- **USB guard**: Windows and Linux endpoints; not macOS yet. Shows the state the endpoint confirmed.
 
 ### Network checks
-- **Blocklists**: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.
+- **Blocklists** for the public address, your domains and their mail servers: Spamhaus, SpamCop, Barracuda and, with a key, MXToolbox. A list that gives no answer is shown as such, not as clean.
 - **Gateway address alarm** with *Accept the new address* for a replaced router, and **unused switch ports**, counted from when Z9 first saw a port without a link.
 
 ### Backups and reports
@@ -412,7 +441,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Full Rack & Switch Port Elevation (`🗄 Rack` tab)**: Side-by-side 19"-rack chassis view across all routers, managed/unmanaged switches, and patch panels with color-coded port LEDs (`10GbE`, `2.5GbE`, `PoE`, `1GbE`, `Offline`, `Free`) and one-click map jump.
 - **Critical Infrastructure Uptime (`24h / 7d`)**: Computes rolling 24-hour and 7-day uptime percentages from `history.json` for WAN, modem, router, and critical homelab servers.
 - **Portable `.zip` Backup Bundle (`📦 Export Bundle` / `📥 Import Bundle`)**: One-click `.zip` export & restore bundling `topology.json`, `images/`, `mac-cache.json`, and `history.json`. The current map is backed up first.
-- **Air-Gapped Offline Bundle & USB Audit-Pull Sync**: Export SHA-256 verifiable USB Audit-Pull bundles from air-gapped sites and import them into a main Z9 instance with tamper rejection.
+- **Audit Bundles from Sites Without Internet**: Export the audit log, open tickets, devices and key numbers of a site to a file, and read them in your main Z9. A checksum shows that the file arrived whole; it is not a signature.
 - **Multi-Room Wallboard URLs & Auto-Tour**: Launch isolated rooms via `#wallboard&room=Office` or auto-cycle through all rooms via `#wallboard&cycle=20` and the **`🔄 Auto-Tour`** strip button.
 - **Wi-Fi AP Coverage Rings (`📶 AP Rings`)**: Toggleable concentric 5 GHz (`200px`) and 2.4 GHz (`340px`) coverage rings around every online router and access point.
 - **Docker Container Discovery (`🐳 Discover`)**: Inspect running/stopped containers (`name`, `image`, `state`, published ports) on any server/PC/router node via `/var/run/docker.sock` or TCP `:2375` (`POST /api/docker-containers`).
@@ -475,7 +504,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Enterprise & MSP Bridges**: **🏢 Company White-Label Branding** (3 size-bounded upload slots — Topbar `≤1 MB` with configurable `16–36px` height cap, Reports & Posters `≤3 MB`, Favicon `≤512 KB` — overwriting `🗺️ LAN NOC`, tab title/favicon, reports, QR posters & Wallboard), **🎫 Ticketing Integrations** (Zendesk, Jira Service Management, Zoho Desk, Zammad with deduplication & auto-resolve), **📘 IT Glue MSP Documentation Sync** (US/EU/AU; one way, by hand or on a schedule), and **🗄️ NetBox / Snipe-IT Comparison** (what is missing on which side; read-only).
     - **Spectrum, Presence, Energy, Crypto, Post-Mortem & Audio**: **📡 Wi-Fi Channel Congestion & Neighbor AP Radar** (2.4/5 GHz best-channel recommendations), **🏠 Family / Presence & Screen-Time Dashboard** (HA webhooks + Parental Pause), **⚡ Real-Time Electricity Spot-Price Rack Cost Tracker** (`spot-hinta.fi` 24h chart + spike alerts), **🔐 SSL/TLS & SSH Weak-Cipher Scanner**, **📝 Automated Incident Post-Mortem Generator** (Markdown + Branded PDF + optional Ollama AI), and **🔊 NOC Audio / Voice Alerts & Wallboard Chimes** (Web Audio + TTS + quiet hours).
     - **Expanded Visual Automation Flow System**: 8 triggers (Spot-Price Spike, Presence Event, UPS Low Battery, SSL/Cipher Alert, Inbound Webhook), Time-of-Day & HTTP Status logic gates, HTTP Webhook / Create Ticket / Post-Mortem / IT Glue / CMDB / Audio actions, 5 ready-to-use Flow Templates, Duplicate, Export/Import JSON, Delete, persistent Execution History, and an **Integration-Sensitive Flow Builder Palette** (defaults to **Ready Only**, hiding unconfigured integration blocks, with a 1-click **Show All** toggle showing dimmed blocks + `⚙↗` jump to Settings).
-    - **Off-Hours Power Savings Calculator**: Estimated monthly/annual kWh, cost, and CO₂ kg savings from switching devices off outside working hours. It switches nothing itself; a flow with a schedule trigger does that.
+    - **Off-Hours Power Savings Calculator**: Estimated monthly/annual kWh, cost, and CO₂ kg savings from switching devices off outside working hours, on the weekdays you choose. It switches nothing itself; a flow with a schedule trigger does that.
   - **v4.3.0 Autonomous Flow Scheduler, Cross-Integration Pipelines, Atlassian JSM Assets Comparison, Client Network List, Full PrusaLink Control & Automated Smoke Tests (`lannoc_automation.py`, `lannoc-automation.js`, `tests/test_api_smoke.py`)**:
     - **Autonomous Flows & Pipelines**: 24/7 background Flow Scheduler daemon with flap-damping circuit-breakers & Human-in-the-Loop Admin Approval Queue; Cross-Integration **Pull & Pipelines** blocks (`Pull IT Glue`, `Pull CMDB / JSM`, `Pull RMM`, `Pull Open Tickets`, `Filter & Map Fields`, `Call Sub-Flow`, `Quarantine Host` (adds to a list, does not block), `Sync Atlassian JSM Assets` (compares)) with `{{item.*}}`/`{{node.ip}}`/`{{prev.output}}` tokens and live animated canvas playback.
     - **Enterprise, Audit, Lifecycle & Wallboard**: **Atlassian JSM Assets (Insight) comparison** (read-only), **Client network list** (names and IT Glue IDs), **White-Label `/status` Page** (30-day uptime bars & Maintenance Windows), **Quarantine list** (a list only; blocking is on the roadmap), **Syslog/SNMP Trap Rules** (open a ticket or run a flow), **Disaster-Recovery Backup Drill & Integrity Verifier**, **3-Year Hardware TCO Replacement Forecast**, **Isometric 3D-Style Wallboard View**, and smart hiding of empty Stats category pills.

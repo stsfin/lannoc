@@ -51,8 +51,8 @@ class FleetCase(LiveServerCase):
         save_hardware_warranty(self.d, {"device_id": "b-pc", "serial": "SN-B-PC", "hostname": "B-PC", "vendor": "HP", "warranty_end": "2099-01-01"})
         sync_mdm_devices(self.d, "intune", raw_override=[{"id": "m1", "deviceName": "SYN-TABLET", "serialNumber": "SYNMDM1", "operatingSystem": "iOS", "complianceState": "compliant"}])
         self.save_map({"nodes": [
-            {"id": "sw", "type": "switch", "label": "Synthetic switch", "ip": "192.0.2.2", "online": True},
-            {"id": "cam", "type": "camera", "label": "Synthetic camera", "ip": "192.0.2.3", "online": False}], "links": []})
+            {"id": "sw", "category": "switch", "label": "Synthetic switch", "ip": "192.0.2.2", "online": True},
+            {"id": "cam", "category": "iot", "label": "Synthetic camera", "ip": "192.0.2.3", "online": False}], "links": []})
 
     def as_tech(self, path: str) -> dict:
         st, raw, _ = self.raw("GET", path, headers={"X-LanMap-Rmm-Group": TECH_A})

@@ -38,6 +38,14 @@ class FlowIntegrationTests(FleetCase):
         self.assertEqual([k for k in ("proxmox", "semaphore", "itglue", "cmdb", "jsm", "ai_triage", "email_relay") if not s[k]], [])
         self.assertNotIn("syn@pve", json.dumps(self.call("GET", U)[1]))
 
+    def test_email_counts_only_when_a_mail_can_be_sent(self) -> None:
+        for cfg, ready in (({"smtpHost": "mail.example"}, True),  # no provider saved: SMTP, as the mailer takes it
+                           ({"provider": "gmail", "refreshToken": "syn", "tokenProvider": "gmail"}, True),
+                           ({"provider": "m365", "refreshToken": "syn", "tokenProvider": "gmail"}, False),
+                           ({"provider": "gmail", "smtpHost": "mail.example"}, False)):
+            self.set_settings(reports=cfg)
+            self.assertEqual(self.status()["email_relay"], ready, cfg)
+
     def test_the_ai_settings_are_found_without_the_data_dir_variable(self) -> None:
         """As after a restart of a server started without DATA_DIR, before anyone opened an AI page."""
         self.assertEqual(self.call("POST", "/api/v45/ai/config", {"enabled": True, "provider": "ollama", "baseUrl": "http://127.0.0.1:9"})[0], 200)

@@ -5,6 +5,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import KeyedError, list_full
 from lannoc_rmm_endpoint_tools import (
     _LOCK, _agent_os_kind, _audit, _load_agents, _now_iso, _queue_agent_cmd,
     _read_json, _write_json, allowed, confirmed_actor, scoped_agent_ids,
@@ -17,7 +18,7 @@ BUILTIN_APP_CATALOG: list[dict[str, Any]] = [
     {"id": "app_7zip", "name": "7-Zip", "category": "Utilities", "winget": "7zip.7zip", "choco": "7zip", "apt": "p7zip-full", "dnf": "p7zip", "pacman": "p7zip", "zypper": "p7zip", "apk": "p7zip", "brew": "sevenzip"},
     {"id": "app_firefox", "name": "Mozilla Firefox", "category": "Browser", "winget": "Mozilla.Firefox", "choco": "firefox", "apt": "firefox", "dnf": "firefox", "pacman": "firefox", "zypper": "MozillaFirefox", "apk": "firefox", "flatpak": "org.mozilla.firefox", "snap": "firefox", "brew": "firefox"},
     {"id": "app_chrome", "name": "Google Chrome", "category": "Browser", "winget": "Google.Chrome", "choco": "googlechrome", "apt": "google-chrome-stable", "dnf": "google-chrome-stable", "flatpak": "com.google.Chrome", "brew": "google-chrome"},
-    {"id": "app_vscode", "name": "Visual Studio Code", "category": "Developer", "winget": "Microsoft.VisualStudioCode", "choco": "vscode", "apt": "code", "dnf": "code", "pacman": "code", "zypper": "code", "flatpak": "com.visualstudio.code", "snap": "code", "brew": "visual-studio-code"},
+    {"id": "app_vscode", "name": "Visual Studio Code", "category": "Developer", "winget": "Microsoft.VisualStudioCode", "choco": "vscode", "apt": "code", "dnf": "code", "pacman": "code", "zypper": "code", "flatpak": "com.visualstudio.code", "snap": "code", "snap_classic": True, "brew": "visual-studio-code"},
     {"id": "app_git", "name": "Git", "category": "Developer", "winget": "Git.Git", "choco": "git", "apt": "git", "dnf": "git", "pacman": "git", "zypper": "git", "apk": "git", "brew": "git"},
     {"id": "app_notepadpp", "name": "Notepad++", "category": "Utilities", "winget": "Notepad++.Notepad++", "choco": "notepadplusplus", "apt": "", "dnf": "", "brew": ""},
     {"id": "app_vlc", "name": "VLC Media Player", "category": "Media", "winget": "VideoLAN.VLC", "choco": "vlc", "apt": "vlc", "dnf": "vlc", "pacman": "vlc", "zypper": "vlc", "apk": "vlc", "flatpak": "org.videolan.VLC", "snap": "vlc", "brew": "vlc"},
@@ -29,44 +30,92 @@ BUILTIN_APP_CATALOG: list[dict[str, Any]] = [
 ]
 
 
+MAX_CUSTOM_APPS = 200
+INSTALL_TIMEOUT_SEC = 1800
+
+
+def _own_apps(data_dir: Path) -> list[dict[str, Any]]:
+    rows = _read_json(data_dir / "rmm_app_catalog.json", [])
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
 def list_software_catalog(data_dir: Path) -> dict[str, Any]:
-    custom = _read_json(data_dir / "rmm_app_catalog.json", [])
-    if not isinstance(custom, list):
-        custom = []
     deploys = _read_json(data_dir / "rmm_app_deployments.json", [])
     if not isinstance(deploys, list):
         deploys = []
     return {
         "ok": True,
-        "catalog": BUILTIN_APP_CATALOG + custom,
+        "catalog": BUILTIN_APP_CATALOG + [{**a, "own": True} for a in _own_apps(data_dir)],
         "deployments": list(reversed(deploys[-100:])),
     }
 
 
+def _bad_package(name: str) -> KeyedError:
+    return KeyedError("v90ErrPackage", f"This is not a package ID: {name[:80]}", {"id": name[:80]})
+
+
 def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    name = str(payload.get("name") or "").strip()
-    if not name:
-        return {"ok": False, "error": "App name is required"}
+    name = str(payload.get("name") or "").strip()[:120]
+    if not name or not any(str(payload.get(k) or "").strip() for k in _CATALOG_PKG_MANAGERS):
+        raise KeyedError("epErrPkgReq", "Enter a name and at least one package ID.")
     from lannoc_rmm_agent import _SAFE_INSTALL_PKG_RE
     for k in _CATALOG_PKG_MANAGERS:
         v = str(payload.get(k) or "").strip()
         if v and not _SAFE_INSTALL_PKG_RE.fullmatch(v):
-            return {"ok": False, "error": f"Invalid {k} package ID '{v}'"}
+            raise _bad_package(v)
+    given = str(payload.get("id") or "")[:80]
     app = {
-        "id": str(payload.get("id") or ("app_" + secrets.token_hex(4))),
+        "id": given if given and not any(a["id"] == given for a in BUILTIN_APP_CATALOG) else "app_" + secrets.token_hex(4),
         "name": name,
         "category": str(payload.get("category") or "Custom").strip(),
         **{k: str(payload.get(k) or "").strip() for k in _CATALOG_PKG_MANAGERS},
         "custom": True,
     }
     with _LOCK:
-        custom = _read_json(data_dir / "rmm_app_catalog.json", [])
-        if not isinstance(custom, list):
-            custom = []
-        custom = [c for c in custom if isinstance(c, dict) and c.get("id") != app["id"]]
+        custom = [c for c in _own_apps(data_dir) if c.get("id") != app["id"]]
+        if len(custom) >= MAX_CUSTOM_APPS:
+            raise list_full(MAX_CUSTOM_APPS)
         custom.append(app)
         _write_json(data_dir / "rmm_app_catalog.json", custom)
     return {"ok": True, "app": app}
+
+
+def remove_custom_catalog_app(data_dir: Path, app_id: str) -> dict[str, Any]:
+    with _LOCK:
+        custom = _own_apps(data_dir)
+        left = [c for c in custom if c.get("id") != app_id]
+        if len(left) == len(custom):
+            raise KeyedError("epErrGone", "This app is not in the list any more.")
+        _write_json(data_dir / "rmm_app_catalog.json", left)
+    return {"ok": True}
+
+
+def _linux_script(app: dict[str, Any], act: str) -> str:
+    """The package manager of the system first; Snap and Flatpak when it is missing or does not have the package."""
+    get = lambda k: str(app.get(k) or "")  # noqa: E731
+    add = act == "install"
+    own = []
+    if get("apt"):
+        own.append(("apt-get", "export DEBIAN_FRONTEND=noninteractive; " + (f"apt-get update -qq; apt-get install -y '{get('apt')}'" if add else f"apt-get remove -y '{get('apt')}'")))
+    if get("dnf"):
+        own += [(m, f"{m} {'install' if add else 'remove'} -y '{get('dnf')}'") for m in ("dnf", "yum")]
+    if get("pacman"):
+        own.append(("pacman", f"pacman -Sy --noconfirm --needed '{get('pacman')}'" if add else f"pacman -R --noconfirm '{get('pacman')}'"))
+    if get("zypper"):
+        own.append(("zypper", f"zypper --non-interactive {'install' if add else 'remove'} '{get('zypper')}'"))
+    if get("apk"):
+        own.append(("apk", f"apk add --no-cache '{get('apk')}'" if add else f"apk del '{get('apk')}'"))
+    more = []
+    if get("snap"):
+        more.append(("snap", f"snap install {'--classic ' if app.get('snap_classic') else ''}'{get('snap')}'" if add else f"snap remove '{get('snap')}'"))
+    if get("flatpak"):
+        more.append(("flatpak", f"flatpak {'install' if add else 'uninstall'} -y --noninteractive '{get('flatpak')}'"))
+    lines = ["r=1; tried="]
+    if own:
+        lines.append("if " + "; elif ".join(f"command -v {m} >/dev/null 2>&1; then tried=1; {{ {c}; }} && r=0" for m, c in own) + "; fi")
+    lines += [f"if [ $r -ne 0 ] && command -v {m} >/dev/null 2>&1; then tried=1; {c} && r=0; fi" for m, c in more]
+    # A host with none of the matching package managers must fail, not report success.
+    return "\n".join([*lines, "[ -n \"$tried\" ] || echo 'No supported Linux package manager (apt/dnf/pacman/zypper/apk/flatpak/snap) for this package' >&2", "exit $r"])
 
 
 def deploy_catalog_app(
@@ -85,11 +134,13 @@ def deploy_catalog_app(
 ) -> dict[str, Any]:
     """agent_ids None means every endpoint the filters leave; only_agents limits that to the ones the caller may touch."""
     from lannoc_rmm_agent import WINGET_RESOLVE_PS, _SAFE_INSTALL_PKG_RE, brew_as_owner_sh, resolve_group_agent_ids
-    act = "uninstall" if str(action).lower() == "uninstall" else "install"
+    act = str(action or "").strip().lower()
+    if act not in ("install", "uninstall"):  # "remove" used to install
+        raise KeyedError("errUnknownAction", "Unknown action.")
     custom_pkg = str(custom_pkg or "").strip()
     pkg_manager = str(pkg_manager or "").strip().lower()
     if custom_pkg and not _SAFE_INSTALL_PKG_RE.fullmatch(custom_pkg):
-        return {"ok": False, "error": f"Invalid package ID '{custom_pkg}'"}
+        raise _bad_package(custom_pkg)
     if custom_pkg and pkg_manager in _CATALOG_PKG_MANAGERS:
         app = {
             "id": app_id or f"adhoc_{pkg_manager}_{custom_pkg}",
@@ -100,11 +151,11 @@ def deploy_catalog_app(
         cat = list_software_catalog(data_dir)["catalog"]
         app = next((a for a in cat if a.get("id") == app_id), None)
         if not app:
-            return {"ok": False, "error": f"App '{app_id}' not found in catalog"}
+            raise KeyedError("epErrGone", "This app is not in the list any more.")
     for k in _CATALOG_PKG_MANAGERS:
         v = str(app.get(k) or "").strip()
         if v and not _SAFE_INSTALL_PKG_RE.fullmatch(v):
-            return {"ok": False, "error": f"Invalid {k} package ID '{v}' in catalog entry '{app.get('name')}'"}
+            raise _bad_package(v)
 
     store = _load_agents(data_dir)
     all_agents = store.get("agents") or {}
@@ -113,7 +164,7 @@ def deploy_catalog_app(
     if group_id:
         grp = next((g for g in (store.get("asset_groups") or []) if isinstance(g, dict) and g.get("id") == group_id), None)
         if not grp:
-            return {"ok": False, "error": f"Asset group '{group_id}' not found"}
+            raise KeyedError("epErrGone", "This group does not exist any more.")
         group_members = set(resolve_group_agent_ids(store, grp))
     targets: list[tuple[str, dict[str, Any]]] = []
     if agent_ids is not None:
@@ -173,45 +224,13 @@ def deploy_catalog_app(
             shell = "bash"
             cmd = brew_as_owner_sh(f"{act} '{pkg}'")
         else:
-            pkg_apt = app.get("apt") or ""
-            pkg_dnf = app.get("dnf") or ""
-            pkg_pac = app.get("pacman") or ""
-            pkg_zyp = app.get("zypper") or ""
-            pkg_apk = app.get("apk") or ""
-            pkg_flp = app.get("flatpak") or ""
-            pkg_snp = app.get("snap") or ""
-            if not any((pkg_apt, pkg_dnf, pkg_pac, pkg_zyp, pkg_apk, pkg_flp, pkg_snp)):
+            if not any(app.get(k) for k in ("apt", "dnf", "pacman", "zypper", "apk", "flatpak", "snap")):
                 results.append({"agent_id": aid, "status": "skipped", "reason": "No Linux package ID"})
                 continue
             shell = "bash"
-            branches = []
-            if pkg_apt:
-                upd = "apt-get update -qq && " if act == "install" else ""
-                verb = "install" if act == "install" else "remove"
-                branches.append(f"command -v apt-get >/dev/null 2>&1; then export DEBIAN_FRONTEND=noninteractive; {upd}apt-get {verb} -y '{pkg_apt}'")
-            if pkg_dnf:
-                verb = "install" if act == "install" else "remove"
-                branches.append(f"command -v dnf >/dev/null 2>&1; then dnf {verb} -y '{pkg_dnf}'")
-                branches.append(f"command -v yum >/dev/null 2>&1; then yum {verb} -y '{pkg_dnf}'")
-            if pkg_pac:
-                pac_cmd = f"pacman -Sy --noconfirm --needed '{pkg_pac}'" if act == "install" else f"pacman -R --noconfirm '{pkg_pac}'"
-                branches.append(f"command -v pacman >/dev/null 2>&1; then {pac_cmd}")
-            if pkg_zyp:
-                verb = "install" if act == "install" else "remove"
-                branches.append(f"command -v zypper >/dev/null 2>&1; then zypper --non-interactive {verb} '{pkg_zyp}'")
-            if pkg_apk:
-                apk_cmd = f"apk add --no-cache '{pkg_apk}'" if act == "install" else f"apk del '{pkg_apk}'"
-                branches.append(f"command -v apk >/dev/null 2>&1; then {apk_cmd}")
-            if pkg_flp:
-                flp_cmd = f"flatpak install -y --noninteractive '{pkg_flp}'" if act == "install" else f"flatpak uninstall -y --noninteractive '{pkg_flp}'"
-                branches.append(f"command -v flatpak >/dev/null 2>&1; then {flp_cmd}")
-            if pkg_snp:
-                snp_cmd = f"snap install '{pkg_snp}'" if act == "install" else f"snap remove '{pkg_snp}'"
-                branches.append(f"command -v snap >/dev/null 2>&1; then {snp_cmd}")
-            # A host with none of the matching package managers must fail, not report success.
-            cmd = "if " + "; elif ".join(branches) + "; else echo 'No supported Linux package manager (apt/dnf/pacman/zypper/apk/flatpak/snap) for this package' >&2; exit 1; fi"
+            cmd = _linux_script(app, act)
 
-        q = _queue_agent_cmd(data_dir, aid, f"App {act.title()}: {app['name']}", shell, cmd, actor=actor)
+        q = _queue_agent_cmd(data_dir, aid, f"App {act.title()}: {app['name']}", shell, cmd, actor=actor, timeout_sec=INSTALL_TIMEOUT_SEC)
         results.append({"agent_id": aid, "hostname": ag.get("hostname") or aid, "status": "queued" if q.get("ok") else "failed", "command_id": q.get("command_id"), "error": q.get("error"),
                         **{k: q[k] for k in ("error_key", "error_params") if q.get(k)}})
 
@@ -256,10 +275,25 @@ def _route_save(req: Any) -> None:
         req.send_result(save_custom_catalog_app(req.data_dir, body))
 
 
+def _route_remove(req: Any) -> None:
+    body = req.body()
+    if allowed(req, "rmm_agent_admin"):
+        req.send_result(remove_custom_catalog_app(req.data_dir, str(body.get("id") or "")))
+
+
+def _targets(body: dict[str, Any]) -> list[str] | None:
+    """The endpoints a request names. None (all that the filters leave) only when it names none at all: a list that
+    arrives empty or damaged must not become the whole fleet."""
+    if "agent_ids" not in body and "agent_id" not in body:
+        return None
+    ids = body.get("agent_ids") if "agent_ids" in body else [body["agent_id"]]
+    return [i for i in ids if isinstance(i, str) and i.strip()] if isinstance(ids, list) else []
+
+
 def _route_deploy(req: Any) -> None:
     body = req.body()
-    ids = body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else None
-    if not allowed(req, "rmm_updates", [body.get("agent_id"), *(ids or [])]) or not (who := confirmed_actor(req, body)):
+    ids = _targets(body)
+    if not allowed(req, "rmm_updates", ids or []) or not (who := confirmed_actor(req, body)):
         return
     req.send_result(deploy_catalog_app(
         req.data_dir,
@@ -280,5 +314,6 @@ def _route_deploy(req: Any) -> None:
 ROUTES = [
     ("GET", "/api/v59/software-catalog", _route_catalog, "rmm"),
     ("POST", "/api/v59/software/save",    _route_save, "rmm"),
+    ("POST", "/api/v59/software/remove",  _route_remove, "rmm"),
     ("POST", "/api/v59/software/deploy",  _route_deploy, "rmm"),
 ]

@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json  # noqa: F401
+from lannoc_common import KeyedError, now_iso as _now_iso, read_json as _read_json, write_json as _write_json  # noqa: F401
 
 _LOCK = threading.Lock()
 
@@ -40,7 +40,9 @@ def _save_agents(data_dir: Path, store: dict[str, Any]) -> None:
     _save_state(data_dir, store)
 
 
-def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin") -> dict[str, Any]:
+def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin",
+                     timeout_sec: int = 300, effect: dict[str, Any] | None = None) -> dict[str, Any]:
+    """effect: what changes on the server once the endpoint has done it (lannoc_rmm_command_effects.py)."""
     _fac = _sys.modules.get("lannoc_rmm_features")
     _ov = getattr(_fac, "_queue_agent_cmd", None) if _fac is not None else None
     if _ov is not None and _ov is not _queue_agent_cmd:
@@ -53,9 +55,10 @@ def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, scri
             script=script,
             shell=shell,
             script_name=title,
-            timeout_sec=300,
+            timeout_sec=timeout_sec,
             actor=actor,
             inject_sdk=False,
+            effect=effect,
         )
         if res.get("ok") and not res.get("command_id"):
             res["command_id"] = res.get("cmd_id") or (res.get("command") or {}).get("cmd_id")
@@ -88,11 +91,24 @@ def last_check_in(agent: dict[str, Any]) -> dict[str, Any]:
 
 def _validate_remote_path(raw_path: str) -> str:
     p = str(raw_path or "").strip()
-    if not p or "\x00" in p or "\n" in p or "\r" in p:
-        raise ValueError("Invalid remote path")
-    if len(p) > 512:
-        raise ValueError("Path too long")
+    if not p or len(p) > 512 or any(ord(c) < 32 for c in p):
+        raise KeyedError("epErrPath", "Enter a path of at most 512 characters.")
     return p
+
+
+def endpoint(data_dir: Path, agent_id: str) -> dict[str, Any]:
+    """The endpoint, or a KeyedError when it is unknown or was removed."""
+    ag = (_load_agents(data_dir).get("agents") or {}).get(agent_id)
+    if not isinstance(ag, dict) or ag.get("revoked"):
+        raise KeyedError("v84ErrAgentNotFound", "Unknown or revoked agent")
+    return ag
+
+
+def quoted(text: Any, os_k: str) -> str:
+    """The text as a string of the shell that runs on this system."""
+    from lannoc_rmm_agent import _sh_quote
+    from lannoc_rmm_fleet import ps_literal
+    return ps_literal(text) if os_k == "windows" else _sh_quote(str(text))
 
 
 def allowed(req: Any, permission: str, agent_ids: Any = ()) -> bool:

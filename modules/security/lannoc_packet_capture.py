@@ -23,22 +23,34 @@ def _captures(data_dir: Path) -> list[dict[str, Any]]:
     return [c for c in caps if isinstance(c, dict)] if isinstance(caps, list) else []
 
 
+def _outcome(cmd: dict[str, Any]) -> dict[str, Any]:
+    status, out = str(cmd.get("status") or "unknown"), {"size_bytes": None, "error": ""}
+    if status == "timed_out":
+        return {**out, "status": "failed", "error_key": "pcapErrTimeout", "error": "The endpoint did not report back in time."}
+    if status == "completed":
+        size = re.search(r"^Z9-CAPTURE (\d+)", str(cmd.get("stdout") or ""), re.M)
+        status, out["size_bytes"] = "done" if size else "failed", int(size.group(1)) if size else None
+    if status == "failed":
+        out["error"] = str(cmd.get("stderr") or cmd.get("stdout") or "").strip()[-300:]
+    return {**out, "status": status}
+
+
 def list_pcap_captures(data_dir: Path) -> dict[str, Any]:
     """The captures with how far they are, taken from their commands. Entries of older versions were never sent: left out."""
     cmds = _load_agents(data_dir).get("commands") or {}
-    out = []
+    out, ended = [], {}
     for cap in _captures(data_dir):
         if not cap.get("command_id"):
             continue
-        cmd = cmds.get(cap["command_id"]) or {}
-        status = str(cmd.get("status") or "unknown")
-        row = {**cap, "status": status, "size_bytes": None, "error": ""}
-        if status == "completed":
-            size = re.search(r"^Z9-CAPTURE (\d+)", str(cmd.get("stdout") or ""), re.M)
-            row.update(status="done" if size else "failed", size_bytes=int(size.group(1)) if size else None)
-        if row["status"] == "failed":
-            row["error"] = str(cmd.get("stderr") or cmd.get("stdout") or "").strip()[-300:]
-        out.append(row)
+        cmd = cmds.get(cap["command_id"])
+        # A busy endpoint drops old commands from its history: what became of this one is then in the capture itself.
+        res = _outcome(cmd) if cmd else {"status": "unknown", "size_bytes": None, "error": "", **(cap.get("result") or {})}
+        if cmd and res["status"] in ("done", "failed", "cancelled") and cap.get("result") != res:
+            ended[cap["capture_id"]] = res
+        out.append({**{k: v for k, v in cap.items() if k != "result"}, **res})
+    if ended:
+        with _LOCK:
+            write_json(data_dir / "v62_pcap_captures.json", {"captures": [{**c, "result": ended.get(c.get("capture_id"), c.get("result"))} for c in _captures(data_dir)]})
     return {"ok": True, "captures": out, "count": len(out)}
 
 
@@ -72,6 +84,7 @@ def _windows_filter(bpf: str) -> str | None:
 
 
 def _windows_script(path: str, flt: str, seconds: int, max_mb: int) -> str:
+    # Without "--comp nics" every packet is in the file once for each layer of the network stack it passes.
     folder = path.rsplit("\\", 1)[0]
     return f"""$ErrorActionPreference = 'Stop'
 if (-not (Get-Command pktmon -ErrorAction SilentlyContinue)) {{ throw 'pktmon is not on this Windows version' }}
@@ -79,7 +92,7 @@ New-Item -ItemType Directory -Force '{folder}' | Out-Null
 icacls '{folder}' /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
 pktmon filter remove | Out-Null
 {f"pktmon filter add Z9 {flt} | Out-Null" if flt else ""}
-$out = pktmon start --capture --pkt-size 0 --file-size {max_mb} --file-name '{path}.etl' | Out-String
+$out = pktmon start --capture --comp nics --pkt-size 0 --file-size {max_mb} --file-name '{path}.etl' | Out-String
 if ($LASTEXITCODE -ne 0) {{ throw "pktmon did not start: $out" }}
 try {{ Start-Sleep -Seconds {seconds} }} finally {{ pktmon stop | Out-Null; pktmon filter remove | Out-Null }}
 $out = pktmon etl2pcap '{path}.etl' --out '{path}' | Out-String

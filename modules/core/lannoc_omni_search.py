@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from lannoc_msp_fleet_data import (customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, fleet_tickets, fleet_warranties,
-                                   incidents, map_nodes)
+                                   incidents, map_nodes, node_kind)
 
 # Cards outside Settings; the page searches its settings cards itself.
 SETTINGS_SEARCH_CATALOG: list[dict[str, str]] = [
@@ -76,8 +76,8 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
     groups = {
         "devices": find(map_nodes(topology),
                         lambda n: (n.get("id"), n.get("label"), n.get("hostname"), n.get("ip"), n.get("ips"), n.get("mac"), n.get("macs"), n.get("vendor"),
-                                   n.get("type"), n.get("vlan"), n.get("zone"), n.get("notes")),
-                        lambda n: _item(n.get("id"), n.get("label") or n.get("hostname") or ip(n), (ip(n), n.get("vendor"), n.get("type")), _online(n.get("online")), "focus_device")),
+                                   n.get("model"), node_kind(n), n.get("vlan"), n.get("zone"), n.get("notes")),
+                        lambda n: _item(n.get("id"), n.get("label") or n.get("hostname") or ip(n), (ip(n), n.get("vendor")), _online(n.get("online")), "focus_device", category=node_kind(n))),
         "rmm_agents": find(fleet_agents(data_dir, scope),
                            lambda a: (a.get("agent_id"), a.get("hostname"), a.get("ip"), a.get("os"), a.get("site"), a.get("device_role"), a.get("serial_number"),
                                       a.get("manufacturer"), a.get("model"), a.get("tags"), customer(a)),

@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, node_ips, now_iso as _now_iso, number_between, read_json as _read_json, write_json as _write_json
 
 _LOCK = threading.Lock()
 
@@ -28,33 +28,45 @@ def get_dhcp_arp_config(data_dir: Path) -> dict[str, Any]:
         "gateway_mac_baseline": {},
         "pools": [],
         "exhaustion_threshold_pct": 85,
-        "alerts": [],
     })
     return cfg if isinstance(cfg, dict) else {}
+
+
+def _network(raw: Any) -> ipaddress.IPv4Network:
+    try:
+        return ipaddress.IPv4Network(str(raw or "").strip(), strict=False)
+    except ValueError:
+        raise KeyedError("ipamErrCidr", f"{str(raw)[:60]} is not a network such as 192.168.10.0/24.", {"cidr": str(raw)[:60]}) from None
+
+
+def _address(raw: Any) -> str:
+    try:
+        return str(ipaddress.ip_address(str(raw or "").strip()))
+    except ValueError:
+        raise KeyedError("v63ErrAddress", f"{str(raw)[:60]} is not an IP address.", {"ip": str(raw)[:60]}) from None
 
 
 def save_dhcp_arp_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         cur = get_dhcp_arp_config(data_dir)
         if "authorized_dhcp_servers" in payload and isinstance(payload["authorized_dhcp_servers"], list):
-            cur["authorized_dhcp_servers"] = [str(x).strip() for x in payload["authorized_dhcp_servers"] if str(x).strip()]
+            cur["authorized_dhcp_servers"] = [_address(x) for x in payload["authorized_dhcp_servers"][:64] if str(x or "").strip()]
         if "pools" in payload and isinstance(payload["pools"], list):
             clean_pools = []
             for p in payload["pools"][:64]:
                 if not isinstance(p, dict):
                     continue
-                cidr = str(p.get("cidr") or "").strip()
-                if not cidr:
-                    continue
+                net = _network(p.get("cidr"))
+                hosts = max(1, net.num_addresses - 2)
                 clean_pools.append({
-                    "name": str(p.get("name") or cidr).strip(),
-                    "cidr": cidr,
-                    "pool_size": max(1, int(p.get("pool_size") or 254)),
+                    "name": str(p.get("name") or net).strip()[:80],
+                    "cidr": str(net),
+                    "pool_size": int(number_between("pool_size", p.get("pool_size") or hosts, 1, hosts)),
                     "vlan": str(p.get("vlan") or "").strip(),
                 })
             cur["pools"] = clean_pools
         if "exhaustion_threshold_pct" in payload:
-            cur["exhaustion_threshold_pct"] = max(50, min(99, int(payload["exhaustion_threshold_pct"] or 85)))
+            cur["exhaustion_threshold_pct"] = int(number_between("exhaustion_threshold_pct", payload["exhaustion_threshold_pct"], 50, 99))
         if isinstance(payload.get("accept_gateway_macs"), dict):  # a router that was replaced: this address is the right one now
             cur["gateway_mac_baseline"] = {**(cur.get("gateway_mac_baseline") or {}),
                                            **{str(ip).strip(): m for ip, v in payload["accept_gateway_macs"].items() if (m := _mac(v))}}
@@ -68,7 +80,14 @@ def evaluate_dhcp_and_arp_guard(
     observed_dhcp_servers: list[str] | None = None,
 ) -> dict[str, Any]:
     """Evaluate DHCP pool utilization (>threshold%), rogue DHCP servers, and gateway MAC changes (ARP spoofing)."""
-    nodes = (topology.get("nodes") or []) if isinstance(topology, dict) else []
+    nodes = [n for n in (topology.get("nodes") or []) if isinstance(n, dict)] if isinstance(topology, dict) else []
+    # Every address once: a device can have several, and two entries can share one.
+    addresses = set()
+    for ip_s in (ip for n in nodes for ip in node_ips(n)):
+        try:
+            addresses.add(ipaddress.IPv4Address(ip_s))
+        except ValueError:
+            pass
     with _LOCK:
         cfg = get_dhcp_arp_config(data_dir)
         thresh = int(cfg.get("exhaustion_threshold_pct") or 85)
@@ -76,19 +95,11 @@ def evaluate_dhcp_and_arp_guard(
         gw_base = dict(cfg.get("gateway_mac_baseline") or {})
         pools = list(cfg.get("pools") or [])
 
-        # Auto-infer /24 pools from topology IPs if none explicitly configured
-        if not pools:
-            nets: dict[str, int] = {}
-            for n in nodes:
-                if not isinstance(n, dict):
-                    continue
-                ip_s = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "").strip()
-                try:
-                    net = str(ipaddress.ip_network(f"{ip_s}/24", strict=False))
-                    nets[net] = nets.get(net, 0) + 1
-                except Exception:
-                    pass
-            pools = [{"name": k, "cidr": k, "pool_size": 254, "vlan": ""} for k in sorted(nets.keys())]
+        # Nothing entered: the /24 networks of the private addresses on the map
+        from_map = not pools
+        if from_map:
+            nets = {ipaddress.IPv4Network(f"{ip}/24", strict=False) for ip in addresses if ip.is_private and not ip.is_link_local and not ip.is_loopback}
+            pools = [{"name": str(k), "cidr": str(k), "pool_size": 254, "vlan": ""} for k in sorted(nets)]
 
         pool_reports = []
         alerts: list[dict[str, Any]] = []
@@ -97,16 +108,7 @@ def evaluate_dhcp_and_arp_guard(
                 net_obj = ipaddress.ip_network(pool["cidr"], strict=False)
             except Exception:
                 continue
-            used = 0
-            for n in nodes:
-                if not isinstance(n, dict):
-                    continue
-                ip_s = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "").strip()
-                try:
-                    if ipaddress.ip_address(ip_s) in net_obj:
-                        used += 1
-                except Exception:
-                    pass
+            used = sum(1 for ip in addresses if ip in net_obj)
             cap = max(1, int(pool.get("pool_size") or 254))
             pct = round((used / cap) * 100.0, 1)
             exhausted = pct >= thresh
@@ -136,13 +138,11 @@ def evaluate_dhcp_and_arp_guard(
 
         # Gateway MAC change / ARP spoofing detection
         for n in nodes:
-            if not isinstance(n, dict):
-                continue
             cat = str(n.get("category") or n.get("type") or "").lower()
             is_gw = cat in ("router", "gateway", "firewall", "modem") or bool(n.get("isGateway"))
             if not is_gw:
                 continue
-            ip_s = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "").strip()
+            ip_s = next(iter(node_ips(n)), "")
             macs = [m for m in map(_mac, [n.get("mac"), *(n["macs"] if isinstance(n.get("macs"), list) else [])]) if m]
             if not ip_s or not macs:
                 continue
@@ -160,15 +160,14 @@ def evaluate_dhcp_and_arp_guard(
             elif not prev_mac:
                 gw_base[ip_s] = mac_s
 
-        cfg["gateway_mac_baseline"] = gw_base
-        cfg["alerts"] = alerts[-100:]
-        cfg["last_checked_at"] = _now_iso()
-        _write_json(_dhcp_arp_path(data_dir), cfg)
+        if gw_base != (cfg.get("gateway_mac_baseline") or {}):  # only a new gateway: opening the card writes nothing
+            _write_json(_dhcp_arp_path(data_dir), {**cfg, "gateway_mac_baseline": gw_base})
 
     return {
         "ok": True,
-        "checked_at": cfg["last_checked_at"],
+        "checked_at": _now_iso(),
         "threshold_pct": thresh,
+        "from_map": from_map,
         "pools": pool_reports,
         "gateway_mac_baseline": gw_base,
         "alerts": alerts,

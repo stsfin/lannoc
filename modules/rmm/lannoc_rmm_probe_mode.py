@@ -1,10 +1,13 @@
-"""Probe mode of a server agent: the switch, the hosts it reports, and the guide to agents and probes."""
+"""Probe mode of a server agent: the switch, the hosts reported for it, and the guide to agents and probes.
+
+No agent reads the switch yet, so none scans its network by itself: the page says so and offers no switch."""
 from __future__ import annotations
 
 import ipaddress
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import KeyedError, clean_mac
 from lannoc_rmm_endpoint_tools import (
     _agents_lock, _audit, _load_agents, _now_iso, _read_json,
     _save_agents, _write_json, allowed, visible,
@@ -14,21 +17,10 @@ from lannoc_rmm_endpoint_tools import (
 def get_probe_vs_agent_guide() -> dict[str, Any]:
     return {
         "ok": True,
-        "title": "Unified Server RMM Agent Probe vs. Standalone Remote Probe",
-        "summary": (
-            "Any enrolled Server RMM Agent can double as a local LAN/VLAN discovery probe "
-            "(ARP, ICMP, mDNS, SNMP neighbor relay) so you do not need to install a separate "
-            "Remote Probe on network segments that already have a Server RMM Agent."
-        ),
-        "when_use_server_agent": [
-            "You already have a Windows or Linux Server running the Z9 agent in that subnet/VLAN.",
-            "You want single-agent simplicity (telemetry, patching, scripts, and local LAN discovery in one binary).",
-        ],
-        "when_use_standalone_probe": [
-            "No Server RMM Agent exists in that remote network segment or DMZ.",
-            "Servers in that segment are strictly firewalled and cannot perform outbound LAN ARP/ICMP/SNMP scans.",
-            "You only use Z9's network mapping & monitoring tools and prefer not to enable RMM endpoint management.",
-        ],
+        "title": "Agent or network probe?",
+        "summary": "The agent does not scan the network around it yet. To see the devices of another network, install a network probe there.",
+        "when_use_server_agent": ["You want to manage the computer itself: its health, updates, scripts and remote desktop."],
+        "when_use_standalone_probe": ["You want to find the devices of a network that Z9 does not reach by itself. One probe per network is enough."],
     }
 
 
@@ -40,14 +32,12 @@ def toggle_agent_probe_mode(
     actor: str = "admin",
 ) -> dict[str, Any]:
     aid = str(agent_id or "").strip()
-    if not aid:
-        return {"ok": False, "error": "agent_id is required"}
     with _agents_lock():
         store = _load_agents(data_dir)
         agents = store.get("agents") or {}
         ag = agents.get(aid)
         if not isinstance(ag, dict):
-            return {"ok": False, "error": f"Agent '{aid}' not found"}
+            raise KeyedError("v84ErrAgentNotFound", "Unknown or revoked agent")
         role = str(ag.get("device_role") or "workstation").lower()
         if enabled and role != "server":
             return {
@@ -58,8 +48,8 @@ def toggle_agent_probe_mode(
         if cidr:
             try:
                 ipaddress.ip_network(cidr, strict=False)
-            except Exception:
-                return {"ok": False, "error": f"Invalid subnet CIDR: {cidr}"}
+            except ValueError:
+                raise KeyedError("ipamErrCidr", f"{cidr} is not a network such as 192.168.10.0/24.", {"cidr": cidr[:60]}) from None
         ag["probe_mode_enabled"] = bool(enabled)
         ag["probe_subnet_cidr"] = cidr
         ag["probe_updated_at"] = _now_iso()
@@ -79,8 +69,6 @@ def ingest_server_agent_probe(
     hosts: list[dict[str, Any]],
 ) -> dict[str, Any]:
     aid = str(agent_id or "").strip()
-    if not aid:
-        return {"ok": False, "error": "agent_id is required"}
     if not isinstance(hosts, list):
         return {"ok": False, "error": "hosts must be a list"}
     now = _now_iso()
@@ -88,7 +76,7 @@ def ingest_server_agent_probe(
         store = _load_agents(data_dir)
         ag = (store.get("agents") or {}).get(aid)
         if not isinstance(ag, dict):
-            return {"ok": False, "error": f"Agent '{aid}' not found"}
+            raise KeyedError("v84ErrAgentNotFound", "Unknown or revoked agent")
         if not ag.get("probe_mode_enabled"):
             return {"ok": False, "error": "Probe mode is not enabled on this server agent"}
         disc_path = data_dir / "server_probe_discoveries.json"
@@ -99,17 +87,18 @@ def ingest_server_agent_probe(
         for h in hosts[:512]:
             if not isinstance(h, dict):
                 continue
-            ip = str(h.get("ip") or "").strip()
-            mac = str(h.get("mac") or "").strip().upper()
-            key = mac or ip
-            if not key:
+            try:
+                ip = str(ipaddress.ip_address(str(h.get("ip") or "").strip()))
+            except ValueError:
                 continue
+            mac = clean_mac(h.get("mac"))
+            key = f"{aid}|{mac or ip}"  # two networks can use the same addresses
             existed = key in host_map
             host_map[key] = {
                 "ip": ip,
                 "mac": mac,
-                "hostname": str(h.get("hostname") or "").strip(),
-                "vendor": str(h.get("vendor") or "").strip(),
+                "hostname": str(h.get("hostname") or "").strip()[:120],
+                "vendor": str(h.get("vendor") or "").strip()[:120],
                 "rtt_ms": h.get("rtt_ms"),
                 "reported_by_agent": aid,
                 "last_seen": now,
@@ -150,7 +139,7 @@ def _route_toggle(req: Any) -> None:
     body = req.body()
     aid = str(body.get("agent_id") or "")
     if allowed(req, "rmm_agent_admin", [aid]):
-        req.send_result(toggle_agent_probe_mode(req.data_dir, aid, bool(body.get("enabled")), subnet_cidr=str(body.get("subnet_cidr") or ""), actor=req.actor()))
+        req.send_result(toggle_agent_probe_mode(req.data_dir, aid, body.get("enabled") is True, subnet_cidr=str(body.get("subnet_cidr") or ""), actor=req.actor()))
 
 
 def _route_ingest(req: Any) -> None:

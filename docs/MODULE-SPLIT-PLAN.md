@@ -1104,6 +1104,112 @@ Audit progress:
   - *Not tried*: a real TrueNAS, two real Windows servers at once, a real update of an installed server.
   - *Left*: a device removed on one page comes back when another open page saves (on the roadmap with *open pages that follow the map*).
   - *Tests*: `test_map_and_settings_routes`.
+- **Batch 34 (signing in)**
+  - *Result*, 12 features:
+    - 3 worked as promised: the first PIN, unlocking with its limit on tries, signing an account out.
+    - 9 worked in part: changing the PIN, the lock button, the API key, the sign-in requirement, signing in with an account, single sign-on, its settings, confirming with it, 2FA.
+  - *Fixed*:
+    - Single sign-on: unchecked email addresses gave rights, the client secret followed redirects, failures ended on a page of raw code, groups were lost when the provider did not answer.
+    - 2FA: codes worked more than once, no code was needed to turn it off, it could be set up without Business Mode, where it protects nothing.
+    - Accounts: nobody could sign in with the database down, unknown names were refused faster, the lock left the session open.
+    - PIN and API key: spaces were handled in two ways, a wrong current PIN was ignored, an unknown action replaced the key.
+    - Page: an ended session gave only errors, English texts.
+  - *For developers*:
+    - Refuse a missing right with `no_permission(permission)` from `lannoc_common.py`.
+    - Check a 2FA code with `use_code()`, never with `verify_totp()` alone: only the first one remembers used codes.
+    - A failed single sign-on goes back to `/#sign-in-error=<key>`. The page shows only keys that start with `signInErr`.
+    - The page sends `lanmap:login-required` when the server answers 401 because of the sign-in requirement.
+  - *Good to know*: an unchecked address is refused only where something depends on it, because Keycloak and newer Authentik mark every address as unchecked by default. The current PIN is optional while the page is unlocked, on purpose.
+  - *Tried*: a made-up sign-in service, accounts in SQLite. In a browser in Finnish: the sign-in page with the PIN button, a failed single sign-on, 2FA on and a used code, turning it off for someone else, an ended session, the settings cards, the lock on the phone page.
+  - *Not tried*: a real Google, Entra ID, Authentik, Authelia or Keycloak.
+  - *Left*: `engineerEmails` has no field on the page. The rest is on the roadmap.
+  - *Tests*: `test_sign_in_routes`.
+- **Batch 35 (Deep Control and network sensors)**
+  - *Result*, 12 features:
+    - 1 worked as promised: the alarm when the gateway's address changes.
+    - 10 worked in part: files, registry and config editor, app catalog, USB guard, roles, FileVault and the state of Macs, blocklists, DHCP pools, SNMP traps, VLANs and unused ports.
+    - 1 did not work: the network probe built into the server agent. No agent has one.
+  - *Fixed*:
+    - App catalog: an empty search or an unclear request reached every endpoint, installs stopped after five minutes, Snap and Flatpak were never tried, own apps could not be removed.
+    - Files: the window never showed the answer, downloads failed on a Mac, uploads into a folder failed.
+    - Config editor: `0` became empty, an empty value emptied a file, `HKCR` and `HKU` did not work, rollbacks counted before they were done.
+    - USB guard: UAS drives were not blocked, *Re-enable* was undone after 30 minutes, the state changed before the endpoint did.
+    - Roles and Macs: *auto* made every endpoint a workstation, unknown states were shown as on.
+    - Blocklists: mail servers were not checked, IPv6 and MXToolbox failures looked clean.
+    - Pools, traps, VLANs: addresses counted wrong, saved port forgotten, false VLAN alarms, Nokia ports counted as unused.
+  - *For developers*:
+    - Get the endpoint with `endpoint()` and put text into a script with `quoted()`, both from `lannoc_rmm_endpoint_tools.py`.
+    - What a command changes on the server goes into its `effect` (`usb` and `config` are new), never into the route that queues it.
+    - A list of targets that arrives empty or damaged is refused. It never means all endpoints.
+  - *Good to know*: on Linux the 30 minutes end at a restart, because the block stays on disk. Config files over 17 KB are not opened: they could not be written back.
+  - *Tried*: the USB and registry commands on a real Windows Server 2025, the Linux commands in bash against stand-ins, the file commands in Windows PowerShell. In a browser in Finnish: every tab of the window, an answer, a refusal and no answer, and both cards on the Audit page.
+  - *Not tried*: a real USB drive, the USB guard on a real Linux system, real app installs, the new commands on a real Mac (on the roadmap), MXToolbox and the mail server lookup over the internet, a real trap sender.
+  - *Left*: DHCP pools and allowed DHCP servers have no form. The rest is on the roadmap.
+  - *Tests*: `test_rmm_endpoint_tools_routes`, `test_net_sensor_routes`.
+- **Batch 36 (portal, step-up, warranties, runbooks, security checks, MDM)**
+  - *Result*, 11 features:
+    - 9 worked in part: step-up and passkeys, warranties, runbooks, port exposure, packet storms, QR labels, *Ask My Network*, mobile push, MDM connectors.
+    - 2 did not work: the customer portal (customers were asked for a Z9 sign-in), and `/api/v60/walls`, which nothing uses. The map has its own *Draw Wall*.
+  - *Fixed*:
+    - Step-up: the action list, the PIN and SSO switches and the SSO fields were saved and never used. They are gone.
+    - MDM: the switches did nothing, Workspace ONE had no OAuth sign-in, the devices were only counted, and a disconnected service was still billed.
+    - Warranties: unknown serial numbers became Lenovo, the last day counted as expired, a status never changed, a Mac wrote its warranty at every check-in over what was typed, nothing could be deleted.
+    - Port exposure: a device that was off got an empty baseline, so every port was news later. Only 16 devices were checked.
+    - Packet storms: the phone page said it shuts the port. It does not.
+    - Runbooks: no way to edit one, and a limited role could change those of other customers.
+    - *Ask My Network*: conditions were not combined, *windows* found Macs, unchecked devices were shown as online.
+    - Portal: no password was needed, and a new customer could take over the address of another.
+  - *For developers*:
+    - `with_status()` in `lannoc_hardware_warranty.py` gives the warranty status of today. Never show the stored one.
+    - `sync_due_connectors()` is the timer of the MDM connectors. It counts from the last try, so a service that refuses is not asked again for six hours.
+    - Requests that carry a secret go through `open_url()`, and a saved secret goes only to the address it was entered for: `secret_for()`.
+  - *Good to know*: runbooks without a customer can be read by a limited role, but not changed. Refusals of the customer portal are in English: it has no page yet.
+  - *Tried*: made-up services in both directions, among them one that redirects. In a browser in Finnish: the four cards, the whole *Ask / Wiki / Storm* window, the warranty on the endpoint page, and a storm on the phone page.
+  - *Not tried*: real Intune, Workspace ONE, Dell, HP, Lenovo, ntfy and Gotify, a real passkey, a switch that sends its counters, scanning a printed QR label.
+  - *Left*: on the roadmap: a page for the customer portal, encrypted runbook secrets, choosing what step-up asks for, reading storm counters from switches.
+  - *Tests*: `test_customer_portal_routes`, `test_passkey_policy_routes`, `test_warranty_routes`, `test_runbook_wiki_routes`, `test_port_exposure_and_storm_routes`, `test_mobile_push_and_mdm_routes`, `test_labels_walls_and_ask_routes`.
+- **Batch 37 (search, start page, audit bundles, MSP dashboard and billing, flow palette, power calculator)**
+  - *Result*, 7 features: all 7 worked in part.
+  - *Fixed*:
+    - Billing: network gear was always 0, because the code read `type` and the map stores `category`. A past month was billed with the seats of today.
+    - Search All: the same field, so devices were not found by their kind. A late answer replaced a newer one, and a runbook opened only the list.
+    - Dashboard: empty when the billing module was off, an error as the start page for people without access, and dark, cut-off prints.
+    - Audit bundles: any account that sees every customer could download the audit log. An imported bundle could not be read or deleted, and an older one replaced a newer one.
+    - Flow palette: it asked only once per page load which integrations are set up. Email was judged by other rules than the mailer uses.
+    - Power calculator: it counted Monday to Friday without saying so, and kept the price of the day it was saved.
+    - Start page: a setting per role was saved and never read. It is gone.
+  - *For developers*:
+    - `node_kind()` in `lannoc_msp_fleet_data.py` says what a map device is. Map devices have `category`, not `type`.
+    - `mail_ready()` in `report_mailer.py` is the one check whether a mail can be sent.
+    - `LanMapApp.categoryLabel()` is translated now.
+  - *Good to know*:
+    - Devices on the map belong to no customer, so network gear is billed under *No customer*. Unmanaged switches are not billed.
+    - Schedules that sent their own price over the API before this follow the power card now, until they are saved again with a price.
+  - *Tried*: made-up customers, endpoints and maps, a bundle out and in again. In a browser in Finnish: the dashboard with and without billing, the CSV, the print rules, the start page, search, both cards and the flow palette.
+  - *Not tried*: a bundle carried between two real servers, a printout on paper.
+  - *Left*: on the roadmap: network gear per customer, bills for past months.
+  - *Tests*: `test_omni_search_routes`, `test_msp_dashboard_and_billing_routes`, `test_flow_integrations_routes`, `test_power_schedule_routes`, `test_airgap_bundle_routes`. The map in `msp_fleet_case.py` had the wrong field too, which hid the fault.
+- **Batch 38 (private CA, packet capture, traceroute, IPAM tools, app updates, bufferbloat)**
+  - *Result*, 6 features:
+    - 1 worked: bufferbloat.
+    - 5 worked in part: the private CA, packet capture, traceroute, IPAM tools, app updates.
+  - *Fixed*:
+    - App updates: `apt-get` got all the names at once and updates nothing when it doesn't know one. The run still ended as done. *Update now* used the saved ticks, and a weekly window without a day ran daily.
+    - Packet capture: Windows wrote every packet once per network layer. A command that timed out was shown as running for ever, and a capture became *unknown* when its command left the history.
+    - Traceroute: one slow answer was marked as the jump, and private addresses inside your own network as CGNAT.
+    - IPAM: the BIND file had no address for its name server, so BIND refused it. Letters like ö cut names apart.
+    - Private CA: an expired root blocked everything, and certificates in use fell off the list after 200.
+  - *For developers*:
+    - `build_app_patch_script()` names only what is installed and exits with 1 when something failed. Add a package manager with its `update()` helper.
+    - The result of a capture is copied from its command into `v62_pcap_captures.json` when the list is read.
+  - *Good to know*: `pacman` names are not in the built-in list, because updating single packages is not supported on Arch.
+  - *Tried*:
+    - Packet capture on a real Windows Server 2025, with and without a filter.
+    - The update script on a real Raspberry Pi, with a stand-in for `apt-get`, so nothing was updated.
+    - In a browser in Finnish: all cards, the DNS export and the traceroute window.
+  - *Not tried*: `tcpdump` on a real Linux or Mac, updates with real winget, Homebrew, dnf and zypper, loading the zone into BIND, installing the root certificate on a device.
+  - *Left*: on the roadmap: a revocation list, a root key backup, looking inside captures.
+  - *Tests*: `test_private_ca_routes`, `test_packet_capture_routes`, `test_wan_trace_and_bufferbloat_routes`, `test_ipam_tools_routes`, `test_app_patching_routes`.
 - **UniFi (sign-in with an API key, neighbours, nearby Wi-Fi)**
   - *How it works*: `lannoc_unifi.py` reads consoles for the router sync, both LLDP routes and the Wi-Fi channel view. An API key is saved as the password with the user name `api-key`, goes only to the console and follows no redirect.
   - *Good to know*: a cloud key from unifi.ui.com gets a 401. An account with two-factor sign-in gets a 499 once the password is right. `rssi` is the distance to the noise, `signal` is in dBm.

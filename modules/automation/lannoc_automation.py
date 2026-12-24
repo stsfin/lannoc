@@ -1781,7 +1781,7 @@ def execute_flow(
             subj = _rv(cfg.get("subject") or node.get("label") or "Z9 Control Center Flow Alert")
             body = _rv(cfg.get("body") or cfg.get("message") or ctx.get("prev.output") or "")
             rep_cfg = dict((saved.get("reports") or {})) if isinstance(saved, dict) else {}
-            provider = str(rep_cfg.get("provider") or "").strip().lower()
+            provider = str(rep_cfg.get("provider") or "smtp").strip().lower()
             if not to_addr:
                 to_addr = str(rep_cfg.get("to") or "").strip()
             if dry_run:
@@ -1789,11 +1789,8 @@ def execute_flow(
                 detail = f"Dry-run email via {prov_label} to '{to_addr or '(default recipient)'}': '{subj}'"
             else:
                 # Never send direct MX mail from Z9 Control Center: require configured Google Workspace, M365, or external SMTP relay
-                has_relay = (
-                    (provider in ("smtp", "smtps") and bool(str(rep_cfg.get("smtpHost") or "").strip()))
-                    or (provider == "gmail" and bool(str(rep_cfg.get("refreshToken") or rep_cfg.get("accessToken") or "").strip()))
-                    or (provider in ("m365", "microsoft", "graph") and bool(str(rep_cfg.get("refreshToken") or rep_cfg.get("accessToken") or "").strip()))
-                )
+                from report_mailer import mail_ready
+                has_relay = mail_ready(rep_cfg)
                 if not has_relay:
                     branch = "fail"
                     detail = "Email relay not configured: configure Google Workspace (Gmail), Microsoft 365, or External SMTP in Settings → Scheduled Reports (direct sending is disabled)."

@@ -54,8 +54,10 @@ def _savings(s: dict[str, Any]) -> dict[str, float]:
     }
 
 
-def list_green_energy_schedules(data_dir: Path) -> dict[str, Any]:
-    rows = [{**s, "savings": _savings(s)} for s in _load(data_dir)]
+def list_green_energy_schedules(data_dir: Path, price_per_kwh: float = 0.15) -> dict[str, Any]:
+    """price_per_kwh: today's price, for the schedules saved without one of their own."""
+    rows = [s if s.get("own_rate") else {**s, "kwh_rate": price_per_kwh} for s in _load(data_dir)]
+    rows = [{**s, "savings": _savings(s)} for s in rows]
     on = [s["savings"] for s in rows if s.get("enabled", True)]
     return {
         "ok": True,
@@ -82,6 +84,10 @@ def save_green_energy_schedule(data_dir: Path, payload: dict[str, Any], price_pe
 
         targets = field("targets", [])
         targets = targets.split(",") if isinstance(targets, str) else targets if isinstance(targets, list) else []
+        targets = list(dict.fromkeys(str(x).strip()[:120] for x in targets if str(x).strip()))[:200]
+        if not targets:
+            return {"ok": False, "error_key": "v61GreenNoDev", "error": "Enter at least one device."}
+        own_rate = to_float(payload.get("kwh_rate")) is not None or bool(old.get("own_rate"))
         days = field("days", None)
         days = [d for d in DAYS if d in {str(x).lower()[:3] for x in days}] if isinstance(days, list) else []
         times = {"shutdown_time": str(field("shutdown_time", "20:00")).strip(), "wake_time": str(field("wake_time", "07:00")).strip()}
@@ -90,11 +96,12 @@ def save_green_energy_schedule(data_dir: Path, payload: dict[str, Any], price_pe
         rec = {
             "id": sid or f"grn_{uuid.uuid4().hex[:10]}",
             "name": str(field("name", "") or "").strip()[:100],
-            "targets": list(dict.fromkeys(str(x).strip()[:120] for x in targets if str(x).strip()))[:200],
+            "targets": targets,
             **times,
             "days": days or list(DAYS[:5]),
             "watts_per_device": _positive(field("watts_per_device", 65.0), 65.0),
-            "kwh_rate": _positive(field("kwh_rate", price_per_kwh), price_per_kwh),
+            "kwh_rate": _positive(field("kwh_rate", price_per_kwh), price_per_kwh) if own_rate else price_per_kwh,
+            "own_rate": own_rate,
             "currency": str(field("currency", "EUR") or "EUR").strip().upper()[:6],
             "enabled": bool(field("enabled", True)),
             "updated_at": now_iso(),
@@ -124,13 +131,17 @@ def run_green_energy_schedule(data_dir: Path, schedule_id: str, action: str = "w
     return {"ok": True, "schedule_id": schedule_id, "action": act, "dry_run": True, "target_count": len(results), "results": results}
 
 
+def _price(req: Any) -> float:
+    """The price from the power card, where the rest of Z9 takes it from."""
+    return _positive(req.settings().get("v41PowerRateEur"), 0.15)
+
+
 def _route_list(req: Any) -> None:
-    req.send(200, list_green_energy_schedules(req.data_dir))
+    req.send(200, list_green_energy_schedules(req.data_dir, _price(req)))
 
 
 def _route_save(req: Any) -> None:
-    # The price from the power card, where the rest of Z9 takes it from.
-    req.send_result(save_green_energy_schedule(req.data_dir, req.body(), _positive(req.settings().get("v41PowerRateEur"), 0.15)))
+    req.send_result(save_green_energy_schedule(req.data_dir, req.body(), _price(req)))
 
 
 def _route_delete(req: Any) -> None:

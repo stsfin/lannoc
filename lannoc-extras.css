@@ -1733,20 +1733,39 @@ body.wall-draw-mode line.fp-wall:hover {
 
 /* ==================== Clean Print Stylesheet (Reports & Cable Labels) ==================== */
 @media print {
+  #v61-msp-view {
+    --panel: #ffffff;
+    --panel-2: #ffffff;
+    --text: #111827;
+    --muted: #4b5563;
+    --border: #d1d5db;
+    color: #111827 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  #v61-msp-view .badge {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
   body, html {
     background: #ffffff !important;
     color: #111827 !important;
     overflow: visible !important;
     height: auto !important;
   }
-  header.topbar,
-  .topbar-sub,
+  body > header,
+  #v54-ctx-help-btn,
   #map-view,
   #table-view,
   #rack-view,
   #ipam-view,
   #stats-view,
   #settings-view,
+  #v61-msp-view .btn,
+  #v61-bill-rates-box,
+  #v63-msp-exp form,
   .modal-backdrop:not(.open),
   .modal-actions {
     display: none !important;

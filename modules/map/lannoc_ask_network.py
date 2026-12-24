@@ -5,57 +5,65 @@ import re
 from pathlib import Path
 from typing import Any
 
-from lannoc_rmm_endpoint_tools import _load_agents, last_check_in, scoped_agent_ids
+from lannoc_common import node_ips, node_macs
+from lannoc_rmm_endpoint_tools import _agent_os_kind, _load_agents, last_check_in, scoped_agent_ids
 
+# Words that say nothing about what to look for.
+_FILLER = frozenset("a all and any are critical find for has have in is list me my of on or pending show that the which with without waiting".split())
+_CONDITIONS = {
+    "bitlocker_active": r"\b(?:bitlocker|encryption)\s+(off|on)\b",
+    "av_active": r"\b(?:av|antivirus)\s+(off|on)\b",
+}
+
+
+def _has(word: str, text: str) -> bool:
+    """The word, or its singular: switches, routers."""
+    return word in text or (len(word) > 4 and word.endswith("es") and word[:-2] in text) or (len(word) > 3 and word.endswith("s") and word[:-1] in text)
 
 
 def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_ids: set[str] | None = None) -> dict[str, Any]:
-    q = str(query or "").strip()
+    """Devices and endpoints for which every word of the query is true."""
+    q = str(query or "").strip()[:300]
     ql = q.lower()
-    nodes = (topology.get("nodes") or []) if isinstance(topology, dict) else []
-    agents = [a for aid, a in (_load_agents(data_dir).get("agents") or {}).items()
-              if isinstance(a, dict) and not a.get("revoked") and (agent_ids is None or aid in agent_ids)]
+    wanted: dict[str, bool] = {}
+    for field, pattern in _CONDITIONS.items():
+        if m := re.search(pattern, ql):
+            wanted[field] = m[1] == "on"
+            ql = ql.replace(m[0], " ")
+    more_than = None
+    if m := re.search(r">\s*(\d+)\s*(?:critical\s+)?(?:patch|update)\w*", ql):
+        more_than = int(m[1])
+        ql = ql.replace(m[0], " ")
+    words = [w for w in (x.strip("?!,;\"'") for x in ql.split()) if w and w not in _FILLER]
+    if any(w in ("patch", "patches", "update", "updates") for w in words) and more_than is None:
+        more_than = 0
+    only_agents = bool(wanted) or more_than is not None or any(w in ("agent", "agents", "endpoint", "endpoints") for w in words)
+    only_nodes = any(w in ("device", "devices") for w in words)
+    state = False if "offline" in words else True if "online" in words else None
+    rest = [w for w in words if w not in ("agent", "agents", "endpoint", "endpoints", "device", "devices", "patch", "patches", "update", "updates", "offline", "online")]
+    asked = bool(words or wanted or more_than is not None)
+
+    matched_agents = []
+    for aid, a in (_load_agents(data_dir).get("agents") or {}).items() if asked and not only_nodes else ():
+        if not isinstance(a, dict) or a.get("revoked") or (agent_ids is not None and aid not in agent_ids):
+            continue
+        now, role = last_check_in(a), str(a.get("device_role") or "").lower()
+        text = " ".join(str(a.get(k) or "") for k in ("agent_id", "hostname", "ip", "os", "device_role", "manufacturer", "model")).lower() + " " + _agent_os_kind(a)
+        if (all(_has(w, text) for w in rest) and (state is None or now["online"] is state) and all(now[k] is v for k, v in wanted.items())
+                and (more_than is None or now["pending_updates"] > more_than)):
+            matched_agents.append({"agent_id": aid, "hostname": a.get("hostname"), "os": a.get("os"), "role": role, "online": now["online"],
+                                   "pending_updates": now["pending_updates"], "bitlocker_active": now["bitlocker_active"]})
 
     matched_nodes = []
-    matched_agents = []
-    if any(k in ql for k in ("bitlocker", "antivirus", "patch", "update", "agent", "windows", "linux", "macos", "server")):
-        for a in agents:
-            now = last_check_in(a)
-            os_s = str(a.get("os") or "").lower()
-            role = str(a.get("device_role") or "").lower()
-            ok = True
-            if "windows" in ql and "win" not in os_s:
-                ok = False
-            if "linux" in ql and "linux" not in os_s and "ubuntu" not in os_s and "debian" not in os_s:
-                ok = False
-            if "macos" in ql and "mac" not in os_s and "darwin" not in os_s:
-                ok = False
-            if "server" in ql and role != "server" and "server" not in os_s:
-                ok = False
-            if "bitlocker off" in ql and now["bitlocker_active"] is not False:
-                ok = False
-            if ("av off" in ql or "antivirus off" in ql) and now["av_active"] is not False:
-                ok = False
-            m_p = re.search(r">\s*(\d+)\s*(?:critical\s*)?patch", ql)
-            if m_p and now["pending_updates"] <= int(m_p.group(1)):
-                ok = False
-            if ok:
-                matched_agents.append({"agent_id": a.get("agent_id"), "hostname": a.get("hostname"), "os": a.get("os"), "role": role, "pending_updates": now["pending_updates"], "bitlocker_active": now["bitlocker_active"]})
-
-    for n in nodes:
+    for n in ((topology.get("nodes") or []) if isinstance(topology, dict) else []) if asked and not only_agents else ():
         if not isinstance(n, dict):
             continue
-        lbl = str(n.get("label") or n.get("id") or "").lower()
         cat = str(n.get("category") or n.get("type") or "").lower()
-        online = n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
-        if "offline" in ql and not online:
-            matched_nodes.append({"id": n.get("id"), "label": n.get("label"), "category": cat, "online": False})
-        elif "switch" in ql and "switch" in cat:
-            matched_nodes.append({"id": n.get("id"), "label": n.get("label"), "category": cat, "online": online})
-        elif "router" in ql and "router" in cat:
-            matched_nodes.append({"id": n.get("id"), "label": n.get("label"), "category": cat, "online": online})
-        elif q and (ql in lbl or ql in cat):
-            matched_nodes.append({"id": n.get("id"), "label": n.get("label"), "category": cat, "online": online})
+        status = str(n.get("status") or "").lower()
+        online = n["online"] if isinstance(n.get("online"), bool) else {"online": True, "offline": False}.get(status)  # None: never checked
+        text = " ".join([*(str(n.get(k) or "") for k in ("id", "label", "hostname", "vendor", "category", "type")), *node_ips(n), *node_macs(n)]).lower()
+        if all(_has(w, text) for w in rest) and (state is None or online is state):
+            matched_nodes.append({"id": n.get("id"), "label": n.get("label") or n.get("id"), "category": cat, "online": online})
 
     return {
         "ok": True,

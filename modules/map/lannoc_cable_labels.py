@@ -6,6 +6,8 @@ import ssl
 import urllib.parse
 from typing import Any
 
+from lannoc_common import node_ips
+
 
 def _mini_qr_svg(url_text: str, size: int = 84) -> str:
     """Scannable QR code for a device URL. (This used to draw a QR-like pattern from a hash that no phone could read.)"""
@@ -22,12 +24,12 @@ def generate_cable_qr_labels_html(topology: dict[str, Any], base_url: str = "htt
             continue
         if want and n["id"] not in want:
             continue
-        ip = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "")
+        about = " · ".join(str(x) for x in (next(iter(node_ips(n)), ""), n.get("room") or n.get("rack")) if x)
         url = f"{base_url.rstrip('/')}/mobile?device={urllib.parse.quote(str(n['id']))}"
         cards.append(
             f'<div class="lbl">{_mini_qr_svg(url, 72)}'
             f'<div><div class="t">{_html.escape(str(n.get("label") or n["id"]))}</div>'
-            f'<div class="m">{_html.escape(ip)} · {_html.escape(str(n.get("room") or n.get("rack") or "LAN"))}</div>'
+            f'<div class="m">{_html.escape(about)}</div>'
             f'<div class="u">{_html.escape(url)}</div></div></div>'
         )
     return (

@@ -9,7 +9,7 @@ from email.header import Header
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, build_base_url, open_url, read_json as _read_json, secret_for, write_json as _write_json
 
 _LOCK = threading.Lock()
 
@@ -37,13 +37,19 @@ def get_mobile_push_config(data_dir: Path, redact: bool = True) -> dict[str, Any
 
 def save_mobile_push_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
-        cur = get_mobile_push_config(data_dir, redact=False)
+        old = get_mobile_push_config(data_dir, redact=False)
+        cur = dict(old)
         for k in ("ntfy_url", "ntfy_topic", "gotify_url"):
             if k in payload:
                 cur[k] = str(payload[k] or "").strip()
-        for tk in ("ntfy_token", "gotify_token"):
+        for name in ("ntfy", "gotify"):
+            url, tk = cur[f"{name}_url"], f"{name}_token"
+            if url and not build_base_url(url, "")[0]:
+                raise KeyedError("cbErrUrl", "Enter the server address first, starting with http:// or https://.")
             if tk in payload and str(payload[tk] or "") != "__KEEP__":
                 cur[tk] = str(payload[tk] or "").strip()
+            elif url:  # the saved token goes only to the server it was entered for
+                cur[tk] = secret_for("", old[tk], url, old[f"{name}_url"] or url)
         _write_json(_push_path(data_dir), cur)
     return {"ok": True, "config": get_mobile_push_config(data_dir, redact=True)}
 
@@ -60,7 +66,7 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
             if cfg.get("ntfy_token"):
                 hdrs["Authorization"] = f"Bearer {cfg['ntfy_token']}"
             req = urllib.request.Request(url, data=message.encode("utf-8"), headers=hdrs, method="POST")
-            with urllib.request.urlopen(req, timeout=8.0):
+            with open_url(req, timeout=8.0):
                 sent.append("ntfy")
         except Exception as exc:
             errors.append(f"ntfy: {exc}")
@@ -69,7 +75,7 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
             url = f"{cfg['gotify_url'].rstrip('/')}/message"
             body = json.dumps({"title": title, "message": message, "priority": int(priority)}).encode("utf-8")
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "X-Gotify-Key": cfg["gotify_token"]}, method="POST")
-            with urllib.request.urlopen(req, timeout=8.0):
+            with open_url(req, timeout=8.0):
                 sent.append("gotify")
         except Exception as exc:
             errors.append(f"gotify: {exc}")
@@ -82,7 +88,10 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
 
 
 def _route_config(req: Any) -> None:
-    req.send(200, {"ok": True, "config": get_mobile_push_config(req.data_dir, redact=True)})
+    cfg = get_mobile_push_config(req.data_dir, redact=True)
+    if not req.is_admin():  # on ntfy.sh whoever knows the topic reads the messages
+        cfg["ntfy_topic"] = ""
+    req.send(200, {"ok": True, "config": cfg})
 
 
 def _route_config_save(req: Any) -> None:

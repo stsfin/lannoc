@@ -16,7 +16,6 @@ def get_home_view_config(data_dir: Path) -> dict[str, Any]:
         default_view = "map"
     return {
         "default_home_view": default_view,
-        "group_overrides": cfg.get("group_overrides") if isinstance(cfg.get("group_overrides"), dict) else {},
         "updated_at": str(cfg.get("updated_at") or ""),
     }
 
@@ -26,13 +25,8 @@ def save_home_view_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, 
     dv = str(payload.get("default_home_view") or cur["default_home_view"]).lower()
     if dv not in ("map", "msp"):
         dv = "map"
-    overrides = payload.get("group_overrides")
-    if not isinstance(overrides, dict):
-        overrides = cur["group_overrides"]
-    cleaned_overrides = {str(k): ("msp" if str(v).lower() == "msp" else "map") for k, v in overrides.items()}
     new_cfg = {
         "default_home_view": dv,
-        "group_overrides": cleaned_overrides,
         "updated_at": now_iso(),
     }
     save_json_file(data_dir / "home_view_config.json", new_cfg)

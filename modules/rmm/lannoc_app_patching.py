@@ -11,13 +11,13 @@ from lannoc_common import now_iso, read_json, write_json
 from lannoc_rmm_endpoint_tools import confirmed_actor, scoped_agent_ids
 
 DEFAULT_THIRD_PARTY_APPS: list[dict[str, Any]] = [
-    {"id": "google-chrome", "name": "Google Chrome", "winget": "Google.Chrome", "apt": "google-chrome-stable", "brew": "google-chrome", "rule": "allow"},
-    {"id": "firefox", "name": "Mozilla Firefox", "winget": "Mozilla.Firefox", "apt": "firefox", "brew": "firefox", "rule": "allow"},
-    {"id": "7zip", "name": "7-Zip", "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip", "rule": "allow"},
-    {"id": "vscode", "name": "Visual Studio Code", "winget": "Microsoft.VisualStudioCode", "apt": "code", "brew": "visual-studio-code", "rule": "allow"},
-    {"id": "zoom", "name": "Zoom Workplace", "winget": "Zoom.Zoom", "apt": "zoom", "brew": "zoom", "rule": "allow"},
-    {"id": "vlc", "name": "VLC Media Player", "winget": "VideoLAN.VLC", "apt": "vlc", "brew": "vlc", "rule": "allow"},
-    {"id": "git", "name": "Git", "winget": "Git.Git", "apt": "git", "brew": "git", "rule": "allow"},
+    {"id": "google-chrome", "name": "Google Chrome", "winget": "Google.Chrome", "apt": "google-chrome-stable", "dnf": "google-chrome-stable", "zypper": "google-chrome-stable", "brew": "google-chrome", "rule": "allow"},
+    {"id": "firefox", "name": "Mozilla Firefox", "winget": "Mozilla.Firefox", "apt": "firefox", "dnf": "firefox", "zypper": "MozillaFirefox", "brew": "firefox", "rule": "allow"},
+    {"id": "7zip", "name": "7-Zip", "winget": "7zip.7zip", "apt": "p7zip-full", "dnf": "p7zip", "brew": "sevenzip", "rule": "allow"},
+    {"id": "vscode", "name": "Visual Studio Code", "winget": "Microsoft.VisualStudioCode", "apt": "code", "dnf": "code", "zypper": "code", "brew": "visual-studio-code", "rule": "allow"},
+    {"id": "zoom", "name": "Zoom Workplace", "winget": "Zoom.Zoom", "apt": "zoom", "dnf": "zoom", "zypper": "zoom", "brew": "zoom", "rule": "allow"},
+    {"id": "vlc", "name": "VLC Media Player", "winget": "VideoLAN.VLC", "apt": "vlc", "dnf": "vlc", "zypper": "vlc", "brew": "vlc", "rule": "allow"},
+    {"id": "git", "name": "Git", "winget": "Git.Git", "apt": "git", "dnf": "git", "zypper": "git", "brew": "git", "rule": "allow"},
     {"id": "notepadpp", "name": "Notepad++", "winget": "Notepad++.Notepad++", "apt": "", "brew": "", "rule": "allow"},
 ]
 
@@ -29,6 +29,7 @@ def get_app_patching_policy(data_dir: Path) -> dict[str, Any]:
     """The schedule is off until someone saves it switched on."""
     raw = read_json(data_dir / "v62_app_patching.json", {})
     raw = raw if isinstance(raw, dict) else {}
+    built_in = {a["id"]: a for a in DEFAULT_THIRD_PARTY_APPS}
     apps = raw.get("apps") if isinstance(raw.get("apps"), list) and raw.get("apps") else DEFAULT_THIRD_PARTY_APPS
     return {
         "ok": True,
@@ -36,10 +37,15 @@ def get_app_patching_policy(data_dir: Path) -> dict[str, Any]:
         "cadence": str(raw.get("cadence") or "weekly"),
         "maintenance_window": str(raw.get("maintenance_window") or "Sun 03:00"),
         # Older versions stored a fixed "cve_urgency" with each app, which no vulnerability data was behind.
-        "apps": [{k: v for k, v in a.items() if k != "cve_urgency"} for a in apps if isinstance(a, dict)],
+        "apps": [{k: v for k, v in {**built_in.get(a.get("id"), {}), **a}.items() if k != "cve_urgency"} for a in apps if isinstance(a, dict)],
         "last_run_at": str(raw.get("last_run_at") or ""),
         "last_run_result": raw.get("last_run_result") if isinstance(raw.get("last_run_result"), dict) else {},
     }
+
+
+def _with_rules(apps: list[dict[str, Any]], rules: Any) -> list[dict[str, Any]]:
+    rules = rules if isinstance(rules, dict) else {}
+    return [{**a, "rule": "block" if str(rules.get(a["id"], a.get("rule", "allow"))).lower() == "block" else "allow"} for a in apps]
 
 
 def _save(data_dir: Path, pol: dict[str, Any]) -> None:
@@ -52,24 +58,28 @@ def save_app_patching_policy(data_dir: Path, payload: dict[str, Any]) -> dict[st
         cur = get_app_patching_policy(data_dir)
         apps = cur["apps"]
         if isinstance(payload.get("rules"), dict):
-            rules = payload["rules"]
-            apps = [{**a, "rule": "block" if str(rules.get(a["id"], a.get("rule", "allow"))).lower() == "block" else "allow"} for a in apps]
+            apps = _with_rules(apps, payload["rules"])
         elif isinstance(payload.get("apps"), list):
             apps = [a for a in payload["apps"] if isinstance(a, dict) and a.get("id")]
         window = str(payload.get("maintenance_window") or cur["maintenance_window"]).strip()[:40]
-        if _app_patch_last_window(window, "weekly", datetime.datetime.now()) is None:
+        cadence = "daily" if str(payload.get("cadence") or cur["cadence"]) == "daily" else "weekly"
+        # Without a day, a weekly schedule would run every day.
+        if _app_patch_last_window(window, cadence, datetime.datetime.now()) is None or (cadence == "weekly" and window[:1].isdigit()):
             return {"ok": False, "error_key": "apErrWindow", "error": "Give the maintenance window as a day and a time, such as Sun 03:00."}
-        pol = {**cur, "enabled": bool(payload.get("enabled", cur["enabled"])), "maintenance_window": window, "apps": apps,
-               "cadence": "daily" if str(payload.get("cadence") or cur["cadence"]) == "daily" else "weekly", "updated_at": now_iso()}
+        on = payload.get("enabled")
+        pol = {**cur, "enabled": on if isinstance(on, bool) else cur["enabled"], "maintenance_window": window, "apps": apps,
+               "cadence": cadence, "updated_at": now_iso()}
         _save(data_dir, pol)
     return pol
 
 
 def run_app_patching_dry_or_live(data_dir: Path, os_target: str = "windows", dry_run: bool = True, actor: str = "admin",
-                                 agent_ids: set[str] | None = None) -> dict[str, Any]:
-    """Dry run: the script each OS would get. Live: send it to every online endpoint with remote execution (of agent_ids, when given)."""
+                                 agent_ids: set[str] | None = None, rules: Any = None) -> dict[str, Any]:
+    """Dry run: the script each OS would get. Live: send it to every online endpoint with remote execution (of agent_ids, when given).
+    rules: which apps this one run may update, where it differs from what is saved."""
     from lannoc_rmm_agent import build_app_patch_script, dispatch_app_patching
     pol = get_app_patching_policy(data_dir)
+    pol["apps"] = _with_rules(pol["apps"], rules)
     allowed_apps = [a for a in pol["apps"] if str(a.get("rule") or "allow") != "block"]
     base = {"ok": True, "dry_run": bool(dry_run), "allowed_count": len(allowed_apps), "blocked_count": len(pol["apps"]) - len(allowed_apps)}
     if dry_run:
@@ -147,9 +157,9 @@ def _route_policy_save(req: Any) -> None:
 def _route_run(req: Any) -> None:
     body = req.body(allow_empty=True)
     if body.get("dry_run", True) is not False:
-        req.send_result(run_app_patching_dry_or_live(req.data_dir, os_target=str(body.get("os") or "windows")))
+        req.send_result(run_app_patching_dry_or_live(req.data_dir, os_target=str(body.get("os") or "windows"), rules=body.get("rules")))
     elif who := confirmed_actor(req, body):
-        req.send_result(run_app_patching_dry_or_live(req.data_dir, dry_run=False, actor=who, agent_ids=scoped_agent_ids(req)))
+        req.send_result(run_app_patching_dry_or_live(req.data_dir, dry_run=False, actor=who, agent_ids=scoped_agent_ids(req), rules=body.get("rules")))
 
 
 ROUTES = [

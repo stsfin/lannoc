@@ -781,7 +781,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       focus_device: () => window.LanMapLive?.jumpToDeviceOnMap?.(item.id),
       open_rmm_agent: () => window.LanMapRmmConsole?.openAgent(item.id),
       open_customer: () => window.LanMapRmmConsole?.openCustomer(item.id),
-      open_wiki: () => window.LanMapV60?.openEnterpriseOpsModal("wiki"),
+      open_wiki: () => window.LanMapV60?.openEnterpriseOpsModal("wiki", item.id),
       open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapV41?.openFlow?.(item.id), 150); },
       open_audit_card: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => showCard(item.id), 600); },
       open_settings_card: () => openSettingsCard(item.id, item.cat),
@@ -842,13 +842,19 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   }
 
   let _omniTimer = null;
+  let _omniSeq = 0;
   async function runOmniQuery(q) {
     const out = document.getElementById("v61-omni-results");
     if (!out) return;
+    const seq = ++_omniSeq; // an answer to an earlier text may come after the one to the last text
     out.innerHTML = `<div class="hint" style="padding:14px;text-align:center">${esc(t("v61OmniSearching", "Searching across Z9 Control Center..."))}</div>`;
     try {
-      const res = await fetchJson("/api/v61/omni-search?limit=8&q=" + encodeURIComponent(q || ""));
+      const res = await fetchJson("/api/v61/omni-search?limit=8&q=" + encodeURIComponent(q || ""), { headers: C.rmmHeaders() });
+      if (seq !== _omniSeq) return;
       const groups = res.groups || {};
+      (groups.devices || []).forEach((it) => {
+        if (it.category) it.subtitle = [it.subtitle, window.LanMapApp?.categoryLabel?.(it.category) || it.category].filter(Boolean).join(" · ");
+      });
       const local = searchSettingsCards(q, 10);
       const audit = (groups.settings || []).filter((it) => it.action === "open_audit_card")
         .map((it) => ({ ...it, title: it.id === "v59-dnsbl-audit-card" ? t("v59DnsblTitle", it.title) : it.title }));
@@ -889,6 +895,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         });
       });
     } catch (err) {
+      if (seq !== _omniSeq) return;
       out.innerHTML = `<div class="hint" style="padding:14px;color:#ef4444">${esc(err.message)}</div>`;
     }
   }
@@ -977,9 +984,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("tab-msp")?.classList.remove("active");
   }
 
-  async function openMspDashboard() {
+  // atStart: opened as the start page. Somebody who may not see it gets the map instead.
+  async function openMspDashboard({ atStart = false } = {}) {
     // Hide all other standard views cleanly
-    ["map-view", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view",
+    ["map-subbar", "map-view", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view",
       "campus-view", "stats-view", "audit-view", "flows-view", "rmm-view", "tools-view", "settings-view"
     ].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -999,8 +1007,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 
     try {
       const [dash, billing] = await Promise.all([
-        fetchJson("/api/v61/msp-dashboard"),
-        fetchJson("/api/v61/msp-billing/summary"),
+        fetchJson("/api/v61/msp-dashboard", { headers: C.rmmHeaders() }),
+        // The billing module can be switched off on its own; the rest of the page doesn't need it.
+        fetchJson("/api/v61/msp-billing/summary", { headers: C.rmmHeaders() }).catch((e) => ({ failed: e.message })),
       ]);
       const fl = dash.fleet || {};
       const pa = dash.patching || {};
@@ -1078,6 +1087,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           </div>
         </div>
 
+        ${billing.failed ? `<div class="hint">${esc(t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary"))}: ${esc(billing.failed)}</div>` : `
         <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-radius:12px;padding:14px">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
             <div>
@@ -1086,7 +1096,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>
-              <a class="btn xs primary" href="/api/v61/msp-billing/export.csv" download>${esc(t("v61BillExportCsv", "Export Billing CSV"))}</a>
+              <button type="button" class="btn xs primary" id="v61-bill-csv">${esc(t("v61BillExportCsv", "Export Billing CSV"))}</button>
               <button type="button" class="btn xs" id="v61-bill-print">${esc(t("v61BillPrint", "Print / PDF"))}</button>
             </div>
           </div>
@@ -1128,12 +1138,20 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               </tbody>
             </table>
           </div>
-        </div>
+        </div>`}
       `;
 
-      view.querySelector("#v61-msp-ref")?.addEventListener("click", openMspDashboard);
+      view.querySelector("#v61-msp-ref")?.addEventListener("click", () => openMspDashboard());
       view.querySelector("#v61-msp-omni")?.addEventListener("click", () => openOmniModal(""));
       view.querySelector("#v61-msp-go-map")?.addEventListener("click", () => { hideMspView(); document.getElementById("tab-map")?.click(); });
+      // Fetched with the picked role, so the file holds the same customers as the table.
+      view.querySelector("#v61-bill-csv")?.addEventListener("click", async () => {
+        try {
+          const r = await fetch("/api/v61/msp-billing/export.csv", { headers: C.rmmHeaders() });
+          if (!r.ok) throw C.errorFrom(await r.json().catch(() => null), r.status);
+          C.saveFile(`z9-msp-billing-${billing.month}.csv`, await r.blob());
+        } catch (e) { toast(e.message, "err"); }
+      });
       view.querySelector("#v61-bill-print")?.addEventListener("click", () => window.print());
       view.querySelector("#v61-bill-rates-tog")?.addEventListener("click", () => {
         const bx = view.querySelector("#v61-bill-rates-box");
@@ -1158,10 +1176,15 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       });
       view.querySelectorAll(".v61-cust-card").forEach((c) => c.addEventListener("click", () => {
         hideMspView();
-        window.LanMapRmmConsole?.openCustomer(c.dataset.cid === "default" ? "" : c.dataset.cid);
+        window.LanMapRmmConsole?.openCustomer(c.dataset.cid === "default" ? "-" : c.dataset.cid); // "-": without a customer
       }));
       window.dispatchEvent(new Event("lanmap:msp-rendered"));  // other modules add their sections
     } catch (err) {
+      if (atStart) {
+        hideMspView();
+        document.getElementById("tab-map")?.click();
+        return;
+      }
       view.innerHTML = `<div class="hint" style="padding:20px;color:#ef4444">${esc(err.message)}</div>`;
     }
   }
@@ -1193,13 +1216,14 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     btn.style.cssText = "display:inline-flex;align-items:center;gap:5px";
     btn.innerHTML = `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
     btn.title = t("v61MspTitle", "MSP Command Dashboard");
-    btn.addEventListener("click", openMspDashboard);
+    btn.addEventListener("click", () => openMspDashboard());
     mapTab.parentNode.insertBefore(btn, mapTab.nextSibling);
 
-    // Hide MSP view whenever any other tab is clicked
-    document.querySelectorAll(".tab-btn").forEach((tb) => {
-      if (tb.id !== "tab-msp") tb.addEventListener("click", hideMspView);
-    });
+    // Hide it whenever any other tab is clicked, also one that is added later (RMM)
+    document.addEventListener("click", (ev) => {
+      const tb = ev.target.closest?.(".tab-btn");
+      if (tb && tb.id !== "tab-msp") hideMspView();
+    }, true);
   }
 
   // =========================================================================
@@ -1253,8 +1277,11 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         toast(t("v61Saved", "Saved"));
       } catch (e) { toast(e.message); }
     });
-    card.querySelector("#v61-hv-open")?.addEventListener("click", openMspDashboard);
+    card.querySelector("#v61-hv-open")?.addEventListener("click", () => openMspDashboard());
   }
+
+  const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const dayName = (d) => new Intl.DateTimeFormat(window.LanMapI18n?.getLang?.() || "en", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + DAY_KEYS.indexOf(d))));
 
   async function renderGreenEnergySettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -1286,13 +1313,16 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <input type="time" id="v61-grn-off" value="20:00" title="${esc(t("v61GreenOff", "Off from"))}" aria-label="${esc(t("v61GreenOff", "Off from"))}" />
         <input type="time" id="v61-grn-on" value="07:00" title="${esc(t("v61GreenOn", "On again from"))}" aria-label="${esc(t("v61GreenOn", "On again from"))}" />
         <input type="number" id="v61-grn-watts" value="65" min="1" title="${esc(t("v61GreenWatts", "Watts per device"))}" aria-label="${esc(t("v61GreenWatts", "Watts per device"))}" />
+        <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;font-size:12px" id="v61-grn-days">
+          ${DAY_KEYS.map((d, i) => `<label class="check-row" style="margin:0"><input type="checkbox" value="${d}" ${i < 5 ? "checked" : ""} /><span>${esc(dayName(d))}</span></label>`).join("")}
+        </div>
         <button type="button" class="btn xs primary" id="v61-grn-add">+ ${esc(t("v61GreenAdd", "Add Schedule"))}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:5px">
         ${list.map((s) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border,#334155);border-radius:8px;font-size:11.5px;flex-wrap:wrap">
             <div>
-              <strong>${esc(s.name || (s.targets || []).slice(0, 3).join(", "))}</strong> · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} · ${esc(fill(t("v61GreenDevs", "Devices: {n}"), { n: (s.targets || []).length }))}
+              <strong>${esc(s.name || (s.targets || []).slice(0, 3).join(", "))}</strong> · ${esc((s.days || []).map(dayName).join(", "))} · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} · <span title="${esc((s.targets || []).join(", "))}">${esc(fill(t("v61GreenDevs", "Devices: {n}"), { n: (s.targets || []).length }))}</span>
               <span class="badge ok">${esc(perMonth(s.savings || {}))} · ${esc(fill(t("v61PerYearCo2", "{kg} kg CO₂ per year"), { kg: s.savings?.annual_co2_kg_saved || 0 }))}</span>
             </div>
             <div style="display:flex;gap:4px">
@@ -1306,6 +1336,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         targets: card.querySelector("#v61-grn-targets")?.value || "",
         shutdown_time: card.querySelector("#v61-grn-off")?.value || "20:00",
         wake_time: card.querySelector("#v61-grn-on")?.value || "07:00",
+        days: [...card.querySelectorAll("#v61-grn-days input:checked")].map((x) => x.value),
         watts_per_device: Number(card.querySelector("#v61-grn-watts")?.value || 65),
       };
       try {
@@ -1322,6 +1353,17 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     }));
   }
 
+  const fmtTime = (ts) => window.LanMapI18n?.formatDateTime?.(ts) || String(ts || "").slice(0, 19).replace("T", " ");
+
+  // What came with a bundle: open tickets, devices and the audit log of that site.
+  function airgapSiteHtml(r) {
+    const list = (title, rows) => (rows.length ? `<div style="font-weight:700;margin-top:6px">${esc(title)} (${rows.length})</div>
+      <div style="max-height:220px;overflow:auto;border:1px solid var(--border,#334155);border-radius:6px;padding:4px 8px">${rows.map((x) => `<div>${esc(x.filter(Boolean).join(" · "))}</div>`).join("")}</div>` : "");
+    return list(t("v69MobOpenTkts", "Open tickets"), r.tickets.map((x) => [x.title, x.hostname, x.priority]))
+      + list(t("v61AirgapLog", "Audit log"), r.audit.map((x) => [fmtTime(x.ts), x.actor, x.action, x.detail || x.name || x.hostname || x.agent_id || x.raw]))
+      + list(t("v69MobDevices", "Devices"), r.devices.map((x) => [x.label, x.ip, x.mac, x.category && (window.LanMapApp?.categoryLabel?.(x.category) || x.category)]));
+  }
+
   async function renderAirgapSettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
@@ -1336,11 +1378,11 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       window._refreshSettingsHub?.();
     }
     let sitesData = { sites: [] };
-    try { sitesData = await fetchJson("/api/v61/airgap/sites"); } catch (_) {}
+    try { sitesData = await fetchJson("/api/v61/airgap/sites", { headers: C.rmmHeaders() }); } catch (e) { sitesData.failed = e.message; }
     const sites = sitesData.sites || [];
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("hard-drive", 16)} ${esc(t("v61AirgapTitle", "Air-Gapped Offline Bundle & USB Audit-Pull Sync"))}</h3>
+        <h3>${ico("hardDrive", 16)} ${esc(t("v61AirgapTitle", "Audit Bundles from Sites Without Internet"))}</h3>
         <span class="badge">${sites.length} ${esc(t("v61AirgapSites", "imported sites"))}</span>
       </div>
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61AirgapDesc", "Export a SHA-256 verifiable USB Audit-Pull bundle from an air-gapped Z9 Control Center instance, or import a bundle here for centralized auditing."))}</div>
@@ -1359,21 +1401,37 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               <strong>${esc(s.site_tag)}</strong> <span class="badge ok">SHA-256 ✓</span>
               <span class="hint">· ${esc(fill(t("v61AirgapCounts", "Devices: {n} · audit entries: {a}"), { n: s.node_count || 0, a: s.audit_entry_count || 0 }))} · v${esc(s.app_version || "")}</span>
             </div>
-            <span class="hint" style="font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(s.imported_at) ?? (s.imported_at || "").slice(0, 19).replace("T", " ")))}</span>
-          </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v61AirgapNone", "No air-gapped remote site bundles imported yet."))}</div>`}
+            <span style="display:inline-flex;gap:4px;align-items:center">
+              <span class="hint" style="font-size:10.5px">${esc(fmtTime(s.exported_at))}</span>
+              <button type="button" class="btn xs" data-ag-view="${esc(s.site_id)}">${esc(t("v75AttView", "View"))}</button>
+              <button type="button" class="btn xs" data-ag-del="${esc(s.site_id)}" data-name="${esc(s.site_tag)}" title="${esc(t("deleteBtn", "Delete"))}" aria-label="${esc(t("deleteBtn", "Delete"))}">✕</button>
+            </span>
+            <div data-ag-body="${esc(s.site_id)}" hidden style="flex-basis:100%"></div>
+          </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(sitesData.failed || t("v61AirgapNone", "No air-gapped remote site bundles imported yet."))}</div>`}
       </div>`;
     card.querySelector("#v61-ag-export")?.addEventListener("click", async () => {
       const tag = (card.querySelector("#v61-ag-tag")?.value || "airgap-site").trim();
       try {
-        const bundle = await fetchJson("/api/v61/airgap/export-audit?site_tag=" + encodeURIComponent(tag));
-        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `z9-usb-audit-${tag.replace(/[^a-z0-9_-]/gi, "_")}.json`;
-        a.click();
+        const bundle = await fetchJson("/api/v61/airgap/export-audit?site_tag=" + encodeURIComponent(tag), { headers: C.rmmHeaders() });
+        C.saveFile(`z9-usb-audit-${tag.replace(/[^a-z0-9_-]/gi, "_")}.json`, new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
         toast(t("v61AirgapExported", "SHA-256 verified USB Audit Bundle downloaded"));
       } catch (e) { toast(e.message); }
     });
+    card.querySelectorAll("[data-ag-view]").forEach((b) => b.addEventListener("click", async () => {
+      const box = [...card.querySelectorAll("[data-ag-body]")].find((x) => x.dataset.agBody === b.dataset.agView);
+      if (!box.hidden) { box.hidden = true; return; }
+      try {
+        box.innerHTML = airgapSiteHtml(await fetchJson("/api/v61/airgap/site?id=" + encodeURIComponent(b.dataset.agView), { headers: C.rmmHeaders() }));
+        box.hidden = false;
+      } catch (e) { toast(e.message, "err"); }
+    }));
+    card.querySelectorAll("[data-ag-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await window.LanMapUI.confirm(fill(t("v90DelQ", "Delete {name}?"), { name: b.dataset.name }), { danger: true }))) return;
+      try {
+        await fetchJson("/api/v61/airgap/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.agDel }) });
+        renderAirgapSettingsCard();
+      } catch (e) { toast(e.message, "err"); }
+    }));
     card.querySelector("#v61-ag-file")?.addEventListener("change", async (ev) => {
       const f = ev.target.files?.[0];
       if (!f) return;
@@ -1410,7 +1468,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const hv = await fetchJson("/api/v61/home-view");
       if (hv && hv.default_home_view === "msp") {
         applyMspTabVisibility(true);
-        if (!location.hash.includes("wallboard")) setTimeout(openMspDashboard, 350);
+        if (!location.hash.includes("wallboard")) setTimeout(() => openMspDashboard({ atStart: true }), 350);
       }
     } catch (_) {}
   }

@@ -69,6 +69,11 @@ def incidents(data_dir: Path) -> list[dict[str, Any]]:
     return sorted(_load_incidents_raw(data_dir), key=lambda x: str(x.get("startedAt") or ""), reverse=True)
 
 
+def node_kind(node: dict[str, Any]) -> str:
+    """What a map device is ("switch", "router", ...). The map stores it as "category"; "type" is from files made elsewhere."""
+    return str(node.get("category") or node.get("type") or "").strip().lower()
+
+
 def map_nodes(topology: dict[str, Any] | None) -> list[dict[str, Any]]:
     nodes = topology.get("nodes") if isinstance(topology, dict) else None
     return [n for n in nodes if isinstance(n, dict)] if isinstance(nodes, list) else []

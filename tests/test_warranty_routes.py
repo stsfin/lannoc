@@ -32,6 +32,9 @@ class WarrantyTests(LiveServerCase):
         self.net = mock.patch.object(urllib.request, "urlopen", side_effect=OSError("synthetic: offline"))
         self.net.start()
         self.addCleanup(self.net.stop)
+        ask = mock.patch("lannoc_hardware_warranty.open_url", lambda req, timeout: urllib.request.urlopen(req, timeout=timeout), create=True)
+        ask.start()
+        self.addCleanup(ask.stop)
 
     def as_tech(self, method: str, path: str, body: object = None) -> tuple[int, dict]:
         st, raw, _ = self.raw(method, path, body, headers={"X-LanMap-Rmm-Group": TECH_A})
@@ -97,6 +100,79 @@ class WarrantyTests(LiveServerCase):
         self.assertEqual([i["device_id"] for i in self.as_tech("GET", V)[1]["items"]], ["syn-a1"])
         self.assertEqual(self.as_tech("POST", V + "/save", {"device_id": "syn-b1", "warranty_end": "2001-01-01"})[0], 403)
         self.assertEqual(self.as_tech("POST", V + "/lookup", {"device_id": "syn-b1", "vendor": "dell", "serial": "SYN0002"})[0], 403)
+
+    def test_the_last_day_still_counts(self) -> None:
+        import lannoc_hardware_warranty as hw
+        from datetime import datetime, timedelta, timezone
+        today = datetime.now(timezone.utc).date()
+        self.assertEqual([hw._compute_warranty_status((today + timedelta(days=n)).isoformat()) for n in (-1, 0, 90, 91)],
+                         ["expired", "expiring_soon", "expiring_soon", "active"])
+
+    def test_a_status_does_not_go_stale(self) -> None:
+        self.call("POST", V + "/save", {"device_id": "syn-a1", "serial": "SYN0001", "warranty_end": "2099-01-01"})
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["agents"]["syn-a1"]["warranty"]["warranty_end"] = "2001-01-01"  # time passes; the stored status says active
+            self.rmm._save_state(self.d, st)
+        a = next(x for x in self.rmm.list_rmm_agents(self.d)["agents"] if x["agent_id"] == "syn-a1")
+        self.assertEqual(a["warranty"]["status"], "expired")
+
+    def test_a_date_is_a_date(self) -> None:
+        for bad in ("2099-13-40", "soon", "01.02.2030"):
+            st, res = self.call("POST", V + "/save", {"serial": "S1", "warranty_end": bad})
+            self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
+        self.assertEqual(self.call("GET", V)[1]["count"], 0)
+
+    def test_a_serial_number_finds_its_endpoint(self) -> None:
+        self.call("POST", V + "/save", {"serial": "syn0001", "vendor": "dell", "warranty_end": "2099-01-01"})
+        item = self.call("GET", V)[1]["items"][0]
+        self.assertEqual((item["device_id"], item["hostname"]), ("syn-a1", "SYN-A1"))
+        self.assertEqual(self.rmm._load_state(self.d)["agents"]["syn-a1"]["warranty"]["warranty_end"], "2099-01-01")
+
+    def test_only_a_known_kind_of_serial_goes_to_a_maker(self) -> None:
+        asked = []
+        with mock.patch.object(urllib.request, "urlopen", side_effect=lambda req, **k: asked.append(req) or io.BytesIO(b"{}")):
+            for body in ({"vendor": "other", "serial": "ABC1234"}, {"vendor": "auto", "serial": "R5N0CV00K123456"}):
+                st, res = self.call("POST", V + "/lookup", body)
+                self.assertEqual((st, bool(res.get("error_key"))), (400, True), res)
+        self.assertEqual((asked, self.call("GET", V)[1]["count"]), ([], 0))
+
+    def test_a_lookup_keeps_the_name(self) -> None:
+        self.call("POST", V + "/save", {"serial": "ABC1234", "hostname": "Reception PC", "vendor": "dell", "model": "Synthetic 1", "warranty_end": "2099-01-01"})
+        self.call("POST", V + "/lookup", {"serial": "ABC1234", "vendor": "dell"})
+        item = self.call("GET", V)[1]["items"][0]
+        self.assertEqual((item["hostname"], item["model"], item["warranty_end"]), ("Reception PC", "Synthetic 1", "2099-01-01"))
+
+    def test_an_entry_can_be_deleted(self) -> None:
+        self.call("POST", V + "/save", {"device_id": "syn-a1", "serial": "SYN0001", "warranty_end": "2099-01-01"})
+        st, res = self.call("POST", V + "/delete", {"id": "syn-a1"})
+        self.assertEqual((st, self.call("GET", V)[1]["count"]), (200, 0), res)
+        self.assertFalse(self.rmm._load_state(self.d)["agents"]["syn-a1"].get("warranty"))
+        self.assertEqual(self.call("POST", V + "/delete", {"id": "syn-a1"})[0], 400, "it is gone")
+
+    def test_a_view_only_role_changes_nothing(self) -> None:
+        self.rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "rmm_agent_admin": False}})
+        self.assertEqual(self.as_tech("POST", V + "/save", {"device_id": "syn-a1", "warranty_end": "2001-01-01"})[0], 403)
+
+    def test_a_role_does_not_reach_another_customer_by_serial(self) -> None:
+        self.call("POST", V + "/save", {"device_id": "syn-b1", "serial": "SYN0002", "warranty_end": "2099-01-01"})
+        self.assertEqual(self.as_tech("POST", V + "/save", {"serial": "SYN0002", "warranty_end": "2001-01-01"})[0], 403)
+        self.assertEqual(self.as_tech("POST", V + "/save", {"serial": "NOBODYS", "warranty_end": "2001-01-01"})[0], 403, "it could not see the entry")
+        self.assertEqual(self.as_tech("POST", V + "/delete", {"id": "syn-b1"})[0], 403)
+
+    def test_a_mac_does_not_overwrite_a_manual_entry_or_write_at_every_check_in(self) -> None:
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["agents"]["syn-a1"]["capabilities"] = {}
+            self.rmm._save_state(self.d, st)
+        body = {"hostname": "SYN-A1", "os": "macOS", "serial_number": "SYNMAC", "manufacturer": "Apple", "warranty_end": "2030-01-01"}
+        with mock.patch("lannoc_rmm_features.save_hardware_warranty", wraps=__import__("lannoc_hardware_warranty").save_hardware_warranty) as saved:
+            for _ in range(3):
+                self.assertTrue(self.rmm.ingest_agent_telemetry(self.d, "syn-a1", body)["ok"])
+            self.assertEqual(saved.call_count, 1)
+        self.call("POST", V + "/save", {"device_id": "syn-a1", "serial": "SYNMAC", "warranty_end": "2031-01-01"})
+        self.rmm.ingest_agent_telemetry(self.d, "syn-a1", body)
+        self.assertEqual(self.call("GET", V)[1]["items"][0]["warranty_end"], "2031-01-01")
 
 
 if __name__ == "__main__":

@@ -48,6 +48,28 @@ class RunbookWikiTests(LiveServerCase):
         raw = self.raw("GET", V, headers={"X-LanMap-Rmm-Group": TECH_A})[1]
         self.assertEqual({a["title"] for a in json.loads(raw)["articles"]}, {"For syn-a", "For everyone"})
 
+    def as_tech(self, path: str, body: dict) -> int:
+        return self.raw("POST", V + path, body, headers={"X-LanMap-Rmm-Group": TECH_A})[0]
+
+    def test_a_role_does_not_change_another_customers_runbooks(self) -> None:
+        mine, theirs, shared = (self.save(title="T", customer_id=c)["id"] for c in ("syn-a", "syn-b", ""))
+        for aid, want in ((theirs, 403), (shared, 403), (mine, 200)):
+            self.assertEqual(self.as_tech("/save", {"id": aid, "title": "Changed"}), want)
+            self.assertEqual(self.as_tech("/delete", {"id": aid}), want)
+        self.assertEqual(self.as_tech("/save", {"title": "New", "customer_id": "syn-b"}), 403)
+        self.assertEqual([a["title"] for a in self.call("GET", V)[1]["articles"]], ["T", "T"])
+
+    def test_what_is_gone_is_said(self) -> None:
+        for path, body in (("/delete", {"id": "kb_missing"}), ("/save", {"id": "kb_missing", "title": "T"})):
+            st, res = self.call("POST", V + path, body)
+            self.assertEqual((st, res.get("error_key")), (400, "epErrGone"), res)
+
+    def test_an_edit_keeps_the_place_in_the_list(self) -> None:
+        a = self.save(title="First")
+        self.save(title="Second")
+        self.save(id=a["id"], title="First again")
+        self.assertEqual([x["title"] for x in self.call("GET", V)[1]["articles"]], ["Second", "First again"])
+
 
 if __name__ == "__main__":
     unittest.main()

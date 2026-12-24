@@ -4,14 +4,16 @@ from __future__ import annotations
 import ipaddress
 import json
 import re
+import secrets
 import socket
 import threading
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, now_iso as _now_iso, open_url, read_json as _read_json, write_json as _write_json
 
 _LOCK = threading.Lock()
 
@@ -45,6 +47,18 @@ def get_dnsbl_audit_config(data_dir: Path, redact: bool = True) -> dict[str, Any
     return out
 
 
+def _domain(raw: Any) -> str:
+    """The name as DNS writes it, or a KeyedError."""
+    typed = str(raw or "").strip().lower().rstrip(".")
+    try:
+        name = typed.encode("idna").decode("ascii")
+    except UnicodeError:
+        name = ""
+    if len(name) > 253 or not re.fullmatch(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9])?)*", name):
+        raise KeyedError("dnsblErrDomain", f"{typed[:80]} is not a domain name. Enter it without https:// and without a path.", {"name": typed[:80]})
+    return name
+
+
 def save_dnsbl_audit_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         prev = _read_json(_dnsbl_cfg_path(data_dir), {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True})
@@ -54,20 +68,13 @@ def save_dnsbl_audit_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
         if isinstance(raw_doms, str):
             raw_doms = [x.strip() for x in re.split(r"[\s,;]+", raw_doms) if x.strip()]
         if isinstance(raw_doms, list):
-            clean_doms = []
-            seen = set()
-            for d in raw_doms:
-                s = str(d or "").strip().lower().rstrip(".")
-                if s and re.match(r"^[a-z0-9.-]+$", s) and s not in seen:
-                    seen.add(s)
-                    clean_doms.append(s)
-            prev["domains"] = clean_doms[:50]
+            prev["domains"] = list(dict.fromkeys(_domain(d) for d in raw_doms if str(d or "").strip()))[:50]
         if "mxtoolbox_api_key" in payload:
             key_s = str(payload.get("mxtoolbox_api_key") or "").strip()
             if key_s != "__KEEP__":
                 prev["mxtoolbox_api_key"] = key_s
         if "alert_on_listed" in payload:
-            prev["alert_on_listed"] = bool(payload.get("alert_on_listed"))
+            prev["alert_on_listed"] = payload.get("alert_on_listed") is True
         _write_json(_dnsbl_cfg_path(data_dir), prev)
     return {"ok": True, "config": get_dnsbl_audit_config(data_dir, redact=True)}
 
@@ -97,11 +104,63 @@ def _check_ip_dnsbls(ip_str: str) -> list[dict[str, Any]]:
     return rows
 
 
+def _dns_name(pkt: bytes, at: int) -> tuple[str, int]:
+    """(name, position after it). Names in an answer point back to earlier ones."""
+    parts: list[str] = []
+    after = -1
+    for _ in range(64):  # a name that points to itself ends here
+        n = pkt[at]
+        if n == 0:
+            return ".".join(parts).lower(), after if after >= 0 else at + 1
+        if n & 0xC0 == 0xC0:
+            after = after if after >= 0 else at + 2
+            at = (n & 0x3F) << 8 | pkt[at + 1]
+        else:
+            parts.append(pkt[at + 1:at + 1 + n].decode("ascii", "replace"))
+            at += n + 1
+    raise ValueError("a name without an end")
+
+
+def _mx_names(pkt: bytes) -> list[str]:
+    """The mail servers in a DNS answer, the preferred one first."""
+    found: list[tuple[int, str]] = []
+    try:
+        at = _dns_name(pkt, 12)[1] + 4
+        for _ in range(int.from_bytes(pkt[6:8], "big")):
+            at = _dns_name(pkt, at)[1]
+            typ, size = int.from_bytes(pkt[at:at + 2], "big"), int.from_bytes(pkt[at + 8:at + 10], "big")
+            at += 10
+            if typ == 15 and at + size <= len(pkt):
+                found.append((int.from_bytes(pkt[at:at + 2], "big"), _dns_name(pkt, at + 2)[0]))
+            at += size
+    except (IndexError, ValueError):
+        pass
+    return [name for _, name in sorted(found) if name]
+
+
+def mail_servers(domain: str) -> list[str]:
+    """The mail servers (MX) of a domain, asked from a public DNS server: Python has no such lookup of its own."""
+    head = secrets.token_bytes(2)
+    ask = head + b"\x01\x00\x00\x01" + bytes(6) + b"".join(bytes([len(p)]) + p for p in domain.encode("ascii").split(b".")) + b"\x00\x00\x0f\x00\x01"
+    for server in ("1.1.1.1", "8.8.8.8"):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(2.0)
+            try:
+                s.connect((server, 53))
+                s.send(ask)
+                pkt = s.recv(4096)
+            except OSError:
+                continue
+        if pkt[:2] == head and len(pkt) >= 12 and pkt[3] & 15 in (0, 3):
+            return _mx_names(pkt)[:5]
+    return []
+
+
 def _query_mxtoolbox_blacklist(target: str, api_key: str) -> dict[str, Any]:
     url = f"https://api.mxtoolbox.com/api/v1/Lookup/blacklist/{urllib.parse.quote(target)}"
     req = urllib.request.Request(url, headers={"Authorization": api_key, "Accept": "application/json", "User-Agent": "Z9-Control-Center"})
     try:
-        with urllib.request.urlopen(req, timeout=8.0) as resp:
+        with open_url(req, timeout=8.0) as resp:  # the key stays with MXToolbox: no redirects
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
         failed = data.get("Failed") if isinstance(data.get("Failed"), list) else []
         passed = data.get("Passed") if isinstance(data.get("Passed"), list) else []
@@ -125,11 +184,12 @@ def run_dnsbl_and_domain_audit(
 ) -> dict[str, Any]:
     cfg = get_dnsbl_audit_config(data_dir, redact=False)
     mxt_key = str(cfg.get("mxtoolbox_api_key") or "").strip()
-    domains = list(cfg.get("domains") or [])
-    for t in (extra_targets or []):
-        ts = str(t or "").strip().lower()
-        if ts and ts not in domains:
-            domains.append(ts)
+    domains = list(dict.fromkeys([*(cfg.get("domains") or []), *(_domain(t) for t in (extra_targets or [])[:50] if str(t or "").strip())]))
+    if public_ip:
+        try:
+            ipaddress.ip_address(str(public_ip).strip())
+        except ValueError:
+            raise KeyedError("v63ErrAddress", f"{public_ip} is not an IP address.", {"ip": str(public_ip)[:60]}) from None
 
     wan_ip = str(public_ip or "").strip()
     wan_asn = str(asn_info or "").strip()
@@ -138,49 +198,43 @@ def run_dnsbl_and_domain_audit(
             from lannoc_visibility import check_public_net_intel  # type: ignore
             ni = check_public_net_intel()
             if isinstance(ni, dict):
-                wan_ip = str(ni.get("ipv4") or ni.get("publicIp") or "").strip()
+                wan_ip = str(ni.get("ipv4") or ni.get("ipv6") or "").strip()
                 wan_asn = str(ni.get("asn") or ni.get("org") or "").strip()
         except Exception:
             pass
 
+    if not wan_ip and not domains:
+        raise KeyedError("dnsblErrNothing", "There is nothing to check: the public IP address could not be found out and no domain is entered.")
+
     prev_state = _read_json(_dnsbl_state_path(data_dir), {})
+    prev_state = prev_state if isinstance(prev_state, dict) else {}
     prev_asn = str(prev_state.get("last_asn") or "")
     asn_changed = bool(prev_asn and wan_asn and prev_asn != wan_asn)
 
-    results: list[dict[str, Any]] = []
-    targets_to_scan: list[tuple[str, str]] = []
-    if wan_ip:
-        targets_to_scan.append(("wan_ip", wan_ip))
-    for d in domains:
-        targets_to_scan.append(("domain", d))
-
-    total_listed = 0
-    for kind, target in targets_to_scan:
-        resolved_ip = target
-        if kind == "domain":
+    def check(row: tuple[str, str]) -> dict[str, Any]:
+        kind, target = row
+        ip = target
+        if kind != "wan_ip":
             try:
-                resolved_ip = socket.gethostbyname(target)
-            except Exception:
-                resolved_ip = ""
-        dnsbl_rows = _check_ip_dnsbls(resolved_ip) if resolved_ip else []
-        listed_zones = [r["zone"] for r in dnsbl_rows if r.get("listed")]
-        mxt_res = _query_mxtoolbox_blacklist(target, mxt_key) if mxt_key else None
-        if mxt_res and mxt_res.get("ok") and mxt_res.get("listed_on"):
-            for lz in mxt_res["listed_on"]:
-                if f"MXToolbox:{lz}" not in listed_zones:
-                    listed_zones.append(f"MXToolbox:{lz}")
-        if listed_zones:
-            total_listed += 1
-        results.append({
-            "kind": kind,
-            "target": target,
-            "resolved_ip": resolved_ip,
-            "listed": bool(listed_zones),
-            "listed_zones": listed_zones,
-            "dnsbl_checked": sum(1 for r in dnsbl_rows if r["checked"]),
-            "unchecked_zones": [r["zone"] for r in dnsbl_rows if not r["checked"]],
-            "mxtoolbox": mxt_res,
-        })
+                ip = socket.gethostbyname(target)
+            except (OSError, UnicodeError):
+                ip = ""
+        rows = _check_ip_dnsbls(ip) if ip else []
+        listed = [r["zone"] for r in rows if r["listed"]]
+        # These lists know IPv4 addresses only: another address was not checked, which is not the same as clean.
+        unchecked = [r["zone"] for r in rows if not r["checked"]] if rows or not ip else list(DNSBL_ZONES)
+        mxt = _query_mxtoolbox_blacklist(target, mxt_key) if mxt_key else None
+        if mxt:
+            listed += [f"MXToolbox:{z}" for z in mxt.get("listed_on") or []]
+            unchecked += [] if mxt.get("ok") else ["MXToolbox"]
+        return {"kind": kind, "target": target, "resolved_ip": ip, "listed": bool(listed), "listed_zones": listed,
+                "dnsbl_checked": sum(1 for r in rows if r["checked"]), "unchecked_zones": unchecked, "mxtoolbox": mxt}
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        # A domain sends its mail from its mail servers, not from the address of its website.
+        mail = dict.fromkeys(m for found in pool.map(mail_servers, domains) for m in found if m not in domains)
+        results = list(pool.map(check, [*([("wan_ip", wan_ip)] if wan_ip else []), *(("domain", d) for d in domains), *(("mail", m) for m in mail)]))
+    total_listed = sum(1 for r in results if r["listed"])
 
     state_out = {
         "ok": True,

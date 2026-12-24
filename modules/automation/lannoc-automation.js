@@ -288,6 +288,8 @@
   let _v61IntegStatus = null;
   let _v61IntegCards = {};
   let _v61ShowAllBlocks = false;
+  // Something may have been set up since the last visit: ask again.
+  document.addEventListener("click", (ev) => { if (ev.target.closest?.("#tab-flows")) _v61IntegStatus = null; }, true);
   async function ensureIntegStatus() {
     if (_v61IntegStatus) return _v61IntegStatus;
     try {

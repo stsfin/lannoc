@@ -17,6 +17,7 @@ _LOCK = threading.Lock()
 
 # Wrong passwords per portal and caller: 10 within 15 minutes, then the portal stays closed to that caller until they are over.
 _MAX_TRIES, _TRIES_SEC = 10, 900.0
+_MIN_PASSWORD = 8
 _TRIES: dict[tuple[str, str], list[float]] = {}
 
 
@@ -31,8 +32,6 @@ def _hash_pw(raw: str) -> str:
 
 
 def _verify_pw(raw: str, stored: str) -> bool:
-    if not stored:
-        return True
     parts = stored.split("$")
     if len(parts) != 3 or parts[0] != "pbkdf2":
         return False
@@ -62,17 +61,24 @@ def save_customer_portal(data_dir: Path, payload: dict[str, Any]) -> dict[str, A
             rows = []
         prev = next((r for r in rows if isinstance(r, dict) and r.get("slug") == slug), {})
         pw_raw = str(payload.get("password") or "")
-        pw_hash = _hash_pw(pw_raw) if (pw_raw and pw_raw != "__KEEP__") else str(prev.get("password_hash") or "")
+        new_pw = pw_raw if pw_raw != "__KEEP__" else ""
+        if new_pw and len(new_pw) < _MIN_PASSWORD:
+            return {"ok": False, "error": f"The password needs at least {_MIN_PASSWORD} characters: anyone who reaches this server can try it"}
+        pw_hash = _hash_pw(new_pw) if new_pw else str(prev.get("password_hash") or "")
         cid = str(payload.get("customer_id") or prev.get("customer_id") or "").strip()
         if not cid:
             return {"ok": False, "error": "customer_id is required: a portal shows the endpoints and tickets of one customer"}
+        if not pw_hash:
+            return {"ok": False, "error": "A portal needs a password: it opens without a Z9 account"}
+        if prev.get("customer_id") and prev["customer_id"] != cid and not new_pw:
+            return {"ok": False, "error": "This portal belongs to another customer, who knows its password. Choose another slug or set a new password"}
         rec = {
             "slug": slug,
             "customer_id": cid,
             "brand_name": str(payload.get("brand_name") or payload.get("customer_name") or prev.get("brand_name") or slug).strip(),
             "brand_color": str(payload.get("brand_color") or prev.get("brand_color") or "#38bdf8").strip(),
-            "enabled": bool(payload.get("enabled", prev.get("enabled", True))),
-            "allow_ticket_submit": bool(payload.get("allow_ticket_submit", prev.get("allow_ticket_submit", True))),
+            "enabled": payload.get("enabled", prev.get("enabled", True)) is True,
+            "allow_ticket_submit": payload.get("allow_ticket_submit", prev.get("allow_ticket_submit", True)) is True,
             "password_hash": pw_hash,
             "updated_at": _now_iso(),
         }
@@ -90,17 +96,18 @@ def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "") -> 
     rec = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("slug") == slug), None)
     if not rec or not rec.get("enabled") or not rec.get("customer_id"):
         return {}, {"ok": False, "error": "Customer portal not found or disabled"}
-    if rec.get("password_hash"):
-        key, now = (slug, caller), time.time()
-        with _LOCK:
-            tries = _TRIES[key] = [t for t in _TRIES.get(key, []) if now - t < _TRIES_SEC]
-            if len(tries) >= _MAX_TRIES:
-                return {}, {"ok": False, "too_many_tries": True, "error": "Too many wrong passwords. Try again in 15 minutes."}
-            tries.append(now)  # counted before the check, so tries at the same moment count too
-        if not _verify_pw(password, rec["password_hash"]):
-            return {}, {"ok": False, "auth_required": True, "error": "Portal password required"}
-        with _LOCK:
-            _TRIES.pop(key, None)
+    if not password or not rec.get("password_hash"):  # older ones could be saved without a password
+        return {}, {"ok": False, "auth_required": True, "error": "Portal password required"}
+    key, now = (slug, caller), time.time()
+    with _LOCK:
+        tries = _TRIES[key] = [t for t in _TRIES.get(key, []) if now - t < _TRIES_SEC]
+        if len(tries) >= _MAX_TRIES:
+            return {}, {"ok": False, "too_many_tries": True, "error": "Too many wrong passwords. Try again in 15 minutes."}
+        tries.append(now)  # counted before the check, so tries at the same moment count too
+    if not _verify_pw(password, rec["password_hash"]):
+        return {}, {"ok": False, "auth_required": True, "error": "Portal password required"}
+    with _LOCK:
+        _TRIES.pop(key, None)
     return rec, None
 
 
@@ -173,7 +180,11 @@ def submit_portal_ticket_hybrid(
 
 
 def _route_list(req: Any) -> None:
-    req.send(200, list_customer_portals(req.data_dir))
+    from lannoc_msp_fleet_data import customer_scope
+    res, scope = list_customer_portals(req.data_dir), customer_scope(req)
+    if scope is not None:  # a role limited to some customers
+        res["portals"] = [p for p in res["portals"] if p.get("customer_id") in scope]
+    req.send(200, res)
 
 
 def _route_save(req: Any) -> None:

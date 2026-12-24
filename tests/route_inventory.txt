@@ -318,6 +318,7 @@ GET /api/v60/warranties
 GET /api/v60/warranties/config
 GET /api/v60/wiki
 GET /api/v61/airgap/export-audit
+GET /api/v61/airgap/site
 GET /api/v61/airgap/sites
 GET /api/v61/green-energy/schedules
 GET /api/v61/home-view
@@ -884,6 +885,7 @@ POST /api/v59/macos/filevault/reveal
 POST /api/v59/netflow/control
 POST /api/v59/netflow/ingest
 POST /api/v59/software/deploy
+POST /api/v59/software/remove
 POST /api/v59/software/save
 POST /api/v59/traps/control
 POST /api/v59/traps/test
@@ -904,10 +906,12 @@ POST /api/v60/stepup/policy
 POST /api/v60/timemachine/snapshot
 POST /api/v60/walls/save
 POST /api/v60/warranties/config
+POST /api/v60/warranties/delete
 POST /api/v60/warranties/lookup
 POST /api/v60/warranties/save
 POST /api/v60/wiki/delete
 POST /api/v60/wiki/save
+POST /api/v61/airgap/delete
 POST /api/v61/airgap/import-audit
 POST /api/v61/green-energy/delete
 POST /api/v61/green-energy/run

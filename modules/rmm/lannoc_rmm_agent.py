@@ -722,25 +722,29 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         agent_w_end = str(body.get("warranty_end") or "").strip()[:10]
         agent_w_tier = str(body.get("warranty_tier") or "").strip()[:120]
         if agent_w_end and re.match(r"^20\d{2}-\d{2}-\d{2}$", agent_w_end):
-            try:
-                from lannoc_rmm_features import save_hardware_warranty
-                w_saved = save_hardware_warranty(data_dir, {
-                    "device_id": agent_id,
-                    "hostname": str(ag.get("hostname") or ""),
-                    "vendor": mfg_now or "Apple",
-                    "model": str(ag.get("model") or ""),
-                    "serial": serial_num,
-                    "warranty_end": agent_w_end,
-                    "support_tier": agent_w_tier or "AppleCare / Limited Warranty",
-                    "source": "macos_local_applecare",
-                    "portal_url": "https://checkcoverage.apple.com/",
-                    "needs_api_key": False,
-                })
-                if isinstance(w_saved, dict) and w_saved.get("ok") and isinstance(w_saved.get("item"), dict):
-                    ag["warranty"] = w_saved["item"]
-                    ag["warranty_auto_checked"] = _now_iso()
-            except Exception:
-                pass
+            had = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else {}
+            same_machine = had.get("warranty_end") and str(had.get("serial") or "") == serial_num.upper()
+            # At every check-in: nothing to write when it says the same, and what a person entered stays.
+            if not (same_machine and (had.get("source") == "manual" or had["warranty_end"] == agent_w_end)):
+                try:
+                    from lannoc_rmm_features import save_hardware_warranty
+                    w_saved = save_hardware_warranty(data_dir, {
+                        "device_id": agent_id,
+                        "hostname": str(ag.get("hostname") or ""),
+                        "vendor": mfg_now or "Apple",
+                        "model": str(ag.get("model") or ""),
+                        "serial": serial_num,
+                        "warranty_end": agent_w_end,
+                        "support_tier": agent_w_tier or "AppleCare / Limited Warranty",
+                        "source": "macos_local_applecare",
+                        "portal_url": "https://checkcoverage.apple.com/",
+                        "needs_api_key": False,
+                    })
+                    if isinstance(w_saved, dict) and w_saved.get("ok") and isinstance(w_saved.get("item"), dict):
+                        ag["warranty"] = w_saved["item"]
+                        ag["warranty_auto_checked"] = _now_iso()
+                except Exception:
+                    pass
         elif serial_num:
             prev_serial = str(ag.get("serial_number") or "")
             prev_mfg = str(ag.get("_warranty_vendor_checked") or "")
@@ -2634,6 +2638,9 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     safe["inventory"] = {**(ag.get("inventory") or {}), "uninstalling": live}
             safe["has_escrow_key"] = bool(ag.get("escrow_recovery_key"))
             safe["online"] = online
+            if isinstance(safe.get("warranty"), dict) and safe["warranty"]:
+                from lannoc_hardware_warranty import with_status
+                safe["warranty"] = with_status(safe["warranty"])
             safe["os_eol"] = evaluate_os_eol(str(ag.get("os") or ""), str((ag.get("inventory") or {}).get("os_build") or ""))
             if isinstance(safe.get("fim_baseline"), dict):
                 safe["fim_baseline"] = {
@@ -3949,7 +3956,7 @@ def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, 
             "INST=\"$(printf '%s\\n' \"$INST\" | awk '{print $1}')\"\n"
             "HAVE=\"\"; for n in " + " ".join(names) + "; do printf '%s\\n' \"$INST\" | grep -qx \"$n\" && HAVE=\"$HAVE $n\"; done\n"
             "if [ -z \"$HAVE\" ]; then echo 'None of the apps are installed with Homebrew.'; exit 0; fi\n"
-        ) + brew_as_owner_sh("upgrade $HAVE") + "\necho \"Updated where needed:$HAVE\""
+        ) + brew_as_owner_sh("upgrade $HAVE") + "\nRC=$?; [ $RC -eq 0 ] || { echo \"Homebrew could not update everything:$HAVE\" >&2; exit $RC; }\necho \"Updated where needed:$HAVE\""
     if kind == "linux":
         apt_pk = [str(a.get("apt") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("apt") or ""))]
         dnf_pk = [str(a.get("dnf") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("dnf") or ""))]
@@ -3960,66 +3967,32 @@ def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, 
         snp_pk = [str(a.get("snap") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("snap") or ""))]
         if not any((apt_pk, dnf_pk, pac_pk, zyp_pk, apk_pk, flp_pk, snp_pk)):
             return None
-        sh = ["RAN=0"]
+        # Only what is installed is named: apt and dnf update nothing at all when they do not know one of the names.
+        def update(tool: str, names: list[str], installed: str, run: str, first: str = "") -> str:
+            return (f"if command -v {tool} >/dev/null 2>&1; then\n  RAN=1; HAVE=\"\"\n"
+                    f"  for p in {' '.join(names)}; do {installed} && HAVE=\"$HAVE $p\"; done\n"
+                    f"  if [ -n \"$HAVE\" ]; then ALL=\"$ALL$HAVE\"; {first}{run} || FAIL=1; fi\nfi")
+        sh = ['RAN=0; FAIL=0; ALL=""']
+        rpm = 'rpm -q "$p" >/dev/null 2>&1'
         if apt_pk:
-            sh.append(
-                "if command -v apt-get >/dev/null 2>&1; then\n"
-                "  export DEBIAN_FRONTEND=noninteractive; apt-get update -qq\n"
-                "  apt-get install -y -qq --only-upgrade " + " ".join(apt_pk) + "\n"
-                "  RAN=1\n"
-                "fi"
-            )
+            sh.append(update("apt-get", apt_pk, "dpkg-query -W -f='${Status}' \"$p\" 2>/dev/null | grep -q 'ok installed'",
+                             "apt-get install -y -qq --only-upgrade $HAVE", "export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; "))
         if dnf_pk:
-            sh.append(
-                "if command -v dnf >/dev/null 2>&1; then\n"
-                "  HAVE=\"\"; for p in " + " ".join(dnf_pk) + "; do rpm -q \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
-                "  [ -n \"$HAVE\" ] && dnf upgrade -y -q $HAVE\n"
-                "  RAN=1\n"
-                "elif command -v yum >/dev/null 2>&1; then\n"
-                "  HAVE=\"\"; for p in " + " ".join(dnf_pk) + "; do rpm -q \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
-                "  [ -n \"$HAVE\" ] && yum update -y -q $HAVE\n"
-                "  RAN=1\n"
-                "fi"
-            )
+            sh.append(update("dnf", dnf_pk, rpm, "dnf upgrade -y -q $HAVE"))
+            sh.append("if ! command -v dnf >/dev/null 2>&1; then\n" + update("yum", dnf_pk, rpm, "yum update -y -q $HAVE") + "\nfi")
         if pac_pk:
-            sh.append(
-                "if command -v pacman >/dev/null 2>&1; then\n"
-                "  HAVE=\"\"; for p in " + " ".join(pac_pk) + "; do pacman -Qq \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
-                "  [ -n \"$HAVE\" ] && pacman -Sy --noconfirm --needed $HAVE\n"
-                "  RAN=1\n"
-                "fi"
-            )
-        if zyp_pk:
-            sh.append(
-                "if command -v zypper >/dev/null 2>&1; then\n"
-                "  HAVE=\"\"; for p in " + " ".join(zyp_pk) + "; do rpm -q \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
-                "  [ -n \"$HAVE\" ] && zypper --non-interactive update $HAVE\n"
-                "  RAN=1\n"
-                "fi"
-            )
+            sh.append(update("pacman", pac_pk, 'pacman -Qq "$p" >/dev/null 2>&1', "pacman -Sy --noconfirm --needed $HAVE"))
+        if zyp_pk:  # 100 and up are remarks, such as "restart needed"
+            sh.append(update("zypper", zyp_pk, rpm, "{ zypper --non-interactive update $HAVE || [ $? -ge 100 ]; }"))
         if apk_pk:
-            sh.append(
-                "if command -v apk >/dev/null 2>&1; then\n"
-                "  HAVE=\"\"; for p in " + " ".join(apk_pk) + "; do apk info -e \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
-                "  [ -n \"$HAVE\" ] && apk upgrade --no-cache $HAVE\n"
-                "  RAN=1\n"
-                "fi"
-            )
+            sh.append(update("apk", apk_pk, 'apk info -e "$p" >/dev/null 2>&1', "apk upgrade --no-cache $HAVE"))
         if flp_pk:
-            sh.append(
-                "if command -v flatpak >/dev/null 2>&1; then\n"
-                "  for p in " + " ".join(flp_pk) + "; do flatpak info \"$p\" >/dev/null 2>&1 && flatpak update -y --noninteractive \"$p\"; done\n"
-                "  RAN=1\n"
-                "fi"
-            )
+            sh.append(update("flatpak", flp_pk, 'flatpak info "$p" >/dev/null 2>&1', "flatpak update -y --noninteractive $HAVE"))
         if snp_pk:
-            sh.append(
-                "if command -v snap >/dev/null 2>&1; then\n"
-                "  for p in " + " ".join(snp_pk) + "; do snap list \"$p\" >/dev/null 2>&1 && snap refresh \"$p\"; done\n"
-                "  RAN=1\n"
-                "fi"
-            )
-        sh.append('[ "$RAN" -eq 0 ] && echo "No supported Linux package manager found: nothing to do." || echo "App patching complete."')
+            sh.append(update("snap", snp_pk, 'snap list "$p" >/dev/null 2>&1', "snap refresh $HAVE"))
+        sh.append('if [ "$RAN" -eq 0 ]; then echo "No package manager here that these apps are known for: nothing to do."; exit 0; fi')
+        sh.append('if [ "$FAIL" -ne 0 ]; then echo "Not everything could be updated:$ALL" >&2; exit 1; fi')
+        sh.append('if [ -n "$ALL" ]; then echo "Updated where needed:$ALL"; else echo "None of the apps are installed."; fi')
         return "bash", "\n".join(sh) + "\n"
     return None
 

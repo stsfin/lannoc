@@ -15,63 +15,28 @@ from lannoc_rmm_endpoint_tools import _audit
 _LOCK = threading.Lock()
 
 
-DEFAULT_STEPUP_ACTIONS = [
-    "remote_desktop",
-    "pty_terminal",
-    "script_exec",
-    "usb_disable_all",
-    "uninstall_agent",
-    "filevault_reveal",
-    "bitlocker_reveal",
-    "mdm_wipe",
-]
-
-
 def _stepup_path(data_dir: Path) -> Path:
     return data_dir / "security_stepup_v60.json"
 
 
 def get_stepup_policy(data_dir: Path) -> dict[str, Any]:
-    cfg = _read_json(_stepup_path(data_dir), {
-        "allow_pin": True,
-        "allow_passkey": True,
-        "allow_sso": True,
-        "require_stepup_for": list(DEFAULT_STEPUP_ACTIONS),
-        "sso_provider": "entra_id",
-        "sso_protocol": "oidc",
-        "sso_issuer_url": "",
-        "sso_client_id": "",
-        "saml_entity_id": "",
-        "saml_sso_url": "",
-        "passkeys": [],
-    })
+    """Whether passkeys may confirm, and the registered ones. The Admin PIN and SSO confirm whenever they are set up."""
+    cfg = _read_json(_stepup_path(data_dir), {})
     if not isinstance(cfg, dict):
         cfg = {}
-    cfg.setdefault("allow_pin", True)
-    cfg.setdefault("allow_passkey", True)
-    cfg.setdefault("allow_sso", True)
-    cfg.setdefault("require_stepup_for", list(DEFAULT_STEPUP_ACTIONS))
-    cfg.setdefault("passkeys", [])
-    return {"ok": True, "policy": cfg}
+    keys = cfg.get("passkeys") if isinstance(cfg.get("passkeys"), list) else []
+    return {"ok": True, "policy": {"allow_passkey": cfg.get("allow_passkey", True) is not False, "passkeys": keys,
+                                   **({"updated_at": cfg["updated_at"]} if cfg.get("updated_at") else {})}}
 
 
 def save_stepup_policy(data_dir: Path, payload: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     with _LOCK:
         cur = get_stepup_policy(data_dir)["policy"]
-        for k in ("allow_pin", "allow_passkey", "allow_sso"):
-            if k in payload:
-                cur[k] = bool(payload[k])
-        if not (cur["allow_pin"] or cur["allow_passkey"] or cur["allow_sso"]):
-            return {"ok": False, "error": "At least one Step-Up confirmation method (PIN, Passkey/YubiKey, or SSO) must remain enabled.",
-                    "error_key": "v60ErrStepUpMethod"}
-        if "require_stepup_for" in payload and isinstance(payload["require_stepup_for"], list):
-            cur["require_stepup_for"] = [str(x).strip() for x in payload["require_stepup_for"] if str(x).strip()]
-        for k in ("sso_provider", "sso_protocol", "sso_issuer_url", "sso_client_id", "saml_entity_id", "saml_sso_url"):
-            if k in payload:
-                cur[k] = str(payload[k] or "").strip()
+        if "allow_passkey" in payload:
+            cur["allow_passkey"] = payload["allow_passkey"] is True
         cur["updated_at"] = _now_iso()
         _write_json(_stepup_path(data_dir), cur)
-    _audit(data_dir, "stepup_policy_save", actor=actor, detail=f"pin={cur['allow_pin']} passkey={cur['allow_passkey']} sso={cur['allow_sso']}")
+    _audit(data_dir, "stepup_policy_save", actor=actor, detail=f"passkey={cur['allow_passkey']}")
     return {"ok": True, "policy": cur}
 
 
