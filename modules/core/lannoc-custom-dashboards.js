@@ -90,6 +90,8 @@
       } catch (e) { toast(e.message, "err"); }
     });
     $("#v63-db-del").addEventListener("click", async () => {
+      const label = t("v24DelBtn", "Delete");
+      if (!(await window.LanMapUI.confirm(`${label}: ${boards.find((b) => b.id === board)?.name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
       try { await postJson("/api/v63/dashboards/delete", { id: board }); load(""); } catch (e) { toast(e.message, "err"); }
     });
     load("");

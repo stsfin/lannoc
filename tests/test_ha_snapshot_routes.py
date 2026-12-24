@@ -5,6 +5,7 @@ import copy
 import hashlib
 import json
 import unittest
+from unittest import mock
 
 from live_server import LiveServerCase
 
@@ -85,6 +86,11 @@ class HaSnapshotTests(LiveServerCase):
         res = self.go("GET", "db-health")[1]
         self.assertEqual((res["backend"], res["realtime_sync_ready"], res["snapshot_sync_available"]), ("files", False, True))
 
+    def test_the_map_is_the_live_one_also_when_a_database_holds_it(self) -> None:
+        live = {"meta": {"version": 5}, "nodes": [{"id": "db", "label": "From the database"}], "links": []}
+        with mock.patch.dict(self.sm.ROUTER._services, {"load_topology": lambda: live}):
+            snap = self.go("GET", "sync-snapshot")[1]
+        self.assertEqual([n["id"] for n in snap["files"]["topology.json"]["nodes"]], ["db"])
 
 if __name__ == "__main__":
     unittest.main()

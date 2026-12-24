@@ -26,7 +26,7 @@
         list.innerHTML = r.peers.map((p) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
             <span><span class="badge">${p.mesh_type === "tailscale" ? "Tailscale" : "WireGuard"}</span> <strong>${esc(p.label)}</strong> <code>${esc(p.mesh_ip)}</code> <span class="badge ${p.online ? "ok" : ""}">${esc(state(p.online))}</span></span>
-            ${p.auto ? `<span class="hint" style="margin:0">${esc(t("meshAuto", "from the map"))}</span>` : `<button type="button" class="btn xs" data-del="${esc(p.id)}">${esc(t("v24DelBtn", "Delete"))}</button>`}
+            ${p.auto ? `<span class="hint" style="margin:0">${esc(t("meshAuto", "from the map"))}</span>` : `<button type="button" class="btn xs" data-del="${esc(p.id)}" data-name="${esc(p.label)}">${esc(t("v24DelBtn", "Delete"))}</button>`}
           </div>`).join("") || esc(t("v74DcMdmNone", "None"));
       } catch (e) { list.textContent = e.message; }
     };
@@ -44,8 +44,10 @@
       } catch (e) { toast(e.message, "err"); }
     });
     list.addEventListener("click", async (ev) => {
-      const id = ev.target.closest("[data-del]")?.dataset.del;
+      const { del: id, name } = ev.target.closest("[data-del]")?.dataset || {};
       if (!id) return;
+      const label = t("v24DelBtn", "Delete");
+      if (!(await window.LanMapUI.confirm(`${label}: ${name}?`, { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel"), danger: true }))) return;
       try { await postJson("/api/v63/mesh/peer/delete", { id }); refresh(); } catch (e) { toast(e.message, "err"); }
     });
     wrap.querySelector("#v63-m-vpn").addEventListener("click", () => {

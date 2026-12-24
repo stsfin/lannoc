@@ -5,14 +5,22 @@ read. Only a role that may run scripts can use it.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 from lannoc_rmm_endpoint_tools import allowed
 
 
+_MAX_SCRIPT = 16000
+
+
 def _strip_code_fences(text: str) -> str:
+    """Only the script: small models write sentences around it, which would run as commands."""
     s = str(text or "").strip()
+    blocks = re.findall(r"^```[^\n`]*\n(.*?)\n?^```[ \t]*$", s, re.S | re.M)
+    if blocks:
+        return max(blocks, key=len).strip()
     if s.startswith("```"):
         lines = s.splitlines()[1:]
         if lines and lines[-1].strip() == "```":
@@ -40,7 +48,9 @@ def draft_or_explain_rmm_script(data_dir: Path, prompt: str, os_name: str = "lin
         return _refuse("v64AiOff", "Local AI is switched off. Turn it on in Settings.", ai_disabled=True)
     if explain:
         ask = (f"Explain clearly in plain language (3-6 concise bullet points) what this {shell} RMM script does, "
-               f"including any side effects or risks:\n\n{script[:4000]}")
+               f"including any side effects or risks:\n\n{script[:_MAX_SCRIPT]}")
+        if len(script) > _MAX_SCRIPT:
+            ask += "\n\n[The script goes on. You see only the beginning: say so in your answer.]"
     else:
         helpers = "Rmm-Log, Rmm-Alert, Rmm-CreateTicket" if shell == "powershell" else "rmm_log, rmm_alert, rmm_create_ticket"
         ask = (f"You are an expert sysadmin writing a safe, production-ready {shell} script for a {os_l} endpoint managed by Z9 Control Center.\n"

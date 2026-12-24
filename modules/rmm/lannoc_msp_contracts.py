@@ -48,10 +48,10 @@ def save_msp_customer_contract(data_dir: Path, payload: dict[str, Any]) -> dict[
 
 def get_msp_expanded_summary(data_dir: Path, scope: list[str] | None = None) -> dict[str, Any]:
     """current_compliance_pct: endpoints without a waiting update, of those that have reported their updates. None: none has."""
-    contracts = _contracts(data_dir, scope)
     names = {str(c.get("id") or ""): str(c.get("name") or "") for c in fleet_customers(data_dir, scope)}
+    contracts = {cid: c for cid, c in _contracts(data_dir, scope).items() if cid in names}  # not those of customers that were removed
     today = datetime.now(timezone.utc).date()
-    renewals = sorted(({"customer_id": cid, "customer_name": names.get(cid, cid), "renewal_date": day.isoformat(), "days_left": (day - today).days}
+    renewals = sorted(({"customer_id": cid, "customer_name": names[cid], "renewal_date": day.isoformat(), "days_left": (day - today).days}
                        for cid, c in contracts.items() if (day := _day(c.get("renewal_date")))), key=lambda r: r["days_left"])
     agents = fleet_agents(data_dir, scope)
     known = [a for a in agents if a["updates_known"]]

@@ -7,7 +7,8 @@ from typing import Any
 from lannoc_common import NumberError, number_between, read_json as load_json_file
 
 
-def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float = 230.0, circuit_amps: float = 16.0) -> dict[str, Any]:
+def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float = 230.0, circuit_amps: float = 16.0,
+                               topology: dict[str, Any] | None = None) -> dict[str, Any]:
     """Power and heat per rack, from the racks drawn in the Rack Elevation Designer (rack_cabinets.json).
 
     Watts are the values set per mounted device (or synced from Home Assistant). Heat is the physical
@@ -16,7 +17,7 @@ def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float
     """
     from lannoc_core_features import load_rack_cabinets
 
-    topo = load_json_file(data_dir / "topology.json", {})
+    topo = topology or load_json_file(data_dir / "topology.json", {})
     nodes = topo.get("nodes") if isinstance(topo, dict) and isinstance(topo.get("nodes"), list) else []
     node_by_id = {str(n.get("id")): n for n in nodes if isinstance(n, dict) and n.get("id")}
 
@@ -41,7 +42,7 @@ def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float
         rk_v = float(cab.get("voltage") or voltage or 230.0)
         rk_a = float(cab.get("circuitAmps") or cab.get("circuit_amps") or circuit_amps or 16.0)
         budget_w = round(rk_v * rk_a, 1)
-        slots, total_w, feed_w = [], 0.0, {"pdu-a": 0.0, "pdu-b": 0.0}
+        slots, total_w, feed_w, shared_w = [], 0.0, {"pdu-a": 0.0, "pdu-b": 0.0}, 0.0
         temps: list[float] = []
         for sl in cab.get("slots") or []:
             if not isinstance(sl, dict):
@@ -54,6 +55,7 @@ def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float
             if dual and psu_a != psu_b and psu_b in feed_w:
                 feed_w[psu_a if psu_a in feed_w else "pdu-a"] += w / 2
                 feed_w[psu_b] += w / 2
+                shared_w += w
             else:
                 feed_w["pdu-b" if psu_a == "pdu-b" else "pdu-a"] += w
             node = node_by_id.get(str(sl.get("nodeId") or ""))
@@ -77,21 +79,24 @@ def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float
                 "exhaust_c": exhaust,
                 "thermal_state": None if hot is None else ("critical" if hot >= 48 else ("warn" if hot >= 38 else "ok")),
             })
-        load_pct = round((total_w / budget_w) * 100, 1) if budget_w > 0 else 0.0
+        circuits = max(1, sum(1 for v in feed_w.values() if v > 0))  # each PDU is assumed to be on its own circuit of the same size
+        load_pct = round((total_w / (budget_w * circuits)) * 100, 1) if budget_w > 0 else 0.0
         feed_pct = {k: round((v / budget_w) * 100, 1) if budget_w else 0.0 for k, v in feed_w.items()}
-        worst = max(load_pct, *feed_pct.values())
+        worst = max(feed_pct.values())
+        # When one feed fails, the other carries the devices with two power supplies alone.
+        failover = round((max(feed_w.values()) + shared_w / 2) / budget_w * 100, 1) if shared_w and budget_w else None
         racks_out.append({
             "rack_id": rid,
             "name": str(cab.get("name") or rid),
             "voltage": rk_v,
-            "circuit_amps": rk_a,
-            "budget_watts": budget_w,
+            "circuit_amps": rk_a * circuits,
+            "budget_watts": round(budget_w * circuits, 1),
             "total_watts": round(total_w, 1),
             "total_amps": round(total_w / rk_v, 2) if rk_v else 0.0,
             "load_pct": load_pct,
-            # Each PDU is assumed to be on its own circuit of the same size.
+            "failover_pct": failover,
             "feeds": {k: {"watts": round(v, 1), "amps": round(v / rk_v, 2) if rk_v else 0.0, "load_pct": feed_pct[k]} for k, v in feed_w.items()},
-            "overload_status": "critical" if worst >= 95 else ("warn" if worst >= 80 else "ok"),
+            "overload_status": "critical" if worst >= 95 else ("warn" if worst >= 80 or (failover or 0) >= 95 else "ok"),
             "heat_btu_h": round(total_w * 3.412),
             "max_temp_c": round(max(temps), 1) if temps else None,
             "temp_sensors": len(temps),
@@ -107,7 +112,7 @@ def _route_power(req: Any) -> None:
     except NumberError as exc:
         req.send(400, exc.refusal())
         return
-    req.send(200, compute_rack_thermal_power(req.data_dir, rack_id=req.query("rack_id"), voltage=volts, circuit_amps=amps))
+    req.send(200, compute_rack_thermal_power(req.data_dir, rack_id=req.query("rack_id"), voltage=volts, circuit_amps=amps, topology=req.topology()))
 
 
 ROUTES = [

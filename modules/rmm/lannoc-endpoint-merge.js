@@ -26,20 +26,22 @@
     `;
     window.LanMapUI?.openModal?.({ title: t("v68MgTitle", "Merge or link endpoints"), content: wrap });
 
+    let everyone = [];
     let agents = [];
     let nodes = [];
     let mounted = false;
     // Everything the window lists, again after each merge and undo.
     const load = async () => {
       const get = (url) => fetchJson(url, { headers: rmmHeaders() });
-      try { agents = (await get("/api/v56/rmm-agent/list")).agents || []; } catch (_) {}
+      try { everyone = (await get("/api/v56/rmm-agent/list")).agents || []; } catch (_) {}
+      agents = everyone.filter((a) => !a.revoked);  // a retired one can neither be kept nor retired again
       try { nodes = ((await get("/api/topology")).nodes || []).filter((n) => n && n.id); } catch (_) {}
       let merges = [];
       try { merges = (await get("/api/v63/rmm/merges")).merges || []; } catch (_) {}
-      const host = (id) => agents.find((a) => a.agent_id === id)?.hostname || id;
+      const host = (id) => everyone.find((a) => a.agent_id === id)?.hostname || id;
       wrap.querySelector("#v63-mg-list").innerHTML = !merges.length ? "" : `<strong style="font-size:12px">${esc(t("mrgList", "Earlier merges and links"))}</strong>` + merges.slice(-20).reverse().map((m) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:12px">
-          <span><strong>${esc(host(m.primary_agent_id))}</strong> ← ${esc([m.duplicate_agent_id, nodes.find((n) => n.id === m.topology_node_id)?.label || m.topology_node_id].filter(Boolean).join(", "))}
+          <span><strong>${esc(host(m.primary_agent_id))}</strong> ← ${esc([m.duplicate_agent_id && host(m.duplicate_agent_id), nodes.find((n) => n.id === m.topology_node_id)?.label || m.topology_node_id].filter(Boolean).join(", "))}
             <span class="hint" style="margin:0">${esc(window.LanMapI18n?.formatTs?.(m.merged_at) ?? m.merged_at)} · ${esc(m.merged_by || "")}</span></span>
           <button type="button" class="btn xs" data-undo="${esc(m.merge_id)}">${esc(t("mrgUndo", "Undo"))}</button>
         </div>`).join("");

@@ -130,6 +130,23 @@ class GoldenTemplateTests(LiveServerCase):
         self.assertEqual(self.go("POST", "/delete", {"id": tid})[0], 200)
         self.assertEqual(self.go("GET", "")[1]["templates"], [])
 
+    def test_a_service_is_found_by_every_name_it_has(self) -> None:
+        def put(services: list[dict], **more: object) -> None:
+            with self.rmm._STATE_LOCK:
+                st = self.rmm._load_state(self.d)
+                st["agents"]["good-a"]["service_inventory"] = {"services": services, **more}
+                self.rmm._save_state(self.d, st)
+        tid = self.template(required_services=["nginx", "Print Spooler"], max_pending_updates=99)
+        rows = [{"name": "nginx.service", "display": "Web server", "status": "running"}, {"name": "Spooler", "display": "Print Spooler", "status": "running"}]
+        put(rows)
+        self.assertIs(self.drift(tid)["good-a"]["compliant"], True, self.res)
+        # A list from last month says nothing about today, one service that is watched all the time does.
+        put(rows, scanned_at="2026-01-01T00:00:00Z")
+        got = self.drift(tid)["good-a"]
+        self.assertEqual((got["compliant"], got["unknown"]), (None, ["service:nginx", "service:Print Spooler"]))
+        import lannoc_rmm_services as services
+        services.ingest_service_inventory(self.d, "good-a", {"watched": [{"name": "nginx.service", "status": "running"}]})
+        self.assertEqual(self.drift(tid)["good-a"]["unknown"], ["service:Print Spooler"])
 
 if __name__ == "__main__":
     unittest.main()

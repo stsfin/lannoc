@@ -7,6 +7,7 @@ a server needs a day of them before it is judged. No price is given: Z9 does not
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,20 +16,34 @@ from lannoc_msp_fleet_data import customer_scope, fleet_agents
 
 _OFF = ("stopped", "exited", "halted", "offline")
 _MIN_HOURS = 24
+_POLL_LASTS_SEC = 2 * 3600  # the hosts are read every 15 minutes
 
 
-def _guests(data_dir: Path) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+def _is_fresh(value: Any) -> bool:
+    try:
+        ts = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return time.time() - (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)).timestamp() < _POLL_LASTS_SEC
+
+
+def _guests(data_dir: Path) -> tuple[list[tuple[dict[str, Any], dict[str, Any]]], list[str]]:
+    """(host, machine) of every Proxmox host that was read lately, and the names of the hosts that were not. A template is no machine."""
     live = read_json(data_dir / "vendor_live.json", {})
     items = live.get("items") if isinstance(live, dict) else None
-    return [(host, g) for host in items or [] if isinstance(host, dict) and host.get("vendor") == "proxmox" and host.get("ok")
-            for g in host.get("guests") or [] if isinstance(g, dict)]
+    hosts = [h for h in items or [] if isinstance(h, dict) and h.get("vendor") == "proxmox"]
+    good = [h for h in hosts if h.get("ok") and _is_fresh(h.get("polledAt"))]
+    return ([(h, g) for h in good for g in h.get("guests") or [] if isinstance(g, dict) and not g.get("template")],
+            [str(h.get("name") or h.get("host") or "Proxmox") for h in hosts if h not in good])
 
 
 def scan_finops_idle_resources(data_dir: Path, cpu_threshold_pct: float = 2.0, idle_days: int = 14, scope: list[str] | None = None) -> dict[str, Any]:
     """scope: the customers the caller's role is limited to. Virtual machines belong to no customer: only for a role that sees all."""
     from lannoc_rmm_db import average_cpu
     findings: list[dict[str, Any]] = []
-    for host, g in _guests(data_dir) if scope is None else ():
+    guests, unread = _guests(data_dir) if scope is None else ([], [])
+    checked, too_new = len(guests), 0
+    for host, g in guests:
         cpu, status = to_float(g.get("cpuPct")), str(g.get("status") or "").lower()
         state = "stopped" if status in _OFF else "idle" if cpu is not None and cpu < cpu_threshold_pct else ""
         if state:
@@ -37,11 +52,18 @@ def scan_finops_idle_resources(data_dir: Path, cpu_threshold_pct: float = 2.0, i
                              "read_at": host.get("polledAt")})
     measured = average_cpu(data_dir, time.time() - idle_days * 86400)
     for a in fleet_agents(data_dir, scope):
+        if str(a.get("device_role") or "").lower() != "server":
+            continue
         m = measured.get(a["agent_id"])
-        if str(a.get("device_role") or "").lower() == "server" and m and m["hours"] >= _MIN_HOURS and m["cpu_pct"] < cpu_threshold_pct:
+        if not m or m["hours"] < _MIN_HOURS:
+            too_new += 1
+            continue
+        checked += 1
+        if m["cpu_pct"] < cpu_threshold_pct:
             findings.append({"id": a["agent_id"], "name": str(a.get("hostname") or a["agent_id"]), "provider": "RMM", "host": "", "state": "idle",
                              "cpu_pct": m["cpu_pct"], "hours": m["hours"], "read_at": None})
-    return {"ok": True, "cpu_threshold_pct": cpu_threshold_pct, "idle_days": idle_days, "finding_count": len(findings), "findings": findings}
+    return {"ok": True, "cpu_threshold_pct": cpu_threshold_pct, "idle_days": idle_days, "checked": checked, "too_new": too_new, "unread": unread,
+            "finding_count": len(findings), "findings": findings}
 
 
 def _route_radar(req: Any) -> None:

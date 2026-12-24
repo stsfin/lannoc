@@ -131,7 +131,11 @@ def poll_all_vendor_configs(data_dir: Path, saved: dict[str, Any] | None = None)
 def poll_if_due(data_dir: Path, saved: dict[str, Any]) -> threading.Thread | None:
     """Called often: polls every 15 minutes, in its own thread so that a device that does not answer holds nothing up."""
     global _last_poll
-    if time.time() - _last_poll < POLL_EVERY_SEC or not _to_poll(data_dir, saved):
+    if time.time() - _last_poll < POLL_EVERY_SEC:
+        return None
+    if not _to_poll(data_dir, saved):
+        if get_vendor_live_state(data_dir).get("items"):  # the last connection was removed: so is what it said
+            _write_json(data_dir / "vendor_live.json", {"updatedAt": _now_iso(), "items": []})
         return None
     _last_poll = time.time()
     th = threading.Thread(target=poll_all_vendor_configs, args=(data_dir, saved), daemon=True, name="vendor-poll")

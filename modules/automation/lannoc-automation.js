@@ -3431,7 +3431,7 @@ volumes:
         const page = fmt === "html" ? window.open("", "_blank") : null;  // before the wait, or the browser blocks it
         try {
           const r = await fetch(`/api/v63/warroom/postmortem?format=${fmt}`, { headers: adminHeaders() });
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          if (!r.ok) throw window.LanMapCore.errorFrom(await r.json().catch(() => null), r.status);
           const blob = await r.blob();
           if (page) page.location = URL.createObjectURL(blob);
           else window.LanMapCore.saveFile("z9-incident-postmortem.md", blob);
