@@ -87,6 +87,12 @@ class RemoteEdgeTests(Base):
         self.call("POST", url, {"enabled": False})
         self.assertEqual(self.call("GET", url)[1]["active"], False)
 
+    def test_two_saved_in_the_same_moment_both_stay(self) -> None:
+        with mock.patch.object(wr.time, "time", return_value=1798121623.0):
+            for n in (1, 2):
+                wr.save_remote_edge_peer(self.d, {"name": f"Syn {n}", "tunnelIp": f"10.8.0.{n}"})
+        self.assertEqual(wr.get_remote_edge_peers(self.d)["totalCount"], 2)
+
     def test_vpn_mesh_devices(self) -> None:
         import lannoc_vpn_peers
         calls = []

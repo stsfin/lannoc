@@ -16,6 +16,7 @@ import re
 import sys
 import threading
 import time
+import uuid
 import traceback
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -605,7 +606,7 @@ def save_remote_edge_peer(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any
         return {"ok": False, "error": "Enter the peer's name and its VPN address.", "error_key": "reErrFields"}
     else:
         prov = str(body.get("provider") or "").strip().lower()
-        item = {"id": str(body.get("id") or f"re-{int(time.time() * 1000)}").strip(), "name": name, "tunnelIp": address,
+        item = {"id": str(body.get("id") or f"re-{uuid.uuid4().hex[:12]}").strip(), "name": name, "tunnelIp": address,
                 "provider": prov if prov in ("wireguard", "tailscale", "warp", "zerotier") else "wireguard",
                 "auto": False, "updatedAt": _now_iso()}
         raw["peers"] = [*(p for p in raw.get("peers") or [] if p.get("id") != item["id"]), item][-50:]
