@@ -16,6 +16,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Deleting** a mesh peer or a saved board asks first.
 
 ### Fixed
+- **Data Loss After an Unreadable File**: When Z9 could not read one of its data files, it started from an empty one, and the next save wiped the endpoints, the known devices, the guest Wi-Fi password, tickets, schedules and more. Now a damaged file is kept under another name, and the log, an alert and the 3-2-1 backup card tell you. A file that only cannot be opened right now is left alone, and the save is refused with a reason.
+- **Known Devices**: After such a loss every device on the network was approved without an alert. They now show as new.
+- **Key of the Saved Administrator Passwords**: A damaged key file was replaced by a new key, which could not open any saved password. Z9 now asks you to restore the file.
+- **Data Files Edited in Notepad** counted as damaged. They are now read.
 - **Merging Endpoints** could retire the record that checks in and keep the old one, and the computer was lost. This is now refused.
 - **Golden Templates**: *nginx* did not match *nginx.service*, and a service could not be given by the name shown for it. A service list older than 7 days no longer counts as today's.
 - **AI Script Assistant**: Only the script goes into the script box, not the sentences around it. Longer scripts are explained as a whole.

@@ -1294,12 +1294,13 @@ Size on 2026-12-22, before the audit:
 <a id="read-lannoc_rmm_agentpy"></a>
 #### Read: `lannoc_rmm_agent.py`
 
-Read from the first line to the last on 2026-12-24. **Everything here was noticed while reading. Nothing has been proven with a test or fixed yet.**
+Read from the first line to the last on 2026-12-24. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **Fix first**
 
 - *Data can be lost*
   - When `rmm_agents.json` cannot be read, `_load_state()` goes on with an empty list and says nothing. The next save then writes that empty list over the file: every endpoint, customer, script and role is gone.
+    - **Fixed** on 2026-12-24: see `load_json()` under [`lannoc_msp.py`](#read-lannoc_msppy). While the file cannot be opened, agents get an error instead of "revoked" (`test_damaged_data_files`).
   - There is no spare copy of the file.
 - *Rolling runs*: while the next endpoint is being started, its step has no start time yet. A second check in that moment counts from the start of the whole run, finds it too late and stops the run, although the command was sent.
 - *Roles*
@@ -1431,7 +1432,7 @@ It does not have to wait for the split of `lannoc_rmm_agent.py`, and doing it fi
 <a id="read-lannoc_msppy"></a>
 #### Read: `lannoc_msp.py`
 
-Read from the first line to the last on 2026-12-24. For the modules that came out of it, only the list of their functions was looked at here; what they do was checked in their own batches. **Noticed while reading, nothing changed yet.**
+Read from the first line to the last on 2026-12-24. For the modules that came out of it, only the list of their functions was looked at here; what they do was checked in their own batches. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: a list of imports, and two small functions that the program never calls (`_resolve_secret()`, `_mask()`). It passes on 150 names from 12 modules. The program itself uses 16 of them:
 
@@ -1447,6 +1448,12 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 
 - *Data can be lost*, as in `lannoc_rmm_agent.py`: when `v57_enterprise.json` cannot be read, `_load_state()` in `lannoc_msp_ops.py` goes on with an empty one and says nothing. The next save then wipes tickets, status pages, standby servers and report times.
   - The shared `read_json()` in `lannoc_common.py` does the same, and 84 modules name it. Best fixed there once, for all of them: put the unreadable file aside, say so, and never save over it.
+  - **Fixed** on 2026-12-24, for all of them (`test_damaged_data_files`):
+    - A damaged file is kept as `<name>.json.damaged-<time>` before anything replaces it. The log, an alert and the 3-2-1 backup card say so.
+    - A file that is there but cannot be opened is never saved over: the save is refused with a reason.
+    - 32 modules with a reader or writer of their own now use the shared ones.
+    - *For developers*: `load_json()` refuses when the file cannot be opened, `read_json()` gives the default instead. `write_json()` refuses if the last read by the same thread failed.
+    - *Left*: a list that is read once and then kept in memory (traffic, response times) is only protected against a damaged file.
 - *Old imports in `serve_map.py`*: it takes 58 names from here in four blocks and uses 4. The rest are left from before their routes moved out. `import lannoc_msp as _v48f` is not used at all.
 - *The same two helpers in 12 files*: `_mask()` and `_resolve_secret()` were copied into every module that was split off. `_mask()` is called in 2 of the 12, `_resolve_secret()` in 4. One copy of each in `lannoc_common.py` is enough.
 - *Config backups go in a circle*: the routes in `lannoc_config_backup.py` call this file, which calls `lannoc_msp_ops.py`, which calls `lannoc_config_backup.py`.
@@ -1476,7 +1483,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 <a id="read-lannoc_automationpy"></a>
 #### Read: `lannoc_automation.py`
 
-Read from the first line to the last on 2026-12-24. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 4,280 lines with about 20 features. Only half of it is the flow builder; the rest is SSH keys, secret references, local AI, the public status page, power cost and more. 27 other program files and 19 test files import from it.
 
@@ -1505,6 +1512,7 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: not
 - *Windows event trigger*: reads the 20 newest events per round, so more than that at once are missed, and the list of seen events grows until a restart.
 - *Map search in Finnish*: "kamera" and "tulostin" are not turned into camera and printer, while "kytkin" and "reititin" are translated.
 - *Data loss through `read_json()`*, as in the files above: client networks, quarantine list, approvals and the names of the SSH keys. Client networks have a reader of their own that does the same.
+  - **Fixed** on 2026-12-24, client networks too.
 - *Secrets*: the Vault token goes along if the Vault server redirects to another address. The secret of a flow webhook may be in the address, where the logs of a proxy keep it.
 - *English only*: what flow steps answer (known), "Now" for running maintenance on the status page, and the reasons Vault, Bitwarden and 1Password give.
 - *Tidying*: `serve_map.py` imports 49 names that it doesn't use; the module imports from itself in 6 places; the magic packet is written in three files; the headings still count old phases; 14,000 characters of JavaScript for the status page sit in one Python string.
@@ -1553,7 +1561,7 @@ The page `/status` moves to the existing `map/lannoc_status_page.py`, and its sc
 <a id="read-lannoc_visibilitypy"></a>
 #### Read: `lannoc_visibility.py`
 
-Read from the first line to the last on 2026-12-24. For the modules that came out of it, only the list of their functions was looked at here; what they do was checked in their own batches. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24. For the modules that came out of it, only the list of their functions was looked at here; what they do was checked in their own batches. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 685 lines with two features of its own, the local AI (settings, models, chat) and post-mortems. The rest passes on 130 names from 8 modules, of which the program uses 5 through this file.
 
@@ -1573,6 +1581,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
   - Devices that were never checked count as online in what the model is told.
   - It reads the map from the file, but in Business Mode the database holds the map. To check: can the two differ?
 - *Data loss*, as in the files above: when `v45_ai_copilot.json` cannot be read, the next save writes the defaults over the address, model and key. Post-mortems have a reader of their own that does the same. Saving the AI settings has no lock.
+  - **Fixed** on 2026-12-24, post-mortems too. The missing lock is still open.
 - *Post-mortems*:
   - Without a summary the report states that the device was down "before recovery", which nobody has said. Without a device it blames "WAN / Core Gateway". The AI incident report had the same fault, and it was fixed there.
   - Neighbours on the map are listed as affected, whether they went down or not.
@@ -1610,7 +1619,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 <a id="read-lannoc_core_featurespy"></a>
 #### Read: `lannoc_core_features.py`
 
-Read from the first line to the last on 2026-12-24, with the code around the backup schedules (`lannoc_noc_features.py`, the routes and the page). For the modules that came out of it, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24, with the code around the backup schedules (`lannoc_noc_features.py`, the routes and the page). For the modules that came out of it, only the list of their functions was looked at. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 435 lines with three features of its own: scheduled configuration backups, the update check, and the migration bundle. The rest passes on 83 names from 12 modules, of which the program uses 5 through this file.
 
@@ -1634,6 +1643,7 @@ Read from the first line to the last on 2026-12-24, with the code around the bac
   - So does the map, with its notes, and web addresses that have a secret in their path, as those of Discord and Home Assistant webhooks do.
   - Numbers are kept even under a secret name.
 - *Data loss through `read_json()`*, as in the files above: the backup schedules with their passwords.
+  - **Fixed** on 2026-12-24.
 - *Tidying*: `serve_map.py` imports 34 names and uses 4. 11 standard imports are not used.
 
 **Split: yes, and then remove it.**
@@ -1775,7 +1785,7 @@ The rest passes on 40 names from 10 modules.
 <a id="read-lannoc_telemetrypy"></a>
 #### Read: `lannoc_telemetry.py`
 
-Read from the first line to the last on 2026-12-24. It only passes names on, so four of the modules behind it were read whole too (`lannoc_netflow_switch.py`, `lannoc_rack_env_power.py`, `lannoc_app_patching.py`, `lannoc_isp_multiwan.py`), and the background loop in `serve_map.py` that uses it. For the other seven, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24. It only passes names on, so four of the modules behind it were read whole too (`lannoc_netflow_switch.py`, `lannoc_rack_env_power.py`, `lannoc_app_patching.py`, `lannoc_isp_multiwan.py`), and the background loop in `serve_map.py` that uses it. For the other seven, only the list of their functions was looked at. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 88 lines without a function of its own. It passes on 63 names from 11 modules. `serve_map.py` imports 27 of them and uses 4; `lannoc_rmm_agent.py` and `lannoc_rmm_dispatch_routes.py` use one each.
 
@@ -1802,6 +1812,7 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
   - The report is always in English.
 - *App updates*: an endpoint that is offline in the first two hours of the window waits for the next window, a week later. The card should say so.
 - *Data loss through `read_json()`*, as in the files above: the rack sensors and the evidence pack with its 30 days of samples.
+  - **Fixed** on 2026-12-24.
 
 **Split: no, only remove.** The six files that import from it take the names from the real modules: `serve_map.py`, `lannoc_rmm_agent.py`, `lannoc_rmm_dispatch_routes.py` and 3 test files.
 
@@ -1887,6 +1898,7 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 - *The posters can show a password that doesn't work*: the new one is saved, shown, sent and printed also when the router refused it or didn't answer. For OpenWrt, the answers to the two calls that change the password aren't looked at.
 - *The PNG poster shows the password in capitals*: its own font has only capitals, so `Maple-River-123` becomes `MAPLE-RIVER-123`. Characters the font lacks become spaces. The QR code is right. PNG is also the default for the signage server.
 - *An unreadable settings file is replaced*: if the file can't be read, opening the card makes a new password and saves the defaults over everything.
+  - **Fixed** on 2026-12-24: the card shows the reason, and the password stays (`test_damaged_data_files`).
 
 **Also noticed**
 
@@ -1905,7 +1917,7 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   - With it, the server's host key isn't checked.
 - *Printing on Windows* leaves the file with the password in the temp folder.
 - *Date on the posters* is in UTC, so a rotation just after midnight shows yesterday in Finland.
-- *Saving*: two saves at once can lose one, there is no lock. It has its own copies of `read_json()` and `write_json()`.
+- *Saving*: two saves at once can lose one, there is no lock.
 - *Texts*: the results of sending, printing and uploading are always in English.
 
 **Split: yes**
@@ -1938,6 +1950,7 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
 **Fix first**
 
 - *Known devices (`lannoc_rogue_mac.py`)*: if the file of known devices can't be read, the next scan starts from nothing and approves every device on the network, without an alert.
+  - **Fixed** on 2026-12-24: nothing is saved, and after a damaged list no device is approved by itself (`test_damaged_data_files`).
 - *Fetching a configuration*:
   - From MikroTik over REST, the user name and password go over plain `http://` when `https://` doesn't answer.
     - **Fixed** on 2026-12-24: then SSH is tried (`test_config_backup_store`).
@@ -1990,7 +2003,7 @@ The other six are fine: port scanner, latency, known devices, SNMP speed, UPS an
 <a id="read-lannoc_tlspy"></a>
 #### Read: `lannoc_tls.py`
 
-Read from the first line to the last on 2026-12-24. Batch 19 had already tested and fixed it. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24. Batch 19 had already tested and fixed it. **Noticed while reading: only what is marked Fixed is proven by a test and changed.**
 
 **What it is now**: 1,398 lines with three things in them: keys and certificates made in plain Python, the Let's Encrypt client, and the HTTPS server of Z9 with its settings and 7 routes.
 
@@ -2010,6 +2023,7 @@ Read from the first line to the last on 2026-12-24. Batch 19 had already tested 
   - A certificate file that can't be read counts as present with no date, so it is never renewed.
   - The log says agents must be enrolled again after a self-signed renewal. The key is kept, so that isn't true.
 - *Settings*: when `tls_config.json` can't be read, the defaults are used: HTTPS stays off, and the next save writes over the file.
+  - **Fixed** on 2026-12-24: the file is no longer lost. HTTPS still stays off until it is back.
 - *Let's Encrypt account key*: it is written first and closed to other users after that. The certificate's own key is written the right way.
 - *Two requests at once*: nothing stops a second Let's Encrypt request while one is running.
 - *Every signed-in role* sees the e-mail address given to Let's Encrypt in `GET /api/tls/status`.
